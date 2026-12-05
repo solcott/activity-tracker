@@ -98,12 +98,11 @@ class ImportBatchUiTest {
     }
 
     @Test
-    fun anOpenedDuplicateIsComparedWithWhatItRepeats() = runComposeUiTest {
-        setContent { AppPreview { ImportActivityUi(ImportActivitySamples.batchPreview) } }
-        onNodeWithText("This activity").assertExists()
-        onNodeWithText("Earlier in this import").assertExists()
-        onNodeWithText("Exact copy").assertExists()
-        onAllNodesWithText("Garmin Forerunner 965").onFirst().assertExists()
+    fun anOpenedDuplicateOpensCompare() = runComposeUiTest {
+        val events = mutableListOf<ImportActivityEvent>()
+        setContent { AppPreview { ImportActivityUi(ImportActivitySamples.batchPreview.copy(eventSink = { events += it })) } }
+        onNodeWithText("Compare with Untitled activity", substring = true).performSemanticsAction(SemanticsActions.OnClick)
+        assertTrue(ImportActivityEvent.OpenCompare(2) in events)
     }
 
     @Test

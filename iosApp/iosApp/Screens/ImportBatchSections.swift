@@ -200,7 +200,11 @@ struct DecisionCardView: View {
             let texts = ImportActivityTexts.shared
             let choices = texts.duplicateChoices(info: duplicate)
             VStack(alignment: .leading, spacing: 8) {
-                Text(BatchCalendar.shared.reason(info: duplicate)).font(.subheadline.weight(.semibold))
+                HStack(alignment: .firstTextBaseline) {
+                    Text(BatchCalendar.shared.reason(info: duplicate)).font(.subheadline.weight(.semibold))
+                    Spacer()
+                    CompareLink { send(ImportActivityEvent.OpenCompare(index: row.index)) }
+                }
                 HStack(alignment: .top, spacing: 16) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(texts.compareThis).font(.caption).foregroundStyle(.secondary)
@@ -356,11 +360,9 @@ struct ImportItemSheet: View {
                     .disabled(!enabled)
                 }
                 FormErrorSection(item.error)
-                if let row, let matched = item.matched, let duplicate = row.duplicate {
+                if let row, let matched = item.matched, row.duplicate != nil {
                     Section {
-                        ImportComparison(row: row, matched: matched, duplicate: duplicate)
-                    } header: {
-                        if duplicate.exactCopy { SectionHeader(Text(texts.compareExact)) }
+                        CompareStrip(target: matched) { state.eventSink(ImportActivityEvent.OpenCompare(index: row.index)) }
                     }
                 }
                 if let preview = item.preview {
@@ -383,35 +385,6 @@ struct ImportItemSheet: View {
                 }
             }
         }
-    }
-}
-
-/// A duplicate beside what it repeats: sport, start, length, distance and device, a column each.
-struct ImportComparison: View {
-    let row: ImportRow
-    let matched: ExistingActivityPreview
-    let duplicate: DuplicateInfo
-
-    @Environment(\.stats) private var stats
-
-    var body: some View {
-        let texts = ImportActivityTexts.shared
-        HStack(alignment: .top, spacing: 16) {
-            column(texts.compareThis, texts.compareRow(row: row, units: stats.units))
-            column(texts.compareOther(duplicate: duplicate), texts.compareMatched(matched: matched, units: stats.units))
-        }
-        .padding(.vertical, 4)
-    }
-
-    private func column(_ heading: any AppText, _ values: [any AppText]) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(heading).font(.subheadline.weight(.semibold))
-            ForEach(Array(values.enumerated()), id: \.offset) { _, value in
-                Text(value).font(.footnote).foregroundStyle(.secondary)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
     }
 }
 

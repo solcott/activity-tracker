@@ -41,7 +41,6 @@ class RecordTextNamesTest {
                 t.itemTitle,
                 t.itemDone,
                 t.itemTitleLabel,
-                t.compareExact,
                 t.compareThis,
                 t.batchSavedTitle,
                 t.suggestionsTitle,
@@ -83,28 +82,31 @@ class RecordTextNamesTest {
         val texts =
             listOf(t.title, t.compare, t.sameGround, t.whichLonger, t.whatAdds, t.retry, t.close) +
                 CompareChannel.all.map(t::channelLabel) +
-                DuplicateCompareSamples.all.values.mapNotNull { it.compare }.flatMap { c ->
-                    UnitSystem.entries.flatMap { units ->
-                        t.figures(c, units).flatMap { listOfNotNull(it.label, it.other, it.file, it.difference, it.description) } +
-                            listOfNotNull(t.longerAnswer(c, units))
-                    } +
-                        listOfNotNull(
-                            t.compareWith(c),
-                            t.reason(c),
-                            t.otherHeading(c),
-                            t.fileHeading(c),
-                            t.loadFailed(c),
-                            t.sameGroundAnswer(c),
-                            t.lanesOverlap(c),
-                            t.addsAnswer(c),
-                            t.combineLine(c),
-                            t.barLine(c),
-                        ) +
-                        t.legend(c).map { it.text } +
-                        t.streams(c).flatMap { listOf(it.label, it.description) } +
-                        listOfNotNull(c.file, c.other).map { t.lanesLabel(c, it) }
-                }
-        val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources.keys || it in Res.allPluralStringResources.keys }
+                DuplicateCompareSamples.all.values
+                    .mapNotNull { it.compare }
+                    .flatMap { c ->
+                        UnitSystem.entries.flatMap { units ->
+                            t.figures(c, units).flatMap { listOfNotNull(it.label, it.other, it.file, it.difference, it.spoken) } +
+                                listOfNotNull(t.longerAnswer(c, units))
+                        } +
+                            listOfNotNull(
+                                t.compareWith(c),
+                                t.reason(c),
+                                t.otherHeading(c),
+                                t.fileHeading(c),
+                                t.loadFailed(c),
+                                t.sameGroundAnswer(c),
+                                t.lanesOverlap(c),
+                                t.addsAnswer(c),
+                                t.combineLine(c),
+                                t.barLine(c),
+                            ) +
+                            t.legend(c).map { it.text } +
+                            t.streams(c).flatMap { listOf(it.label, it.spoken) } +
+                            listOfNotNull(c.file, c.other).map { t.lanesLabel(c, it) }
+                    }
+        val missing =
+            texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources.keys || it in Res.allPluralStringResources.keys }
         assertTrue(missing.isEmpty(), "No string for $missing")
     }
 
@@ -143,13 +145,8 @@ class RecordTextNamesTest {
                         t.months(b).map { it.heading } +
                         b.rows.flatMap { row ->
                             listOfNotNull(t.rowTitle(row), t.rowDetails(row, units), t.narrowed(row)) +
-                                listOfNotNull(
-                                    row.duplicate?.let { t.duplicateWarning(it, t.inFileNumber(b, row)) },
-                                    row.duplicate?.let(t::compareOther),
-                                ) +
-                                t.compareRow(row, units)
-                        } +
-                        listOfNotNull(b.preview?.matched?.let { t.compareMatched(it, units) }).flatten()
+                                listOfNotNull(row.duplicate?.let { t.duplicateWarning(it, t.inFileNumber(b, row)) })
+                        }
                 }
                 .orEmpty())
     }

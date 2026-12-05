@@ -217,12 +217,13 @@ class ImportActivityTextsTest {
     fun aStartOnAnotherOffsetKeepsThatOffsetsDay() {
         // An existing activity that started at 23:30 UTC, read in the file's UTC+2: the next day, at 01:30.
         val at = startAt("2024-05-12 23:30")
-        val logged = ExistingActivityPreview("Lunch loop", ImportStart(at.epochSeconds, 120), null, ride, 52.minutes, 42_300.0)
-        val compared = ImportActivityTexts.compareMatched(logged, UnitSystem.Metric)
-        assertEquals(AppText.named("page_start_value", DateText.date(2024, 5, 13), AppText.Time(at.epochSeconds, 120)), compared[1])
+        assertEquals(
+            AppText.named("page_start_value", DateText.date(2024, 5, 13), AppText.Time(at.epochSeconds, 120)),
+            ImportActivityTexts.start(ImportStart(at.epochSeconds, 120)),
+        )
         assertEquals(
             AppText.named("page_start_value", DateText.date(2024, 5, 12), AppText.Time(at.epochSeconds, 0)),
-            ImportActivityTexts.compareRow(row(0, "2024-05-12 23:30"), UnitSystem.Metric)[1],
+            ImportActivityTexts.start(ImportStart(at.epochSeconds, 0)),
         )
     }
 }

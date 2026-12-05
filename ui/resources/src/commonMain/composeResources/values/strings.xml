@@ -1858,9 +1858,6 @@
     <string name="import_copy_explained">The same recording as what it repeats, so it's left out: saving it again would add nothing.</string>
     <string name="import_bulk_duplicates">Set every duplicate shown to:</string>
     <string name="import_compare_this">This activity</string>
-    <string name="import_compare_logged">Already in your log</string>
-    <string name="import_compare_in_import">Earlier in this import</string>
-    <string name="import_compare_exact">Exact copy</string>
     <string name="import_duplicates_checking">Checking your log for duplicates…</string>
     <string name="import_duplicates_failed">Couldn't reach your log, so only activities on this device were checked for duplicates. Activities repeated within this file are still flagged.</string>
     <string name="duplicate_action_ignore">Ignore</string>

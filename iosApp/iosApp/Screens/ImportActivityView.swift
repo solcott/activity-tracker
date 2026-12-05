@@ -15,11 +15,30 @@ struct ImportActivityView: View {
     let state: ImportActivityState
 
     @State private var picking = false
+    /// Whether a side pane fits, once measured: a batch pushes Compare only once it knows the pane doesn't, so a wide one never
+    /// pushes it on its first draw.
+    @State private var wide: Bool?
 
     private var texts: ImportActivityTexts { ImportActivityTexts.shared }
 
     var body: some View {
         content
+            // Compare is a page of the import (D2), pushed from its state; the stack's back sends CloseCompare. A wide batch holds it in
+            // its side pane instead (D9).
+            .onGeometryChange(for: Bool.self) {
+                SidePane.fits($0.size)
+            } action: {
+                wide = $0
+            }
+            .navigationDestination(
+                isPresented: .shown(state.compare != nil && (state.panel != .Batch || wide == false)) {
+                    send(ImportActivityEvent.CloseCompare.shared)
+                }
+            ) {
+                if let compare = state.compare {
+                    DuplicateCompareView(compare: compare, send: send)
+                }
+            }
             .fileImporter(isPresented: $picking, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
                 guard case .success(let urls) = result, !urls.isEmpty else { return }
                 let sources = IosApp.shared.importSources(urls: urls.map(\.absoluteString))
@@ -54,8 +73,13 @@ struct ImportActivityView: View {
                     .cardSpacing()
                     if wide {
                         Divider()
-                        ScrollView { BatchGridView(state: state, batch: batch).padding(16) }
-                            .frame(width: SidePane.width)
+                        // Compare stands in the grid's place while it's open (D9).
+                        if let compare = state.compare {
+                            DuplicateComparePane(compare: compare, send: send).frame(width: SidePane.width)
+                        } else {
+                            ScrollView { BatchGridView(state: state, batch: batch).padding(16) }
+                                .frame(width: SidePane.width)
+                        }
                     }
                 }
             }
@@ -207,7 +231,10 @@ struct ImportPreviewSections: View {
         }
         if let duplicate = preview.duplicate {
             Section {
-                DuplicateWarningView(info: duplicate, inFileNumber: nil, enabled: enabled) { action in
+                DuplicateWarningView(
+                    info: duplicate, inFileNumber: nil, enabled: enabled,
+                    onCompare: { state.eventSink(ImportActivityEvent.OpenCompare(index: 0)) }
+                ) { action in
                     state.eventSink(ImportActivityEvent.DuplicateActionChanged(index: 0, action: action))
                 }
             }
@@ -218,6 +245,7 @@ struct ImportPreviewSections: View {
                 if state.tooFarFromTarget {
                     ErrorMessage(texts.tooFar, layout: .row, font: .footnote)
                 }
+                CompareStrip(target: target) { state.eventSink(ImportActivityEvent.OpenCompare(index: 0)) }
             }
         }
         if let trim = state.trim {
@@ -417,21 +445,29 @@ struct DuplicateWarningView: View {
     let info: DuplicateInfo
     let inFileNumber: Int32?
     let enabled: Bool
+    /// Opens Compare (feed/duplicate-compare), as a link trailing the reason.
+    var onCompare: (() -> Void)?
     let onAction: (DuplicateAction) -> Void
 
     var body: some View {
         let texts = ImportActivityTexts.shared
         let choices = texts.duplicateChoices(info: info)
         VStack(alignment: .leading, spacing: 8) {
-            // A status, not a failure (The Status Is Ink Rule): secondary after an icon.
-            Label {
-                Text(texts.duplicateWarning(info: info, inFileNumber: inFileNumber ?? info.inBatchIndex.map { $0 + 1 }))
-            } icon: {
-                Image(.info)
+            HStack(alignment: .firstTextBaseline) {
+                // A status, not a failure (The Status Is Ink Rule): secondary after an icon.
+                Label {
+                    Text(texts.duplicateWarning(info: info, inFileNumber: inFileNumber ?? info.inBatchIndex.map { $0 + 1 }))
+                } icon: {
+                    Image(.info)
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                if let onCompare {
+                    Spacer()
+                    CompareLink(action: onCompare).disabled(!enabled)
+                }
             }
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
             Picker(selection: Binding(get: { info.action }, set: onAction)) {
                 ForEach(choices, id: \.action) { choice in
                     Text(texts.action(action: choice.action)).tag(choice.action)

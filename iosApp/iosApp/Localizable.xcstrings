@@ -19108,39 +19108,6 @@
         }
       }
     },
-    "import_compare_exact" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Exact copy"
-          }
-        }
-      }
-    },
-    "import_compare_in_import" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Earlier in this import"
-          }
-        }
-      }
-    },
-    "import_compare_logged" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Already in your log"
-          }
-        }
-      }
-    },
     "import_compare_this" : {
       "extractionState" : "manual",
       "localizations" : {

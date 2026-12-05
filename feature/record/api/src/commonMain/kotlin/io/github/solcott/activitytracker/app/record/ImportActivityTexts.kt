@@ -18,13 +18,11 @@ import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
 import io.github.solcott.activitytracker.data.training.ThresholdChange
 import io.github.solcott.activitytracker.data.units.UnitSystem
-import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.GearType
 import io.github.solcott.activitytracker.lexicon.app.Threshold
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import kotlin.math.abs
-import kotlin.time.Duration
 import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -80,7 +78,6 @@ object ImportActivityTexts {
     val itemTitle: AppText = AppText.named("import_item_title")
     val itemDone: AppText = AppText.named("import_item_done")
     val itemTitleLabel: AppText = AppText.named("import_item_title_label")
-    val compareExact: AppText = AppText.named("import_compare_exact")
     val compareThis: AppText = AppText.named("import_compare_this")
     val batchSavedTitle: AppText = AppText.named("import_batch_saved_title")
     val suggestionsTitle: AppText = AppText.named("import_saved_suggestions_title")
@@ -374,39 +371,6 @@ object ImportActivityTexts {
         val untitled = batch.rows.filter { it.title == null }
         val labels = untitled.map { it.defaultTitle }.distinct().associateWith(words)
         return untitled.associate { it.index to labels.getValue(it.defaultTitle) }
-    }
-
-    /** Earlier in this import, or Already in your log. */
-    fun compareOther(duplicate: DuplicateInfo): AppText =
-        AppText.named(if (duplicate.existing != null) "import_compare_logged" else "import_compare_in_import")
-
-    /** A batch row's sport, start, length, distance and device, a dash for any unknown, beside [compareMatched]'s. */
-    fun compareRow(row: ImportRow, units: UnitSystem): List<AppText> =
-        CompareValues(row.type, row.start, row.elapsed, row.distanceMeters, row.device).withMissing(units)
-
-    /** What a duplicate repeats, in [compareRow]'s order. */
-    fun compareMatched(matched: ExistingActivityPreview, units: UnitSystem): List<AppText> =
-        CompareValues(matched.type, matched.start, matched.elapsed, matched.distanceMeters, matched.device).withMissing(units)
-
-    /** The five things a comparison lines up, any of them unknown. */
-    private class CompareValues(
-        val type: ActivityType?,
-        val start: ImportStart,
-        val elapsed: Duration?,
-        val meters: Double?,
-        val device: String?,
-    ) {
-        /** In order, a dash for any unknown. */
-        fun withMissing(units: UnitSystem): List<AppText> {
-            val missing = AppText.named("value_missing")
-            return listOf(
-                type?.let(LabelText::activityType) ?: missing,
-                ImportActivityTexts.start(start),
-                elapsed?.let { AppText.written(StatText.duration(it.inWholeSeconds)) } ?: missing,
-                meters?.let { StatText.distance(it, units) } ?: missing,
-                device?.let(AppText::written) ?: missing,
-            )
-        }
     }
 
     /** "40 activities saved.", how many couldn't be read again, and how they upload. */
