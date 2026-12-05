@@ -6,6 +6,8 @@ import io.github.solcott.activitytracker.data.db.OutboxEntity
 import io.github.solcott.activitytracker.lexicon.AtJson
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.KSerializer
 
@@ -22,6 +24,16 @@ internal class OutboxPayloads<P>(
 ) {
     /** The payloads still queued, oldest first. */
     val pending: Flow<List<P>> = db.outbox().operations(did, kind).map { rows -> rows.mapNotNull { it.payload?.let(::decode) } }
+
+    /** Whether a payload [where] picks (any, by default) is still queued: true from [queue] until its row is sent or discarded. */
+    fun waiting(where: (P) -> Boolean = { true }): Flow<Boolean> = pending.map { queued -> queued.any(where) }.distinctUntilChanged()
+
+    /** [base] with every payload still queued laid over it by [apply], oldest first: what screens show until they're sent. */
+    suspend fun <B> overlay(base: B, apply: (B, P) -> B): B = pending.first().fold(base, apply)
+
+    /** The payloads still queued with [holdKey], refused ones included, oldest first. */
+    suspend fun held(holdKey: String): List<P> =
+        db.outbox().pendingHeld(did, holdKey).filter { it.operation == kind }.mapNotNull { it.payload?.let(::decode) }
 
     /** [row]'s payload. */
     fun of(row: OutboxEntity): P = decode(requireNotNull(row.payload))

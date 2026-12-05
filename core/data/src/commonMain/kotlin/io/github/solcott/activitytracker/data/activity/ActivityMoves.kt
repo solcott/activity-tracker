@@ -18,7 +18,6 @@ import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 
@@ -78,9 +77,7 @@ class ActivityMoves(
         val full = activity.effectiveRecord().withGear(gear)
         clients.requireSpacesFor(to)
         clients.requireDetailsGrant(full, capped.tiers, to)
-        if (clients.placeOf(zonesTier(capped.tiers)) != null && !clients.canWriteToSpaces(Nsid.FEED_ACTIVITY_ZONES)) {
-            throw scopeMissing("Sign in again to hide your zones")
-        }
+        zones.requireCanWrite(zonesTier(capped.tiers))
         val followers = (activity.recordings.orEmpty().map { it.uri } + activity.record.combined?.members.orEmpty()).distinct()
         enqueue(MovePayload(activity.uri.value, to, capped.tiers, gear?.map { it.value }, widenCoreCharts), label = activity.record.title)
         for (uri in followers - activity.uri) enqueue(MovePayload(uri.value, to), label = activity.record.title)
@@ -131,16 +128,14 @@ class ActivityMoves(
 
     /** The gear the last queued move of [uri] gives it, or null when no queued move changes its gear. */
     suspend fun queuedGear(uri: AtUri): List<AtUri>? =
-        db.outbox()
-            .pendingHeld(clients.did.value, OutboxHold.of(Nsid.FEED_ACTIVITY, requireNotNull(uri.rkey)))
-            .filter { it.operation == KIND }
-            .map(payloads::of)
+        payloads
+            .held(OutboxHold.of(Nsid.FEED_ACTIVITY, requireNotNull(uri.rkey)))
             .lastOrNull { it.uri == uri.value && it.gear != null }
             ?.gear
             ?.map(::AtUri)
 
     /** Whether a visibility change of [uri] is still waiting to upload: true from [queue] until its last write is sent. */
-    fun waiting(uri: AtUri): Flow<Boolean> = pending.map { uri in it }.distinctUntilChanged()
+    fun waiting(uri: AtUri): Flow<Boolean> = payloads.waiting { it.uri == uri.value }
 
     override suspend fun discarded(row: OutboxEntity): List<AtUri> {
         val uri = AtUri(payloads.of(row).uri)

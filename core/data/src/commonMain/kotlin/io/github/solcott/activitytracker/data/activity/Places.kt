@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.lexicon.atproto.DeleteRecord
 import io.github.solcott.activitytracker.lexicon.atproto.GetRecord
 import io.github.solcott.activitytracker.lexicon.atproto.ListRecords
 import io.github.solcott.activitytracker.lexicon.atproto.PutRecord
+import io.github.solcott.activitytracker.lexicon.atproto.RepoErrors
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.github.solcott.activitytracker.lexicon.atproto.SyncGetBlob
@@ -30,6 +31,19 @@ import kotlinx.serialization.json.JsonObject
 /** The tier space for [visibility], or null for the repo. An unknown value is treated as Only me. */
 internal fun SessionClients.placeOf(visibility: String): SpaceUri? =
     Visibility.known(visibility).takeIf { it != Visibility.PUBLIC }?.let(tiers::uri)
+
+/** The athlete's `self` space, which only they and the AppView read: their one-record settings and other private records. */
+internal val SessionClients.selfSpace: SpaceUri
+    get() = tiers.uri(AthleteSpace.SELF)
+
+/** The athlete's own repo record [collection]/[rkey] as stored now, with its CID; null when it isn't there. */
+internal suspend fun SessionClients.readOwnRepoRecord(collection: String, rkey: String): GetRecord.Output? =
+    try {
+        pds.query(GetRecord.method, GetRecord.Params(did.value, collection, rkey))
+    } catch (e: XrpcException) {
+        if (e.error != RepoErrors.RECORD_NOT_FOUND) throw e
+        null
+    }
 
 /**
  * Where the signed-in athlete's like on an activity at [visibility] goes, or their comment written for that audience ([commentAudience]):
@@ -89,12 +103,7 @@ internal fun scopeMissing(message: String): XrpcException = XrpcException(SCOPE_
 /** The athlete's own [collection]/[rkey] at [place], as stored now; null when it isn't there. */
 internal suspend fun SessionClients.readOwn(collection: String, rkey: String, place: SpaceUri?): JsonObject? =
     if (place == null) {
-        try {
-            pds.query(GetRecord.method, GetRecord.Params(did.value, collection, rkey)).value
-        } catch (e: XrpcException) {
-            if (e.error != RECORD_NOT_FOUND) throw e
-            null
-        }
+        readOwnRepoRecord(collection, rkey)?.value
     } else {
         when (val read = spaces.getRecord(place, did, collection, rkey)) {
             is SpaceRead.Found -> read.value.value
@@ -155,5 +164,4 @@ internal suspend fun SessionClients.listOwn(collection: String, place: SpaceUri?
 
 private const val LIST_PAGE = 100
 private const val CLUB_DISCUSSION_KEY = "self"
-private const val RECORD_NOT_FOUND = "RecordNotFound"
 private const val SCOPE_MISSING_STATUS = 403

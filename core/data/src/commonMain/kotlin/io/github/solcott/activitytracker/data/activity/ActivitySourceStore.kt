@@ -52,7 +52,7 @@ class PdsActivitySourceStore(
     private val clock: Clock,
 ) : ActivitySourceStore {
     private val self
-        get() = clients.tiers.uri(AthleteSpace.SELF)
+        get() = clients.selfSpace
 
     // Every draft from one file shares its key, so the outbox stores and uploads a logbook once however many dives it gives.
     override suspend fun put(activity: AtUri, source: DraftSource) {

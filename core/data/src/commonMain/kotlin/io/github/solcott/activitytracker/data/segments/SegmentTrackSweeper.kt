@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.data.activity.PrivacyZones
 import io.github.solcott.activitytracker.data.activity.RouteTrim
 import io.github.solcott.activitytracker.data.activity.listOwn
 import io.github.solcott.activitytracker.data.activity.placeOf
+import io.github.solcott.activitytracker.data.activity.selfSpace
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -18,7 +19,6 @@ import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
-import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.decodeOrNull
 import kotlinx.coroutines.async
@@ -56,7 +56,7 @@ class SegmentTrackSweeper(
     private val mutex = Mutex()
 
     private val self
-        get() = clients.tiers.uri(AthleteSpace.SELF)
+        get() = clients.selfSpace
 
     /** Writes or deletes segment tracks as the settings, read now, say. Best effort: a failure waits for the next run. */
     suspend fun sweep() {

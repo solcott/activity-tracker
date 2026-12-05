@@ -79,7 +79,7 @@ class GearDefaults(db: AppDatabase, private val clients: SessionClients, private
     private val pending: Flow<List<GearDefaultsChange>> = payloads.pending
 
     /** Whether a change is waiting to upload: others' views and imports on other devices don't have it yet. */
-    val waiting: Flow<Boolean> = pending.map { it.isNotEmpty() }.distinctUntilChanged()
+    val waiting: Flow<Boolean> = payloads.waiting()
 
     /** Whether this session can save defaults: not one signed in before its `space:` grant listed the record. */
     val canSave: Boolean
@@ -150,7 +150,7 @@ class GearDefaults(db: AppDatabase, private val clients: SessionClients, private
     }
 
     private suspend fun withQueued(record: GearAutoAssignRecord): GearAutoAssignRecord =
-        pending.first().fold(record) { shown, change -> change.applyTo(shown) }
+        payloads.overlay(record) { shown, change -> change.applyTo(shown) }
 
     private fun empty() = GearAutoAssignRecord(updatedAt = clock.now())
 

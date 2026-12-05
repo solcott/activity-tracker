@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.data.activity.OutboxPayloads
 import io.github.solcott.activitytracker.data.activity.RejectedChange
 import io.github.solcott.activitytracker.data.activity.deleteOwn
 import io.github.solcott.activitytracker.data.activity.listOwn
+import io.github.solcott.activitytracker.data.activity.selfSpace
 import io.github.solcott.activitytracker.data.activity.writeOwn
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.OutboxEntity
@@ -19,18 +20,16 @@ import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.Tid
-import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.GearCollectionRecord
+import io.github.solcott.activitytracker.lexicon.decodeOrNull
+import io.github.solcott.activitytracker.lexicon.encodeToJsonObject
 import kotlin.time.Clock
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonObject
 
 /** One of the athlete's gear collections: its [record] under [rkey]. [items] are its members that still exist, in its order. */
 @Immutable data class GearCollection(val rkey: String, val record: GearCollectionRecord, val items: List<AtUri> = record.items.orEmpty())
@@ -102,9 +101,6 @@ class GearCollections(private val db: AppDatabase, private val clients: SessionC
     val changes: StateFlow<Int>
         field = MutableStateFlow(0)
 
-    /** The changes still queued, oldest first. */
-    private val pending: Flow<List<GearCollectionChange>> = payloads.pending
-
     /** Whether this session can save collections: not one signed in before its `space:` grant listed `gear.collection`. */
     val canSave: Boolean
         get() = clients.canWriteToSpaces(Nsid.GEAR_COLLECTION)
@@ -169,7 +165,7 @@ class GearCollections(private val db: AppDatabase, private val clients: SessionC
         checkJoinsSaved(change, stored)
         val changed = change.applyTo(stored).changed
         for ((rkey, record) in changed) {
-            if (record == null) clients.deleteOwn(Nsid.GEAR_COLLECTION, rkey, self()) else write(rkey, record)
+            if (record == null) clients.deleteOwn(Nsid.GEAR_COLLECTION, rkey, clients.selfSpace) else write(rkey, record)
         }
     }
 
@@ -198,15 +194,15 @@ class GearCollections(private val db: AppDatabase, private val clients: SessionC
      */
     private suspend fun stored(): List<GearCollection> {
         val base = runSuspendCatching { read() }.getOrElse { lastRead ?: throw it }
-        return pending.first().fold(base) { shown, change -> change.applyTo(shown).collections }
+        return payloads.overlay(base) { shown, change -> change.applyTo(shown).collections }
     }
 
     /** The collections as stored now, remembered as [lastRead]. */
     private suspend fun read(): List<GearCollection> {
         if (!clients.canUseSpaces) return emptyList()
         return clients
-            .listOwn(Nsid.GEAR_COLLECTION, self())
-            .mapNotNull { (rkey, value) -> decode(value)?.let { GearCollection(rkey, it) } }
+            .listOwn(Nsid.GEAR_COLLECTION, clients.selfSpace)
+            .mapNotNull { (rkey, value) -> AtJson.decodeOrNull(GearCollectionRecord.serializer(), value)?.let { GearCollection(rkey, it) } }
             .also { lastRead = it }
     }
 
@@ -214,19 +210,9 @@ class GearCollections(private val db: AppDatabase, private val clients: SessionC
         clients.writeOwn(
             Nsid.GEAR_COLLECTION,
             rkey,
-            AtJson.encodeToJsonElement(GearCollectionRecord.serializer(), record) as JsonObject,
-            self(),
+            AtJson.encodeToJsonObject(GearCollectionRecord.serializer(), record),
+            clients.selfSpace,
         )
-
-    private fun self() = clients.tiers.uri(AthleteSpace.SELF)
-
-    private fun decode(value: JsonObject): GearCollectionRecord? =
-        try {
-            AtJson.decodeFromJsonElement(GearCollectionRecord.serializer(), value)
-        } catch (_: IllegalArgumentException) {
-            // SerializationException is an IllegalArgumentException.
-            null
-        }
 
     companion object {
         const val KIND = "saveGearCollection"

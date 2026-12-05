@@ -1,11 +1,10 @@
 package io.github.solcott.activitytracker.data.profile
 
-import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
+import io.github.solcott.activitytracker.data.activity.readOwnRepoRecord
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ProfileRecord
-import io.github.solcott.activitytracker.lexicon.atproto.GetRecord
 
 /**
  * Runs as a queued profile save ([ProfileSaves]) is about to store the athlete's training at a narrower visibility: whatever reveals it
@@ -26,15 +25,5 @@ internal suspend fun SessionClients.ownTrainingVisibility(): String? {
 }
 
 /** The signed-in athlete's own profile record, read from their PDS (not the AppView, which may lag); null if they have none. */
-internal suspend fun SessionClients.ownProfileRecord(): ProfileRecord? {
-    val output =
-        try {
-            pds.query(GetRecord.method, GetRecord.Params(did.value, Nsid.ACTOR_PROFILE, ProfileRecord.RKEY))
-        } catch (e: XrpcException) {
-            if (e.error == RECORD_NOT_FOUND) return null
-            throw e
-        }
-    return AtJson.decodeFromJsonElement(ProfileRecord.serializer(), output.value)
-}
-
-private const val RECORD_NOT_FOUND = "RecordNotFound"
+internal suspend fun SessionClients.ownProfileRecord(): ProfileRecord? =
+    readOwnRepoRecord(Nsid.ACTOR_PROFILE, ProfileRecord.RKEY)?.let { AtJson.decodeFromJsonElement(ProfileRecord.serializer(), it.value) }

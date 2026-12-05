@@ -16,7 +16,7 @@ import kotlinx.serialization.KSerializer
  * client can write it. Throws when the PDS can't be reached.
  */
 internal suspend fun <T> SessionClients.readSelfRecord(collection: String, rkey: String, serializer: KSerializer<T>): SpaceRead<T?> =
-    when (val read = spaces.getRecord(tiers.uri(AthleteSpace.SELF), did, collection, rkey)) {
+    when (val read = spaces.getRecord(selfSpace, did, collection, rkey)) {
         is SpaceRead.Found -> SpaceRead.Found(AtJson.decodeOrNull(serializer, read.value.value))
         SpaceRead.NotFound -> SpaceRead.NotFound
         SpaceRead.NoAccess -> SpaceRead.NoAccess
@@ -38,11 +38,16 @@ internal suspend fun <T, V : Any> SessionClients.readSelfSetting(
     serializer: KSerializer<T>,
     notFound: V,
     found: (T?) -> V,
-): V? {
-    return when (val read = runSuspendCatching { readSelfRecord(collection, rkey, serializer) }.getOrNull()) {
-        is SpaceRead.Found -> found(read.value)
+): V? = settingOf(notFound, found) { readSelfRecord(collection, rkey, serializer) }
+
+/**
+ * What [read] gives as a one-record setting ([readSelfSetting]): [found] of the record, [notFound] with none, and null when it can't be
+ * read now (refused, or [read] fails).
+ */
+internal suspend fun <T, V : Any> settingOf(notFound: V, found: (T?) -> V, read: suspend () -> SpaceRead<T?>): V? =
+    when (val result = runSuspendCatching { read() }.getOrNull()) {
+        is SpaceRead.Found -> found(result.value)
         SpaceRead.NotFound -> notFound
         SpaceRead.NoAccess,
         null -> null
     }
-}

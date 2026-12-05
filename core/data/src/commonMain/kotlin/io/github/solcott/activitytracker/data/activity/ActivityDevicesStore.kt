@@ -53,7 +53,7 @@ class PdsActivityDevicesStore(
     private val clock: Clock,
 ) : ActivityDevicesStore {
     private val self
-        get() = clients.tiers.uri(AthleteSpace.SELF)
+        get() = clients.selfSpace
 
     private val canWrite
         get() = clients.canWriteToSpaces(Nsid.FEED_ACTIVITY_DEVICES)

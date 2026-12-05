@@ -2,18 +2,17 @@ package io.github.solcott.activitytracker.data.activity
 
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.atproto.space.SpaceRead
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.OutboxEntity
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.AtJson
-import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
+import io.github.solcott.activitytracker.lexicon.app.SelfRecord
 import io.github.solcott.activitytracker.lexicon.decodeOrNull
+import io.github.solcott.activitytracker.lexicon.encodeToJsonObject
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.KSerializer
@@ -102,8 +101,7 @@ class SelfRecordSaves(db: AppDatabase, private val clients: SessionClients, cloc
     private val queued: Flow<List<SelfRecordChange>> = payloads.pending
 
     /** Whether a change to [collection] is waiting to upload. */
-    fun waiting(collection: String): Flow<Boolean> =
-        queued.map { changes -> changes.any { it.collection == collection } }.distinctUntilChanged()
+    fun waiting(collection: String): Flow<Boolean> = payloads.waiting { it.collection == collection }
 
     /**
      * Queues the change from [before] (the record as the athlete last saw it; null when none) to [after] of [collection]'s one record (rkey
@@ -134,7 +132,7 @@ class SelfRecordSaves(db: AppDatabase, private val clients: SessionClients, cloc
      */
     internal suspend fun <T> read(collection: String, rkey: String, serializer: KSerializer<T>): SpaceRead<T?> {
         val pending = queued.first().filter { it.collection == collection && it.rkey == rkey }
-        val read = clients.spaces.getRecord(self(), clients.did, collection, rkey)
+        val read = clients.spaces.getRecord(clients.selfSpace, clients.did, collection, rkey)
         if (read == SpaceRead.NoAccess) return SpaceRead.NoAccess
         val stored = (read as? SpaceRead.Found)?.value?.value
         val shown = if (stored == null && pending.isEmpty()) null else pending.fold(stored) { record, change -> change.applyTo(record) }
@@ -148,33 +146,25 @@ class SelfRecordSaves(db: AppDatabase, private val clients: SessionClients, cloc
         serializer: KSerializer<T>,
         notFound: V,
         found: (T?) -> V,
-    ): V? =
-        when (val read = runSuspendCatching { read(collection, rkey, serializer) }.getOrNull()) {
-            is SpaceRead.Found -> found(read.value)
-            SpaceRead.NotFound -> notFound
-            SpaceRead.NoAccess,
-            null -> null
-        }
+    ): V? = settingOf(notFound, found) { read(collection, rkey, serializer) }
 
     /** Lays [row]'s fields over the record as stored now and writes it, creating the `self` space if need be. */
     override suspend fun apply(row: OutboxEntity) {
         val change = payloads.of(row)
-        val stored = clients.readOwn(change.collection, change.rkey, self())
+        val stored = clients.readOwn(change.collection, change.rkey, clients.selfSpace)
         when (val updated = change.applyTo(stored)) {
-            null -> if (stored != null) clients.deleteOwn(change.collection, change.rkey, self())
+            null -> if (stored != null) clients.deleteOwn(change.collection, change.rkey, clients.selfSpace)
             stored -> Unit
-            else -> clients.writeOwn(change.collection, change.rkey, updated, self())
+            else -> clients.writeOwn(change.collection, change.rkey, updated, clients.selfSpace)
         }
     }
 
-    private fun self() = clients.tiers.uri(AthleteSpace.SELF)
-
-    private fun <T> encode(serializer: KSerializer<T>, value: T): JsonObject = AtJson.encodeToJsonElement(serializer, value) as JsonObject
+    private fun <T> encode(serializer: KSerializer<T>, value: T): JsonObject = AtJson.encodeToJsonObject(serializer, value)
 
     companion object {
         const val KIND = "saveSelfRecord"
 
         /** The rkey of every record these saves write: each setting is one record. */
-        private const val RKEY = "self"
+        private const val RKEY = SelfRecord.RKEY
     }
 }

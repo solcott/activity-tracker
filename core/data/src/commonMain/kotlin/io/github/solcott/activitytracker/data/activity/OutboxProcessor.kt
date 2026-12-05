@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.OutboxEntity
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.isInvalidSwap
 import io.github.solcott.activitytracker.data.mayPassIfTried
 import io.github.solcott.activitytracker.data.profile.AthleteSpaces
 import io.github.solcott.activitytracker.lexicon.AtJson
@@ -16,7 +17,6 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.atproto.BlobRef
 import io.github.solcott.activitytracker.lexicon.atproto.DeleteRecord
 import io.github.solcott.activitytracker.lexicon.atproto.PutRecord
-import io.github.solcott.activitytracker.lexicon.atproto.RepoErrors
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import kotlin.time.Clock
@@ -306,7 +306,7 @@ class OutboxProcessor(
      * conflict another device's write caused (`InvalidSwap`, which an operation already re-planned from the record as it is a few times: a
      * later run plans again). Anything else is the PDS refusing the write, or a write that can't be built (data/outbox).
      */
-    private fun Throwable.isTransient(): Boolean = mayPassIfTried() || (this is XrpcException && error == RepoErrors.INVALID_SWAP)
+    private fun Throwable.isTransient(): Boolean = mayPassIfTried() || isInvalidSwap()
 
     /** The PDS's answer to an upload over its blob limit (`413 PayloadTooLarge`). */
     private fun Throwable.isBlobTooLarge() = this is XrpcException && (status == HTTP_PAYLOAD_TOO_LARGE || error == PAYLOAD_TOO_LARGE)

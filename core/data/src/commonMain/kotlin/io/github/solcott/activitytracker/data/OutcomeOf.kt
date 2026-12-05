@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.data
 import io.github.solcott.activitytracker.atproto.oauth.OAuthException
 import io.github.solcott.activitytracker.atproto.oauth.OAuthServerException
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
+import io.github.solcott.activitytracker.lexicon.atproto.RepoErrors
 import io.github.solcott.dataresult.DataError
 import io.github.solcott.dataresult.Origin
 import io.github.solcott.dataresult.Outcome
@@ -111,6 +112,9 @@ internal fun Throwable.mayPassIfTried(): Boolean =
         is OAuthException -> true
         else -> toDataError() == DataError.Network
     }
+
+/** Whether this is a write's `swapRecord` not matching what the repo holds: another device wrote the record meanwhile. */
+internal fun Throwable.isInvalidSwap(): Boolean = this is XrpcException && error == RepoErrors.INVALID_SWAP
 
 private const val HTTP_SERVER_ERROR = 500
 

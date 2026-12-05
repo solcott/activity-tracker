@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.atproto.space.SpaceRead
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.activity.scopeMissing
+import io.github.solcott.activitytracker.data.activity.selfSpace
 import io.github.solcott.activitytracker.data.activity.undoingOnFailure
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -16,7 +17,6 @@ import io.github.solcott.activitytracker.data.outcomeOf
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
-import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.SegmentStarRecord
 import io.github.solcott.activitytracker.lexicon.atproto.Space
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
@@ -86,7 +86,7 @@ class SegmentStars(
         if (!canUse) return Outcome.Error(DataError.Unknown(message = "This session can't use stars"), Origin.Network)
         // Null when the space refuses the athlete their own stars.
         val stored = outcomeOf {
-            clients.spaces.listAllRecords(clients.tiers.uri(AthleteSpace.SELF), clients.did, Nsid.FEED_SEGMENT_STAR, PAGE_SIZE)
+            clients.spaces.listAllRecords(clients.selfSpace, clients.did, Nsid.FEED_SEGMENT_STAR, PAGE_SIZE)
         }
             .mapData { answer ->
                 when (answer) {
@@ -120,7 +120,7 @@ class SegmentStars(
             overrides.update { it + (key to star) }
             undoingOnFailure({ overrides.value = previous }) {
                 val rkey = segmentStarRkey(segment.uri)
-                val self = clients.tiers.uri(AthleteSpace.SELF)
+                val self = clients.selfSpace
                 if (star != null) {
                     val record = SegmentStarRecord(segment, star.starredAt)
                     writer.put(Nsid.FEED_SEGMENT_STAR, rkey, SegmentStarRecord.serializer(), record, space = self)
@@ -144,7 +144,7 @@ class SegmentStars(
             val previous = overrides.value
             overrides.update { it + (star.segment.uri.value to null) + (successor.uri.value to moved) }
             undoingOnFailure({ overrides.value = previous }) {
-                val self = clients.tiers.uri(AthleteSpace.SELF)
+                val self = clients.selfSpace
                 writer.put(
                     Nsid.FEED_SEGMENT_STAR,
                     segmentStarRkey(successor.uri),
@@ -160,7 +160,7 @@ class SegmentStars(
 
     /** [block] on the athlete's `self` space; null when it fails. */
     private suspend fun <T> read(block: suspend SpaceClient.(SpaceUri) -> SpaceRead<T>): SpaceRead<T>? = runSuspendCatching {
-        clients.spaces.block(clients.tiers.uri(AthleteSpace.SELF))
+        clients.spaces.block(clients.selfSpace)
     }
         .getOrNull()
 

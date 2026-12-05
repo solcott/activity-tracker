@@ -56,7 +56,7 @@ class RouteTrimmer(
     private val mutex = Mutex()
 
     private val self
-        get() = clients.tiers.uri(AthleteSpace.SELF)
+        get() = clients.selfSpace
 
     /**
      * Re-trims every activity once the zones or the polyline detail have changed since the last finished sweep. Best effort: a failure

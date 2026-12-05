@@ -115,7 +115,7 @@ class ActivityZonesStore(
             }
         val (narrowest, record) = copies.maxByOrNull { (at, _) -> Visibility.rank(at) } ?: return@withLock
         val target = ZonesPlacement.target(charts, training, current = narrowest)
-        if (!canWrite(target)) throw scopeMissing(ZONES_SCOPE_MESSAGE)
+        requireCanWrite(target)
         if (copies.none { it.first == target }) clients.writeOwn(Nsid.FEED_ACTIVITY_ZONES, rkey, record, place(target))
         for ((at, _) in copies) if (at != target) clients.deleteOwn(Nsid.FEED_ACTIVITY_ZONES, rkey, place(at))
     }
@@ -144,7 +144,7 @@ class ActivityZonesStore(
         for (at in PLACES.filter { Visibility.rank(it) < Visibility.rank(tier) }) {
             for ((rkey, record) in list(Nsid.FEED_ACTIVITY_ZONES, at)) {
                 if (rkey in skipped) continue
-                if (!canWrite(tier)) throw scopeMissing(ZONES_SCOPE_MESSAGE)
+                requireCanWrite(tier)
                 if (clients.readOwn(Nsid.FEED_ACTIVITY_ZONES, rkey, place(tier)) == null) {
                     clients.writeOwn(Nsid.FEED_ACTIVITY_ZONES, rkey, record, place(tier))
                 }
@@ -223,7 +223,7 @@ class ActivityZonesStore(
      */
     private suspend fun training(): String? {
         val saved = clients.ownTrainingVisibility()
-        val queued = db.queuedTrainingVisibility(clients.did.value) ?: return saved
+        val queued = db.queuedTrainingVisibility(clients.did.value, clock) ?: return saved
         return if (saved == null) queued else Visibility.narrower(saved, queued)
     }
 
@@ -233,6 +233,11 @@ class ActivityZonesStore(
     private fun place(visibility: String): SpaceUri? = clients.placeOf(visibility)
 
     private fun canWrite(visibility: String) = place(visibility) == null || clients.canWriteToSpaces(Nsid.FEED_ACTIVITY_ZONES)
+
+    /** Refuses, as the PDS would, a session that can't write zones at [visibility]: one whose grant predates their space record. */
+    internal fun requireCanWrite(visibility: String) {
+        if (!canWrite(visibility)) throw scopeMissing(ZONES_SCOPE_MESSAGE)
+    }
 
     private companion object {
         /** Widest first, so the last copy of a record is its narrowest. */

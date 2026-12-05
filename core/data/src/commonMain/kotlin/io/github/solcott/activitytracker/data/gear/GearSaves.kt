@@ -22,6 +22,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityMedia
 import io.github.solcott.activitytracker.lexicon.app.GearItemRecord
 import io.github.solcott.activitytracker.lexicon.decodeOrNull
+import io.github.solcott.activitytracker.lexicon.encodeToJsonObject
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
@@ -64,6 +65,12 @@ class GearSaves(
 
     internal val pending: Flow<List<GearSavePayload>> = payloads.pending
 
+    /** Whether a change [where] picks (any, by default) is still queued. */
+    internal fun waiting(where: (GearSavePayload) -> Boolean = { true }): Flow<Boolean> = payloads.waiting(where)
+
+    /** [base] with every change still queued laid over it by [apply], oldest first. */
+    internal suspend fun <B> overlay(base: B, apply: (B, GearSavePayload) -> B): B = payloads.overlay(base, apply)
+
     internal suspend fun queue(payload: GearSavePayload, label: String?) = payloads.queue(Nsid.GEAR_ITEM, payload.rkey, payload, label)
 
     override suspend fun apply(row: OutboxEntity) {
@@ -94,7 +101,7 @@ class GearSaves(
                     ?.takeIf { it.image.ref.link == photo.image.ref.link } ?: upload(photo, requireNotNull(from))
             }
         return if (item == null || moved == null) record
-        else AtJson.encodeToJsonElement(GearItemRecord.serializer(), item.copy(photo = moved)) as JsonObject
+        else AtJson.encodeToJsonObject(GearItemRecord.serializer(), item.copy(photo = moved))
     }
 
     private suspend fun upload(photo: ActivityMedia.Image, from: String): ActivityMedia.Image? {

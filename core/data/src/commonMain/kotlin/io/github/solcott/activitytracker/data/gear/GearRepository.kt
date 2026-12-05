@@ -41,6 +41,8 @@ import io.github.solcott.activitytracker.lexicon.app.MountProblem
 import io.github.solcott.activitytracker.lexicon.app.Paging
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
+import io.github.solcott.activitytracker.lexicon.decodeOrNull
+import io.github.solcott.activitytracker.lexicon.encodeToJsonObject
 import io.github.solcott.dataresult.Outcome
 import io.github.solcott.uistate.Page
 import io.github.solcott.uistate.pageOf
@@ -52,8 +54,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.serialization.json.JsonObject
@@ -139,7 +139,7 @@ class GearRepository(
         get() = clients.did
 
     /** Whether a save of the item at [rkey] is queued and not sent yet (data/outbox). */
-    fun saveWaiting(rkey: String): Flow<Boolean> = saves.pending.map { queued -> queued.any { it.rkey == rkey } }.distinctUntilChanged()
+    fun saveWaiting(rkey: String): Flow<Boolean> = saves.waiting { it.rkey == rkey }
 
     /** Whether this session can save non-Public gear: not one signed in before the space declaration listed `gear.item`. */
     val canSavePrivate: Boolean
@@ -161,12 +161,13 @@ class GearRepository(
             }
         }
         // Saves and deletes still queued, laid over what's stored, oldest first.
-        for (queued in saves.pending.first()) {
-            val record = queued.record?.let(::decode)
-            if (record == null) byRkey.remove(queued.rkey)
-            else byRkey[queued.rkey] = GearItem(queued.rkey, record, queued.to, byRkey[queued.rkey]?.places.orEmpty() + queued.to)
-        }
-        byRkey.values.map { item -> async { item.copy(photoUrl = photoUrl(item)) } }.awaitAll()
+        val shown =
+            saves.overlay(byRkey.toMap()) { items, queued ->
+                val record = queued.record?.let(::decode)
+                if (record == null) items - queued.rkey
+                else items + (queued.rkey to GearItem(queued.rkey, record, queued.to, items[queued.rkey]?.places.orEmpty() + queued.to))
+            }
+        shown.values.map { item -> async { item.copy(photoUrl = photoUrl(item)) } }.awaitAll()
     }
 
     /**
@@ -321,12 +322,15 @@ class GearRepository(
             )
             .also { held.hold(it.image.ref.link, photo) }
 
-    /** Holds [photo]'s bytes from [from] for the session, best effort, so a moved item's photo shows before its move is sent. */
+    /**
+     * Holds [photo]'s bytes from [from] for the session, best effort, unless they're held already: so a non-Public item's photo shows, and
+     * a moved one's before its move is sent.
+     */
     private suspend fun hold(photo: ActivityMedia.Image, from: String) {
         val cid = photo.image.ref.link
         if (cid in held) return
         runSuspendCatching { blob(cid, from) }
-            .onFailure { e -> log.w(e) { "Couldn't read a moving gear photo" } }
+            .onFailure { e -> log.w(e) { "Couldn't read a gear photo" } }
             .getOrNull()
             ?.let { held.hold(cid, NewPhoto(it, photo.image.mimeType, photo.aspectRatio?.width ?: 1, photo.aspectRatio?.height ?: 1)) }
     }
@@ -335,27 +339,16 @@ class GearRepository(
     private suspend fun photoUrl(item: GearItem): String? {
         val photo = item.record.photo ?: return null
         val cid = photo.image.ref.link
-        if (item.visibility != Visibility.PUBLIC && cid !in held) {
-            runSuspendCatching { blob(cid, item.visibility) }
-                .onFailure { e -> log.w(e) { "Couldn't read a gear photo" } }
-                .getOrNull()
-                ?.let { held.hold(cid, NewPhoto(it, photo.image.mimeType, photo.aspectRatio?.width ?: 1, photo.aspectRatio?.height ?: 1)) }
-        }
+        if (item.visibility != Visibility.PUBLIC) hold(photo, item.visibility)
         return if (item.visibility == Visibility.PUBLIC) ownBlobUrl(clients.pdsUrl, clients.did, cid) else HeldPhotos.url(cid)
     }
 
     /** The blob [cid]'s bytes at [visibility]'s place; null when it isn't there. */
     private suspend fun blob(cid: String, visibility: String): ByteArray? = clients.ownBlob(Cid(cid), clients.placeOf(visibility))
 
-    private fun encode(record: GearItemRecord): JsonObject = AtJson.encodeToJsonElement(GearItemRecord.serializer(), record) as JsonObject
+    private fun encode(record: GearItemRecord): JsonObject = AtJson.encodeToJsonObject(GearItemRecord.serializer(), record)
 
-    private fun decode(value: JsonObject): GearItemRecord? =
-        try {
-            AtJson.decodeFromJsonElement(GearItemRecord.serializer(), value)
-        } catch (_: IllegalArgumentException) {
-            // SerializationException is an IllegalArgumentException.
-            null
-        }
+    private fun decode(value: JsonObject): GearItemRecord? = AtJson.decodeOrNull(GearItemRecord.serializer(), value)
 }
 
 /**

@@ -5,6 +5,7 @@ import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.activity.requireSpacesFor
+import io.github.solcott.activitytracker.data.activity.selfSpace
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.outcomeFlow
@@ -12,7 +13,6 @@ import io.github.solcott.activitytracker.data.readPages
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
-import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.FollowApprovalRecord
 import io.github.solcott.activitytracker.lexicon.app.FollowDeclineRecord
 import io.github.solcott.activitytracker.lexicon.app.GetFollowRequests
@@ -74,7 +74,7 @@ class FollowRequestsRepository(private val clients: SessionClients, private val 
         val rkey = FollowApprovalRecord.rkey(did)
         writer.put(Nsid.GRAPH_FOLLOW_APPROVAL, rkey, FollowApprovalRecord.serializer(), FollowApprovalRecord(did, clock.now()))
         if (declined && clients.canWriteToSpaces(Nsid.GRAPH_FOLLOW_DECLINE)) {
-            writer.delete(Nsid.GRAPH_FOLLOW_DECLINE, FollowDeclineRecord.rkey(did), tiers.uri(AthleteSpace.SELF))
+            writer.delete(Nsid.GRAPH_FOLLOW_DECLINE, FollowDeclineRecord.rkey(did), clients.selfSpace)
         }
     }
 
@@ -90,7 +90,7 @@ class FollowRequestsRepository(private val clients: SessionClients, private val 
             rkey,
             FollowDeclineRecord.serializer(),
             FollowDeclineRecord(did, clock.now()),
-            space = tiers.uri(AthleteSpace.SELF),
+            space = clients.selfSpace,
         )
     }
 

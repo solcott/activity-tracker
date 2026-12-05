@@ -9,20 +9,20 @@ import com.github.michaelbull.retry.retry
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
-import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.activity.FieldChange
 import io.github.solcott.activitytracker.data.activity.OutboxOperation
 import io.github.solcott.activitytracker.data.activity.OutboxPayloads
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.activity.RecordMerge
 import io.github.solcott.activitytracker.data.activity.RejectedChange
+import io.github.solcott.activitytracker.data.activity.readOwnRepoRecord
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.OutboxBlobEntity
 import io.github.solcott.activitytracker.data.db.OutboxEntity
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.isInvalidSwap
 import io.github.solcott.activitytracker.lexicon.AtJson
-import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.Tid
 import io.github.solcott.activitytracker.lexicon.app.FollowPolicy
@@ -31,14 +31,11 @@ import io.github.solcott.activitytracker.lexicon.app.ProfileDetails
 import io.github.solcott.activitytracker.lexicon.app.ProfileRecord
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.atproto.BlobRef
-import io.github.solcott.activitytracker.lexicon.atproto.GetRecord
 import io.github.solcott.activitytracker.lexicon.atproto.PutRecord
-import io.github.solcott.activitytracker.lexicon.atproto.RepoErrors
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
@@ -101,7 +98,7 @@ class ProfileSaves(
 ) : OutboxOperation {
     private val log = logger.withTag("ProfileSaves")
     private val writer = OutboxWriter(db, clients, clock)
-    private val payloads = OutboxPayloads(db, clients.did.value, clock, KIND, ProfileSavePayload.serializer())
+    private val payloads = db.profileSavePayloads(clients.did.value, clock)
 
     /** Queues a follow ([record], at [rkey]) as a put the outbox sends (graph/follows). */
     internal suspend fun queueFollow(rkey: String, record: FollowRecord) {
@@ -120,7 +117,7 @@ class ProfileSaves(
     internal val pending: Flow<List<ProfileSavePayload>> = payloads.pending
 
     /** Whether a profile save is waiting to upload: true from [queue] until its last write is sent. */
-    val waiting: Flow<Boolean> = pending.map { it.isNotEmpty() }.distinctUntilChanged()
+    val waiting: Flow<Boolean> = payloads.waiting()
 
     /** The last save sent this session, until the AppView shows it. */
     internal var lastSent: SentProfile? = null
@@ -151,7 +148,9 @@ class ProfileSaves(
     }
 
     private suspend fun applyOnce(row: OutboxEntity, payload: ProfileSavePayload) {
-        val (current, cid) = ownProfileWithCid()
+        val stored = clients.readOwnRepoRecord(Nsid.ACTOR_PROFILE, ProfileRecord.RKEY)
+        val current = stored?.value
+        val cid = stored?.cid
         val existing = current?.let { AtJson.decodeFromJsonElement(ProfileRecord.serializer(), it) }
         val plan = payload.details?.let { plan(row, existing, it) }
         // 1. Every detail into its new home, keeping the copy in a tier it's moving out of (a cleared detail goes in step 3).
@@ -246,17 +245,6 @@ class ProfileSaves(
         }
     }
 
-    private suspend fun ownProfileWithCid(): Pair<JsonObject?, Cid?> {
-        val output =
-            try {
-                clients.pds.query(GetRecord.method, GetRecord.Params(clients.did.value, Nsid.ACTOR_PROFILE, ProfileRecord.RKEY))
-            } catch (e: XrpcException) {
-                if (e.error == RECORD_NOT_FOUND) return null to null
-                throw e
-            }
-        return output.value to output.cid
-    }
-
     private fun newRecord(): JsonObject =
         AtJson.encodeToJsonElement(ProfileRecord.serializer(), ProfileRecord(createdAt = clock.now())).jsonObject
 
@@ -280,10 +268,6 @@ class ProfileSaves(
         /** Tries a save up to [SWAP_ATTEMPTS] times while it meets another device's write, at once each time. */
         private val swapPolicy: RetryPolicy<Throwable> =
             stopAtAttempts<Throwable>(SWAP_ATTEMPTS) + continueIf { it.failure.isInvalidSwap() }
-
-        private fun Throwable.isInvalidSwap() = this is XrpcException && error == RepoErrors.INVALID_SWAP
-
-        private const val RECORD_NOT_FOUND = "RecordNotFound"
     }
 }
 
@@ -315,10 +299,14 @@ internal fun OwnDetails.withQueued(queued: List<ProfileSavePayload>): OwnDetails
  * The training's visibility the athlete's queued profile saves give it, the last one that sets training winning; null when none does. Zones
  * placed meanwhile go no wider than this ([ActivityZonesStore][io.github.solcott.activitytracker.data.activity.ActivityZonesStore]).
  */
-internal suspend fun AppDatabase.queuedTrainingVisibility(did: String): String? =
-    outbox()
-        .pending(did)
-        .filter { it.operation == ProfileSaves.KIND }
-        .mapNotNull { row -> row.payload?.let { AtJson.decodeFromString(ProfileSavePayload.serializer(), it) }?.details }
+internal suspend fun AppDatabase.queuedTrainingVisibility(did: String, clock: Clock): String? =
+    profileSavePayloads(did, clock)
+        .pending
+        .first()
+        .mapNotNull { it.details }
         .lastOrNull { DetailGroup.Training in it.owned && DetailGroup.Training.isSet(it.details) }
         ?.let { it.visibility[DetailGroup.Training.name] ?: Visibility.SELF }
+
+/** [did]'s queued [ProfileSaves.KIND] operations. */
+internal fun AppDatabase.profileSavePayloads(did: String, clock: Clock) =
+    OutboxPayloads(this, did, clock, ProfileSaves.KIND, ProfileSavePayload.serializer())

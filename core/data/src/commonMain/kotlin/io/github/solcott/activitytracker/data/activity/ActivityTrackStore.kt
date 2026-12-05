@@ -55,7 +55,7 @@ class PdsActivityTrackStore(
     private val clock: Clock,
 ) : ActivityTrackStore {
     private val self
-        get() = clients.tiers.uri(AthleteSpace.SELF)
+        get() = clients.selfSpace
 
     override suspend fun put(activity: AtUri, gpx: ByteArray) {
         writer.put(

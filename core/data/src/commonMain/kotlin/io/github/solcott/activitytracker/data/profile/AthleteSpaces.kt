@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.lexicon.app.PrivateDetailsRecord
 import io.github.solcott.activitytracker.lexicon.app.ProfileDetails
 import io.github.solcott.activitytracker.lexicon.atproto.SpacePolicy
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
+import io.github.solcott.activitytracker.lexicon.decodeOrNull
 import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.sync.Mutex
@@ -70,13 +71,7 @@ class AthleteSpaces(
      */
     suspend fun details(authority: Did, tier: String): ProfileDetails =
         when (val read = spaces.getRecord(SpaceUri.of(authority, Nsid.SPACE_ATHLETE, tier), authority, COLLECTION, RKEY)) {
-            is SpaceRead.Found ->
-                try {
-                    AtJson.decodeFromJsonElement(PrivateDetailsRecord.serializer(), read.value.value).details
-                } catch (_: IllegalArgumentException) {
-                    // SerializationException is an IllegalArgumentException.
-                    ProfileDetails()
-                }
+            is SpaceRead.Found -> AtJson.decodeOrNull(PrivateDetailsRecord.serializer(), read.value.value)?.details ?: ProfileDetails()
             SpaceRead.NotFound,
             SpaceRead.NoAccess -> ProfileDetails()
         }

@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.activity.PendingBlob
 import io.github.solcott.activitytracker.data.activity.listOwn
+import io.github.solcott.activitytracker.data.activity.selfSpace
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -87,7 +88,7 @@ class PdsSegmentTrackStore(
     private val db: AppDatabase,
 ) : SegmentTrackStore {
     private val self
-        get() = clients.tiers.uri(AthleteSpace.SELF)
+        get() = clients.selfSpace
 
     override suspend fun put(activity: AtUri, data: SegmentTrackData, zonesRevision: String?, excluded: Boolean, groupExcluded: Boolean) {
         writer.put(

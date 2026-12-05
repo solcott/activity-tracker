@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.activity.VisibilityChoice
 import io.github.solcott.activitytracker.data.activity.requireSpacesFor
+import io.github.solcott.activitytracker.data.activity.selfSpace
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.OutboxEntity
 import io.github.solcott.activitytracker.data.di.SessionClients
@@ -27,7 +28,6 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityInviteDeclineRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityInviteRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
-import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.GetActivityInvite
 import io.github.solcott.activitytracker.lexicon.app.GetActivityInvitees
 import io.github.solcott.activitytracker.lexicon.app.GetActivityInvites
@@ -108,7 +108,7 @@ class ActivityInvitesRepository(
         val rkey = ActivityInviteRecord.rkey(requireNotNull(activity.rkey) { "an activity URI without an rkey" }, invitee.did)
         clients.requireSpacesFor(Visibility.SELF, Nsid.FEED_ACTIVITY_INVITE)
         val record = ActivityInviteRecord(subject = activity, invitee = invitee.did, createdAt = clock.now())
-        writer.put(Nsid.FEED_ACTIVITY_INVITE, rkey, ActivityInviteRecord.serializer(), record, space = self())
+        writer.put(Nsid.FEED_ACTIVITY_INVITE, rkey, ActivityInviteRecord.serializer(), record, space = clients.selfSpace)
         val view = InviteeView(AtUri.of(clients.did, Nsid.FEED_ACTIVITY_INVITE, rkey), invitee, InviteStatus.PENDING, record.createdAt)
         queued.update { it + (rkey to view) }
         return view
@@ -133,7 +133,7 @@ class ActivityInvitesRepository(
     suspend fun cancel(invite: AtUri) {
         val rkey = requireNotNull(invite.rkey) { "an invite URI without an rkey" }
         clients.requireSpacesFor(Visibility.SELF, Nsid.FEED_ACTIVITY_INVITE)
-        writer.delete(Nsid.FEED_ACTIVITY_INVITE, rkey, self())
+        writer.delete(Nsid.FEED_ACTIVITY_INVITE, rkey, clients.selfSpace)
         queued.update { it + (rkey to null) }
     }
 
@@ -199,7 +199,13 @@ class ActivityInvitesRepository(
     suspend fun decline(invite: AtUri) {
         clients.requireSpacesFor(Visibility.SELF, Nsid.FEED_ACTIVITY_INVITE_DECLINE)
         val record = ActivityInviteDeclineRecord(subject = invite, createdAt = clock.now())
-        writer.put(Nsid.FEED_ACTIVITY_INVITE_DECLINE, Tid.next(clock), ActivityInviteDeclineRecord.serializer(), record, space = self())
+        writer.put(
+            Nsid.FEED_ACTIVITY_INVITE_DECLINE,
+            Tid.next(clock),
+            ActivityInviteDeclineRecord.serializer(),
+            record,
+            space = clients.selfSpace,
+        )
         answered.update { it.copy(declined = it.declined + invite) }
     }
 
@@ -209,11 +215,11 @@ class ActivityInvitesRepository(
      */
     suspend fun undecline(invite: AtUri) {
         queuedDeclines().filter { (_, subject) -> subject == invite }.forEach { (row, _) -> db.outbox().delete(row.id) }
-        val read = clients.spaces.listAllRecords(self(), clients.did, Nsid.FEED_ACTIVITY_INVITE_DECLINE, PAGE_SIZE)
+        val read = clients.spaces.listAllRecords(clients.selfSpace, clients.did, Nsid.FEED_ACTIVITY_INVITE_DECLINE, PAGE_SIZE)
         if (read !is SpaceRead.Found) return
         read.value
             .filter { declineSubject(it.value) == invite }
-            .forEach { writer.delete(Nsid.FEED_ACTIVITY_INVITE_DECLINE, it.rkey, self()) }
+            .forEach { writer.delete(Nsid.FEED_ACTIVITY_INVITE_DECLINE, it.rkey, clients.selfSpace) }
     }
 
     /** The declines queued and not sent yet, with what each declines. */
@@ -224,8 +230,6 @@ class ActivityInvitesRepository(
             subject?.let { row to it }
         }
 
-    private fun self() = clients.tiers.uri(AthleteSpace.SELF)
-
     /** The invites the athlete declined, those still queued too; only those when their `self` space doesn't exist yet. */
     private suspend fun declines(): Set<AtUri> = storedDeclines() + queuedDeclines().map { it.second }
 
@@ -233,7 +237,7 @@ class ActivityInvitesRepository(
         when (
             val read =
                 clients.spaces.listAllRecords(
-                    clients.tiers.uri(AthleteSpace.SELF),
+                    clients.selfSpace,
                     clients.did,
                     Nsid.FEED_ACTIVITY_INVITE_DECLINE,
                     PAGE_SIZE,
