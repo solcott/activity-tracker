@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.StartText
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.app.ActivityMediaView
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.ClubPinKind
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadEmbedView
@@ -400,9 +401,21 @@ data class ClubThreadPage(
     val liked: Boolean
         get() = thread.viewer?.like != null
 
-    /** The thread's photos, a copy Swift can read. */
-    val photoUrls: List<String>
-        get() = thread.images.orEmpty().map { it.fullsize }
+    /** The thread's photos, each with its shape and description, a copy Swift can read. */
+    val photos: List<ClubThreadPhoto>
+        get() = thread.images.orEmpty().map(::ClubThreadPhoto)
+}
+
+/** A thread's photo as both UIs draw it: [url], its width over height ([ratio], 4:3 when it wasn't given) and [alt] text. */
+@Immutable
+class ClubThreadPhoto(image: ActivityMediaView.Image) {
+    val url: String = image.fullsize
+    val ratio: Float = image.aspectRatio?.let { it.width.toFloat() / it.height } ?: DEFAULT_RATIO
+    val alt: String? = image.alt
+
+    private companion object {
+        const val DEFAULT_RATIO = 4f / 3f
+    }
 }
 
 sealed interface ClubThreadEvent {

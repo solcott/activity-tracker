@@ -258,6 +258,7 @@ typealias ClubThreadMenuItem = ClubPackage.ClubThreadMenuItem
 typealias ClubThreadScreen = ClubPackage.ClubThreadScreen
 typealias ClubThreadState = ClubPackage.ClubThreadState
 typealias ClubThreadPage = ClubPackage.ClubThreadPage
+typealias ClubThreadPhoto = ClubPackage.ClubThreadPhoto
 typealias ClubThreadEvent = ClubPackage.ClubThreadEvent
 typealias ClubThreadView = ExportedKotlinPackages.io.github.solcott.activitytracker.lexicon.app.ClubThreadView
 

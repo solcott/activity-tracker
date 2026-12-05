@@ -156,11 +156,15 @@ private struct ClubThreadBody: View {
                 if let text = thread.text {
                     Text(verbatim: text)
                 }
-                ForEach(page.photoUrls, id: \.self) { url in
+                ForEach(Array(page.photos.enumerated()), id: \.offset) { _, photo in
                     Color(.secondarySystemFill)
-                        .aspectRatio(4 / 3, contentMode: .fit)
-                        .overlay { RemoteImage(url) { Color(.secondarySystemFill) } }
+                        .aspectRatio(CGFloat(photo.ratio), contentMode: .fit)
+                        .overlay { RemoteImage(photo.url) { Color(.secondarySystemFill) } }
                         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .accessibilityElement()
+                        .accessibilityLabel(photo.alt ?? "")
+                        .accessibilityAddTraits(.isImage)
+                        .accessibilityHidden(photo.alt == nil)
                 }
             }
             .padding(.vertical, 4)

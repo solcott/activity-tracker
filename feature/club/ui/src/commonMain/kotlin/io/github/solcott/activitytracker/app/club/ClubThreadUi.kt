@@ -176,19 +176,18 @@ private fun LazyListScope.body(page: ClubThreadPage, send: (ClubThreadEvent) -> 
 
 @Composable
 private fun Photos(page: ClubThreadPage) {
-    val images = page.thread.images.orEmpty()
-    if (images.isEmpty()) return
+    val photos = page.photos
+    if (photos.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        images.forEach { image ->
-            val ratio = image.aspectRatio?.let { it.width.toFloat() / it.height } ?: DEFAULT_RATIO
+        photos.forEach { photo ->
             Box(
                 Modifier.fillMaxWidth()
-                    .aspectRatio(ratio)
+                    .aspectRatio(photo.ratio)
                     .clip(RoundedCornerShape(12.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             ) {
                 if (!LocalInspectionMode.current) {
-                    AsyncImage(image.fullsize, image.alt, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    AsyncImage(photo.url, photo.alt, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 }
             }
         }
@@ -263,4 +262,3 @@ private fun ThreadsPane(state: ClubThreadState) {
 }
 
 private val AUTHOR_AVATAR = 28.dp
-private const val DEFAULT_RATIO = 4f / 3f
