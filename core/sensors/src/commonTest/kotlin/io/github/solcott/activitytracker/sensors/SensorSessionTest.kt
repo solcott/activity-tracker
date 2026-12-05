@@ -107,6 +107,22 @@ class SensorSessionTest {
     }
 
     @Test
+    fun releasingDisconnectsTheStrap() = runTest {
+        val hub = FakeHub(described)
+        val session = session(hub)
+        val record = launch { session.hold() }
+        runCurrent()
+        assertEquals(1, hub.readings.subscriptionCount.value, "connected and reading")
+
+        record.cancel()
+        runCurrent()
+        assertEquals(0, hub.readings.subscriptionCount.value, "the connection ended with the session")
+        hub.readings.emit(bpm(150))
+        runCurrent()
+        assertIs<SensorStatus.Idle>(session.status.value[SensorKind.HeartRate], "a late reading doesn't bring it back")
+    }
+
+    @Test
     fun theRecorderReadingHoldsTheSession() = runTest {
         val hub = FakeHub(described)
         val session = session(hub)

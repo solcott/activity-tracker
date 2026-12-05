@@ -27,10 +27,10 @@ import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapConcat
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onCompletion
@@ -99,7 +99,8 @@ class SensorSession(
                 .map { it > 0 }
                 .distinctUntilChanged()
                 .flatMapLatest { held ->
-                    if (!held) emptyFlow()
+                    // Released: null, so collectLatest cancels the links it was running (an empty flow would leave them connected).
+                    if (!held) flowOf(null)
                     else
                     // Only a change of which sensor is paired restarts a connection, not newer information about the same one.
                     pairedSensors.paired.distinctUntilChanged { a, b ->
@@ -107,6 +108,7 @@ class SensorSession(
                         }
                 }
                 .collectLatest { paired ->
+                    if (paired == null) return@collectLatest
                     status.value = paired.associate { it.kind to SensorStatus.Connecting(it) }
                     connectedNow.value = emptyMap()
                     paired.map(::link).merge().collect(::onLink)
