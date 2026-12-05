@@ -205,7 +205,7 @@ struct InboxView: View {
     /// A club invite's card: the club's row (opening its page), that it invites the athlete, its message, when it lapses, then Decline
     /// and Accept, which is left out while the session predates clubs.
     @ViewBuilder private func clubInviteCard(_ invite: ClubInvite) -> some View {
-        ClubRow(club: invite.club, open: { send(InboxEvent.OpenClub(did: invite.club.did)) }) { EmptyView() }
+        ClubRow(club: invite.club, kind: .Invite) { send(InboxEvent.OpenClub(did: invite.club.did)) }
         VStack(alignment: .leading, spacing: 2) {
             Text(InboxTexts.shared.clubInviteAsks)
             if let message = InboxTexts.shared.clubInviteMessage(invite: invite) {
@@ -275,7 +275,7 @@ struct InboxView: View {
                 if !clubInvites.isEmpty {
                     Text(InboxTexts.shared.declinedClubInvitesNote).font(.footnote).foregroundStyle(.secondary)
                     ForEach(clubInvites, id: \.uri) { invite in
-                        ClubRow(club: invite.club, open: { send(InboxEvent.OpenClub(did: invite.club.did)) }) {
+                        ClubRow(club: invite.club, kind: .Invite, open: { send(InboxEvent.OpenClub(did: invite.club.did)) }) {
                             if state.offersClubAccept {
                                 AppSecondaryButton(InboxTexts.shared.accept, small: true) {
                                     send(InboxEvent.AcceptClubInvite(uri: invite.uri))

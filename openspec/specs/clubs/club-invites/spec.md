@@ -43,11 +43,15 @@ Club invites SHALL be answered in the Inbox (`graph/people-inbox`), not on a pag
 - **THEN** Bob's Inbox doesn't show it
 
 ### Requirement: The Clubs tab points to the Inbox
-While any club invites are pending, the Clubs tab SHALL show an Invites row with their count, opening the Inbox.
+While any club invites are pending, the Clubs tab's Your clubs view SHALL lead with one invite row, in the Inbox's tint, opening the Inbox. With one invite it SHALL name the club with its avatar, sports and member count; with several it SHALL show their count.
 
 #### Scenario: One invite
 - **WHEN** Bob has one pending club invite and opens the Clubs tab
-- **THEN** an Invites row shows 1, and tapping it opens the Inbox
+- **THEN** the invite row names that club, and tapping it opens the Inbox
+
+#### Scenario: Several invites
+- **WHEN** Bob has three pending club invites
+- **THEN** the invite row reads "3 club invites" and opens the Inbox
 
 ### Requirement: Declined invites can still be accepted
 The participation scope can't delete a club's record from the invitee's inbox. So declining SHALL mark the invite declined on that account, and the Inbox's Declined section SHALL list it with Accept until it expires or the club revokes it.

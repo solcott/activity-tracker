@@ -87,16 +87,14 @@
             }
         }
 
-        /// Club rows (clubs/club-page): an owner's with its badge, a member's with none, and one with a label in the badge's place.
+        /// Club rows (clubs/club-page): an owner's with its badge, a member's with none, a request marked Pending, and a ranked result.
         static var clubRows: some View {
             let clubs = ClubPackage.ClubPieceSamples.shared.rows.elements(as: ClubViewBasic.self)
             return List {
-                ClubRow(club: clubs[0]) {}
-                ClubRow(club: clubs[1]) {}
-                ClubRow(club: clubs[2]) {
-                } trailing: {
-                    MarkBadge(.addPeoplePending)
-                }
+                ClubRow(club: clubs[0], kind: .Member) {}
+                ClubRow(club: clubs[1], kind: .Member) {}
+                ClubRow(club: clubs[2], kind: .Requested) {}
+                ClubRow(club: clubs[0], kind: .Result, ranked: true) {}
             }
             .listStyle(.insetGrouped)
         }

@@ -35,6 +35,9 @@ Rounds run one group at a time, in the order below, so each locked direction can
 | 7 | Places | `DiveSiteScreen`, `CreateDiveSiteScreen`, `CreateSegmentScreen`, `TrailReportsScreen`, `TrailPhotosScreen` | `archive/2026-12-04-places-redesign` | done | One summary, every part a strip: the dive site opens as the trail page (figures, two leader cards), then Conditions, Names and About as strips; the create forms are strips with a publish bar; reports are strips (`surfaces/ctivitytracker-app-divesite-divesiteui-kt-41f2884f.md`); finish review: ship with fixes, fixed |
 | 8 | People | `AthleteSearchScreen`, `FollowListScreen`, `FollowRequestsScreen`, `BlockListScreen`, `ActivityInvitesScreen`, `AcceptInviteScreen` | `archive/2026-12-01-people-redesign` | done | Lists by relationship plus one Inbox (`surfaces/tivitytracker-app-profile-followlistui-kt-f552c44b.md`); finish review: ship with fixes, fixed |
 | 9 | Sign-in & safety | `LoginScreen`, `ReportScreen`, `ModerationScreen` | `archive/2026-12-02-signin-safety-redesign` | done | Ownership first, with Create an account (`surfaces/cott-activitytracker-app-login-loginui-kt-e9d22228.md`) |
+| 10 | Clubs home & search | `ClubsHomeScreen`, `ClubSearchScreen` | `redesign-clubs-home` | done | Your clubs / Discover on a segmented control; invites in the Inbox tint; one club row |
+| 11 | Club page | `ClubScreen` (header, Feed, Discussions, Stats, About), `ClubThreadScreen` | `redesign-club-page` | not started | |
+| 12 | Club management | `CreateClubScreen`, `EditClubProfileScreen`, `ClubSettingsScreen`, `ClubInvitePeopleScreen`, `ClubsSettingsScreen` | `redesign-club-management` | not started | |
 
 Split from group 1, building on its layouts (new behaviour, not layout):
 

@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.ContentShown
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.club.ClubRowKind
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.ClubRow
 import io.github.solcott.activitytracker.app.ui.EmptyListText
@@ -268,9 +269,9 @@ private fun ClubInviteCard(state: InboxState, invite: ClubInvite) {
         lead = {
             ClubRow(
                 invite.club,
+                ClubRowKind.Invite,
                 onClick = { state.eventSink(InboxEvent.OpenClub(invite.club.did)) },
                 placement = HighlightPlacement.Fill,
-                trailing = {},
             )
         },
         asks = InboxTexts.clubInviteAsks.string(),
@@ -374,6 +375,7 @@ private fun Declined(state: InboxState, open: Boolean, onToggle: () -> Unit) {
                     state.declinedClubInvites.forEach { invite ->
                         ClubRow(
                             invite.club,
+                            ClubRowKind.Invite,
                             onClick = { state.eventSink(InboxEvent.OpenClub(invite.club.did)) },
                             placement = HighlightPlacement.Fill,
                         ) {

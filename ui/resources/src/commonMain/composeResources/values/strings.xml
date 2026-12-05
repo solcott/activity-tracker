@@ -3094,6 +3094,19 @@
     <string name="clubs_search_hint">Search clubs by name</string>
     <string name="clubs_near">Near you</string>
     <string name="clubs_create">Create club</string>
+    <string name="clubs_view_discover">Discover</string>
+    <string name="clubs_search_action">Search clubs</string>
+    <string name="clubs_yours_count">Your clubs (%1$s)</string>
+    <plurals name="clubs_invite_count">
+        <item quantity="one">%1$d club invite</item>
+        <item quantity="other">%1$d club invites</item>
+    </plurals>
+    <string name="clubs_invite_from">Invite from %1$s</string>
+    <string name="clubs_invite_view">View</string>
+    <string name="club_waiting_approval">Waiting for approval</string>
+    <string name="club_join_ask">Ask to join</string>
+    <string name="club_search_near_heading">Near you (%1$s)</string>
+    <string name="club_search_clubs_heading">Clubs (%1$s)</string>
     <string name="club_invite_expires">Expires %1$s</string>
     <string name="club_invite_accept">Accept</string>
     <string name="club_invite_decline">Decline</string>

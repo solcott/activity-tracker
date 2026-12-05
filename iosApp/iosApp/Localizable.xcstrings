@@ -2872,6 +2872,17 @@
         }
       }
     },
+    "club_join_ask" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask to join"
+          }
+        }
+      }
+    },
     "club_join_invite" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3312,6 +3323,17 @@
         }
       }
     },
+    "club_search_clubs_heading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clubs (%1$@)"
+          }
+        }
+      }
+    },
     "club_search_empty" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3330,6 +3352,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Near me"
+          }
+        }
+      }
+    },
+    "club_search_near_heading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Near you (%1$@)"
           }
         }
       }
@@ -4489,6 +4522,17 @@
         }
       }
     },
+    "club_waiting_approval" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for approval"
+          }
+        }
+      }
+    },
     "clubs_create" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4518,6 +4562,61 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Find clubs"
+          }
+        }
+      }
+    },
+    "clubs_invite_count" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ club invite"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ club invites"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "clubs_invite_from" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invite from %1$@"
+          }
+        }
+      }
+    },
+    "clubs_invite_view" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View"
           }
         }
       }
@@ -4577,6 +4676,17 @@
         }
       }
     },
+    "clubs_search_action" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search clubs"
+          }
+        }
+      }
+    },
     "clubs_search_hint" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4599,6 +4709,17 @@
         }
       }
     },
+    "clubs_view_discover" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discover"
+          }
+        }
+      }
+    },
     "clubs_yours" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4606,6 +4727,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your clubs"
+          }
+        }
+      }
+    },
+    "clubs_yours_count" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your clubs (%1$@)"
           }
         }
       }

@@ -22,4 +22,4 @@ private fun ClubsHomeStates(@PreviewParameter(ClubsHomeStates::class) state: Clu
     ScreenPreview(isNavRoot = true) { ClubsHomeUi(state) }
 }
 
-class ClubsHomeStates : OtherSamples<ClubsHomeState>(ClubsHomeSamples.all)
+class ClubsHomeStates : OtherSamples<ClubsHomeState>(ClubsHomeSamples.all + ClubsHomeSamples.variants)

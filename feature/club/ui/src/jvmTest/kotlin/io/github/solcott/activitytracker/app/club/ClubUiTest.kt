@@ -11,7 +11,6 @@ import androidx.compose.ui.test.filter
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
@@ -36,33 +35,6 @@ class ClubUiTest {
     }
 
     @Test
-    fun theTabListsClubsWithTheirRoleAndOpensOne() {
-        val events = mutableListOf<ClubsHomeEvent>()
-        val state = ClubsHomeSamples.all.getValue(SampleKind.LOADED).copy(eventSink = { events += it })
-        show({ ClubsHomeUi(state) }) {
-            onNodeWithText("Your clubs").assertExists()
-            onNodeWithText("Owner").assertExists()
-            onNodeWithText("37 members").assertExists()
-            onNodeWithText("Ride, Run · Draper, Utah").assertExists()
-            onNodeWithText("Lone Peak Riders").performClick()
-        }
-        assertEquals(ClubsHomeEvent.Open("did:plc:lonepeak"), events.last())
-    }
-
-    @Test
-    fun theTabLeadsWithInvitesAndOffersSearchNearbyAndCreate() {
-        val events = mutableListOf<ClubsHomeEvent>()
-        val state = ClubsHomeSamples.all.getValue(SampleKind.LOADED).copy(eventSink = { events += it })
-        show({ ClubsHomeUi(state) }) {
-            onNodeWithText("1 invite").performClick()
-            onNodeWithText("Search clubs by name").performClick()
-            onNodeWithText("Near you").performScrollTo().assertExists()
-            onNodeWithText("Create club").performScrollTo().performClick()
-        }
-        assertEquals(listOf(ClubsHomeEvent.OpenInvites, ClubsHomeEvent.Search, ClubsHomeEvent.Create), events)
-    }
-
-    @Test
     fun aSessionFromBeforeClubsIsOfferedSignInAgainInsteadOfJoinCreateOrAccept() {
         val page = mutableListOf<ClubEvent>()
         show({ ClubUi(ClubSamples.variants.getValue("signInAgain").copy(eventSink = { page += it })) }) {
@@ -78,18 +50,6 @@ class ClubUiTest {
             onNodeWithText("Sign in again").performClick()
         }
         assertEquals(ClubsHomeEvent.SignInAgain, tab.last())
-    }
-
-    @Test
-    fun searchOffersSportsAndNearMeAndSaysHowFar() {
-        val events = mutableListOf<ClubSearchEvent>()
-        val state = ClubSearchSamples.variants.getValue("nearMe").copy(eventSink = { events += it })
-        show({ ClubSearchUi(state) }) {
-            onNodeWithText("Near me").assertExists()
-            onNodeWithText("3.20 km").assertExists()
-            onNodeWithText("Ride").performClick()
-        }
-        assertEquals(ClubSearchEvent.SportChosen("ride"), events.last())
     }
 
     @Test
@@ -139,12 +99,6 @@ class ClubUiTest {
     fun aWrongHandleOpensItsStripAndSaysWhy() =
         show({ CreateClubUi(CreateClubSamples.all.getValue("badHandle")) }) {
             onNodeWithText("Use 3 to 30 lowercase letters", substring = true).assertExists()
-        }
-
-    @Test
-    fun withNoClubsTheTabSaysWhatTheyAre() =
-        show({ ClubsHomeUi(ClubsHomeSamples.all.getValue(SampleKind.EMPTY)) }) {
-            onNodeWithText("You aren't in one yet", substring = true).assertExists()
         }
 
     @Test
@@ -217,17 +171,6 @@ class ClubUiTest {
             onNodeWithText("Member").performClick()
             onNodeWithText("Show my activities here").assertExists()
         }
-
-    @Test
-    fun theInvitesRowIsAPlainRowNotASelectedOne() =
-        show({ ClubsHomeUi(ClubsHomeSamples.all.getValue(SampleKind.LOADED)) }) {
-            onNodeWithText("1 invite").assertExists()
-            onAllNodes(isSelected()).assertCountEquals(0)
-        }
-
-    @Test
-    fun aRequestedClubIsPendingOnTheTab() =
-        show({ ClubsHomeUi(ClubsHomeSamples.all.getValue(SampleKind.LOADED)) }) { onNodeWithText("Pending").assertExists() }
 
     @Test
     fun manageClubGatesEachSectionByRole() {

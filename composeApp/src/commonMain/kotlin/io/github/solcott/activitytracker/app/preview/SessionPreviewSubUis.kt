@@ -3,6 +3,9 @@ package io.github.solcott.activitytracker.app.preview
 import com.slack.circuit.subcircuit.SubCircuitUiState
 import com.slack.circuit.subcircuit.SubScreen
 import com.slack.circuit.subcircuit.SubUi
+import io.github.solcott.activitytracker.app.club.ClubDiscoverState
+import io.github.solcott.activitytracker.app.club.ClubDiscoverSubScreen
+import io.github.solcott.activitytracker.app.club.ClubDiscoverUi
 import io.github.solcott.activitytracker.app.feedfilter.FeedFilterScreen
 import io.github.solcott.activitytracker.app.feedfilter.FeedFilterState
 import io.github.solcott.activitytracker.app.feedfilter.FeedFilterUi
@@ -18,13 +21,18 @@ import io.github.solcott.activitytracker.app.sensors.SensorsSheetUi
 import io.github.solcott.activitytracker.app.sensors.SensorsState
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import io.github.solcott.activitytracker.app.ui.preview.PreviewSubUis
+import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.activitytracker.location.SensorKind
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
+import io.github.solcott.dataresult.Origin
+import io.github.solcott.dataresult.Outcome
+import io.github.solcott.uistate.Page
+import io.github.solcott.uistate.pagedStateOf
 import kotlinx.collections.immutable.persistentListOf
 
 /**
- * The session's sub-screens with their real UIs, for [AppPreview]: the feed filter, reporting and segment name proposals. A new sub-screen
- * registers here too. Production code, like [AppPreview]: `:androidApp`'s screenshot tests use it.
+ * The session's sub-screens with their real UIs, for [AppPreview]: the feed filter, reporting, segment name proposals and club search. A
+ * new sub-screen registers here too. Production code, like [AppPreview]: `:androidApp`'s screenshot tests use it.
  */
 object SessionPreviewSubUis : PreviewSubUis {
     override fun ui(screen: SubScreen<*>): SubUi<*>? =
@@ -33,6 +41,7 @@ object SessionPreviewSubUis : PreviewSubUis {
             is ReportScreen -> SubUi<ReportState> { state, modifier -> ReportUi(state, modifier) }
             is SensorsSheet -> SubUi<SensorsState> { state, modifier -> SensorsSheetUi(state, modifier) }
             is ProposePlaceNameScreen -> SubUi<ProposePlaceNameState> { state, modifier -> ProposePlaceNameUi(state, modifier) }
+            is ClubDiscoverSubScreen -> SubUi<ClubDiscoverState> { state, modifier -> ClubDiscoverUi(state, modifier) }
             else -> null
         }
 
@@ -52,6 +61,12 @@ object SessionPreviewSubUis : PreviewSubUis {
                 )
             is SensorsSheet ->
                 SensorsState(groups = persistentListOf(SensorGroup(SensorKind.HeartRate, paired = null)), sheet = true, eventSink = {})
+            // Nothing searched yet, as for a new athlete with no mapped activity (so no Near me), with Create club after it.
+            is ClubDiscoverSubScreen ->
+                ClubDiscoverState(
+                    textFieldStateOf(),
+                    pagedStateOf(Outcome.Data(Page(emptyList<ClubViewBasic>(), Unit, next = null), Origin.Network)) { it.did },
+                )
             else -> null
         }
 }
