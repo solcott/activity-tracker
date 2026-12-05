@@ -697,5 +697,8 @@ sealed interface ClubEventEditEvent {
 
     data object SignInAsClub : ClubEventEditEvent
 
+    /** Load the edited event again, after its load failed. */
+    data object Retry : ClubEventEditEvent
+
     data object DismissError : ClubEventEditEvent
 }

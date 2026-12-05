@@ -15,7 +15,7 @@ struct ClubEventEditView: View {
             if state.loaded {
                 ClubEventEditForm(state: state)
             } else {
-                AppProgress().frame(maxWidth: .infinity, maxHeight: .infinity)
+                FirstLoadStatus(error: state.error) { state.eventSink(ClubEventEditEvent.Retry.shared) }
             }
         }
         .pageTitle(Text(state.pageTitle))

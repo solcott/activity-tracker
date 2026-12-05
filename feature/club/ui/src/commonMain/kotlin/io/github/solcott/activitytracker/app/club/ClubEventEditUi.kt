@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.segment.SegmentTexts
 import io.github.solcott.activitytracker.app.ui.CirclesMap
+import io.github.solcott.activitytracker.app.ui.ErrorRetryRow
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
@@ -108,7 +109,8 @@ fun ClubEventEditUi(state: ClubEventEditState, modifier: Modifier = Modifier) {
     ) { padding ->
         if (!state.loaded) {
             Column(Modifier.fillMaxWidth().padding(padding).padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                AppProgressIndicator()
+                val error = state.error
+                if (error != null) ErrorRetryRow(error, onRetry = { send(ClubEventEditEvent.Retry) }) else AppProgressIndicator()
             }
             return@AppScaffold
         }

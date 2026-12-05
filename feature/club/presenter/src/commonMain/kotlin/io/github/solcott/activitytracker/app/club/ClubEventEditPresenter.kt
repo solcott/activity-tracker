@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.club
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -10,10 +11,13 @@ import androidx.compose.runtime.setValue
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
+import io.github.solcott.activitytracker.activityfile.TimeZones
+import io.github.solcott.activitytracker.app.SEARCH_DEBOUNCE
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.uiErrorOf
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.clubs.ClubEventDraft
 import io.github.solcott.activitytracker.data.clubs.ClubEventRepository
 import io.github.solcott.activitytracker.data.clubs.ClubEventsScopeMissingException
@@ -38,13 +42,11 @@ import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
-import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 
@@ -72,9 +74,10 @@ fun ClubEventEditPresenter(
     val about = rememberTextFieldState()
     val meetingName = rememberTextFieldState()
     val placeQuery = rememberTextFieldState()
-    val deviceZone = remember { TimeZone.currentSystemDefault().id }
+    // The device's region zone ("America/Denver"), which the AppView keeps; a legacy alias would read back as UTC.
+    val deviceZone = remember { TimeZones.device().id.takeIf { it in TimeZones.ids } ?: "UTC" }
     // A new event starts tomorrow at the next whole hour, on the device's clock.
-    val start = remember { (clock.now() + 1.days).toLocalDateTime(TimeZone.currentSystemDefault()) }
+    val start = remember { (clock.now() + 1.days).toLocalDateTime(TimeZones.device()) }
     var kind by rememberSaveable { mutableStateOf(ClubEventKind.WORKOUT) }
     var sportGroup by rememberSaveable { mutableStateOf<String?>(null) }
     var date by rememberRetained { mutableStateOf(start.date) }
@@ -96,10 +99,13 @@ fun ClubEventEditPresenter(
     var pendingScope by rememberRetained { mutableStateOf<SeriesScope?>(null) }
     var needsClubSignIn by rememberRetained { mutableStateOf(false) }
     var error by rememberRetained { mutableStateOf<UiError?>(null) }
+    var placeSearchUnavailable by rememberRetained { mutableStateOf(false) }
+    var loadAttempt by rememberRetained { mutableIntStateOf(0) }
 
-    // The edited event, once: its fields fill the form.
-    LaunchedEffect(screen.rkey) {
+    // The edited event, once: its fields fill the form. Coming back to the screen keeps what was typed; a failed load retries on Retry.
+    LaunchedEffect(screen.rkey, loadAttempt) {
         val rkey = screen.rkey ?: return@LaunchedEffect
+        if (loaded) return@LaunchedEffect
         runSuspendCatching { events.event(AtUri.of(club, Nsid.CALENDAR_EVENT, rkey)).event }
             .onSuccess { view ->
                 val eventZone = ClubEventTexts.zone(view)
@@ -137,7 +143,7 @@ fun ClubEventEditPresenter(
 
     val query = placeQuery.text.trim().toString()
     LaunchedEffect(query) {
-        if (query.length < SearchPlaces.MIN_QUERY_LENGTH) {
+        if (placeSearchUnavailable || query.length < SearchPlaces.MIN_QUERY_LENGTH) {
             places = emptyList()
             return@LaunchedEffect
         }
@@ -148,7 +154,15 @@ fun ClubEventEditPresenter(
                 places = it.places
                 attribution = it.attribution
             }
-            .onFailure { places = emptyList() }
+            .onFailure { e ->
+                places = emptyList()
+                // As on Create club: with no place search on this AppView the pin is the way; any other failure is said.
+                if (e is XrpcException && e.error == SearchPlaces.UNAVAILABLE) {
+                    placeSearchUnavailable = true
+                } else {
+                    error = uiErrorOf(UiError.Kind.SearchPlaces, e)
+                }
+            }
         searching = false
     }
 
@@ -206,7 +220,7 @@ fun ClubEventEditPresenter(
             startMinute = startMinute,
             durationMinutes = duration,
             timeZone = zone,
-            zones = remember { TimeZone.availableZoneIds.sorted().toImmutableList() },
+            zones = remember { TimeZones.ids.toImmutableList() },
             pinLat = pin?.first,
             pinLng = pin?.second,
             meetingName = meetingName,
@@ -267,6 +281,11 @@ fun ClubEventEditPresenter(
                     event.following?.let { save(if (it) SeriesScope.THIS_AND_FOLLOWING else SeriesScope.THIS) }
                 }
                 ClubEventEditEvent.SignInAsClub -> signInFlow.start()
+                ClubEventEditEvent.Retry ->
+                    if (!loaded) {
+                        error = null
+                        loadAttempt++
+                    }
                 ClubEventEditEvent.DismissError -> error = null
             }
         },
@@ -275,7 +294,6 @@ fun ClubEventEditPresenter(
 
 private const val MINUTES = 60
 private const val HOURS = 24
-private val SEARCH_DEBOUNCE = 300.milliseconds
 
 /** A save on its way. */
 private object Saving
