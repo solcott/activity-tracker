@@ -38,5 +38,5 @@
 
 ## 7. Finish
 
-- [ ] 7.1 `./gradlew check` and the iOS build and tests pass
+- [x] 7.1 `./gradlew check` and the iOS build and tests pass
 - [x] 7.2 Finish review against `dup-questions.html` and the surface brief; fix what it finds; record the verdict in the brief and DESIGN.md
