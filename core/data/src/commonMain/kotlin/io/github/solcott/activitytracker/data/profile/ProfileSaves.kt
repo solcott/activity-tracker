@@ -37,7 +37,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -308,5 +307,5 @@ internal suspend fun AppDatabase.queuedTrainingVisibility(did: String, clock: Cl
         ?.let { it.visibility[DetailGroup.Training.name] ?: Visibility.SELF }
 
 /** [did]'s queued [ProfileSaves.KIND] operations. */
-internal fun AppDatabase.profileSavePayloads(did: String, clock: Clock) =
+internal fun AppDatabase.profileSavePayloads(did: String, clock: Clock): OutboxPayloads<ProfileSavePayload> =
     OutboxPayloads(this, did, clock, ProfileSaves.KIND, ProfileSavePayload.serializer())

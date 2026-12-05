@@ -29,7 +29,7 @@ extension ClubPage {
                     send(ClubEvent.OpenEvent(uri: event.uri.value))
                 }
             } after: {
-                pastEvents
+                ClubPastEvents(state: state, send: send)
             } empty: {
                 EmptyMessage(ClubEventTexts.shared.empty)
             }
@@ -51,17 +51,42 @@ extension ClubPage {
         }
     }
 
-    /// Past, once every upcoming event has loaded: each date its own muted card, the next page asked for as the last shows.
+    /// A member's line for a club without events, or an owner's or admin's with Turn on events.
     @ViewBuilder
-    private var pastEvents: some View {
+    private func eventsOff(_ note: any AppText) -> some View {
+        Text(note).foregroundStyle(.secondary).listStatusRow()
+        if state.canTurnOnEvents {
+            if state.eventsNeedClubSignIn {
+                ClubSignInRows(signingIn: state.signingInAsClub) { send(ClubEvent.SignInAsClub.shared) }
+            } else {
+                AppButton(ClubEventTexts.shared.turnOn, wide: true) { send(ClubEvent.TurnOnEvents.shared) }
+                    .disabled(state.turningOnEvents)
+                    .listStatusRow()
+            }
+        }
+    }
+}
+
+/// Past, once every upcoming event has loaded: each date its own muted card, the next page asked for as the last shows while more can
+/// load, and a failed page said with Retry.
+private struct ClubPastEvents: View {
+    let state: ClubState
+    let send: (any ClubEvent) -> Void
+
+    var body: some View {
         if state.showsPastEvents {
             let past = state.pastEventItems
+            // What the past list shows around its cards: a failed refresh above, a failed next page or its spinner below, as the shared
+            // list's `pagedFooter` lays them out.
+            let shown = PagedShown.Companion.shared.of(state: state.pastEvents, errorKind: .LoadClubEvents)
             // The heading rides on the first card's section (or the empty line's), a heading's gap above it.
             ForEach(Array(past.enumerated()), id: \.element.uri.value) { (index: Int, event: ClubEventView) in
                 Section {
                     ClubEventCardView(event: event, past: true) { send(ClubEvent.OpenEvent(uri: event.uri.value)) }
                         .onAppear {
-                            if event.uri.value == past.last?.uri.value { send(ClubEvent.LoadMoreEvents.shared) }
+                            if event.uri.value == past.last?.uri.value && state.pastEvents.canLoadMore {
+                                send(ClubEvent.LoadMoreEvents.shared)
+                            }
                         }
                 } header: {
                     if index == 0 { SectionHeader(ClubEventTexts.shared.past) }
@@ -76,20 +101,11 @@ extension ClubPage {
                     SectionHeader(ClubEventTexts.shared.past)
                 }
             }
-        }
-    }
-
-    /// A member's line for a club without events, or an owner's or admin's with Turn on events.
-    @ViewBuilder
-    private func eventsOff(_ note: any AppText) -> some View {
-        Text(note).foregroundStyle(.secondary).listStatusRow()
-        if state.canTurnOnEvents {
-            if state.eventsNeedClubSignIn {
-                ClubSignInRows(signingIn: state.signingInAsClub) { send(ClubEvent.SignInAsClub.shared) }
-            } else {
-                AppButton(ClubEventTexts.shared.turnOn, wide: true) { send(ClubEvent.TurnOnEvents.shared) }
-                    .disabled(state.turningOnEvents)
-                    .listStatusRow()
+            if let above = shown.above {
+                PagedStatusRow(status: above, layout: .row) { send(ClubEvent.RetryEvents.shared) }
+            }
+            if let below = shown.below {
+                PagedStatusRow(status: below, layout: .row) { send(ClubEvent.RetryEvents.shared) }
             }
         }
     }

@@ -82,7 +82,6 @@ import io.github.solcott.activitytracker.composeApp.resources.club_event_edit
 import io.github.solcott.activitytracker.composeApp.resources.club_event_keep
 import io.github.solcott.activitytracker.composeApp.resources.club_event_menu
 import io.github.solcott.activitytracker.composeApp.resources.club_event_pace_groups
-import io.github.solcott.activitytracker.composeApp.resources.club_event_route
 import io.github.solcott.activitytracker.composeApp.resources.club_event_who_went
 import io.github.solcott.activitytracker.composeApp.resources.club_event_who_went_note
 import io.github.solcott.activitytracker.composeApp.resources.club_event_whos_coming
@@ -160,7 +159,7 @@ private fun LazyListScope.eventPage(state: ClubEventState, page: ClubEventPage) 
     if (state.routeLine != null && state.meetingCircle != null) {
         item(key = "route") {
             Column(pad) {
-                AppSectionHeader(routeTitle(stringResource(Res.string.club_event_route), event.route?.name), gap = AppSectionHeaderGap)
+                AppSectionHeader(ClubEventTexts.routeTitle(event).string(), gap = AppSectionHeaderGap)
                 AppCard { ActivityMap(state.routeLine.orEmpty(), height = ROUTE_HEIGHT) }
             }
         }
@@ -339,7 +338,7 @@ private fun PaceGroupsCard(state: ClubEventState, modifier: Modifier = Modifier)
                         placement = null,
                         trailing = {
                             AppStat(
-                                group.goingCount.toString(),
+                                ClubEventTexts.goingCount(group).string(),
                                 ClubEventTexts.going.string(),
                                 horizontalAlignment = Alignment.End,
                             )
@@ -476,6 +475,3 @@ private fun GroupSheet(state: ClubEventState) {
 private val HEADER_HEIGHT = 200.dp
 private val ROUTE_HEIGHT = 200.dp
 private const val MAP_SHARE = 2f
-
-/** "Route", or with a name "Route · Canyon loop". */
-private fun routeTitle(route: String, name: String?): String = if (name == null) route else "$route · $name"

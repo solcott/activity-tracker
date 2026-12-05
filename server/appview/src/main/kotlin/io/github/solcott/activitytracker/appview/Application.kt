@@ -35,7 +35,6 @@ import io.github.solcott.activitytracker.appview.api.SpaceAccess
 import io.github.solcott.activitytracker.appview.api.SpaceBlobs
 import io.github.solcott.activitytracker.appview.api.StreamSource
 import io.github.solcott.activitytracker.appview.api.Views
-import io.github.solcott.activitytracker.appview.api.XrpcError
 import io.github.solcott.activitytracker.appview.api.avatarRoutes
 import io.github.solcott.activitytracker.appview.api.clubImageRoutes
 import io.github.solcott.activitytracker.appview.api.clubRoutes
@@ -44,14 +43,12 @@ import io.github.solcott.activitytracker.appview.api.mediaRoutes
 import io.github.solcott.activitytracker.appview.api.moderationRoutes
 import io.github.solcott.activitytracker.appview.api.placeRoutes
 import io.github.solcott.activitytracker.appview.api.readinessRoutes
-import io.github.solcott.activitytracker.appview.api.respondXrpcError
 import io.github.solcott.activitytracker.appview.api.segmentCandidateRoutes
 import io.github.solcott.activitytracker.appview.api.segmentRoutes
 import io.github.solcott.activitytracker.appview.api.spaceSyncRoutes
 import io.github.solcott.activitytracker.appview.api.wellKnownRoutes
 import io.github.solcott.activitytracker.appview.api.xrpcRoutes
 import io.github.solcott.activitytracker.appview.auth.AppViewSigningKey
-import io.github.solcott.activitytracker.appview.auth.AuthException
 import io.github.solcott.activitytracker.appview.auth.ServiceAuthVerifier
 import io.github.solcott.activitytracker.appview.db.DatabaseFactory
 import io.github.solcott.activitytracker.appview.index.HandleSweep
@@ -100,14 +97,12 @@ import io.github.solcott.activitytracker.traildatasets.StatusDatasets
 import io.ktor.client.HttpClient
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
-import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
 import io.ktor.server.application.install
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
 import io.ktor.server.plugins.calllogging.CallLogging
 import io.ktor.server.plugins.cors.routing.CORS
-import io.ktor.server.plugins.statuspages.StatusPages
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.RouteSelector
 import io.ktor.server.routing.RouteSelectorEvaluation
@@ -427,38 +422,24 @@ fun Application.appView(
     install(CallLogging)
     metrics?.let { installRequestMetrics(it) }
     installRateLimits(config.rateLimits)
-    install(StatusPages) {
-        // The rate limiter answers a bare 429 (dev/rate-limits); XRPC clients read the error from the body.
-        status(HttpStatusCode.TooManyRequests) { call, status ->
-            call.respondXrpcError(status.value, "RateLimitExceeded", "Too many requests; retry after the Retry-After seconds")
-        }
-        exception<XrpcError> { call, e -> call.respondXrpcError(e.status, e.error, e.message) }
-        // The moderator routes refuse rather than serve when the labeler can't be asked.
-        exception<OzoneClient.LabelerUnavailable> { call, e ->
-            LoggerFactory.getLogger("AppView").warn("Labeler unavailable: {}", e.message)
-            call.respondXrpcError(HttpStatusCode.ServiceUnavailable.value, "LabelerUnavailable", "The labeler can't be reached")
-        }
-        exception<AuthException> { call, e ->
-            call.respondXrpcError(HttpStatusCode.Unauthorized.value, "AuthenticationRequired", e.message)
-        }
-        exception<Throwable> { call, e ->
-            LoggerFactory.getLogger("AppView").error("Unhandled error", e)
-            call.respondXrpcError(HttpStatusCode.InternalServerError.value, "InternalServerError", null)
-        }
-    }
+    installStatusPages()
     val admin = adminOAuth?.takeIf { config.admins.isNotEmpty() }?.let { AdminSite(config, db, it, adminPages) }
     routing {
         // Mounted beside the rest, outside its any-host CORS: no other origin may read an admin page (admin/admin-site).
         admin?.install(this)
         createChild(NonAdminSelector).apply {
             install(CORS) {
-                // The web client calls the AppView directly from the browser.
+                // Any web client, ours or another, may call the AppView from the browser, never with credentials: signed-in calls carry a
+                // service-auth token in Authorization, which no other page can get (dev/cross-origin-access). Ktor lets a browser keep
+                // a preflight answer for a day.
                 anyHost()
                 allowMethod(HttpMethod.Get)
                 allowMethod(HttpMethod.Post)
                 allowHeader(HttpHeaders.Authorization)
                 allowHeader(HttpHeaders.ContentType)
                 allowHeader("atproto-proxy")
+                // The wait a 429 asks for, which the client's backoff reads.
+                exposeHeader(HttpHeaders.RetryAfter)
             }
             readinessRoutes(readiness)
             if (serveApi)

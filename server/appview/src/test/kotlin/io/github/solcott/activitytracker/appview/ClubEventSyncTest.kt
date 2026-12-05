@@ -7,7 +7,6 @@ import io.github.solcott.activitytracker.appview.db.ClubMembers
 import io.github.solcott.activitytracker.appview.db.ClubRsvps
 import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.SpaceSync
-import io.github.solcott.activitytracker.appview.index.HandleLookup
 import io.github.solcott.activitytracker.appview.sync.ClubDiscovery
 import io.github.solcott.activitytracker.appview.sync.ClubJoiner
 import io.github.solcott.activitytracker.appview.sync.ClubSpaces
@@ -50,7 +49,7 @@ class ClubEventSyncTest : SpaceSyncFixture() {
             key.jwtAlg,
             key::sign,
         )
-    private val discovery = ClubDiscovery(db, clubSyncer, HandleLookup { "lonepeak.clubs.test" }, joiner, clock)
+    private val discovery = ClubDiscovery(db, clubSyncer, indexer, joiner, clock)
 
     init {
         indexer.clubSightings = discovery
@@ -159,6 +158,18 @@ class ClubEventSyncTest : SpaceSyncFixture() {
         resync()
         assertEquals(emptyMap(), indexedEvents())
         assertEquals(emptyMap(), answers())
+    }
+
+    @Test
+    fun anAnswerReadBeforeTheMembersSpaceSyncedIsKept() {
+        seedClub()
+        pds.put(events, Nsid.CALENDAR_EVENT, "3e1", event("Dawn patrol"))
+        pds.putWriter(events, Did(bob), Nsid.CALENDAR_RSVP, "3e1", rsvp("3e1"))
+        declare()
+        // The events space syncs first: bob's membership isn't indexed yet, and his copy's revision is recorded all the same.
+        transaction(db) { SpaceSync.update({ SpaceSync.space eq members.value }) { it[SpaceSync.nextAttemptAt] = Long.MAX_VALUE } }
+        syncClubs()
+        assertEquals(mapOf("$bob/3e1" to (CalendarRsvpStatus.GOING to null)), answers(), "his confirmation is read before his answers")
     }
 
     @Test
