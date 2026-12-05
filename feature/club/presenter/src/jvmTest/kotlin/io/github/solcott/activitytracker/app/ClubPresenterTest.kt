@@ -2,8 +2,13 @@ package io.github.solcott.activitytracker.app
 
 import androidx.compose.runtime.Composable
 import co.touchlab.kermit.Logger
+import com.slack.circuit.subcircuit.test.test
 import com.slack.circuit.test.FakeNavigator
 import io.github.solcott.activitytracker.app.club.ClubAction
+import io.github.solcott.activitytracker.app.club.ClubDiscoverEvent
+import io.github.solcott.activitytracker.app.club.ClubDiscoverOuterEvent
+import io.github.solcott.activitytracker.app.club.ClubDiscoverPresenter
+import io.github.solcott.activitytracker.app.club.ClubDiscoverSubScreen
 import io.github.solcott.activitytracker.app.club.ClubDiscussionTexts
 import io.github.solcott.activitytracker.app.club.ClubEvent
 import io.github.solcott.activitytracker.app.club.ClubInvitePeopleEvent
@@ -14,6 +19,7 @@ import io.github.solcott.activitytracker.app.club.ClubScreen
 import io.github.solcott.activitytracker.app.club.ClubSearchEvent
 import io.github.solcott.activitytracker.app.club.ClubSearchPresenter
 import io.github.solcott.activitytracker.app.club.ClubSearchScreen
+import io.github.solcott.activitytracker.app.club.ClubSearchTexts
 import io.github.solcott.activitytracker.app.club.ClubSettingsEvent
 import io.github.solcott.activitytracker.app.club.ClubSettingsPresenter
 import io.github.solcott.activitytracker.app.club.ClubSettingsScreen
@@ -29,6 +35,7 @@ import io.github.solcott.activitytracker.app.club.ClubThreadScreen
 import io.github.solcott.activitytracker.app.club.ClubsHomeEvent
 import io.github.solcott.activitytracker.app.club.ClubsHomePresenter
 import io.github.solcott.activitytracker.app.club.ClubsHomeScreen
+import io.github.solcott.activitytracker.app.club.ClubsView
 import io.github.solcott.activitytracker.app.club.CreateClubEvent
 import io.github.solcott.activitytracker.app.club.CreateClubPresenter
 import io.github.solcott.activitytracker.app.club.CreateClubScreen
@@ -94,6 +101,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.activitytracker.lexicon.app.ClubViewerState
 import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteViewBasic
+import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivities
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivitiesByStart
 import io.github.solcott.activitytracker.lexicon.app.GetClub
 import io.github.solcott.activitytracker.lexicon.app.GetClubLeaderboard
@@ -148,6 +156,9 @@ class ClubPresenterTest {
     /** Whether the athlete search fails. */
     private var failingSearch = false
 
+    /** Whether the athlete is in no club, so the Clubs tab opens on Discover. */
+    private var noClubs = false
+
     /** What `getClubViews` serves. */
     private var clubViews = emptyList<ClubViewBasic>()
 
@@ -201,6 +212,13 @@ class ClubPresenterTest {
                             } ?: respond("""{"error":"NotFound"}""", HttpStatusCode.BadRequest, json)
                     path.endsWith(GetThreads.method.nsid) ->
                         respond(AtJson.encodeToString(GetThreads.Output.serializer(), GetThreads.Output(threads)), HttpStatusCode.OK, json)
+                    // Where the athlete goes, for Near me: where their latest mapped activity started.
+                    path.endsWith(GetAuthorActivities.method.nsid) ->
+                        respond(
+                            AtJson.encodeToString(GetAuthorActivities.Output.serializer(), GetAuthorActivities.Output(ownActivities)),
+                            HttpStatusCode.OK,
+                            json,
+                        )
                     // What New thread offers to share: the athlete's recent activities, starred segments and their dives' sites.
                     path.endsWith(Nsid.FEED_GET_AUTHOR_ACTIVITIES_BY_START) ->
                         respond(
@@ -252,7 +270,10 @@ class ClubPresenterTest {
                     failing -> respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
                     path.endsWith(GetClubs.method.nsid) ->
                         respond(
-                            AtJson.encodeToString(GetClubs.Output.serializer(), GetClubs.Output(listOf(fakeClub()))),
+                            AtJson.encodeToString(
+                                GetClubs.Output.serializer(),
+                                GetClubs.Output(if (noClubs) emptyList() else listOf(fakeClub())),
+                            ),
                             HttpStatusCode.OK,
                             json,
                         )
@@ -512,7 +533,7 @@ class ClubPresenterTest {
     fun theTabListsTheAthletesClubsAndOpensOne() = runTest {
         val repository = clubs()
         val navigator = FakeNavigator(ClubsHomeScreen)
-        presenterTestOf({ ClubsHomePresenter(navigator, repository, feed, auth) }) {
+        presenterTestOf({ ClubsHomePresenter(navigator, repository, auth) }) {
             val loaded = awaitUntil { it.clubs.isNotEmpty() }
             assertEquals(listOf("Lone Peak Riders"), loaded.clubs.map { it.displayName })
             loaded.eventSink(ClubsHomeEvent.Open(loaded.clubs.single().did.value))
@@ -521,39 +542,106 @@ class ClubPresenterTest {
     }
 
     @Test
-    fun theTabOpensSearchCreateAndInvites() = runTest {
+    fun theTabOpensCreateAndInvitesAndSearchSwitchesToDiscoverWithTheFieldFocused() = runTest {
         val repository = clubs()
         val navigator = FakeNavigator(ClubsHomeScreen)
-        presenterTestOf({ ClubsHomePresenter(navigator, repository, feed, auth) }) {
+        presenterTestOf({ ClubsHomePresenter(navigator, repository, auth) }) {
             val loaded = awaitUntil { it.clubs.isNotEmpty() }
             assertFalse(loaded.isNew)
-            assertNull(loaded.invitesText, "no invites row with an empty inbox")
-            loaded.eventSink(ClubsHomeEvent.Search)
-            assertEquals(ClubSearchScreen, navigator.awaitNextScreen())
+            assertNull(loaded.inviteTitle, "no invite row with an empty inbox")
+            assertEquals(ClubsView.Yours, loaded.view)
             loaded.eventSink(ClubsHomeEvent.Create)
             assertEquals(CreateClubScreen, navigator.awaitNextScreen())
             loaded.eventSink(ClubsHomeEvent.OpenInvites)
             assertEquals(InboxScreen, navigator.awaitNextScreen())
+            loaded.eventSink(ClubsHomeEvent.Search)
+            val searching = awaitUntil { it.view == ClubsView.Discover }
+            assertTrue(searching.focusSearch)
+            searching.eventSink(ClubsHomeEvent.SearchFocused)
+            assertFalse(awaitUntil { !it.focusSearch }.focusSearch)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aMemberOpensOnYourClubsAndKeepsTheChosenView() = runTest {
+        val repository = clubs()
+        presenterTestOf({ ClubsHomePresenter(FakeNavigator(ClubsHomeScreen), repository, auth) }) {
+            val loaded = awaitUntil { it.clubs.isNotEmpty() }
+            assertEquals(ClubsView.Yours, loaded.view)
+            assertEquals("clubs_yours_count", (loaded.yoursHeading as AppText.Named).name)
+            loaded.eventSink(ClubsHomeEvent.ViewChosen(ClubsView.Discover))
+            awaitUntil { it.view == ClubsView.Discover }
+            // A reload answers again, and the athlete's choice stays.
+            loaded.eventSink(ClubsHomeEvent.Retry)
+            testScheduler.runCurrent()
+            assertEquals(ClubsView.Discover, expectMostRecentItem().view)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aNewAthleteOpensOnDiscover() = runTest {
+        val repository = clubs()
+        noClubs = true
+        presenterTestOf({ ClubsHomePresenter(FakeNavigator(ClubsHomeScreen), repository, auth) }) {
+            val opened = awaitUntil { it.view == ClubsView.Discover }
+            assertTrue(opened.isNew)
+            assertNull(opened.yoursHeading)
+            cancelAndIgnoreRemainingEvents()
         }
     }
 
     @Test
     fun searchRunsForANameAndASportAndOpensAClub() = runTest {
         val repository = clubs()
-        val navigator = FakeNavigator(ClubSearchScreen)
-        presenterTestOf({ ClubSearchPresenter(navigator, repository, feed) }) {
+        ClubDiscoverPresenter(ClubDiscoverSubScreen(), repository, feed).test {
             val blank = awaitItem()
             assertFalse(blank.searching)
             assertFalse(blank.offersNearMe, "no mapped activity, so no Near me")
+            assertNull(ClubSearchTexts.heading(blank))
             blank.query.edit { append("peak") }
             val found = awaitUntil { it.results.items.isNotEmpty() }
             assertTrue(queries.any { SearchClubs.method.nsid in it && "q=peak" in it }, queries.toString())
-            found.eventSink(ClubSearchEvent.SportChosen("run"))
+            assertEquals(AppText.named("club_search_clubs_heading", AppText.whole(1)), ClubSearchTexts.heading(found))
+            found.eventSink(ClubDiscoverEvent.SportChosen("run"))
             awaitUntil { it.sport == "run" }
             searchedRun.await()
-            found.eventSink(ClubSearchEvent.Open(found.results.items.single().did.value))
-            assertEquals(ClubScreen("did:plc:lonepeak"), navigator.awaitNextScreen())
+            found.eventSink(ClubDiscoverEvent.Open(found.results.items.single().did.value))
+            assertEquals(ClubDiscoverOuterEvent.Open("did:plc:lonepeak"), outerEvents.awaitEvent())
+            found.eventSink(ClubDiscoverEvent.Create)
+            assertEquals(ClubDiscoverOuterEvent.Create, outerEvents.awaitEvent())
             cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun nearMeStartsOnWhereTheAthleteGoesAndHeadsTheResultsNearYou() = runTest {
+        val repository = clubs()
+        ownActivities = listOf(ownActivity("3kride", "Dawn loop", polyline = DRAPER_LINE))
+        ClubDiscoverPresenter(ClubDiscoverSubScreen(), repository, feed).test {
+            val near = awaitUntil { it.nearMe && it.results.items.isNotEmpty() }
+            assertTrue(near.offersNearMe)
+            assertTrue(queries.any { SearchClubs.method.nsid in it && "lat=" in it }, queries.toString())
+            assertEquals(AppText.named("club_search_near_heading", AppText.whole(1)), ClubSearchTexts.heading(near))
+            near.eventSink(ClubDiscoverEvent.NearMeChanged(false))
+            assertFalse(awaitUntil { !it.nearMe }.searching)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun theSearchPageOpensWhatDiscoverAsksFor() = runTest {
+        val navigator = FakeNavigator(ClubSearchScreen)
+        presenterTestOf({ ClubSearchPresenter(navigator) }) {
+            val page = awaitItem()
+            assertTrue(page.discover.focusOnOpen)
+            page.eventSink(ClubSearchEvent.Open("did:plc:lonepeak"))
+            assertEquals(ClubScreen("did:plc:lonepeak"), navigator.awaitNextScreen())
+            page.eventSink(ClubSearchEvent.Create)
+            assertEquals(CreateClubScreen, navigator.awaitNextScreen())
+            page.eventSink(ClubSearchEvent.Back)
+            navigator.awaitPop()
         }
     }
 
@@ -954,7 +1042,7 @@ class ClubPresenterTest {
         // Not one of the athlete's own clubs, which `getClubs` lists.
         repository.requestJoin(Did("did:plc:dirt"))
         clubViews = listOf(fakeClub().copy(did = Did("did:plc:dirt"), displayName = "Draper Dirt"))
-        presenterTestOf({ ClubsHomePresenter(FakeNavigator(ClubsHomeScreen), repository, feed, auth) }) {
+        presenterTestOf({ ClubsHomePresenter(FakeNavigator(ClubsHomeScreen), repository, auth) }) {
             assertEquals(listOf("Draper Dirt"), awaitUntil { it.requested.isNotEmpty() }.requested.map { it.displayName })
             cancelAndIgnoreRemainingEvents()
         }
@@ -1166,13 +1254,16 @@ class ClubPresenterTest {
     fun aFailedLoadSaysSo() = runTest {
         failing = true
         val repository = clubs()
-        presenterTestOf({ ClubsHomePresenter(FakeNavigator(ClubsHomeScreen), repository, feed, auth) }) {
+        presenterTestOf({ ClubsHomePresenter(FakeNavigator(ClubsHomeScreen), repository, auth) }) {
             assertNotNull(awaitUntil { it.content.errorOrNull != null }.content.errorOrNull)
         }
     }
 
     private companion object {
         val json = headersOf(HttpHeaders.ContentType, "application/json")
+
+        /** A line starting in the classic polyline example's first point. */
+        const val DRAPER_LINE = "_p~iF~ps|U_ulLnnqC_mqNvxq`@"
 
         /** A space credential the client can read the expiry of; nothing checks its signature here. */
         fun credential(): String {
@@ -1456,12 +1547,20 @@ class ClubPresenterTest {
     }
 
     /** One of the athlete's own activities, started [ago] before now, at [site] when it's a dive the AppView matched to one. */
-    private fun ownActivity(rkey: String, title: String, sport: String = Sport.RIDE, site: String? = null) =
+    private fun ownActivity(rkey: String, title: String, sport: String = Sport.RIDE, site: String? = null, polyline: String? = null) =
         ActivityView(
             uri = AtUri.of(Did("did:plc:alice"), Nsid.FEED_ACTIVITY, rkey),
             cid = Cid("bafy$rkey"),
             author = ProfileViewBasic(Did("did:plc:alice"), Handle("alice.test")),
-            record = ActivityRecord(sport, Clock.System.now() - 3.hours, 3_600, Clock.System.now() - 2.hours, title = title),
+            record =
+                ActivityRecord(
+                    sport,
+                    Clock.System.now() - 3.hours,
+                    3_600,
+                    Clock.System.now() - 2.hours,
+                    title = title,
+                    polyline = polyline,
+                ),
             likeCount = 0,
             commentCount = 0,
             indexedAt = Clock.System.now() - 2.hours,

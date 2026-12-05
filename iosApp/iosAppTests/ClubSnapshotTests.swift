@@ -9,6 +9,7 @@ import Testing
 @Suite(.enabled(if: Snapshots.comparesHere, Snapshots.skipped))
 struct ClubSnapshotTests {
     nonisolated private static let homeSamples = ["loading", "failed", "empty", "loaded", "refreshing", "refreshFailed"]
+    nonisolated private static let homeVariants = ["threeInvites", "newOnYours", "requestOnly", "discover", "signInAgain"]
     nonisolated private static let clubSamples = ["loading", "failed", "loaded", "refreshing", "refreshFailed"]
     nonisolated private static let clubVariants = [
         "join", "request", "requested", "inviteOnly", "invited", "member", "joinFailed", "limited", "private", "signInAgain",
@@ -27,18 +28,21 @@ struct ClubSnapshotTests {
     nonisolated private static let settingsVariants = [
         "admin", "moderator", "saveFailed", "noSession", "handOver", "membersShown", "private",
     ]
-    nonisolated private static let searchSamples = [
+    nonisolated private static let discoverSamples = [
         "loading", "failed", "empty", "loaded", "refreshing", "refreshFailed", "loadingMore", "pageFailed", "end",
     ]
-    nonisolated private static let searchVariants = ["blank", "nearMe"]
+    nonisolated private static let discoverVariants = ["blank", "nearMe", "nearMeRun"]
     nonisolated private static let createSamples = [
         "blank", "filled", "badHandle", "pin", "noPlaceSearch", "creating", "failed", "noHost", "editing", "membersShown",
     ]
 
-    @Test(arguments: homeSamples)
+    @Test(arguments: homeSamples + homeVariants)
     func clubsHome(sample: String) throws {
-        let state = try #require(Samples.clubsHome[sample])
-        assertAppSnapshot(of: NavigationStack { ClubsHomeView(state: state) }, named: sample)
+        let state = try #require(Samples.clubsHome[sample] ?? Samples.clubsHomeVariants[sample])
+        assertAppSnapshot(
+            of: NavigationStack { ClubsHomeView(state: state, discoverSample: Samples.clubsDiscover).environment(\.tabRoot, true) },
+            named: sample
+        )
     }
 
     @Test(arguments: clubSamples + clubVariants)
@@ -65,10 +69,12 @@ struct ClubSnapshotTests {
         assertAppSnapshot(of: NavigationStack { ClubPage(state: state) }.environment(\.clock, Samples.clock), named: sample)
     }
 
-    @Test(arguments: searchSamples + searchVariants)
+    /// Club search, as the search page draws it (the Clubs tab's Discover is the same view under its picker).
+    @Test(arguments: discoverSamples + discoverVariants)
     func clubSearch(sample: String) throws {
-        let state = try #require(Samples.clubSearch[sample] ?? Samples.clubSearchVariants[sample])
-        assertAppSnapshot(of: NavigationStack { ClubSearchView(state: state) }, named: sample)
+        let discover = try #require(Samples.clubDiscover[sample] ?? Samples.clubDiscoverVariants[sample])
+        let state = try #require(Samples.clubSearch["loaded"])
+        assertAppSnapshot(of: NavigationStack { ClubSearchView(state: state, discoverSample: discover) }, named: sample)
     }
 
     @Test(arguments: createSamples)
@@ -91,14 +97,16 @@ struct ClubSnapshotTests {
 
     @Test func everySampleHasASnapshot() {
         #expect(Set(Samples.clubsHome.keys) == Set(Self.homeSamples))
+        #expect(Set(Samples.clubsHomeVariants.keys) == Set(Self.homeVariants))
         #expect(Set(Samples.club.keys) == Set(Self.clubSamples))
         #expect(Set(Samples.clubVariants.keys) == Set(Self.clubVariants))
         #expect(Set(Samples.clubFeed.keys) == Set(Self.feedSamples))
         #expect(Set(Samples.clubStats.keys) == Set(Self.statsSamples))
         #expect(Set(Samples.clubBoard.keys) == Set(Self.boardSamples))
         #expect(Set(Samples.clubStatsVariants.keys) == Set(Self.statsVariants))
-        #expect(Set(Samples.clubSearch.keys) == Set(Self.searchSamples))
-        #expect(Set(Samples.clubSearchVariants.keys) == Set(Self.searchVariants))
+        #expect(Set(Samples.clubSearch.keys) == ["loaded"])
+        #expect(Set(Samples.clubDiscover.keys) == Set(Self.discoverSamples))
+        #expect(Set(Samples.clubDiscoverVariants.keys) == Set(Self.discoverVariants))
         #expect(Set(Samples.createClub.keys) == Set(Self.createSamples))
         #expect(Set(Samples.clubInvitePeople.keys) == Set(Self.invitePeopleSamples))
         #expect(Set(Samples.clubSettings.keys) == Set(Self.settingsSamples))

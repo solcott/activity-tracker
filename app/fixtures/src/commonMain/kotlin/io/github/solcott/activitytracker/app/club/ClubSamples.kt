@@ -141,12 +141,21 @@ object ClubsHomeSamples {
                     roles = null,
                 ),
                 fakeClub("did:plc:alta", "Alta Skinners", listOf(SegmentSportGroup.SKI), place = "Alta, Utah", members = 8, roles = null),
+                fakeClub(
+                    "did:plc:millcreek",
+                    "Millcreek Nordic",
+                    listOf(SegmentSportGroup.NORDIC),
+                    place = "Millcreek, Utah",
+                    members = 31,
+                    joinPolicy = JoinPolicy.INVITE,
+                    roles = null,
+                ),
             )
 
     private val content =
         ClubsHomeContent(
             clubs = persistentListOf(fakeClub(), dirt, nordic),
-            invites = persistentListOf(fakeClubInvite(nearby[1])),
+            invites = persistentListOf(fakeClubInvite(nearby[0])),
             requested =
                 persistentListOf(
                     fakeClub(
@@ -158,43 +167,69 @@ object ClubsHomeSamples {
                         roles = null,
                     ),
                 ),
-            nearby = nearby,
         )
 
+    /** ui/content-loading's states of Your clubs; a new athlete's empty tab opens on Discover. */
     val all: Map<String, ClubsHomeState>
         get() =
             mapOf(
                 SampleKind.LOADING to ClubsHomeState(ContentStates.loading(ClubsHomeContent())),
                 SampleKind.FAILED to ClubsHomeState(ContentStates.failed(ClubsHomeContent())),
-                SampleKind.EMPTY to ClubsHomeState(ContentStates.loaded(ClubsHomeContent(nearby = nearby))),
+                SampleKind.EMPTY to ClubsHomeState(ContentStates.loaded(ClubsHomeContent()), view = ClubsView.Discover),
                 SampleKind.LOADED to ClubsHomeState(ContentStates.loaded(content)),
                 SampleKind.REFRESHING to ClubsHomeState(ContentStates.refreshing(content)),
                 SampleKind.REFRESH_FAILED to ClubsHomeState(ContentStates.refreshFailed(content)),
             )
+
+    /** Beyond ui/content-loading's states: three invites, a new athlete on Your clubs, Discover chosen, and a session to sign in again. */
+    val variants: Map<String, ClubsHomeState>
+        get() =
+            mapOf(
+                "threeInvites" to
+                    ClubsHomeState(ContentStates.loaded(content.copy(invites = nearby.map { fakeClubInvite(it) }.toImmutableList()))),
+                "newOnYours" to ClubsHomeState(ContentStates.loaded(ClubsHomeContent())),
+                "requestOnly" to ClubsHomeState(ContentStates.loaded(ClubsHomeContent(requested = content.requested))),
+                "discover" to ClubsHomeState(ContentStates.loaded(content), view = ClubsView.Discover),
+                "signInAgain" to ClubsHomeState(ContentStates.loaded(content), needsSignIn = true),
+            )
 }
 
-object ClubSearchSamples {
+object ClubDiscoverSamples {
     private val results: List<ClubViewBasic>
         get() = listOf(fakeClub(roles = null)) + ClubsHomeSamples.nearby
 
     /** Results for a typed name; each state has its own text field. */
-    val all: Map<String, ClubSearchState>
-        get() = pagedSamples(results, Unit) { ClubSearchState(textFieldStateOf("peak"), it, offersNearMe = true) }
+    val all: Map<String, ClubDiscoverState>
+        get() = pagedSamples(results, Unit) { ClubDiscoverState(textFieldStateOf("peak"), it, offersNearMe = true) }
 
-    /** Beyond ui/content-loading's states: nothing searched yet, and Near me in one sport, each with its distance. */
-    val variants: Map<String, ClubSearchState>
+    /** Beyond ui/content-loading's states: nothing searched yet, Near me with no query, and Near me in one sport. */
+    val variants: Map<String, ClubDiscoverState>
         get() =
             mapOf(
-                "blank" to ClubSearchState(textFieldStateOf(), PagedStates.end(emptyList(), Unit), offersNearMe = true),
-                "nearMe" to
-                    ClubSearchState(
-                        textFieldStateOf(),
-                        PagedStates.end(ClubsHomeSamples.nearby.mapIndexed { i, club -> club.copy(distance = 3_200 * (i + 1)) }, Unit),
+                "blank" to ClubDiscoverState(textFieldStateOf(), PagedStates.end(emptyList(), Unit), offersNearMe = true),
+                "nearMe" to nearMe,
+                "nearMeRun" to
+                    ClubDiscoverState(
+                        textFieldStateOf("trail"),
+                        PagedStates.end(nearbyRanked.take(1), Unit),
                         sport = SegmentSportGroup.RUN,
                         nearMe = true,
                         offersNearMe = true,
                     ),
             )
+
+    /** Near me with no query: the clubs nearest first, each with how far away it is (the Clubs tab's Discover in previews). */
+    val nearMe: ClubDiscoverState
+        get() = ClubDiscoverState(textFieldStateOf(), PagedStates.end(nearbyRanked, Unit), nearMe = true, offersNearMe = true)
+
+    private val nearbyRanked: List<ClubViewBasic>
+        get() = ClubsHomeSamples.nearby.mapIndexed { i, club -> club.copy(distance = 3_200 * (i + 1)) }
+}
+
+object ClubSearchSamples {
+    /** The search page only places Discover, whose own samples are [ClubDiscoverSamples]. */
+    val all: Map<String, ClubSearchState>
+        get() = mapOf(SampleKind.LOADED to ClubSearchState())
 }
 
 object ClubSamples {

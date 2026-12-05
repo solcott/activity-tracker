@@ -28,6 +28,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubView
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 import io.github.solcott.uistate.ContentState
+import io.github.solcott.uistate.hasLoaded
 import io.github.solcott.uistate.PagedState
 import io.github.solcott.uistate.pagedStateOf
 import kotlinx.collections.immutable.ImmutableList
@@ -39,25 +40,38 @@ import kotlinx.collections.immutable.toImmutableList
 /** The Clubs tab's root: the athlete's clubs. */
 @CircuitSerializable(SessionScope::class) data object ClubsHomeScreen : Screen
 
-/** What the Clubs tab lists: the athlete's clubs, their pending invites, and public clubs near where they go. */
+/** The Clubs tab's two views, switched by a segmented control (design D1 of redesign-clubs-home). */
+enum class ClubsView {
+    /** The invite row, Coming up, the athlete's clubs and requests, Create club. */
+    Yours,
+
+    /** Club search in the tab ([ClubDiscoverSubScreen]), then Create club. */
+    Discover,
+}
+
+/** What the Clubs tab's Your clubs view lists: the athlete's clubs, their pending invites, and the clubs they asked to join. */
 @Immutable
 data class ClubsHomeContent(
     val clubs: ImmutableList<ClubViewBasic> = persistentListOf(),
     val invites: ImmutableList<ClubInvite> = persistentListOf(),
-    /** Clubs the athlete asked to join and isn't in yet, listed under their own, marked Pending. */
+    /** Clubs the athlete asked to join and isn't in yet, listed after their own, marked Pending. */
     val requested: ImmutableList<ClubViewBasic> = persistentListOf(),
-    /** Up to five, none of them the athlete's own; empty when the app doesn't know where they go. */
-    val nearby: ImmutableList<ClubViewBasic> = persistentListOf(),
 )
 
 @Immutable
 data class ClubsHomeState(
-    /**
-     * The athlete's own clubs, loaded (ui/content-loading); invites and nearby clubs fill in beside them, and a failure there hides them.
-     */
+    /** The athlete's own clubs, loaded (ui/content-loading); invites and requests fill in beside them, and a failure there hides them. */
     val content: ContentState<ClubsHomeContent> = ContentState(ClubsHomeContent()),
     /** Whether the session predates clubs (spaces/client-protocol): Create is hidden and the tab offers to sign in again. */
     val needsSignIn: Boolean = false,
+    /** The view shown: Your clubs for an athlete with any club, request or invite, else Discover, then whichever they choose. */
+    val view: ClubsView = ClubsView.Yours,
+    /** Club search, drawn as the Discover view. */
+    val discover: ClubDiscoverSubScreen = ClubDiscoverSubScreen(),
+    /**
+     * Whether the search field should take the focus, after the bar's search: the UI focuses it, then sends [ClubsHomeEvent.SearchFocused].
+     */
+    val focusSearch: Boolean = false,
     val eventSink: (ClubsHomeEvent) -> Unit = {},
 ) : CircuitUiState {
     /** Sign in again, over the tab's lists, for a session that predates clubs; null for one that doesn't. */
@@ -76,26 +90,77 @@ data class ClubsHomeState(
     val requested: ImmutableList<ClubViewBasic>
         get() = content.data.requested
 
-    /** The clubs near the athlete, typed for Swift. */
-    val nearby: ImmutableList<ClubViewBasic>
-        get() = content.data.nearby
+    /** "Your clubs (4)": the heading over the athlete's clubs and requests, or null with neither. */
+    val yoursHeading: AppText?
+        get() = (clubs.size + requested.size).takeIf { it > 0 }?.let { AppText.named("clubs_yours_count", AppText.whole(it)) }
 
-    /** "2 invites" for the Invites row, or null with none pending, when the row isn't shown. */
-    val invitesText: AppText?
-        get() = content.data.invites.size.takeIf { it > 0 }?.let { AppText.count("clubs_invites", it) }
+    /** The clubs whose invites wait, typed for Swift: the one, or the first three for the overlapped avatars (design D3). */
+    val inviteClubs: ImmutableList<ClubViewBasic>
+        get() = content.data.invites.take(INVITE_AVATARS).map { it.club }.toImmutableList()
 
-    /** With no clubs and no invites, search and Create lead, under one line on what clubs are. */
+    /** The invite row's title: the club's name for one invite, "3 club invites" for several; null with none waiting. */
+    val inviteTitle: AppText?
+        get() =
+            when (val count = content.data.invites.size) {
+                0 -> null
+                1 -> AppText.written(content.data.invites.single().club.displayName)
+                else -> AppText.count("clubs_invite_count", count)
+            }
+
+    /** The line under one invite's club: its sports and member count; none for several. */
+    val inviteLine: AppText?
+        get() = content.data.invites.singleOrNull()?.let { ClubRowTexts.sportsAndMembers(it.club) }
+
+    /** What the invite row reads as (design D9): "Invite from Sandy Trail Runners, View" or "3 club invites, View". */
+    val inviteLabel: AppText?
+        get() {
+            val title = inviteTitle ?: return null
+            val lead = content.data.invites.singleOrNull()?.let { AppText.named("clubs_invite_from", title) } ?: title
+            return AppText.joined(listOf(lead, inviteView))
+        }
+
+    /** The invite row's one filled action. */
+    val inviteView: AppText
+        get() = AppText.named("clubs_invite_view")
+
+    /**
+     * With no clubs, no requests and no invites: the tab opens on Discover under a notice on what clubs are, and Your clubs shows the same
+     * line and Create club (design D6). False until the clubs have loaded, so a first load or its failure doesn't call the athlete new.
+     */
     val isNew: Boolean
-        get() = content.data.clubs.isEmpty() && content.data.invites.isEmpty() && content.data.requested.isEmpty()
+        get() = content.hasLoaded && content.data.clubs.isEmpty() && content.data.invites.isEmpty() && content.data.requested.isEmpty()
+
+    /** The views' labels, in the segmented control's order. */
+    val viewLabels: ImmutableList<AppText>
+        get() = ClubsView.entries.map(::viewLabel).toImmutableList()
+
+    /** A view's label on the segmented control. */
+    fun viewLabel(view: ClubsView): AppText =
+        when (view) {
+            ClubsView.Yours -> AppText.named("clubs_yours")
+            ClubsView.Discover -> AppText.named("clubs_view_discover")
+        }
+
+    private companion object {
+        const val INVITE_AVATARS = 3
+    }
 }
 
 sealed interface ClubsHomeEvent {
     /** Opens [club]'s page. */
     data class Open(val club: String) : ClubsHomeEvent
 
+    /** Opens the Inbox, where invites are answered (design D3). */
     data object OpenInvites : ClubsHomeEvent
 
+    /** The bar's search: switches to Discover and asks for the field's focus. */
     data object Search : ClubsHomeEvent
+
+    /** The field took the focus [ClubsHomeState.focusSearch] asked for. */
+    data object SearchFocused : ClubsHomeEvent
+
+    /** Shows [view], kept while the session lasts. */
+    data class ViewChosen(val view: ClubsView) : ClubsHomeEvent
 
     data object Create : ClubsHomeEvent
 

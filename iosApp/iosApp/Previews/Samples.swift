@@ -58,6 +58,9 @@
 
         /// Clubs: My clubs, a club page, search, creating and managing one (invites are the Inbox's); states beyond content loading apart.
         static var clubsHome: [String: ClubsHomeState] { ClubPackage.ClubsHomeSamples.shared.all }
+        static var clubsHomeVariants: [String: ClubsHomeState] { ClubPackage.ClubsHomeSamples.shared.variants }
+        /// The Clubs tab's Discover where no host runs it: Near me's ranked results.
+        static var clubsDiscover: ClubDiscoverState { ClubPackage.ClubDiscoverSamples.shared.nearMe }
         static var club: [String: ClubState] { ClubPackage.ClubSamples.shared.all }
         static var clubVariants: [String: ClubState] { ClubPackage.ClubSamples.shared.variants }
         static var clubFeed: [String: ClubState] { ClubPackage.ClubSamples.shared.feed }
@@ -69,7 +72,9 @@
         static var clubSettingsVariants: [String: ClubSettingsState] { ClubPackage.ClubSettingsSamples.shared.variants }
         static var createClub: [String: CreateClubState] { ClubPackage.CreateClubSamples.shared.all }
         static var clubSearch: [String: ClubSearchState] { ClubPackage.ClubSearchSamples.shared.all }
-        static var clubSearchVariants: [String: ClubSearchState] { ClubPackage.ClubSearchSamples.shared.variants }
+        /// Club search (redesign-clubs-home's Discover) in each loading state, and blank, Near me and Near me in one sport.
+        static var clubDiscover: [String: ClubDiscoverState] { ClubPackage.ClubDiscoverSamples.shared.all }
+        static var clubDiscoverVariants: [String: ClubDiscoverState] { ClubPackage.ClubDiscoverSamples.shared.variants }
         /// Club discussions (clubs/club-discussions): the Discussions tab in each loading state and beyond, and a thread's page.
         static var clubDiscussions: [String: ClubState] { ClubPackage.ClubDiscussionSamples.shared.discussions }
         static var clubDiscussionsVariants: [String: ClubState] { ClubPackage.ClubDiscussionSamples.shared.variants }

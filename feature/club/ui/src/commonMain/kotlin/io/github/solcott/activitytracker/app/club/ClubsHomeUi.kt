@@ -1,119 +1,258 @@
 package io.github.solcott.activitytracker.app.club
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.plus
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
+import com.slack.circuit.subcircuit.SubCircuitContent
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.ui.CLUB_AVATAR
+import io.github.solcott.activitytracker.app.ui.ClubAvatar
 import io.github.solcott.activitytracker.app.ui.ClubRow
-import io.github.solcott.activitytracker.app.ui.ListNote
-import io.github.solcott.activitytracker.app.ui.ListScreen
-import io.github.solcott.activitytracker.app.ui.MarkBadge
+import io.github.solcott.activitytracker.app.ui.ClubRowsCard
+import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppNotice
+import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
+import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
+import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
+import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.signInAgainItem
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
-import io.github.solcott.activitytracker.composeApp.resources.club_pending
-import io.github.solcott.activitytracker.composeApp.resources.clubs_create
 import io.github.solcott.activitytracker.composeApp.resources.clubs_empty
-import io.github.solcott.activitytracker.composeApp.resources.clubs_find
-import io.github.solcott.activitytracker.composeApp.resources.clubs_invites_title
-import io.github.solcott.activitytracker.composeApp.resources.clubs_near
-import io.github.solcott.activitytracker.composeApp.resources.clubs_search_hint
+import io.github.solcott.activitytracker.composeApp.resources.clubs_search_action
 import io.github.solcott.activitytracker.composeApp.resources.clubs_title
-import io.github.solcott.activitytracker.composeApp.resources.clubs_yours
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import kotlinx.collections.immutable.ImmutableList
-import org.jetbrains.compose.resources.StringResource
+import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The Clubs tab (clubs/club-page, design D9): an Invites row while any wait, the athlete's clubs, Find clubs, the clubs near them, and
- * Create club, the tab's one primary button. With no clubs and no invites, one line on what clubs are leads, then search and Create.
+ * The Clubs tab (clubs/club-page, redesign-clubs-home design D1): the title with a search action, then a segmented control between Your
+ * clubs and Discover, in one readable column at every width.
+ * - **Your clubs:** the invite row while any invite waits, Coming up's slot (filled by add-club-events), "Your clubs (n)" over one card of
+ *   rows with the clubs asked to join last, marked Pending, then Create club.
+ * - **Discover:** club search ([ClubDiscoverSubScreen]), then Create club.
+ *
+ * A new athlete's views lead with a notice on what clubs are, and a session that must sign in again shows that notice instead, with no
+ * Create club (design D6, D7).
  */
 @CircuitInject(ClubsHomeScreen::class, SessionScope::class)
 @Composable
 fun ClubsHomeUi(state: ClubsHomeState, modifier: Modifier = Modifier) {
+    val scrollBehavior = rememberAppTopBarScrollBehavior()
+    AppScaffold(
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        topBar = {
+            AppTopBar(
+                title = stringResource(Res.string.clubs_title),
+                onBack = {},
+                scrollBehavior = scrollBehavior,
+                actions = {
+                    AppIconButton(
+                        AppIcon.Search,
+                        stringResource(Res.string.clubs_search_action),
+                        { state.eventSink(ClubsHomeEvent.Search) },
+                    )
+                },
+            )
+        },
+    ) { padding ->
+        Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
+            AppSegmentedControl(
+                state.viewLabels.map { it.string() }.toImmutableList(),
+                selected = state.view.ordinal,
+                onSelect = { state.eventSink(ClubsHomeEvent.ViewChosen(ClubsView.entries[it])) },
+                modifier = Modifier.readableWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+            val below = PaddingValues(bottom = padding.calculateBottomPadding())
+            when (state.view) {
+                ClubsView.Yours -> Yours(state, below)
+                ClubsView.Discover -> Discover(state, below)
+            }
+        }
+    }
+}
+
+/** Your clubs, loaded (ui/content-loading): a spinner or why it failed until it has, then its rows. */
+@Composable
+private fun Yours(state: ClubsHomeState, padding: PaddingValues) {
     val retry = { state.eventSink(ClubsHomeEvent.Retry) }
-    val open = { club: ClubViewBasic -> state.eventSink(ClubsHomeEvent.Open(club.did.value)) }
-    ListScreen(
-        title = stringResource(Res.string.clubs_title),
-        onBack = {},
-        content = state.content,
-        errorKind = UiError.Kind.LoadClubs,
-        onRetry = retry,
-        modifier = modifier,
-        edgeToEdge = true,
-    ) { _ ->
-        item(key = "refresh") { RefreshStatus(state.content, UiError.Kind.LoadClubs, retry, Modifier.padding(horizontal = 16.dp)) }
+    ContentStateLayout(state.content, UiError.Kind.LoadClubs, retry, contentPadding = padding) {
+        val listState = rememberLazyListState()
+        ReadableList(listState, Modifier.fillMaxSize(), padding, minSidePadding = 0.dp) { listPadding ->
+            LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = listPadding + PaddingValues(bottom = 16.dp)) {
+                item(key = "refresh") { RefreshStatus(state.content, UiError.Kind.LoadClubs, retry, Modifier.padding(horizontal = 16.dp)) }
+                intro(state)
+                if (state.inviteTitle != null) item(key = "invites") { InviteRow(state) }
+                // Coming up (add-club-events, design D4) takes its place here, between the invites and the athlete's clubs.
+                yours(state)
+                if (state.canCreate) item(key = "create") { CreateClubButton(onClick = { state.eventSink(ClubsHomeEvent.Create) }) }
+            }
+        }
+    }
+}
+
+/** "Your clubs (n)" over one card: the athlete's clubs with their role, then those asked to join, marked Pending. */
+private fun LazyListScope.yours(state: ClubsHomeState) {
+    val heading = state.yoursHeading ?: return
+    item(key = "yours") {
+        val clubs = state.clubs
+        val requested = state.requested
+        val open = { club: ClubViewBasic -> state.eventSink(ClubsHomeEvent.Open(club.did.value)) }
+        ClubRowsCard(heading.string(), clubs.size + requested.size) { index ->
+            if (index < clubs.size) {
+                ClubRow(clubs[index], ClubRowKind.Member, onClick = { open(clubs[index]) })
+            } else {
+                val club = requested[index - clubs.size]
+                ClubRow(club, ClubRowKind.Requested, onClick = { open(club) })
+            }
+        }
+    }
+}
+
+/** The view's intro: signing in again for a session that predates clubs, else what clubs are for a new athlete (design D6, D7). */
+private fun LazyListScope.intro(state: ClubsHomeState) {
+    if (state.needsSignIn) {
         signInAgainItem(null, state.needsSignIn, UiError.Kind.ClubSignInAgain) { state.eventSink(ClubsHomeEvent.SignInAgain) }
-        state.invitesText?.let { count ->
-            // A plain row with its count, as iOS draws it: not selected, which would tint it and tell a screen reader it is chosen.
-            item(key = "invites") {
-                AppListRow(
-                    stringResource(Res.string.clubs_invites_title),
-                    summary = count.string(),
-                    modifier = Modifier.padding(bottom = 8.dp),
-                    onClick = { state.eventSink(ClubsHomeEvent.OpenInvites) },
-                    trailing = { PlatformIcon(AppIcon.Chevron, null) },
-                )
-            }
-        }
-        if (state.isNew) {
-            // Left-aligned and inset like the sections under it, which a centred EmptyListText isn't.
-            item(key = "empty") { ListNote(stringResource(Res.string.clubs_empty)) }
-        } else {
-            clubs("yours", Res.string.clubs_yours, state.clubs, open)
-            if (state.clubs.isEmpty() && state.requested.isNotEmpty())
-                item(key = "yours") { AppSectionHeader(stringResource(Res.string.clubs_yours)) }
-            items(state.requested, key = { "requested/${it.did.value}" }) { club ->
-                ClubRow(club, onClick = { open(club) }, trailing = { MarkBadge(stringResource(Res.string.club_pending)) })
-            }
-        }
-        item(key = "find") { AppSectionHeader(stringResource(Res.string.clubs_find)) }
-        item(key = "search") {
-            AppListRow(
-                stringResource(Res.string.clubs_search_hint),
-                onClick = { state.eventSink(ClubsHomeEvent.Search) },
-                trailing = { PlatformIcon(AppIcon.Search, null) },
+    } else if (state.isNew) {
+        item(key = "new") {
+            AppNotice(
+                stringResource(Res.string.clubs_title),
+                stringResource(Res.string.clubs_empty),
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             )
         }
-        // A new athlete's first viewport is search and Create; with clubs, Create follows what's near.
-        if (state.isNew) create(state)
-        clubs("near", Res.string.clubs_near, state.nearby, open)
-        if (!state.isNew) create(state)
     }
 }
 
-/** Create club, the tab's one primary button. */
-private fun LazyListScope.create(state: ClubsHomeState) {
-    if (!state.canCreate) return
-    item(key = "create") {
-        AppButton(onClick = { state.eventSink(ClubsHomeEvent.Create) }, modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-            Text(stringResource(Res.string.clubs_create))
+/** Discover: club search, its notice leading it and its field focused when the bar's search asks. */
+@Composable
+private fun Discover(state: ClubsHomeState, padding: PaddingValues) {
+    val frame =
+        ClubDiscoverFrame(
+            contentPadding = padding,
+            focus = state.focusSearch,
+            onFocused = { state.eventSink(ClubsHomeEvent.SearchFocused) },
+            lead = { intro(state) },
+        )
+    CompositionLocalProvider(LocalClubDiscoverFrame provides frame) {
+        SubCircuitContent(
+            state.discover,
+            modifier = Modifier.fillMaxSize(),
+            outerEventSink = { event ->
+                when (event) {
+                    is ClubDiscoverOuterEvent.Open -> state.eventSink(ClubsHomeEvent.Open(event.club))
+                    ClubDiscoverOuterEvent.Create -> state.eventSink(ClubsHomeEvent.Create)
+                }
+            },
+        )
+    }
+}
+
+/**
+ * The invites waiting, in the Inbox's quiet lilac (design D3): one invite's club avatar, name, and sports and member count, or several
+ * clubs' first three avatars overlapped and their count, with one filled View. It and the whole row open the Inbox, where invites are
+ * answered, and it reads as one element ("Invite from Sandy Trail Runners, View").
+ */
+@Composable
+private fun InviteRow(state: ClubsHomeState) {
+    val open = { state.eventSink(ClubsHomeEvent.OpenInvites) }
+    val label = state.inviteLabel?.string().orEmpty()
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        Modifier.fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .padding(top = 8.dp)
+            .background(MaterialTheme.colorScheme.primary.copy(alpha = INVITE_TINT), shape)
+            .clickable(onClick = open)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .clearAndSetSemantics {
+                contentDescription = label
+                onClick {
+                    open()
+                    true
+                }
+            },
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        InviteAvatars(state.inviteClubs)
+        Column(Modifier.weight(1f)) {
+            state.inviteTitle?.let {
+                Text(
+                    it.string(),
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            state.inviteLine?.let {
+                Text(it.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        AppButton(onClick = open) { Text(state.inviteView.string()) }
+    }
+}
+
+/** One club's avatar, or up to three overlapped, each ringed in the tint's surface so the edges read. */
+@Composable
+private fun InviteAvatars(clubs: ImmutableList<ClubViewBasic>) {
+    if (clubs.size == 1) {
+        ClubAvatar(clubs.single(), CLUB_AVATAR)
+        return
+    }
+    val size = 32.dp
+    val step = 24.dp
+    Box(Modifier.size(width = size + step * (clubs.size - 1), height = size)) {
+        clubs.forEachIndexed { index, club ->
+            ClubAvatar(
+                club,
+                size,
+                Modifier.offset(x = step * index).border(2.dp, MaterialTheme.colorScheme.surface, RoundedCornerShape(size * AVATAR_CORNER)),
+            )
         }
     }
 }
 
-/** A titled run of club rows, or nothing for none. */
-private fun LazyListScope.clubs(
-    key: String,
-    title: StringResource,
-    clubs: ImmutableList<ClubViewBasic>,
-    open: (ClubViewBasic) -> Unit,
-) {
-    if (clubs.isEmpty()) return
-    item(key = key) { AppSectionHeader(stringResource(title)) }
-    items(clubs, key = { "$key/${it.did.value}" }) { club -> ClubRow(club, onClick = { open(club) }) }
-}
+/** How strongly the invite row takes the primary colour: the Inbox banner's tint. */
+private const val INVITE_TINT = 0.12f
+
+/** The corners' share of a club avatar's side. */
+private const val AVATAR_CORNER = 0.3f
