@@ -147,12 +147,7 @@ class GearDefaults(private val db: AppDatabase, private val clients: SessionClie
     /** Applies [row]'s change to the record as stored now, writing it only when that changes anything. */
     override suspend fun apply(row: OutboxEntity) {
         val change = decode(requireNotNull(row.payload))
-        val before =
-            when (val read = clients.readSelfRecord(Nsid.GEAR_AUTO_ASSIGN, GearAutoAssignRecord.RKEY, GearAutoAssignRecord.serializer())) {
-                is SpaceRead.Found -> read.value ?: empty()
-                SpaceRead.NotFound -> empty()
-                SpaceRead.NoAccess -> error("The self space refused its own athlete")
-            }
+        val before = stored()
         val after = change.applyTo(before)
         if (after != before) {
             val record = after.copy(updatedAt = clock.now())
@@ -177,16 +172,15 @@ class GearDefaults(private val db: AppDatabase, private val clients: SessionClie
     private suspend fun read(): GearAutoAssignRecord? = runSuspendCatching { readOrThrow() }.getOrNull()
 
     /** The record; empty when there's none or this session can't use spaces. Throws when it can't be read, the space refusing included. */
-    private suspend fun readOrThrow(): GearAutoAssignRecord {
-        if (!clients.canUseSpaces) return empty()
-        return when (
-            val read = clients.readSelfRecord(Nsid.GEAR_AUTO_ASSIGN, GearAutoAssignRecord.RKEY, GearAutoAssignRecord.serializer())
-        ) {
+    private suspend fun readOrThrow(): GearAutoAssignRecord = if (clients.canUseSpaces) stored() else empty()
+
+    /** The record as stored, empty when there's none or it doesn't decode. Throws when it can't be read, the space refusing included. */
+    private suspend fun stored(): GearAutoAssignRecord =
+        when (val read = clients.readSelfRecord(Nsid.GEAR_AUTO_ASSIGN, GearAutoAssignRecord.RKEY, GearAutoAssignRecord.serializer())) {
             is SpaceRead.Found -> read.value ?: empty()
             SpaceRead.NotFound -> empty()
             SpaceRead.NoAccess -> error("The self space refused its own athlete")
         }
-    }
 
     companion object {
         const val KIND = "saveGearDefaults"
