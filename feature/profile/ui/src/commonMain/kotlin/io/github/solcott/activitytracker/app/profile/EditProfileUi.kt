@@ -44,6 +44,7 @@ import io.github.solcott.activitytracker.app.ui.AudienceMark
 import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.AvatarFrame
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
+import io.github.solcott.activitytracker.app.ui.SaveWaitingNote
 import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
 import io.github.solcott.activitytracker.app.ui.VisibilityPicker
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
@@ -115,14 +116,7 @@ fun EditProfileUi(state: EditProfileState, modifier: Modifier = Modifier) {
         ContentStateLayout(state.content, UiError.Kind.LoadProfile, { state.eventSink(EditProfileEvent.Retry) }, contentPadding = padding) {
             ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 state.signInAgainNotice?.let { SignInAgainNoticeUi(it, { state.eventSink(EditProfileEvent.SignInAgain) }) }
-                if (state.saveWaiting) {
-                    Text(
-                        EditProfileTexts.saveWaiting.string(),
-                        Modifier.padding(horizontal = 16.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                if (state.saveWaiting) SaveWaitingNote(EditProfileTexts.saveWaiting, Modifier.padding(horizontal = 16.dp))
                 IdentityCard(state)
                 DetailsCard(state)
                 AppCard { ApproveFollowers(state, Modifier.padding(horizontal = 16.dp)) }

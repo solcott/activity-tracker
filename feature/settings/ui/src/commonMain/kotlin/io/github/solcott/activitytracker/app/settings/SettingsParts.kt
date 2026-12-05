@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.app.text.ChoiceOption
 import io.github.solcott.activitytracker.app.text.ExplanationText
 import io.github.solcott.activitytracker.app.ui.ChoiceOptions
 import io.github.solcott.activitytracker.app.ui.Explanation
+import io.github.solcott.activitytracker.app.ui.SaveWaitingNote
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
@@ -157,10 +158,5 @@ internal fun SettingNote(explanation: ExplanationText?, note: AppText?, modifier
 /** That the page's last change is still waiting to upload ([SettingsTexts.saveWaiting]), muted, as the page's other notes. */
 @Composable
 internal fun SaveWaitingNote(modifier: Modifier = Modifier) {
-    Text(
-        SettingsTexts.saveWaiting.string(),
-        modifier,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    SaveWaitingNote(SettingsTexts.saveWaiting, modifier)
 }

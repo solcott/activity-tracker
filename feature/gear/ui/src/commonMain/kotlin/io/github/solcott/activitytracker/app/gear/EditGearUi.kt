@@ -50,6 +50,7 @@ import io.github.solcott.activitytracker.app.ui.DiscardChangesDialog
 import io.github.solcott.activitytracker.app.ui.EditFormScaffold
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.PastDateField
+import io.github.solcott.activitytracker.app.ui.SaveWaitingNote
 import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCheckbox
@@ -163,14 +164,7 @@ private fun ColumnScope.Cards(state: EditGearState) {
     SideEffect(state.nameMissing) { if (state.nameMissing) open = NAME_STRIP }
     val toggle = { strip: String -> open = if (open == strip) null else strip }
     // A save made earlier closed the form at once; until it's sent, say so.
-    if (state.saveWaiting) {
-        Text(
-            EditGearTexts.saveWaiting.string(),
-            Modifier.padding(horizontal = 16.dp),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+    if (state.saveWaiting) SaveWaitingNote(EditGearTexts.saveWaiting, Modifier.padding(horizontal = 16.dp))
     AboutCard(state, open, toggle)
     UsageCard(state, open, toggle)
     AudienceCard(state, open, toggle)
