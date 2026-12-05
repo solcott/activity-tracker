@@ -68,6 +68,9 @@ open class ClubRepositoryFixture {
     /** Canned AppView answers by NSID, as JSON. */
     protected val appViewAnswers = mutableMapOf<String, String>()
 
+    /** Canned group host answers by NSID, as JSON, ahead of the fixture's own (club moderation's `org.atgrp.mod.*`). */
+    protected val hostAnswers = mutableMapOf<String, String>()
+
     /** The scope the host grants the club session from `provisionGroup`. */
     protected var provisionScope = OAuthClientConfig.CLUB_SCOPE
 
@@ -133,6 +136,7 @@ open class ClubRepositoryFixture {
         when {
             refusal(method, collection) != null -> refused(refusal(method, collection).orEmpty())
             host == "appview.test" && method in appViewAnswers -> json(appViewAnswers.getValue(method))
+            host == "host.test" && method in hostAnswers -> json(hostAnswers.getValue(method))
             (method == "com.atproto.space.createSpace" || method == "com.atproto.space.updateSpace") &&
                 failingSpaceTypes.any { it in body } -> json("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError)
             method == "com.atproto.space.getSpace" && missingSpaceTypes.any { it in request.url.parameters["space"].orEmpty() } ->
