@@ -186,7 +186,10 @@ private fun SameGroundCard(compare: DuplicateCompare, eventSink: (ImportActivity
         val other = compare.other
         when {
             compare.noRoute -> {
-                DuplicateCompareTexts.lanes(compare)?.let { CombineLaneBar(it) }
+                DuplicateCompareTexts.lanes(compare)?.let { lanes ->
+                    val spoken = listOfNotNull(other, file).map { DuplicateCompareTexts.lanesLabel(compare, it).string() }.joinToString(". ")
+                    CombineLaneBar(lanes, Modifier.clearAndSetSemantics { contentDescription = spoken })
+                }
                 DuplicateCompareTexts.lanesOverlap(compare)?.let {
                     Text(it.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
