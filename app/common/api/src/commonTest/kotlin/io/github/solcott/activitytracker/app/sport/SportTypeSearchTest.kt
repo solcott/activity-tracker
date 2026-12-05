@@ -57,6 +57,8 @@ class SportTypeSearchTest {
 
                 override fun plural(name: String, quantity: Int, args: List<String>): String? = null
 
+                override fun zone(zoneId: String, epochSeconds: Long, long: Boolean): String = zoneId
+
                 override fun time(epochSeconds: Long, utcOffsetMinutes: Int?) = ""
             }
         assertTrue(SportTypeSearch.matches(gravel, "GRAVEL", source))

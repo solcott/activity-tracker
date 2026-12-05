@@ -37,6 +37,8 @@ class LabelTextTest {
 
             override fun plural(name: String, quantity: Int, args: List<String>): String? = null
 
+            override fun zone(zoneId: String, epochSeconds: Long, long: Boolean): String = zoneId
+
             override fun time(epochSeconds: Long, utcOffsetMinutes: Int?): String =
                 "time $epochSeconds" + utcOffsetMinutes?.let { " $it" }.orEmpty()
         }

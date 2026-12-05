@@ -41,6 +41,18 @@ nonisolated final class CatalogText: KotlinBase, TextSource, @unchecked Sendable
             .formatted(Date.FormatStyle(date: .omitted, time: .shortened, timeZone: shownZone))
     }
 
+    /// A time zone as the device's locale names it at a moment, daylight time included: its abbreviation ("MST") or its full name
+    /// ("Mountain Standard Time"), as the shared UI's `zoneName` reads it; the identifier itself when the system doesn't know it.
+    func zone(zoneId: String, epochSeconds: Int64, long: Bool) -> String {
+        guard let named = TimeZone(identifier: zoneId) else { return zoneId }
+        let date = Date(timeIntervalSince1970: TimeInterval(epochSeconds))
+        let name =
+            long
+            ? named.localizedName(for: named.isDaylightSavingTime(for: date) ? .daylightSaving : .standard, locale: .current)
+            : named.abbreviation(for: date)
+        return name ?? zoneId
+    }
+
     private static func format(named name: String) -> String? {
         let found = Bundle.main.localizedString(forKey: name, value: missing, table: nil)
         return found == missing ? nil : found

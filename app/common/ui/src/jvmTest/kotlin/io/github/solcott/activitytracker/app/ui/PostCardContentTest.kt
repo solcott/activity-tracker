@@ -348,6 +348,7 @@ class PostCardContentTest {
     private fun names(text: AppText): List<String> =
         when (text) {
             is AppText.Written,
+            is AppText.Zone,
             is AppText.Time -> emptyList()
             is AppText.Named -> listOf(text.name) + text.args.flatMap(::names)
             is AppText.Plural -> listOf(text.name) + text.args.flatMap(::names)

@@ -60,6 +60,7 @@ class ZonesTextNamesTest {
     private fun names(text: AppText): List<String> =
         when (text) {
             is AppText.Written,
+            is AppText.Zone,
             is AppText.Time -> emptyList()
             is AppText.Named ->
                 listOfNotNull(text.name.takeUnless { text.fallback != null && it.startsWith("sport_") }) + text.args.flatMap(::names)

@@ -47,6 +47,7 @@ fun AppText.string(): String =
             if (resource != null) pluralStringResource(resource, quantity, *args.map { it.string() }.toTypedArray()) else name
         }
         is AppText.Time -> format(LocalTimeZone.current, timeFormat())
+        is AppText.Zone -> zoneName(zoneId, epochSeconds, long)
     }
 
 /**
@@ -69,6 +70,7 @@ suspend fun AppText.load(zone: TimeZone, timeFormat: DateTimeFormat<LocalDateTim
             if (resource != null) getPluralString(resource, quantity, *args.map { it.load(zone, timeFormat) }.toTypedArray()) else name
         }
         is AppText.Time -> format(zone, timeFormat)
+        is AppText.Zone -> zoneName(zoneId, epochSeconds, long)
     }
 
 /** The time of day, in its own offset when it carries one, else in [zone]. */
