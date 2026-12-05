@@ -50,7 +50,7 @@ class ClubEventSyncTest : SpaceSyncFixture() {
             key.jwtAlg,
             key::sign,
         )
-    private val discovery = ClubDiscovery(db, clubSyncer, HandleLookup { "lonepeak.clubs.test" }, joiner, clock)
+    private val discovery = ClubDiscovery(db, clubSyncer, indexer, joiner, clock)
 
     init {
         indexer.clubSightings = discovery
