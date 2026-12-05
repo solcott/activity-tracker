@@ -120,6 +120,7 @@ enum class AppIcon(
     ),
     Crown(MaterialIcons.Crown, "crown.fill"),
     Repost(MaterialIcons.Repeat, "arrow.2.squarepath"),
+    Series(MaterialIcons.Repeat, "repeat"),
     Quote(MaterialIcons.FormatQuote, "quote.bubble"),
     Comment(MaterialIcons.ChatBubbleOutline, "bubble.left"),
     Star(MaterialIcons.StarBorder, "star", Icons.Filled.Star, "star.fill"),

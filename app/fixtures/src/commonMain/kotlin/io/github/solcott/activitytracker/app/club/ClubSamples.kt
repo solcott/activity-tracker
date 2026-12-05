@@ -36,6 +36,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
 import io.github.solcott.activitytracker.lexicon.app.PlaceView
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.UpcomingClubEvent
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import io.github.solcott.dataresult.DataError
@@ -181,10 +182,23 @@ object ClubsHomeSamples {
                 SampleKind.REFRESH_FAILED to ClubsHomeState(ContentStates.refreshFailed(content)),
             )
 
-    /** Beyond ui/content-loading's states: three invites, a new athlete on Your clubs, Discover chosen, and a session to sign in again. */
+    /** Coming up across the athlete's clubs: the next three events, each naming its club. */
+    val comingUp: ImmutableList<UpcomingClubEvent>
+        get() =
+            persistentListOf(
+                UpcomingClubEvent(ClubEventSamples.tuesday, fakeClub()),
+                UpcomingClubEvent(ClubEventSamples.dawnPatrol, dirt),
+                UpcomingClubEvent(ClubEventSamples.workday, nordic),
+            )
+
+    /**
+     * Beyond ui/content-loading's states: Coming up shown, three invites, a new athlete on Your clubs, Discover chosen, and a session to
+     * sign in again.
+     */
     val variants: Map<String, ClubsHomeState>
         get() =
             mapOf(
+                "comingUp" to ClubsHomeState(ContentStates.loaded(content), comingUp = comingUp),
                 "threeInvites" to
                     ClubsHomeState(ContentStates.loaded(content.copy(invites = nearby.map { fakeClubInvite(it) }.toImmutableList()))),
                 "newOnYours" to ClubsHomeState(ContentStates.loaded(ClubsHomeContent())),

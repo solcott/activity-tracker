@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.app.boards.RankBoardTexts
 import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
 import io.github.solcott.activitytracker.app.browse.NameScope
 import io.github.solcott.activitytracker.app.chart.ChartTexts
+import io.github.solcott.activitytracker.app.club.ClubEventTexts
 import io.github.solcott.activitytracker.app.detail.AvgMaxMetric
 import io.github.solcott.activitytracker.app.detail.CardLines
 import io.github.solcott.activitytracker.app.detail.ChartBreak
@@ -93,6 +94,7 @@ import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.WaterType
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import kotlin.test.Test
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
@@ -444,7 +446,7 @@ class SharedTextNamesTest {
             listOfNotNull(
                 SegmentTexts.kindIcon(SegmentSportGroup.ALPINE, SegmentKind.LIFT),
                 SegmentTexts.kindIcon(SegmentSportGroup.ALPINE, null),
-            )
+            ) + SegmentSportGroup.all.map { assertNotNull(ClubEventTexts.sportIcon(it), it) }
         val missing = (SportIconNames.all + kinds).filterNot { it in Res.allDrawableResources }
         assertTrue(missing.isEmpty(), "No drawable for $missing")
     }
@@ -497,6 +499,7 @@ class SharedTextNamesTest {
     private fun names(text: AppText): List<String> =
         when (text) {
             is AppText.Written,
+            is AppText.Zone,
             is AppText.Time -> emptyList()
             is AppText.Named -> listOf(text.name) + text.args.flatMap(::names)
             is AppText.Plural -> listOf(text.name) + text.args.flatMap(::names)

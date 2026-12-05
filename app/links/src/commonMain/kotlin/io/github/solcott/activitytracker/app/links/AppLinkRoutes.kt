@@ -1,6 +1,8 @@
 package io.github.solcott.activitytracker.app.links
 
 import com.slack.circuit.runtime.screen.Screen
+import io.github.solcott.activitytracker.app.club.ClubEventEditScreen
+import io.github.solcott.activitytracker.app.club.ClubEventScreen
 import io.github.solcott.activitytracker.app.club.ClubInvitePeopleScreen
 import io.github.solcott.activitytracker.app.club.ClubScreen
 import io.github.solcott.activitytracker.app.club.ClubSearchScreen
@@ -119,6 +121,8 @@ object AppLinkRoutes {
             DiveSiteBrowseScreen::class,
             // An editor over an unsaved draft (feed/activity-trim) or opened from the activity's menu, never a page to land on.
             TrimScreen::class,
+            // An organiser's form, opened from the Events tab or the event's menu (clubs/club-events).
+            ClubEventEditScreen::class,
         )
 
     /**
@@ -182,6 +186,8 @@ object AppLinkRoutes {
             when {
                 tail.size == THREAD_PARTS && tail[0] == CLUB_THREAD ->
                     clubThread(club, tail[1], tail[2])?.let { listOf(ClubScreen(club), it) }
+                tail.size == EVENT_PARTS && tail[0] == CLUB_EVENT && tail[1].isNotBlank() ->
+                    listOf(ClubScreen(club), ClubEventScreen(club, tail[1]))
                 else -> clubPage(club, tail)
             }
         return stack?.let { LinkPlan(LinkTab.Clubs, it) }
@@ -214,6 +220,7 @@ object AppLinkRoutes {
             is ClubInvitePeopleScreen -> AppLink.of(CLUB, screen.club, CLUB_INVITE)
             is ClubSettingsScreen -> AppLink.of(CLUB, screen.club, CLUB_SETTINGS)
             is EditClubProfileScreen -> AppLink.of(CLUB, screen.club, CLUB_SETTINGS, CLUB_PROFILE)
+            is ClubEventScreen -> AppLink.of(CLUB, screen.club, CLUB_EVENT, screen.rkey)
             is ClubThreadScreen ->
                 AtUri.parseOrNull(screen.thread)
                     ?.takeIf { it.collection == Nsid.CLUB_THREAD }
@@ -532,6 +539,8 @@ object AppLinkRoutes {
     private const val CLUB_THREAD = "thread"
     /** `thread/{author}/{rkey}` after a club. */
     private const val THREAD_PARTS = 3
+    private const val CLUB_EVENT = "event"
+    private const val EVENT_PARTS = 2
     private const val CLUB_SETTINGS = "settings"
     private const val CLUB_PROFILE = "profile"
     private const val STARRED_SEGMENTS = "starred-segments"

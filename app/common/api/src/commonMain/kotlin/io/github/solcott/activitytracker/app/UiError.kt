@@ -157,6 +157,19 @@ data class UiError(val kind: Kind, val reason: DataError? = null) {
         DeleteClubThread,
         PinClubThread,
         TurnOnDiscussions,
+        /**
+         * A club's events (clubs/club-events): the list, one event, answering, saving, cancelling, deleting, turning them on, the feed URL.
+         */
+        LoadClubEvents,
+        LoadClubEvent,
+        LoadEventActivities,
+        AnswerClubEvent,
+        SaveClubEvent,
+        CancelClubEvent,
+        DeleteClubEvent,
+        TurnOnEvents,
+        LoadCalendarFeed,
+        ResetCalendarFeed,
         LoadActivityInvite,
         AnswerActivityInvite,
         LoadInvitees,
