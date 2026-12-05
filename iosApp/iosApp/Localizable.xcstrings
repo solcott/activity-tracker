@@ -2564,17 +2564,6 @@
         }
       }
     },
-    "club_delete_help" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deletes the club on its host for everyone: its profile, rules, roles and members list. Members keep their own activities"
-          }
-        }
-      }
-    },
     "club_delete_title" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2626,17 +2615,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Edit profile"
-          }
-        }
-      }
-    },
-    "club_edit_profile_summary" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sports, home and photos"
           }
         }
       }
@@ -2729,6 +2707,17 @@
         }
       }
     },
+    "club_invite_invited" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invited"
+          }
+        }
+      }
+    },
     "club_invite_message" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2740,13 +2729,35 @@
         }
       }
     },
+    "club_invite_no_follows" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You don't follow anyone yet. Search by name or handle."
+          }
+        }
+      }
+    },
+    "club_invite_no_inbox" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No inbox"
+          }
+        }
+      }
+    },
     "club_invite_none" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No one to invite matches. Members and people already invited aren't listed."
+            "value" : "No athletes match"
           }
         }
       }
@@ -2806,35 +2817,13 @@
         }
       }
     },
-    "club_invites_sent" : {
+    "club_invite_to" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%#@quantity@"
-          },
-          "substitutions" : {
-            "quantity" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%2$@ invite sent"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%2$@ invites sent"
-                    }
-                  }
-                }
-              }
-            }
+            "value" : "Invite to %1$@"
           }
         }
       }
@@ -3032,7 +3021,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Make member"
+            "value" : "Remove role"
           }
         }
       }
@@ -3066,6 +3055,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Manage club"
+          }
+        }
+      }
+    },
+    "club_manage_named" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manage %1$@"
           }
         }
       }
@@ -3378,17 +3378,6 @@
         }
       }
     },
-    "club_settings_about" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Description"
-          }
-        }
-      }
-    },
     "club_settings_access" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3444,6 +3433,28 @@
         }
       }
     },
+    "club_settings_club" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Club"
+          }
+        }
+      }
+    },
+    "club_settings_delete_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deletes it for everyone. You can't undo this."
+          }
+        }
+      }
+    },
     "club_settings_delete_rule" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3461,18 +3472,73 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deny"
+            "value" : "Decline"
           }
         }
       }
     },
-    "club_settings_edit_rule" : {
+    "club_settings_discussions" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Edit"
+            "value" : "Discussions"
+          }
+        }
+      }
+    },
+    "club_settings_discussions_off" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let members start threads on the club's page"
+          }
+        }
+      }
+    },
+    "club_settings_discussions_on" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Members can start threads. Discussions can't be turned off."
+          }
+        }
+      }
+    },
+    "club_settings_edit_rule_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit rule"
+          }
+        }
+      }
+    },
+    "club_settings_features" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Features"
+          }
+        }
+      }
+    },
+    "club_settings_filter_members" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filter members"
           }
         }
       }
@@ -3499,6 +3565,28 @@
         }
       }
     },
+    "club_settings_invites_count" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invites waiting (%1$@)"
+          }
+        }
+      }
+    },
+    "club_settings_invites_none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No invites waiting"
+          }
+        }
+      }
+    },
     "club_settings_join" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3510,13 +3598,35 @@
         }
       }
     },
-    "club_settings_members" : {
+    "club_settings_member_actions" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Members & roles"
+            "value" : "Actions for %1$@"
+          }
+        }
+      }
+    },
+    "club_settings_members_count" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Members (%1$@)"
+          }
+        }
+      }
+    },
+    "club_settings_members_none_match" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No members match"
           }
         }
       }
@@ -3543,28 +3653,6 @@
         }
       }
     },
-    "club_settings_name" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Name"
-          }
-        }
-      }
-    },
-    "club_settings_name_description" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Name and description"
-          }
-        }
-      }
-    },
     "club_settings_one_owner" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3587,6 +3675,28 @@
         }
       }
     },
+    "club_settings_ownership" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ownership"
+          }
+        }
+      }
+    },
+    "club_settings_people" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "People"
+          }
+        }
+      }
+    },
     "club_settings_profile" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3598,13 +3708,13 @@
         }
       }
     },
-    "club_settings_requests" : {
+    "club_settings_requests_count" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Join requests"
+            "value" : "Join requests (%1$@)"
           }
         }
       }
@@ -3615,7 +3725,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No one is waiting to join."
+            "value" : "No one is waiting to join"
           }
         }
       }
@@ -3653,6 +3763,61 @@
         }
       }
     },
+    "club_settings_rules_count" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ rule"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ rules"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "club_settings_rules_none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No rules yet"
+          }
+        }
+      }
+    },
+    "club_settings_rules_shown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shown when someone joins"
+          }
+        }
+      }
+    },
     "club_settings_save" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3660,17 +3825,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Save"
-          }
-        }
-      }
-    },
-    "club_settings_save_rule" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Save rule"
           }
         }
       }
@@ -3697,6 +3851,72 @@
         }
       }
     },
+    "club_settings_waiting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ waiting to join"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ waiting to join"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "club_settings_waiting_label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "waiting to join"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "waiting to join"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "club_settings_wants_to_join" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3704,6 +3924,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wants to join"
+          }
+        }
+      }
+    },
+    "club_settings_you" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You"
           }
         }
       }
@@ -5292,6 +5523,17 @@
         }
       }
     },
+    "create_club_about" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About"
+          }
+        }
+      }
+    },
     "create_club_access" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5303,17 +5545,6 @@
         }
       }
     },
-    "create_club_access_summary" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %2$@"
-          }
-        }
-      }
-    },
     "create_club_avatar" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5321,6 +5552,72 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Avatar"
+          }
+        }
+      }
+    },
+    "create_club_bar_create" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Creates the club"
+          }
+        }
+      }
+    },
+    "create_club_bar_needs_handle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a handle the host takes"
+          }
+        }
+      }
+    },
+    "create_club_bar_needs_name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name the club to go on"
+          }
+        }
+      }
+    },
+    "create_club_bar_needs_sport" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick a sport to go on"
+          }
+        }
+      }
+    },
+    "create_club_bar_save" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saves the profile"
+          }
+        }
+      }
+    },
+    "create_club_bar_save_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name, sports, home, about and photos · for everyone"
           }
         }
       }
@@ -5354,17 +5651,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Create"
-          }
-        }
-      }
-    },
-    "create_club_description" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Description"
           }
         }
       }
@@ -5556,13 +5842,24 @@
         }
       }
     },
-    "create_club_photo_pick" : {
+    "create_club_photo_add" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choose"
+            "value" : "Add"
+          }
+        }
+      }
+    },
+    "create_club_photo_change" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change"
           }
         }
       }
@@ -5574,61 +5871,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remove"
-          }
-        }
-      }
-    },
-    "create_club_photos" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Photos"
-          }
-        }
-      }
-    },
-    "create_club_photos_avatar" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avatar"
-          }
-        }
-      }
-    },
-    "create_club_photos_both" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avatar and cover"
-          }
-        }
-      }
-    },
-    "create_club_photos_cover" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cover"
-          }
-        }
-      }
-    },
-    "create_club_photos_none" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "None"
           }
         }
       }

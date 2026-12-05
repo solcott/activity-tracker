@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.ExplanationText
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.uistate.ContentState
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -20,7 +21,9 @@ import kotlinx.collections.immutable.persistentListOf
 
 /**
  * One of the athlete's clubs: whether its feed shows their activities, whether its stats list them (when stats list them at all), and, for
- * a club that shows its members ([membersShown]), whether non-members see them in its member list ([toNonMembers]).
+ * a club that shows its members ([membersShown]), whether non-members see them in its member list ([toNonMembers]). [club] is the club as
+ * the AppView lists it, whose avatar leads the strip as it leads the club's row everywhere else (redesign-club-management D7); null in rows
+ * built without one.
  */
 @Immutable
 data class ClubFeedChoiceRow(
@@ -31,6 +34,7 @@ data class ClubFeedChoiceRow(
     val listed: Boolean = true,
     val membersShown: Boolean = false,
     val toNonMembers: Boolean = false,
+    val club: ClubViewBasic? = null,
 )
 
 @Immutable
