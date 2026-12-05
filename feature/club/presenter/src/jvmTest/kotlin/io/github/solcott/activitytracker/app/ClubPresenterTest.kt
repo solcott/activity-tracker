@@ -11,6 +11,15 @@ import io.github.solcott.activitytracker.app.club.ClubDiscoverPresenter
 import io.github.solcott.activitytracker.app.club.ClubDiscoverSubScreen
 import io.github.solcott.activitytracker.app.club.ClubDiscussionTexts
 import io.github.solcott.activitytracker.app.club.ClubEvent
+import io.github.solcott.activitytracker.app.club.ClubEventConfirm
+import io.github.solcott.activitytracker.app.club.ClubEventEditEvent
+import io.github.solcott.activitytracker.app.club.ClubEventEditPresenter
+import io.github.solcott.activitytracker.app.club.ClubEventEditScreen
+import io.github.solcott.activitytracker.app.club.ClubEventEditState
+import io.github.solcott.activitytracker.app.club.ClubEventEvent
+import io.github.solcott.activitytracker.app.club.ClubEventPresenter
+import io.github.solcott.activitytracker.app.club.ClubEventScreen
+import io.github.solcott.activitytracker.app.club.ClubEventTexts
 import io.github.solcott.activitytracker.app.club.ClubInviteAction
 import io.github.solcott.activitytracker.app.club.ClubInvitePeopleEvent
 import io.github.solcott.activitytracker.app.club.ClubInvitePeoplePresenter
@@ -60,12 +69,14 @@ import io.github.solcott.activitytracker.data.activity.RouteTrimmer
 import io.github.solcott.activitytracker.data.auth.AuthBrowser
 import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.clubs.ClubDiscussionRepository
+import io.github.solcott.activitytracker.data.clubs.ClubEventRepository
 import io.github.solcott.activitytracker.data.clubs.ClubListingAsks
 import io.github.solcott.activitytracker.data.clubs.ClubPrefsRepository
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.clubs.ClubSignIn
 import io.github.solcott.activitytracker.data.clubs.ClubStatsRepository
 import io.github.solcott.activitytracker.data.clubs.GroupSessions
+import io.github.solcott.activitytracker.data.clubs.RsvpAnswer
 import io.github.solcott.activitytracker.data.clubs.SentClubInvite
 import io.github.solcott.activitytracker.data.clubs.testClubSessions
 import io.github.solcott.activitytracker.data.clubs.testClubSignIns
@@ -94,6 +105,9 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.ClubAccess
+import io.github.solcott.activitytracker.lexicon.app.ClubEventDetailsRecord
+import io.github.solcott.activitytracker.lexicon.app.ClubEventKind
+import io.github.solcott.activitytracker.lexicon.app.ClubEventView
 import io.github.solcott.activitytracker.lexicon.app.ClubKind
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberListVisibility
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberView
@@ -115,17 +129,25 @@ import io.github.solcott.activitytracker.lexicon.app.GetClubLeaderboard
 import io.github.solcott.activitytracker.lexicon.app.GetClubStats
 import io.github.solcott.activitytracker.lexicon.app.GetClubViews
 import io.github.solcott.activitytracker.lexicon.app.GetClubs
+import io.github.solcott.activitytracker.lexicon.app.GetEvent
+import io.github.solcott.activitytracker.lexicon.app.GetEvents
 import io.github.solcott.activitytracker.lexicon.app.GetMembers
 import io.github.solcott.activitytracker.lexicon.app.GetThread
 import io.github.solcott.activitytracker.lexicon.app.GetThreads
+import io.github.solcott.activitytracker.lexicon.app.GetUpcomingEvents
+import io.github.solcott.activitytracker.lexicon.app.PaceGroupView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SearchActors
 import io.github.solcott.activitytracker.lexicon.app.SearchClubs
 import io.github.solcott.activitytracker.lexicon.app.SearchPlaces
 import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.UpcomingClubEvent
 import io.github.solcott.activitytracker.lexicon.atgrp.CheckAddress
 import io.github.solcott.activitytracker.lexicon.atgrp.ListJoinRequests
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
+import io.github.solcott.activitytracker.lexicon.community.CalendarEventRecord
+import io.github.solcott.activitytracker.lexicon.community.CalendarEventStatus
+import io.github.solcott.activitytracker.lexicon.community.CalendarRsvpStatus
 import io.github.solcott.activitytracker.location.ActivityRecorder
 import io.github.solcott.activitytracker.location.FakeLocationTracker
 import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
@@ -147,6 +169,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
@@ -214,6 +237,34 @@ class ClubPresenterTest {
                         !discussionSpace &&
                         "clubDiscussion" in request.url.encodedQuery ->
                         respond("""{"error":"SpaceNotFound"}""", HttpStatusCode.BadRequest, json)
+                    path.endsWith("com.atproto.space.getDelegationToken") && !eventsSpace && "clubEvents" in request.url.encodedQuery ->
+                        respond("""{"error":"SpaceNotFound"}""", HttpStatusCode.BadRequest, json)
+                    path.endsWith(GetEvent.method.nsid) ->
+                        upcomingEvents
+                            .firstOrNull { it.uri.value == request.url.parameters["uri"] }
+                            ?.let {
+                                respond(
+                                    AtJson.encodeToString(
+                                        GetEvent.Output.serializer(),
+                                        GetEvent.Output(it, fakeClub().copy(viewer = club.basic.viewer), attendees = emptyList()),
+                                    ),
+                                    HttpStatusCode.OK,
+                                    json,
+                                )
+                            } ?: respond("""{"error":"NotFound"}""", HttpStatusCode.BadRequest, json)
+                    path.endsWith(GetUpcomingEvents.method.nsid) ->
+                        respond(
+                            AtJson.encodeToString(
+                                GetUpcomingEvents.Output.serializer(),
+                                GetUpcomingEvents.Output(upcomingEvents.map { UpcomingClubEvent(it, fakeClub()) }),
+                            ),
+                            HttpStatusCode.OK,
+                            json,
+                        )
+                    path.endsWith(GetEvents.method.nsid) -> {
+                        val shown = if (request.url.parameters["when"] == "past") emptyList() else upcomingEvents
+                        respond(AtJson.encodeToString(GetEvents.Output.serializer(), GetEvents.Output(shown)), HttpStatusCode.OK, json)
+                    }
                     path.endsWith(GetThread.method.nsid) ->
                         threads
                             .firstOrNull { it.uri.value == request.url.parameters["uri"] }
@@ -411,9 +462,14 @@ class ClubPresenterTest {
                     // The athlete's club choices: none saved yet.
                     path.endsWith("com.atproto.space.getRecord") ->
                         respond("""{"error":"RecordNotFound"}""", HttpStatusCode.BadRequest, json)
+                    path.endsWith("com.atproto.space.putRecord") &&
+                        failingRsvp &&
+                        Nsid.CALENDAR_RSVP in (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString() ->
+                        respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
                     path.endsWith("com.atproto.space.putRecord") -> {
                         val put = (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString()
                         if (Nsid.CLUB_THREAD in put) threadPuts += put
+                        if (Nsid.CALENDAR_RSVP in put || Nsid.CLUB_RSVP_DETAILS in put) rsvpPuts += put
                         respond(
                             """{"uri":"at:space/did:plc:lonepeak/org.atgrp.members/self/x/c/r","cid":"bafy"}""",
                             HttpStatusCode.OK,
@@ -478,6 +534,21 @@ class ClubPresenterTest {
     /** The club's discussions (clubs/club-discussions); built with [clubs]. */
     private lateinit var discussions: ClubDiscussionRepository
 
+    /** The club's events (clubs/club-events); built with [clubs]. */
+    private lateinit var eventsRepo: ClubEventRepository
+
+    /** Whether the club has an events space; without, its authority answers `SpaceNotFound`. */
+    private var eventsSpace = true
+
+    /** What `club.getEvents` serves for upcoming events; past is always empty. */
+    private var upcomingEvents = emptyList<ClubEventView>()
+
+    /** Every RSVP and RSVP details record written to an events space, as the `space.putRecord` body. */
+    private val rsvpPuts = CopyOnWriteArrayList<String>()
+
+    /** Whether writing an RSVP fails. */
+    private var failingRsvp = false
+
     /** What New thread offers to share; built with [clubs]. */
     private lateinit var embedSources: ClubThreadEmbedSources
 
@@ -529,6 +600,7 @@ class ClubPresenterTest {
     /** The club's discussions and what New thread offers to share, over [clients]. */
     private fun wireDiscussions(clients: SessionClients, db: AppDatabase, sessions: GroupSessions, zones: TestZones) {
         discussions = ClubDiscussionRepository(clients, sessions, zones.writer, zones.outbox, feed, db, Clock.System)
+        eventsRepo = ClubEventRepository(clients, sessions, Clock.System)
         val stars = SegmentStars(clients, zones.writer, zones.outbox, Clock.System)
         embedSources = ClubThreadEmbedSources(feed, stars, SegmentRepository(clients), DiveSiteRepository(clients))
     }
@@ -602,7 +674,7 @@ class ClubPresenterTest {
     fun theTabListsTheAthletesClubsAndOpensOne() = runTest {
         val repository = clubs()
         val navigator = FakeNavigator(ClubsHomeScreen)
-        presenterTestOf({ ClubsHomePresenter(navigator, repository, auth) }) {
+        presenterTestOf({ ClubsHomePresenter(navigator, repository, eventsRepo, auth) }) {
             val loaded = awaitUntil { it.clubs.isNotEmpty() }
             assertEquals(listOf("Lone Peak Riders"), loaded.clubs.map { it.displayName })
             loaded.eventSink(ClubsHomeEvent.Open(loaded.clubs.single().did.value))
@@ -614,7 +686,7 @@ class ClubPresenterTest {
     fun theTabOpensCreateAndInvitesAndSearchSwitchesToDiscoverWithTheFieldFocused() = runTest {
         val repository = clubs()
         val navigator = FakeNavigator(ClubsHomeScreen)
-        presenterTestOf({ ClubsHomePresenter(navigator, repository, auth) }) {
+        presenterTestOf({ ClubsHomePresenter(navigator, repository, eventsRepo, auth) }) {
             val loaded = awaitUntil { it.clubs.isNotEmpty() }
             assertFalse(loaded.isNew)
             assertNull(loaded.inviteTitle, "no invite row with an empty inbox")
@@ -635,7 +707,7 @@ class ClubPresenterTest {
     @Test
     fun aMemberOpensOnYourClubsAndKeepsTheChosenView() = runTest {
         val repository = clubs()
-        presenterTestOf({ ClubsHomePresenter(FakeNavigator(ClubsHomeScreen), repository, auth) }) {
+        presenterTestOf({ ClubsHomePresenter(FakeNavigator(ClubsHomeScreen), repository, eventsRepo, auth) }) {
             val loaded = awaitUntil { it.clubs.isNotEmpty() }
             assertEquals(ClubsView.Yours, loaded.view)
             assertEquals("clubs_yours_count", (loaded.yoursHeading as AppText.Named).name)
@@ -650,10 +722,36 @@ class ClubPresenterTest {
     }
 
     @Test
+    fun comingUpListsTheNextThreeEventsAndOpensOne() = runTest {
+        upcomingEvents = listOf(event("3ke1"), event("3ke2"), event("3ke3"), event("3ke4"))
+        val repository = clubs()
+        val navigator = FakeNavigator(ClubsHomeScreen)
+        presenterTestOf({ ClubsHomePresenter(navigator, repository, eventsRepo, auth) }) {
+            val shown = awaitUntil { it.comingUp.isNotEmpty() }
+            assertEquals(listOf("Ride 3ke1", "Ride 3ke2", "Ride 3ke3"), shown.comingUp.map { it.event.name })
+            shown.eventSink(ClubsHomeEvent.OpenEvent(shown.comingUp.first().event.uri.value))
+            assertEquals(ClubEventScreen("did:plc:lonepeak", "3ke1"), navigator.awaitNextScreen())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun comingUpIsLeftOutWithNothingComing() = runTest {
+        val repository = clubs()
+        presenterTestOf({ ClubsHomePresenter(FakeNavigator(ClubsHomeScreen), repository, eventsRepo, auth) }) {
+            awaitUntil { it.clubs.isNotEmpty() }
+            testScheduler.runCurrent()
+            assertTrue(expectMostRecentItem().comingUp.isEmpty())
+            assertTrue(queries.any { GetUpcomingEvents.method.nsid in it }, queries.toString())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun aNewAthleteOpensOnDiscover() = runTest {
         val repository = clubs()
         noClubs = true
-        presenterTestOf({ ClubsHomePresenter(FakeNavigator(ClubsHomeScreen), repository, auth) }) {
+        presenterTestOf({ ClubsHomePresenter(FakeNavigator(ClubsHomeScreen), repository, eventsRepo, auth) }) {
             val opened = awaitUntil { it.view == ClubsView.Discover }
             assertTrue(opened.isNew)
             assertNull(opened.yoursHeading)
@@ -886,6 +984,7 @@ class ClubPresenterTest {
                 embedSources,
                 Clock.System,
                 listingAsks,
+                eventsRepo,
             )
         }) {
             val loaded = awaitUntil { it.view != null }
@@ -914,6 +1013,7 @@ class ClubPresenterTest {
                 embedSources,
                 Clock.System,
                 listingAsks,
+                eventsRepo,
             )
         }) {
             val loaded = awaitUntil { it.view != null }
@@ -944,6 +1044,7 @@ class ClubPresenterTest {
                 embedSources,
                 Clock.System,
                 listingAsks,
+                eventsRepo,
             )
         }) {
             val loaded = awaitUntil { it.view != null }
@@ -975,6 +1076,7 @@ class ClubPresenterTest {
                 embedSources,
                 Clock.System,
                 listingAsks,
+                eventsRepo,
             )
         }) {
             val loaded = awaitUntil { it.view != null && it.members.isNotEmpty() }
@@ -1009,6 +1111,7 @@ class ClubPresenterTest {
                 embedSources,
                 Clock.System,
                 listingAsks,
+                eventsRepo,
             )
         }) {
             awaitUntil { it.view != null }.eventSink(ClubEvent.Join)
@@ -1030,6 +1133,7 @@ class ClubPresenterTest {
                 embedSources,
                 Clock.System,
                 listingAsks,
+                eventsRepo,
             )
         }) {
             assertEquals(ClubAction.Requested, awaitUntil { it.view != null && it.requested }.action)
@@ -1056,6 +1160,7 @@ class ClubPresenterTest {
                 embedSources,
                 Clock.System,
                 listingAsks,
+                eventsRepo,
             )
         }) {
             assertEquals(ClubAction.InviteOnly, awaitUntil { it.view != null }.action)
@@ -1082,6 +1187,7 @@ class ClubPresenterTest {
                 embedSources,
                 Clock.System,
                 listingAsks,
+                eventsRepo,
             )
         }) {
             val loaded = awaitUntil { it.view != null }
@@ -1116,6 +1222,7 @@ class ClubPresenterTest {
                 embedSources,
                 Clock.System,
                 listingAsks,
+                eventsRepo,
             )
         }) {
             val loaded = awaitUntil { it.view != null }
@@ -1135,7 +1242,7 @@ class ClubPresenterTest {
         // Not one of the athlete's own clubs, which `getClubs` lists.
         repository.requestJoin(Did("did:plc:dirt"))
         clubViews = listOf(fakeClub().copy(did = Did("did:plc:dirt"), displayName = "Draper Dirt"))
-        presenterTestOf({ ClubsHomePresenter(FakeNavigator(ClubsHomeScreen), repository, auth) }) {
+        presenterTestOf({ ClubsHomePresenter(FakeNavigator(ClubsHomeScreen), repository, eventsRepo, auth) }) {
             assertEquals(listOf("Draper Dirt"), awaitUntil { it.requested.isNotEmpty() }.requested.map { it.displayName })
             cancelAndIgnoreRemainingEvents()
         }
@@ -1483,7 +1590,7 @@ class ClubPresenterTest {
     fun aFailedLoadSaysSo() = runTest {
         failing = true
         val repository = clubs()
-        presenterTestOf({ ClubsHomePresenter(FakeNavigator(ClubsHomeScreen), repository, auth) }) {
+        presenterTestOf({ ClubsHomePresenter(FakeNavigator(ClubsHomeScreen), repository, eventsRepo, auth) }) {
             assertNotNull(awaitUntil { it.content.errorOrNull != null }.content.errorOrNull)
         }
     }
@@ -1546,6 +1653,7 @@ class ClubPresenterTest {
                 embedSources,
                 Clock.System,
                 listingAsks,
+                eventsRepo,
             )
         }) {
             val loaded = awaitUntil { it.content.hasLoaded }
@@ -1583,6 +1691,7 @@ class ClubPresenterTest {
                 embedSources,
                 Clock.System,
                 listingAsks,
+                eventsRepo,
             )
         }) {
             awaitUntil { it.content.hasLoaded }.eventSink(ClubEvent.SelectTab(ClubTab.Stats))
@@ -1612,6 +1721,7 @@ class ClubPresenterTest {
                 embedSources,
                 Clock.System,
                 listingAsks,
+                eventsRepo,
             )
         }) {
             val member = awaitUntil { it.listedHere == true }
@@ -1655,22 +1765,23 @@ class ClubPresenterTest {
             embedSources,
             Clock.System,
             listingAsks,
+            eventsRepo,
         )
 
     @Test
-    fun membersAreOfferedDiscussionsBetweenFeedAndStatsAndOutsidersNoTabs() = runTest {
+    fun membersAreOfferedEveryViewAndOutsidersOfAPublicClubOnlyEvents() = runTest {
         club = fakeClubView(roles = listOf("member"))
         val repository = clubs()
         presenterTestOf({ clubPage(repository) }) {
             val loaded = awaitUntil { it.content.hasLoaded }
-            assertEquals(listOf(ClubTab.Feed, ClubTab.Discussions, ClubTab.Stats, ClubTab.About), loaded.tabs)
+            assertEquals(listOf(ClubTab.Feed, ClubTab.Events, ClubTab.Discussions, ClubTab.Stats, ClubTab.About), loaded.tabs)
             cancelAndIgnoreRemainingEvents()
         }
         club = fakeClubView()
         presenterTestOf({ clubPage(repository) }) {
             val loaded = awaitUntil { it.content.hasLoaded }
-            assertTrue(loaded.tabs.isEmpty(), "a club whose members only members see offers no Discussions to outsiders")
-            assertEquals(ClubTab.About, loaded.tab)
+            // A Public club shows outsiders its events (clubs/club-events), never its discussions or stats.
+            assertEquals(listOf(ClubTab.Events, ClubTab.About), loaded.tabs)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -1695,6 +1806,259 @@ class ClubPresenterTest {
             cancelAndIgnoreRemainingEvents()
         }
     }
+
+    @Test
+    fun onlyOwnersAndAdminsAreOfferedToTurnEventsOn() = runTest {
+        eventsSpace = false
+        club = fakeClubView(roles = listOf("member"))
+        val repository = clubs()
+        presenterTestOf({ clubPage(repository) }) {
+            val off = awaitUntil { it.eventsOn == false }
+            assertFalse(off.canTurnOnEvents)
+            assertFalse(off.offersNewEvent)
+            assertEquals(ClubEventTexts.off, off.eventsNote)
+            cancelAndIgnoreRemainingEvents()
+        }
+        club = fakeClubView(roles = listOf("admin", "member"))
+        presenterTestOf({ clubPage(repository) }) {
+            val off = awaitUntil { it.eventsOn == false }
+            assertTrue(off.canTurnOnEvents)
+            assertEquals(ClubEventTexts.turnOnNote, off.eventsNote)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun turningEventsOnWithoutASessionAsTheClubFromAfterEventsAsksToSignInAsIt() = runTest {
+        eventsSpace = false
+        club = fakeClubView(roles = listOf("owner", "member"))
+        val repository = clubs()
+        presenterTestOf({ clubPage(repository) }) {
+            awaitUntil { it.canTurnOnEvents }.eventSink(ClubEvent.TurnOnEvents)
+            val asked = awaitUntil { it.eventsNeedClubSignIn }
+            assertEquals(null, asked.error)
+            assertEquals(false, asked.eventsOn)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun eventsLoadOnlyOnEventsAndAMemberIsOfferedNoNewEvent() = runTest {
+        club = fakeClubView(roles = listOf("member"))
+        upcomingEvents = listOf(event("3ke1"), event("3ke2"))
+        val repository = clubs()
+        presenterTestOf({ clubPage(repository) }) {
+            awaitUntil { it.content.hasLoaded }
+            testScheduler.runCurrent()
+            assertTrue(queries.none { Nsid.CLUB_GET_EVENTS in it }, "events wait until Events is shown")
+            expectMostRecentItem().eventSink(ClubEvent.SelectTab(ClubTab.Events))
+            val listed = awaitUntil { it.events.items.size == 2 }
+            assertFalse(listed.offersNewEvent, "a member who isn't an organiser makes no events")
+            listed.eventSink(ClubEvent.OpenSeries("tue"))
+            assertEquals("tue", awaitUntil { it.openSeries != null }.openSeries?.seriesId)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Composable
+    private fun eventPage(repository: ClubRepository, rkey: String, navigator: FakeNavigator = FakeNavigator(ClubScreen("x"))) =
+        ClubEventPresenter(
+            ClubEventScreen("did:plc:lonepeak", rkey),
+            navigator,
+            eventsRepo,
+            repository,
+            feed,
+            activities,
+            auth,
+            signIn,
+            Clock.System,
+        )
+
+    @Test
+    fun anAnswerShowsAtOnceAndIsWrittenToTheMembersCopyOfTheEventsSpace() = runTest {
+        club = fakeClubView(roles = listOf("member"))
+        upcomingEvents = listOf(event("3ke1"))
+        val repository = clubs()
+        presenterTestOf({ eventPage(repository, "3ke1") }) {
+            val loaded = awaitUntil { it.content.hasLoaded && it.event != null }
+            assertTrue(loaded.showsBar)
+            loaded.eventSink(ClubEventEvent.Answer(RsvpAnswer.MAYBE))
+            assertEquals(RsvpAnswer.MAYBE, awaitUntil { it.shownAnswer != null }.shownAnswer)
+            awaitUntil { !it.answering && rsvpPuts.isNotEmpty() }
+            assertTrue(CalendarRsvpStatus.INTERESTED in rsvpPuts.single())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun anEventWithGroupsAsksForOneBeforeGoingAndWritesIt() = runTest {
+        club = fakeClubView(roles = listOf("member"))
+        upcomingEvents = listOf(event("3ke1").copy(paceGroups = listOf(PaceGroupView("fast", "Fast", 0), PaceGroupView("easy", "Easy", 0))))
+        val repository = clubs()
+        presenterTestOf({ eventPage(repository, "3ke1") }) {
+            awaitUntil { it.event != null }.eventSink(ClubEventEvent.Answer(RsvpAnswer.GOING))
+            val asked = awaitUntil { it.choosingGroupFor != null }
+            assertEquals(RsvpAnswer.GOING, asked.choosingGroupFor)
+            assertTrue(rsvpPuts.isEmpty(), "nothing is written until a group is chosen")
+            asked.eventSink(ClubEventEvent.GroupChosen("easy"))
+            val going = awaitUntil { it.choosingGroupFor == null && !it.answering && rsvpPuts.size == 2 }
+            assertTrue(rsvpPuts.any { Nsid.CLUB_RSVP_DETAILS in it && "easy" in it })
+            // The bar's chip changes the group of the answer already given.
+            going.eventSink(ClubEventEvent.GroupChosen("fast"))
+            assertEquals("fast", awaitUntil { it.paceGroup == "fast" && !it.answering && rsvpPuts.size == 4 }.paceGroup)
+            assertTrue(rsvpPuts.last { Nsid.CLUB_RSVP_DETAILS in it }.contains("fast"))
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aFailedAnswerGoesBackAndSaysSo() = runTest {
+        club = fakeClubView(roles = listOf("member"))
+        upcomingEvents = listOf(event("3ke1"))
+        failingRsvp = true
+        val repository = clubs()
+        presenterTestOf({ eventPage(repository, "3ke1") }) {
+            awaitUntil { it.event != null }.eventSink(ClubEventEvent.Answer(RsvpAnswer.GOING))
+            val failed = awaitUntil { it.error != null }
+            assertEquals(UiError.Kind.AnswerClubEvent, failed.error?.kind)
+            assertEquals(null, failed.shownAnswer)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun anOrganisersDeleteWithoutASessionAsTheClubAsksToSignInAsIt() = runTest {
+        club = fakeClubView(roles = listOf("owner", "member"))
+        upcomingEvents = listOf(event("3ke1"))
+        val repository = clubs()
+        presenterTestOf({ eventPage(repository, "3ke1") }) {
+            val loaded = awaitUntil { it.offersEdit }
+            loaded.eventSink(ClubEventEvent.Ask(ClubEventConfirm.Delete))
+            awaitUntil { it.confirm == ClubEventConfirm.Delete }.eventSink(ClubEventEvent.Confirmed(true))
+            assertTrue(awaitUntil { it.needsClubSignIn }.confirm == null)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aDeletedEventSaysItIsntAvailable() = runTest {
+        club = fakeClubView(roles = listOf("member"))
+        val repository = clubs()
+        presenterTestOf({ eventPage(repository, "3kgone") }) {
+            assertTrue(awaitUntil { it.notFound }.notFound)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Composable
+    private fun eventEdit(repository: ClubRepository, rkey: String? = null, navigator: FakeNavigator = FakeNavigator(ClubScreen("x"))) =
+        ClubEventEditPresenter(
+            ClubEventEditScreen("did:plc:lonepeak", rkey),
+            navigator,
+            eventsRepo,
+            repository,
+            signIn,
+            embedSources,
+            Clock.System,
+        )
+
+    /** Fills what a new event needs: a title, a sport and a meeting point. */
+    private fun ClubEventEditState.fill(title: String = "Tuesday night ride") {
+        this.title.setTextAndPlaceCursorAtEnd(title)
+        meetingName.setTextAndPlaceCursorAtEnd("Trailhead")
+        eventSink(ClubEventEditEvent.SportChanged(Sport.RIDE))
+        eventSink(ClubEventEditEvent.PinMoved(400_000_000, -1_110_000_000))
+    }
+
+    @Test
+    fun saveIsOfferedOnlyWithinTheLimits() = runTest {
+        club = fakeClubView(roles = listOf("owner", "member"))
+        val repository = clubs()
+        presenterTestOf({ eventEdit(repository) }) {
+            val blank = awaitUntil { it.loaded }
+            assertFalse(blank.canSave, "a new event needs a title, a sport and a meeting point")
+            blank.fill()
+            val filled = awaitUntil { it.canSave }
+            filled.title.setTextAndPlaceCursorAtEnd("x".repeat(CalendarEventRecord.MAX_NAME_GRAPHEMES + 1))
+            assertFalse(awaitUntil { !it.titleValid }.canSave, "a title over the limit")
+            filled.title.setTextAndPlaceCursorAtEnd("Tuesday night ride")
+            awaitUntil { it.canSave }.eventSink(ClubEventEditEvent.CapChanged(ClubEventDetailsRecord.MAX_CAP + 1))
+            val overCap = awaitUntil { it.cap != null }
+            assertFalse(overCap.canSave, "a cap over the limit")
+            overCap.eventSink(ClubEventEditEvent.CapChanged(20))
+            val capped = awaitUntil { it.cap == 20 && it.canSave }
+            repeat(ClubEventDetailsRecord.MAX_PACE_GROUPS) { capped.eventSink(ClubEventEditEvent.AddPaceGroup) }
+            val groups = awaitUntil { it.paceGroups.size == ClubEventDetailsRecord.MAX_PACE_GROUPS }
+            assertFalse(groups.canAddPaceGroup)
+            assertFalse(groups.canSave, "an unnamed pace group")
+            groups.paceGroups.forEachIndexed { index, field -> field.name.setTextAndPlaceCursorAtEnd("Group $index") }
+            assertTrue(awaitUntil { it.paceGroupsValid }.canSave)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aSaveWithoutASessionAsTheClubFromAfterEventsKeepsTheFormAndAsksToSignInAsIt() = runTest {
+        club = fakeClubView(roles = listOf("owner", "member"))
+        val repository = clubs()
+        presenterTestOf({ eventEdit(repository) }) {
+            awaitUntil { it.loaded }.fill()
+            val ready = awaitUntil { it.canSave }
+            ready.eventSink(ClubEventEditEvent.WeeklyChanged(true))
+            awaitUntil { it.weekly }.eventSink(ClubEventEditEvent.Save)
+            val asked = awaitUntil { it.needsClubSignIn && !it.saving }
+            assertEquals(null, asked.error)
+            assertFalse(asked.askingScope, "a new series asks nothing first")
+            assertEquals("Tuesday night ride", asked.title.text.toString(), "the form keeps what was entered")
+            assertTrue(asked.weekly)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun editingADateOfASeriesAsksThisOrFollowingBeforeSaving() = runTest {
+        club = fakeClubView(roles = listOf("owner", "member"))
+        upcomingEvents = listOf(event("3ke1").copy(sportGroup = Sport.RIDE, meetingPoint = null))
+        val repository = clubs()
+        presenterTestOf({ eventEdit(repository, "3ke1") }) {
+            val loaded = awaitUntil { it.loaded && it.title.text.isNotEmpty() }
+            assertEquals("Ride 3ke1", loaded.title.text.toString())
+            assertTrue(loaded.inSeries)
+            assertFalse(loaded.offersWeekly, "an edit never starts a series")
+            loaded.meetingName.setTextAndPlaceCursorAtEnd("Trailhead")
+            loaded.eventSink(ClubEventEditEvent.PinMoved(400_000_000, -1_110_000_000))
+            awaitUntil { it.canSave }.eventSink(ClubEventEditEvent.Save)
+            val asking = awaitUntil { it.askingScope }
+            assertFalse(asking.saving, "nothing is written until a scope is chosen")
+            asking.eventSink(ClubEventEditEvent.ScopeChosen(null))
+            val dismissed = awaitUntil { !it.askingScope }
+            assertFalse(dismissed.needsClubSignIn, "dismissing saves nothing")
+            dismissed.eventSink(ClubEventEditEvent.Save)
+            awaitUntil { it.askingScope }.eventSink(ClubEventEditEvent.ScopeChosen(true))
+            assertTrue(awaitUntil { it.needsClubSignIn }.title.text.isNotEmpty())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    private fun event(rkey: String) =
+        ClubEventView(
+            uri = AtUri.of(Did("did:plc:lonepeak"), Nsid.CALENDAR_EVENT, rkey),
+            cid = Cid("bafyrei$rkey"),
+            club = Did("did:plc:lonepeak"),
+            name = "Ride $rkey",
+            startsAt = Clock.System.now() + 1.days,
+            endsAt = Clock.System.now() + 1.days + 2.hours,
+            status = CalendarEventStatus.SCHEDULED,
+            kind = ClubEventKind.WORKOUT,
+            timeZone = "America/Denver",
+            paceGroups = emptyList(),
+            goingCount = 3,
+            canRsvp = true,
+            canEdit = false,
+            indexedAt = Clock.System.now(),
+            seriesId = "tue",
+            moreDates = 7,
+        )
 
     @Test
     fun onlyOwnersAndAdminsAreOfferedToTurnDiscussionsOn() = runTest {
@@ -1970,6 +2334,7 @@ class ClubPresenterTest {
                 embedSources,
                 Clock.System,
                 listingAsks,
+                eventsRepo,
             )
         }) {
             val asked = awaitUntil { it.askingListing }
@@ -1996,6 +2361,7 @@ class ClubPresenterTest {
                 embedSources,
                 Clock.System,
                 listingAsks,
+                eventsRepo,
             )
         }) {
             val again = awaitUntil { it.shownToNonMembers != null }
@@ -2023,6 +2389,7 @@ class ClubPresenterTest {
                 embedSources,
                 Clock.System,
                 listingAsks,
+                eventsRepo,
             )
         }) {
             awaitUntil { it.askingListing }.eventSink(ClubEvent.AnswerListing(show = true))
@@ -2052,6 +2419,7 @@ class ClubPresenterTest {
                 embedSources,
                 Clock.System,
                 listingAsks,
+                eventsRepo,
             )
         }) {
             val member = awaitUntil { it.listedHere != null }
@@ -2080,10 +2448,11 @@ class ClubPresenterTest {
                 embedSources,
                 Clock.System,
                 listingAsks,
+                eventsRepo,
             )
         }) {
             val outsider = awaitUntil { it.view != null }
-            assertEquals(listOf(ClubTab.Feed, ClubTab.About), outsider.tabs.toList())
+            assertEquals(listOf(ClubTab.Feed, ClubTab.Events, ClubTab.About), outsider.tabs.toList())
             assertEquals(ClubTab.About, outsider.tab, "a non-member lands on About")
             assertNull(outsider.shownToNonMembers)
             outsider.eventSink(ClubEvent.SelectTab(ClubTab.Stats))

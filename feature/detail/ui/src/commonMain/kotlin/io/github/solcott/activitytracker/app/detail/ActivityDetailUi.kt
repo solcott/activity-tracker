@@ -348,8 +348,8 @@ private fun PanedPage(
 private val MEDIUM_MOSAIC_HEIGHT = 240.dp
 
 /**
- * Who, when and what: the author, the start, the title and type, the dive site and description, the other recordings, and what an action
- * reported.
+ * Who, when and what: the author, the club event it was at, the start, the title and type, the dive site and description, the other
+ * recordings, and what an action reported.
  */
 @Composable
 private fun Header(state: ActivityDetailPage, editMembers: (() -> Unit)?, modifier: Modifier = Modifier) {
@@ -372,6 +372,7 @@ private fun Header(state: ActivityDetailPage, editMembers: (() -> Unit)?, modifi
             )
             VisibilityBadge(state.activity.visibilityOrPublic)
         }
+        ClubEventLine(state)
         StartLine(state.page.start)
         Text(ActivityPageTexts.heading(activity).string(), style = MaterialTheme.typography.headlineSmall)
         val device = ActivityPageTexts.deviceLine(activity)

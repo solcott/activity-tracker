@@ -36,6 +36,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivities
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivitiesByStart
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorPosts
 import io.github.solcott.activitytracker.lexicon.app.GetBlocks
+import io.github.solcott.activitytracker.lexicon.app.GetCalendarFeed
 import io.github.solcott.activitytracker.lexicon.app.GetClub
 import io.github.solcott.activitytracker.lexicon.app.GetClubFeed
 import io.github.solcott.activitytracker.lexicon.app.GetClubLeaderboard
@@ -47,6 +48,9 @@ import io.github.solcott.activitytracker.lexicon.app.GetDiveSite
 import io.github.solcott.activitytracker.lexicon.app.GetDiveSiteConditions
 import io.github.solcott.activitytracker.lexicon.app.GetDiveSiteDives
 import io.github.solcott.activitytracker.lexicon.app.GetDiveSiteRegulars
+import io.github.solcott.activitytracker.lexicon.app.GetEvent
+import io.github.solcott.activitytracker.lexicon.app.GetEventActivities
+import io.github.solcott.activitytracker.lexicon.app.GetEvents
 import io.github.solcott.activitytracker.lexicon.app.GetFollowRequests
 import io.github.solcott.activitytracker.lexicon.app.GetFollowers
 import io.github.solcott.activitytracker.lexicon.app.GetFollows
@@ -77,9 +81,11 @@ import io.github.solcott.activitytracker.lexicon.app.GetThreads
 import io.github.solcott.activitytracker.lexicon.app.GetTimeline
 import io.github.solcott.activitytracker.lexicon.app.GetTrailPhotos
 import io.github.solcott.activitytracker.lexicon.app.GetTrailReports
+import io.github.solcott.activitytracker.lexicon.app.GetUpcomingEvents
 import io.github.solcott.activitytracker.lexicon.app.NotifyClub
 import io.github.solcott.activitytracker.lexicon.app.NotifySpace
 import io.github.solcott.activitytracker.lexicon.app.PutSegmentCandidates
+import io.github.solcott.activitytracker.lexicon.app.ResetCalendarFeed
 import io.github.solcott.activitytracker.lexicon.app.SearchActors
 import io.github.solcott.activitytracker.lexicon.app.SearchClubs
 import io.github.solcott.activitytracker.lexicon.app.SearchDiveSiteNames
@@ -156,11 +162,13 @@ fun Route.xrpcRoutes(
 }
 
 /** Clubs ([ClubViews], clubs/club-page, clubs/club-search). */
+@Suppress("LongParameterList") // One view per part of a club: its page, stats, discussions and events.
 fun Route.clubRoutes(
     clubs: ClubViews,
     stats: ClubStatsViews,
     views: Views,
     discussions: ClubDiscussionViews,
+    events: ClubEventViews,
     verifier: ServiceAuthVerifier,
 ) {
     xrpcQuery(GetClub.method, verifier) { params, viewer -> clubs.club(viewer, params) }
@@ -175,6 +183,18 @@ fun Route.clubRoutes(
     xrpcViewerQuery(GetClubLeaderboard.method, verifier) { params, viewer -> stats.leaderboard(viewer, params) }
     xrpcViewerQuery(GetThreads.method, verifier) { params, viewer -> discussions.threads(viewer, params) }
     xrpcViewerQuery(GetThread.method, verifier) { params, viewer -> discussions.thread(viewer, params) }
+    xrpcViewerQuery(GetEvents.method, verifier) { params, viewer -> events.events(viewer, params) }
+    xrpcViewerQuery(GetEvent.method, verifier) { params, viewer -> events.event(viewer, params) }
+    xrpcViewerQuery(GetEventActivities.method, verifier) { params, viewer -> events.eventActivities(viewer, params) }
+    xrpcViewerQuery(GetUpcomingEvents.method, verifier) { params, viewer -> events.upcoming(viewer, params) }
+    xrpcProcedure(GetCalendarFeed.method, verifier) { input, caller -> events.calendarFeed(caller, input, reset = false) }
+    xrpcProcedure(ResetCalendarFeed.method, verifier) { input, caller -> events.calendarFeed(caller, input, reset = true) }
+    // A club's calendar feed (clubs/club-events): calendar apps send no service auth, so a Public club's is open and a member's carries
+    // their token; anything else is a plain 404, so a feed can't be told from a club that has none.
+    get("/club/{did}/events.ics") {
+        val ics = events.ics(call.parameters["did"].orEmpty(), call.request.queryParameters["t"])
+        if (ics == null) call.respond(HttpStatusCode.NotFound) else call.respondText(ics, ContentType.parse("text/calendar; charset=utf-8"))
+    }
 }
 
 /** Places by name for a club's home ([PlaceSearchViews], design D10), asked of the AppView's geocoder for the caller. */

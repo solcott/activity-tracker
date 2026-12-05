@@ -62,6 +62,19 @@ class ClubsHomeUiTest {
     }
 
     @Test
+    fun comingUpShowsAboveYourClubsAndOpensAnEvent() {
+        val events = mutableListOf<ClubsHomeEvent>()
+        val state = ClubsHomeSamples.variants.getValue("comingUp")
+        show({ ClubsHomeUi(state.copy(eventSink = { events += it })) }) {
+            onNodeWithText("Coming up").assertExists()
+            onNodeWithText(state.comingUp.first().event.name).performClick()
+        }
+        assertEquals(ClubsHomeEvent.OpenEvent(state.comingUp.first().event.uri.value), events.last())
+    }
+
+    @Test fun comingUpIsAbsentWithNothingComing() = show({ ClubsHomeUi(loaded) }) { onNodeWithText("Coming up").assertDoesNotExist() }
+
+    @Test
     fun severalInvitesSayHowMany() =
         show({ ClubsHomeUi(ClubsHomeSamples.variants.getValue("threeInvites")) }) {
             onNodeWithContentDescription("3 club invites, View").assertExists()

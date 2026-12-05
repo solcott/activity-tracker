@@ -17,6 +17,8 @@ import io.github.solcott.activitytracker.app.SingleFlight
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.ActivityListEvent
 import io.github.solcott.activitytracker.app.activitylist.rememberActivityListEventSink
+import io.github.solcott.activitytracker.app.club.ClubEventScreen
+import io.github.solcott.activitytracker.app.club.ClubScreen
 import io.github.solcott.activitytracker.app.comments.CommentsScreen
 import io.github.solcott.activitytracker.app.divesite.CreateDiveSiteScreen
 import io.github.solcott.activitytracker.app.divesite.DiveSiteScreen
@@ -201,6 +203,8 @@ fun ActivityDetailPresenter(
             ActivityDetailEvent.CreateDiveSite,
             ActivityDetailEvent.Trim,
             ActivityDetailEvent.OpenDiveSite,
+            ActivityDetailEvent.OpenClubEvent,
+            ActivityDetailEvent.OpenClubOfEvent,
             ActivityDetailEvent.AddPeople,
             is ActivityDetailEvent.OpenMedia -> navigator.open(event, screen.uri, current)
 
@@ -479,6 +483,9 @@ private fun Navigator.open(event: ActivityDetailEvent, uri: String, current: Act
         ActivityDetailEvent.CreateDiveSite -> goTo(CreateDiveSiteScreen(uri))
         ActivityDetailEvent.Trim -> goTo(TrimScreen(uri = uri))
         ActivityDetailEvent.OpenDiveSite -> current?.diveSite?.let { goTo(DiveSiteScreen(it.uri.value)) }
+        ActivityDetailEvent.OpenClubEvent ->
+            current?.clubEvent?.let { linked -> linked.uri.rkey?.let { goTo(ClubEventScreen(linked.club.value, it)) } }
+        ActivityDetailEvent.OpenClubOfEvent -> current?.clubEvent?.let { goTo(ClubScreen(it.club.value)) }
         ActivityDetailEvent.AddPeople -> goTo(AddPeopleScreen(uri))
         ActivityDetailEvent.Combine -> goTo(CombinePickerScreen(uri))
         ActivityDetailEvent.AddRecording -> goTo(ImportActivityScreen(combineInto = uri))

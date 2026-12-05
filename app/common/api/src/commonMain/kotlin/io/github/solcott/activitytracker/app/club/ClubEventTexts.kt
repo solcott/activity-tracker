@@ -1,0 +1,187 @@
+package io.github.solcott.activitytracker.app.club
+
+import androidx.compose.runtime.Immutable
+import io.github.solcott.activitytracker.app.segment.SegmentTexts
+import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.StatText
+import io.github.solcott.activitytracker.data.clubs.ClubEventRepository
+import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.lexicon.app.ClubEventKind
+import io.github.solcott.activitytracker.lexicon.app.ClubEventView
+import io.github.solcott.activitytracker.lexicon.app.PaceGroupView
+import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
+import io.github.solcott.activitytracker.lexicon.community.CalendarRsvpStatus
+import kotlin.time.Instant
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.offsetAt
+import kotlinx.datetime.toLocalDateTime
+
+/** An event's date block: the weekday over the day number over the month, read aloud as one phrase ("Saturday, December 6"). */
+@Immutable data class EventDateText(val weekday: AppText, val day: AppText, val month: AppText, val phrase: AppText)
+
+/**
+ * A club event's text (clubs/club-events), for the shared and the native UI: its date block, its time in its own zone and, when the
+ * viewer's differs, in theirs, its badges, the viewer's answer and waitlist place, the series line, and the Events tab's own lines. Times
+ * are [AppText.Time]s, which each UI formats on the device's 12- or 24-hour clock: in the event's zone with its offset, in the viewer's
+ * with none.
+ */
+@Suppress("TooManyFunctions") // One per line an event card, its page or the Events tab shows, which both UIs ask by name.
+object ClubEventTexts {
+    /** The zone [event] is written in, UTC when it names none the device knows. */
+    fun zone(event: ClubEventView): TimeZone = ClubEventRepository.zoneOf(event.timeZone)
+
+    private fun local(event: ClubEventView): LocalDateTime = event.startsAt.toLocalDateTime(zone(event))
+
+    private fun offsetMinutes(zone: TimeZone, at: Instant): Int = zone.offsetAt(at).totalSeconds / SECONDS_PER_MINUTE
+
+    /** The date block for [event], on its own date in its own zone. */
+    fun dateBlock(event: ClubEventView): EventDateText {
+        val local = local(event)
+        val weekday = local.dayOfWeek.ordinal + 1
+        val month = local.month.ordinal + 1
+        // A day is a label, not a quantity: never grouped (ui/number-format).
+        val day = AppText.written(local.day.toString())
+        return EventDateText(
+            weekday = AppText.named("weekday_short_$weekday"),
+            day = day,
+            month = AppText.named("month_short_$month"),
+            phrase =
+                AppText.named("club_event_date_phrase", AppText.named("weekday_long_$weekday"), AppText.named("month_long_$month"), day),
+        )
+    }
+
+    /** "6:30 AM – 8:30 AM": [event]'s start and end on its own clock. */
+    fun timeSpan(event: ClubEventView): AppText {
+        val zone = zone(event)
+        return AppText.named(
+            "club_event_time_span",
+            AppText.Time(event.startsAt.epochSeconds, offsetMinutes(zone, event.startsAt)),
+            AppText.Time(event.endsAt.epochSeconds, offsetMinutes(zone, event.endsAt)),
+        )
+    }
+
+    /**
+     * "Your time 8:30 AM – 10:30 AM": [event]'s span on the viewer's clock, when [viewerZone] is offset from the event's at its start; null
+     * when they match.
+     */
+    fun ownTime(event: ClubEventView, viewerZone: TimeZone): AppText? {
+        if (viewerZone.offsetAt(event.startsAt) == zone(event).offsetAt(event.startsAt)) return null
+        val span = AppText.named("club_event_time_span", AppText.Time(event.startsAt.epochSeconds), AppText.Time(event.endsAt.epochSeconds))
+        return AppText.named("club_event_own_time", span)
+    }
+
+    /**
+     * The event page's large date line: "Sat, Dec 6 · 6:30 AM – 8:30 AM MST", its zone named at the start so "Your time" has a clock to
+     * differ from.
+     */
+    fun dateLine(event: ClubEventView): AppText {
+        val block = dateBlock(event)
+        val zoned = AppText.named("club_event_time_zone", timeSpan(event), AppText.Zone(zone(event).id, event.startsAt.epochSeconds))
+        return AppText.named("club_event_date_line", block.weekday, block.month, block.day, zoned)
+    }
+
+    /** The badges under an event's name, in order: Cancelled, Time changed and Full; neutral, never violet or amber. */
+    fun badges(event: ClubEventView): List<AppText> = buildList {
+        if (event.cancelled) add(cancelled)
+        if (event.rescheduled && !event.cancelled) add(AppText.named("club_event_time_changed"))
+        if (event.full && !event.cancelled) add(AppText.named("club_event_full"))
+    }
+
+    /** "Cancelled", the badge and a series date's mark. */
+    val cancelled: AppText = AppText.named("club_event_cancelled")
+
+    /**
+     * The viewer's own answer as a small badge ("You're going", "Maybe", "Waitlist · #2"); null when they haven't answered Going or Maybe.
+     */
+    fun answerBadge(event: ClubEventView): AppText? {
+        val viewer = event.viewer
+        val place = viewer?.waitlistPlace
+        return when {
+            place != null -> waitlistPlace(place)
+            viewer?.rsvp == null -> null
+            else ->
+                when (CalendarRsvpStatus.of(viewer.rsvp)) {
+                    CalendarRsvpStatus.GOING -> AppText.named("club_event_answer_going")
+                    CalendarRsvpStatus.INTERESTED -> AppText.named("club_event_answer_maybe")
+                    else -> null
+                }
+        }
+    }
+
+    /** "Waitlist · #2": where a Going answer past the cap stands, 1 being next. */
+    fun waitlistPlace(place: Int): AppText = AppText.named("club_event_waitlist_place", AppText.whole(place))
+
+    /** The Going figure's value, over [going]. */
+    fun goingCount(event: ClubEventView): AppText = AppText.whole(event.goingCount)
+
+    /** The Going figure's label. */
+    val going: AppText = AppText.named("club_event_going_label")
+
+    /** A series card's repeat line, "Every Tuesday", or null for a one-off. */
+    fun seriesEvery(event: ClubEventView): AppText? {
+        event.seriesId ?: return null
+        return AppText.named("club_event_series_every", AppText.named("weekday_long_${local(event).dayOfWeek.ordinal + 1}"))
+    }
+
+    /** "7 more dates", the series card's link to its dates; null when no other date is listed. */
+    fun moreDates(event: ClubEventView): AppText? = event.moreDates?.takeIf { it > 0 }?.let { AppText.count("club_event_series_more", it) }
+
+    /** A `ClubEventKind`'s name. */
+    fun kind(kind: String): AppText =
+        AppText.named(
+            when (ClubEventKind.of(kind)) {
+                ClubEventKind.WORKDAY -> "club_event_kind_workday"
+                ClubEventKind.SOCIAL -> "club_event_kind_social"
+                else -> "club_event_kind_workout"
+            },
+        )
+
+    /**
+     * The image beside an event's kind for its sport group, by its drawable's name (one of `SportIconNames`' images): a bike for rides, a
+     * paddler for paddling; null for an event with no sport.
+     */
+    fun sportIcon(sportGroup: String?): String? =
+        when (sportGroup) {
+            SegmentSportGroup.RIDE -> "directions_bike"
+            SegmentSportGroup.RUN -> "directions_run"
+            SegmentSportGroup.HIKE -> "hiking"
+            SegmentSportGroup.SKI,
+            SegmentSportGroup.ALPINE -> "downhill_skiing"
+            SegmentSportGroup.NORDIC -> "nordic_walking"
+            SegmentSportGroup.PADDLE -> "kayaking"
+            else -> null
+        }
+
+    /** An event's kind with its sport: "Workout · Ride", or the kind alone for an event with no sport. */
+    fun kindLine(event: ClubEventView): AppText {
+        val kind = kind(event.kind)
+        val sport = event.sportGroup ?: return kind
+        return AppText.dotted(kind, SegmentTexts.sportGroup(sport))
+    }
+
+    /** A pace group's pace in [units]: a speed for rides, a pace on foot; null for a group without one. */
+    fun pace(group: PaceGroupView, sportGroup: String?, units: UnitSystem): AppText? {
+        val mmPerSecond = group.pace?.takeIf { it > 0 } ?: return null
+        return if (sportGroup == SegmentSportGroup.RIDE) StatText.speed(mmPerSecond.toLong(), units)
+        else StatText.pace(mmPerSecond / MM_PER_M, 1, units)
+    }
+
+    /** The meeting point's label on the map. */
+    val meetHere: AppText = AppText.named("club_event_meet_here")
+
+    // The Events tab's lines.
+    val upcoming: AppText = AppText.named("club_events_upcoming")
+    val past: AppText = AppText.named("club_events_past")
+    val newEvent: AppText = AppText.named("club_events_new")
+    val empty: AppText = AppText.named("club_events_empty")
+    val pastEmpty: AppText = AppText.named("club_events_past_empty")
+    val off: AppText = AppText.named("club_events_off")
+    val turnOnNote: AppText = AppText.named("club_events_turn_on_note")
+    val turnOn: AppText = AppText.named("club_events_turn_on")
+    val seriesDates: AppText = AppText.named("club_event_series_dates")
+    val comingUp: AppText = AppText.named("club_event_coming_up")
+
+    private const val SECONDS_PER_MINUTE = 60
+    private const val MM_PER_M = 1000.0
+}

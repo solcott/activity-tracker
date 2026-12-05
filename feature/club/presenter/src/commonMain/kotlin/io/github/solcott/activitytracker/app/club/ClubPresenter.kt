@@ -22,6 +22,7 @@ import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.clubs.ClubDiscussionRepository
+import io.github.solcott.activitytracker.data.clubs.ClubEventRepository
 import io.github.solcott.activitytracker.data.clubs.ClubInvite
 import io.github.solcott.activitytracker.data.clubs.ClubListingAsks
 import io.github.solcott.activitytracker.data.clubs.ClubPrefsRepository
@@ -76,6 +77,7 @@ fun ClubPresenter(
     embedSources: ClubThreadEmbedSources,
     clock: Clock,
     listingAsks: ClubListingAsks,
+    eventsRepo: ClubEventRepository,
 ): ClubState {
     val reload = rememberReload()
     val content = produceRetainedContentState<ClubView?>(null, reload.key) { clubs.clubOutcome(screen.club) }
@@ -174,6 +176,23 @@ fun ClubPresenter(
         ) {
             error = it
         }
+    // Events (clubs/club-events) load while Events is shown, for anyone who may read them.
+    val organiser = shell.isMember && club?.basic?.viewer?.roles.orEmpty().any { it in ClubRole.MANAGERS }
+    val events =
+        rememberClubEvents(
+            screen,
+            club?.basic?.did?.takeIf { shell.canReadEvents },
+            shown = shell.tab == ClubTab.Events,
+            organiser = organiser,
+            reloadKey = reload.key,
+            navigator = navigator,
+            events = eventsRepo,
+            clubs = clubs,
+            signIn = signIn,
+            flights = flights,
+        ) {
+            error = it
+        }
     // The pages aren't cached, so a like is laid over the listed activity once it's queued.
     val activityEvents = rememberActivityListEventSink(navigator, activities, onLike = { page.showLocalLike(feed, it) }) { error = it }
     LaunchedEffect(shell.isMember) { if (shell.isMember && prefs.canUse) prefs.load() }
@@ -247,8 +266,17 @@ fun ClubPresenter(
         compose = discussions.compose,
         shownToNonMembers = shownToNonMembers,
         askingListing = askingListing && shownToNonMembers != null,
+        events = events.upcoming,
+        pastEvents = events.past,
+        eventsOn = events.eventsOn,
+        canCreateEvent = organiser,
+        turningOnEvents = events.turningOn,
+        eventsNeedClubSignIn = events.needsClubSignIn,
+        openSeries = events.openSeries,
+        seriesDates = events.seriesDates,
     ) { event ->
         if (discussions.on(event)) return@ClubState
+        if (events.on(event)) return@ClubState
         when (event) {
             ClubEvent.Back -> navigator.pop()
             ClubEvent.Retry -> reload.retry()
@@ -342,7 +370,15 @@ fun ClubPresenter(
             is ClubEvent.OpenThread,
             ClubEvent.NewThread,
             ClubEvent.TurnOnDiscussions,
-            ClubEvent.SignInAsClub -> Unit
+            ClubEvent.SignInAsClub,
+            ClubEvent.LoadMoreEvents,
+            ClubEvent.RetryEvents,
+            is ClubEvent.OpenEvent,
+            ClubEvent.NewEvent,
+            ClubEvent.TurnOnEvents,
+            is ClubEvent.OpenSeries,
+            ClubEvent.CloseSeries,
+            ClubEvent.LoadMoreSeries -> Unit
         }
     }
 }

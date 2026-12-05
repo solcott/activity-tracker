@@ -119,6 +119,12 @@ class ClubHandleTakenException(val handle: String) : Exception("$handle is taken
  */
 class ClubDiscussionScopeMissingException(val club: Did) : Exception("Sign in as $club again to manage its discussions")
 
+/**
+ * The athlete's session as [club] was granted before club events, so it can't create the club's events space or write events
+ * (clubs/club-events): nothing was written, and they sign in as the club again.
+ */
+class ClubEventsScopeMissingException(val club: Did) : Exception("Sign in as $club again to manage its events")
+
 /** The club host creates clubs only for people it has admitted (group-host 0.10's founders), and this athlete isn't one. */
 class ClubHostClosedException : Exception("The club host creates clubs only for people it has admitted")
 
@@ -369,14 +375,16 @@ class ClubRepository(
 
     /**
      * Creates a club at [hostUrl] (design D2): provisions it with this app's session, writes the owner tier, its club space, its discussion
-     * space (clubs/club-discussions) and profile, has the AppView admitted as reader, then takes [ClubDraft.joinPolicy] and confirms the
-     * creator's membership. Returns the club's DID. Every step after provisioning can run again, so a retry finishes the same club.
+     * space (clubs/club-discussions), its events space (clubs/club-events) and profile, has the AppView admitted as reader, then takes
+     * [ClubDraft.joinPolicy] and confirms the creator's membership. Returns the club's DID. Every step after provisioning can run again, so
+     * a retry finishes the same club.
      */
     suspend fun create(hostUrl: String, draft: ClubDraft): Did {
         val club = pendingCreate(draft.handle) ?: provision(hostUrl, draft)
         writeRoles(club)
         createClubSpace(club, draft)
         createDiscussionSpace(club)
+        createEventsSpace(club)
         // Photos are uploaded as the club, each time a retry gets here, and named by the records that show them.
         val avatar = draft.avatar?.let { bytes -> sessions.call(club) { it.uploadBlob(bytes, JPEG) } }
         if (avatar != null) setAbout(club, draft.about.copy(avatar = avatar))
@@ -677,6 +685,24 @@ class ClubRepository(
     suspend fun canTurnOnDiscussions(club: Did): Boolean =
         sessions.scope(club)?.let { SpaceScopes.canCreate(it, Nsid.SPACE_CLUB_DISCUSSION) } ?: false
 
+    /**
+     * Turns events on for [club], created before them (clubs/club-events "Admins turn events on for an existing club"): makes its events
+     * space, read only by its roles, and has the club tell the AppView, which starts syncing it at once. A club session granted before
+     * events is refused first ([ClubEventsScopeMissingException]), creating nothing. Running it again on a club that has the space changes
+     * nothing.
+     */
+    suspend fun turnOnEvents(club: Did) {
+        createEventsSpace(club)
+        notifyAsClub(club)
+    }
+
+    /**
+     * Whether the athlete's session as [club] may create its events space (the club scope widened for events): false for one granted before
+     * events, or when they hold none, when turning events on asks them to sign in as the club again.
+     */
+    suspend fun canTurnOnEvents(club: Did): Boolean =
+        sessions.scope(club)?.let { SpaceScopes.canCreate(it, Nsid.SPACE_CLUB_EVENTS) } ?: false
+
     /** Takes [policy] (open, approval or invite) as the club's join policy. */
     suspend fun saveJoinPolicy(club: Did, policy: String) {
         setConfig(club, ConfigRecord(policy))
@@ -829,6 +855,16 @@ class ClubRepository(
     private suspend fun createDiscussionSpace(club: Did) {
         requireDiscussionScope(club)
         sessions.asClub(club) { it.createSpace(Nsid.SPACE_CLUB_DISCUSSION, SELF, discussionSpacePolicy(publicRead = false)) }
+    }
+
+    /**
+     * The club's events space (clubs/club-events): every role reads it and writes its RSVPs in its own copy, owners, admins and moderators
+     * also write events as the club, and the AppView only reads; never anyone else. Refused first for a club session granted before events;
+     * one that exists already is kept.
+     */
+    private suspend fun createEventsSpace(club: Did) {
+        if (!canTurnOnEvents(club)) throw ClubEventsScopeMissingException(club)
+        sessions.asClub(club) { it.createSpace(Nsid.SPACE_CLUB_EVENTS, SELF, eventsSpacePolicy()) }
     }
 
     /** Refuses, before anything is written, a session as [club] that can't create its discussion space ([canTurnOnDiscussions]). */

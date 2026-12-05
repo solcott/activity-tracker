@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.data.clubs.ClubInvite
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.ClubAccess
+import io.github.solcott.activitytracker.lexicon.app.ClubEventView
 import io.github.solcott.activitytracker.lexicon.app.ClubLeaderEntry
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberListVisibility
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberView
@@ -26,9 +27,12 @@ import io.github.solcott.activitytracker.lexicon.app.ClubStatsTotal
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadView
 import io.github.solcott.activitytracker.lexicon.app.ClubView
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
+import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
+import io.github.solcott.activitytracker.lexicon.app.UpcomingClubEvent
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 import io.github.solcott.uistate.ContentState
 import io.github.solcott.uistate.PagedState
+import io.github.solcott.uistate.hasAnswer
 import io.github.solcott.uistate.hasLoaded
 import io.github.solcott.uistate.pagedStateOf
 import kotlinx.collections.immutable.ImmutableList
@@ -72,8 +76,16 @@ data class ClubsHomeState(
      * Whether the search field should take the focus, after the bar's search: the UI focuses it, then sends [ClubsHomeEvent.SearchFocused].
      */
     val focusSearch: Boolean = false,
+    /**
+     * Coming up across the athlete's clubs (add-club-events, design D4): at most three, soonest first, above Your clubs; empty hides it,
+     * and so does a failure, which never holds up the clubs.
+     */
+    val comingUp: ImmutableList<UpcomingClubEvent> = persistentListOf(),
     val eventSink: (ClubsHomeEvent) -> Unit = {},
 ) : CircuitUiState {
+    /** What opening a Coming up card sends; it also names `UpcomingClubEvent`, which Swift has no type for while only a list holds it. */
+    fun openEvent(upcoming: UpcomingClubEvent): ClubsHomeEvent = ClubsHomeEvent.OpenEvent(upcoming.event.uri.value)
+
     /** Sign in again, over the tab's lists, for a session that predates clubs; null for one that doesn't. */
     val signInNotice: SignInAgainNotice?
         get() = SignInAgainNotice.of(null, needsSignIn, UiError.Kind.ClubSignInAgain)
@@ -153,6 +165,9 @@ sealed interface ClubsHomeEvent {
     /** Opens the Inbox, where invites are answered (design D3). */
     data object OpenInvites : ClubsHomeEvent
 
+    /** Opens a Coming up event's page, by its AT-URI. */
+    data class OpenEvent(val uri: String) : ClubsHomeEvent
+
     /** The bar's search: switches to Discover and asks for the field's focus. */
     data object Search : ClubsHomeEvent
 
@@ -200,11 +215,12 @@ enum class ClubAction {
 }
 
 /**
- * The club page's views (clubs/club-feed, clubs/club-discussions, clubs/club-stats): its members' activities, its members' threads, the
- * club's totals and leaderboard, and About with its rules and members.
+ * The club page's views (clubs/club-feed, clubs/club-events, clubs/club-discussions, clubs/club-stats): its members' activities, its
+ * events, its members' threads, the club's totals and leaderboard, and About with its rules and members.
  */
 enum class ClubTab {
     Feed,
+    Events,
     Discussions,
     Stats,
     About,
@@ -225,6 +241,7 @@ object ClubPageTexts {
         AppText.named(
             when (tab) {
                 ClubTab.Feed -> "club_tab_feed"
+                ClubTab.Events -> "club_tab_events"
                 ClubTab.Discussions -> "club_tab_discussions"
                 ClubTab.Stats -> "club_tab_stats"
                 ClubTab.About -> "club_tab_about"
@@ -339,6 +356,27 @@ data class ClubState(
     val signingInAsClub: Boolean = false,
     /** The New thread sheet, or null while it's closed. */
     val compose: ClubThreadDraft? = null,
+    /** The club's upcoming events, each series once at its next date (clubs/club-events); loaded only while Events is shown. */
+    val events: PagedState<ClubEventView, Unit> = pagedStateOf(),
+    /** The club's past events, newest first, each date its own; loaded only while Events is shown, once upcoming has ended. */
+    val pastEvents: PagedState<ClubEventView, Unit> = pagedStateOf(),
+    /** Whether the club has its events space, or null until known. */
+    val eventsOn: Boolean? = null,
+    /**
+     * Whether the viewer may write the club's events: an owner, admin or moderator. New event signs them in as the club first if need be.
+     */
+    val canCreateEvent: Boolean = false,
+    /** Whether Turn on events is on its way. */
+    val turningOnEvents: Boolean = false,
+    /**
+     * Whether New event or turning events on waits for the organiser to sign in as the club again: their session as it predates events, or
+     * there is none on this device.
+     */
+    val eventsNeedClubSignIn: Boolean = false,
+    /** The series whose dates are listed over the Events tab ("7 more dates"), or null while that list is closed. */
+    val openSeries: ClubEventView? = null,
+    /** [openSeries]' dates, cancelled ones included, soonest first. */
+    val seriesDates: PagedState<ClubEventView, Unit> = pagedStateOf(),
     /**
      * Whether non-members see the viewer in this club's member list (the Member menu's Show me to non-members), or null when it isn't
      * offered: not a member, the club doesn't show its members, or their choices can't be read or written now.
@@ -438,8 +476,58 @@ data class ClubState(
     val canReadDiscussions: Boolean
         get() = isMember && content.data?.basic?.access == ClubAccess.FULL
 
+    /**
+     * Whether the viewer may see the club's events (clubs/club-events): the AppView reads the club in full, and they're a member or it's a
+     * Public club, whose non-members see its events without who's coming.
+     */
+    val canReadEvents: Boolean
+        get() {
+            val club = content.data?.basic ?: return false
+            return club.access == ClubAccess.FULL && (isMember || club.visibility == ClubVisibility.PUBLIC)
+        }
+
+    /** Whether Events offers Turn on events: the club has no events space, to its owners and admins. */
+    val canTurnOnEvents: Boolean
+        get() = eventsOn == false && isOwnerOrAdmin
+
+    /** Whether Events offers New event: to organisers, once events are on. */
+    val offersNewEvent: Boolean
+        get() = canCreateEvent && eventsOn == true
+
+    /** What Events says in place of its list, or null while it lists events. */
+    val eventsNote: AppText?
+        get() =
+            when {
+                eventsOn != false -> null
+                canTurnOnEvents -> ClubEventTexts.turnOnNote
+                else -> ClubEventTexts.off
+            }
+
+    /** The upcoming events loaded, a copy Swift can read. */
+    val eventItems: List<ClubEventView>
+        get() = events.items.toList()
+
+    /** Whether Past shows under Upcoming: once every upcoming event has loaded. */
+    val showsPastEvents: Boolean
+        get() = events.endReached
+
+    /** Whether Past has answered with nothing: "No past events". */
+    val pastEventsEmpty: Boolean
+        get() = pastEvents.hasAnswer && pastEvents.endReached && pastEvents.items.isEmpty()
+
+    /** The past events loaded, a copy Swift can read. */
+    val pastEventItems: List<ClubEventView>
+        get() = pastEvents.items.toList()
+
+    /** The open series' dates loaded, a copy Swift can read. */
+    val seriesDateItems: List<ClubEventView>
+        get() = seriesDates.items.toList()
+
     /** The control's label for [tab], Discussions with its [unread] count. */
     fun tabLabel(tab: ClubTab): AppText = ClubPageTexts.tab(tab, unread)
+
+    /** Whether [tab] is offered, asked per tab since a list of enums can't reach Swift. */
+    fun offers(tab: ClubTab): Boolean = tab in tabs
 
     /** Whether the viewer is an owner or admin, who turn discussions on and pin threads. */
     val isOwnerOrAdmin: Boolean
@@ -470,22 +558,24 @@ data class ClubState(
             }
 
     /**
-     * The Feed, Discussions, Stats and About choice: all four for members, Feed and About for a non-member of a club that shows its members
-     * (discussions and stats stay members-only), or empty when the page is About alone.
+     * The Feed, Events, Discussions, Stats and About choice: all five for members; for a non-member, Feed where the club shows its members
+     * and Events in a Public club, with About (discussions and stats stay members-only); empty when the page is About alone.
      */
     val tabs: ImmutableList<ClubTab>
         get() =
             when {
-                !canReadFeed -> persistentListOf()
-                isMember -> ClubTab.entries.toImmutableList()
-                else -> persistentListOf(ClubTab.Feed, ClubTab.About)
+                isMember && canReadFeed -> ClubTab.entries.toImmutableList()
+                else ->
+                    listOfNotNull(ClubTab.Feed.takeIf { canReadFeed }, ClubTab.Events.takeIf { canReadEvents })
+                        .takeIf { it.isNotEmpty() }
+                        ?.let { (it + ClubTab.About).toImmutableList() } ?: persistentListOf()
             }
 
-    /** The tab shown: About until the club loads and whenever Feed isn't offered. */
+    /** The tab shown: About until the club loads and whenever nothing else is offered; members land on Feed, anyone else on About. */
     val tab: ClubTab
         get() =
             when {
-                !canReadFeed -> ClubTab.About
+                tabs.isEmpty() -> ClubTab.About
                 else -> chosenTab?.takeIf { it in tabs } ?: if (isMember) ClubTab.Feed else ClubTab.About
             }
 
@@ -547,6 +637,7 @@ data class ClubState(
         get() =
             when (tab) {
                 ClubTab.Feed -> feed.canLoadMore
+                ClubTab.Events -> eventsOn == true && (events.canLoadMore || pastEvents.canLoadMore)
                 ClubTab.Discussions -> discussionsOn == true && threads.canLoadMore
                 ClubTab.Stats -> statsContent?.everCounted == true && board.canLoadMore
                 ClubTab.About -> false
@@ -648,4 +739,30 @@ sealed interface ClubEvent {
 
     /** Answers the listing question: Show me, or Not now (which saves nothing). Either way it isn't asked again here. */
     data class AnswerListing(val show: Boolean) : ClubEvent
+
+    /**
+     * Loads the next page of events: upcoming until they end, then past; ignored while a page loads, after a failed page, or at the end.
+     */
+    data object LoadMoreEvents : ClubEvent
+
+    /** Loads again what failed in the events. */
+    data object RetryEvents : ClubEvent
+
+    /** Opens the event [uri]'s page. */
+    data class OpenEvent(val uri: String) : ClubEvent
+
+    /** Opens the New event sheet, or signs in as the club first when the organiser's session can't write events. */
+    data object NewEvent : ClubEvent
+
+    /** Turns events on for a club without them, for its owners and admins. */
+    data object TurnOnEvents : ClubEvent
+
+    /** Lists the series [seriesId]'s dates, from its card's "7 more dates". */
+    data class OpenSeries(val seriesId: String) : ClubEvent
+
+    /** Closes the series' dates. */
+    data object CloseSeries : ClubEvent
+
+    /** Loads the next page of the open series' dates. */
+    data object LoadMoreSeries : ClubEvent
 }

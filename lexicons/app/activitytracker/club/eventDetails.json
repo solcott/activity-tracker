@@ -1,0 +1,52 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.club.eventDetails",
+  "defs": {
+    "main": {
+      "type": "record",
+      "description": "What a club event (community.lexicon.calendar.event) needs beyond the community calendar's shape (clubs/club-events). Written as the club by an owner, admin or moderator into the club's own copy of its app.activitytracker.space.clubEvents space, keyed with the event's own key. The AppView indexes it only from the club's own copy. An event without one reads as a workout with no sport group, pace groups or cap, in UTC.",
+      "key": "tid",
+      "record": {
+        "type": "object",
+        "required": ["kind", "timeZone", "createdAt"],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "maxLength": 64,
+            "knownValues": ["workout", "workday", "social"],
+            "description": "workout: a group ride, run or ski day; workday: trail work or a clean-up; social: anything else. An unknown value reads as workout."
+          },
+          "sportGroup": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "The segment sport group (app.activitytracker.feed.segment's sport) whose activities count as going to it. Required for a workout; a workout without one is never linked to activities."
+          },
+          "route": {
+            "type": "ref",
+            "ref": "com.atproto.repo.strongRef",
+            "description": "The route: an app.activitytracker.feed.segment or app.activitytracker.feed.path."
+          },
+          "paceGroups": {
+            "type": "array",
+            "maxLength": 6,
+            "items": { "type": "ref", "ref": "#paceGroup" },
+            "description": "The groups members choose between when they answer, in order."
+          },
+          "cap": { "type": "integer", "minimum": 1, "maximum": 500, "description": "How many may be Going; later Going answers wait on the waitlist. Absent means no cap." },
+          "timeZone": { "type": "string", "maxLength": 64, "description": "The meeting point's IANA time zone, such as America/Denver, in which the event's times are shown." },
+          "seriesId": { "type": "string", "maxLength": 64, "description": "Shared by the occurrences of one weekly series. Absent for a one-off event." },
+          "createdAt": { "type": "string", "format": "datetime" }
+        }
+      }
+    },
+    "paceGroup": {
+      "type": "object",
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "description": "Stable within the event; app.activitytracker.club.rsvpDetails names it." },
+        "name": { "type": "string", "maxLength": 400, "maxGraphemes": 40, "description": "Such as No-drop or Fast." },
+        "pace": { "type": "integer", "minimum": 1, "description": "The group's target average speed, in mm/s; clients show it as a pace or a speed as the sport group shows them." }
+      }
+    }
+  }
+}

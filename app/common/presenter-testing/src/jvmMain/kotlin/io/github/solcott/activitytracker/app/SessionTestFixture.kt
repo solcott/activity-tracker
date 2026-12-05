@@ -18,8 +18,10 @@ import io.github.solcott.activitytracker.data.activity.UploadQueue
 import io.github.solcott.activitytracker.data.auth.AccountMarks
 import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.auth.LeaveJob
+import io.github.solcott.activitytracker.data.clubs.ClubEventRepository
 import io.github.solcott.activitytracker.data.clubs.ClubPrefsRepository
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
+import io.github.solcott.activitytracker.data.clubs.testClubEventRepository
 import io.github.solcott.activitytracker.data.clubs.testClubRepository
 import io.github.solcott.activitytracker.data.clubs.testClubSessions
 import io.github.solcott.activitytracker.data.di.SessionClients
@@ -243,6 +245,9 @@ class SessionTestFixture {
 
     /** Alice's `actor.clubPrefs` record in `self` as JSON (clubs/club-feed); null when she has none. */
     var clubPrefs: String? = null
+
+    /** Which private calendar feed URL the AppView serves Alice (clubs/club-events): each reset gives the next. */
+    var calendarFeedVersion = 1
 
     /** Whether the AppView lists Alice in a club (`club.getClubs`), which offers Show in club feeds. */
     var inAClub = false
@@ -559,6 +564,14 @@ class SessionTestFixture {
                         respond("""{"clubs":[${if (inAClub) club else ""}]}""", headers = json)
                     }
 
+                    "/xrpc/${Nsid.CLUB_GET_CALENDAR_FEED}" ->
+                        respond("""{"url":"https://appview.test/calendar/feed$calendarFeedVersion.ics"}""", headers = json)
+
+                    "/xrpc/${Nsid.CLUB_RESET_CALENDAR_FEED}" -> {
+                        calendarFeedVersion++
+                        respond("""{"url":"https://appview.test/calendar/feed$calendarFeedVersion.ics"}""", headers = json)
+                    }
+
                     "/xrpc/${Nsid.GRAPH_GET_FOLLOWERS}" -> {
                         val accounts = followers.joinToString(",") { """{"did":"$it","handle":"${it.substringAfterLast(':')}.test"}""" }
                         respond("""{"subject":{"did":"$did","handle":"alice.test"},"followers":[$accounts]}""", headers = json)
@@ -732,6 +745,8 @@ class SessionTestFixture {
         val clubs: ClubRepository,
         /** Alice's club feed choices (clubs/club-feed), over [clubPrefs], which [defaults] reads too. */
         val clubPrefs: ClubPrefsRepository,
+        /** Alice's club events (clubs/club-events), against the same group host as [clubs]. */
+        val clubEvents: ClubEventRepository,
         /** Alice's follow requests and their answers (graph/follow-requests), over [followRequestsServed] and [followDeclines]. */
         val followRequests: FollowRequestsRepository,
     ) {
@@ -847,6 +862,7 @@ class SessionTestFixture {
             RecordFigureTiles(db),
             testClubRepository(session, http),
             clubPrefs,
+            testClubEventRepository(session, http),
             FollowRequestsRepository(clients, zones.writer, Clock.System),
         )
     }

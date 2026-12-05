@@ -86,6 +86,9 @@ typealias ClubsSettingsState = SettingsPackage.ClubsSettingsState
 typealias ClubsSettingsEvent = SettingsPackage.ClubsSettingsEvent
 typealias ClubsSettingsTexts = SettingsPackage.ClubsSettingsTexts
 typealias ClubFeedChoiceRow = SettingsPackage.ClubFeedChoiceRow
+typealias CalendarFeedFields = SettingsPackage.CalendarFeedFields
+typealias CalendarFeedEvent = SettingsPackage.CalendarFeedEvent
+typealias CalendarFeedTexts = SettingsPackage.CalendarFeedTexts
 typealias SegmentsAndGroupsEvent = SettingsPackage.SegmentsAndGroupsEvent
 typealias GroupOption = SettingsPackage.GroupOption
 typealias GroupChoice = ExportedKotlinPackages.io.github.solcott.activitytracker.data.segments.GroupChoice
@@ -266,6 +269,25 @@ typealias ClubThreadPage = ClubPackage.ClubThreadPage
 typealias ClubThreadPhoto = ClubPackage.ClubThreadPhoto
 typealias ClubThreadEvent = ClubPackage.ClubThreadEvent
 typealias ClubThreadView = ExportedKotlinPackages.io.github.solcott.activitytracker.lexicon.app.ClubThreadView
+// Club events (clubs/club-events): the club page's Events, an event's page and its form, Coming up and the calendar feed.
+typealias ClubEventScreen = ClubPackage.ClubEventScreen
+typealias ClubEventState = ClubPackage.ClubEventState
+typealias ClubEventEvent = ClubPackage.ClubEventEvent
+typealias ClubEventPage = ClubPackage.ClubEventPage
+typealias ClubEventConfirm = ClubPackage.ClubEventConfirm
+typealias ClubEventEditScreen = ClubPackage.ClubEventEditScreen
+typealias ClubEventEditState = ClubPackage.ClubEventEditState
+typealias ClubEventEditEvent = ClubPackage.ClubEventEditEvent
+typealias PaceGroupField = ClubPackage.PaceGroupField
+typealias EventRouteChoice = ClubPackage.EventRouteChoice
+typealias ClubEventTexts = ClubPackage.ClubEventTexts
+typealias EventDateText = ClubPackage.EventDateText
+typealias RsvpAnswer = ExportedKotlinPackages.io.github.solcott.activitytracker.data.clubs.RsvpAnswer
+typealias ClubEventView = ExportedKotlinPackages.io.github.solcott.activitytracker.lexicon.app.ClubEventView
+typealias ClubEventAttendee = ExportedKotlinPackages.io.github.solcott.activitytracker.lexicon.app.ClubEventAttendee
+typealias PaceGroupView = ExportedKotlinPackages.io.github.solcott.activitytracker.lexicon.app.PaceGroupView
+typealias UpcomingClubEvent = ExportedKotlinPackages.io.github.solcott.activitytracker.lexicon.app.UpcomingClubEvent
+typealias ActivityClubEvent = ExportedKotlinPackages.io.github.solcott.activitytracker.lexicon.app.ActivityClubEvent
 
 // Activity invites (feed/activity-invites): accepting one and the owner's Add people, and the lexicon views they list.
 typealias InvitesPackage = ExportedKotlinPackages.io.github.solcott.activitytracker.app.invites

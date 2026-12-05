@@ -34,6 +34,13 @@ sealed interface AppText {
      */
     @Immutable data class Time(val epochSeconds: Long, val utcOffsetMinutes: Int? = null) : AppText
 
+    /**
+     * The time zone [zoneId] (an IANA name) as the device's locale names it at the moment [epochSeconds], so daylight time reads as such:
+     * its short name ("MST", "GMT+1") or, when [long], its full one ("Mountain Standard Time"). Each UI names it, since the names are the
+     * platform's; one it doesn't know reads as [zoneId].
+     */
+    @Immutable data class Zone(val zoneId: String, val epochSeconds: Long, val long: Boolean = false) : AppText
+
     @Suppress("TooManyFunctions") // One builder per kind of text, so both UIs resolve the same choices.
     companion object {
         /** The shared string named [name] with [args] in its placeholders. */
@@ -96,6 +103,9 @@ interface TextSource {
      * else in the device's time zone.
      */
     fun time(epochSeconds: Long, utcOffsetMinutes: Int?): String
+
+    /** The zone [zoneId] named at [epochSeconds], short or [long] ([AppText.Zone]); [zoneId] itself when the platform doesn't know it. */
+    fun zone(zoneId: String, epochSeconds: Long, long: Boolean): String
 }
 
 /** This text as [source]'s strings read it. A name [source] doesn't have reads as its fallback, or as the name. */
@@ -105,6 +115,7 @@ fun AppText.resolve(source: TextSource): String =
         is AppText.Named -> source.string(name, args.map { it.resolve(source) }) ?: fallback?.resolve(source) ?: name
         is AppText.Plural -> source.plural(name, quantity, args.map { it.resolve(source) }) ?: name
         is AppText.Time -> source.time(epochSeconds, utcOffsetMinutes)
+        is AppText.Zone -> source.zone(zoneId, epochSeconds, long)
     }
 
 /** The string [AppText.dotted] joins with: "%1$s · %2$s". */

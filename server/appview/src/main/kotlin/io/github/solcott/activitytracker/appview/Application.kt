@@ -12,7 +12,9 @@ import io.github.solcott.activitytracker.appview.admin.HealthSources
 import io.github.solcott.activitytracker.appview.api.ActivityStreamsViews
 import io.github.solcott.activitytracker.appview.api.ActorSearch
 import io.github.solcott.activitytracker.appview.api.AvatarUrls
+import io.github.solcott.activitytracker.appview.api.CalendarFeedTokens
 import io.github.solcott.activitytracker.appview.api.ClubDiscussionViews
+import io.github.solcott.activitytracker.appview.api.ClubEventViews
 import io.github.solcott.activitytracker.appview.api.ClubImageUrls
 import io.github.solcott.activitytracker.appview.api.ClubStatsViews
 import io.github.solcott.activitytracker.appview.api.ClubViews
@@ -542,7 +544,17 @@ private fun Route.publicRoutes(
     mediaRoutes(db, pds, spaceBlobs, mediaTokens)
     val clubViews = ClubViews(db, avatars, ClubImageUrls(config.publicUrl), Did(config.serviceDid))
     val discussions = ClubDiscussionViews(db, views, avatars, MediaUrls(config.publicUrl, mediaTokens))
-    clubRoutes(clubViews, ClubStatsViews(db, clubViews, avatars, clock), views, discussions, verifier)
+    val events =
+        ClubEventViews(
+            db,
+            clubViews,
+            views,
+            avatars,
+            CalendarFeedTokens(config.signingKey ?: CalendarFeedTokens.randomSecret()),
+            config.publicUrl,
+            clock,
+        )
+    clubRoutes(clubViews, ClubStatsViews(db, clubViews, avatars, clock), views, discussions, events, verifier)
     clubImageRoutes(db, spaceBlobs)
     placeRoutes(places, verifier)
 }

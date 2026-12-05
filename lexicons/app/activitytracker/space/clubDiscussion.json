@@ -6,7 +6,7 @@
       "type": "space",
       "key": "literal:self",
       "title": "Club discussions",
-      "description": "A club's discussions (clubs/club-discussions): threads its members write, the comments and likes on them, and the club's pins. Created by the club with its group session, under an org.atgrp.policy that lets member and moderator read and write club.thread, feed.comment and feed.like, owner and admin do the same and also write club.pin, and the AppView's app role only read; publicly readable exactly when the club's members space is. Members write threads, comments and likes into their own copy of it from their own PDS; the club writes pins into its own copy. The AppView syncs it with its app role and indexes only those four collections from it: club.pin only from the club's own copy. It serves them only to viewers who may read the club's feed (clubs/club-feed).",
+      "description": "A club's discussions (clubs/club-discussions): threads its members write, the comments and likes on them, and the club's pins. Created by the club with its group session, under an org.atgrp.policy that lets member and moderator read and write club.thread, feed.comment and feed.like, owner and admin do the same and also write club.pin, and the AppView's app role only read; never publicly readable, so only the club's members read it. Members write threads, comments and likes into their own copy of it from their own PDS; the club writes pins into its own copy. The AppView syncs it with its app role and indexes only those four collections from it: club.pin only from the club's own copy. It serves them only to the club's confirmed members.",
       "collections": [
         "app.activitytracker.club.thread",
         "app.activitytracker.feed.comment",

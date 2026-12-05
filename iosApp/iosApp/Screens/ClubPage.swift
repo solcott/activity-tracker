@@ -40,6 +40,7 @@ struct ClubPage: View {
         // An approval, a new role or a member joining happens elsewhere; pulling reloads the club and the viewer's standing.
         .pullToRefresh(refreshing: refreshing(state.content, .LoadClub)) { send(ClubEvent.Retry.shared) }
         .clubThreadSheet(state.compose)
+        .clubSeriesSheet(state)
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .alert(Text(.clubLeaveTitle(state.view?.basic.displayName ?? "")), isPresented: $confirmingLeave) {
@@ -105,6 +106,8 @@ struct ClubPage: View {
                 statsList(compact: compact)
             } else if state.tab == .Discussions {
                 discussionsList(compact: compact)
+            } else if state.tab == .Events {
+                eventsList(compact: compact)
             } else {
                 feedList(compact: compact)
             }
@@ -195,13 +198,13 @@ struct ClubPage: View {
         .onScrollVisibilityChange(threshold: 0.01) { visible in headerGone = !visible }
     }
 
-    /// The Feed, Discussions, Stats and About choice, the system's segmented control as the profile's, Discussions counting what's new;
-    /// none when Feed isn't offered.
+    /// The Feed, Events, Discussions, Stats and About choice as a row of capsules that scrolls sideways when they don't fit, the chosen
+    /// one scrolled into view (as the shared `AppViewRow`), Discussions counting what's new; none when no view but About is offered.
     @ViewBuilder
     private var tabPicker: some View {
-        if state.canReadFeed {
-            let tabs = [ClubTab.Feed, ClubTab.Discussions, ClubTab.Stats, ClubTab.About]
-            ClubTabControl(
+        let tabs = [ClubTab.Feed, ClubTab.Events, ClubTab.Discussions, ClubTab.Stats, ClubTab.About].filter { state.offers(tab: $0) }
+        if !tabs.isEmpty {
+            ClubViewRow(
                 titles: tabs.map { AppStrings.string(state.tabLabel(tab: $0)) }, selected: tabs.firstIndex(of: state.tab) ?? 0
             ) { send(ClubEvent.SelectTab(tab: tabs[$0])) }
         }
@@ -576,51 +579,44 @@ extension ClubPage {
     }
 #endif
 
-/// The club page's view choice: the system's segmented control with each segment as wide as its title, so "Discussions · 2" isn't cut
-/// short on a phone beside Feed, Stats and About, as a SwiftUI segmented picker, which shares its width equally, would cut it. It fills
-/// the width it is offered.
-private struct ClubTabControl: UIViewRepresentable {
+/// The club page's views as capsules in one row (DESIGN.md "A page's views", the more-than-four row): the chosen one on Dusk Slate Container with a check, as Android's filter chip, the row
+/// scrolling sideways when the capsules don't fit, with the chosen one kept in view and a fade at an edge with more beyond it.
+struct ClubViewRow: View {
     let titles: [String]
     let selected: Int
     let onSelect: (Int) -> Void
 
-    func makeUIView(context: Context) -> UISegmentedControl {
-        let control = UISegmentedControl()
-        control.apportionsSegmentWidthsByContent = true
-        control.addTarget(context.coordinator, action: #selector(Coordinator.changed(_:)), for: .valueChanged)
-        return control
-    }
-
-    func updateUIView(_ control: UISegmentedControl, context: Context) {
-        context.coordinator.onSelect = onSelect
-        let shown = (0..<control.numberOfSegments).map { control.titleForSegment(at: $0) ?? "" }
-        if shown != titles {
-            control.removeAllSegments()
-            for (index, title) in titles.enumerated() {
-                control.insertSegment(withTitle: title, at: index, animated: false)
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(titles.indices, id: \.self) { index in
+                        let chosen = index == selected
+                        Button {
+                            onSelect(index)
+                        } label: {
+                            HStack(spacing: 4) {
+                                if chosen { Image(.check).imageScale(.small).accessibilityHidden(true) }
+                                Text(verbatim: titles[index])
+                            }
+                            .font(.subheadline.weight(chosen ? .semibold : .regular))
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 7)
+                            .foregroundStyle(Color.primary)
+                            .background(Capsule().fill(chosen ? Color.secondaryContainer : Color(.tertiarySystemFill)))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(chosen ? [.isSelected] : [])
+                        .id(index)
+                    }
+                }
+                .scrollTargetLayout()
             }
-        }
-        control.selectedSegmentIndex = selected
-    }
-
-    func sizeThatFits(_ proposal: ProposedViewSize, uiView control: UISegmentedControl, context: Context) -> CGSize? {
-        let natural = control.intrinsicContentSize
-        return CGSize(width: proposal.width ?? natural.width, height: natural.height)
-    }
-
-    func makeCoordinator() -> Coordinator {
-        Coordinator(onSelect: onSelect)
-    }
-
-    final class Coordinator: NSObject {
-        var onSelect: (Int) -> Void
-
-        init(onSelect: @escaping (Int) -> Void) {
-            self.onSelect = onSelect
-        }
-
-        @objc func changed(_ control: UISegmentedControl) {
-            onSelect(control.selectedSegmentIndex)
+            .sidewaysEdgeFades()
+            .onAppear { proxy.scrollTo(selected, anchor: .center) }
+            .onChange(of: selected) { _, now in
+                withAnimation { proxy.scrollTo(now, anchor: .center) }
+            }
         }
     }
 }

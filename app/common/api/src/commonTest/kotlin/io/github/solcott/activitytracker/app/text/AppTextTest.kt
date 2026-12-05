@@ -18,6 +18,8 @@ class AppTextTest {
             override fun plural(name: String, quantity: Int, args: List<String>): String? =
                 plurals[name]?.let { (one, other) -> fill(if (quantity == 1) one else other, args) }
 
+            override fun zone(zoneId: String, epochSeconds: Long, long: Boolean): String = zoneId
+
             override fun time(epochSeconds: Long, utcOffsetMinutes: Int?): String =
                 "time $epochSeconds" + utcOffsetMinutes?.let { " $it" }.orEmpty()
 

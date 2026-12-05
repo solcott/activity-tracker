@@ -74,4 +74,41 @@ class SpaceScopesTest {
         assertTrue(OAuthClientConfig.CLUB_DISCUSSION_SCOPE in declared)
         assertEquals(1, declared.count { it.startsWith("space:${Nsid.SPACE_CLUB_DISCUSSION}?collection=${Nsid.CLUB_PIN}") })
     }
+
+    @Test
+    fun userScopeWritesRsvpsInEventsSpaces() {
+        for (collection in listOf(Nsid.CALENDAR_RSVP, Nsid.CLUB_RSVP_DETAILS)) {
+            assertTrue(SpaceScopes.canWrite(user, Nsid.SPACE_CLUB_EVENTS, collection), collection)
+        }
+        assertFalse(SpaceScopes.canWrite(user, Nsid.SPACE_CLUB_EVENTS, Nsid.CALENDAR_EVENT), "only the club writes events")
+        assertFalse(SpaceScopes.canWrite(user, Nsid.SPACE_CLUB_EVENTS, Nsid.CLUB_EVENT_DETAILS), "only the club writes details")
+        assertFalse(SpaceScopes.canCreate(user, Nsid.SPACE_CLUB_EVENTS), "only the club creates the space")
+        assertTrue(user.split(' ').last().startsWith("space:${Nsid.SPACE_ATHLETE}?"), "the athlete space grant stays last")
+    }
+
+    @Test
+    fun clubScopeCreatesTheEventsSpaceAndWritesEvents() {
+        assertTrue(SpaceScopes.canCreate(club, Nsid.SPACE_CLUB_EVENTS))
+        assertTrue(SpaceScopes.canWrite(club, Nsid.SPACE_CLUB_EVENTS, Nsid.CALENDAR_EVENT))
+        assertTrue(SpaceScopes.canWrite(club, Nsid.SPACE_CLUB_EVENTS, Nsid.CLUB_EVENT_DETAILS))
+        assertFalse(SpaceScopes.canWrite(club, Nsid.SPACE_CLUB_EVENTS, Nsid.CALENDAR_RSVP), "the club doesn't answer its own events")
+    }
+
+    @Test
+    fun sessionsFromBeforeEventsReportTheScopeMissing() {
+        val userBeforeEvents = user.replace("${OAuthClientConfig.CLUB_EVENTS_SCOPE} ", "")
+        val clubBeforeEvents = club.split(' ').filterNot { it.startsWith("space:${Nsid.SPACE_CLUB_EVENTS}") }.joinToString(" ")
+        assertFalse(SpaceScopes.canWrite(userBeforeEvents, Nsid.SPACE_CLUB_EVENTS, Nsid.CALENDAR_RSVP))
+        assertFalse(SpaceScopes.canWrite(userBeforeEvents, Nsid.SPACE_CLUB_EVENTS, Nsid.CLUB_RSVP_DETAILS))
+        assertFalse(SpaceScopes.canCreate(clubBeforeEvents, Nsid.SPACE_CLUB_EVENTS))
+        assertFalse(SpaceScopes.canWrite(clubBeforeEvents, Nsid.SPACE_CLUB_EVENTS, Nsid.CALENDAR_EVENT))
+        assertTrue(SpaceScopes.canWrite(clubBeforeEvents, Nsid.SPACE_CLUB_DISCUSSION, Nsid.CLUB_PIN), "discussions stay")
+    }
+
+    @Test
+    fun declaredScopeCoversTheEventsGrants() {
+        val declared = OAuthClientConfig.DECLARED_SCOPE.split(' ')
+        assertTrue(OAuthClientConfig.CLUB_EVENTS_SCOPE in declared)
+        assertEquals(1, declared.count { it.startsWith("space:${Nsid.SPACE_CLUB_EVENTS}?collection=${Nsid.CALENDAR_EVENT}") })
+    }
 }

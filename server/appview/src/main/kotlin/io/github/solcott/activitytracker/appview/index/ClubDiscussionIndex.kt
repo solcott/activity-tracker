@@ -3,7 +3,6 @@
 package io.github.solcott.activitytracker.appview.index
 
 import io.github.solcott.activitytracker.appview.db.ClubDiscussionWriters
-import io.github.solcott.activitytracker.appview.db.ClubMembers
 import io.github.solcott.activitytracker.appview.db.ClubPins
 import io.github.solcott.activitytracker.appview.db.ClubThreads
 import io.github.solcott.activitytracker.appview.db.Clubs
@@ -116,10 +115,6 @@ private fun embedUriOf(embed: ClubThreadEmbed?): String? =
         is ClubThreadEmbed.Unknown,
         null -> null
     }
-
-/** Whether [member] has any row in [club]'s members: a membership, a confirmation, or both. */
-internal fun JdbcTransaction.hasMemberRow(club: String, member: String): Boolean =
-    !ClubMembers.select(ClubMembers.memberDid).where { (ClubMembers.clubDid eq club) and (ClubMembers.memberDid eq member) }.empty()
 
 /** How many threads [author] has accepted in [club] on the UTC [day]. */
 private fun JdbcTransaction.threadsOn(club: String, author: String, day: String): Long =

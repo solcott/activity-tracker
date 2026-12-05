@@ -93,6 +93,17 @@ internal fun SessionClients.requireClubDiscussionsFor(collection: String) {
     if (!canWriteToClubDiscussions(collection)) throw spacesRefused("Sign in again to take part in club discussions")
 }
 
+/** [club]'s events space (clubs/club-events), key `self`: the club's events, and each member's RSVPs in their own copy of it. */
+fun clubEventsSpace(club: Did): SpaceUri = SpaceUri.of(club, Nsid.SPACE_CLUB_EVENTS, CLUB_DISCUSSION_KEY)
+
+/**
+ * Refuses a write of [collection] to a club's events space for a session whose `space:` grant doesn't cover it
+ * ([SessionClients.canWriteToClubEvents]), before anything is written: sign in again, or no Spaces on the PDS.
+ */
+internal fun SessionClients.requireClubEventsFor(collection: String) {
+    if (!canWriteToClubEvents(collection)) throw spacesRefused("Sign in again to answer club events")
+}
+
 /** Why this session can't write to its spaces: no Spaces on its PDS, or else a grant from before the scope ([scopeMessage]). */
 private fun SessionClients.spacesRefused(scopeMessage: String): Exception =
     if (spacesSupport.value == SpacesSupport.Unsupported) SpacesUnsupportedException() else scopeMissing(scopeMessage)

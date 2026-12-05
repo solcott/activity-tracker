@@ -272,6 +272,8 @@ private object EnglishStrings : TextSource {
 
     override fun plural(name: String, quantity: Int, args: List<String>): String? = null
 
+    override fun zone(zoneId: String, epochSeconds: Long, long: Boolean): String = zoneId
+
     override fun time(epochSeconds: Long, utcOffsetMinutes: Int?): String = ""
 
     private const val STRINGS = "ui/resources/src/commonMain/composeResources/values/strings.xml"

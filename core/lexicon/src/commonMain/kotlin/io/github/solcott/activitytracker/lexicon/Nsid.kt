@@ -274,6 +274,40 @@ object Nsid {
      */
     const val SPACE_CLUB_DISCUSSION = "$NAMESPACE.space.clubDiscussion"
 
+    /**
+     * What a club event needs beyond the community calendar's event (clubs/club-events), written as the club into its [SPACE_CLUB_EVENTS]
+     * space with the event's key and indexed only from there, so it isn't in [indexedCollections].
+     */
+    const val CLUB_EVENT_DETAILS = "$NAMESPACE.club.eventDetails"
+
+    /**
+     * A member's pace group for their [CALENDAR_RSVP], in their copy of the club's [SPACE_CLUB_EVENTS] space and indexed only from there.
+     */
+    const val CLUB_RSVP_DETAILS = "$NAMESPACE.club.rsvpDetails"
+    const val CLUB_GET_EVENTS = "$NAMESPACE.club.getEvents"
+    const val CLUB_GET_EVENT = "$NAMESPACE.club.getEvent"
+    const val CLUB_GET_EVENT_ACTIVITIES = "$NAMESPACE.club.getEventActivities"
+    const val CLUB_GET_UPCOMING_EVENTS = "$NAMESPACE.club.getUpcomingEvents"
+    const val CLUB_GET_CALENDAR_FEED = "$NAMESPACE.club.getCalendarFeed"
+    const val CLUB_RESET_CALENDAR_FEED = "$NAMESPACE.club.resetCalendarFeed"
+
+    /**
+     * Space type: a club's events ([CALENDAR_EVENT] and [CLUB_EVENT_DETAILS], written as the club; members' [CALENDAR_RSVP] and
+     * [CLUB_RSVP_DETAILS] in their own copies), key `self`. Created by the club; never publicly readable.
+     */
+    const val SPACE_CLUB_EVENTS = "$NAMESPACE.space.clubEvents"
+
+    /*
+     * The Lexicon Community calendar (`community.lexicon.*`, mirrored in `lexicon/community`), which club events are written in. Not ours:
+     * they keep their own names whatever NAMESPACE becomes, and they're indexed only from club events spaces, never the firehose.
+     */
+    const val CALENDAR_EVENT = "community.lexicon.calendar.event"
+    const val CALENDAR_RSVP = "community.lexicon.calendar.rsvp"
+    const val LOCATION_ADDRESS = "community.lexicon.location.address"
+    const val LOCATION_FSQ = "community.lexicon.location.fsq"
+    const val LOCATION_GEO = "community.lexicon.location.geo"
+    const val LOCATION_HTHREE = "community.lexicon.location.hthree"
+
     /*
      * Atmosphere Groups (`org.atgrp.*`, mirrored in `lexicon/atgrp`), which clubs are built on. Not ours: they keep the spec's names
      * whatever NAMESPACE becomes.

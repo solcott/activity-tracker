@@ -387,6 +387,12 @@ sealed interface ActivityDetailEvent {
     /** Opens the dive site the dive visits (`activityView.diveSite`). */
     data object OpenDiveSite : ActivityDetailEvent
 
+    /** Opens the club event the activity is linked to (clubs/club-events). */
+    data object OpenClubEvent : ActivityDetailEvent
+
+    /** Opens the club of the event the activity is linked to. */
+    data object OpenClubOfEvent : ActivityDetailEvent
+
     /** The owner exports the activity as [format]: see [ActivityExportState]. */
     data class Export(val format: ExportFormat) : ActivityDetailEvent
 

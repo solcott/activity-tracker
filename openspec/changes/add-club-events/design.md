@@ -188,7 +188,7 @@ A list view: the header folds and the row pins.
   - the name in headline
   - a large date line ("Sat, Dec 6 · 6:30 – 8:30 AM MST"), with the viewer's own time muted under it
   - the meeting point as a place row that opens directions in Maps
-  - the sport icon with the kind
+  - the sport icon with the kind, as one muted line ("Workout · Ride")
   - the badges
 - **Pace groups:** one card with a row per group, holding the name, the pace, and its Going count trailing. The member's own group takes the "you" tint.
 - **Description:** a text card.
@@ -215,7 +215,7 @@ For members, while the event is upcoming and not cancelled.
   - Title and Description
   - Kind and sport
   - When: date, start time and duration; on iOS the system pickers
-  - Meeting point: the shared map picker with a pin and place search; the time zone comes from the pin and is shown muted
+  - Meeting point: the shared map picker with a pin and place search; the time zone is shown muted by its full name, with Change opening its picker (it defaults to the device's zone rather than coming from the pin)
   - Route: optional, starred segments and nearby paths
   - Pace groups: up to 6, each a name and an optional pace
   - Cap: optional, a stepper
@@ -237,6 +237,25 @@ For members, while the event is upcoming and not cancelled.
   - The date block reads as one phrase ("Saturday, December 6").
   - The RSVP segments are at least 48dp, or 44pt on iOS.
   - At large text the date block stacks above the title instead of shrinking.
+
+## Integration (7.1)
+
+Exercised on the local stack (PDS 0.6.0's OAuth provider, group host 0.10.0, Jetstream). The AppView ran from this change's code on :8091 over a copy of the local database (`appview_events`, where V93 applied), with `APPVIEW_PUBLIC_URL` `http://host.docker.internal:8091` and the shared AppView's `APPVIEW_DID`. The steps are in `ClubEventsLiveTest` (`core/data` jvmTest), which runs only when `CLUB_EVENTS_LIVE` names five fresh test accounts (founder, two members, outsider, old club's founder), with `CLUB_EVENTS_APPVIEW` naming the AppView. All eight steps passed in one run of 28 s:
+
+- **Create.** A Public club gets its events space; the club session's grant may create it and write `calendar.event` and `club.eventDetails`, and the AppView admits the founder to the club's events.
+- **Series.** The founder saves a weekly ride workout with Fast and Social pace groups and a cap of 2. All 8 dates are indexed a week apart, and upcoming events list the series once, with 7 more dates.
+- **Waitlist.** The founder, then the first member, then the second answer Going (each counted before the next). Going is 2 of 2, the second member is waitlisted and sees waitlist place 1 and their pace group.
+- **Drop-out.** The first member answers Not going; the second member is moved up (Going still 2, no waitlist place).
+- **Outsider.** A non-member sees the Public club's upcoming events without answers, `getEvent` gives them no attendees, and `getEventActivities` is `403 NotAllowed`. A members-only (Private) club answers them `403 NotAllowed`.
+- **Who went.** The waitlisted-then-going member turns grouping on (Anyone) and publishes a public ride starting 2 minutes after the event's start at its meeting point. The matcher's `event` job links it, and Who went lists it to them and to the founder within seconds.
+- **Feeds.** The Public club's `events.ics` answers 200 with the series and no attendee. The member's private feed URL answers 200 and then 404 once they leave the club, while the public feed still answers.
+- **Old club.** A club made without an events space (provisioned, roles, club space and profile, the AppView admitted) has none, `canTurnOnEvents` is true, turning events on makes the space, and an event saved there is listed.
+
+Findings:
+
+- **(a) Space declaration.** The shared PDS's lexicon authority didn't have `app.activitytracker.space.clubEvents` (`scripts/dev.sh` publishes the declarations from whichever checkout runs it), so it was published on its own, as `publish-lexicons.sh` does. Without it, the `space:` grant for events is never given. Run `publish-lexicons.sh` once this change lands.
+- **(b) A second AppView needs its own notify endpoint.** With the default public URL (the tunnel, which reaches the shared AppView on :8081), the host's `confirmRegistration` for every new club space went to the AppView that didn't issue the token, so each sync failed with "the notify endpoint did not confirm the registration". A public URL the host reaches (`host.docker.internal`) with the shared `APPVIEW_DID` fixed it. The test also sends a `notifyClub` after each write, so it doesn't wait for the 5-minute pull.
+- No product bugs found.
 
 ## Risks / Trade-offs
 

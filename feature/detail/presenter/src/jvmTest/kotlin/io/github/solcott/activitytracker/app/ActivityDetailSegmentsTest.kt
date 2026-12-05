@@ -1,6 +1,8 @@
 package io.github.solcott.activitytracker.app
 
 import com.slack.circuit.test.FakeNavigator
+import io.github.solcott.activitytracker.app.club.ClubEventScreen
+import io.github.solcott.activitytracker.app.club.ClubScreen
 import io.github.solcott.activitytracker.app.detail.ActivityDetailEvent
 import io.github.solcott.activitytracker.app.detail.ActivityDetailPage
 import io.github.solcott.activitytracker.app.detail.ActivityDetailPresenter
@@ -255,5 +257,19 @@ class ActivityDetailSegmentsTest : ActivityDetailTestBase() {
             assertEquals(DiveSiteScreen(site), navigator.awaitNextScreen())
         }
         assertEquals(false, offered)
+    }
+
+    @Test
+    fun anActivityAtAClubEventOpensTheEventAndItsClub() = runTest {
+        val event = "at://did:plc:lonepeak/${Nsid.CALENDAR_EVENT}/3kevent1"
+        viewExtra =
+            """"clubEvent":{"uri":"$event","name":"Saturday dawn patrol","club":"did:plc:lonepeak","clubName":"Lone Peak Riders"},"""
+        val navigator = FakeNavigator(screen)
+        withDetail(navigator, ready = { it.activity.clubEvent != null }) { send, _ ->
+            send(ActivityDetailEvent.OpenClubEvent)
+            assertEquals(ClubEventScreen("did:plc:lonepeak", "3kevent1"), navigator.awaitNextScreen())
+            send(ActivityDetailEvent.OpenClubOfEvent)
+            assertEquals(ClubScreen("did:plc:lonepeak"), navigator.awaitNextScreen())
+        }
     }
 }

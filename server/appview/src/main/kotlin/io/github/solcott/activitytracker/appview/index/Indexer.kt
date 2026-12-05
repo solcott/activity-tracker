@@ -19,10 +19,15 @@ import io.github.solcott.activitytracker.appview.db.AthleteMonthTotals
 import io.github.solcott.activitytracker.appview.db.AthleteStatTotalsBuilt
 import io.github.solcott.activitytracker.appview.db.Blocks
 import io.github.solcott.activitytracker.appview.db.BskyBlockBackfillFailures
+import io.github.solcott.activitytracker.appview.db.ClubCalendarTokens
 import io.github.solcott.activitytracker.appview.db.ClubDiscussionWriters
+import io.github.solcott.activitytracker.appview.db.ClubEventActivities
+import io.github.solcott.activitytracker.appview.db.ClubEventWriters
+import io.github.solcott.activitytracker.appview.db.ClubEvents
 import io.github.solcott.activitytracker.appview.db.ClubMembers
 import io.github.solcott.activitytracker.appview.db.ClubPins
 import io.github.solcott.activitytracker.appview.db.ClubRoles
+import io.github.solcott.activitytracker.appview.db.ClubRsvps
 import io.github.solcott.activitytracker.appview.db.ClubRules
 import io.github.solcott.activitytracker.appview.db.ClubSports
 import io.github.solcott.activitytracker.appview.db.ClubThreads
@@ -894,6 +899,11 @@ class Indexer(
                 ClubThreads to "deleteClubRowsOf (deleteClubDiscussionRowsOf)",
                 ClubPins to "deleteClubRowsOf (deleteClubDiscussionRowsOf)",
                 ClubDiscussionWriters to "deleteClubRowsOf (deleteClubDiscussionRowsOf)",
+                ClubEvents to "deleteClubRowsOf (deleteClubEventRowsOf)",
+                ClubRsvps to "deleteClubRowsOf (deleteClubEventRowsOf)",
+                ClubEventActivities to "deleteClubRowsOf (deleteClubEventRowsOf)",
+                ClubEventWriters to "deleteClubRowsOf (deleteClubEventRowsOf)",
+                ClubCalendarTokens to "deleteClubRowsOf (deleteClubEventRowsOf)",
             )
 
         /** What a comment and a like in a club's discussion space may name. */

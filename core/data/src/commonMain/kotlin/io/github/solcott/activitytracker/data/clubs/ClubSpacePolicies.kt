@@ -64,6 +64,27 @@ internal fun discussionSpacePolicy(publicRead: Boolean): SpacePolicy {
     )
 }
 
+/**
+ * The club's events space (clubs/club-events): every role reads it and writes its own RSVPs in its own copy; owners, admins and moderators
+ * also write events and their details as the club; the AppView only reads. Never read by anyone else: a Public club's events reach
+ * non-members only through the AppView.
+ */
+internal fun eventsSpacePolicy(): SpacePolicy {
+    val events = listOf("space:${Nsid.SPACE_CLUB_EVENTS}?collection=${Nsid.CALENDAR_EVENT}&collection=${Nsid.CLUB_EVENT_DETAILS}")
+    return policyOf(
+        GroupPolicy(
+            grants =
+                listOf(
+                    GroupPolicy.Grant(ClubRole.OWNER, read = true, write = true, permissions = events),
+                    GroupPolicy.Grant(ClubRole.ADMIN, read = true, write = true, permissions = events),
+                    GroupPolicy.Grant(ClubRole.MODERATOR, read = true, write = true, permissions = events),
+                    GroupPolicy.Grant(ClubRole.MEMBER, read = true, write = true),
+                    GroupPolicy.Grant(ClubRole.APP, read = true),
+                ),
+        ),
+    )
+}
+
 /** An `org.atgrp.policy`, carried as a space policy of a type this app doesn't model. */
 internal fun policyOf(policy: GroupPolicy): SpacePolicy =
     SpacePolicy.Unknown(

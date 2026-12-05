@@ -78,6 +78,8 @@ class ImportActivityTextsTest {
 
             override fun plural(name: String, quantity: Int, args: List<String>): String = name
 
+            override fun zone(zoneId: String, epochSeconds: Long, long: Boolean): String = zoneId
+
             override fun time(epochSeconds: Long, utcOffsetMinutes: Int?): String = "$epochSeconds"
         }
 

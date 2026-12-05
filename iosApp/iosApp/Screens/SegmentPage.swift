@@ -172,7 +172,7 @@ private struct SegmentHeading: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
                 if let icon = SegmentTexts.shared.kindIcon(sport: segment.record.sport, kind: segment.record.kind) {
-                    SegmentKindImage(name: icon)
+                    DrawableIcon(name: icon)
                 }
                 Text(texts.heading(segment: segment)).font(.subheadline).foregroundStyle(.secondary)
             }
@@ -265,22 +265,6 @@ private struct SegmentFooter: View {
                 status: PlaceTexts.shared.status(status: segment.status), help: help,
                 offersOriginal: texts.offersOriginal(segment: segment), openOriginal: openOriginal)
         }
-    }
-}
-
-/// The image beside a ski segment's type, in the secondary colour at the text's size; decorative, since the type says it.
-private struct SegmentKindImage: View {
-    let name: String
-    @ScaledMetric(relativeTo: .headline) private var size: CGFloat = 20
-
-    var body: some View {
-        Image(drawable: name)
-            .renderingMode(.template)
-            .resizable()
-            .scaledToFit()
-            .frame(width: size, height: size)
-            .foregroundStyle(.secondary)
-            .accessibilityHidden(true)
     }
 }
 

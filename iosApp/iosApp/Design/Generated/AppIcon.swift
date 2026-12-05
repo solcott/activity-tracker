@@ -55,6 +55,7 @@ enum AppIcon: CaseIterable {
     case filter
     case crown
     case repost
+    case series
     case quote
     case comment
     case star
@@ -117,6 +118,7 @@ enum AppIcon: CaseIterable {
         case .filter: "line.3.horizontal.decrease.circle"
         case .crown: "crown.fill"
         case .repost: "arrow.2.squarepath"
+        case .series: "repeat"
         case .quote: "quote.bubble"
         case .comment: "bubble.left"
         case .star: "star"

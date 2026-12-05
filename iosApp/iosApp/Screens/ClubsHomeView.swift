@@ -2,8 +2,9 @@ import SwiftUI
 
 /// The Clubs tab (clubs/club-page, redesign-clubs-home design D1, D8), drawn from the states `ClubsHomePresenter` publishes: the large
 /// title with Search in the bar, a segmented picker between Your clubs and Discover leading each view's grouped list.
-/// - **Your clubs:** the invite row as a section of its own while any invite waits (opening the Inbox), Coming up's place (filled by
-///   add-club-events), "Your clubs (n)" over the athlete's clubs with those asked to join last, marked Pending, then Create club.
+/// - **Your clubs:** the invite row as a section of its own while any invite waits (opening the Inbox), Coming up (the next
+///   events across the athlete's clubs, each card naming its club), "Your clubs (n)" over the athlete's clubs with those asked to
+///   join last, marked Pending, then Create club.
 /// - **Discover:** club search, the host's sub-screen (`ClubDiscoverView`, which the search page draws too), then Create club.
 ///
 /// A new athlete's views lead with a notice on what clubs are, and a session that must sign in again shows that notice instead, with no
@@ -57,6 +58,21 @@ struct ClubsHomeView: View {
         }
     }
 
+    /// Coming up (add-club-events, design D4): the next events across the athlete's clubs, each card naming its club; nothing with none.
+    @ViewBuilder private var comingUp: some View {
+        let events = state.comingUp.elements(as: UpcomingClubEvent.self)
+        // The heading rides on the first card's section, so it sits a heading's gap above the card, not a section's.
+        ForEach(Array(events.enumerated()), id: \.element.event.uri.value) { (index: Int, upcoming: UpcomingClubEvent) in
+            Section {
+                ClubEventCardView(event: upcoming.event, club: upcoming.club) {
+                    send(state.openEvent(upcoming: upcoming))
+                }
+            } header: {
+                if index == 0 { SectionHeader(ClubEventTexts.shared.comingUp) }
+            }
+        }
+    }
+
     /// Your clubs: one list whose picker stays while the first load runs or fails (ui/content-loading), as the feed keeps its filters.
     private var yours: some View {
         let retry = { send(ClubsHomeEvent.Retry.shared) }
@@ -68,7 +84,7 @@ struct ClubsHomeView: View {
                 if let title = state.inviteTitle {
                     Section { InviteRow(state: state, title: title) { send(ClubsHomeEvent.OpenInvites.shared) } }
                 }
-                // Coming up (add-club-events, design D4) takes its place here, between the invites and the athlete's clubs.
+                comingUp
                 yourClubs
                 if state.canCreate {
                     CreateClubRow { send(ClubsHomeEvent.Create.shared) }

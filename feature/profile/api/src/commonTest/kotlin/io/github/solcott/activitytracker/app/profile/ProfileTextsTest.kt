@@ -48,6 +48,8 @@ class ProfileTextsTest {
             override fun plural(name: String, quantity: Int, args: List<String>): String =
                 (listOf("$name/$quantity") + args).joinToString(" ")
 
+            override fun zone(zoneId: String, epochSeconds: Long, long: Boolean): String = zoneId
+
             override fun time(epochSeconds: Long, utcOffsetMinutes: Int?): String = "$epochSeconds"
         }
 

@@ -58,6 +58,7 @@
           "maxLength": 20,
           "description": "Other athletes' activities this one was done together with (feed/group-activities) that the viewer may see: each partner's activity at the narrowest of its visibility and its Start time and Map categories, no block either way, and no mute by the viewer. Most recently paired first. Absent when there are none."
         },
+        "clubEvent": { "type": "ref", "ref": "#activityClubEvent", "description": "The club event this activity is linked to (clubs/club-events), when the viewer is a confirmed member of its club who may see the link in its Who went: no block either way, and the activity at the narrowest of its visibility and its Start time and Map categories. Absent otherwise." },
         "diveSite": {
           "type": "ref",
           "ref": "#diveSiteViewBasic",
@@ -957,6 +958,17 @@
       "properties": {
         "polyline": { "type": "string", "description": "As feed.activity#polyline." },
         "polylineGaps": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "description": "As feed.activity#polylineGaps." }
+      }
+    },
+    "activityClubEvent": {
+      "type": "object",
+      "description": "A club event an activity is linked to.",
+      "required": ["uri", "name", "club", "clubName"],
+      "properties": {
+        "uri": { "type": "string", "format": "at-uri", "description": "The community.lexicon.calendar.event." },
+        "name": { "type": "string", "maxLength": 1200, "maxGraphemes": 120 },
+        "club": { "type": "string", "format": "did" },
+        "clubName": { "type": "string", "maxLength": 640, "maxGraphemes": 64 }
       }
     }
   }

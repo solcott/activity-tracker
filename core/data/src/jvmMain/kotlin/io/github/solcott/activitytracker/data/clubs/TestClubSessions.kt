@@ -46,3 +46,15 @@ suspend fun testClubRepository(
     val groups = GroupSessions(checkNotNull(session.manager.restore()) { "signed in" }, sessions, oauth, http, Clock.System, Logger)
     return ClubRepository(session.clients, groups, oauth, identity, http, session.db, Clock.System, config)
 }
+
+/** For tests: club events on [session], through [http], against [config]'s group host. */
+suspend fun testClubEventRepository(
+    session: TestSession,
+    http: HttpClient,
+    config: AtprotoConfig = testClubConfig(),
+    sessions: GroupSessionStore = testClubSessions(session.db),
+): ClubEventRepository {
+    val oauth = OAuthClient(http, IdentityResolver(http, config), config.oauth)
+    val groups = GroupSessions(checkNotNull(session.manager.restore()) { "signed in" }, sessions, oauth, http, Clock.System, Logger)
+    return ClubEventRepository(session.clients, groups, Clock.System)
+}

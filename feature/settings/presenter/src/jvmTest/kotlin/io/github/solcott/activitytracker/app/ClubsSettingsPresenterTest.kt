@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app
 
 import com.slack.circuit.test.FakeNavigator
+import io.github.solcott.activitytracker.app.settings.CalendarFeedEvent
 import io.github.solcott.activitytracker.app.settings.ClubsSettingsEvent
 import io.github.solcott.activitytracker.app.settings.ClubsSettingsPresenter
 import io.github.solcott.activitytracker.app.settings.ClubsSettingsScreen
@@ -13,6 +14,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonArray
@@ -30,7 +33,7 @@ class ClubsSettingsPresenterTest {
     fun backPops() = runTest {
         val repos = repos()
         val navigator = FakeNavigator(ClubsSettingsScreen)
-        presenterTestOf({ ClubsSettingsPresenter(navigator, repos.clubs, repos.clubPrefs) }) {
+        presenterTestOf({ ClubsSettingsPresenter(navigator, repos.clubs, repos.clubPrefs, repos.clubEvents) }) {
             awaitItem().eventSink(ClubsSettingsEvent.Back)
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
@@ -40,7 +43,7 @@ class ClubsSettingsPresenterTest {
     @Test
     fun listsTheClubsShownByDefault() = runTest {
         val repos = repos()
-        presenterTestOf({ ClubsSettingsPresenter(FakeNavigator(ClubsSettingsScreen), repos.clubs, repos.clubPrefs) }) {
+        presenterTestOf({ ClubsSettingsPresenter(FakeNavigator(ClubsSettingsScreen), repos.clubs, repos.clubPrefs, repos.clubEvents) }) {
             val loaded = awaitUntil { it.clubs.hasLoaded && it.showByDefault != null }
             assertEquals(true, loaded.showByDefault, "no record: shown")
             assertEquals(listOf("Lone Peak Runners"), loaded.rows.map { it.name })
@@ -53,7 +56,7 @@ class ClubsSettingsPresenterTest {
     @Test
     fun turningOneClubOffSavesIt() = runTest {
         val repos = repos()
-        presenterTestOf({ ClubsSettingsPresenter(FakeNavigator(ClubsSettingsScreen), repos.clubs, repos.clubPrefs) }) {
+        presenterTestOf({ ClubsSettingsPresenter(FakeNavigator(ClubsSettingsScreen), repos.clubs, repos.clubPrefs, repos.clubEvents) }) {
             val loaded = awaitUntil { it.clubs.hasLoaded && it.showByDefault != null }
             loaded.eventSink(ClubsSettingsEvent.ClubShownChanged(lonePeak, false))
             val off = awaitUntil { !it.saving && it.rows.singleOrNull()?.shown == false }
@@ -70,7 +73,7 @@ class ClubsSettingsPresenterTest {
     @Test
     fun theDefaultSavesAtOnce() = runTest {
         val repos = repos()
-        presenterTestOf({ ClubsSettingsPresenter(FakeNavigator(ClubsSettingsScreen), repos.clubs, repos.clubPrefs) }) {
+        presenterTestOf({ ClubsSettingsPresenter(FakeNavigator(ClubsSettingsScreen), repos.clubs, repos.clubPrefs, repos.clubEvents) }) {
             awaitUntil { it.showByDefault == true }.eventSink(ClubsSettingsEvent.ShowByDefaultChanged(false))
             awaitUntil { !it.saving && it.showByDefault == false }
             cancelAndIgnoreRemainingEvents()
@@ -84,7 +87,7 @@ class ClubsSettingsPresenterTest {
     @Test
     fun aChangeWhileSavingIsIgnored() = runTest {
         val repos = repos()
-        presenterTestOf({ ClubsSettingsPresenter(FakeNavigator(ClubsSettingsScreen), repos.clubs, repos.clubPrefs) }) {
+        presenterTestOf({ ClubsSettingsPresenter(FakeNavigator(ClubsSettingsScreen), repos.clubs, repos.clubPrefs, repos.clubEvents) }) {
             val loaded = awaitUntil { it.clubs.hasLoaded && it.showByDefault == true }
             loaded.eventSink(ClubsSettingsEvent.ClubShownChanged(lonePeak, false))
             loaded.eventSink(ClubsSettingsEvent.ShowByDefaultChanged(false))
@@ -101,7 +104,7 @@ class ClubsSettingsPresenterTest {
     @Test
     fun aChangeOfflineShowsAtOnceSaysItsWaitingAndIsSentLater() = runTest {
         val repos = repos()
-        presenterTestOf({ ClubsSettingsPresenter(FakeNavigator(ClubsSettingsScreen), repos.clubs, repos.clubPrefs) }) {
+        presenterTestOf({ ClubsSettingsPresenter(FakeNavigator(ClubsSettingsScreen), repos.clubs, repos.clubPrefs, repos.clubEvents) }) {
             val loaded = awaitUntil { it.clubs.hasLoaded && it.showByDefault != null }
             fixture.offline = true
             loaded.eventSink(ClubsSettingsEvent.ClubShownChanged(lonePeak, false))
@@ -140,7 +143,7 @@ class ClubsSettingsPresenterTest {
     @Test
     fun leavingOneClubsStatsSavesIt() = runTest {
         val repos = repos()
-        presenterTestOf({ ClubsSettingsPresenter(FakeNavigator(ClubsSettingsScreen), repos.clubs, repos.clubPrefs) }) {
+        presenterTestOf({ ClubsSettingsPresenter(FakeNavigator(ClubsSettingsScreen), repos.clubs, repos.clubPrefs, repos.clubEvents) }) {
             val loaded = awaitUntil { it.clubs.hasLoaded && it.listedInStats != null }
             assertEquals(true, loaded.listedIn(loaded.rows.single()), "no record: listed")
             loaded.eventSink(ClubsSettingsEvent.ClubListedChanged(lonePeak, false))
@@ -158,7 +161,7 @@ class ClubsSettingsPresenterTest {
     @Test
     fun leavingEveryClubsStatsSavesItAndHoldsEachClubsSwitch() = runTest {
         val repos = repos()
-        presenterTestOf({ ClubsSettingsPresenter(FakeNavigator(ClubsSettingsScreen), repos.clubs, repos.clubPrefs) }) {
+        presenterTestOf({ ClubsSettingsPresenter(FakeNavigator(ClubsSettingsScreen), repos.clubs, repos.clubPrefs, repos.clubEvents) }) {
             awaitUntil { it.listedInStats == true && it.clubs.hasLoaded }.eventSink(ClubsSettingsEvent.ListedInStatsChanged(false))
             val off = awaitUntil { !it.saving && it.listedInStats == false }
             assertFalse(off.canChangeClubStats)
@@ -168,5 +171,27 @@ class ClubsSettingsPresenterTest {
         assertEquals(0, repos.activities.sync())
         val saved = AtJson.parseToJsonElement(assertNotNull(fixture.clubPrefs)).jsonObject
         assertEquals("true", saved.getValue("statsHidden").jsonPrimitive.content)
+    }
+
+    @Test
+    fun aClubsCalendarFeedOpensToItsUrlAndResetsOnlyOnceAsked() = runTest {
+        val repos = repos()
+        presenterTestOf({ ClubsSettingsPresenter(FakeNavigator(ClubsSettingsScreen), repos.clubs, repos.clubPrefs, repos.clubEvents) }) {
+            awaitUntil { it.clubs.hasLoaded }.calendarFeeds.eventSink(CalendarFeedEvent.Toggle(lonePeak))
+            val opened = awaitUntil { it.calendarFeeds.url != null }.calendarFeeds
+            assertTrue(opened.isOpen(lonePeak))
+            assertEquals("https://appview.test/calendar/feed1.ics", opened.url)
+            opened.eventSink(CalendarFeedEvent.AskReset)
+            awaitUntil { it.calendarFeeds.confirmingReset }.calendarFeeds.eventSink(CalendarFeedEvent.ConfirmReset(false))
+            val dismissed = awaitUntil { !it.calendarFeeds.confirmingReset }
+            assertEquals(1, fixture.calendarFeedVersion, "a dismissed reset changes nothing")
+            dismissed.calendarFeeds.eventSink(CalendarFeedEvent.AskReset)
+            awaitUntil { it.calendarFeeds.confirmingReset }.calendarFeeds.eventSink(CalendarFeedEvent.ConfirmReset(true))
+            val reset = awaitUntil { it.calendarFeeds.url?.endsWith("feed2.ics") == true }
+            assertEquals("https://appview.test/calendar/feed2.ics", reset.calendarFeeds.url)
+            reset.calendarFeeds.eventSink(CalendarFeedEvent.Toggle(lonePeak))
+            assertNull(awaitUntil { it.calendarFeeds.open == null }.calendarFeeds.open)
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 }

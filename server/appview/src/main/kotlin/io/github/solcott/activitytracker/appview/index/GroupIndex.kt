@@ -65,13 +65,22 @@ private fun JdbcTransaction.dropGrouping(author: Did) {
     if (!segmentMatchingOn(author)) dropTracks(trackUrisOf(author))
 }
 
-/** Every pair one of [author]'s activities is in. */
+/**
+ * Every pair one of [author]'s activities is in, and every link of theirs to a club event (clubs/club-events), which grouping consents to.
+ */
 internal fun JdbcTransaction.dropPairsOf(author: Did) {
     ActivityGroupPairs.deleteWhere { (authorA eq author.value) or (authorB eq author.value) }
+    dropEventLinksOf(author)
 }
 
-/** Every pair one of [activities] is in. */
+/** Every pair one of [activities] is in, and their links to club events. */
 internal fun JdbcTransaction.dropPairsOfActivities(activities: Collection<String>) {
+    deletePairRows(activities)
+    dropEventLinksOfActivities(activities)
+}
+
+/** Only the pair rows of [activities], which a `group` job then replaces; their event links are the `event` job's. */
+internal fun JdbcTransaction.deletePairRows(activities: Collection<String>) {
     if (activities.isEmpty()) return
     ActivityGroupPairs.deleteWhere { (activityA inList activities) or (activityB inList activities) }
 }

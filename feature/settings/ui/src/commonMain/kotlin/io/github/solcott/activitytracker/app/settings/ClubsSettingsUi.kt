@@ -123,5 +123,6 @@ private fun ClubStrip(state: ClubsSettingsState, club: ClubFeedChoiceRow, isOpen
                 placement = HighlightPlacement.Fill,
             )
         }
+        CalendarFeedRow(state.calendarFeeds, club.did)
     }
 }

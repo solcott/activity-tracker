@@ -133,6 +133,11 @@ data class ActivityView(
      * [ActivityDive.site] text is all there is.
      */
     val diveSite: DiveSiteViewBasic? = null,
+    /**
+     * The club event this activity is linked to (clubs/club-events), when the viewer is a confirmed member of its club who may see the link
+     * in its Who went; null otherwise.
+     */
+    val clubEvent: ActivityClubEvent? = null,
 ) {
     /** [visibility] as a known value: [Visibility.PUBLIC] when absent, [Visibility.SELF] when unknown. */
     val visibilityOrPublic: String

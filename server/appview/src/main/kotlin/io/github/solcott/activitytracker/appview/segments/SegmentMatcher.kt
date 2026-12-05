@@ -99,7 +99,8 @@ import org.slf4j.LoggerFactory
  * - `segment`: queues a `track` job for each usable track sharing a cell with a new or changed segment;
  * - `candidate`: the same for a new or changed staged candidate (segments/segment-candidates);
  * - `tiers`: recomputes the visibility of an activity's efforts and pairs from its indexed record, details and streams;
- * - `group`: pairs a groupable track's activity with other athletes' done together with it (feed/group-activities, [GroupPairing]).
+ * - `group`: pairs a groupable track's activity with other athletes' done together with it (feed/group-activities, [GroupPairing]);
+ * - `event`: links a groupable track's activity to the club events its athlete answered (clubs/club-events, [EventLinker]).
  *
  * Only proposed and active segments are matched (segments/segment-records). A proposed segment becomes active once efforts on it come from
  * [activeAthletes] distinct athletes, checked as each activity's efforts are written and again by the hourly status pass, which also
@@ -135,6 +136,7 @@ class SegmentMatcher(
     private val log = LoggerFactory.getLogger(SegmentMatcher::class.java)
     private val passes = SegmentPasses(db, jobs, clock, activeAthletes, names, segmentImporter, trailDetails)
     private val pairing = GroupPairing(db, blobs, clock)
+    private val events = EventLinker(db, blobs, clock)
     private val pathTerrain = terrain?.let { PathTerrainSampler(db, it) }
 
     /** Line fit and dataset quality (segments/trail-data-quality): the refit step of each round, and the `quality` job. */
@@ -341,6 +343,7 @@ class SegmentMatcher(
                 SegmentJobs.CANDIDATE -> matchCandidate(job.subject)
                 SegmentJobs.TIERS -> db.tx { retier(job.subject) }
                 SegmentJobs.GROUP -> pairing.match(job.subject)
+                SegmentJobs.EVENT -> events.link(job.subject)
                 SegmentJobs.SITE -> matchSite(job.subject)
                 SegmentJobs.ELEVATION -> sampleTerrain(job.subject)
                 SegmentJobs.PATH_ELEVATION -> pathTerrain?.sample(job.subject)
@@ -474,8 +477,12 @@ class SegmentMatcher(
                 dropSegmentUseOfActivity(track.activity)
             }
             // Pairing fetches other athletes' tracks too, so it's a job of its own.
-            if (track.grouping) jobs.enqueueGroup(trackUri, clock.now().toEpochMilliseconds())
-            else dropPairsOfActivities(listOf(track.activity))
+            if (track.grouping) {
+                jobs.enqueueGroup(trackUri, clock.now().toEpochMilliseconds())
+                jobs.enqueueEventLinks(trackUri, clock.now().toEpochMilliseconds())
+            } else {
+                dropPairsOfActivities(listOf(track.activity))
+            }
         }
     }
 

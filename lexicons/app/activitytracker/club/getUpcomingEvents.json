@@ -1,0 +1,26 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.club.getUpcomingEvents",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "Coming up (clubs/club-events): the next upcoming events that aren't cancelled, soonest first, across the clubs where the viewer is a confirmed member and the AppView fully reads the club, each with its club and the viewer's own answer. Requires auth.",
+      "parameters": {
+        "type": "params",
+        "properties": {
+          "limit": { "type": "integer", "minimum": 1, "maximum": 3, "default": 3 }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["events"],
+          "properties": {
+            "events": { "type": "array", "items": { "type": "ref", "ref": "app.activitytracker.club.defs#upcomingEventView" } }
+          }
+        }
+      }
+    }
+  }
+}

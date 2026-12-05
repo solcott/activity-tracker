@@ -5,19 +5,30 @@ import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.ClubSpaceTypes
 import io.github.solcott.activitytracker.appview.index.Indexer
 import io.github.solcott.activitytracker.appview.index.clubRkeys
+import io.github.solcott.activitytracker.appview.index.clubRsvpRkeys
 import io.github.solcott.activitytracker.appview.index.clubThreadRkeys
 import io.github.solcott.activitytracker.appview.index.confirmationRev
+import io.github.solcott.activitytracker.appview.index.deleteClubEvent
+import io.github.solcott.activitytracker.appview.index.deleteClubEventDetails
 import io.github.solcott.activitytracker.appview.index.deleteClubRecord
+import io.github.solcott.activitytracker.appview.index.deleteClubRsvp
+import io.github.solcott.activitytracker.appview.index.deleteClubRsvpDetails
 import io.github.solcott.activitytracker.appview.index.deleteClubThreads
 import io.github.solcott.activitytracker.appview.index.discussionWriterRev
 import io.github.solcott.activitytracker.appview.index.dropClubSpace
+import io.github.solcott.activitytracker.appview.index.eventWriterRev
 import io.github.solcott.activitytracker.appview.index.hasMemberRow
 import io.github.solcott.activitytracker.appview.index.indexOrSkip
 import io.github.solcott.activitytracker.appview.index.lockSyncedSpace
 import io.github.solcott.activitytracker.appview.index.setConfirmation
 import io.github.solcott.activitytracker.appview.index.setDiscussionWriterRev
+import io.github.solcott.activitytracker.appview.index.setEventWriterRev
 import io.github.solcott.activitytracker.appview.index.updateClubAccess
+import io.github.solcott.activitytracker.appview.index.upsertClubEvent
+import io.github.solcott.activitytracker.appview.index.upsertClubEventDetails
 import io.github.solcott.activitytracker.appview.index.upsertClubRecord
+import io.github.solcott.activitytracker.appview.index.upsertClubRsvp
+import io.github.solcott.activitytracker.appview.index.upsertClubRsvpDetails
 import io.github.solcott.activitytracker.appview.index.upsertClubThread
 import io.github.solcott.activitytracker.appview.index.writerRkeys
 import io.github.solcott.activitytracker.atproto.space.SpaceMember
@@ -45,6 +56,7 @@ import org.slf4j.LoggerFactory
  * the space's writer set from the club's host (`listWriters`, from the stored cursor) and, for each member whose repo moved, their
  * `org.atgrp.confirmation` with a verified MAC. A missing one leaves them unconfirmed. Its discussion space's members write threads,
  * comments and likes into their own copies, so after each sync of it [synced] reads each writer repo that moved (clubs/club-discussions).
+ * Its events space is read the same way: the club's own copy holds its events, and members' copies their RSVPs (clubs/club-events).
  */
 @Suppress("TooManyFunctions") // Each space type's reads after a sync: members' confirmations and discussion writers' copies.
 class ClubSpaces(
@@ -64,16 +76,33 @@ class ClubSpaces(
         if (collection !in collections(space)) return
         indexOrSkip(log, { "$space $collection/$rkey" }) {
             db.tx {
+                val now = clock.now().toEpochMilliseconds()
                 // As the Indexer does: nothing is indexed once the space stops being synced.
-                if (lockSyncedSpace(space)) upsertClubRecord(space, collection, rkey, record, clock.now().toEpochMilliseconds())
+                if (!lockSyncedSpace(space)) return@tx
+                when (collection) {
+                    Nsid.CALENDAR_EVENT -> upsertClubEvent(space.authority, rkey, cid, record, jobs, now)
+                    Nsid.CLUB_EVENT_DETAILS -> upsertClubEventDetails(space.authority, rkey, record, jobs, now)
+                    else -> upsertClubRecord(space, collection, rkey, record, now)
+                }
             }
         }
     }
 
     override suspend fun delete(space: SpaceUri, collection: String, rkey: String) {
         if (collection !in collections(space)) return
-        db.tx { deleteClubRecord(space, collection, rkey, clock.now().toEpochMilliseconds()) }
+        db.tx {
+            val now = clock.now().toEpochMilliseconds()
+            when (collection) {
+                Nsid.CALENDAR_EVENT -> deleteClubEvent(space.authority, rkey)
+                Nsid.CLUB_EVENT_DETAILS -> deleteClubEventDetails(space.authority, rkey, jobs, now)
+                else -> deleteClubRecord(space, collection, rkey, now)
+            }
+        }
     }
+
+    /** The segment matcher's queue: event changes queue their links to be found again. */
+    private val jobs
+        get() = indexer.segmentJobs
 
     override suspend fun drop(space: SpaceUri) = db.tx {
         val now = clock.now().toEpochMilliseconds()
@@ -84,6 +113,7 @@ class ClubSpaces(
     override suspend fun synced(space: SpaceUri) {
         if (space.type == Nsid.ATGRP_MEMBERS) syncWriters(space)
         if (ClubSpaceTypes.isDiscussion(space)) syncDiscussionWriters(space)
+        if (ClubSpaceTypes.isEvents(space)) syncEventWriters(space)
         db.tx { updateClubAccess(space.authority, space, synced = true, now = clock.now().toEpochMilliseconds()) }
     }
 
@@ -118,6 +148,59 @@ class ClubSpaces(
                 is SpaceUpdate.RepoRemoved -> if (change.repo != club) forgetWriter(space, change.repo)
                 else -> Unit
             }
+        }
+    }
+
+    /**
+     * An events space's writer set since the stored cursor (clubs/club-events): each member repo that moved is read again in full and its
+     * RSVPs replaced ([readEventWriter]). One removed from the set keeps its RSVPs as last read: whether its author is still a confirmed
+     * member is checked when they're served, and its revision is forgotten, so a return reads the copy again.
+     */
+    private suspend fun syncEventWriters(space: SpaceUri) {
+        val club = space.authority
+        eachWriterChange(space, Clubs.eventsWritersCursor) { change ->
+            when (change) {
+                is SpaceUpdate.RepoWrite ->
+                    if (change.repo != club && db.tx { eventWriterRev(club, change.repo) } != change.repoRev) {
+                        readEventWriter(space, change.repo, change.repoRev)
+                    }
+                is SpaceUpdate.RepoRemoved -> if (change.repo != club) db.tx { setEventWriterRev(club, change.repo, null) }
+                else -> Unit
+            }
+        }
+    }
+
+    /**
+     * [writer]'s RSVPs and RSVP details in [space] as their verified copy holds them now, replacing those indexed before ([readWriter]).
+     */
+    private suspend fun readEventWriter(space: SpaceUri, writer: Did, rev: String) {
+        val listing =
+            member.listVerified(space, writer, WRITER_ATTEMPTS, gather = { mutableListOf<Space.ListRecords.Record>() }) { record ->
+                if (record.collection in ClubSpaceTypes.EVENT_WRITER_COLLECTIONS) add(record)
+            }
+        val club = space.authority
+        val records = listing.gathered
+        for (record in records) {
+            val value = record.value ?: continue
+            indexOrSkip(log, { "${record.collection} ${record.rkey} of $writer in $space" }) {
+                db.tx {
+                    if (!lockSyncedSpace(space)) return@tx
+                    val now = clock.now().toEpochMilliseconds()
+                    if (record.collection == Nsid.CALENDAR_RSVP) upsertClubRsvp(space, writer, record.rkey, value, jobs, now)
+                    else upsertClubRsvpDetails(space, writer, record.rkey, value, now)
+                }
+            }
+        }
+        val kept = records.groupBy({ it.collection }) { it.rkey }.mapValues { it.value.toSet() }
+        db.tx {
+            val now = clock.now().toEpochMilliseconds()
+            (clubRsvpRkeys(club, writer, details = false) - kept[Nsid.CALENDAR_RSVP].orEmpty()).forEach {
+                deleteClubRsvp(club, writer, it, jobs, now)
+            }
+            (clubRsvpRkeys(club, writer, details = true) - kept[Nsid.CLUB_RSVP_DETAILS].orEmpty()).forEach {
+                deleteClubRsvpDetails(club, writer, it)
+            }
+            setEventWriterRev(club, writer, rev)
         }
     }
 

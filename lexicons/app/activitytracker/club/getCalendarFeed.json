@@ -1,0 +1,31 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.club.getCalendarFeed",
+  "defs": {
+    "main": {
+      "type": "procedure",
+      "description": "The viewer's private calendar feed URL for a club (clubs/club-events), created the first time it's asked for: GET /club/<club>/events.ics?t=<token>, served while they are a confirmed member and the AppView fully reads the club. The AppView keeps only the token's SHA-256, and drops it when they leave. NotAllowed to anyone but a confirmed member. Requires auth.",
+      "input": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["club"],
+          "properties": {
+            "club": { "type": "string", "format": "did" }
+          }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["url"],
+          "properties": {
+            "url": { "type": "string", "format": "uri" }
+          }
+        }
+      },
+      "errors": [{ "name": "ClubNotFound" }, { "name": "NotAllowed" }]
+    }
+  }
+}

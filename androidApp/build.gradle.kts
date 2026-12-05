@@ -106,8 +106,10 @@ dependencies {
 // share one 4g budget, so the forks' heaps together never exceed it, and several worktrees' checks don't swap. Four 1g forks run the
 // suite fastest in it: most of a test's time is the engine's per-pixel diff and PNG writing, one core each. A fork's heap grows about
 // 2 MB a test, which the engine keeps until the fork ends: at 300 tests a fork, a full GC left 672M of 1g, so the budget allows at most
-// 4 forks (-PscreenshotTest.forks=2 gives each 2g; more than 4 still get 1g each, beyond the budget). Restarting forks (forkEvery) bounds
-// the growth but costs more in start-up than the run saves.
+// 4 forks (-PscreenshotTest.forks=2 gives each 2g; more than 4 still get 1g each, beyond the budget). Past about 1,700 references a
+// fork's share outgrew 1g (Java heap space), so each fork restarts after 15 test classes (forkEvery counts classes: about 20 screenshots
+// each, so about the 300 tests measured to fit): a few more start-ups, but the heap no longer grows with the suite.
+val screenshotTestClassesPerFork = 15L
 val screenshotTestForks = providers.gradleProperty("screenshotTest.forks").map(String::toInt).orElse(4)
 val screenshotTestHeapMb = screenshotTestForks.map { forks -> maxOf(1024, 4096 / forks) }
 
@@ -117,6 +119,7 @@ tasks
     .configureEach {
         maxHeapSize = "${screenshotTestHeapMb.get()}m"
         maxParallelForks = screenshotTestForks.get()
+        forkEvery = screenshotTestClassesPerFork
     }
 
 // The release variant has unit tests only so AGP can configure its Compose Preview tasks (beforeVariants above). They are the

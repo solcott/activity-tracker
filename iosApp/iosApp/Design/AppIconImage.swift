@@ -34,3 +34,20 @@ struct SportIcon: View {
             .accessibilityHidden(true)
     }
 }
+
+/// One of the shared UI's vendored drawables as a small muted icon beside a line of text (a ski run's or lift's image, an event's sport):
+/// 20 points at the headline's size, growing with it, and decorative, since the text beside it says what it is.
+struct DrawableIcon: View {
+    let name: String
+    @ScaledMetric(relativeTo: .headline) private var size: CGFloat = 20
+
+    var body: some View {
+        Image(drawable: name)
+            .renderingMode(.template)
+            .resizable()
+            .scaledToFit()
+            .frame(width: size, height: size)
+            .foregroundStyle(.secondary)
+            .accessibilityHidden(true)
+    }
+}

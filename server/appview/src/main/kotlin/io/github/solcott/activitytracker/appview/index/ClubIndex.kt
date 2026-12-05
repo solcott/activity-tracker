@@ -55,6 +55,8 @@ object ClubSpaceTypes {
             Nsid.SPACE_CLUB to setOf(Nsid.CLUB_PROFILE),
             // The club's own copy holds only its pins; members' copies are read as writers ([WRITER_COLLECTIONS]).
             Nsid.SPACE_CLUB_DISCUSSION to setOf(Nsid.CLUB_PIN),
+            // The club's own copy holds its events; members' copies are read as writers ([EVENT_WRITER_COLLECTIONS]).
+            Nsid.SPACE_CLUB_EVENTS to setOf(Nsid.CALENDAR_EVENT, Nsid.CLUB_EVENT_DETAILS),
         )
 
     /**
@@ -62,6 +64,15 @@ object ClubSpaceTypes {
      * likes on them. Never from the club's own copy, and nothing else from members'.
      */
     val WRITER_COLLECTIONS = setOf(Nsid.CLUB_THREAD, Nsid.FEED_COMMENT, Nsid.FEED_LIKE)
+
+    /**
+     * The collections indexed from members' copies of a club's events space (clubs/club-events): their RSVPs and the pace groups beside
+     * them. Never from the club's own copy, and nothing else from members'.
+     */
+    val EVENT_WRITER_COLLECTIONS = setOf(Nsid.CALENDAR_RSVP, Nsid.CLUB_RSVP_DETAILS)
+
+    /** Whether [space] is a club's events space. */
+    fun isEvents(space: SpaceUri): Boolean = space.type == Nsid.SPACE_CLUB_EVENTS && space.skey == SKEY
 
     /** Whether [space] is a club's discussion space. */
     fun isDiscussion(space: SpaceUri): Boolean = space.type == Nsid.SPACE_CLUB_DISCUSSION && space.skey == SKEY
@@ -72,7 +83,7 @@ object ClubSpaceTypes {
     /** The collections indexed from [space]; empty for any other space. */
     fun collections(space: SpaceUri): Set<String> = if (isClubSpace(space)) COLLECTIONS.getValue(space.type) else emptySet()
 
-    /** [club]'s four spaces. */
+    /** [club]'s spaces: meta, members, club, discussion and events. */
     fun spacesOf(club: Did): List<SpaceUri> = COLLECTIONS.keys.map { SpaceUri.of(club, it, SKEY) }
 }
 
@@ -88,6 +99,8 @@ internal fun JdbcTransaction.clubRkeys(space: SpaceUri, collection: String): Set
         Nsid.ATGRP_ROLE -> ClubRoles.select(ClubRoles.rkey).where { ClubRoles.clubDid eq club }.map { it[ClubRoles.rkey] }.toSet()
         Nsid.ATGRP_RULE -> ClubRules.select(ClubRules.rkey).where { ClubRules.clubDid eq club }.map { it[ClubRules.rkey] }.toSet()
         Nsid.CLUB_PIN -> clubPinRkeys(space.authority)
+        Nsid.CALENDAR_EVENT -> clubEventRkeys(space.authority, details = false)
+        Nsid.CLUB_EVENT_DETAILS -> clubEventRkeys(space.authority, details = true)
         // A singleton: deleting it when the listing lacks it only clears what it set.
         else -> setOf(ClubSpaceTypes.SKEY)
     }
@@ -210,6 +223,7 @@ internal fun JdbcTransaction.deleteClubRecord(space: SpaceUri, collection: Strin
                 it[updatedAt] = now
             }
             ClubMembers.deleteWhere { (clubDid eq club) and member and (confirmed eq false) }
+            if (rkey.startsWith("did:")) leftClubEvents(space.authority, Did(rkey))
         }
         Nsid.ATGRP_ROLE -> ClubRoles.deleteWhere { (clubDid eq club) and (ClubRoles.rkey eq rkey) }
         Nsid.ATGRP_RULE -> ClubRules.deleteWhere { (clubDid eq club) and (ClubRules.rkey eq rkey) }
@@ -226,9 +240,13 @@ internal fun JdbcTransaction.dropClubSpace(space: SpaceUri, now: Long) {
         // Confirmations are read from members' repos, not the club's: they go with the space too.
         ClubMembers.deleteWhere { clubDid eq space.authority.value }
         Clubs.update({ Clubs.did eq space.authority.value }) { it[writersCursor] = null }
+        // With no members left, no one's calendar feed or event links stand.
+        dropMembersEventRows(space.authority)
     }
     // Threads, comments and likes come from members' copies, not the club's: they go with the space too.
     if (ClubSpaceTypes.isDiscussion(space)) dropClubDiscussion(space)
+    // So do RSVPs, and the links derived from the events.
+    if (ClubSpaceTypes.isEvents(space)) dropClubEvents(space)
 }
 
 /**
@@ -251,7 +269,12 @@ internal fun JdbcTransaction.setConfirmation(club: Did, member: Did, rev: String
         if (!present) it[joinedAt] = null
         it[updatedAt] = now
     }
-    if (present) markJoined(club, member, now) else ClubMembers.deleteWhere { row and (hasMembership eq false) }
+    if (present) {
+        markJoined(club, member, now)
+    } else {
+        ClubMembers.deleteWhere { row and (hasMembership eq false) }
+        leftClubEvents(club, member)
+    }
 }
 
 /** The member revision [member]'s confirmation in [club] was last read at, or null if it never was. */
@@ -282,6 +305,7 @@ internal fun JdbcTransaction.updateClubAccess(club: Did, space: SpaceUri, synced
 /** Every club row naming [did], when its account goes: the club itself if [did] is one, and [did]'s place in every club. */
 internal fun JdbcTransaction.deleteClubRowsOf(did: Did) {
     deleteClubDiscussionRowsOf(did)
+    deleteClubEventRowsOf(did)
     ClubMembers.deleteWhere { memberDid eq did.value }
     ClubMembers.deleteWhere { clubDid eq did.value }
     ClubRoles.deleteWhere { clubDid eq did.value }

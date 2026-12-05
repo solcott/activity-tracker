@@ -53,6 +53,8 @@ data class ClubsSettingsState(
     val error: UiError? = null,
     /** Whether a saved change is still waiting to upload: it shows here, and to the AppView once it's sent (data/outbox). */
     val saveWaiting: Boolean = false,
+    /** Each club's Calendar feed (clubs/club-events). */
+    val calendarFeeds: CalendarFeedFields = CalendarFeedFields(),
     val eventSink: (ClubsSettingsEvent) -> Unit = {},
 ) : CircuitUiState {
     /**

@@ -119,17 +119,19 @@ fun LazyListScope.pagedFooter(
     onRetry: () -> Unit,
     empty: @Composable () -> Unit,
     endReached: Boolean = false,
+    // Tells its rows apart from another paged list's in the same list.
+    key: String = "paged",
 ) {
     // What shows is PagedShown's rule, shared with the native iOS UI.
     val shown = PagedShown.of(hasAnswer, isEmpty, refresh, append, endReached, errorKind)
-    if (shown.showsEmpty) item(key = "paged-empty") { empty() }
+    if (shown.showsEmpty) item(key = "$key-empty") { empty() }
     when (val below = shown.below) {
-        is PagedShown.Status.Failure -> item(key = "paged-footer") { FailedColumn(below.error, onRetry, firstPage = shown.firstPage) }
+        is PagedShown.Status.Failure -> item(key = "$key-footer") { FailedColumn(below.error, onRetry, firstPage = shown.firstPage) }
         PagedShown.Status.Progress ->
-            item(key = "paged-footer") {
+            item(key = "$key-footer") {
                 if (shown.firstPage) Spinner(small = false, TestTags.LOADING) else Spinner(small = true, TestTags.PAGE_LOADING)
             }
-        null -> if (shown.atEnd) item(key = "paged-end") { Spacer(Modifier.testTag(TestTags.LIST_END)) }
+        null -> if (shown.atEnd) item(key = "$key-end") { Spacer(Modifier.testTag(TestTags.LIST_END)) }
     }
 }
 

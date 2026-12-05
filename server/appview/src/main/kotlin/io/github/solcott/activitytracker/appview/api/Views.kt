@@ -33,6 +33,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetAuthorPosts
 import io.github.solcott.activitytracker.lexicon.app.GetClubFeed
 import io.github.solcott.activitytracker.lexicon.app.GetComments
 import io.github.solcott.activitytracker.lexicon.app.GetDiveSiteDives
+import io.github.solcott.activitytracker.lexicon.app.GetEventActivities
 import io.github.solcott.activitytracker.lexicon.app.GetGear
 import io.github.solcott.activitytracker.lexicon.app.GetGearActivities
 import io.github.solcott.activitytracker.lexicon.app.GetImportBatch
@@ -183,6 +184,19 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
         val filter = members() and (Activities.clubsHidden eq false) and notMuted(viewer, Activities.authorDid)
         val (views, cursor) = activityPage(filter, params.limit, params.cursor, viewer, Activities.startedAt)
         GetClubFeed.Output(views, cursor)
+    }
+
+    /**
+     * [GetEventActivities]: the activities linked to a club event that [viewer] may see as [linked] (the caller's link rule) gives them,
+     * newest started first (clubs/club-events "Who went").
+     */
+    suspend fun eventActivities(
+        viewer: Did,
+        params: GetEventActivities.Params,
+        linked: JdbcTransaction.() -> Op<Boolean>,
+    ): GetEventActivities.Output = db.tx {
+        val (views, cursor) = activityPage(linked(), params.limit, params.cursor, viewer, Activities.startedAt)
+        GetEventActivities.Output(views, cursor)
     }
 
     /** [GetImportBatch]: an athlete's activities from one batch the viewer may see, newest started first (feed/import-cards). */
@@ -449,6 +463,7 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
         val labels = labelViews(rows.associate { it[Activities.uri] to it[Activities.cid] })
         val partners = partnersOf(uris, viewer, avatars)
         val diveSites = diveSitesOf(uris, viewer)
+        val clubEvents = viewer?.let { clubEventsOf(uris, it) }.orEmpty()
 
         return rows.mapNotNull { row ->
             val uri = row[Activities.uri]
@@ -472,6 +487,7 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
                     labels = labels[uri],
                     group = partners[uri],
                     diveSite = diveSites[uri],
+                    clubEvent = clubEvents[uri],
                 )
                 .withGearOnly(gear[uri])
         }
