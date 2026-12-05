@@ -896,6 +896,14 @@ typealias ImportClock = RecordPackage.ImportClock
 typealias TimeZoneOption = RecordPackage.TimeZoneOption
 typealias FileClock = RecordPackage.FileClock
 typealias ExistingActivityPreview = RecordPackage.ExistingActivityPreview
+// Compare (feed/duplicate-compare): a duplicate beside what it repeats, and what it says.
+typealias DuplicateCompare = RecordPackage.DuplicateCompare
+typealias DuplicateCompareTexts = RecordPackage.DuplicateCompareTexts
+typealias CompareSide = RecordPackage.CompareSide
+typealias CompareWhere = RecordPackage.CompareWhere
+typealias CompareFigureRow = RecordPackage.CompareFigureRow
+typealias CompareStreamRow = RecordPackage.CompareStreamRow
+typealias CompareLegendEntry = RecordPackage.CompareLegendEntry
 typealias SavedSuggestion = RecordPackage.SavedSuggestion
 typealias StoppedImport = RecordPackage.StoppedImport
 typealias NewDevicesFields = RecordPackage.NewDevicesFields

@@ -239,6 +239,8 @@
         static var trim: [String: TrimState] { TrimPackage.TrimSamples.shared.all }
         static var importActivity: [String: ImportActivityState] { RecordPackage.ImportActivitySamples.shared.all }
         static var importActivityVariants: [String: ImportActivityState] { RecordPackage.ImportActivitySamples.shared.variants }
+        /// Compare (feed/duplicate-compare) over the import, in each case it shows.
+        static var duplicateCompare: [String: ImportActivityState] { RecordPackage.DuplicateCompareSamples.shared.all }
         /// Record (ios-native-record) in each state it shows.
         static var record: [String: RecordState] { RecordPackage.RecordSamples.shared.all }
         static var recordVariants: [String: RecordState] { RecordPackage.RecordSamples.shared.variants }
