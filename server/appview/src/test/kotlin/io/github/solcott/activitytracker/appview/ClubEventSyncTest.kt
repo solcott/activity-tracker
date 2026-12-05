@@ -161,6 +161,18 @@ class ClubEventSyncTest : SpaceSyncFixture() {
     }
 
     @Test
+    fun anAnswerReadBeforeTheMembersSpaceSyncedIsKept() {
+        seedClub()
+        pds.put(events, Nsid.CALENDAR_EVENT, "3e1", event("Dawn patrol"))
+        pds.putWriter(events, Did(bob), Nsid.CALENDAR_RSVP, "3e1", rsvp("3e1"))
+        declare()
+        // The events space syncs first: bob's membership isn't indexed yet, and his copy's revision is recorded all the same.
+        transaction(db) { SpaceSync.update({ SpaceSync.space eq members.value }) { it[SpaceSync.nextAttemptAt] = Long.MAX_VALUE } }
+        syncClubs()
+        assertEquals(mapOf("$bob/3e1" to (CalendarRsvpStatus.GOING to null)), answers(), "his confirmation is read before his answers")
+    }
+
+    @Test
     fun aRefusedEventsSpaceBacksOffAndIsDroppedAfterADay() {
         seedClub()
         pds.put(events, Nsid.CALENDAR_EVENT, "3e1", event("Dawn patrol"))
