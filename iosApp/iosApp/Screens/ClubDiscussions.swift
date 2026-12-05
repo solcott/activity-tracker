@@ -26,7 +26,10 @@ extension ClubPage {
                     AppButton(ClubDiscussionTexts.shared.newThread) { send(ClubEvent.NewThread.shared) }.listStatusRow()
                 }
             } row: { thread in
-                ClubThreadRow(thread: thread, isNew: state.isNew(thread: thread)) {
+                ClubThreadRow(
+                    thread: thread, isNew: state.isNew(thread: thread), shown: state.threadShown(thread: thread),
+                    clubName: state.view?.basic.displayName ?? ""
+                ) {
                     send(ClubEvent.OpenThread(uri: thread.uri.value))
                 }
             } empty: {
@@ -55,17 +58,32 @@ extension ClubPage {
 
 /// A thread's card row (DESIGN.md "Card pages"), as the shared `ClubThreadRow`: a dot before the title when it has moved since the
 /// viewer's last visit, the Pin icon on a pinned one, the title, the Announcement badge, the start of its text, then who wrote it, when
-/// it last moved and its replies. `selected` marks the open thread in the thread page's side pane.
+/// it last moved and its replies. `selected` marks the open thread in the thread page's side pane. A thread the club took down keeps its
+/// place as a dashed placeholder naming the club, with nothing of what it said; one it hid is collapsed, its Show opening it
+/// (clubs/club-moderation).
 struct ClubThreadRow: View {
     let thread: ClubThreadView
     let isNew: Bool
     var selected = false
+    var shown: ClubThreadShown = .Whole
+    var clubName = ""
     let open: () -> Void
     @Environment(\.clock) private var clock
 
     var body: some View {
+        switch shown {
+        case .TakenDown:
+            TakenDownPlaceholder(text: ClubModerationTexts.shared.takenDownBy(clubName: clubName), inRow: true)
+        case .Hidden:
+            HiddenCollapse(show: open)
+        default:
+            whole
+        }
+    }
+
+    private var whole: some View {
         let texts = ClubDiscussionTexts.shared
-        Button(action: open) {
+        return Button(action: open) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
                     if isNew {

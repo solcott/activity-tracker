@@ -170,6 +170,17 @@ struct ClubSettingsView: View {
         let texts = ClubSettingsTexts.shared
         let requests = state.requests.elements(as: ClubJoinRequest.self)
         let count = Int32(requests.count)
+        // Reports waiting lead, over the join requests' banner (clubs/club-moderation), Review opening the club's review.
+        if state.showsReportsBanner {
+            let moderation = ClubModerationTexts.shared
+            let reports = state.reportsWaiting
+            Section {
+                WaitingBannerRow(
+                    number: moderation.toReviewNumber(count: reports), label: moderation.toReviewLabel(count: reports),
+                    spoken: moderation.toReview(count: reports), action: moderation.review
+                ) { send(ClubSettingsEvent.Review.shared) }
+            }
+        }
         if requests.isEmpty {
             Section {
                 Text(texts.noRequests).foregroundStyle(.secondary)
@@ -189,7 +200,7 @@ struct ClubSettingsView: View {
                     enabled: state.canAct, decline: texts.decline, primary: texts.approve, asks: texts.asks(request: request),
                     onDecline: { send(ClubSettingsEvent.Deny(did: did)) }, onPrimary: { send(ClubSettingsEvent.Approve(did: did)) }
                 ) {
-                    PersonRow(request.requester)
+                    PersonRow(request.requester, badge: state.isBanned(request: request) ? ClubModerationTexts.shared.bannedBadge : nil)
                 }
             } header: {
                 if index == 0 { SectionHeader(texts.requestsTitle(count: count)) }
