@@ -199,6 +199,9 @@ class SessionTestFixture {
     /** What `getActivityStreams` serves for any activity; null for none. */
     var activityStreams: ActivityStreamData? = null
 
+    /** `getActivityStreams` answers with a server error while set. */
+    var failActivityStreams = false
+
     /** What `getRecord` serves for any of Alice's activities, as JSON. */
     var activityRecord: String = "{}"
 
@@ -377,7 +380,9 @@ class SessionTestFixture {
 
                     "/xrpc/${Nsid.FEED_GET_ACTIVITY_STREAMS}" -> {
                         val data = activityStreams
-                        if (data == null) {
+                        if (failActivityStreams) {
+                            respond("", HttpStatusCode.InternalServerError)
+                        } else if (data == null) {
                             respond("""{"error":"NotFound"}""", HttpStatusCode.BadRequest, json)
                         } else {
                             val uri = AtUri(requireNotNull(request.url.parameters["uri"]))
