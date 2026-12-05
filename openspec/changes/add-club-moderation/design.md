@@ -30,6 +30,19 @@
   - Otherwise, set a `banned` role with no grants and keep the membership, so the member counts as banned rather than removed. The AppView treats a `banned` role as a non-member everywhere.
 
   This is recorded as task 1 (a spike).
+
+  **Spike result (task 1.1, group-host 0.10.0 as pinned in `docker/compose.yaml`, read from the lexicons and queries the binary embeds):**
+  - The host has no denylist. `requestJoin` refuses only `GroupNotFound`, `InvalidInvite` and `JoinClosed`, and its join path never consults the moderation log. Deleting a membership is recorded as an `ejectEvent` (appealable through `submitAppeal`), but an ejected account can request again and is admitted under an open policy.
+  - `requestJoin` "returns the caller's existing request or membership if they have one", with or without an invite, so a kept membership does block rejoining and invites. Bans therefore use the fallback: a `banned` role with no grants and no `canAssign`, the membership kept as `[banned]` alone.
+  - **Gap:** `leaveGroup` deletes the caller's own membership, refusing only `NotAMember` and `LastConfigurer`, so a banned member can leave from another client and then request to join again.
+
+  **Decision (after the spike, chosen by the athlete):** ban with the `banned` role, and close what the app can:
+  - The membership is kept as `[banned]` alone, so the host returns it to any `requestJoin` or invite.
+  - The app never offers Leave to a banned member.
+  - The club also writes an account label `banned` (a `com.atproto.label.record` about the member's DID) in its members space. It outlives the membership: the AppView keeps treating that DID as a non-member of the club, and Manage club marks their join requests as banned.
+  - The remaining gap is accepted: a banned member who leaves from another client and rejoins under an open policy is admitted by the host, though the AppView still treats them as a non-member. Raise it with the Atmosphere Groups working group.
+  - Unbanning deletes the label and gives the member back `member` (or removes them).
+  - `canAssign` must name `banned` for owner (`*`), admin and moderator. Clubs created before this change have no `banned` role: an owner's session writes it the first time Ban is chosen.
 - **Rules on joining.** Join and Request show the rules in a sheet with "Agree and join". The agreement is client-side only, since the spec has no record for it.
 - **UI: one report at a time, also in the Inbox.** The decision round dealt three structures (seed:c76deaf8281747c66e0d9ba0df13b075):
   - **One report at a time:** a banner on Manage club's People opens a review that steps through the open reports.

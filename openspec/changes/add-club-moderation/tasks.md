@@ -1,6 +1,6 @@
 ## 1. Spike
 
-- [ ] 1.1 Check group-host for a denylist that refuses `requestJoin` and invites; record whether bans use it or a `banned` role with no grants (design: Bans)
+- [x] 1.1 Check group-host for a denylist that refuses `requestJoin` and invites; record whether bans use it or a `banned` role with no grants (design: Bans)
 
 ## 2. Lexicons
 

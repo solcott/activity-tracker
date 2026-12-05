@@ -88,11 +88,19 @@ The author of a taken-down or hidden subject SHALL see a notice on it naming the
 - **THEN** the club's host records the appeal, and the notice says the appeal is waiting
 
 ### Requirement: Removal and bans
-Removing a member SHALL delete their membership. Banning SHALL also keep them out: they SHALL NOT be able to request to join, and an invite to them SHALL be refused. The AppView SHALL treat a banned member as a non-member everywhere.
+Removing a member SHALL delete their membership. Banning SHALL keep their membership with the `banned` role alone, which grants nothing, and SHALL write the club's account label `banned` on their DID in its members space. While the membership is kept, the club's host returns it to their requests to join and to invites, so they can't rejoin. The app SHALL NOT offer Leave to a banned member. The AppView SHALL treat a DID the club has labeled `banned`, or whose membership holds `banned`, as a non-member everywhere, even after their membership is gone, and Manage club SHALL mark their join requests as banned. A banned member who leaves from another client and rejoins under an open policy is admitted by the host. That gap is accepted: the AppView still treats them as a non-member.
 
 #### Scenario: A banned member tries again
 - **WHEN** bob, banned from Lone Peak Riders, opens the club
-- **THEN** he can't request to join
+- **THEN** he's offered neither Join nor Leave, and the club's discussions and events aren't served to him
+
+#### Scenario: A banned member rejoins from elsewhere
+- **WHEN** bob leaves Lone Peak Riders from another client and the open club admits him again
+- **THEN** the AppView still treats him as a non-member of Lone Peak Riders
+
+#### Scenario: A banned member's request
+- **WHEN** bob leaves from another client and requests to join an approval club that banned him
+- **THEN** Manage club shows his request marked as banned
 
 ### Requirement: The review is native on iOS
 On iOS the review, the Inbox's club reports and the author's notice and appeal SHALL be native views over the same state.
