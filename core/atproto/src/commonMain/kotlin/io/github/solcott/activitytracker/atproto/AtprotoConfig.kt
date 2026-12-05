@@ -83,9 +83,8 @@ data class OAuthClientConfig(
         const val CLUB_SCOPE =
             "atproto ${AtgrpScopes.MANAGE_ADMIN} space:${Nsid.SPACE_CLUB}?collection=${Nsid.CLUB_PROFILE}&action=read&action=create" +
                 "&action=update&action=delete&manage=create&manage=update " +
-                "space:${Nsid.SPACE_CLUB_DISCUSSION}?collection=${Nsid.CLUB_PIN}&collection=${Nsid.LABEL_RECORD}&action=read&action=create" +
-                "&action=update" +
-                "&action=delete&manage=create&manage=update " +
+                "space:${Nsid.SPACE_CLUB_DISCUSSION}?collection=${Nsid.CLUB_PIN}&collection=${Nsid.LABEL_RECORD}" +
+                "&action=read&action=create&action=update&action=delete&manage=create&manage=update " +
                 "space:${Nsid.SPACE_CLUB_EVENTS}?collection=${Nsid.CALENDAR_EVENT}&collection=${Nsid.CLUB_EVENT_DETAILS}" +
                 "&collection=${Nsid.LABEL_RECORD}&action=read" +
                 "&action=create&action=update&action=delete&manage=create&manage=update rpc:${Nsid.CLUB_NOTIFY_CLUB}?aud=*"

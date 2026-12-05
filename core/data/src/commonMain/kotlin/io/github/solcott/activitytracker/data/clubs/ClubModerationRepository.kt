@@ -77,6 +77,7 @@ class ClubBanRoleMissingException(val club: Did, cause: Throwable) : Exception("
  */
 @SingleIn(SessionScope::class)
 @Inject
+@Suppress("TooManyFunctions") // One per call to the club's host, as the athlete or as the club.
 class ClubModerationRepository(
     private val clients: SessionClients,
     private val sessions: GroupSessions,
@@ -101,7 +102,7 @@ class ClubModerationRepository(
     suspend fun waiting(): List<ClubReportsWaiting> {
         val held = sessions.clubs()
         val counts = held.map { club -> club to runSuspendCatching { openReports(club).size } }
-        if (held.isNotEmpty() && counts.all { it.second.isFailure }) throw counts.first().second.exceptionOrNull()!!
+        if (held.isNotEmpty() && counts.all { it.second.isFailure }) throw checkNotNull(counts.first().second.exceptionOrNull())
         return counts.mapNotNull { (club, count) -> count.getOrNull()?.takeIf { it > 0 }?.let { ClubReportsWaiting(club, it) } }
     }
 
@@ -180,6 +181,7 @@ class ClubModerationRepository(
     }
 
     /** Reports [subject] (a space record URI or an account's DID) to [club]'s moderators, with the athlete's service auth at its host. */
+    @Suppress("LongParameterList") // The host's report, field for field.
     suspend fun report(club: Did, subject: String, reasonType: String, reason: String? = null, cid: String? = null, rule: String? = null) {
         val note = reason?.trim()?.ifEmpty { null }
         clubs.asMember(club) { it.procedure(SubmitReport.method, SubmitReport.Input(club, subject, reasonType, cid, note, rule)) }

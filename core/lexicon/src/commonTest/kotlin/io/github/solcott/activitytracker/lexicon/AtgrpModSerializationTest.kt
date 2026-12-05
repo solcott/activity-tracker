@@ -68,7 +68,8 @@ class AtgrpModSerializationTest {
         val queue =
             AtJson.decodeFromString(
                 QuerySubjects.Output.serializer(),
-                """{"subjects":[{"subject":"did:plc:bob","status":"open","createdAt":"2026-11-30T10:00:00Z","updatedAt":"2026-11-30T10:00:00Z","reportCount":2}]}""",
+                """{"subjects":[{"subject":"did:plc:bob","status":"open","createdAt":"2026-11-30T10:00:00Z",""" +
+                    """"updatedAt":"2026-11-30T10:00:00Z","reportCount":2}]}""",
             )
         assertEquals(2, queue.subjects.single().reportCount)
         val input = SubmitReport.Input(Did("did:plc:club"), "did:plc:bob", ModReasonType.SPAM)

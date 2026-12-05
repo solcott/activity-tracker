@@ -145,7 +145,10 @@ class ClubMembersPrivateException(cause: Throwable) : Exception("The club host k
  */
 @SingleIn(SessionScope::class)
 @Inject
-@Suppress("LongParameterList") // The account, its club sessions, OAuth and identity for the host, and local state.
+@Suppress(
+    "LongParameterList", // The account, its club sessions, OAuth and identity for the host, and local state.
+    "LargeClass", // Every club write and host call as the athlete or as the club, each small.
+)
 class ClubRepository(
     private val clients: SessionClients,
     private val sessions: GroupSessions,
