@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.data.db.RecordingSensorEntity
 import io.github.solcott.activitytracker.location.JournaledRecording
 import io.github.solcott.activitytracker.location.LocationSample
 import io.github.solcott.activitytracker.location.ReadingChannel
+import io.github.solcott.activitytracker.location.RecordedSport
 import io.github.solcott.activitytracker.location.RecordingEvent
 import io.github.solcott.activitytracker.location.RecordingJournal
 import io.github.solcott.activitytracker.location.RecordingPhoto
@@ -70,6 +71,8 @@ class RoomRecordingJournal(private val db: AppDatabase) : RecordingJournal {
                 ),
             )
 
+    override suspend fun useSport(id: Long, sport: RecordedSport) = db.recordings().useSport(id, sport.sport, sport.subSport)
+
     override suspend fun unfinished(did: String): JournaledRecording? {
         val recording = db.recordings().latest(did) ?: return null
         val events = db.recordings().events(recording.id).mapNotNull(::eventOf)
@@ -100,7 +103,15 @@ class RoomRecordingJournal(private val db: AppDatabase) : RecordingJournal {
                     row.batteryPercent,
                 )
             }
-        return JournaledRecording(recording.id, recording.did, Instant.fromEpochMilliseconds(recording.startedAt), events, photos, sensors)
+        return JournaledRecording(
+            recording.id,
+            recording.did,
+            Instant.fromEpochMilliseconds(recording.startedAt),
+            events,
+            photos,
+            sensors,
+            sport = recording.sport?.let { RecordedSport(it, recording.subSport) },
+        )
     }
 
     override suspend fun delete(id: Long) = db.recordings().delete(id)

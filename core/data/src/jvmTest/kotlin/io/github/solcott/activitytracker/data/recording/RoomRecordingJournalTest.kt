@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.data.recording
 import io.github.solcott.activitytracker.data.db.inMemoryDatabase
 import io.github.solcott.activitytracker.location.LocationSample
 import io.github.solcott.activitytracker.location.ReadingChannel
+import io.github.solcott.activitytracker.location.RecordedSport
 import io.github.solcott.activitytracker.location.RecordingEvent
 import io.github.solcott.activitytracker.location.RecordingPhoto
 import io.github.solcott.activitytracker.location.SensorDevice
@@ -42,6 +43,17 @@ class RoomRecordingJournalTest {
         assertEquals(id, saved.id)
         assertEquals(start, saved.startedAt)
         assertEquals(events, saved.events)
+    }
+
+    @Test
+    fun theSportComesBackAsLastKept() = runTest {
+        val id = journal.begin("did:plc:alice", start)
+        assertNull(journal.unfinished("did:plc:alice")!!.sport, "none kept yet")
+
+        journal.useSport(id, RecordedSport("running"))
+        journal.useSport(id, RecordedSport("cycling", "gravelCycling"))
+
+        assertEquals(RecordedSport("cycling", "gravelCycling"), journal.unfinished("did:plc:alice")!!.sport)
     }
 
     @Test

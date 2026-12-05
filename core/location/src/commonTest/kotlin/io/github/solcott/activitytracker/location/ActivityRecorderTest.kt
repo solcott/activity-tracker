@@ -168,6 +168,33 @@ class ActivityRecorderTest {
     }
 
     @Test
+    fun aRecoveredRecordingKeepsItsSport() = runTest {
+        val recorder = recorder()
+        recorder.start(ALICE, RecordedSport("running"))
+        advance(0.seconds)
+        recorder.onSample(at(0.0, 0.seconds))
+        recorder.useSport(RecordedSport("cycling", "gravelCycling")) // changed mid-ride
+        advance(0.seconds)
+        assertEquals(RecordedSport("cycling", "gravelCycling"), recorder.sport.value)
+
+        // The phone dies: a new recorder over what was saved.
+        val again = recorder()
+        again.recover(ALICE)
+        assertEquals(RecordedSport("cycling", "gravelCycling"), again.sport.value)
+
+        again.discard()
+        assertNull(again.sport.value, "idle again, of no sport")
+    }
+
+    @Test
+    fun aSportWhileIdleIsntKept() = runTest {
+        val recorder = recorder()
+        recorder.useSport(RecordedSport("cycling"))
+        advance(0.seconds)
+        assertNull(recorder.sport.value)
+    }
+
+    @Test
     fun anotherAccountIsOfferedNothing() = runTest {
         val recorder = recorder()
         recorder.start(ALICE)

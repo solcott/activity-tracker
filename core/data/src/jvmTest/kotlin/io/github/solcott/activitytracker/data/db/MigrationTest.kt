@@ -211,6 +211,23 @@ class MigrationTest {
         db.close()
     }
 
+    @Test
+    fun version16KeepsItsRecordingWithNoSport() = runTest {
+        val file = File(createTempDirectory("migration").toFile(), DATABASE_NAME)
+        createVersion(file, 16)
+        BundledSQLiteDriver().open(file.path).let { connection ->
+            connection.execSQL("INSERT INTO recording (id, did, startedAt) VALUES (1, 'did:plc:alice', 0)")
+            connection.close()
+        }
+
+        val db = Room.databaseBuilder<AppDatabase>(file.path).addAppMigrations().setDriver(BundledSQLiteDriver()).build()
+        assertEquals(null, db.recordings().latest("did:plc:alice")?.sport)
+        db.recordings().useSport(1, "cycling", "gravelCycling")
+        val kept = db.recordings().latest("did:plc:alice")
+        assertEquals("cycling" to "gravelCycling", kept?.sport to kept?.subSport)
+        db.close()
+    }
+
     private fun createVersion1(file: File) = createVersion(file, 1)
 
     /**

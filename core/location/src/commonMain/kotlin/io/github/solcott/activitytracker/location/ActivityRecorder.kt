@@ -59,6 +59,13 @@ class ActivityRecorder(
     val photos: StateFlow<List<RecordingPhoto>>
         field = MutableStateFlow(emptyList())
 
+    /**
+     * The sport the recording is kept as (record/gps-recording): what it started as or was changed to since, and a recovered recording's
+     * the one it was recorded as; null while idle, and for a recovered recording saved before sports were kept.
+     */
+    val sport: StateFlow<RecordedSport?>
+        field = MutableStateFlow(null)
+
     /** Recording outlives any screen, so it runs in the recorder's own scope, on one lane so commands start in the order they're made. */
     private val scope = CoroutineScope(SupervisorJob() + dispatcher.limitedParallelism(1))
     private val mutex = Mutex()
@@ -113,8 +120,11 @@ class ActivityRecorder(
     /** Ids for photos of a recording with no journal (no account), counted here instead. */
     private var nextPhotoId = 1L
 
-    /** Starts recording for the account [did], unless a recording is already in progress, paused or recovered. */
-    fun start(did: String? = null) {
+    /**
+     * Starts recording [sport] for the account [did], unless a recording is already in progress, paused or recovered. The sport is kept
+     * with it, so it comes back as that sport if the app is killed.
+     */
+    fun start(did: String? = null, sport: RecordedSport? = null) {
         val now = clock.now()
         command {
             if (state.value.status != RecordingState.Status.Idle) return@command
@@ -125,9 +135,24 @@ class ActivityRecorder(
                 return@command
             }
             recordingId = id
+            if (sport != null) keepSport(sport)
             setState(RecordingState.started(did, now))
             collect()
         }
+    }
+
+    /** Keeps [sport] as the recording's from now on, when there's a recording; a recovered one's too, once the athlete changes it. */
+    fun useSport(sport: RecordedSport) {
+        command {
+            if (state.value.status != RecordingState.Status.Idle && this.sport.value != sport) keepSport(sport)
+        }
+    }
+
+    /** Saves [sport] with the recording and shows it; a sport that couldn't be saved stays as it was. Only called under [mutex]. */
+    private suspend fun keepSport(sport: RecordedSport) {
+        val id = recordingId
+        if (id != null && saving { journal.useSport(id, sport) } == null) return
+        this.sport.value = sport
     }
 
     fun pause() {
@@ -186,6 +211,7 @@ class ActivityRecorder(
         track.value = samples.toList()
         photos.value = saved.photos
         sensors.value = saved.sensors
+        sport.value = saved.sport
         recordingId = saved.id
         // It stopped at its last event; saving that pause keeps the gap out of its time however many more times it's recovered.
         if (saved.events.lastOrNull() !is RecordingEvent.Paused) {
@@ -239,6 +265,7 @@ class ActivityRecorder(
         track.value = emptyList()
         photos.value = emptyList()
         sensors.value = emptyList()
+        sport.value = null
     }
 
     /**

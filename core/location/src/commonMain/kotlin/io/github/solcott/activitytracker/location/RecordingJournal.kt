@@ -28,6 +28,9 @@ interface RecordingJournal {
     /** Keeps [device] as a sensor of the recording [id], replacing what was kept for it (its battery, say) when it connects again. */
     suspend fun useSensor(id: Long, device: SensorDevice)
 
+    /** Keeps [sport] as the sport the recording [id] is of, replacing the one kept before, so a recovered recording keeps it. */
+    suspend fun useSport(id: Long, sport: RecordedSport)
+
     /** Saves nothing: for recorders with no account, and tests that don't look. */
     object None : RecordingJournal {
         override suspend fun begin(did: String, startedAt: Instant): Long = 0
@@ -43,6 +46,8 @@ interface RecordingJournal {
         override suspend fun removePhoto(photoId: Long) = Unit
 
         override suspend fun useSensor(id: Long, device: SensorDevice) = Unit
+
+        override suspend fun useSport(id: Long, sport: RecordedSport) = Unit
     }
 }
 
@@ -73,6 +78,8 @@ data class JournaledRecording(
     val photos: List<RecordingPhoto> = emptyList(),
     /** The sensors used, in the order they first connected. */
     val sensors: List<SensorDevice> = emptyList(),
+    /** The sport it was last kept as, or null when none was (a recording saved before sports were kept). */
+    val sport: RecordedSport? = null,
 ) {
     /** The accepted samples, in order. */
     val samples: List<LocationSample>
@@ -132,7 +139,18 @@ class InMemoryRecordingJournal : RecordingJournal {
         }
     }
 
+    override suspend fun useSport(id: Long, sport: RecordedSport) {
+        check(!failing) { "disk full" }
+        recordings[id]?.let { recordings[id] = it.copy(sport = sport) }
+    }
+
     /** Every recording still saved. */
     val saved: List<JournaledRecording>
         get() = recordings.values.toList()
 }
+
+/**
+ * The sport a recording is of: the lexicon's sport and sub-sport tokens, which only mean something together. Kept with the recording so a
+ * recovered one comes back as the sport it was recorded as (record/gps-recording).
+ */
+data class RecordedSport(val sport: String, val subSport: String? = null)

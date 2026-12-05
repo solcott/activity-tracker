@@ -41,6 +41,7 @@ fun <T : RoomDatabase> RoomDatabase.Builder<T>.addAppMigrations(): RoomDatabase.
         MIGRATION_13_14,
         MIGRATION_14_15,
         MIGRATION_15_16,
+        MIGRATION_16_17,
     )
 
 /** Runs one statement: `execSQL` blocks on most platforms and suspends on the web, so it has no common form. */
@@ -240,6 +241,13 @@ private val MIGRATION_15_16 =
         )
     }
 
+/** 16 → 17 (record/gps-recording): the sport a recording is of, so a recovered one keeps it. */
+private val MIGRATION_16_17 =
+    Migration(16, 17) {
+        it.runSql("ALTER TABLE recording ADD COLUMN sport TEXT")
+        it.runSql("ALTER TABLE recording ADD COLUMN subSport TEXT")
+    }
+
 @Database(
     entities =
         [
@@ -266,7 +274,7 @@ private val MIGRATION_15_16 =
             RecordingSensorEntity::class,
             PairedSensorEntity::class,
         ],
-    version = 16,
+    version = 17,
 )
 @ConstructedBy(AppDatabaseConstructor::class)
 @Suppress("TooManyFunctions") // One DAO per table group.
@@ -556,7 +564,14 @@ suspend fun CombineDismissalDao.dismissed(did: String, x: String, y: String): Bo
 
 /** A GPS recording saved as it happens (record/gps-recording), for the account [did] that started it, until it's published or discarded. */
 @Entity(tableName = "recording")
-data class RecordingEntity(@PrimaryKey(autoGenerate = true) val id: Long = 0, val did: String, val startedAt: Long)
+data class RecordingEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val did: String,
+    val startedAt: Long,
+    /** The sport it's of, with [subSport]; null for a recording kept before sports were (version 16 and earlier). */
+    val sport: String? = null,
+    val subSport: String? = null,
+)
 
 /**
  * One event of a [RecordingEntity], in [seq] order: a [KIND_SAMPLE] with its position, or a [KIND_PAUSED]/[KIND_RESUMED] with none. [at] is
@@ -695,6 +710,9 @@ interface RecordingDao {
     @Query("DELETE FROM recording_sensor WHERE recordingId = :recordingId") suspend fun deleteSensors(recordingId: Long)
 
     @Query("SELECT * FROM recording WHERE did = :did ORDER BY id DESC LIMIT 1") suspend fun latest(did: String): RecordingEntity?
+
+    @Query("UPDATE recording SET sport = :sport, subSport = :subSport WHERE id = :recordingId")
+    suspend fun useSport(recordingId: Long, sport: String, subSport: String?)
 
     @Query("SELECT * FROM recording_event WHERE recordingId = :recordingId ORDER BY seq")
     suspend fun events(recordingId: Long): List<RecordingEventEntity>
