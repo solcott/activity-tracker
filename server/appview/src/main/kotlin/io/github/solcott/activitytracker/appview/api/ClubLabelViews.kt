@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions") // Each kind of club record's labels, read for the viewers who may see them.
+
 package io.github.solcott.activitytracker.appview.api
 
 import io.github.solcott.activitytracker.appview.db.ClubEvents
@@ -55,11 +57,14 @@ internal fun clubServed(viewer: Did?, author: Column<String>, record: Column<Str
         if (viewer == null) served else (author eq stringParam(viewer.value)) or served
     }
 
+/** A club record as held: its current [cid] and the [space] it's held in, which a label must name to apply. */
+internal data class HeldClubRecord(val cid: String?, val space: String)
+
 /**
- * The club labels on each of [subjects] (record URI to its current CID and the space it's held in), in one query, as views from the club:
- * subjects without any are absent.
+ * The club labels on each of [subjects] (record URI to how it's held), in one query, as views from the club: subjects without any are
+ * absent.
  */
-internal fun JdbcTransaction.clubRecordLabels(subjects: Map<String, Pair<String?, String>>): Map<String, List<LabelView>> {
+internal fun JdbcTransaction.clubRecordLabels(subjects: Map<String, HeldClubRecord>): Map<String, List<LabelView>> {
     if (subjects.isEmpty()) return emptyMap()
     return subjects.keys
         .toList()
@@ -69,8 +74,8 @@ internal fun JdbcTransaction.clubRecordLabels(subjects: Map<String, Pair<String?
                 .toList()
         }
         .filter { row ->
-            val (cid, space) = subjects.getValue(row[ClubLabels.subjectUri])
-            row[ClubLabels.subjectSpace] == space && row[ClubLabels.cid].let { it == null || it == cid }
+            val held = subjects.getValue(row[ClubLabels.subjectUri])
+            row[ClubLabels.subjectSpace] == held.space && row[ClubLabels.cid].let { it == null || it == held.cid }
         }
         .groupBy({ it[ClubLabels.subjectUri] }, { LabelView(Did(it[ClubLabels.clubDid]), it[ClubLabels.value]) })
         .mapValues { (_, labels) -> labels.distinct().sortedBy { it.value } }

@@ -71,8 +71,8 @@ import org.jetbrains.exposed.v1.jdbc.selectAll
  * Club queries (clubs/club-membership, clubs/club-search, clubs/club-page). What a viewer may see of a club follows its own spaces'
  * policies, recomputed per viewer, never widened:
  * - a Private club (meta not public) shows only to its members; anyone else gets only its DID and handle, which are public anyway;
- * - its member rows only to viewers its members space admits (anyone when public, else confirmed members), less athletes in a block
- *   with the viewer; its member count to anyone who may see it;
+ * - its member rows only to viewers its members space admits (anyone when public, else confirmed members), less athletes in a block with
+ *   the viewer; its member count to anyone who may see it;
  * - its rules, each rule's title and text alone, to any signed-in viewer who may see it, so they can be agreed to before joining
  *   (clubs/club-moderation), and to anyone its members space admits; nothing else of its members space to non-members;
  * - search lists only Public clubs the AppView reads in full. The AppView's own reader membership ([serviceDid], role `app`) is never a
@@ -340,6 +340,7 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
      * A row of [row]'s club as [viewer] may see it. A Private club a non-member sees is only its DID and handle: its kind reads as a club
      * and its join policy as invite-only, the one way such a reader joins it.
      */
+    @Suppress("CyclomaticComplexMethod") // Each field is shown or withheld by the one seen rule, read in line.
     internal fun JdbcTransaction.basic(row: ResultRow, viewer: Did?, count: Int? = null): ClubViewBasic {
         val did = row[Clubs.did]
         val viewerRow = viewer?.let {

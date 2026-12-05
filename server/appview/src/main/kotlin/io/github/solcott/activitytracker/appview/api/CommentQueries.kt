@@ -148,7 +148,8 @@ internal fun JdbcTransaction.commentViews(
     val labels = labelViews(rows.associate { it[Comments.uri] to it[Comments.cid] })
     // A thread's comments also carry their club's own labels (clubs/club-moderation), from the space they're held in.
     val clubLabels =
-        if (subject == Subject.THREAD) clubRecordLabels(rows.associate { it[Comments.uri] to (it[Comments.cid] to it[Comments.origin]) })
+        if (subject == Subject.THREAD)
+            clubRecordLabels(rows.associate { it[Comments.uri] to HeldClubRecord(it[Comments.cid], it[Comments.origin]) })
         else emptyMap()
     return rows.map { c ->
         CommentView(
