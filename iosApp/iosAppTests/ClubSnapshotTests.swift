@@ -23,10 +23,13 @@ struct ClubSnapshotTests {
         "loading", "failed", "empty", "loaded", "refreshing", "refreshFailed", "loadingMore", "pageFailed", "end",
     ]
     nonisolated private static let statsVariants = ["other", "emptyWeek", "never", "notListed", "hiddenEverywhere"]
-    nonisolated private static let invitePeopleSamples = ["blank", "loaded", "none", "noInbox", "noSession"]
+    nonisolated private static let invitePeopleSamples = [
+        "follows", "loaded", "noFollows", "none", "noInbox", "inviting", "failed", "noSession",
+    ]
     nonisolated private static let settingsSamples = ["loading", "failed", "loaded", "refreshing", "refreshFailed"]
     nonisolated private static let settingsVariants = [
-        "admin", "moderator", "saveFailed", "noSession", "handOver", "membersShown", "private",
+        "club", "adminClub", "admin", "moderator", "noRequests", "revoking", "manyMembers", "filtered", "saveFailed", "noSession",
+        "ruleSheet", "choosingHandOver", "handOver", "discussionsOn", "membersShown", "private",
     ]
     nonisolated private static let discoverSamples = [
         "loading", "failed", "empty", "loaded", "refreshing", "refreshFailed", "loadingMore", "pageFailed", "end",

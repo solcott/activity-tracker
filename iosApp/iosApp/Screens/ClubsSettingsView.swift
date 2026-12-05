@@ -87,7 +87,13 @@ struct ClubsSettingsView: View {
                 .disabled(!state.canChangeClubs)
             }
         } label: {
-            StripLabel(Text(verbatim: club.name), summary: Text(texts.clubSummary(state: state, row: club)))
+            // The club's avatar leads its strip, as it leads the club's row on Clubs (redesign-club-management D7).
+            HStack(spacing: 12) {
+                if let basic = club.club {
+                    ClubAvatar(club: basic)
+                }
+                StripLabel(Text(verbatim: club.name), summary: Text(texts.clubSummary(state: state, row: club)))
+            }
         }
     }
 
