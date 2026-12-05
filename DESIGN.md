@@ -347,6 +347,13 @@ Settings opens with a search field over its cards (Compose `SearchField`; iOS th
 ### Privacy zones map
 The zones as stored, on a map card: each a dashed ink circle (2px, never violet) at its stored, offset centre with its radius, its name on a surface chip at the centre, fitted to every circle whole (`ZonesMap`). Static, so a drag scrolls the page. Where no tiles load (previews, screenshots, the web) the same circles are drawn on a plain tonal ground. No zones, no map.
 
+### Two routes on one map
+When a page lays one recording's route over another's (Compare, a duplicate beside what it repeats), the athlete's own route keeps its look and the other is the quieter mark (`RouteMap.second`; Compose `RouteLayers`, iOS `RouteMapView` and `RouteSketch`):
+- **The first route**, the one already in the log (or earlier in the import), is the violet line, 4px, on a white casing 1.5px each side, so it stays readable where the two run together.
+- **The second**, the file being imported, is a 3px dashed ink line (6 on, 4.5 off, flat caps) drawn under the first: never violet, never a second hue, so where it shows it's the stretch only the file has. The start and end markers sit at its ends.
+- **A legend** under the map names each line by a swatch of it, where it is and what recorded it ("In your log · Apple Watch", "This file · Edge 840"), and says "no route" for a side without one.
+- **The map is decorative** and static: the card's heading answers what it shows ("87% of the route overlaps"), so screen readers skip it and a drag scrolls the page. With no route on either side the card shows the two recordings' time lanes instead.
+
 ### Map browse
 Every page that browses places on a map (Trails & roads, Dive sites) is the map over its list, with the selection made visible (`MapBrowseLayout` in `:app-common-ui`; iOS `MapBrowse.swift`):
 - **The map** spans the width under the search field, about two fifths of a phone's height, with Recenter on its trailing edge and no legend: each row's swatch carries the level. On a short phone a pinned card takes its room from the map, never from its own Open or the first rows. A selected or hovered line keeps its own colour on its casing over a wide violet halo (28%), never amber. Where the location can be read, Recenter sits in the map's bottom trailing corner and moves it to where the athlete is; zoom stays at the top for anyone who can't pinch.
