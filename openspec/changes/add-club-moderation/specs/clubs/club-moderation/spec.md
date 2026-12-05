@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Rules on joining
-When a club has rules, Join and Request to join SHALL first show the club's numbered rules with "Agree and join" (or "Agree and request"). The athlete SHALL join or request only after agreeing.
+When a club has rules, Join and Request to join SHALL first show the club's numbered rules with "Agree and join" (or "Agree and request"). The athlete SHALL join or request only after agreeing. A non-member reads the rules from `getClub`, which serves each rule's title and text to any signed-in viewer who may see the club (clubs/club-records).
 
 #### Scenario: A club with rules
 - **WHEN** alice taps Join on a club with two rules
