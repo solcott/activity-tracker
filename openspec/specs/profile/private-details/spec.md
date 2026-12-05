@@ -60,11 +60,11 @@ The managing-app id that clients put in a tier space's policy SHALL be the AppVi
 - **THEN** that space's read policy is updated to the current managing app, so mutuals who were refused can read it again
 
 ### Requirement: Moving a detail never loses it
-When a save changes a detail's visibility, the detail SHALL be written to its new place before it is removed from its old one. If the save fails part-way, the detail SHALL remain stored in at least one place.
+When a save changes a detail's visibility, the detail SHALL be written to its new place before it is removed from its old one. If the save fails part-way, the detail SHALL remain stored in at least one place, and the device that saved SHALL finish the move on a later run without the athlete saving again.
 
 #### Scenario: Only me to Mutuals
 - **WHEN** an athlete changes their weight from Only me to Mutuals and the save fails after the first write
-- **THEN** the weight is still stored, in the `mutuals` space, the `self` space, or both
+- **THEN** the weight is still stored, in the `mutuals` space, the `self` space, or both, and a later run removes it from `self`
 
 #### Scenario: Mutuals to Public
 - **WHEN** an athlete changes their location from Mutuals to Public and the profile record write fails
@@ -173,15 +173,19 @@ On iOS edit profile SHALL be drawn with the system's own grouped form and naviga
 - **THEN** the display name's row reads "5/64" under it
 
 ### Requirement: Saving edit profile on iOS
-On iOS edit profile's Save SHALL be in the bar, offered once the profile has loaded, and unavailable while saving or while a field is too long or not a value the lexicon allows. A failed save SHALL show at the top of the form, keeping what was entered.
+On iOS edit profile's Save SHALL be in the bar, offered once the profile has loaded, and unavailable while saving or while a field is too long or not a value the lexicon allows. A save that can't be queued, because the session can't save hidden details or the athlete's server doesn't support them, SHALL show at the top of the form, keeping what was entered. A save the server later refuses SHALL be listed in the upload queue instead.
 
 #### Scenario: A bio too long from another app
 - **WHEN** alice's saved bio is longer than 256 characters
 - **THEN** its counter shows in the error colour, and Save is unavailable until it is shortened
 
+#### Scenario: Saved offline
+- **WHEN** alice saves while the server can't be reached
+- **THEN** the form closes, her profile shows the new values at once, and the save is sent when the server can be reached
+
 #### Scenario: A failed save
-- **WHEN** saving fails because the server can't be reached
-- **THEN** the failure shows at the top of the form and what alice entered stays
+- **WHEN** alice sets her weight to Mutuals on a session that can't save hidden details
+- **THEN** the failure shows at the top of the form with Sign in again, and what alice entered stays
 
 ### Requirement: Edit profile's photo on iOS
 On iOS edit profile SHALL show the profile photo (the saved one, one picked and not yet saved, or the athlete's initial), let the athlete pick a new one from the photo library, and remove it. A picked photo SHALL be scaled and re-encoded as on every other platform before it is saved, dropping its metadata, its location included.
@@ -244,3 +248,10 @@ On iOS, when the session can't save hidden details until the athlete signs in ag
 #### Scenario: An old session opens edit profile
 - **WHEN** alice's session predates access to her spaces and she opens edit profile
 - **THEN** the top of the form says she must sign in again and offers Sign in again
+
+### Requirement: A profile save shows at once
+Saving the profile, its hidden details or the athlete's units SHALL return without waiting for the PDS, also offline, and the athlete's own profile and edit profile SHALL show the saved values at once. Until the save is sent, edit profile SHALL say it is waiting to upload.
+
+#### Scenario: Saved offline
+- **WHEN** an athlete changes their display name and their weight's visibility while offline
+- **THEN** their profile shows the new name at once, edit profile shows the weight at its new visibility and says the save is waiting to upload, and both are published when the device is back online

@@ -39,15 +39,23 @@ The Activity defaults row SHALL show the default activity visibility. The Privac
 - **THEN** the Segments & groups row shows no on/off summary
 
 ### Requirement: Activity defaults page
-An Activity defaults page SHALL hold the default activity visibility and each detail category's default, with the same choices, caps, locked note, saving and failure reporting that `feed/activity-visibility` and `feed/detail-visibility` require. A failure SHALL be reported on that page.
+An Activity defaults page SHALL hold the default activity visibility and each detail category's default, with the same choices, caps, locked note, saving and failure reporting that `feed/activity-visibility` and `feed/detail-visibility` require. A change SHALL show at once and be queued (`data/outbox`). A change that can't be queued SHALL be reported on that page; one the server refuses SHALL be listed in the upload queue as Activity defaults.
 
 #### Scenario: Changing a category default
 - **WHEN** an athlete opens Activity defaults and sets Heart rate to Only me
 - **THEN** the default saves and the page shows Heart rate as Only me
 
+#### Scenario: Changed offline
+- **WHEN** an athlete sets Heart rate to Only me while offline
+- **THEN** the page shows Heart rate as Only me at once, and the default is published once the device is back online
+
 #### Scenario: Failed save
-- **WHEN** saving a default fails
+- **WHEN** a default can't be queued because the session can't reach the athlete's spaces
 - **THEN** the Activity defaults page reports the failure and shows the earlier choice
+
+#### Scenario: Refused save
+- **WHEN** the server refuses a queued change to a default
+- **THEN** the page keeps showing the new choice, and the upload queue lists the refused Activity defaults change to retry or discard
 
 ### Requirement: Segments & groups page
 A Segments & groups page SHALL hold segment matching, the leaderboard and bracket-board choices and the activity grouping choice. Each SHALL keep the conditions for being offered, its sign-in-again note, and the save and failure behaviour its own capability requires. A failure SHALL be reported on that page.
@@ -233,10 +241,10 @@ On iOS the Activity defaults page SHALL be drawn with the system's own grouped l
 
 #### Scenario: Saving
 - **WHEN** alice changes a default
-- **THEN** the choices can't be changed while it saves, the note reads "Saving…", and then the help again
+- **THEN** the strip shows the new choice at once and the choices stay available, and the note reads that the change is waiting to upload until it is sent, and then the help again
 
 #### Scenario: A failed save
-- **WHEN** saving a default fails
+- **WHEN** a default can't be queued
 - **THEN** the page shows the shared failure text under the note
 
 ### Requirement: Segments & groups is native on iOS
@@ -485,8 +493,12 @@ On iOS the gear item form SHALL be drawn with the system's own grouped form and 
 - **WHEN** alice's units are imperial
 - **THEN** the starting distance is labelled "Starting distance (mi)"
 
+#### Scenario: Saved offline
+- **WHEN** alice saves her gravel bike while the server can't be reached
+- **THEN** the form closes, Gear lists the bike with what she entered, and it is published once the server can be reached
+
 #### Scenario: A failed save
-- **WHEN** saving fails because the server can't be reached
+- **WHEN** saving can't be queued because the session can't reach the space for the item's visibility
 - **THEN** the failure shows at the top of the form and what alice entered stays
 
 ### Requirement: The gear editor's choices on iOS
@@ -613,14 +625,18 @@ On iOS the default zones' form SHALL be drawn with the system's own grouped form
 - **THEN** the change is kept with the form and saved with it
 
 ### Requirement: Saving the iOS zones forms
-On iOS the default zones' form and a sport's zones form SHALL have Save in the bar, unavailable until the saved values have loaded, while saving, and while any field holds a value out of its range, which SHALL show in the error colour. A failed save SHALL show at the top of the form and keep what was entered. A save that succeeds SHALL return to Training zones.
+On iOS the default zones' form and a sport's zones form SHALL have Save in the bar, unavailable until the saved values have loaded, while saving, and while any field holds a value out of its range, which SHALL show in the error colour. A save SHALL be queued (`data/outbox`) and return to Training zones, which shows the new values at once. A save that can't be queued SHALL show at the top of the form and keep what was entered; one the server refuses SHALL be listed in the upload queue.
 
 #### Scenario: A value out of range
 - **WHEN** alice types 300 as her max heart rate
 - **THEN** the field shows in the error colour and Save is unavailable
 
+#### Scenario: Saved offline
+- **WHEN** alice saves her default zones while the server can't be reached
+- **THEN** the form returns to Training zones, which shows the new zones at once, and they are published once the server can be reached
+
 #### Scenario: A failed save
-- **WHEN** saving fails because the server can't be reached
+- **WHEN** saving can't be queued because the session can't reach the athlete's spaces
 - **THEN** the failure shows at the top of the form and what alice entered stays
 
 ### Requirement: A sport's zones are native on iOS

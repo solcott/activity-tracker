@@ -180,15 +180,19 @@ The feed card, activity page, charts and lap table SHALL show a hidden category'
 - **THEN** they see the heart rate stats and chart, marked as Only me
 
 ### Requirement: Changing a category's visibility never loses data
-When an activity's category visibilities change, the client SHALL write each place the data moves to before removing it from the place it leaves. If the change fails part way, every field and channel SHALL still be stored in at least one place, and a retry SHALL finish it.
+When an activity's category visibilities change, the client SHALL write each place the data moves to before removing it from the place it leaves. If the change fails part way, every field and channel SHALL still be stored in at least one place, and the device that made the change SHALL finish it on a later run without the athlete saving again.
 
 #### Scenario: Heart rate narrowed from Public to Only me
 - **WHEN** an athlete narrows Heart rate on a Public run and the rewrite of the repo record fails after the `self` details and streams were written
-- **THEN** the heart rate data is in the `self` space and still in the repo, and retrying the save removes it from the repo
+- **THEN** the heart rate data is in the `self` space and still in the repo, and a later run removes it from the repo
 
 #### Scenario: Category widened
 - **WHEN** an athlete widens Calories on a Public run from Only me to Public
 - **THEN** the calories end up on the repo's activity record, and the `self` details record no longer has them
+
+#### Scenario: Narrowing queued offline
+- **WHEN** an athlete narrows Map on a Public run to Followers while offline
+- **THEN** the athlete's own views show Map as Followers at once, marked as waiting to upload, and the map leaves the repo once the device is back online
 
 ### Requirement: Default visibility per category
 An athlete SHALL be able to set a default visibility for each category in Settings, stored on their `actor.activityDefaults` record in their `self` space. A category default wider than the default activity visibility SHALL be read as the activity default. A category never set SHALL start at the default activity visibility, except Gear, which SHALL start at Only me. There SHALL be no separate charts default.

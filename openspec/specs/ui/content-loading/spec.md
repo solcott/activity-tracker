@@ -285,7 +285,7 @@ On the activity and profile screens, the form screens and the blocked, muted, fo
 
 #### Scenario: Follow fails offline
 - **WHEN** an athlete taps Follow on a loaded profile while the device is offline
-- **THEN** the profile stays on screen, and it says it couldn't update the follow because the server couldn't be reached
+- **THEN** the follow doesn't fail: the profile stays on screen and shows Following at once, and the follow is published once the device is back online
 
 #### Scenario: Ungroup fails
 - **WHEN** the owner ungroups an activity from its one recording and the write fails
@@ -293,7 +293,11 @@ On the activity and profile screens, the form screens and the blocked, muted, fo
 
 #### Scenario: Profile save fails offline
 - **WHEN** an athlete edits their profile and saves while the device is offline
-- **THEN** the form stays with what they typed, and the screen says it couldn't save the profile because the server couldn't be reached, with no load retry
+- **THEN** the save doesn't fail: the form closes, the profile shows the new values at once, and the save is published once the device is back online
+
+#### Scenario: Profile save can't be queued
+- **WHEN** an athlete sets a detail to Followers and saves on a session that can't save hidden details
+- **THEN** the form stays with what they typed, and the screen says it couldn't save the profile and offers to sign in again, with no load retry
 
 #### Scenario: Unblock fails
 - **WHEN** an athlete taps Unblock in their blocked accounts and the write fails
@@ -409,3 +413,10 @@ Segment browse SHALL load like the paged lists: it SHALL show that it is loading
 #### Scenario: Changing the sport group
 - **WHEN** an athlete viewing ride and run segments chooses run, and the run segments haven't answered yet
 - **THEN** no ride segments stay listed and the list shows that it is loading
+
+### Requirement: Queued actions don't fail offline
+An action that is queued (`data/outbox`), such as following or saving the profile, SHALL fail on these screens only when it can't be queued. Being offline or the server being unreachable SHALL NOT fail it.
+
+#### Scenario: Liking offline
+- **WHEN** an athlete likes an activity on its loaded page while the device is offline
+- **THEN** the like shows at once with no failure, and is published once the device is back online
