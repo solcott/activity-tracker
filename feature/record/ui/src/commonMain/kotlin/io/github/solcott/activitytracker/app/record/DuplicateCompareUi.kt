@@ -276,7 +276,7 @@ private fun RowScope.ColumnHeading(text: AppText) {
 /** A figure read as one element ("Distance: Apple Watch 42.3 km, Edge 840 43.1 km, 0.8 km more"): values semibold, the label muted. */
 @Composable
 private fun FigureRow(row: CompareFigureRow) {
-    val description = row.description.string()
+    val description = row.spoken.string()
     Row(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description }, verticalAlignment = Alignment.Top) {
         Text(
             row.label.string(),
@@ -314,7 +314,7 @@ private fun AddsCard(compare: DuplicateCompare, eventSink: (ImportActivityEvent)
         }
         ColumnsHeading(compare)
         DuplicateCompareTexts.streams(compare).forEach { row ->
-            val description = row.description.string()
+            val description = row.spoken.string()
             Row(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description }, verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     row.label.string(),

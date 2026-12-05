@@ -28,12 +28,12 @@ data class CompareFigureRow(
     /** Signed, under the file's value ("+0.8 km", "−1:28"); null where they don't differ or a side is missing. */
     val difference: AppText?,
     /** The whole row for a screen reader: "Distance: Apple Watch 42.3 km, Edge 840 43.1 km, 0.8 km more". */
-    val description: AppText,
+    val spoken: AppText,
 )
 
 /** One data channel either side holds: its [label], whether each side has it, and the row read as one ("Power: Edge 840 only"). */
 @Immutable
-data class CompareStreamRow(val label: AppText, val other: Boolean, val file: Boolean, val description: AppText)
+data class CompareStreamRow(val label: AppText, val other: Boolean, val file: Boolean, val spoken: AppText)
 
 /** One line of the map's legend: where the route is and what recorded it, and whether it's the dashed one (the file's). */
 @Immutable data class CompareLegendEntry(val text: AppText, val dashed: Boolean)

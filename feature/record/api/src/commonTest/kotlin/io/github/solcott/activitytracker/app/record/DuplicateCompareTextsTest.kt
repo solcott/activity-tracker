@@ -222,7 +222,7 @@ class DuplicateCompareTextsTest {
                     ),
                 ),
             ),
-            distance.description,
+            distance.spoken,
         )
     }
 
@@ -237,7 +237,7 @@ class DuplicateCompareTextsTest {
         )
         assertEquals(
             AppText.named("compare_row_description", AppText.named("compare_channel_power"), AppText.named("compare_only", AppText.written("Edge 840"))),
-            rows[1].description,
+            rows[1].spoken,
         )
         assertEquals(
             AppText.named("text_space_pair", AppText.written("Edge 840"), AppText.count("compare_adds", 2)),
