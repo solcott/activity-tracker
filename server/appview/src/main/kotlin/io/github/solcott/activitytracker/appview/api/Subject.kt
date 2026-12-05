@@ -13,10 +13,12 @@ import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.not
 
 // What likes and comments are on, and the like side of the rules every interaction query shares (comments: `CommentQueries.kt`). One set of
 // rules serves activities and posts (feed/posts): each query names its [Subject] and is judged by that subject's columns. Club discussion
-// threads (clubs/club-discussions) are judged by their club's admission instead of a tier and audience.
+// threads (clubs/club-discussions) have no tier or audience: their club's admission gates the viewer, and a giver needs only no block
+// with the thread's author.
 
 /**
  * What a like or comment names: an activity, a post (feed/posts) or a club discussion thread (clubs/club-discussions). Its columns are what
@@ -32,15 +34,16 @@ internal enum class Subject(
 ) {
     ACTIVITY(Activities, Activities.uri, Activities.cid, Activities.authorDid, Activities.visibility),
     POST(Posts, Posts.uri, Posts.cid, Posts.authorDid, Posts.visibility),
-    /** A thread has no tier: whoever may read its club's discussions may read it ([discussionReader]). */
+    /** A thread has no tier: the club's admission gates its readers before any interaction query runs ([requireVisibleThread]). */
     THREAD(ClubThreads, ClubThreads.uri, ClubThreads.cid, ClubThreads.authorDid, null);
 
     /**
      * Rows of the subject [author] — a column of the outer query, such as a like's giver — may see at the subject's current tier, or for a
-     * thread while they may read its club's discussions.
+     * thread while they're in no block with its author: a member's likes and comments stay after they leave the club, as last read
+     * (clubs/club-discussions), but a block hides them from the thread's author, as everywhere.
      */
     fun visibleTo(author: Column<String>): Op<Boolean> =
-        if (this == THREAD) discussionReader(author, ClubThreads.clubDid)
+        if (this == THREAD) not(blocked(author, ClubThreads.authorDid))
         else visibleTo(author, checkNotNull(visibility), this.author, uri, cid)
 
     companion object {

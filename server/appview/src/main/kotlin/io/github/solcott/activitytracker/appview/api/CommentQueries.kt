@@ -64,8 +64,11 @@ internal val Roots = Comments.alias("roots")
 internal fun commentsVisibleTo(viewer: Did?, subject: Subject): Op<Boolean> =
     if (subject == Subject.THREAD) {
         // A thread's comments come only from its discussion space, carry no audience, and stay after their commenter leaves the club: the
-        // caller has checked the viewer may read the club's discussions (clubs/club-discussions).
-        fromThreadSpace(subject, Comments.origin) and recordListedTo(viewer, Comments.authorDid, Comments.uri, Comments.cid)
+        // caller has checked the viewer may read the club's discussions (clubs/club-discussions). A commenter in a block with the thread's
+        // author is left out ([Subject.visibleTo]), as on any subject.
+        subject.visibleTo(Comments.authorDid) and
+            fromThreadSpace(subject, Comments.origin) and
+            recordListedTo(viewer, Comments.authorDid, Comments.uri, Comments.cid)
     } else {
         subject.visibleTo(Comments.authorDid) and
             commentAudienceAdmits(viewer, subject) and

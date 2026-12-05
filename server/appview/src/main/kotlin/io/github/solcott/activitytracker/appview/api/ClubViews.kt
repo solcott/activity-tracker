@@ -52,7 +52,6 @@ import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.count
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.exists
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.inSubQuery
 import org.jetbrains.exposed.v1.core.like
@@ -583,23 +582,6 @@ internal fun JdbcTransaction.requireDiscussionReader(club: String, viewer: Did?)
 /** Whether [viewer] may read [club]'s discussions: [requireDiscussionReader] without the refusal. */
 internal fun JdbcTransaction.readsDiscussion(club: String, viewer: Did?): Boolean =
     shownClubRow(club, viewer)?.let { it[Clubs.access] == ClubAccess.FULL && readsMembers(it, viewer) } ?: false
-
-/**
- * [readsDiscussion] for a [reader] that varies per row, such as a like's giver, of the club in [club]: the AppView reads it in full, and
- * they're a confirmed member, as its members space admits only them.
- */
-internal fun discussionReader(reader: Expression<String>, club: Expression<String>): Op<Boolean> =
-    exists(
-        Clubs.select(Clubs.did).where {
-            (Clubs.did eq club) and
-                (Clubs.access eq ClubAccess.FULL) and
-                exists(
-                    ClubMembers.select(ClubMembers.memberDid).where {
-                        (ClubMembers.clubDid eq club) and (ClubMembers.memberDid eq reader) and confirmedMember()
-                    },
-                )
-        },
-    )
 
 /** Who a club admitted to a read: a confirmed member, or a non-member shown its listed members (clubs/club-membership). */
 internal enum class ClubAudience {

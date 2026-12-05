@@ -212,12 +212,14 @@ class ClubDiscussionViewsTest : ClubFixture() {
         assertEquals(1L, mine.likeCount, "bob's like counts, as on an activity; dave's doesn't")
         assertEquals(mine.replyCount, client.comments(alice, t1).comments.size.toLong())
 
-        // Bob sees all of it, and the counts match the comments he pages through.
+        // Bob sees every thread, but not dave's comment or like on alice's, since alice blocked dave (a block hides them from the
+        // thread's author's thread for everyone, as on an activity); the counts match the comments he pages through.
         val forBob = client.threads(bob)
         assertEquals(setOf("3t1", "3t2", "3t3"), forBob.rkeys().toSet())
         val counted = forBob.threads.first { it.uri.rkey == "3t1" }
-        assertEquals(4L, counted.replyCount)
-        assertEquals(2L, counted.likeCount)
+        assertEquals(3L, counted.replyCount)
+        assertEquals(1L, counted.likeCount)
+        assertTrue(client.comments(bob, t1).comments.none { it.author.did.value == DAVE })
         val first =
             decode(
                 client.query(Nsid.FEED_GET_COMMENTS, "uri=${t1.encodeURLParameter()}&limit=3", bob).bodyAsText(),
@@ -240,6 +242,25 @@ class ClubDiscussionViewsTest : ClubFixture() {
         assertEquals(counted.likeCount, likers.likes.size.toLong())
         // A thread's own author is in no block with dave as far as bob is concerned; dave's thread is listed to him.
         assertTrue("3t2" in forBob.rkeys())
+    }
+
+    @Test
+    fun aMembersLikesAndCommentsStayAfterTheyLeaveTheClub() = testApplication {
+        application { appView(config, db, verifier) }
+        riders()
+        val t1 = threadUri(alice, "3t1")
+        thread(alice, "3t1")
+        threadComment(DAVE, "3cd1", t1, minutesIn = 1)
+        threadLike(DAVE, "3ld", t1)
+        threadLike(bob, "3lb", t1)
+
+        transaction(db) { ClubMembers.deleteWhere { (clubDid eq CLUB) and (memberDid eq DAVE) } }
+        val mine = client.threads(alice).threads.single()
+        assertEquals(1L, mine.replyCount)
+        assertEquals(2L, mine.likeCount, "dave's like stays, as his comment does")
+        val likers =
+            decode(client.query(Nsid.FEED_GET_LIKES, "uri=${t1.encodeURLParameter()}", alice).bodyAsText(), GetLikes.Output.serializer())
+        assertEquals(setOf(bob, DAVE), likers.likes.map { it.did.value }.toSet())
     }
 
     @Test
