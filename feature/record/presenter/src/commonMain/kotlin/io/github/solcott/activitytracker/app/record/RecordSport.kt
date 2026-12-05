@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.record
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -14,6 +15,7 @@ import io.github.solcott.activitytracker.location.RecordingState
  * chosen while recording (once a recovered one is resumed) is kept with the recording, so a killed app brings it back as that sport.
  */
 @Composable
+@NonRestartableComposable // Effects only: it never needs to restart or skip on its own, so its inputs' stability doesn't matter.
 internal fun KeepRecordingSport(recorder: ActivityRecorder, recording: RecordingState, type: ActivityTypeChoice) {
     val kept by recorder.sport.collectAsState()
     // Chosen once as it's offered back; the athlete may still change it before resuming.
