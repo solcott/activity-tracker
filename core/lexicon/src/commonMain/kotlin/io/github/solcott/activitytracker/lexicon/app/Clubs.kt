@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.XrpcProcedure
 import io.github.solcott.activitytracker.lexicon.XrpcQuery
 import io.github.solcott.activitytracker.lexicon.atproto.BlobRef
+import io.github.solcott.activitytracker.lexicon.atproto.LabelValueDefinition
 import kotlin.time.Instant
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -63,6 +64,11 @@ object ClubRole {
     const val MEMBER = "member"
     /** The AppView's reader role: never shown as a member. */
     const val APP = "app"
+    /**
+     * A banned member's only role (clubs/club-moderation): it grants nothing, and the kept membership keeps them from joining again. The
+     * AppView treats its holder as a non-member.
+     */
+    const val BANNED = "banned"
 
     /** The roles that open Manage club. */
     val MANAGERS: Set<String> = setOf(OWNER, ADMIN, MODERATOR)
@@ -123,6 +129,8 @@ data class ClubViewerState(
     val roles: List<String>,
     /** The club wrote their membership but their confirmation is missing, so the client writes it. */
     val unconfirmed: Boolean? = null,
+    /** The club banned them (clubs/club-moderation): offer neither Join nor Leave. Null for no. */
+    val banned: Boolean? = null,
 )
 
 /** `app.activitytracker.club.defs#clubViewBasic`: what a club row shows. */
@@ -177,6 +185,8 @@ data class ClubView(
     /** URL of the cover photo. */
     val cover: String? = null,
     val homeArea: ClubArea? = null,
+    /** To members: how the club's own label values are shown (clubs/club-moderation); a value without one is a neutral warning. */
+    val labelValueDefinitions: List<LabelValueDefinition>? = null,
 )
 
 /** `app.activitytracker.club.defs#memberView`. */
@@ -186,6 +196,8 @@ data class ClubMemberView(
     val actor: ProfileViewBasic,
     /** [ClubRole] keys; clients label only owner, admin and moderator. */
     val roles: List<String>,
+    /** The club's own labels on their account (clubs/club-moderation), shown only inside the club; null when none. */
+    val labels: List<LabelView>? = null,
 )
 
 /** A club page as the viewer may see it. `ClubNotFound` when the AppView has never heard of it. */
@@ -249,8 +261,18 @@ object SearchClubs {
 
 /** A club's confirmed members, to a viewer its members space admits (`NotAllowed` otherwise). */
 object GetMembers {
-    /** [actors]: only those of these athletes who are members, at most [MAX_ACTORS]. */
-    @Serializable data class Params(val club: Did, val limit: Int? = null, val cursor: String? = null, val actors: List<Did>? = null)
+    /**
+     * [actors]: only those of these athletes who are members, at most [MAX_ACTORS]. [banned]: the club's banned members instead, to its
+     * owners, admins and moderators only (clubs/club-moderation).
+     */
+    @Serializable
+    data class Params(
+        val club: Did,
+        val limit: Int? = null,
+        val cursor: String? = null,
+        val actors: List<Did>? = null,
+        val banned: Boolean? = null,
+    )
 
     @Serializable data class Output(val members: List<ClubMemberView>, val cursor: String? = null)
 

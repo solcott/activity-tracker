@@ -229,6 +229,11 @@ data class ClubThreadView(
     val viewer: ClubThreadViewerState? = null,
     /** The club's latest pin's [ClubPinKind]; null when not pinned. */
     val pin: String? = null,
+    /**
+     * The club's own labels (clubs/club-moderation); null when none. One the club took down is served to anyone but its author with no
+     * title, text, photos or embed.
+     */
+    val labels: List<LabelView>? = null,
 )
 
 /** `app.activitytracker.club.defs#threadViewerState`: the viewer's [like] on a thread, if any (repo-style, though stored in the space). */

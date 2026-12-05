@@ -149,6 +149,8 @@ data class ClubEventView(
     /** In the upcoming list only: the series' other upcoming dates. */
     val moreDates: Int? = null,
     val viewer: ClubEventViewerState? = null,
+    /** The club's own labels (clubs/club-moderation); null when none. One the club took down isn't served. */
+    val labels: List<LabelView>? = null,
 ) {
     val cancelled: Boolean
         get() = CalendarEventStatus.of(status) == CalendarEventStatus.CANCELLED

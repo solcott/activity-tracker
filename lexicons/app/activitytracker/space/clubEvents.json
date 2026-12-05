@@ -6,12 +6,13 @@
       "type": "space",
       "key": "literal:self",
       "title": "Club events",
-      "description": "A club's events (clubs/club-events): the community.lexicon.calendar.event records the club writes, their app.activitytracker.club.eventDetails, and its members' community.lexicon.calendar.rsvp answers with their app.activitytracker.club.rsvpDetails. Created by the club with its group session, under an org.atgrp.policy that lets member read it and write calendar.rsvp and club.rsvpDetails, moderator, admin and owner do the same and also write calendar.event and club.eventDetails as the club, and the AppView's app role only read. Never publicly readable: a Public club's events reach non-members only through the AppView. The AppView syncs it with its app role and indexes only those four collections from it: calendar.event and club.eventDetails only from the club's own copy, calendar.rsvp and club.rsvpDetails only from members' copies.",
+      "description": "A club's events (clubs/club-events): the community.lexicon.calendar.event records the club writes, their app.activitytracker.club.eventDetails, and its members' community.lexicon.calendar.rsvp answers with their app.activitytracker.club.rsvpDetails. Created by the club with its group session, under an org.atgrp.policy that lets member read it and write calendar.rsvp and club.rsvpDetails, moderator, admin and owner do the same and also write calendar.event and club.eventDetails as the club, and the AppView's app role only read. Never publicly readable: a Public club's events reach non-members only through the AppView. The AppView syncs it with its app role and indexes only those four collections from it: calendar.event and club.eventDetails only from the club's own copy, calendar.rsvp and club.rsvpDetails only from members' copies. The club also writes its moderation labels here as com.atproto.label.record (clubs/club-moderation): owners, admins and moderators may, as the club, and the AppView honours them only from the club's own copy and only about records in this space.",
       "collections": [
         "community.lexicon.calendar.event",
         "app.activitytracker.club.eventDetails",
         "community.lexicon.calendar.rsvp",
-        "app.activitytracker.club.rsvpDetails"
+        "app.activitytracker.club.rsvpDetails",
+        "com.atproto.label.record"
       ]
     }
   }
