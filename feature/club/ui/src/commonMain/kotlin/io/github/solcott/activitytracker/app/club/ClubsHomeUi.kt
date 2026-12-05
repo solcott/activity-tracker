@@ -1,13 +1,10 @@
 package io.github.solcott.activitytracker.app.club
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
@@ -17,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,10 +42,12 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppNotice
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTintedRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
 import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
+import io.github.solcott.activitytracker.app.ui.clubAvatarShape
 import io.github.solcott.activitytracker.app.ui.signInAgainItem
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -194,15 +192,10 @@ private fun Discover(state: ClubsHomeState, padding: PaddingValues) {
 private fun InviteRow(state: ClubsHomeState) {
     val open = { state.eventSink(ClubsHomeEvent.OpenInvites) }
     val label = state.inviteLabel?.string().orEmpty()
-    val shape = RoundedCornerShape(16.dp)
-    Row(
-        Modifier.fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .padding(top = 8.dp)
-            .background(MaterialTheme.colorScheme.primary.copy(alpha = INVITE_TINT), shape)
-            .clickable(onClick = open)
-            .padding(horizontal = 16.dp, vertical = 12.dp)
-            .clearAndSetSemantics {
+    AppTintedRow(
+        onClick = open,
+        contentModifier =
+            Modifier.clearAndSetSemantics {
                 contentDescription = label
                 onClick {
                     open()
@@ -245,14 +238,8 @@ private fun InviteAvatars(clubs: ImmutableList<ClubViewBasic>) {
             ClubAvatar(
                 club,
                 size,
-                Modifier.offset(x = step * index).border(2.dp, MaterialTheme.colorScheme.surface, RoundedCornerShape(size * AVATAR_CORNER)),
+                Modifier.offset(x = step * index).border(2.dp, MaterialTheme.colorScheme.surface, clubAvatarShape(size)),
             )
         }
     }
 }
-
-/** How strongly the invite row takes the primary colour: the Inbox banner's tint. */
-private const val INVITE_TINT = 0.12f
-
-/** The corners' share of a club avatar's side. */
-private const val AVATAR_CORNER = 0.3f

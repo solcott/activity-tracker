@@ -58,7 +58,8 @@ class ClubDiscoverPresenter(
                 ClubDiscoverEvent.Retry -> results.retry()
                 is ClubDiscoverEvent.Open -> outerEventSink(ClubDiscoverOuterEvent.Open(event.club))
                 ClubDiscoverEvent.Create -> if (!clubs.needsSignIn) outerEventSink(ClubDiscoverOuterEvent.Create)
-                is ClubDiscoverEvent.SportChosen -> sport = event.sport.takeIf { it != sport }
+                is ClubDiscoverEvent.SportChosen -> sport = event.sport
+                ClubDiscoverEvent.ClearSport -> sport = null
                 is ClubDiscoverEvent.NearMeChanged -> nearMe = event.on
             }
         }

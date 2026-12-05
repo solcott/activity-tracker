@@ -95,7 +95,7 @@ extension ClubRow where Trailing == EmptyView {
 }
 
 /// A club's avatar in a rounded square (12-point corners at 40 points), loaded over the club's initial, which sits on a quiet tone picked
-/// from its DID (`ClubRowTexts.avatarTone`), as the shared `ClubAvatar` draws it. Decorative: the name is always beside it.
+/// from its DID in Kotlin (`ClubRowTexts.avatarRgb`), as the shared `ClubAvatar` draws it. Decorative: the name is always beside it.
 struct ClubAvatar: View {
     let club: ClubViewBasic
     var size: CGFloat = 40
@@ -103,9 +103,12 @@ struct ClubAvatar: View {
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: size * 0.3, style: .continuous)
+        let shape = Self.shape(size)
+        let rgb = Int(ClubRowTexts.shared.avatarRgb(club: club, dark: colorScheme == .dark))
         ZStack {
-            shape.fill(ClubTone.color(Int(ClubRowTexts.shared.avatarTone(club: club)), dark: colorScheme == .dark))
+            shape.fill(
+                Color(
+                    red: Double((rgb >> 16) & 0xFF) / 255, green: Double((rgb >> 8) & 0xFF) / 255, blue: Double(rgb & 0xFF) / 255))
             Text(AppPackage.avatarInitial(name: club.displayName))
                 .font(.system(size: size * 0.42, weight: .semibold))
                 .foregroundStyle(.primary)
@@ -115,22 +118,9 @@ struct ClubAvatar: View {
         .clipShape(shape)
         .accessibilityHidden(true)
     }
-}
 
-/// The quiet tones a club's initial sits on: sage, sand, slate and clay, a light and a dark of each, the shared `ClubRow.kt`'s values.
-enum ClubTone {
-    private static let tones: [(light: UInt32, dark: UInt32)] = [
-        (0xDDE6DA, 0x33402F),
-        (0xEDE3D2, 0x473D2C),
-        (0xDCE2EA, 0x2E3846),
-        (0xEBDCD6, 0x46332C),
-    ]
-
-    static func color(_ tone: Int, dark: Bool) -> Color {
-        let pair = tones[((tone % tones.count) + tones.count) % tones.count]
-        let rgb = dark ? pair.dark : pair.light
-        return Color(
-            red: Double((rgb >> 16) & 0xFF) / 255, green: Double((rgb >> 8) & 0xFF) / 255, blue: Double(rgb & 0xFF) / 255
-        )
+    /// A club avatar's rounded square at `size`: its corners 0.3 of its side, as the shared `clubAvatarShape`.
+    static func shape(_ size: CGFloat) -> RoundedRectangle {
+        RoundedRectangle(cornerRadius: size * 0.3, style: .continuous)
     }
 }

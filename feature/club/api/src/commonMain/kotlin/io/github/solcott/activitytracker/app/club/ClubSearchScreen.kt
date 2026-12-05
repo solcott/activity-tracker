@@ -94,8 +94,11 @@ sealed interface ClubDiscoverEvent {
 
     data object Create : ClubDiscoverEvent
 
-    /** Narrows to [sport], or back to any sport when it's the one already chosen or null. */
-    data class SportChosen(val sport: String?) : ClubDiscoverEvent
+    /** Narrows to [sport]. */
+    data class SportChosen(val sport: String) : ClubDiscoverEvent
+
+    /** Back to any sport. */
+    data object ClearSport : ClubDiscoverEvent
 
     data class NearMeChanged(val on: Boolean) : ClubDiscoverEvent
 }
@@ -107,6 +110,9 @@ object ClubSearchTexts {
 
     /** A sport chip's label. */
     fun sport(sport: String): AppText = AppText.Named("segment_sport_$sport", fallback = AppText.written(sport))
+
+    /** A sport choice's name: the sport's ([sport]), or "Any sport" for null, which doesn't narrow by sport. */
+    fun sportChoice(sport: String?): AppText = sport?.let(::sport) ?: AppText.named("club_search_any_sport")
 
     /** What the view says before anything is searched; null once something is. */
     fun prompt(state: ClubDiscoverState): AppText? = if (state.searching) null else AppText.named("club_search_prompt")

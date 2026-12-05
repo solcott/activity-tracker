@@ -48,6 +48,7 @@ import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
 import io.github.solcott.activitytracker.app.ui.MarkBadge
 import io.github.solcott.activitytracker.app.ui.PersonRow
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
+import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
@@ -64,7 +65,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
-import io.github.solcott.activitytracker.composeApp.resources.action_sign_in_again
 import io.github.solcott.activitytracker.composeApp.resources.club_about
 import io.github.solcott.activitytracker.composeApp.resources.club_accept_invite
 import io.github.solcott.activitytracker.composeApp.resources.club_cancel_request
@@ -298,13 +298,7 @@ internal fun MainAction(state: ClubState, leave: () -> Unit) {
                     }
                 }
             ClubAction.Member -> MemberMenu(state, enabled, leave)
-            ClubAction.SignInAgain ->
-                state.signInNotice?.let { notice ->
-                    ErrorText(notice.error)
-                    AppSecondaryButton(onClick = { send(ClubEvent.SignInAgain) }, enabled = enabled) {
-                        Text(stringResource(Res.string.action_sign_in_again))
-                    }
-                }
+            ClubAction.SignInAgain -> state.signInNotice?.let { notice -> SignInAgainNoticeUi(notice, { send(ClubEvent.SignInAgain) }) }
             null -> {}
         }
     }

@@ -154,7 +154,7 @@ private struct InviteRow: View {
             ClubAvatar(club: club)
         } else {
             AvatarStack(
-                clubs, id: \.did.value, overlap: 8, ring: RoundedRectangle(cornerRadius: 32 * 0.3, style: .continuous),
+                clubs, id: \.did.value, overlap: 8, ring: ClubAvatar.shape(32),
                 ringColor: Color(.systemBackground)
             ) { club in
                 ClubAvatar(club: club, size: 32)

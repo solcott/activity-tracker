@@ -22,6 +22,7 @@ import com.slack.circuit.subcircuit.SubCircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.ui.ClubRow
 import io.github.solcott.activitytracker.app.ui.ClubRowsCard
+import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
 import io.github.solcott.activitytracker.app.ui.OpenNewResultsAtTop
 import io.github.solcott.activitytracker.app.ui.SearchField
@@ -104,10 +105,12 @@ private fun Chips(state: ClubDiscoverState) {
             )
         }
         state.sports.forEach { sport ->
+            val selected = state.sport == sport
             AppFilterChip(
-                selected = state.sport == sport,
-                onClick = { state.eventSink(ClubDiscoverEvent.SportChosen(sport)) },
-                label = { Text(ClubSearchTexts.sport(sport).string()) },
+                selected = selected,
+                // Tapping the chosen sport's chip again goes back to any sport.
+                onClick = { state.eventSink(if (selected) ClubDiscoverEvent.ClearSport else ClubDiscoverEvent.SportChosen(sport)) },
+                label = { Text(ClubSearchTexts.sportChoice(sport).string()) },
             )
         }
     }
@@ -121,11 +124,6 @@ internal fun CreateClubButton(onClick: () -> Unit, modifier: Modifier = Modifier
     }
 }
 
+/** What the view says with nothing listed, muted and centred as a list's empty line. */
 @Composable
-private fun Message(text: String) =
-    Text(
-        text,
-        Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 24.dp),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-    )
+private fun Message(text: String) = EmptyListText(text, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)

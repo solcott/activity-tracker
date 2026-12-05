@@ -28,6 +28,7 @@ class ClubsHomeTextNamesTest {
             ) +
                 one.viewLabels +
                 searches.flatMap { listOfNotNull(ClubSearchTexts.heading(it), ClubSearchTexts.prompt(it), ClubSearchTexts.empty(it)) } +
+                listOf(ClubSearchTexts.sportChoice(null), ClubSearchTexts.sportChoice("ride")) +
                 clubs.flatMap { club ->
                     ClubRowKind.entries.flatMap { kind ->
                         listOfNotNull(

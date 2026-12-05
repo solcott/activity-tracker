@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -103,9 +104,9 @@ fun ClubRow(
 @Composable
 fun ClubAvatar(club: ClubViewBasic, size: Dp, modifier: Modifier = Modifier) {
     val dark = MaterialTheme.colorScheme.surface.luminance() < HALF
-    val tone = clubTone(ClubRowTexts.avatarTone(club), dark)
+    val tone = Color(OPAQUE or ClubRowTexts.avatarRgb(club, dark))
     Box(
-        modifier.size(size).clip(RoundedCornerShape(size * CORNER_RATIO)).background(tone),
+        modifier.size(size).clip(clubAvatarShape(size)).background(tone),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -122,27 +123,16 @@ fun ClubAvatar(club: ClubViewBasic, size: Dp, modifier: Modifier = Modifier) {
 /** A club row's avatar size. */
 val CLUB_AVATAR = 40.dp
 
+/** A club avatar's rounded square at [size]: its corners 0.3 of its side, 12px at 40px. */
+fun clubAvatarShape(size: Dp): Shape = RoundedCornerShape(size * CORNER_RATIO)
+
 /** The corners' share of the avatar's side: 12px at 40px. */
 private const val CORNER_RATIO = 0.3f
 
 private const val HALF = 0.5f
 
-/**
- * The quiet tones a club's initial sits on, low in chroma so none reads as violet (kept for actions) or amber (likes): sage, sand, slate
- * and clay, a light and a dark of each. iOS's `ClubAvatar` holds the same values.
- */
-private fun clubTone(tone: Int, dark: Boolean): Color {
-    val (light, night) = CLUB_TONES[tone.mod(CLUB_TONES.size)]
-    return Color(if (dark) night else light)
-}
-
-private val CLUB_TONES =
-    listOf(
-        0xFFDDE6DA to 0xFF33402F, // sage
-        0xFFEDE3D2 to 0xFF473D2C, // sand
-        0xFFDCE2EA to 0xFF2E3846, // slate
-        0xFFEBDCD6 to 0xFF46332C, // clay
-    )
+/** The alpha bits that make a 0xRRGGBB tone opaque. */
+private const val OPAQUE = 0xFF shl 24
 
 /**
  * [count] club rows in one card, split by hairlines, each filling it (DESIGN.md "Card rows"), under [title] when given ("Your clubs (4)",

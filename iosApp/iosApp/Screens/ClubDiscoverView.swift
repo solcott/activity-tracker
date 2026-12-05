@@ -71,10 +71,10 @@ struct ClubDiscoverView<Top: View>: View {
         return FlowRow(spacing: 8) {
             AppMenuChip(
                 nil, filled: state.sport != nil,
-                selection: Binding(get: { state.sport }, set: { send(ClubDiscoverEvent.SportChosen(sport: $0 ?? state.sport)) }),
+                selection: Binding(get: { state.sport }, set: chooseSport),
                 options: sports
             ) { sport in
-                sport.map { AppStrings.string(ClubSearchTexts.shared.sport(sport: $0)) } ?? String(localized: .clubSearchAnySport)
+                AppStrings.string(ClubSearchTexts.shared.sportChoice(sport: sport))
             }
             if state.offersNearMe {
                 AppMenuChip(
@@ -85,6 +85,15 @@ struct ClubDiscoverView<Top: View>: View {
                     AppStrings.string(ClubSearchTexts.shared.place(nearMe: near))
                 }
             }
+        }
+    }
+
+    /// Narrows to the sport chosen, or back to any sport for Any sport.
+    private func chooseSport(_ sport: String?) {
+        if let sport {
+            send(ClubDiscoverEvent.SportChosen(sport: sport))
+        } else {
+            send(ClubDiscoverEvent.ClearSport.shared)
         }
     }
 

@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
+import kotlinx.collections.immutable.persistentListOf
 
 /** Which list a club row is in, which sets what its muted line and badge say (design D2 of redesign-clubs-home). */
 enum class ClubRowKind {
@@ -77,6 +78,12 @@ object ClubRowTexts {
     fun avatarTone(club: ClubViewBasic): Int = club.did.value.fold(0) { hash, c -> hash * HASH_STEP + c.code }.mod(AVATAR_TONES)
 
     /**
+     * The colour of the tone [avatarTone] picks for [club], light or [dark], as 0xRRGGBB, for both UIs: quiet tones low in chroma so none
+     * reads as violet (kept for actions) or amber (likes): sage, sand, slate and clay.
+     */
+    fun avatarRgb(club: ClubViewBasic, dark: Boolean): Int = AVATAR_RGB[avatarTone(club) * 2 + if (dark) 1 else 0]
+
+    /**
      * A row's line parts joined by " · " as a person row's are (`people_dot_pair`: the dot kept on its part's line), so a wrapped line
      * never starts with the dot; null for none.
      */
@@ -84,6 +91,19 @@ object ClubRowTexts {
 
     /** How many quiet tones a club's initial may sit on. */
     const val AVATAR_TONES = 4
+
+    /** [AVATAR_TONES] tones as 0xRRGGBB, each light then dark. */
+    private val AVATAR_RGB =
+        persistentListOf(
+            0xDDE6DA,
+            0x33402F, // sage
+            0xEDE3D2,
+            0x473D2C, // sand
+            0xDCE2EA,
+            0x2E3846, // slate
+            0xEBDCD6,
+            0x46332C, // clay
+        )
 
     private const val HASH_STEP = 31
 }

@@ -13,7 +13,7 @@ struct SignInAgainNoticeRow: View {
     let signInAgain: () -> Void
 
     var body: some View {
-        if notice.error.kind == .SignInAgain {
+        if notice.error.kind == .SignInAgain || notice.error.kind == .ClubSignInAgain {
             NoticeCard(
                 title: Text(.noticePermissionsTitle), line: Text(.loginSignInAgain),
                 more: Text(ErrorTexts.shared.of(error: notice.error)), framed: alignment == .center

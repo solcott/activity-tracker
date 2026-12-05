@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.app.inbox
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,6 +45,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTintedRow
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.signInAgainItem
 import io.github.solcott.activitytracker.app.ui.string
@@ -154,13 +153,8 @@ private fun LazyListScope.kinds(state: InboxState) {
 private fun WaitingBanner(state: InboxState) {
     val spoken = InboxTexts.waiting(state.waiting).string()
     val number = InboxTexts.waitingNumber(state.waiting)?.string()
-    Row(
-        Modifier.fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .padding(top = 8.dp)
-            .background(MaterialTheme.colorScheme.primary.copy(alpha = BANNER_TINT), RoundedCornerShape(16.dp))
-            .padding(horizontal = 16.dp, vertical = 12.dp)
-            .clearAndSetSemantics { contentDescription = spoken },
+    AppTintedRow(
+        contentModifier = Modifier.clearAndSetSemantics { contentDescription = spoken },
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (number != null) {
@@ -178,9 +172,6 @@ private fun WaitingBanner(state: InboxState) {
         )
     }
 }
-
-/** How strongly the waiting banner takes the primary colour. */
-private const val BANNER_TINT = 0.12f
 
 /**
  * One kind's section: its heading over [content] once loaded, progress before, or its own failure with Try again ([onRetry]), so one

@@ -616,6 +616,30 @@ class ClubPresenterTest {
     }
 
     @Test
+    fun aChosenSportStaysChosenUntilClearedBackToAnySport() = runTest {
+        val repository = clubs()
+        ClubDiscoverPresenter(ClubDiscoverSubScreen(), repository, feed).test {
+            val blank = awaitItem()
+            blank.eventSink(ClubDiscoverEvent.SportChosen("run"))
+            val chosen = awaitUntil { it.sport == "run" }
+            assertTrue(chosen.searching)
+            // Choosing it again keeps it, so the next choice follows it straight: only Clear goes back to any sport.
+            chosen.eventSink(ClubDiscoverEvent.SportChosen("run"))
+            testScheduler.runCurrent()
+            chosen.eventSink(ClubDiscoverEvent.SportChosen("ride"))
+            var next = awaitItem()
+            while (next.sport != "ride") {
+                assertEquals("run", next.sport, "a repeated choice never clears the sport")
+                next = awaitItem()
+            }
+            next.eventSink(ClubDiscoverEvent.ClearSport)
+            val cleared = awaitUntil { it.sport == null }
+            assertFalse(cleared.searching)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun nearMeStartsOnWhereTheAthleteGoesAndHeadsTheResultsNearYou() = runTest {
         val repository = clubs()
         ownActivities = listOf(ownActivity("3kride", "Dawn loop", polyline = DRAPER_LINE))
@@ -1535,7 +1559,7 @@ class ClubPresenterTest {
         presenterTestOf({ clubPage(repository) }) {
             awaitUntil { it.canPost }.eventSink(ClubEvent.NewThread)
             val sheet = awaitUntil { it.compose != null }.compose!!
-            assertTrue(sheet.needsSignIn, "the sheet says so before anything is typed")
+            assertTrue(sheet.signInNotice?.offersSignInAgain == true, "the sheet says so before anything is typed")
             sheet.title.setTextAndPlaceCursorAtEnd("Saturday dawn patrol?")
             awaitUntil { it.compose?.titleLength == 21 }.compose!!.eventSink(ClubThreadDraftEvent.Post)
             testScheduler.runCurrent()
