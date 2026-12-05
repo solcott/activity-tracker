@@ -15,6 +15,7 @@ struct FollowListsSnapshotTests {
     nonisolated private static let inboxSamples = ["loading", "failed", "empty", "loaded", "refreshing", "refreshFailed"]
     nonisolated private static let inboxVariants = [
         "invitesOnly", "nothingWaiting", "invitesFailed", "needsSignIn", "clubNeedsSignIn", "answering", "clubAnswerFailed",
+        "clubReportsFailed",
     ]
 
     @Test(arguments: listSamples + listVariants)
@@ -28,7 +29,7 @@ struct FollowListsSnapshotTests {
         let state = try #require(Samples.inbox[sample] ?? Samples.inboxVariants[sample])
         // Drawn tall enough to reach the Declined fold under the cards.
         assertAppSnapshot(
-            of: NavigationStack { InboxView(state: state) }, size: CGSize(width: Snapshots.screen.width, height: 1_300), named: sample)
+            of: NavigationStack { InboxView(state: state) }, size: CGSize(width: Snapshots.screen.width, height: 1_650), named: sample)
     }
 
     @Test func everySampleHasASnapshot() {

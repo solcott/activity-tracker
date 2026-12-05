@@ -13,8 +13,10 @@ struct ClubSnapshotTests {
     nonisolated private static let clubSamples = ["loading", "failed", "loaded", "refreshing", "refreshFailed"]
     nonisolated private static let clubVariants = [
         "join", "request", "requested", "inviteOnly", "invited", "member", "joinFailed", "limited", "private", "signInAgain",
-        "outsiderOpenFeed", "outsiderOnFeed", "shownHereFailed", "askListing",
+        "outsiderOpenFeed", "outsiderOnFeed", "shownHereFailed", "askListing", "rulesSheet", "rulesSheetRequest", "banned",
     ]
+    /// The rules to agree to before joining (clubs/club-moderation), drawn on their own, since a sheet doesn't render in a snapshot of the page.
+    nonisolated private static let rulesSheets = ["rulesSheet", "rulesSheetRequest"]
     nonisolated private static let feedSamples = [
         "loading", "failed", "empty", "loaded", "refreshing", "refreshFailed", "loadingMore", "pageFailed", "end",
     ]
@@ -29,7 +31,7 @@ struct ClubSnapshotTests {
     nonisolated private static let settingsSamples = ["loading", "failed", "loaded", "refreshing", "refreshFailed"]
     nonisolated private static let settingsVariants = [
         "club", "adminClub", "admin", "moderator", "noRequests", "revoking", "manyMembers", "filtered", "saveFailed", "noSession",
-        "ruleSheet", "choosingHandOver", "handOver", "discussionsOn", "membersShown", "private",
+        "ruleSheet", "choosingHandOver", "handOver", "discussionsOn", "membersShown", "private", "reportsWaiting", "bannedRequest",
     ]
     nonisolated private static let discoverSamples = [
         "loading", "failed", "empty", "loaded", "refreshing", "refreshFailed", "loadingMore", "pageFailed", "end",
@@ -52,6 +54,12 @@ struct ClubSnapshotTests {
     func club(sample: String) throws {
         let state = try #require(Samples.club[sample] ?? Samples.clubVariants[sample])
         assertAppSnapshot(of: NavigationStack { ClubPage(state: state) }, named: sample)
+    }
+
+    @Test(arguments: rulesSheets)
+    func rulesSheet(sample: String) throws {
+        let state = try #require(Samples.clubVariants[sample])
+        assertAppSnapshot(of: ClubRulesSheet(state: state), named: sample)
     }
 
     @Test(arguments: feedSamples)
