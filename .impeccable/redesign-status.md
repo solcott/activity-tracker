@@ -52,5 +52,6 @@ New features whose screens went through a decision round:
 | Change | What | Status |
 |---|---|---|
 | `add-club-moderation` | Club reports, the moderators' review, club labels, rules on joining, appeals | direction chosen: One report at a time, steered so open reports also wait in the Inbox as one card per club; a review with the subject, reasons, history and an answer bar where nothing is filled (`surfaces/activitytracker-app-club-clubreviewui-kt-a8807c5f.md`) |
+| `add-trail-stewards` | Trail organizations: domain identity, operator-approved stewardship, trail updates on Trail and Segment pages | direction chosen: Our trails board, recommended as the best fit with the places and club redesigns: steward clubs keep their trails as rows with status pills on an Our trails view, posting from a status sheet; riders see the steward line and the status with its source leading the Trail page's one Conditions card, with the next work day as a strip (`surfaces/t-activitytracker-app-club-ourtrailsui-kt-65b4d64d.md`) |
 
 Each change's proposal names the iOS views for its screens.
