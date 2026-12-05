@@ -1,34 +1,61 @@
 import SwiftUI
 
-/// A club in a list (Your clubs, search, invites; clubs/club-page), as the shared `ClubRow` draws it: its avatar, name, sports and place
-/// and member count in muted ink, and the viewer's role as a small badge, or `trailing` in its place (a search row's distance, an
-/// invite's actions). It opens the club when tapped. What it says is Kotlin's (`ClubTexts`).
+/// A club in a list (Your clubs, Discover, the Inbox's invites; DESIGN.md "Club row"), as the shared `ClubRow` draws it, like a person row:
+/// a 40-point avatar with 12-point corners (`ClubAvatar`), so a club never reads as a person's round avatar; the name in semibold, which
+/// wraps; one muted line Kotlin chooses for its `kind` (`ClubRowTexts.rowLine`, ranked by distance when `ranked`); and a neutral `MarkBadge`
+/// with the role or Pending. The whole row opens the club and reads as one element: name, badge, line.
+///
+/// `trailing` takes the badge's place where the list has its own control (a declined invite's Accept), which stays reachable on its own.
 struct ClubRow<Trailing: View>: View {
     let club: ClubViewBasic
+    let kind: ClubRowKind
+    let ranked: Bool
     let open: () -> Void
-    /// Whether `trailing` takes the role badge's place.
-    private let replacesRole: Bool
+    /// Whether `trailing` takes the badge's place, with its own control.
+    private let hasControl: Bool
     private let trailing: () -> Trailing
 
-    init(club: ClubViewBasic, open: @escaping () -> Void, @ViewBuilder trailing: @escaping () -> Trailing) {
+    @Environment(\.stats) private var stats
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    init(
+        club: ClubViewBasic, kind: ClubRowKind, ranked: Bool = false, open: @escaping () -> Void,
+        @ViewBuilder trailing: @escaping () -> Trailing
+    ) {
         self.club = club
+        self.kind = kind
+        self.ranked = ranked
         self.open = open
-        self.replacesRole = true
+        hasControl = true
         self.trailing = trailing
     }
 
-    fileprivate init(club: ClubViewBasic, open: @escaping () -> Void, role: Void) where Trailing == EmptyView {
+    fileprivate init(club: ClubViewBasic, kind: ClubRowKind, ranked: Bool, open: @escaping () -> Void, badge: Void)
+    where Trailing == EmptyView {
         self.club = club
+        self.kind = kind
+        self.ranked = ranked
         self.open = open
-        self.replacesRole = false
-        self.trailing = { EmptyView() }
+        hasControl = false
+        trailing = { EmptyView() }
     }
 
-    @Environment(\.dynamicTypeSize) private var typeSize
-
     var body: some View {
-        // The badge or action sits beside the text, which wraps before it; at accessibility sizes it goes under the club, as a person
-        // row's action does, so neither squeezes the other.
+        if hasControl {
+            layout
+        } else {
+            // One element (design D9): what the row says, and opening it.
+            layout
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(ClubRowTexts.shared.rowLabel(club: club, kind: kind, units: stats.units, ranked: ranked)))
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction(.default, open)
+        }
+    }
+
+    /// The badge or control beside the text, which wraps before it; at accessibility sizes it goes under the club, as a person row's
+    /// action does, so neither squeezes the other.
+    @ViewBuilder private var layout: some View {
         if typeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: 8) {
                 row { EmptyView() }
@@ -40,30 +67,70 @@ struct ClubRow<Trailing: View>: View {
     }
 
     private func row<End: View>(@ViewBuilder end: () -> End) -> some View {
-        let texts = ClubTexts.shared
-        return AppItemRow(
-            Text(club.displayName),
-            lines: [texts.summary(club: club).map { Text($0) }, Text(texts.members(club: club))].compactMap { $0 },
+        AppItemRow(
+            Text(club.displayName).font(.body.weight(.semibold)),
+            lines: [Text(ClubRowTexts.shared.rowLine(club: club, kind: kind, units: stats.units, ranked: ranked)).font(.subheadline)],
             opens: open
         ) {
-            Avatar(url: club.avatar, name: club.displayName, size: 44)
+            ClubAvatar(club: club)
         } trailing: {
             end()
         }
     }
 
-    /// The trailing badge or action: `trailing`, or the viewer's role.
+    /// The trailing control, or the role or Pending.
     @ViewBuilder private var end: some View {
-        if replacesRole {
+        if hasControl {
             trailing()
-        } else if let role = ClubTexts.shared.role(club: club) {
-            MarkBadge(text: role)
+        } else if let badge = ClubRowTexts.shared.rowBadge(club: club, kind: kind) {
+            MarkBadge(text: badge)
         }
     }
 }
 
 extension ClubRow where Trailing == EmptyView {
-    init(club: ClubViewBasic, open: @escaping () -> Void) {
-        self.init(club: club, open: open, role: ())
+    init(club: ClubViewBasic, kind: ClubRowKind, ranked: Bool = false, open: @escaping () -> Void) {
+        self.init(club: club, kind: kind, ranked: ranked, open: open, badge: ())
+    }
+}
+
+/// A club's avatar in a rounded square (12-point corners at 40 points), loaded over the club's initial, which sits on a quiet tone picked
+/// from its DID (`ClubRowTexts.avatarTone`), as the shared `ClubAvatar` draws it. Decorative: the name is always beside it.
+struct ClubAvatar: View {
+    let club: ClubViewBasic
+    var size: CGFloat = 40
+
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: size * 0.3, style: .continuous)
+        ZStack {
+            shape.fill(ClubTone.color(Int(ClubRowTexts.shared.avatarTone(club: club)), dark: colorScheme == .dark))
+            Text(AppPackage.avatarInitial(name: club.displayName))
+                .font(.system(size: size * 0.42, weight: .semibold))
+                .foregroundStyle(.primary)
+            RemoteImage(club.avatar, maxSize: CGSize(width: size, height: size)) { Color.clear }
+        }
+        .frame(width: size, height: size)
+        .clipShape(shape)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The quiet tones a club's initial sits on: sage, sand, slate and clay, a light and a dark of each, the shared `ClubRow.kt`'s values.
+enum ClubTone {
+    private static let tones: [(light: UInt32, dark: UInt32)] = [
+        (0xDDE6DA, 0x33402F),
+        (0xEDE3D2, 0x473D2C),
+        (0xDCE2EA, 0x2E3846),
+        (0xEBDCD6, 0x46332C),
+    ]
+
+    static func color(_ tone: Int, dark: Bool) -> Color {
+        let pair = tones[((tone % tones.count) + tones.count) % tones.count]
+        let rgb = dark ? pair.dark : pair.light
+        return Color(
+            red: Double((rgb >> 16) & 0xFF) / 255, green: Double((rgb >> 8) & 0xFF) / 255, blue: Double(rgb & 0xFF) / 255
+        )
     }
 }

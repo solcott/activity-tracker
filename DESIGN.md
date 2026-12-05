@@ -469,6 +469,14 @@ Every list of people (search, recent searches, followers, following, the Inbox's
 - **The action:** at the trailing edge, one action for this list: Follow (an outlined pill with a violet label), Following and Requested (the same outline, the label in ink muted), with progress while it's written; Remove (a close icon) beside it on the athlete's own removable followers; Unblock / Unmute on the block lists (none on a block made on Bluesky); a recent search's remove (a close icon); none on Join activity's inviter, whose row opens nothing and whose line says "Added you to this activity". Never a filled pill on every row.
 - **In a card:** rows share a card, split by hairlines, each filling it to its edges (Card rows).
 
+### Club row
+Every list of clubs (Your clubs, Discover and club search, the Inbox's club invites) draws a club one way (`ClubRow` in `:app-common-ui`; `ClubRow` in `iosApp/iosApp/Design`), over `ClubRowTexts` (`rowLine`, `rowBadge`, `rowLabel`) in `:app-common-api`:
+- **Identity:** a 40px avatar in a rounded square (12px corners), so a club never reads as a person's round avatar; its picture over the club's initial on a quiet tone picked from its DID (sage, sand, slate or clay, never violet or amber). Then the name in semibold, up to two lines.
+- **One muted line,** chosen by the list (`ClubRowKind`): a member's club says where it is and how many ("Draper, Utah · 37 members"); a request "Waiting for approval"; a search result its sports, its distance when ranked Near me, its members and how to join when it isn't open ("Ask to join", "Invite only"); an invite its sports and members.
+- **The badge:** a neutral small badge with the athlete's role (Owner, Admin, Moderator) or Pending; none for a plain member or a result. No Join button on a row: joining is the club page's.
+- **One element:** the whole row opens the club and reads as name, badge, line. A list with its own control on the row (a declined invite's Accept) puts it in the badge's place, reachable on its own.
+- **In a card:** rows share a card under a heading with their count ("Your clubs (4)", "Near you (8)"), split by hairlines (Card rows).
+
 ### Relationship sections
 A list of people the athlete is connected to is sectioned by how: Followers and Following by Mutual, Follows you, You follow, then Others (no relation, and the athlete's own row); search results by You follow (mutuals too), then Others. Each section has a heading with its count of what's loaded ("Mutual (2)"), and an empty section is left out; the list's own total stays under the title. A person moves sections on the next load, never while the athlete is looking: following from a row changes its button only.
 

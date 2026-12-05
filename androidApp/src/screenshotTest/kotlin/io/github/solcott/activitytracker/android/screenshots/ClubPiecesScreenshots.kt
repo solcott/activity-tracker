@@ -4,11 +4,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import com.android.tools.screenshot.PreviewTest
 import io.github.solcott.activitytracker.app.club.ClubPieceSamples
+import io.github.solcott.activitytracker.app.club.ClubRowKind
 import io.github.solcott.activitytracker.app.ui.ClubHeaderMosaic
 import io.github.solcott.activitytracker.app.ui.ClubRow
-import io.github.solcott.activitytracker.app.ui.MarkBadge
 
-// The club pieces the club screens share (clubs/club-page): the row, with its role badge or something in its place, and the header mosaic.
+// The club pieces the club screens share (clubs/club-page): the row in each of its lists (a member's club, a request, a ranked result), and
+// the header mosaic.
 
 @PreviewTest
 @PreviewComponentVariants
@@ -16,9 +17,10 @@ import io.github.solcott.activitytracker.app.ui.MarkBadge
 private fun ClubRows() {
     ComponentPreview {
         val (owner, member, other) = ClubPieceSamples.rows
-        ClubRow(owner, onClick = {})
-        ClubRow(member, onClick = {})
-        ClubRow(other, onClick = {}) { MarkBadge("Pending") }
+        ClubRow(owner, ClubRowKind.Member, onClick = {})
+        ClubRow(member, ClubRowKind.Member, onClick = {})
+        ClubRow(other, ClubRowKind.Requested, onClick = {})
+        ClubRow(owner.copy(viewer = null, distance = 18_000), ClubRowKind.Result, onClick = {}, ranked = true)
     }
 }
 
