@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.settings
 
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.club.fakeClub
 import io.github.solcott.activitytracker.app.fixtures.ContentStates
 import io.github.solcott.activitytracker.app.fixtures.contentSamples
 import io.github.solcott.dataresult.DataError
@@ -11,9 +12,30 @@ import kotlinx.collections.immutable.persistentListOf
 object ClubsSettingsSamples {
     private val clubs: ImmutableList<ClubFeedChoiceRow> =
         persistentListOf(
-            ClubFeedChoiceRow("did:plc:lonepeak", "Lone Peak Runners", null, shown = true, membersShown = true, toNonMembers = true),
-            ClubFeedChoiceRow("did:plc:wasatch", "Wasatch Gravel Collective", null, shown = false),
-            ClubFeedChoiceRow("did:plc:nordic", "Solitude Nordic Club", null, shown = true, listed = false),
+            ClubFeedChoiceRow(
+                "did:plc:lonepeak",
+                "Lone Peak Runners",
+                null,
+                shown = true,
+                membersShown = true,
+                toNonMembers = true,
+                club = fakeClub("did:plc:lonepeak", "Lone Peak Runners"),
+            ),
+            ClubFeedChoiceRow(
+                "did:plc:wasatch",
+                "Wasatch Gravel Collective",
+                null,
+                shown = false,
+                club = fakeClub("did:plc:wasatch", "Wasatch Gravel Collective"),
+            ),
+            ClubFeedChoiceRow(
+                "did:plc:nordic",
+                "Solitude Nordic Club",
+                null,
+                shown = true,
+                listed = false,
+                club = fakeClub("did:plc:nordic", "Solitude Nordic Club"),
+            ),
         )
 
     val all: Map<String, ClubsSettingsState>

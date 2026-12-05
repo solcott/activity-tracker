@@ -190,7 +190,7 @@ class ContentLoadingConformanceTest {
             entry({ ClubThreadSamples.all }, "Bringing the spare light") { ClubThreadUi(it) },
             entry({ ClubDiscoverSamples.all }, "Lone Peak Riders, ") { ClubDiscoverUi(it) },
             entry({ ClubInvitePeopleSamples.paged }, "Dana") { ClubInvitePeopleUi(it) },
-            entry({ ClubSettingsSamples.all }, "Profile") { ClubSettingsUi(it) },
+            entry({ ClubSettingsSamples.all }, "Join requests (2)") { ClubSettingsUi(it) },
             entry({ AcceptInviteSamples.all }, "Joining adds your own copy") { AcceptInviteUi(it) },
             entry({ AddPeopleSamples.all }, "Carol") { AddPeopleUi(it) },
             entry({ FollowListSamples.all }, "Carol") { FollowListUi(it) },
