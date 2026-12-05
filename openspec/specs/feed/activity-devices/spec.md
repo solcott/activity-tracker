@@ -7,7 +7,7 @@ Keeps, privately and per activity, the recording device and the sensors an impor
 ## Requirements
 
 ### Requirement: An imported activity keeps its devices
-Importing an activity from a file that names its recording device or paired sensors SHALL store the activity's devices: one entry for the recording device and one for each paired sensor, in the order the file first lists them. An activity recorded in the app, entered by hand, or imported from a file naming no device SHALL have no devices.
+Importing an activity from a file that names its recording device or paired sensors SHALL store the activity's devices: one entry for the recording device and one for each paired sensor, in the order the file first lists them. An activity recorded in the app with no sensor, entered by hand, or imported from a file naming no device SHALL have no devices.
 
 #### Scenario: FIT ride with sensors
 - **WHEN** an athlete imports a FIT ride recorded on a Garmin Edge 840 with a Garmin HRM 200 and a SRAM AXS derailleur paired
@@ -22,7 +22,7 @@ Importing an activity from a file that names its recording device or paired sens
 - **THEN** the activity has no devices
 
 #### Scenario: Recorded in the app
-- **WHEN** an athlete records a run in the app and saves it
+- **WHEN** an athlete records a run in the app with no sensor and saves it
 - **THEN** the run has no devices
 
 ### Requirement: Each device records what tells it apart
@@ -140,3 +140,10 @@ Activities imported before devices were kept SHALL have no devices, and the app 
 #### Scenario: Ride imported last month
 - **WHEN** an athlete views a ride imported before this change
 - **THEN** it has no devices, and its original file is unchanged
+
+### Requirement: A recorded activity keeps its sensors
+An activity recorded in the app SHALL store one device entry for each Bluetooth sensor connected during it, in the order they first connected: role sensor, its kind, connection Bluetooth Low Energy, and the maker, model, serial number, software version and battery percent the sensor reports. It SHALL have no recorder entry.
+
+#### Scenario: Recorded with a strap
+- **WHEN** an athlete records a ride in the app with a Polar H10 connected that reports serial A1B2C3D4 and battery 80%, and saves it
+- **THEN** the ride's devices hold one entry: the H10 as a heart rate sensor over Bluetooth Low Energy, with serial A1B2C3D4 and battery 80%, and no recorder

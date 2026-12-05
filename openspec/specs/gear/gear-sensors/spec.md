@@ -36,7 +36,7 @@ Sensor links, profile links and ignored sensors SHALL be stored only in the athl
 - **THEN** the bike's record in their repo holds no serial, and the link is in their `self` space
 
 ### Requirement: Imported activities start with matched gear
-An imported activity SHALL start with gear chosen per gear type, in this order of priority: items linked to its sensors and recorder, then the item linked to its activity profile, then the defaults for its activity type. A source SHALL fill a gear type only if no higher-priority source filled it. Retired items SHALL be skipped. Collections SHALL NOT be applied automatically.
+An imported activity, and an activity recorded in the app with a sensor, SHALL start with gear chosen per gear type, in this order of priority: items linked to its sensors and recorder, then the item linked to its activity profile, then the defaults for its activity type. A source SHALL fill a gear type only if no higher-priority source filled it. Retired items SHALL be skipped. Collections SHALL NOT be applied automatically.
 
 #### Scenario: Crank beats the sport default
 - **WHEN** the ride default is the Tarmac, and an athlete imports a ride whose power meter is linked to the Stumpjumper's crank
@@ -53,6 +53,10 @@ An imported activity SHALL start with gear chosen per gear type, in this order o
 #### Scenario: The athlete can change it
 - **WHEN** the import preview shows matched gear
 - **THEN** the athlete can change it before saving, as with any gear
+
+#### Scenario: Recorded with a linked strap
+- **WHEN** an athlete's heart rate strap is linked to their running vest, and they record a run with it connected
+- **THEN** the Save step starts with the running vest and the run's other defaults
 
 ### Requirement: A mounted match brings its parent
 When a linked item was mounted on another item at the activity's start, the activity SHALL start with the top-level item it was mounted on instead of the linked item. A linked item mounted on nothing then SHALL be added itself.
@@ -77,7 +81,7 @@ When sensors point at two or more items of the same gear type, the activity SHAL
 - **THEN** the preview lists both bikes and says two bikes matched
 
 ### Requirement: New sensors are offered as gear
-The import preview SHALL list each device the file names that is neither linked nor ignored, once per import or batch. For each one, the athlete SHALL be able to add it as gear, mark it as not gear, or leave it.
+The import preview SHALL list each device the file names that is neither linked nor ignored, once per import or batch. The Save step of a recording SHALL likewise list each sensor connected during it that is neither linked nor ignored. For each one, the athlete SHALL be able to add it as gear, mark it as not gear, or leave it.
 
 #### Scenario: First import from a new head unit
 - **WHEN** an athlete imports their first ride from an Edge 840 with an HRM 200 and an SRAM power meter, none linked
@@ -90,6 +94,10 @@ The import preview SHALL list each device the file names that is neither linked 
 #### Scenario: Leave for later
 - **WHEN** the athlete saves without answering for the HRM 200
 - **THEN** their next import that names it offers it again
+
+#### Scenario: First recording with a new strap
+- **WHEN** an athlete saves their first recording with a newly paired strap that isn't linked or ignored
+- **THEN** the Save step offers the strap as a new device
 
 ### Requirement: Adding a new sensor as gear
 Adding a device as gear SHALL create an item named from the file's maker and model, which the athlete can keep or rename, with a type and kind suggested from the sensor's kind and a visibility of Only me. The athlete SHALL be able to mount it on one of their items and add it to collections before saving. Saving SHALL link the device's key to the new item and add the item, or the item it's mounted on, to this import.
