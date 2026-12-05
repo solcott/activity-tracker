@@ -15,7 +15,7 @@
 ## 3. Shared pieces
 
 - [x] 3.1 `RouteMap` draws a second route dashed in ink, 3px, under the first's violet line with casing, in Compose and iOS (`RouteMapView`) (D4, D10)
-- [ ] 3.2 Show the DESIGN.md entry "Two routes on one map" to the user, then add it
+- [x] 3.2 Show the DESIGN.md entry "Two routes on one map" to the user, then add it
 
 ## 4. Compose page
 
@@ -39,4 +39,4 @@
 ## 7. Finish
 
 - [ ] 7.1 `./gradlew check` and the iOS build and tests pass
-- [ ] 7.2 Finish review against `dup-questions.html` and the surface brief; fix what it finds; record the verdict in the brief and DESIGN.md
+- [x] 7.2 Finish review against `dup-questions.html` and the surface brief; fix what it finds; record the verdict in the brief and DESIGN.md
