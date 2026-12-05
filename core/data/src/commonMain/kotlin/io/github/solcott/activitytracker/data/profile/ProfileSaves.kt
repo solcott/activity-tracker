@@ -305,7 +305,8 @@ internal fun OwnDetails.withQueued(queued: List<ProfileSavePayload>): OwnDetails
             saved.owned.fold(acc) { (details, visibility), group ->
                 OwnDetails(
                     group.copy(saved.details, details),
-                    group.withVisibility(visibility, saved.visibility[group.name] ?: Visibility.SELF),
+                    // As the save applies it ([QueuedDetails.shownTo]): a group with no visibility is one left unset.
+                    group.withVisibility(visibility, saved.visibility[group.name]),
                 )
             }
         }
