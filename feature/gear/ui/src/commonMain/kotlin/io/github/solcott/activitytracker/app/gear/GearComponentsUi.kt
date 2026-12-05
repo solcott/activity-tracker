@@ -34,6 +34,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.DateBounds
@@ -111,8 +112,7 @@ internal fun ComponentCards(state: GearState, page: GearPage) {
     }
     if (page.mounts.isNotEmpty()) {
         HeadedCard(stringResource(Res.string.gear_mounted_on)) {
-            page.mounts.forEachIndexed { index, mount ->
-                if (index > 0) AppStripDivider()
+            AppStripRows(page.mounts) { _, mount ->
                 ComponentRow(
                     mount.parent,
                     line = GearPageTexts.kindLine(mount.parent).string(),

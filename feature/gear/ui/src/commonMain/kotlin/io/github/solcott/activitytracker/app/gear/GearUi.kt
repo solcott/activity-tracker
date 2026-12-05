@@ -50,6 +50,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppCardColors
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
@@ -330,8 +331,7 @@ private fun YearBars(ledger: GearLedger, selected: Int, onSelect: (Int) -> Unit)
 private fun SportsCard(ledger: GearLedger) {
     if (!ledger.showsSports) return
     HeadedCard(stringResource(Res.string.gear_ledger_by_sport)) {
-        ledger.sports.forEachIndexed { index, row ->
-            if (index > 0) AppStripDivider()
+        AppStripRows(ledger.sports) { _, row ->
             Row(
                 Modifier.fillMaxWidth().padding(vertical = 12.dp).semantics(mergeDescendants = true) {},
                 verticalAlignment = Alignment.CenterVertically,

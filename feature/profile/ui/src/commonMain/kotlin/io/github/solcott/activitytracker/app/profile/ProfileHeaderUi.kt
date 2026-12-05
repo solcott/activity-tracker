@@ -52,6 +52,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
@@ -236,8 +237,7 @@ private fun About(state: ProfileState) {
     Column {
         AppSectionHeader(ProfileTexts.about.string(), gap = AppSectionHeaderGap)
         AppStripCard {
-            rows.forEachIndexed { index, fact ->
-                if (index > 0) AppStripDivider()
+            AppStripRows(rows) { _, fact ->
                 FactRow(fact)
             }
             if (state.offersAddDetails) {

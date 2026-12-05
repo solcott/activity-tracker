@@ -28,7 +28,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
@@ -168,12 +167,7 @@ private fun PeopleCardRows(
 ) {
     Column(modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 16.dp)) {
         title?.let { AppSectionHeader(it, trailing = trailing) }
-        AppStripCard {
-            repeat(count) { index ->
-                if (index > 0) AppStripDivider()
-                row(index)
-            }
-        }
+        AppStripCard(0 until count) { index, _ -> row(index) }
     }
 }
 

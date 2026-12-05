@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.gear
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -30,6 +31,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
@@ -88,10 +90,10 @@ fun GearListUi(state: GearListState, modifier: Modifier = Modifier) {
 
 /** A heading over a card, 12dp under what's above it (DESIGN.md "Card pages"). */
 @Composable
-internal fun HeadedCard(title: String, modifier: Modifier = Modifier, footer: String? = null, content: @Composable () -> Unit) {
+internal fun HeadedCard(title: String, modifier: Modifier = Modifier, footer: String? = null, content: @Composable ColumnScope.() -> Unit) {
     Column(modifier.fillMaxWidth().padding(top = 12.dp)) {
         AppSectionHeader(title)
-        AppStripCard { content() }
+        AppStripCard(content = content)
         footer?.let { AppSectionFooter(it) }
     }
 }
@@ -139,8 +141,7 @@ internal fun ActionRow(label: String, onClick: () -> Unit, modifier: Modifier = 
 @Composable
 private fun TypeCard(group: GearGroup, eventSink: (GearListEvent) -> Unit) {
     HeadedCard(GearListTexts.section(group.type).string()) {
-        group.items.forEachIndexed { index, row ->
-            if (index > 0) AppStripDivider()
+        AppStripRows(group.items) { _, row ->
             GearRowItem(row, onOpen = { eventSink(GearListEvent.Open(row.rkey)) })
         }
     }

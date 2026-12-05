@@ -39,7 +39,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
@@ -217,30 +216,27 @@ internal fun ZoneKindsCard(modifier: Modifier = Modifier, strips: ZoneKindsScope
     var open by rememberSaveable { mutableStateOf(kinds.firstOrNull()?.kind?.name) }
     Column(modifier) {
         AppSectionHeader(stringResource(Res.string.zones_sets_heading), gap = AppSectionHeaderGap)
-        AppStripCard {
-            kinds.forEachIndexed { index, strip ->
-                if (index > 0) AppStripDivider()
-                val name = strip.kind.name
-                AppSummaryStrip(
-                    title = ZoneTexts.heading(strip.kind).string(),
-                    summary = ZoneTexts.kindSummary(strip.model, strip.zones).string(),
-                    isOpen = open == name,
-                    onToggle = { open = if (open == name) null else name },
-                ) {
-                    val items =
-                        strip.models
-                            .map { AppMenuItem(ZoneTexts.model(it).string(), checked = it == strip.model) { strip.onPick(it.token) } }
-                            .toImmutableList()
-                    MenuField(
-                        ZoneTexts.model(strip.model).string(),
-                        stringResource(Res.string.zones_model),
-                        items,
-                        Modifier.fillMaxWidth(),
-                        enabled = strip.enabled,
-                    )
-                    strip.zones?.let { ZoneBarUi(it) }
-                    ZoneList(strip.model, strip.zones) { ZoneTexts.range(it, strip.kind, strip.paceUnit).string() }
-                }
+        AppStripCard(kinds) { _, strip ->
+            val name = strip.kind.name
+            AppSummaryStrip(
+                title = ZoneTexts.heading(strip.kind).string(),
+                summary = ZoneTexts.kindSummary(strip.model, strip.zones).string(),
+                isOpen = open == name,
+                onToggle = { open = if (open == name) null else name },
+            ) {
+                val items =
+                    strip.models
+                        .map { AppMenuItem(ZoneTexts.model(it).string(), checked = it == strip.model) { strip.onPick(it.token) } }
+                        .toImmutableList()
+                MenuField(
+                    ZoneTexts.model(strip.model).string(),
+                    stringResource(Res.string.zones_model),
+                    items,
+                    Modifier.fillMaxWidth(),
+                    enabled = strip.enabled,
+                )
+                strip.zones?.let { ZoneBarUi(it) }
+                ZoneList(strip.model, strip.zones) { ZoneTexts.range(it, strip.kind, strip.paceUnit).string() }
             }
         }
     }

@@ -51,7 +51,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.GpsGlyph
 import io.github.solcott.activitytracker.app.ui.string
@@ -306,8 +306,7 @@ internal fun Laps(state: RecordState) {
     val units = LocalUnitSystem.current
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(RecordTexts.lapsTitle.string(), style = MaterialTheme.typography.titleSmall)
-        state.laps.forEachIndexed { index, lap ->
-            if (index > 0) AppStripDivider()
+        AppStripRows(state.laps) { _, lap ->
             val text = RecordTexts.lap(lap, units)
             Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(

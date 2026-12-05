@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
@@ -73,8 +74,7 @@ fun ClubsSettingsUi(state: ClubsSettingsState, modifier: Modifier = Modifier) {
             item(key = "clubs") {
                 var open by rememberSaveable { mutableStateOf<String?>(null) }
                 SettingsCard(ClubsSettingsTexts.clubsHeading.string()) {
-                    clubs.forEachIndexed { index, club ->
-                        if (index > 0) AppStripDivider()
+                    AppStripRows(clubs) { _, club ->
                         ClubStrip(state, club, open == club.did) { open = if (open == club.did) null else club.did }
                     }
                 }

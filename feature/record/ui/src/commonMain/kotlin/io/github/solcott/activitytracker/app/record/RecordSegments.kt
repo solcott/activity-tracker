@@ -25,7 +25,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppLinearProgress
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.string
 import kotlinx.collections.immutable.toImmutableList
 
@@ -106,8 +106,7 @@ internal fun SegmentsGroup(segments: LiveSegmentsField, modifier: Modifier = Mod
             if (segments.done.isNotEmpty()) {
                 AppCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                        segments.done.forEachIndexed { index, row ->
-                            if (index > 0) AppStripDivider()
+                        AppStripRows(segments.done) { _, row ->
                             DoneSegmentLine(row)
                         }
                     }

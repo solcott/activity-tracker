@@ -18,7 +18,6 @@ import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionInset
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.errorItem
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -50,11 +49,8 @@ fun IgnoredSensorsUi(state: IgnoredSensorsState, modifier: Modifier = Modifier) 
         } else {
             item(key = "explanation") { Explanation(state.explanation, Modifier.padding(horizontal = AppSectionInset, vertical = 8.dp)) }
             item(key = "sensors") {
-                AppStripCard {
-                    sensors.forEachIndexed { index, sensor ->
-                        if (index > 0) AppStripDivider()
-                        IgnoredRow(sensor) { state.eventSink(IgnoredSensorsEvent.Unignore(sensor.id)) }
-                    }
+                AppStripCard(sensors) { _, sensor ->
+                    IgnoredRow(sensor) { state.eventSink(IgnoredSensorsEvent.Unignore(sensor.id)) }
                 }
             }
         }

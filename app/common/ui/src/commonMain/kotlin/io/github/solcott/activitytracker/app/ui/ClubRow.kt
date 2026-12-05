@@ -32,7 +32,6 @@ import io.github.solcott.activitytracker.app.club.ClubRowTexts
 import io.github.solcott.activitytracker.app.ui.adaptive.AppItemRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 
@@ -142,11 +141,6 @@ private const val OPAQUE = 0xFF shl 24
 fun ClubRowsCard(title: String?, count: Int, modifier: Modifier = Modifier, row: @Composable (Int) -> Unit) {
     Column(modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 16.dp)) {
         title?.let { AppSectionHeader(it) }
-        AppStripCard {
-            repeat(count) { index ->
-                if (index > 0) AppStripDivider()
-                row(index)
-            }
-        }
+        AppStripCard(0 until count) { index, _ -> row(index) }
     }
 }

@@ -39,6 +39,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
@@ -298,8 +299,7 @@ private fun Declined(state: InboxState, open: Boolean, onToggle: () -> Unit) {
                 isOpen = open,
                 onToggle = onToggle,
             ) {
-                state.declinedRequests.forEachIndexed { index, account ->
-                    if (index > 0) AppStripDivider()
+                AppStripRows(state.declinedRequests) { _, account ->
                     PersonRow(account, onClick = { state.eventSink(InboxEvent.OpenProfile(account.did)) }) {
                         AppSecondaryButton(
                             onClick = { state.eventSink(InboxEvent.Approve(account.did)) },

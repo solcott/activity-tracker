@@ -23,7 +23,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
@@ -73,8 +73,7 @@ fun CreateAccountContent(state: CreateAccountState, modifier: Modifier = Modifie
             AppSectionHeader(CreateAccountTexts.hostsHeading.string(), Modifier.padding(top = 8.dp), inset = 0.dp)
             AppCard {
                 Column {
-                    state.hosts.forEachIndexed { index, row ->
-                        if (index > 0) AppStripDivider()
+                    AppStripRows(state.hosts) { _, row ->
                         HostRowContent(row, state)
                     }
                 }

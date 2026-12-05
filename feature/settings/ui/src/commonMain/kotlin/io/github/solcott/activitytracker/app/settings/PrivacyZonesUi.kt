@@ -28,7 +28,7 @@ import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
@@ -112,8 +112,7 @@ private fun ZoneStrips(state: PrivacyZonesState, open: String?, toggle: (String)
     }
     val options = SettingsTexts.distanceOptions(state.choices, units).toImmutableList()
     SettingsCard(stringResource(Res.string.privacy_zones_heading_zones)) {
-        zones.forEachIndexed { index, zone ->
-            if (index > 0) AppStripDivider()
+        AppStripRows(zones) { index, zone ->
             val key = index.toString()
             ChoiceStrip(
                 ZoneTexts.privacyZoneName(zone, index).string(),

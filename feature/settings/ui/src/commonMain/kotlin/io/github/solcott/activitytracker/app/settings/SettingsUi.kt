@@ -33,6 +33,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
@@ -214,8 +215,7 @@ private fun SearchResults(state: SettingsState, results: ImmutableList<SettingsR
         // One strip open per card, as on the pages.
         var open by rememberSaveable(group.title.toString()) { mutableStateOf<String?>(null) }
         SettingsCard(group.title.string()) {
-            group.matches.forEachIndexed { index, match ->
-                if (index > 0) AppStripDivider()
+            AppStripRows(group.matches) { _, match ->
                 MatchRow(match, open == match.key, { open = if (open == match.key) null else match.key }, state.eventSink)
             }
         }

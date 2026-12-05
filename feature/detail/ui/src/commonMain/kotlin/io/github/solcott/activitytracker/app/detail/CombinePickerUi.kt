@@ -37,7 +37,7 @@ import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
@@ -70,8 +70,7 @@ fun CombinePickerUi(state: CombinePickerState, modifier: Modifier = Modifier) {
             item {
                 AppCard(Modifier.fillMaxWidth()) {
                     Column {
-                        candidates.forEachIndexed { index, activity ->
-                            if (index > 0) AppStripDivider()
+                        AppStripRows(candidates) { _, activity ->
                             Candidate(
                                 activity,
                                 lanes = CombinePickerTexts.lanes(state, activity),

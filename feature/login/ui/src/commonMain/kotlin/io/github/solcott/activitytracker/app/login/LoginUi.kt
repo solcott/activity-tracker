@@ -39,7 +39,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppExplanation
 import io.github.solcott.activitytracker.app.ui.adaptive.AppNotice
 import io.github.solcott.activitytracker.app.ui.adaptive.AppNumeral
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
@@ -104,8 +104,7 @@ fun LoginUi(state: LoginState, modifier: Modifier = Modifier) {
 private fun Promises() {
     AppCard {
         Column {
-            LoginTexts.promises.forEachIndexed { index, promise ->
-                if (index > 0) AppStripDivider()
+            AppStripRows(LoginTexts.promises) { index, promise ->
                 Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     AppNumeral(index + 1)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {

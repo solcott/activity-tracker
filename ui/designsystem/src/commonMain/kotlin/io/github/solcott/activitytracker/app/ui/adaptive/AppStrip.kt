@@ -76,6 +76,25 @@ fun AppStripCard(modifier: Modifier = Modifier, content: @Composable ColumnScope
     AppCard(modifier) { Column(Modifier.padding(horizontal = AppHighlight.CardHorizontal), content = content) }
 }
 
+/** An [AppStripCard] of [items], each drawn by [row] and split from the one before by an [AppStripDivider]. */
+@Composable
+inline fun <T> AppStripCard(
+    items: Iterable<T>,
+    modifier: Modifier = Modifier,
+    crossinline row: @Composable ColumnScope.(index: Int, item: T) -> Unit,
+) {
+    AppStripCard(modifier) { AppStripRows(items) { index, item -> row(index, item) } }
+}
+
+/** [items] as rows of an [AppStripCard], each drawn by [row] and split from the one before by an [AppStripDivider]. */
+@Composable
+inline fun <T> ColumnScope.AppStripRows(items: Iterable<T>, row: @Composable ColumnScope.(index: Int, item: T) -> Unit) {
+    items.forEachIndexed { index, item ->
+        if (index > 0) AppStripDivider()
+        row(index, item)
+    }
+}
+
 /** The 1dp `outlineVariant` line between two strips of an [AppStripCard]. */
 @Composable
 fun AppStripDivider(modifier: Modifier = Modifier) {

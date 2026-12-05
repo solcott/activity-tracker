@@ -51,6 +51,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitch
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
@@ -242,8 +243,7 @@ private fun Recording(recording: EditRecording?, excluded: Boolean?, enabled: Bo
         AppSectionHeader(EditActivityTexts.recordingTitle.string())
         AppStripCard(Modifier.testTag(EditActivityTags.RECORDING)) {
             val links = recording?.let { recordingLinks(it, units) }.orEmpty()
-            links.forEachIndexed { index, link ->
-                if (index > 0) AppStripDivider()
+            AppStripRows(links) { _, link ->
                 AppListRow(
                     link.title.string(),
                     Modifier.testTag(link.tag),

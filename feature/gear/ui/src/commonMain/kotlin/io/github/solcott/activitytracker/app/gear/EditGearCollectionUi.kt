@@ -41,6 +41,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
@@ -155,8 +156,7 @@ private fun ColumnScope.CollectionForm(state: EditGearCollectionState) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            state.members.forEachIndexed { index, row ->
-                if (index > 0) AppStripDivider()
+            AppStripRows(state.members) { index, row ->
                 MemberRow(row, index, last = state.members.lastIndex, enabled = enabled, send = send)
             }
             AppStripDivider()

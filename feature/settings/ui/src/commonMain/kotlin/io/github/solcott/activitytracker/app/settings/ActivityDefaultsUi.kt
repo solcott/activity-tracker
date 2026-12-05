@@ -17,7 +17,7 @@ import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.Explanation
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
@@ -83,8 +83,7 @@ private fun Defaults(state: ActivityDefaultsState, defaults: VisibilityFields, m
         if (defaults.categories.isNotEmpty()) {
             SettingsCard(stringResource(Res.string.detail_visibility_heading)) {
                 val options = SettingsTexts.categoryOptions(defaults).toImmutableList()
-                defaults.categories.forEachIndexed { index, category ->
-                    if (index > 0) AppStripDivider()
+                AppStripRows(defaults.categories) { _, category ->
                     ChoiceStrip(
                         VisibilityTexts.categoryName(defaults, category.category).string(),
                         LabelText.visibility(category.visibility).string(),

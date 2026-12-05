@@ -17,7 +17,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDestructiveButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.errorItem
 import io.github.solcott.activitytracker.app.ui.string
@@ -68,8 +68,7 @@ fun GearCollectionUi(state: GearCollectionState, modifier: Modifier = Modifier) 
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    detail.members.forEachIndexed { index, row ->
-                        if (index > 0) AppStripDivider()
+                    AppStripRows(detail.members) { _, row ->
                         GearRowItem(row, onOpen = { state.eventSink(GearCollectionEvent.Open(row.rkey)) }, showRetired = true)
                     }
                 }
