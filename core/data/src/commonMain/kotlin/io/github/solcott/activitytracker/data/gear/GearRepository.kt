@@ -52,6 +52,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -137,10 +138,10 @@ class GearRepository(
     val did: Did
         get() = clients.did
 
-    /** Whether this session can save non-Public gear: not one signed in before the space declaration listed `gear.item`. */
     /** Whether a save of the item at [rkey] is queued and not sent yet (data/outbox). */
-    fun saveWaiting(rkey: String): Flow<Boolean> = saves.pending.map { queued -> queued.any { it.rkey == rkey } }
+    fun saveWaiting(rkey: String): Flow<Boolean> = saves.pending.map { queued -> queued.any { it.rkey == rkey } }.distinctUntilChanged()
 
+    /** Whether this session can save non-Public gear: not one signed in before the space declaration listed `gear.item`. */
     val canSavePrivate: Boolean
         get() = clients.canWriteToSpaces(Nsid.GEAR_ITEM)
 
