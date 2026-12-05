@@ -29,7 +29,16 @@ struct RouteSketch: View {
         for piece in shape.pieces.elements(as: RoutePiece.self) {
             line.addPath(Path(polyline: piece.cgPoints))
         }
-        if area {
+        // A second route: dashed in ink under the first, which gets a white casing.
+        var second = Path()
+        for piece in shape.second.elements(as: RoutePiece.self) {
+            second.addPath(Path(polyline: piece.cgPoints))
+        }
+        if !second.isEmpty {
+            context.stroke(second, with: .color(.primary), style: RouteMarkerStyle.secondLine)
+            context.stroke(line, with: .color(.white), style: RouteMarkerStyle.casing)
+            context.stroke(line, with: .color(.accentColor), style: RouteMarkerStyle.casedLine)
+        } else if area {
             context.stroke(line, with: .color(.primary), style: RouteMarkerStyle.areaLine)
         } else {
             context.stroke(line, with: .color(.accentColor), style: RouteMarkerStyle.line)

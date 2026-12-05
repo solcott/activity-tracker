@@ -72,7 +72,18 @@ private struct LiveRouteMap: View {
     var body: some View {
         let lines = map.pieces.elements(as: MapLine.self).map(\.coordinates)
         let breaks = map.breaks.elements(as: MapBreak.self)
+        let second = map.second.elements(as: MapLine.self).map(\.coordinates)
         Map(position: $position, interactionModes: interactive ? [.pan, .zoom] : []) {
+            // A second route (feed/duplicate-compare: the file beside what it repeats): dashed in ink under the first, which gets a
+            // white casing so the two read apart where they run together.
+            ForEach(Array(second.enumerated()), id: \.offset) { _, line in
+                MapPolyline(coordinates: line).stroke(Color.primary, style: RouteMarkerStyle.secondLine)
+            }
+            if !second.isEmpty {
+                ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                    MapPolyline(coordinates: line).stroke(Color.white, style: RouteMarkerStyle.casing)
+                }
+            }
             ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                 // The catalog colour by name: inside a map's content `Color.accentColor` is the system's blue, not the app's tint.
                 if area {
@@ -80,7 +91,8 @@ private struct LiveRouteMap: View {
                 } else if cut {
                     MapPolyline(coordinates: line).stroke(RouteMarkerStyle.cutColor, style: RouteMarkerStyle.cutLine)
                 } else {
-                    MapPolyline(coordinates: line).stroke(Color("AccentColor"), style: RouteMarkerStyle.line)
+                    MapPolyline(coordinates: line)
+                        .stroke(Color("AccentColor"), style: second.isEmpty ? RouteMarkerStyle.line : RouteMarkerStyle.casedLine)
                 }
             }
             if let highlight = map.highlight {
@@ -240,4 +252,9 @@ enum RouteMarkerStyle {
     static let cutLine = StrokeStyle(lineWidth: 3, lineCap: .round, dash: [3, 6])
     /// An area's outline, as a privacy zone's circle is drawn: 2 points, 6 on and 4 off, in ink.
     static let areaLine = StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round, dash: [6, 4])
+    /// A second route on the map (DESIGN.md "Two routes on one map"), as the shared map draws it: 3 points in ink, 6 on and 4.5 off.
+    static let secondLine = StrokeStyle(lineWidth: 3, lineCap: .butt, lineJoin: .round, dash: [6, 4.5])
+    /// The first route over a second: 4 points, on a white casing 1.5 points each side.
+    static let casedLine = StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round)
+    static let casing = StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round)
 }
