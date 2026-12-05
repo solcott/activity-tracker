@@ -27,6 +27,7 @@ import io.github.solcott.activitytracker.data.activity.ActivityPlaces
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.PrivacyZones
 import io.github.solcott.activitytracker.data.activity.RouteTrimmer
+import io.github.solcott.activitytracker.data.clubs.testClubModerationRepository
 import io.github.solcott.activitytracker.data.clubs.testClubRepository
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.feed.FeedRepository
@@ -293,6 +294,7 @@ class ProfilePresenterTest {
         val names = SegmentNames(clients, zones.writer, zones.outbox, Clock.System, feed.localPosts)
         val quotes = QuotePosts(clients, zones.writer, zones.outbox, Clock.System, feed)
         val clubs = testClubRepository(session, http)
+        val clubModeration = testClubModerationRepository(session, http, clubs = clubs)
         return {
             ProfilePresenter(
                 ProfileScreen(actor),
@@ -307,6 +309,7 @@ class ProfilePresenterTest {
                 names,
                 quotes,
                 clubs,
+                clubModeration,
             )
         }
     }

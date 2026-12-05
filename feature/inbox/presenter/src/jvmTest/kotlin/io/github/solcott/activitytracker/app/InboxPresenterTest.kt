@@ -70,7 +70,7 @@ class InboxPresenterTest {
 
     private suspend fun inbox(block: suspend ReceiveTurbine<InboxState>.() -> Unit) {
         repos = fixture.repos()
-        presenterTestOf({ InboxPresenter(navigator, repos.followRequests, repos.invites, repos.profiles, repos.clubs, repos.auth) }) {
+        presenterTestOf({ InboxPresenter(navigator, repos.followRequests, repos.invites, repos.profiles, repos.clubs, repos.clubModeration, repos.auth) }) {
             block()
         }
     }
@@ -233,7 +233,7 @@ class InboxPresenterTest {
         presenterTestOf({
             withCompositionLocals(LocalRetainedStateRegistry provides registry) {
                 // A stand-in for the profile it opened while it's on the back stack.
-                if (shown) InboxPresenter(navigator, repos.followRequests, repos.invites, repos.profiles, repos.clubs, repos.auth)
+                if (shown) InboxPresenter(navigator, repos.followRequests, repos.invites, repos.profiles, repos.clubs, repos.clubModeration, repos.auth)
                 else InboxState()
             }
         }) {

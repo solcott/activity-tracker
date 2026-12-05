@@ -20,8 +20,10 @@ import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.auth.LeaveJob
 import io.github.solcott.activitytracker.data.clubs.ClubEventRepository
 import io.github.solcott.activitytracker.data.clubs.ClubPrefsRepository
+import io.github.solcott.activitytracker.data.clubs.ClubModerationRepository
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.clubs.testClubEventRepository
+import io.github.solcott.activitytracker.data.clubs.testClubModerationRepository
 import io.github.solcott.activitytracker.data.clubs.testClubRepository
 import io.github.solcott.activitytracker.data.clubs.testClubSessions
 import io.github.solcott.activitytracker.data.di.SessionClients
@@ -749,6 +751,8 @@ class SessionTestFixture {
         val clubEvents: ClubEventRepository,
         /** Alice's follow requests and their answers (graph/follow-requests), over [followRequestsServed] and [followDeclines]. */
         val followRequests: FollowRequestsRepository,
+        /** Alice's club moderation (clubs/club-moderation), against the same group host as [clubs]. */
+        val clubModeration: ClubModerationRepository,
     ) {
 
         /** The gear picker's producer, as Metro injects it into the record, manual entry, import and edit presenters. */
@@ -764,6 +768,7 @@ class SessionTestFixture {
     suspend fun repos(defaultUnits: UnitSystem = UnitSystem.Metric, suggestionClock: Clock = Clock.System): Repos {
         val session = signedInTestSession(http, did = did, scope = scope)
         val (db, manager, clients) = session
+        val clubs = testClubRepository(session, http)
         clients.resolveSpacesSupport()
         val saves = testImportSaves(db)
         val exportFiles = InMemoryExportFiles()
@@ -860,10 +865,11 @@ class SessionTestFixture {
             LeaveJob(db, clients, marks, auth, recorder, saves, exports, Logger),
             recorder,
             RecordFigureTiles(db),
-            testClubRepository(session, http),
+            clubs,
             clubPrefs,
             testClubEventRepository(session, http),
             FollowRequestsRepository(clients, zones.writer, Clock.System),
+            testClubModerationRepository(session, http, clubs = clubs),
         )
     }
 }

@@ -167,9 +167,10 @@ class ClubRepository(
         get() = !clients.hasClubScopes
 
     /** The athlete's own clubs, from the AppView, most recently joined first (clubs/club-page). */
-    fun myClubsOutcome(): Flow<Outcome<List<ClubViewBasic>>> = outcomeFlow {
-        clients.appView.query(GetClubs.method, GetClubs.Params(limit = MY_CLUBS)).clubs
-    }
+    fun myClubsOutcome(): Flow<Outcome<List<ClubViewBasic>>> = outcomeFlow { myClubs() }
+
+    /** [myClubsOutcome], once. */
+    suspend fun myClubs(): List<ClubViewBasic> = clients.appView.query(GetClubs.method, GetClubs.Params(limit = MY_CLUBS)).clubs
 
     /** [club] (a DID or handle) as the athlete may see it. A club the AppView can't read loads as unavailable, not as a failure. */
     fun clubOutcome(club: String): Flow<Outcome<ClubView>> = outcomeFlow { club(club) }

@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.data.clubs
 
+import androidx.compose.runtime.Immutable
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.SpaceScopes
@@ -16,6 +17,7 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.Tid
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
+import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.activitytracker.lexicon.atgrp.LabelerRecord
 import io.github.solcott.activitytracker.lexicon.atgrp.MembershipRecord
 import io.github.solcott.activitytracker.lexicon.atgrp.ModEventView
@@ -55,8 +57,9 @@ enum class ReviewAnswer {
     BAN,
 }
 
-/** A club the athlete moderates with open reports, for the Inbox and Manage club's banner. */
-data class ClubReportsWaiting(val club: Did, val open: Int)
+/** A club the athlete moderates with open reports, for the Inbox and Manage club's banner; [view] is the club's row, when it's known. */
+@Immutable
+data class ClubReportsWaiting(val club: Did, val open: Int, val view: ClubViewBasic? = null)
 
 /** A club session that predates club moderation: it can't write the club's labels, so its holder signs in as the club again. */
 class ClubModerationScopeMissingException(val club: Did) : Exception("Sign in as $club again to moderate it")
@@ -85,9 +88,15 @@ class ClubModerationRepository(
     suspend fun canReview(club: Did): Boolean = sessions.has(club)
 
     /**
-     * The clubs the athlete holds a session as, each with its open reports; those with none are left out. Fails only if every club fails.
+     * The clubs the athlete holds a session as, each with its open reports and its row from the athlete's clubs; those with none are left
+     * out. Fails only if every club fails.
      */
-    fun waitingOutcome(): Flow<Outcome<List<ClubReportsWaiting>>> = outcomeFlow { waiting() }
+    fun waitingOutcome(): Flow<Outcome<List<ClubReportsWaiting>>> = outcomeFlow {
+        val waiting = waiting()
+        if (waiting.isEmpty()) return@outcomeFlow waiting
+        val views = runSuspendCatching { clubs.myClubs() }.getOrDefault(emptyList()).associateBy { it.did }
+        waiting.map { it.copy(view = views[it.club]) }
+    }
 
     /** [waitingOutcome], once. */
     suspend fun waiting(): List<ClubReportsWaiting> {
