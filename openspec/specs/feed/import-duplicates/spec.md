@@ -46,7 +46,7 @@ The default action SHALL depend on the duplicate:
 - **Otherwise, in a batch, a duplicate whose sport differs from the activity it repeats:** Import anyway.
 - **Otherwise:** Combine.
 
-An import isn't saved until the search of the log has finished.
+An import isn't saved until the search of the log has finished. Each duplicate SHALL offer Compare (`feed/duplicate-compare`), and a choice made there SHALL be the duplicate's choice.
 
 #### Scenario: Default
 - **WHEN** an import is flagged as a duplicate of a logged activity of the same sport, and isn't an exact copy
@@ -63,6 +63,10 @@ An import isn't saved until the search of the log has finished.
 #### Scenario: Different sport in a single import
 - **WHEN** an athlete imports one run file that overlaps a walk in their log
 - **THEN** the run is flagged with Combine selected, as before
+
+#### Scenario: Chosen in Compare
+- **WHEN** an athlete opens Compare on a flagged ride and chooses Ignore
+- **THEN** the ride's card shows Ignore, and saving leaves it out
 
 ### Requirement: Exact copies are recognized
 A duplicate SHALL be an exact copy of the activity it repeats when all of these hold:
@@ -173,7 +177,7 @@ When the search of the athlete's log couldn't finish, the screen SHALL offer to 
 - **THEN** the whole batch is searched again, and the notice goes once it completes
 
 ### Requirement: Duplicates and Add a recording on the native import screen
-On iOS the native import screen SHALL show the duplicate search's progress and failure with Retry, each duplicate's warning with Ignore, Import anyway and Combine (Combine left out while the logged activity is still uploading), and, opened with Add a recording, the activity the recording is added to with no visibility choices, refusing a file that starts too far from it.
+On iOS the native import screen SHALL show the duplicate search's progress and failure with Retry, each duplicate's warning with Ignore, Import anyway and Combine (Combine left out while the logged activity is still uploading), and, opened with Add a recording, the activity the recording is added to with no visibility choices, refusing a file that starts too far from it. Each duplicate and the Add a recording preview SHALL open the native Compare page.
 
 #### Scenario: Retrying the search
 - **WHEN** the log search failed and alice taps Retry
@@ -182,3 +186,7 @@ On iOS the native import screen SHALL show the duplicate search's progress and f
 #### Scenario: Adding a recording
 - **WHEN** alice opens Add a recording from her activity's page and picks a file starting 20 hours later
 - **THEN** the screen names her activity, says the file is too far from it, and Save is held back
+
+#### Scenario: Comparing on iOS
+- **WHEN** alice taps Compare on a duplicate's warning on iOS
+- **THEN** the native Compare page opens, and choosing there sets the duplicate's choice
