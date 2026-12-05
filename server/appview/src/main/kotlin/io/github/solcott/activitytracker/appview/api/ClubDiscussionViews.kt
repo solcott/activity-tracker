@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.appview.db.ClubPins
 import io.github.solcott.activitytracker.appview.db.ClubThreads
 import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.Comments
+import io.github.solcott.activitytracker.appview.db.greatest
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.EMBED_ACTIVITY
 import io.github.solcott.activitytracker.appview.index.EMBED_DIVE_SITE
@@ -25,9 +26,8 @@ import io.github.solcott.activitytracker.lexicon.app.GetThreads
 import io.github.solcott.activitytracker.lexicon.app.Paging
 import kotlin.time.Instant
 import org.jetbrains.exposed.v1.core.Coalesce
-import org.jetbrains.exposed.v1.core.CustomFunction
+import org.jetbrains.exposed.v1.core.Expression
 import org.jetbrains.exposed.v1.core.JoinType
-import org.jetbrains.exposed.v1.core.LongColumnType
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
@@ -67,6 +67,8 @@ class ClubDiscussionViews(
         val listed = (ClubThreads.clubDid eq club) and threadsListedTo(viewer)
         val pins = pinsOf(club)
         val page = mutableListOf<Pair<ResultRow, String>>()
+        // Each unpinned thread's last activity, read with the page, so its views don't read it again.
+        val lastKnown = mutableMapOf<String, Long>()
         if (phase != ACTIVITY_PHASE) {
             val after = rest?.let(::parseCursor)
             val pinned =
@@ -93,9 +95,10 @@ class ClubDiscussionViews(
             val rows =
                 ClubThreads.selectAll().where { ClubThreads.uri inList unpinned.map { it.first } }.associateBy { it[ClubThreads.uri] }
             unpinned.forEach { (uri, at) -> rows[uri]?.let { page += it to cursorOf(ACTIVITY_PHASE, at, uri) } }
+            lastKnown += unpinned
         }
-        val next = page.lastOrNull()?.second?.takeIf { page.size == pageSize }
-        GetThreads.Output(threadViews(page.map { it.first }, viewer, pins, whole = false), next)
+        val next = nextCursor(page, pageSize) { it.second }
+        GetThreads.Output(threadViews(page.map { it.first }, viewer, pins, whole = false, lastKnown), next)
     }
 
     /** One thread with its whole text; `NotFound` to a viewer who may not read its club's discussions, as if it didn't exist. */
@@ -111,10 +114,11 @@ class ClubDiscussionViews(
         viewer: Did,
         pins: Map<String, Pin>,
         whole: Boolean,
+        lastKnown: Map<String, Long> = emptyMap(),
     ): List<ClubThreadView> {
         if (rows.isEmpty()) return emptyList()
         val uris = rows.map { it[ClubThreads.uri] }
-        val last = lastActivities(uris, viewer)
+        val last = lastKnown + lastActivities(uris.filter { it !in lastKnown }, viewer)
         val countedAs = uris.associateWith { it }
         val replies = commentCounts(Subject.THREAD, countedAs, viewer)
         val likes = likeCounts(Subject.THREAD, countedAs, viewer)
@@ -148,6 +152,7 @@ class ClubDiscussionViews(
 
     /** Each thread's last activity for [viewer]: the later of its indexing and the newest comment on it they're shown. */
     private fun lastActivities(uris: List<String>, viewer: Did): Map<String, Long> {
+        if (uris.isEmpty()) return emptyMap()
         val last = lastActivity()
         return threadsWithComments(viewer)
             .select(ClubThreads.uri, ClubThreads.indexedAt, last)
@@ -158,14 +163,9 @@ class ClubDiscussionViews(
 
     /** Photos through the space media route, signed for [viewer] (one route for every discussion space, public or not). */
     private fun imagesOf(row: ResultRow, viewer: Did): List<ActivityMediaView.Image>? =
-        row[ClubThreads.images]
-            ?.let { AtJson.decodeFromString(IMAGES, it) }
-            ?.mapNotNull { photo ->
-                media.privateUrl(row[ClubThreads.authorDid], photo.image.ref.link, viewer)?.let {
-                    ActivityMediaView.Image(fullsize = it, alt = photo.alt, aspectRatio = photo.aspectRatio)
-                }
-            }
-            ?.ifEmpty { null }
+        imageViews(row[ClubThreads.images]?.let { AtJson.decodeFromString(IMAGES, it) }) { cid ->
+            media.privateUrl(row[ClubThreads.authorDid], cid, viewer)
+        }
 
     /**
      * Each embed as [viewer] may see it now: the activity, segment or dive site's view, or unavailable (also for a kind this AppView can't
@@ -214,13 +214,7 @@ class ClubDiscussionViews(
         const val LIST_TEXT_GRAPHEMES = 280
 
         /** The later of a thread's indexing and its newest comment in [threadsWithComments]. */
-        fun lastActivity() =
-            CustomFunction<Long?>(
-                "GREATEST",
-                LongColumnType(),
-                ClubThreads.indexedAt,
-                Coalesce(Comments.indexedAt.max(), longLiteral(0)),
-            )
+        fun lastActivity() = greatest<Long?>(ClubThreads.indexedAt, Coalesce(Comments.indexedAt.max(), longLiteral(0)))
 
         /** Threads, each with the comments on it [viewer] is shown, if any (the rule `getComments` lists by). */
         fun threadsWithComments(viewer: Did) =
@@ -250,11 +244,16 @@ internal fun threadsListedTo(viewer: Did?): Op<Boolean> = recordListedTo(viewer,
  * The author of the thread [uri], if [viewer] may read its club's discussions and is shown it ([threadsListedTo]); otherwise `NotFound`, as
  * if it didn't exist.
  */
-internal fun JdbcTransaction.requireVisibleThread(uri: String, viewer: Did?): String {
-    val row =
-        ClubThreads.select(ClubThreads.authorDid, ClubThreads.clubDid)
-            .where { (ClubThreads.uri eq uri) and threadsListedTo(viewer) }
-            .singleOrNull()
-    if (row == null || !readsDiscussion(row[ClubThreads.clubDid], viewer)) throw notFound("Thread not found")
-    return row[ClubThreads.authorDid]
-}
+internal fun JdbcTransaction.requireVisibleThread(uri: String, viewer: Did?): String =
+    threadsShownTo(viewer, ClubThreads.authorDid) { ClubThreads.uri eq uri }.singleOrNull()?.get(ClubThreads.authorDid)
+        ?: throw notFound("Thread not found")
+
+/**
+ * The threads [where] picks that [viewer] is shown: listed to them ([threadsListedTo]) in a club whose discussions they may read
+ * ([readsDiscussion]). Each row holds [columns] and the thread's club. The one rule for "may see this thread", whatever asks it.
+ */
+internal fun JdbcTransaction.threadsShownTo(viewer: Did?, vararg columns: Expression<*>, where: () -> Op<Boolean>): Sequence<ResultRow> =
+    ClubThreads.select((listOf<Expression<*>>(ClubThreads.clubDid) + columns).distinct())
+        .where { where() and threadsListedTo(viewer) }
+        .asSequence()
+        .filter { readsDiscussion(it[ClubThreads.clubDid], viewer) }

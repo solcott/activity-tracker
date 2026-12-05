@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.appview.api
 
 import io.github.solcott.activitytracker.appview.db.CommentHides
 import io.github.solcott.activitytracker.appview.db.Comments
+import io.github.solcott.activitytracker.appview.db.greatest
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
@@ -17,9 +18,7 @@ import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import kotlin.time.Instant
 import org.jetbrains.exposed.v1.core.Case
 import org.jetbrains.exposed.v1.core.Column
-import org.jetbrains.exposed.v1.core.CustomFunction
 import org.jetbrains.exposed.v1.core.JoinType
-import org.jetbrains.exposed.v1.core.LongColumnType
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
@@ -182,9 +181,7 @@ private const val FIRST_REPLIES = 3
  * indexed after a page was read never lowers its thread's place below that page's cursor.
  */
 private val threadPlace =
-    Case()
-        .When(Comments.uri eq Comments.threadUri, Comments.createdAt)
-        .Else(CustomFunction("GREATEST", LongColumnType(), Comments.createdAt, Comments.indexedAt))
+    Case().When(Comments.uri eq Comments.threadUri, Comments.createdAt).Else(greatest<Long>(Comments.createdAt, Comments.indexedAt))
 
 /**
  * A page of threads: the listed rows grouped by thread, ordered by each thread's earliest [threadPlace], a keyset with `HAVING` on

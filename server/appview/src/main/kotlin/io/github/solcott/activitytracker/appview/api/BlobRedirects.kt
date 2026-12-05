@@ -261,11 +261,12 @@ private fun JdbcTransaction.visibleMediaOrigin(did: String, cid: String, viewer:
  * discussions and is shown the thread. One route for every discussion space, publicly readable or not.
  */
 private fun JdbcTransaction.threadPhotoOrigin(did: String, cid: String, viewer: Did): String? =
-    ClubThreads.select(ClubThreads.clubDid, ClubThreads.images, ClubThreads.origin)
-        .where { (ClubThreads.authorDid eq did) and (ClubThreads.images like likeContains(cid)) and threadsListedTo(viewer) }
+    threadsShownTo(viewer, ClubThreads.images, ClubThreads.origin) {
+            (ClubThreads.authorDid eq did) and (ClubThreads.images like likeContains(cid))
+        }
         .firstOrNull { row ->
             val images = row[ClubThreads.images]?.let { AtJson.decodeFromString(IMAGES, it) }.orEmpty()
-            images.any { it.image.ref.link == cid } && readsDiscussion(row[ClubThreads.clubDid], viewer)
+            images.any { it.image.ref.link == cid }
         }
         ?.get(ClubThreads.origin)
 

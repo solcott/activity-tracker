@@ -507,14 +507,22 @@ private fun JdbcTransaction.requireClubShownTo(
 ): Pair<ResultRow, ClubAudience> {
     val row = shownClubRow(identifier, viewer) ?: throw clubNotFound(identifier)
     val audience =
-        when {
-            needFullAccess && row[Clubs.access] != ClubAccess.FULL -> null
-            readsMembers(row, viewer) -> ClubAudience.MEMBERS
-            listedMayRead && showsListed(row, viewer) -> ClubAudience.LISTED
-            else -> null
-        } ?: throw XrpcError(HttpStatusCode.Forbidden.value, NOT_ALLOWED, refusal)
+        clubAudience(row, viewer, needFullAccess, listedMayRead) ?: throw XrpcError(HttpStatusCode.Forbidden.value, NOT_ALLOWED, refusal)
     return row to audience
 }
+
+/**
+ * Which of the two admits [viewer] to what the club [row] holds, or null when neither does: none while [needFullAccess] and the AppView
+ * reads it only in part, else a confirmed member, or, where [listedMayRead], a viewer shown its listed members ([showsListed]). The rule
+ * [requireClubShownTo] refuses by and [readsDiscussion] asks, without the refusal.
+ */
+private fun JdbcTransaction.clubAudience(row: ResultRow, viewer: Did?, needFullAccess: Boolean, listedMayRead: Boolean): ClubAudience? =
+    when {
+        needFullAccess && row[Clubs.access] != ClubAccess.FULL -> null
+        readsMembers(row, viewer) -> ClubAudience.MEMBERS
+        listedMayRead && showsListed(row, viewer) -> ClubAudience.LISTED
+        else -> null
+    }
 
 /**
  * Whether [viewer] reads the club's members, rules, feed, stats and discussions as a member: its `members` space admits only confirmed
@@ -581,7 +589,7 @@ internal fun JdbcTransaction.requireDiscussionReader(club: String, viewer: Did?)
 
 /** Whether [viewer] may read [club]'s discussions: [requireDiscussionReader] without the refusal. */
 internal fun JdbcTransaction.readsDiscussion(club: String, viewer: Did?): Boolean =
-    shownClubRow(club, viewer)?.let { it[Clubs.access] == ClubAccess.FULL && readsMembers(it, viewer) } ?: false
+    shownClubRow(club, viewer)?.let { clubAudience(it, viewer, needFullAccess = true, listedMayRead = false) != null } ?: false
 
 /** Who a club admitted to a read: a confirmed member, or a non-member shown its listed members (clubs/club-membership). */
 internal enum class ClubAudience {

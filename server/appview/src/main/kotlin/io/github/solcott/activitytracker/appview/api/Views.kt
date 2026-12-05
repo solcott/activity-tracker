@@ -536,13 +536,13 @@ private fun mediaViews(
     visibility: String,
     viewer: Did?,
 ): List<ActivityMediaView>? =
-    media
-        ?.filterIsInstance<ActivityMedia.Image>()
-        ?.mapNotNull {
-            val cid = it.image.ref.link
-            urls.forTier(author, cid, visibility, viewer)?.let { u ->
-                ActivityMediaView.Image(fullsize = u, alt = it.alt, aspectRatio = it.aspectRatio)
-            }
+    imageViews(media?.filterIsInstance<ActivityMedia.Image>()) { cid -> urls.forTier(author, cid, visibility, viewer) }
+
+/** Views of stored [images], each with the URL [urlOf] gives its blob CID: an image it gives none is left out, and none at all is null. */
+internal fun imageViews(images: List<ActivityMedia.Image>?, urlOf: (cid: String) -> String?): List<ActivityMediaView.Image>? =
+    images
+        ?.mapNotNull { photo ->
+            urlOf(photo.image.ref.link)?.let { ActivityMediaView.Image(fullsize = it, alt = photo.alt, aspectRatio = photo.aspectRatio) }
         }
         ?.ifEmpty { null }
 
