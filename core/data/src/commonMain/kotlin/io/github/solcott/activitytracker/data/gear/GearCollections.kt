@@ -5,6 +5,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.OutboxOperation
+import io.github.solcott.activitytracker.data.activity.OutboxPayloads
 import io.github.solcott.activitytracker.data.activity.RejectedChange
 import io.github.solcott.activitytracker.data.activity.deleteOwn
 import io.github.solcott.activitytracker.data.activity.listOwn
@@ -24,7 +25,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -86,7 +86,9 @@ internal data class AppliedCollections(val collections: List<GearCollection>, va
 @SingleIn(SessionScope::class)
 @Inject
 @Suppress("TooManyFunctions") // The reads and writes, and membership from the item's side.
-class GearCollections(private val db: AppDatabase, private val clients: SessionClients, private val clock: Clock) : OutboxOperation {
+class GearCollections(db: AppDatabase, private val clients: SessionClients, private val clock: Clock) : OutboxOperation {
+    private val payloads = OutboxPayloads(db, clients.did.value, clock, KIND, GearCollectionChange.serializer())
+
     override val kind = KIND
     override val changeKind = RejectedChange.Kind.Gear
 
@@ -100,8 +102,7 @@ class GearCollections(private val db: AppDatabase, private val clients: SessionC
         field = MutableStateFlow(0)
 
     /** The changes still queued, oldest first. */
-    private val pending: Flow<List<GearCollectionChange>> =
-        db.outbox().operations(clients.did.value, KIND).map { rows -> rows.mapNotNull { it.payload?.let(::decode) } }
+    private val pending: Flow<List<GearCollectionChange>> = payloads.pending
 
     /** Whether this session can save collections: not one signed in before its `space:` grant listed `gear.collection`. */
     val canSave: Boolean
@@ -162,7 +163,7 @@ class GearCollections(private val db: AppDatabase, private val clients: SessionC
 
     /** Makes [row]'s change to the collections as stored now, writing only the ones it changes. */
     override suspend fun apply(row: OutboxEntity) {
-        val change = decode(requireNotNull(row.payload))
+        val change = payloads.of(row)
         val changed = change.applyTo(read()).changed
         for ((rkey, record) in changed) {
             if (record == null) clients.deleteOwn(Nsid.GEAR_COLLECTION, rkey, self()) else write(rkey, record)
@@ -174,21 +175,8 @@ class GearCollections(private val db: AppDatabase, private val clients: SessionC
         return emptyList()
     }
 
-    private suspend fun queue(change: GearCollectionChange, rkey: String, label: String?) {
-        db.outbox()
-            .insert(
-                OutboxEntity(
-                    did = clients.did.value,
-                    operation = KIND,
-                    collection = Nsid.GEAR_COLLECTION,
-                    rkey = rkey,
-                    recordJson = null,
-                    payload = AtJson.encodeToString(GearCollectionChange.serializer(), change),
-                    createdAt = clock.now().toEpochMilliseconds(),
-                    label = label,
-                ),
-            )
-    }
+    private suspend fun queue(change: GearCollectionChange, rkey: String, label: String?) =
+        payloads.queue(Nsid.GEAR_COLLECTION, rkey, change, label)
 
     /**
      * The collections as stored, with the changes still queued laid over. When they can't be read now (offline), the last read stands in,
@@ -217,8 +205,6 @@ class GearCollections(private val db: AppDatabase, private val clients: SessionC
         )
 
     private fun self() = clients.tiers.uri(AthleteSpace.SELF)
-
-    private fun decode(payload: String) = AtJson.decodeFromString(GearCollectionChange.serializer(), payload)
 
     private fun decode(value: JsonObject): GearCollectionRecord? =
         try {

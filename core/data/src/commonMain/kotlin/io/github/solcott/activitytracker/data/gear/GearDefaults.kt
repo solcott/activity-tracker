@@ -5,6 +5,7 @@ import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.atproto.space.SpaceRead
 import io.github.solcott.activitytracker.data.activity.OutboxOperation
+import io.github.solcott.activitytracker.data.activity.OutboxPayloads
 import io.github.solcott.activitytracker.data.activity.RejectedChange
 import io.github.solcott.activitytracker.data.activity.readSelfRecord
 import io.github.solcott.activitytracker.data.activity.requireSpacesFor
@@ -14,7 +15,6 @@ import io.github.solcott.activitytracker.data.db.OutboxEntity
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.outcomeFlow
-import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -63,7 +63,9 @@ internal data class GearDefaultsChange(val item: AtUri? = null, val types: List<
 @SingleIn(SessionScope::class)
 @Inject
 @Suppress("TooManyFunctions") // Reads, each kind of edit, and the operation that applies them to the one record.
-class GearDefaults(private val db: AppDatabase, private val clients: SessionClients, private val clock: Clock) : OutboxOperation {
+class GearDefaults(db: AppDatabase, private val clients: SessionClients, private val clock: Clock) : OutboxOperation {
+    private val payloads = OutboxPayloads(db, clients.did.value, clock, KIND, GearDefaultsChange.serializer())
+
     override val kind = KIND
     override val changeKind = RejectedChange.Kind.Gear
 
@@ -74,8 +76,7 @@ class GearDefaults(private val db: AppDatabase, private val clients: SessionClie
         field = MutableStateFlow<GearAutoAssignRecord?>(null)
 
     /** The changes still queued, oldest first. */
-    private val pending: Flow<List<GearDefaultsChange>> =
-        db.outbox().operations(clients.did.value, KIND).map { rows -> rows.mapNotNull { it.payload?.let(::decode) } }
+    private val pending: Flow<List<GearDefaultsChange>> = payloads.pending
 
     /** Whether a change is waiting to upload: others' views and imports on other devices don't have it yet. */
     val waiting: Flow<Boolean> = pending.map { it.isNotEmpty() }.distinctUntilChanged()
@@ -129,24 +130,11 @@ class GearDefaults(private val db: AppDatabase, private val clients: SessionClie
         record
     }
 
-    private suspend fun queue(change: GearDefaultsChange) {
-        db.outbox()
-            .insert(
-                OutboxEntity(
-                    did = clients.did.value,
-                    operation = KIND,
-                    collection = Nsid.GEAR_AUTO_ASSIGN,
-                    rkey = GearAutoAssignRecord.RKEY,
-                    recordJson = null,
-                    payload = AtJson.encodeToString(GearDefaultsChange.serializer(), change),
-                    createdAt = clock.now().toEpochMilliseconds(),
-                ),
-            )
-    }
+    private suspend fun queue(change: GearDefaultsChange) = payloads.queue(Nsid.GEAR_AUTO_ASSIGN, GearAutoAssignRecord.RKEY, change)
 
     /** Applies [row]'s change to the record as stored now, writing it only when that changes anything. */
     override suspend fun apply(row: OutboxEntity) {
-        val change = decode(requireNotNull(row.payload))
+        val change = payloads.of(row)
         val before = stored()
         val after = change.applyTo(before)
         if (after != before) {
@@ -163,8 +151,6 @@ class GearDefaults(private val db: AppDatabase, private val clients: SessionClie
 
     private suspend fun withQueued(record: GearAutoAssignRecord): GearAutoAssignRecord =
         pending.first().fold(record) { shown, change -> change.applyTo(shown) }
-
-    private fun decode(payload: String) = AtJson.decodeFromString(GearDefaultsChange.serializer(), payload)
 
     private fun empty() = GearAutoAssignRecord(updatedAt = clock.now())
 

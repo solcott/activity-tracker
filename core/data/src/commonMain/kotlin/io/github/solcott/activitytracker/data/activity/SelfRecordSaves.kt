@@ -93,12 +93,13 @@ internal data class SelfRecordChange(
  */
 @SingleIn(SessionScope::class)
 @Inject
-class SelfRecordSaves(private val db: AppDatabase, private val clients: SessionClients, private val clock: Clock) : OutboxOperation {
+class SelfRecordSaves(db: AppDatabase, private val clients: SessionClients, clock: Clock) : OutboxOperation {
     override val kind = KIND
     override val changeKind = RejectedChange.Kind.Settings
 
-    private val queued: Flow<List<SelfRecordChange>> =
-        db.outbox().operations(clients.did.value, KIND).map { rows -> rows.mapNotNull { it.payload?.let(::decode) } }
+    private val payloads = OutboxPayloads(db, clients.did.value, clock, KIND, SelfRecordChange.serializer())
+
+    private val queued: Flow<List<SelfRecordChange>> = payloads.pending
 
     /** Whether a change to [collection] is waiting to upload. */
     fun waiting(collection: String): Flow<Boolean> =
@@ -124,21 +125,8 @@ class SelfRecordSaves(private val db: AppDatabase, private val clients: SessionC
         queue(SelfRecordChange.deleting(collection, RKEY), page)
     }
 
-    private suspend fun queue(change: SelfRecordChange, page: RejectedChange.SettingsPage) {
-        db.outbox()
-            .insert(
-                OutboxEntity(
-                    did = clients.did.value,
-                    operation = KIND,
-                    collection = change.collection,
-                    rkey = change.rkey,
-                    recordJson = null,
-                    payload = AtJson.encodeToString(SelfRecordChange.serializer(), change),
-                    createdAt = clock.now().toEpochMilliseconds(),
-                    label = page.name,
-                ),
-            )
-    }
+    private suspend fun queue(change: SelfRecordChange, page: RejectedChange.SettingsPage) =
+        payloads.queue(change.collection, change.rkey, change, page.name)
 
     /**
      * The record as [readSelfRecord] reads it, with the changes still queued laid over: found (null when it doesn't decode) once anything
@@ -170,7 +158,7 @@ class SelfRecordSaves(private val db: AppDatabase, private val clients: SessionC
 
     /** Lays [row]'s fields over the record as stored now and writes it, creating the `self` space if need be. */
     override suspend fun apply(row: OutboxEntity) {
-        val change = decode(requireNotNull(row.payload))
+        val change = payloads.of(row)
         val stored = clients.readOwn(change.collection, change.rkey, self())
         when (val updated = change.applyTo(stored)) {
             null -> if (stored != null) clients.deleteOwn(change.collection, change.rkey, self())
@@ -182,8 +170,6 @@ class SelfRecordSaves(private val db: AppDatabase, private val clients: SessionC
     private fun self() = clients.tiers.uri(AthleteSpace.SELF)
 
     private fun <T> encode(serializer: KSerializer<T>, value: T): JsonObject = AtJson.encodeToJsonElement(serializer, value) as JsonObject
-
-    private fun decode(payload: String) = AtJson.decodeFromString(SelfRecordChange.serializer(), payload)
 
     companion object {
         const val KIND = "saveSelfRecord"

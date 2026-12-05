@@ -4,6 +4,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.data.activity.HeldPhotos
 import io.github.solcott.activitytracker.data.activity.OutboxOperation
+import io.github.solcott.activitytracker.data.activity.OutboxPayloads
 import io.github.solcott.activitytracker.data.activity.RejectedChange
 import io.github.solcott.activitytracker.data.activity.deleteOwn
 import io.github.solcott.activitytracker.data.activity.ownBlob
@@ -22,7 +23,6 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityMedia
 import io.github.solcott.activitytracker.lexicon.app.GearItemRecord
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 
@@ -48,10 +48,10 @@ internal data class GearSavePayload(
 @SingleIn(SessionScope::class)
 @Inject
 class GearSaves(
-    private val db: AppDatabase,
+    db: AppDatabase,
     private val clients: SessionClients,
     feed: FeedRepository,
-    private val clock: Clock,
+    clock: Clock,
 ) : OutboxOperation {
     override val kind = KIND
     override val changeKind = RejectedChange.Kind.Gear
@@ -59,27 +59,14 @@ class GearSaves(
     private val held: HeldPhotos = feed.heldPhotos
 
     /** The gear changes still queued, oldest first. */
-    internal val pending: Flow<List<GearSavePayload>> =
-        db.outbox().operations(clients.did.value, KIND).map { rows -> rows.mapNotNull { it.payload?.let(::decode) } }
+    private val payloads = OutboxPayloads(db, clients.did.value, clock, KIND, GearSavePayload.serializer())
 
-    internal suspend fun queue(payload: GearSavePayload, label: String?) {
-        db.outbox()
-            .insert(
-                OutboxEntity(
-                    did = clients.did.value,
-                    operation = KIND,
-                    collection = Nsid.GEAR_ITEM,
-                    rkey = payload.rkey,
-                    recordJson = null,
-                    payload = AtJson.encodeToString(GearSavePayload.serializer(), payload),
-                    createdAt = clock.now().toEpochMilliseconds(),
-                    label = label,
-                ),
-            )
-    }
+    internal val pending: Flow<List<GearSavePayload>> = payloads.pending
+
+    internal suspend fun queue(payload: GearSavePayload, label: String?) = payloads.queue(Nsid.GEAR_ITEM, payload.rkey, payload, label)
 
     override suspend fun apply(row: OutboxEntity) {
-        val payload = decode(requireNotNull(row.payload))
+        val payload = payloads.of(row)
         val record = payload.record
         if (record == null) {
             for (place in payload.from) clients.deleteOwn(Nsid.GEAR_ITEM, payload.rkey, clients.placeOf(place))
@@ -111,8 +98,6 @@ class GearSaves(
         val bytes = held[cid]?.bytes ?: clients.ownBlob(Cid(cid), clients.placeOf(from)) ?: return null
         return photo.copy(image = clients.pds.uploadBlob(bytes, photo.image.mimeType))
     }
-
-    private fun decode(payload: String) = AtJson.decodeFromString(GearSavePayload.serializer(), payload)
 
     companion object {
         const val KIND = "saveGearItem"

@@ -8,7 +8,6 @@ import io.github.solcott.activitytracker.data.db.OutboxHold
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
-import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
@@ -57,18 +56,16 @@ class ActivityMoves(
     private val places: ActivityPlaces,
     private val zones: ActivityZonesStore,
     private val feed: FeedRepository,
-    private val clock: Clock,
+    clock: Clock,
 ) : OutboxOperation {
     override val kind = KIND
     override val changeKind = RejectedChange.Kind.Visibility
 
+    private val payloads = db.movePayloads(clients.did.value, clock)
+
     /** The athlete's visibility changes still queued, by activity: what their own views show until each is sent. */
     val pending: Flow<Map<AtUri, PendingMove>> =
-        db.outbox().operations(clients.did.value, KIND).map { rows ->
-            rows
-                .mapNotNull { row -> row.payload?.let { AtJson.decodeFromString(MovePayload.serializer(), it) } }
-                .associate { AtUri(it.uri) to PendingMove(it.to, it.tiers) }
-        }
+        payloads.pending.map { moves -> moves.associate { AtUri(it.uri) to PendingMove(it.to, it.tiers) } }
 
     /**
      * Queues moving [activity] to [choice], with [gear] in place of its gear when given, and its recordings and combined members with it,
@@ -109,10 +106,10 @@ class ActivityMoves(
         feed.updateCached(uri) { it.copy(visibility = Visibility.known(to)) }
     }
 
-    private suspend fun enqueue(payload: MovePayload, label: String?) = db.queueMove(clients.did.value, payload, label, clock)
+    private suspend fun enqueue(payload: MovePayload, label: String?) = payloads.queueMove(payload, label)
 
     override suspend fun apply(row: OutboxEntity) {
-        val payload = AtJson.decodeFromString(MovePayload.serializer(), requireNotNull(row.payload))
+        val payload = payloads.of(row)
         val uri = AtUri(payload.uri)
         val to = payload.to
         val stored = places.read(uri)
@@ -137,7 +134,7 @@ class ActivityMoves(
         db.outbox()
             .pendingHeld(clients.did.value, OutboxHold.of(Nsid.FEED_ACTIVITY, requireNotNull(uri.rkey)))
             .filter { it.operation == KIND }
-            .mapNotNull { row -> row.payload?.let { AtJson.decodeFromString(MovePayload.serializer(), it) } }
+            .map(payloads::of)
             .lastOrNull { it.uri == uri.value && it.gear != null }
             ?.gear
             ?.map(::AtUri)
@@ -146,7 +143,7 @@ class ActivityMoves(
     fun waiting(uri: AtUri): Flow<Boolean> = pending.map { uri in it }.distinctUntilChanged()
 
     override suspend fun discarded(row: OutboxEntity): List<AtUri> {
-        val uri = AtUri(AtJson.decodeFromString(MovePayload.serializer(), requireNotNull(row.payload)).uri)
+        val uri = AtUri(payloads.of(row).uri)
         feed.rewrites.forget(uri)
         return listOf(uri)
     }
@@ -156,22 +153,13 @@ class ActivityMoves(
     }
 }
 
-/** Queues [payload] as a [ActivityMoves.KIND] operation of [did]'s, named [label] in the upload queue. */
-internal suspend fun AppDatabase.queueMove(did: String, payload: MovePayload, label: String?, clock: Clock) {
-    outbox()
-        .insert(
-            OutboxEntity(
-                did = did,
-                operation = ActivityMoves.KIND,
-                collection = Nsid.FEED_ACTIVITY,
-                rkey = requireNotNull(AtUri(payload.uri).rkey),
-                recordJson = null,
-                payload = AtJson.encodeToString(MovePayload.serializer(), payload),
-                createdAt = clock.now().toEpochMilliseconds(),
-                label = label,
-            ),
-        )
-}
+/** [did]'s queued [ActivityMoves.KIND] operations. */
+internal fun AppDatabase.movePayloads(did: String, clock: Clock) =
+    OutboxPayloads(this, did, clock, ActivityMoves.KIND, MovePayload.serializer())
+
+/** Queues [payload], named [label] in the upload queue. */
+internal suspend fun OutboxPayloads<MovePayload>.queueMove(payload: MovePayload, label: String?) =
+    queue(Nsid.FEED_ACTIVITY, requireNotNull(AtUri(payload.uri).rkey), payload, label)
 
 /**
  * Queues the repair of [stored], which an interrupted move left split or in two places, as a move to its narrowest record's place that
@@ -182,7 +170,7 @@ internal suspend fun AppDatabase.queueRepair(did: String, stored: StoredActivity
     val rkey = requireNotNull(stored.uri.rkey)
     if (outbox().pendingHeld(did, OutboxHold.of(Nsid.FEED_ACTIVITY, rkey)).isNotEmpty()) return
     val to = stored.recordTiers.lastOrNull() ?: return
-    queueMove(did, MovePayload(stored.uri.value, to), stored.full?.title, clock)
+    movePayloads(did, clock).queueMove(MovePayload(stored.uri.value, to), stored.full?.title)
 }
 
 /** This record with [gear] in place of its own, or as it is when [gear] is null. */

@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.activity.FieldChange
 import io.github.solcott.activitytracker.data.activity.OutboxOperation
+import io.github.solcott.activitytracker.data.activity.OutboxPayloads
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.activity.RecordMerge
 import io.github.solcott.activitytracker.data.activity.RejectedChange
@@ -100,6 +101,7 @@ class ProfileSaves(
 ) : OutboxOperation {
     private val log = logger.withTag("ProfileSaves")
     private val writer = OutboxWriter(db, clients, clock)
+    private val payloads = OutboxPayloads(db, clients.did.value, clock, KIND, ProfileSavePayload.serializer())
 
     /** Queues a follow ([record], at [rkey]) as a put the outbox sends (graph/follows). */
     internal suspend fun queueFollow(rkey: String, record: FollowRecord) {
@@ -115,8 +117,7 @@ class ProfileSaves(
     override val changeKind = RejectedChange.Kind.Profile
 
     /** The profile saves still queued, oldest first. */
-    internal val pending: Flow<List<ProfileSavePayload>> =
-        db.outbox().operations(clients.did.value, KIND).map { rows -> rows.mapNotNull { it.payload?.let(::decode) } }
+    internal val pending: Flow<List<ProfileSavePayload>> = payloads.pending
 
     /** Whether a profile save is waiting to upload: true from [queue] until its last write is sent. */
     val waiting: Flow<Boolean> = pending.map { it.isNotEmpty() }.distinctUntilChanged()
@@ -132,27 +133,15 @@ class ProfileSaves(
 
     /** Queues [payload], storing [avatarBytes] for its [ProfileSavePayload.avatar]. */
     internal suspend fun queue(payload: ProfileSavePayload, avatarBytes: ByteArray? = null) {
-        val row =
-            OutboxEntity(
-                did = clients.did.value,
-                operation = KIND,
-                collection = Nsid.ACTOR_PROFILE,
-                rkey = ProfileRecord.RKEY,
-                recordJson = null,
-                payload = AtJson.encodeToString(ProfileSavePayload.serializer(), payload),
-                createdAt = clock.now().toEpochMilliseconds(),
-                blobKey = payload.avatar?.key,
-            )
         val avatar = payload.avatar
-        if (avatar != null && avatarBytes != null) {
-            db.outbox().insert(row, OutboxBlobEntity(avatar.key, clients.did.value, avatarBytes, avatar.mimeType))
-        } else {
-            db.outbox().insert(row)
-        }
+        val blob =
+            if (avatar != null && avatarBytes != null) OutboxBlobEntity(avatar.key, clients.did.value, avatarBytes, avatar.mimeType)
+            else null
+        payloads.queue(Nsid.ACTOR_PROFILE, ProfileRecord.RKEY, payload, blob = blob)
     }
 
     override suspend fun apply(row: OutboxEntity) {
-        val payload = decode(requireNotNull(row.payload))
+        val payload = payloads.of(row)
         // Another device's write between this read and the put: read again and merge onto it.
         retry(swapPolicy) {
             runSuspendCatching { applyOnce(row, payload) }
@@ -282,8 +271,6 @@ class ProfileSaves(
 
     private fun JsonObject.with(key: String, value: JsonElement?) = RecordMerge.apply(this, listOf(FieldChange(listOf(key), value)))
 
-    private fun decode(payload: String) = AtJson.decodeFromString(ProfileSavePayload.serializer(), payload)
-
     internal fun newAvatarKey(): String = "avatar/${Tid.next(clock)}"
 
     companion object {
@@ -295,6 +282,7 @@ class ProfileSaves(
             stopAtAttempts<Throwable>(SWAP_ATTEMPTS) + continueIf { it.failure.isInvalidSwap() }
 
         private fun Throwable.isInvalidSwap() = this is XrpcException && error == RepoErrors.INVALID_SWAP
+
         private const val RECORD_NOT_FOUND = "RecordNotFound"
     }
 }
