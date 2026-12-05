@@ -6,7 +6,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.slack.circuit.codegen.annotations.CircuitInject
@@ -16,6 +15,7 @@ import com.slack.circuit.subcircuit.SubCircuitInject
 import com.slack.circuit.subcircuit.SubPresenter
 import dev.zacsweers.metro.Inject
 import io.github.solcott.activitytracker.app.rememberSingleFlight
+import io.github.solcott.activitytracker.app.rememberTickingNow
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.location.SensorDevice
@@ -32,7 +32,6 @@ import kotlin.time.Instant
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** Settings → Sensors: [sensorsState] as a page, which Back leaves. */
@@ -68,7 +67,8 @@ internal fun sensorsState(hub: SensorHub, session: SensorSession, clock: Clock, 
     var scans by rememberRetained { mutableIntStateOf(0) }
     var found by rememberRetained { mutableStateOf(persistentMapOf<String, FoundSensor>()) }
     val flights = rememberSingleFlight()
-    val now = rememberNow(clock, ticking = status.values.any { it is SensorStatus.Connected })
+    // Read again each second while a sensor is connected, so a reading that stops coming goes stale on screen.
+    val now = rememberTickingNow(clock, ticking = status.values.any { it is SensorStatus.Connected })
 
     // A scan restarts when Bluetooth comes back (turned on, or allowed at the prompt the scan raised), with a fresh 30 s.
     val usable = bluetooth == BluetoothState.Available || bluetooth == BluetoothState.NotAsked
@@ -154,17 +154,3 @@ private fun SensorStatus.row(now: Instant): PairedSensorRow =
         is SensorStatus.Lost -> PairedSensorRow(device.name, SensorConnection.Lost, batteryPercent = device.batteryPercent)
         is SensorStatus.Connected -> PairedSensorRow(device.name, SensorConnection.Connected, current(now), device.batteryPercent)
     }
-
-/** The time now, read again each second while [ticking], so a reading that stops coming goes stale on screen. */
-@Composable
-private fun rememberNow(clock: Clock, ticking: Boolean): Instant {
-    val now by
-        produceState(clock.now(), ticking) {
-            value = clock.now()
-            while (ticking) {
-                delay(1.seconds)
-                value = clock.now()
-            }
-        }
-    return now
-}

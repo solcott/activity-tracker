@@ -44,6 +44,7 @@ import io.github.solcott.activitytracker.app.report.rememberReporting
 import io.github.solcott.activitytracker.app.segment.CreateSegmentScreen
 import io.github.solcott.activitytracker.app.segment.SegmentScreen
 import io.github.solcott.activitytracker.app.settings.TrainingZonesScreen
+import io.github.solcott.activitytracker.app.settled
 import io.github.solcott.activitytracker.app.trim.TrimScreen
 import io.github.solcott.activitytracker.data.activity.ActivityExporter
 import io.github.solcott.activitytracker.data.activity.ActivityManager
@@ -72,10 +73,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentBoard
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
 import io.github.solcott.dataresult.mapData
-import io.github.solcott.uistate.ContentState
-import io.github.solcott.uistate.LoadStatus
 import io.github.solcott.uistate.circuit.produceRetainedContentState
-import io.github.solcott.uistate.hasLoaded
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
@@ -450,10 +448,6 @@ internal fun rememberCharts(activity: AtUri, loadKey: Int, units: UnitSystem, fe
         }
     return loaded.data.let { Charts(it.charts, it.streams, it.answered, settled = loaded.settled) }
 }
-
-/** The load has ended once: it answered, or it failed and keeps what it had. A reload of loaded content stays settled. */
-internal val ContentState<*>.settled: Boolean
-    get() = hasLoaded || status is LoadStatus.Failed
 
 /** Heart rate or power without the zones to split it into. */
 private fun ActivityCharts.missingZones(): Boolean =

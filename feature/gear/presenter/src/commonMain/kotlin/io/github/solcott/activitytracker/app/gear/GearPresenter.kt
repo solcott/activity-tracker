@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.activityfile.TimeZones
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.rememberActivityListEventSink
 import io.github.solcott.activitytracker.app.activitylist.showLocalLike
+import io.github.solcott.activitytracker.app.isNotFound
 import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.moderation.rememberRevealed
 import io.github.solcott.activitytracker.app.rememberReload
@@ -40,12 +41,9 @@ import io.github.solcott.activitytracker.lexicon.app.GearMounts
 import io.github.solcott.activitytracker.lexicon.app.GetGear
 import io.github.solcott.activitytracker.lexicon.app.MountGraph
 import io.github.solcott.activitytracker.lexicon.app.MountProblem
-import io.github.solcott.dataresult.DataError
 import io.github.solcott.dataresult.mapData
-import io.github.solcott.uistate.LoadStatus
 import io.github.solcott.uistate.circuit.produceRetainedContentState
 import io.github.solcott.uistate.circuit.rememberRetainedPaging
-import io.github.solcott.uistate.hasLoaded
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
@@ -133,11 +131,10 @@ fun GearPresenter(
         ) {
             error = it
         }
-    val failure = (content.status as? LoadStatus.Failed)?.error
 
     return GearState(
         content = content,
-        notFound = !content.hasLoaded && failure is DataError.Api && failure.code == NOT_FOUND,
+        notFound = content.isNotFound,
         activities = counted.state,
         viewerDid = gear.did.value,
         revealed = rememberRevealed(),
@@ -269,5 +266,3 @@ private const val MOUNT = "mount"
 
 /** How much of a serial number the page shows. */
 private const val SERIAL_TAIL = 4
-
-private const val NOT_FOUND = "NotFound"

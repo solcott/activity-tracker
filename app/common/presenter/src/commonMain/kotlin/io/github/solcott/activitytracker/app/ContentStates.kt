@@ -7,12 +7,26 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import com.slack.circuit.retained.rememberRetained
+import io.github.solcott.dataresult.DataError
 import io.github.solcott.dataresult.Origin
 import io.github.solcott.uistate.ContentState
 import io.github.solcott.uistate.LoadStatus
+import io.github.solcott.uistate.hasLoaded
 
 /** [this] in the phase it's in (loading, failed, loaded, and from where), holding what [transform] makes of its data. */
 inline fun <T, R> ContentState<T>.mapContent(transform: (T) -> R): ContentState<R> = ContentState(transform(data), origin, status)
+
+/** Whether [this] failed because the AppView answered `NotFound`: what it names doesn't exist, or the viewer may not see it. */
+val LoadStatus.isNotFound: Boolean
+    get() = this is LoadStatus.Failed && error.let { it is DataError.Api && it.code == NOT_FOUND }
+
+/** Whether [this] never loaded and its load failed with `NotFound` ([LoadStatus.isNotFound]), so the page says so instead of an error. */
+val ContentState<*>.isNotFound: Boolean
+    get() = !hasLoaded && status.isNotFound
+
+/** The load has ended once: it answered, or it failed and keeps what it had. A reload of loaded content stays settled. */
+val ContentState<*>.settled: Boolean
+    get() = hasLoaded || status is LoadStatus.Failed
 
 /** A form with nothing to load (a new item, or one the session can't read): loaded from the start. */
 fun readyFormContent(): ContentState<Unit> = ContentState(Unit, Origin.Network, LoadStatus.Idle)
@@ -53,3 +67,5 @@ fun <T : Any> rememberRetainedExtra(
     }
     return value
 }
+
+private const val NOT_FOUND = "NotFound"

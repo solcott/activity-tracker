@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.detail
 
 import androidx.compose.runtime.Composable
+import io.github.solcott.activitytracker.app.settled
 import io.github.solcott.activitytracker.data.outcomeFlow
 import io.github.solcott.activitytracker.data.segments.SegmentRepository
 import io.github.solcott.activitytracker.lexicon.AtUri

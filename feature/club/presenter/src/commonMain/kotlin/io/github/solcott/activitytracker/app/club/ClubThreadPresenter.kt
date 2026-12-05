@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.app.interactions.CommentEvent
 import io.github.solcott.activitytracker.app.interactions.CommentsState
 import io.github.solcott.activitytracker.app.interactions.rememberCommentCountMoved
 import io.github.solcott.activitytracker.app.interactions.rememberComments
+import io.github.solcott.activitytracker.app.isNotFound
 import io.github.solcott.activitytracker.app.mapContent
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.rememberReload
@@ -50,11 +51,8 @@ import io.github.solcott.activitytracker.lexicon.app.ClubView
 import io.github.solcott.activitytracker.lexicon.app.CommentView
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
-import io.github.solcott.dataresult.DataError
-import io.github.solcott.uistate.LoadStatus
 import io.github.solcott.uistate.circuit.produceRetainedContentState
 import io.github.solcott.uistate.circuit.rememberRetainedPaging
-import io.github.solcott.uistate.hasLoaded
 import kotlinx.coroutines.flow.flow
 
 /**
@@ -234,11 +232,10 @@ fun ClubThreadPresenter(
             signingInAsClub = signInFlow.signingIn,
         )
     }
-    val failure = (content.status as? LoadStatus.Failed)?.error
     return ClubThreadState(
         club = screen.club,
         content = content.mapContent { page },
-        notFound = !content.hasLoaded && failure is DataError.Api && failure.code == NOT_FOUND,
+        notFound = content.isNotFound,
         threads = threads.state,
         reporting = reporting,
         eventSink = sink,
@@ -259,5 +256,3 @@ private fun CommentEvent.isReading(): Boolean =
 
 /** A pin, unpin or delete in flight. */
 private object ACTING
-
-private const val NOT_FOUND = "NotFound"

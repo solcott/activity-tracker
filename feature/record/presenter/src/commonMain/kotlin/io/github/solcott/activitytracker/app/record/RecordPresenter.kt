@@ -24,6 +24,7 @@ import io.github.solcott.activitytracker.app.edit.EditMedia
 import io.github.solcott.activitytracker.app.edit.PickedPhoto
 import io.github.solcott.activitytracker.app.edit.rememberDetailsForm
 import io.github.solcott.activitytracker.app.rememberSingleFlight
+import io.github.solcott.activitytracker.app.rememberTickingNow
 import io.github.solcott.activitytracker.app.sensors.SensorsSheet
 import io.github.solcott.activitytracker.app.settings.TrainingZonesScreen
 import io.github.solcott.activitytracker.app.trim.TrimScreen
@@ -56,10 +57,8 @@ import io.github.solcott.activitytracker.location.TrackMath
 import io.github.solcott.activitytracker.sensors.SensorSession
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import kotlin.time.Clock
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.delay
 import kotlinx.io.bytestring.ByteString
 
 /** A photo taken while recording, removed on the Save step: keyed by photo, so removing two in a row removes both. */
@@ -95,7 +94,8 @@ fun RecordPresenter(
     val form = rememberDetailsForm()
     var hasPermission by remember { mutableStateOf(tracker.hasPermission()) }
     var error by remember { mutableStateOf<UiError?>(null) }
-    var now by remember { mutableStateOf(clock.now()) }
+    // The clock ticks for the time and for the signal, whose fix ages between positions.
+    val now = rememberTickingNow(clock)
     var finishing by rememberRetained { mutableStateOf(false) }
     var saveStep by rememberRetained { mutableStateOf(false) }
     var photoJustTaken by rememberRetained { mutableStateOf<Long?>(null) }
@@ -172,14 +172,6 @@ fun RecordPresenter(
         } else if (!signal.searching) {
             startOnFix = false
             recorder.start(did.value, type.selected.recorded)
-        }
-    }
-
-    // The clock ticks for the time and for the signal, whose fix ages between positions.
-    LaunchedEffect(Unit) {
-        while (true) {
-            now = clock.now()
-            delay(1_000.milliseconds)
         }
     }
 

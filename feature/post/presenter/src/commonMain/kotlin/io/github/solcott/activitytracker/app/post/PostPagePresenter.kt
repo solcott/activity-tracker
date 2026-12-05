@@ -17,6 +17,7 @@ import io.github.solcott.activitytracker.app.interactions.rememberCommentCountMo
 import io.github.solcott.activitytracker.app.interactions.rememberComments
 import io.github.solcott.activitytracker.app.interactions.rememberLikesList
 import io.github.solcott.activitytracker.app.interactions.rememberRepostsList
+import io.github.solcott.activitytracker.app.isNotFound
 import io.github.solcott.activitytracker.app.mapContent
 import io.github.solcott.activitytracker.app.posts.PostEvent
 import io.github.solcott.activitytracker.app.posts.rememberPostEventSink
@@ -39,10 +40,7 @@ import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.segments.SegmentNames
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.PostView
-import io.github.solcott.dataresult.DataError
-import io.github.solcott.uistate.LoadStatus
 import io.github.solcott.uistate.circuit.produceRetainedContentState
-import io.github.solcott.uistate.hasLoaded
 
 /**
  * The post page (feed/post-page): the post as the viewer left it (their votes, likes, reposts and comment changes laid over it), its
@@ -115,7 +113,6 @@ fun PostPagePresenter(
             is PostPageEvent.OpenComments -> navigator.goTo(CommentsScreen(screen.uri, focus = event.focus))
         }
     }
-    val failure = (content.status as? LoadStatus.Failed)?.error
     val page = post?.let {
         PostPage(
             post = it,
@@ -139,9 +136,7 @@ fun PostPagePresenter(
     }
     return PostPageState(
         content = content.mapContent { page },
-        notFound = !content.hasLoaded && failure is DataError.Api && failure.code == NOT_FOUND,
+        notFound = content.isNotFound,
         eventSink = sink,
     )
 }
-
-private const val NOT_FOUND = "NotFound"

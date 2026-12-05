@@ -13,15 +13,14 @@ import io.github.solcott.activitytracker.app.inbox.InboxScreen
 import io.github.solcott.activitytracker.app.mapContent
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
+import io.github.solcott.activitytracker.app.settled
 import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.clubs.ClubInvite
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.outcomeFlow
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
-import io.github.solcott.uistate.ContentState
 import io.github.solcott.uistate.circuit.produceRetainedContentState
-import io.github.solcott.uistate.errorOrNull
 import io.github.solcott.uistate.hasLoaded
 import kotlinx.collections.immutable.toImmutableList
 
@@ -52,7 +51,7 @@ fun ClubsHomePresenter(navigator: Navigator, clubs: ClubRepository, auth: AuthRe
         )
     // Saved as the view's index, so it outlives switching tabs; null until it's decided.
     var chosen by rememberSaveable { mutableStateOf<Int?>(null) }
-    val settled = listOf(loaded, invites, requested).all(ContentState<*>::answered)
+    val settled = listOf(loaded, invites, requested).all { it.settled }
     val isNew = content.clubs.isEmpty() && content.invites.isEmpty() && content.requested.isEmpty()
     SideEffect(settled) {
         if (settled && chosen == null) chosen = (if (isNew && loaded.hasLoaded) ClubsView.Discover else ClubsView.Yours).ordinal
@@ -81,6 +80,3 @@ fun ClubsHomePresenter(navigator: Navigator, clubs: ClubRepository, auth: AuthRe
         }
     }
 }
-
-/** Whether a load has answered, with what it holds or why it failed. */
-private fun ContentState<*>.answered(): Boolean = hasLoaded || errorOrNull != null

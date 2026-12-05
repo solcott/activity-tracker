@@ -10,6 +10,7 @@ import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.isNotFound
 import io.github.solcott.activitytracker.app.posts.rememberPostEventSink
 import io.github.solcott.activitytracker.app.posts.rememberQuoting
 import io.github.solcott.activitytracker.app.rememberSingleFlight
@@ -28,8 +29,6 @@ import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.segments.SegmentNames
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.PostView
-import io.github.solcott.dataresult.DataError
-import io.github.solcott.uistate.LoadStatus
 import io.github.solcott.uistate.circuit.rememberRetainedPaging
 import io.github.solcott.uistate.updated
 import kotlinx.coroutines.flow.flow
@@ -80,10 +79,9 @@ fun PostQuotesPresenter(
                     }
             }
         }
-    val failure = (page.state.refresh as? LoadStatus.Failed)?.error
     return PostQuotesState(
         quotes = shown,
-        notFound = shown.items.isEmpty() && failure is DataError.Api && failure.code == QUOTED_NOT_FOUND,
+        notFound = shown.items.isEmpty() && page.state.refresh.isNotFound,
         viewerDid = profiles.did.value,
         error = error,
         reporting = reporting,
@@ -97,5 +95,3 @@ fun PostQuotesPresenter(
         }
     }
 }
-
-private const val QUOTED_NOT_FOUND = "NotFound"
