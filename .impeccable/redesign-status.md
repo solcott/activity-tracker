@@ -43,8 +43,8 @@ Split from group 1, building on its layouts (new behaviour, not layout):
 
 | Change | What | Status |
 |---|---|---|
-| `record-heart-rate-sensors` | Bluetooth heart rate on Record: status pill, tile, zone bar, saved stream | not started |
-| `record-live-segments` | Segments matched on the phone while recording: ahead, on it, done | not started |
+| `archive/2026-12-04-record-heart-rate-sensors` | Bluetooth heart rate on Record: status pill, tile, zone bar, saved stream | done |
+| `archive/2026-12-04-record-live-segments` | Segments matched on the phone while recording: ahead, on it, done | done |
 | `import-duplicate-compare` | Compare a duplicate with what it repeats (map, figures, devices, streams) before choosing | not started |
 
 Each change's proposal names the iOS views for its screens.
