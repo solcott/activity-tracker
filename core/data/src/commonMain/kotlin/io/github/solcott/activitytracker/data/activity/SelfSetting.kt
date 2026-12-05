@@ -20,7 +20,7 @@ internal class SelfSetting<T, V : Any>(
     private val serializer: KSerializer<T>,
     private val canUse: () -> Boolean,
     private val notFound: V,
-    private val shown: (V) -> Unit,
+    shown: (V) -> Unit,
     private val found: (T?) -> V,
 ) {
     private val cache = SettingCache(::read, shown)

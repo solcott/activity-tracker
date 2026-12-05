@@ -50,7 +50,7 @@ data class PendingMove(val to: String, val tiers: Map<String, String>?)
 @SingleIn(SessionScope::class)
 @Inject
 class ActivityMoves(
-    private val db: AppDatabase,
+    db: AppDatabase,
     private val clients: SessionClients,
     private val places: ActivityPlaces,
     private val zones: ActivityZonesStore,
