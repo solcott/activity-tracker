@@ -103,6 +103,7 @@ activitytracker:
       # Club-account writes and the club host, made as the club through its own session.
       - ClubRepository
       - ClubDiscussionRepository
+      - ClubModerationRepository
       - LeaveJob
       - ProfileSetup
       # The sweep's done marker, written only once its rewrites are sent.

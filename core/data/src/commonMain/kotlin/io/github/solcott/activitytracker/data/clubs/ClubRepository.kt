@@ -809,7 +809,8 @@ class ClubRepository(
 
     /**
      * The owner tier over the host's own roles (design D2, spike 1.3): `owner` with the host admin's powers, the creator made owner, then
-     * `moderator` and `app`, and only then `admin` narrowed, since `canAssign` may name only roles that exist.
+     * `banned` (clubs/club-moderation), `moderator` and `app`, and only then `admin` narrowed, since `canAssign` may name only roles that
+     * exist.
      */
     private suspend fun writeRoles(club: Did) {
         setRole(
@@ -818,6 +819,7 @@ class ClubRepository(
             RoleRecord(displayName = "Owner", permissions = OWNER_PERMISSIONS, canAssign = listOf(RoleRecord.ASSIGN_ALL)),
         )
         setMembership(club, clients.did, listOf(ClubRole.OWNER))
+        setRole(club, ClubRole.BANNED, BANNED_ROLE)
         setRole(
             club,
             ClubRole.MODERATOR,
@@ -826,7 +828,7 @@ class ClubRepository(
             RoleRecord(
                 displayName = "Moderator",
                 permissions = listOf(AtgrpScopes.MANAGE_MEMBERS, AtgrpScopes.MODERATE),
-                canAssign = listOf(ClubRole.MEMBER),
+                canAssign = listOf(ClubRole.MEMBER, ClubRole.BANNED),
             ),
         )
         setRole(club, ClubRole.APP, RoleRecord(displayName = "Activity Tracker"))
@@ -836,7 +838,7 @@ class ClubRepository(
             RoleRecord(
                 displayName = "Admin",
                 permissions = listOf(AtgrpScopes.MANAGE_BASIC, AtgrpScopes.MANAGE_MEMBERS, AtgrpScopes.MODERATE),
-                canAssign = listOf(ClubRole.MODERATOR, ClubRole.MEMBER, ClubRole.APP),
+                canAssign = listOf(ClubRole.MODERATOR, ClubRole.MEMBER, ClubRole.APP, ClubRole.BANNED),
             ),
         )
     }
@@ -934,7 +936,7 @@ class ClubRepository(
     }
 
     /** Runs [call] at [club]'s host as the athlete, with their PDS's service auth for the host, minted per method. */
-    private suspend fun <T> asMember(club: Did, call: suspend (XrpcClient) -> T): T {
+    internal suspend fun <T> asMember(club: Did, call: suspend (XrpcClient) -> T): T {
         val hostUrl = identity.resolveDid(club).pdsEndpoint ?: throw XrpcException(0, "GroupNotFound", "$club has no host")
         val host = XrpcClient(http, hostUrl).query(DescribeServer.method, NoParams).did
         return call(XrpcClient(http, hostUrl, ServiceAuthAuthenticator({ clients.pds }, host.value, clock)))
@@ -962,6 +964,9 @@ class ClubRepository(
         const val PROVISION_DESCRIPTION_CHARS = 3000
 
         /** The host's own `admin` role's powers (group-host 0.8.0), which `owner` keeps once `admin` is narrowed. */
+        /** A banned member's only role (clubs/club-moderation): it grants nothing and assigns nothing. */
+        val BANNED_ROLE = RoleRecord(displayName = "Banned")
+
         val OWNER_PERMISSIONS =
             listOf(
                 AtgrpScopes.MANAGE_ADMIN,
