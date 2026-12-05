@@ -228,9 +228,7 @@ object DuplicateCompareTexts {
         row(AppText.named("compare_climb"), { s -> s.climbMeters?.let { StatText.elevation(it, units) } }) { f, o ->
             signed(f.climbMeters!! - o.climbMeters!!, SAME_CLIMB) { StatText.elevation(it, units) }
         }
-        rateRow(sport, units)?.let { (label, rate) ->
-            row(label, { s -> rate.text(s) }) { f, o -> rate.difference(f, o) }
-        }
+        rateOf(sport, units)?.let { rate -> row(rate.label, { s -> rate.text(s) }) { f, o -> rate.difference(f, o) } }
         row(AppText.named("stat_heart_rate"), { s -> s.avgHeartRate?.let(StatText::heartRate) }) { f, o ->
             signed((f.avgHeartRate!! - o.avgHeartRate!!).toDouble(), 1.0) { StatText.heartRate(it.roundToLong().toInt()) }
         }
@@ -245,12 +243,12 @@ object DuplicateCompareTexts {
         if (abs(apart) < same) null else AppText.named(if (apart > 0) "compare_more" else "compare_less", text(abs(apart)))
 
     /** The sport's average rate, its label, how it reads and how two differ; null for a sport whose distance means little. */
-    private fun rateRow(sport: String, units: UnitSystem): Pair<AppText, Rate>? {
+    private fun rateOf(sport: String, units: UnitSystem): Rate? {
         val label = StatText.rate(sport, 1.0, 1, units)?.label ?: return null
-        return label to Rate(SportCatalog.rate(sport), units)
+        return Rate(label, SportCatalog.rate(sport), units)
     }
 
-    private class Rate(val kind: RateKind, val units: UnitSystem) {
+    private class Rate(val label: AppText, val kind: RateKind, val units: UnitSystem) {
         private val pace = if (kind == RateKind.SwimPace) PaceUnit.swim(units) else PaceUnit.distance(units)
 
         fun text(side: CompareSide): AppText? {
