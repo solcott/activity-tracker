@@ -46,6 +46,8 @@ import io.github.solcott.activitytracker.data.segments.SegmentNames
 import io.github.solcott.activitytracker.data.segments.SegmentPrefsRepository
 import io.github.solcott.activitytracker.lexicon.app.TimelineItem
 import io.github.solcott.activitytracker.location.LocationTracker
+import io.github.solcott.dataresult.Origin
+import io.github.solcott.dataresult.Outcome
 import io.github.solcott.dataresult.mapData
 import io.github.solcott.uistate.circuit.produceRetainedContentState
 import kotlin.time.Clock
@@ -53,6 +55,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.datetime.todayIn
 
@@ -93,16 +96,28 @@ fun FeedPresenter(
     // the stream under the same state, so the activities stay listed while it runs and after it fails.
     val content =
         key(mine, query) {
+            // The refresh this query's load last got an answer for. Coming back to the screen starts the producer again, and a load
+            // always asks the AppView, so one already answered reads only the cache.
+            var answeredFor by rememberRetained { mutableIntStateOf(-1) }
             produceRetainedContentState<ImmutableList<TimelineItem>>(persistentListOf(), refresh.key) {
-                feed
-                    .feedOutcomes(mine, viewerDid, query) {
-                        // The athlete's own writes go on the first load and on an explicit refresh, not on every filter change; an
-                        // import's are left to the pacer, so the feed never waits for them (data/outbox).
-                        if (syncedFor != refresh.key) {
-                            activities.syncOwn()
-                            syncedFor = refresh.key
-                        }
+                val reload = refresh.key
+                val outcomes =
+                    if (answeredFor == reload) {
+                        feed.feedCache(mine, viewerDid, query)
+                    } else {
+                        feed
+                            .feedOutcomes(mine, viewerDid, query) {
+                                // The athlete's own writes go on the first load and on an explicit refresh, not on every filter change;
+                                // an import's are left to the pacer, so the feed never waits for them (data/outbox).
+                                if (syncedFor != reload) {
+                                    activities.syncOwn()
+                                    syncedFor = reload
+                                }
+                            }
+                            // A failed load is tried again on coming back; an answered one isn't.
+                            .onEach { if (it is Outcome.Data && it.origin == Origin.Network) answeredFor = reload }
                     }
+                outcomes
                     // The athlete's votes on posts' proposals show at once (feed/posts).
                     .combine(names.changes) { outcome, _ -> outcome.mapData { items -> items.map(names::withChanges).toImmutableList() } }
             }

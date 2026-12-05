@@ -72,6 +72,7 @@ import io.github.solcott.activitytracker.location.FakeLocationTracker
 import io.github.solcott.activitytracker.location.LocationTracker
 import io.github.solcott.activitytracker.location.UnsupportedLocationTracker
 import io.github.solcott.dataresult.DataError
+import io.github.solcott.dataresult.Origin
 import io.github.solcott.uistate.errorOrNull
 import io.github.solcott.uistate.hasLoaded
 import io.github.solcott.uistate.isLoading
@@ -493,7 +494,10 @@ class FeedPresenterTest {
         var shown by mutableStateOf(true)
         filterTest(registry = registry, shown = { shown }) {
             awaitRefreshed().eventSink(FeedEvent.Refresh)
-            val refreshed = awaitRefreshed()
+            // The refresh's rows show from the cache before its answer: left before that, the refresh is unfinished and coming back
+            // rightly asks again.
+            awaitUntil { it.content.isLoading }
+            val refreshed = awaitUntil { !it.content.isLoading && it.content.origin == Origin.Network }
             val asked = queries.size
             // Away on another screen and back, as the back stack does.
             registry.saveAll()
@@ -504,6 +508,9 @@ class FeedPresenterTest {
             val back = awaitUntil { it.error == null }
             assertFalse(back.content.isLoading, "coming back shows the feed as it was left")
             assertEquals(refreshed.activities, back.activities)
+            // Given the time a query would take to arrive, so a load coming back started is seen rather than cancelled by the refresh.
+            awaitSettled { true }
+            assertEquals(asked, queries.size, "coming back asked the AppView nothing: $queries")
             // Held in flight, so its loading state shows before the answer, and the count is read once the query has arrived: a state
             // alone can't say the query reached the AppView.
             val gate = CompletableDeferred<Unit>().also { feedGate = it }
