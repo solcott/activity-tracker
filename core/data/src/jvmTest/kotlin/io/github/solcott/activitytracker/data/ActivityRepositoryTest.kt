@@ -9,12 +9,14 @@ import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.activity.ActivityEdit
 import io.github.solcott.activitytracker.data.activity.ActivityManager
+import io.github.solcott.activitytracker.data.activity.ActivityMoves
 import io.github.solcott.activitytracker.data.activity.ActivityPlaces
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.ActivityZonesStore
 import io.github.solcott.activitytracker.data.activity.HeldPhotos
 import io.github.solcott.activitytracker.data.activity.MediaEdit
 import io.github.solcott.activitytracker.data.activity.NewPhoto
+import io.github.solcott.activitytracker.data.activity.OutboxOperations
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.activity.PdsActivityDevicesStore
@@ -195,16 +197,18 @@ class ActivityRepositoryTest {
     /** A session without the `space:` scope: these tests are about the repo; where tier spaces come in is `ActivityVisibilityTest`. */
     private suspend fun repository(): ActivityRepository {
         val (db, _, clients) = signedInTestSession(http, did = did, logger = logger, scope = "atproto transition:generic")
-        val outbox = OutboxProcessor(db, clients, logger)
+        lateinit var moves: ActivityMoves
+        val outbox = OutboxProcessor(db, clients, logger, operations = OutboxOperations.of { listOf(moves) })
         val localLikes = LocalLikes()
         feed = FeedRepository(db, clients, localLikes, logger)
         val writer = OutboxWriter(db, clients, Clock.System)
-        val zones = ActivityZonesStore(db, writer, outbox, clients, Clock.System, logger)
+        val zones = ActivityZonesStore(db, writer, clients, Clock.System, logger)
         val streams = PdsActivityStreamsStore(writer, clients, Clock.System, zones)
         val tracks = PdsActivityTrackStore(db, writer, clients, Clock.System)
         val sources = PdsActivitySourceStore(db, writer, clients, Clock.System)
         val devices = PdsActivityDevicesStore(db, writer, clients, Clock.System)
         val places = ActivityPlaces(clients, Clock.System, logger)
+        moves = ActivityMoves(db, clients, places, zones, feed, Clock.System)
         val privacy = PrivacyZones(clients, Clock.System, Logger)
         val activities =
             ActivityRepository(
@@ -237,7 +241,7 @@ class ActivityRepositoryTest {
                 tracks,
                 sources,
                 devices,
-                zones,
+                moves,
                 places,
                 feed,
                 privacy,

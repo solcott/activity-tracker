@@ -6,8 +6,6 @@ import io.github.solcott.activitytracker.data.FakeAthletePds.Session
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.activity.ActivityEdit
 import io.github.solcott.activitytracker.data.activity.ActivityStreams
-import io.github.solcott.activitytracker.data.activity.PendingWritesException
-import io.github.solcott.activitytracker.data.activity.StreamsUnreadableException
 import io.github.solcott.activitytracker.data.activity.VisibilityChoice
 import io.github.solcott.activitytracker.data.db.FeedItemEntity
 import io.github.solcott.activitytracker.lexicon.AtJson
@@ -43,6 +41,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
@@ -53,6 +52,7 @@ import kotlinx.serialization.json.jsonPrimitive
  * Activity visibility in the data layer (`feed/activity-visibility`): where activities, their charts and the defaults are stored, and how a
  * visibility change moves them. The fake PDS holds Alice's repo and each of her tier spaces as `place → collection/rkey → record`.
  */
+@Suppress("LargeClass") // One test per move case, each over the same fake PDS and tier spaces.
 class ActivityVisibilityTest {
     private val pds = FakeAthletePds()
     private val did = pds.did
@@ -167,6 +167,8 @@ class ActivityVisibilityTest {
             view(uri, Visibility.PUBLIC),
             VisibilityChoice(Visibility.FOLLOWERS, mapOf(DetailCategory.HEART_RATE to Visibility.PUBLIC)),
         )
+        assertEquals(setOf(repo), placesOf(Nsid.FEED_ACTIVITY, rkey), "queued, not yet sent")
+        assertEquals(0, s.outbox.drain())
         assertEquals(setOf(Visibility.FOLLOWERS), placesOf(Nsid.FEED_ACTIVITY, rkey))
         assertEquals(setOf(Visibility.FOLLOWERS), placesOf(Nsid.FEED_ACTIVITY_STREAMS, rkey), "charts narrowed to the activity")
         val streams = stored.getValue(Visibility.FOLLOWERS).getValue("${Nsid.FEED_ACTIVITY_STREAMS}/$rkey")
@@ -187,17 +189,105 @@ class ActivityVisibilityTest {
     }
 
     @Test
-    fun anInterruptedMoveLeavesTheActivityStoredAndARetryFinishesIt() = runTest {
+    fun anInterruptedMoveLeavesTheActivityStoredAndTheNextRunFinishesIt() = runTest {
         val s = session()
         val uri = s.activities.publish(draft(VisibilityChoice(Visibility.MUTUALS), withStreams = false))
         val rkey = uri.rkey!!
         failSpaceDeletes = true
-        assertFailsWith<XrpcException> { s.manager.setVisibility(view(uri, Visibility.MUTUALS), VisibilityChoice(Visibility.SELF)) }
+        s.manager.setVisibility(view(uri, Visibility.MUTUALS), VisibilityChoice(Visibility.SELF))
+        assertTrue(s.outbox.run().failed)
         assertEquals(setOf(Visibility.MUTUALS, Visibility.SELF), placesOf(Nsid.FEED_ACTIVITY, rkey), "stored, in both for now")
+        assertEquals(1, s.db.outbox().pending(did.value).size, "the move stays queued")
 
         failSpaceDeletes = false
-        s.manager.setVisibility(view(uri, Visibility.MUTUALS), VisibilityChoice(Visibility.SELF))
+        assertEquals(0, s.outbox.drain(), "finished without saving again")
         assertEquals(setOf(Visibility.SELF), placesOf(Nsid.FEED_ACTIVITY, rkey))
+    }
+
+    /** Publishes a public run on [fake], then queues narrowing it to Followers with heart rate at Only me; returns its rkey. */
+    private suspend fun FakeAthletePds.queueNarrowing(): Pair<Session, String> {
+        val s = session()
+        val uri = s.activities.publish(draft(VisibilityChoice.PUBLIC))
+        streamsVisibility[uri.rkey!!] = Visibility.PUBLIC
+        s.manager.setVisibility(
+            view(uri, Visibility.PUBLIC),
+            VisibilityChoice(Visibility.FOLLOWERS, mapOf(DetailCategory.HEART_RATE to Visibility.SELF)),
+        )
+        return s to uri.rkey!!
+    }
+
+    private fun FakeAthletePds.layout() =
+        stored.mapValues { (_, records) -> records.keys.map { it.substringBefore("/") }.toSet() }.filterValues { it.isNotEmpty() }
+
+    @Test
+    fun aMoveCutOffAfterAnyWriteFinishesOnTheNextRun() = runTest {
+        val clean = FakeAthletePds()
+        val (cleanSession, _) = clean.queueNarrowing()
+        val before = clean.writes.size
+        assertEquals(0, cleanSession.outbox.drain())
+        val moveWrites = clean.writes.size - before
+        assertTrue(moveWrites > 2)
+
+        for (cut in 1 until moveWrites) {
+            val fake = FakeAthletePds()
+            val (s, rkey) = fake.queueNarrowing()
+            var made = 0
+            fake.onRequest = { path ->
+                if (path.endsWith(".putRecord") || path.endsWith(".deleteRecord")) {
+                    if (++made == cut) fake.pdsUnreachable = true
+                }
+            }
+            assertTrue(s.outbox.run().failed, "cut off after write $cut")
+            assertTrue(fake.placesOf(Nsid.FEED_ACTIVITY, rkey).isNotEmpty(), "stored somewhere after write $cut")
+            assertEquals(1, s.db.outbox().pending(did.value).size, "still queued after write $cut")
+
+            fake.pdsUnreachable = false
+            fake.onRequest = null
+            assertEquals(0, s.outbox.drain(), "finished after write $cut without the athlete acting")
+            assertEquals(clean.layout(), fake.layout(), "the same layout as an uninterrupted move, cut after write $cut")
+        }
+    }
+
+    @Test
+    fun anOfflineNarrowingTakesTheMapOutOfTheRepoOnlyOnceThePdsAnswers() = runTest {
+        val s = session()
+        val uri = s.activities.publish(draft(VisibilityChoice.PUBLIC))
+        val rkey = uri.rkey!!
+        streamsVisibility[rkey] = Visibility.PUBLIC
+        pds.pdsUnreachable = true
+
+        s.manager.setVisibility(view(uri, Visibility.PUBLIC), VisibilityChoice(Visibility.SELF))
+        assertTrue(s.outbox.run().failed)
+        assertEquals(setOf(repo), placesOf(Nsid.FEED_ACTIVITY, rkey), "still in the repo while offline")
+
+        pds.pdsUnreachable = false
+        assertEquals(0, s.outbox.drain())
+        assertEquals(setOf(Visibility.SELF), placesOf(Nsid.FEED_ACTIVITY, rkey))
+        assertEquals(setOf(Visibility.SELF), placesOf(Nsid.FEED_ACTIVITY_STREAMS, rkey))
+    }
+
+    @Test
+    fun aQueuedMoveShowsAtOnceAndWaitsToUploadUntilSent() = runTest {
+        val s = session()
+        val uri = s.activities.publish(draft(VisibilityChoice.PUBLIC, withStreams = false))
+        val own = view(uri, Visibility.PUBLIC)
+        s.db.feed().upsert(listOf(FeedItemEntity("timeline", uri.value, 0, AtJson.encodeToString(ActivityView.serializer(), own))))
+        assertFalse(s.manager.visibilityWaiting(uri).first())
+        pds.pdsUnreachable = true
+
+        s.manager.setVisibility(own, VisibilityChoice(Visibility.FOLLOWERS))
+        assertEquals(Visibility.FOLLOWERS, s.cached(own).visibility, "the cached views show it at once")
+        assertEquals(Visibility.FOLLOWERS, s.feed.rewrites.applyTo(own).visibility, "and a refresh from the AppView doesn't undo it")
+        assertTrue(s.manager.visibilityWaiting(uri).first(), "waiting to upload")
+        assertTrue(s.outbox.run().failed)
+        assertTrue(s.manager.visibilityWaiting(uri).first(), "still waiting while offline")
+
+        pds.pdsUnreachable = false
+        assertEquals(0, s.outbox.drain())
+        assertFalse(s.manager.visibilityWaiting(uri).first(), "sent")
+        assertEquals(Visibility.FOLLOWERS, s.feed.rewrites.applyTo(own).visibility, "until the AppView catches up")
+        assertEquals(Visibility.FOLLOWERS, s.feed.rewrites.applyTo(view(uri, Visibility.FOLLOWERS)).visibility)
+        assertEquals(Visibility.PUBLIC, s.feed.rewrites.applyTo(own).visibility, "caught up, so the overlay is gone")
     }
 
     @Test
@@ -212,11 +302,12 @@ class ActivityVisibilityTest {
             ActivityEdit(title = "Renamed", description = "", diveSite = null, media = emptyList()),
         )
 
-        assertFailsWith<PendingWritesException> { s.manager.setVisibility(view(uri, Visibility.PUBLIC), VisibilityChoice(Visibility.SELF)) }
+        s.manager.setVisibility(view(uri, Visibility.PUBLIC), VisibilityChoice(Visibility.SELF))
+        assertTrue(s.outbox.run().failed)
         assertEquals(setOf(repo), placesOf(Nsid.FEED_ACTIVITY, rkey), "not moved while its edit could put it back in the repo")
 
         pds.failPutsOf = null
-        s.manager.setVisibility(view(uri, Visibility.PUBLIC), VisibilityChoice(Visibility.SELF))
+        assertEquals(0, s.outbox.drain(), "the edit is sent, then the move")
         assertEquals(setOf(Visibility.SELF), placesOf(Nsid.FEED_ACTIVITY, rkey))
         assertEquals(0, s.activities.sync())
         assertEquals(setOf(Visibility.SELF), placesOf(Nsid.FEED_ACTIVITY, rkey), "the edit, sent first, didn't come back afterwards")
@@ -236,6 +327,29 @@ class ActivityVisibilityTest {
     }
 
     @Test
+    fun aRepairQueuesItsMoveAndLeavesAnActivityWithAMoveQueuedAlone() = runTest {
+        val s = session()
+        val stray = s.activities.publish(draft(VisibilityChoice(Visibility.SELF), withStreams = false))
+        val moving = s.activities.publish(draft(VisibilityChoice(Visibility.SELF), withStreams = false))
+        for (rkey in listOf(stray.rkey!!, moving.rkey!!)) {
+            stored.getOrPut(repo) { mutableMapOf() }["${Nsid.FEED_ACTIVITY}/$rkey"] =
+                stored.getValue(Visibility.SELF).getValue("${Nsid.FEED_ACTIVITY}/$rkey")
+        }
+        s.manager.setVisibility(view(moving, Visibility.SELF), VisibilityChoice(Visibility.MUTUALS))
+        pds.failSpacePuts = true
+
+        s.activities.repairZones()
+        val queued = s.db.outbox().pending(did.value).filter { it.operation == "moveActivity" }.map { it.rkey }
+        assertEquals(listOf(moving.rkey!!, stray.rkey!!), queued, "the stray queued once, the moving one left to its own move")
+        assertEquals(setOf(repo, Visibility.SELF), placesOf(Nsid.FEED_ACTIVITY, stray.rkey!!), "nothing written while puts fail")
+
+        pds.failSpacePuts = false
+        assertEquals(0, s.outbox.drain())
+        assertEquals(setOf(Visibility.SELF), placesOf(Nsid.FEED_ACTIVITY, stray.rkey!!), "narrowed, never widened")
+        assertEquals(setOf(Visibility.MUTUALS), placesOf(Nsid.FEED_ACTIVITY, moving.rkey!!), "as the athlete chose")
+    }
+
+    @Test
     fun deletingAnActivityClearsACopyLeftAtAnotherPlace() = runTest {
         val s = session()
         val uri = s.activities.publish(draft(VisibilityChoice(Visibility.SELF), withStreams = false))
@@ -249,16 +363,16 @@ class ActivityVisibilityTest {
     }
 
     @Test
-    fun aMoveWhoseStreamsDataCantBeReadFailsAndKeepsThem() = runTest {
+    fun aMoveWhoseStreamsDataCantBeReadStaysQueuedAndKeepsThem() = runTest {
         val s = session()
         val uri = s.activities.publish(draft(VisibilityChoice(Visibility.MUTUALS)))
         val rkey = uri.rkey!!
         val before = stored.getValue(Visibility.MUTUALS).getValue("${Nsid.FEED_ACTIVITY_STREAMS}/$rkey")
         pds.blobs.clear()
 
-        assertFailsWith<StreamsUnreadableException> {
-            s.manager.setVisibility(view(uri, Visibility.MUTUALS), VisibilityChoice(Visibility.SELF))
-        }
+        s.manager.setVisibility(view(uri, Visibility.MUTUALS), VisibilityChoice(Visibility.SELF))
+        assertEquals(1, s.outbox.drain(), "not sent")
+        assertEquals(1, s.db.outbox().pending(did.value).size, "kept to retry or discard")
         assertEquals(before, stored.getValue(Visibility.MUTUALS)["${Nsid.FEED_ACTIVITY_STREAMS}/$rkey"], "not rewritten without its data")
     }
 
@@ -269,19 +383,19 @@ class ActivityVisibilityTest {
         val uri = s.activities.publish(draft(VisibilityChoice(Visibility.MUTUALS), withStreams = false))
         val rkey = uri.rkey!!
         s.manager.setVisibility(view(uri, Visibility.FOLLOWERS), VisibilityChoice(Visibility.SELF))
+        assertEquals(0, s.outbox.drain())
         assertEquals(setOf(Visibility.SELF), placesOf(Nsid.FEED_ACTIVITY, rkey))
     }
 
     @Test
-    fun aMoveOfAnActivityStoredNowhereFailsAndChangesNothing() = runTest {
+    fun aMoveOfAnActivityStoredNowhereFinishesAndChangesNothing() = runTest {
         val s = session()
         writes.clear()
-        assertFailsWith<XrpcException> {
-            s.manager.setVisibility(
-                view(AtUri.of(did, Nsid.FEED_ACTIVITY, "3kgone"), Visibility.FOLLOWERS),
-                VisibilityChoice(Visibility.SELF),
-            )
-        }
+        s.manager.setVisibility(
+            view(AtUri.of(did, Nsid.FEED_ACTIVITY, "3kgone"), Visibility.FOLLOWERS),
+            VisibilityChoice(Visibility.SELF),
+        )
+        assertEquals(0, s.outbox.drain(), "deleted since: nothing to move")
         assertEquals(emptyList(), writes)
     }
 
@@ -295,6 +409,7 @@ class ActivityVisibilityTest {
             view(primary, Visibility.PUBLIC, recordings = listOf(recording)),
             VisibilityChoice(Visibility.SELF),
         )
+        assertEquals(0, s.outbox.drain())
         assertEquals(setOf(Visibility.SELF), placesOf(Nsid.FEED_ACTIVITY, primary.rkey!!))
         assertEquals(setOf(Visibility.SELF), placesOf(Nsid.FEED_ACTIVITY, recording.rkey!!))
     }
@@ -335,6 +450,7 @@ class ActivityVisibilityTest {
             VisibilityChoice(Visibility.MUTUALS),
             s.defaults.save(VisibilityChoice(Visibility.MUTUALS, mapOf(DetailCategory.HEART_RATE to Visibility.PUBLIC))),
         )
+        assertEquals(0, s.outbox.drain(), "the queued save is sent")
         val record = stored.getValue(Visibility.SELF).getValue("${Nsid.ACTOR_ACTIVITY_DEFAULTS}/self")
         val details = record.getValue("details").jsonObject
         assertEquals(Visibility.MUTUALS, details.getValue("heartRate").jsonPrimitive.content, "category default capped")

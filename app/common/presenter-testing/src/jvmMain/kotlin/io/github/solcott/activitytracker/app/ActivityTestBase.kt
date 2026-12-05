@@ -4,10 +4,12 @@ import co.touchlab.kermit.Logger
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.data.activity.ActivityExporter
 import io.github.solcott.activitytracker.data.activity.ActivityManager
+import io.github.solcott.activitytracker.data.activity.ActivityMoves
 import io.github.solcott.activitytracker.data.activity.ActivityPlaces
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.ActivityZonesStore
 import io.github.solcott.activitytracker.data.activity.CombineSuggestions
+import io.github.solcott.activitytracker.data.activity.OutboxOperations
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.activity.PdsActivityDevicesStore
@@ -27,6 +29,7 @@ import io.github.solcott.activitytracker.data.feed.fakeGetComments
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
 import io.github.solcott.activitytracker.data.profile.BlockRepository
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
+import io.github.solcott.activitytracker.data.profile.ProfileSaves
 import io.github.solcott.activitytracker.data.segments.OwnGroups
 import io.github.solcott.activitytracker.data.segments.SegmentNames
 import io.github.solcott.activitytracker.data.segments.SegmentPublisher
@@ -459,9 +462,13 @@ open class ActivityTestBase {
     protected suspend fun repos(scope: String = OAuthClientConfig.DEFAULT_SCOPE, units: UnitSystem = UnitSystem.Metric): Repos {
         val (db, _, clients) = signedInTestSession(http, did = alice, scope = scope, labelerDid = labeler)
         val feed = FeedRepository(db, clients, localLikes, Logger)
-        val outbox = OutboxProcessor(db, clients, Logger)
+        lateinit var moves: ActivityMoves
+        lateinit var profileSaves: ProfileSaves
+        val outbox = OutboxProcessor(db, clients, Logger, operations = OutboxOperations.of { listOf(moves, profileSaves) })
         val writer = OutboxWriter(db, clients, Clock.System)
-        val zones = ActivityZonesStore(db, writer, outbox, clients, Clock.System, Logger)
+        val zones = ActivityZonesStore(db, writer, clients, Clock.System, Logger)
+        val places = ActivityPlaces(clients, Clock.System, Logger)
+        moves = ActivityMoves(db, clients, places, zones, feed, Clock.System)
         val streams = PdsActivityStreamsStore(writer, clients, Clock.System, zones)
         val tracks = PdsActivityTrackStore(db, writer, clients, Clock.System)
         val sources = PdsActivitySourceStore(db, writer, clients, Clock.System)
@@ -478,7 +485,7 @@ open class ActivityTestBase {
                 sources,
                 devices,
                 zones,
-                ActivityPlaces(clients, Clock.System, Logger),
+                places,
                 privacy,
                 RouteTrimmer(db, clients, writer, outbox, privacy, tracks, feed, Clock.System, Logger),
                 feed,
@@ -488,7 +495,8 @@ open class ActivityTestBase {
                 testSegments(db, clients, writer, outbox, privacy, tracks).tracks,
                 testSegments(db, clients, writer, outbox, privacy, tracks).sweeper,
             )
-        val profiles = ProfileRepository(clients, Clock.System, Logger, zones)
+        profileSaves = ProfileSaves(db, clients, Clock.System, zones, Logger)
+        val profiles = ProfileRepository(clients, Clock.System, Logger, profileSaves)
         val segments = SegmentRepository(clients)
         val diveSites = DiveSiteRepository(clients)
         return Repos(
@@ -505,8 +513,8 @@ open class ActivityTestBase {
                 tracks,
                 sources,
                 devices,
-                zones,
-                ActivityPlaces(clients, Clock.System, Logger),
+                moves,
+                places,
                 feed,
                 privacy,
                 Clock.System,
@@ -514,7 +522,7 @@ open class ActivityTestBase {
                 testSegments(db, clients, writer, outbox, privacy, tracks).tracks,
             ),
             ActivityExporter(db, clients, tracks, sources, feed),
-            UnitsRepository(profiles, Clock.System, Logger, units),
+            UnitsRepository(profiles, Logger, units),
             CombineSuggestions(db, clients, feed, tracks, Clock.System),
             BlockRepository(clients, writer, outbox, feed, Clock.System),
             ReportRepository(clients),

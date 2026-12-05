@@ -130,6 +130,7 @@ class ZonesPresenterTest {
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
+        assertEquals(0, repos.activities.sync(), "the queued save is sent")
         val sent = fixture.privateDetailsPuts.single()
         val details = sent.getValue("details").jsonObject
         assertNull(details["weight"], "the Only me tier gets only the training")
@@ -150,7 +151,7 @@ class ZonesPresenterTest {
     }
 
     @Test
-    fun failedSaveStaysAndShowsError() = runTest {
+    fun aSaveTheServerCantTakeYetClosesAndIsSentLater() = runTest {
         fixture.failWrites = true
         val repos = fixture.repos()
         val navigator = FakeNavigator(ZonesScreen)
@@ -158,12 +159,14 @@ class ZonesPresenterTest {
             val loaded = awaitUntil { it.loaded }
             loaded.functionalThresholdPower.setTextAndPlaceCursorAtEnd("231")
             loaded.eventSink(ZonesEvent.Save)
-            val failed = awaitUntil { it.error != null && !it.saving }
-            assertEquals(UiError.Kind.SaveZones, failed.error?.kind)
-            assertEquals("231", failed.functionalThresholdPower.text.toString())
+            navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
-        navigator.assertPopIsEmpty()
+        assertEquals(1, repos.activities.sync(), "queued until the server takes it")
+        fixture.failWrites = false
+        assertEquals(0, repos.activities.sync())
+        val training = fixture.privateDetailsPuts.last().getValue("details").jsonObject.getValue("training").jsonObject
+        assertEquals(231L, training["functionalThresholdPower"]?.jsonPrimitive?.long)
     }
 
     @Test
@@ -184,6 +187,7 @@ class ZonesPresenterTest {
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
+        assertEquals(0, repos.activities.sync(), "the queued save is sent")
         val training = fixture.privateDetailsPuts.single().getValue("details").jsonObject.getValue("training").jsonObject
         assertEquals(
             listOf(Threshold.FUNCTIONAL_THRESHOLD_POWER),
@@ -212,6 +216,7 @@ class ZonesPresenterTest {
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
+        assertEquals(0, repos.activities.sync(), "the queued save is sent")
         val training = fixture.privateDetailsPuts.single().getValue("details").jsonObject.getValue("training").jsonObject
         assertEquals(170L, training["thresholdHeartRate"]?.jsonPrimitive?.long)
         assertEquals(

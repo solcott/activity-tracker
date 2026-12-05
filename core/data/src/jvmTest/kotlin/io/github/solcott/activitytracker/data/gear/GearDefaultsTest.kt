@@ -21,7 +21,6 @@ import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 
@@ -50,7 +49,16 @@ class GearDefaultsTest {
                 ),
         )
 
-    private suspend fun defaults(scope: String? = null) = GearDefaults(pds.session(scope).clients, Clock.System)
+    /** The session the last [defaults] came from, whose queued changes the next one (or [sent]) sends first. */
+    private var last: FakeAthletePds.Session? = null
+
+    private suspend fun defaults(scope: String? = null): GearDefaults {
+        last?.outbox?.drain()
+        return pds.session(scope).also { last = it }.gearDefaults
+    }
+
+    /** Sends the changes queued so far, and checks they all went. */
+    private suspend fun sent() = assertEquals(0, checkNotNull(last).outbox.drain(), "every queued change is sent")
 
     @Test
     fun aSportDefaultStartsTheSport() {
@@ -78,6 +86,7 @@ class GearDefaultsTest {
         repo.setTypes(uri(tarmac), listOf(ride))
         repo.setTypes(uri(stumpjumper), listOf(mountain))
         repo.setTypes(uri(helmet), listOf(ride))
+        sent()
 
         assertEquals(setOf(Visibility.SELF), pds.placesOf(Nsid.GEAR_AUTO_ASSIGN, GearAutoAssignRecord.RKEY))
         val stored =
@@ -158,5 +167,35 @@ class GearDefaultsTest {
         val repo = defaults(scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}")
         val e = assertFailsWith<XrpcException> { repo.editLinks(GearLinkEdit(ignore = listOf(edge))) }
         assertEquals(SpaceErrors.SCOPE_MISSING, e.error)
+    }
+
+    @Test
+    fun aChangeMadeOfflineShowsAtOnceAndKeepsAnotherDevicesChangeWhenSent() = runTest {
+        val phone = pds.session()
+        val laptop = pds.session()
+        pds.pdsUnreachable = true
+        phone.gearDefaults.setTypes(uri(tarmac), listOf(ride))
+        assertEquals(listOf(ride), phone.gearDefaults.typesFor(uri(tarmac)), "shown at once")
+        assertEquals(1, phone.outbox.drain(), "queued until the PDS answers")
+
+        // Meanwhile the laptop makes the Stumpjumper the mountain bike default, and that's sent first.
+        pds.pdsUnreachable = false
+        laptop.gearDefaults.setTypes(uri(stumpjumper), listOf(mountain))
+        assertEquals(0, laptop.outbox.drain())
+
+        assertEquals(0, phone.outbox.drain())
+        val stored =
+            AtJson.decodeFromJsonElement(
+                GearAutoAssignRecord.serializer(),
+                pds.stored.getValue(Visibility.SELF).getValue("${Nsid.GEAR_AUTO_ASSIGN}/self"),
+            )
+        assertEquals(
+            setOf(
+                GearSportDefault(Sport.RIDE, listOf(uri(tarmac))),
+                GearSportDefault(Sport.RIDE, listOf(uri(stumpjumper)), SubSport.MOUNTAIN),
+            ),
+            stored.sports.orEmpty().toSet(),
+            "both devices' defaults are kept",
+        )
     }
 }

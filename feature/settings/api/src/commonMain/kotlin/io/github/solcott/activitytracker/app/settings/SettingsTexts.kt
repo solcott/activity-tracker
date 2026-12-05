@@ -14,6 +14,10 @@ import io.github.solcott.activitytracker.data.units.UnitSystem
  */
 @Suppress("TooManyFunctions") // One function per thing Settings and its pages say, shared by both UIs.
 object SettingsTexts {
+    /** The note on a settings page whose last change is still waiting to upload (data/outbox): it shows here already. */
+    val saveWaiting: AppText
+        get() = AppText.named("settings_save_waiting")
+
     /** The account row's summary: that the session needs signing in again, else nothing. */
     fun accountSummary(state: SettingsState): AppText? = if (state.needsSignIn) AppText.named("settings_account_needs_sign_in") else null
 

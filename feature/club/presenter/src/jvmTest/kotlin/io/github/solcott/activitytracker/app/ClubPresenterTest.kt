@@ -149,6 +149,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.builtins.ListSerializer
@@ -571,7 +572,7 @@ class ClubPresenterTest {
                 segments.tracks,
                 segments.sweeper,
             )
-        prefs = ClubPrefsRepository(test.clients, Clock.System)
+        prefs = ClubPrefsRepository(test.clients, Clock.System, zones.selfRecords)
         listingAsks = ClubListingAsks(test.db)
         stats = ClubStatsRepository(test.clients)
         val config =
@@ -590,7 +591,7 @@ class ClubPresenterTest {
         groupSessions = sessions
         database = test.db
         signIn = ClubSignIn(test.manager.restore()!!, testClubSignIns(test.db, http, config, store), AuthBrowser { opened += it })
-        profiles = ProfileRepository(test.clients, Clock.System, Logger, zones.store)
+        profiles = zones.profiles()
         blocks = BlockRepository(test.clients, zones.writer, zones.outbox, feed, Clock.System)
         reports = ReportRepository(test.clients)
         wireDiscussions(test.clients, test.db, sessions, zones)
@@ -1593,7 +1594,7 @@ class ClubPresenterTest {
     }
 
     @Test
-    fun leavingThisClubsStatsShowsAtOnceAndGoesBackWhenTheSaveFails() = runTest {
+    fun leavingThisClubsStatsShowsAtOnceAndIsQueuedToUpload() = runTest {
         club = fakeClubView(roles = listOf("member"))
         val repository = clubs()
         presenterTestOf({
@@ -1615,11 +1616,10 @@ class ClubPresenterTest {
         }) {
             val member = awaitUntil { it.listedHere == true }
             member.eventSink(ClubEvent.SetListedHere(false))
-            // This fake host answers the space's creation with nothing it can read, so the save fails, and the choice goes back. The
-            // choice shown at once isn't awaited: a quick failure can put it back before a state with it is emitted.
-            val failed = awaitUntil { it.error != null }
-            assertEquals(UiError.Kind.SaveClubStatsChoice, failed.error?.kind)
-            assertEquals(true, failed.listedHere)
+            val left = awaitUntil { it.listedHere == false }
+            assertNull(left.error)
+            assertTrue(prefs.waiting.first(), "queued: sent with the outbox (data/outbox)")
+            cancelAndIgnoreRemainingEvents()
         }
     }
 
@@ -2005,7 +2005,7 @@ class ClubPresenterTest {
     }
 
     @Test
-    fun showMeGoesBackWhenTheSaveFails() = runTest {
+    fun showMeShowsAtOnceAndIsQueuedToUpload() = runTest {
         club = fakeClubView(roles = listOf("member"), showsMembers = true)
         val repository = clubs()
         presenterTestOf({
@@ -2026,11 +2026,10 @@ class ClubPresenterTest {
             )
         }) {
             awaitUntil { it.askingListing }.eventSink(ClubEvent.AnswerListing(show = true))
-            // This fake host answers the space's creation with nothing it can read, so the save fails, and the choice goes back.
-            val failed = awaitUntil { it.error != null }
-            assertEquals(UiError.Kind.SaveClubListingChoice, failed.error?.kind)
-            assertEquals(false, failed.shownToNonMembers)
-            assertFalse(failed.askingListing)
+            val shown = awaitUntil { !it.askingListing && it.shownToNonMembers == true }
+            assertNull(shown.error)
+            assertTrue(prefs.waiting.first(), "queued: sent with the outbox (data/outbox)")
+            cancelAndIgnoreRemainingEvents()
         }
     }
 

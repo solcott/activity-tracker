@@ -144,6 +144,8 @@ fun ActivityDetailPresenter(
     val shown = remember(served) { served?.let { it.copy(record = it.effectiveRecord()) } }
     val isOwn = shown?.author?.did == profiles.did
     val approvesFollowers = rememberApprovesFollowers(profiles, enabled = isOwn)
+    // A visibility change saved on Edit returns at once; until the outbox sends it, the page says so. Only the owner queues moves.
+    val visibilityWaiting by remember(uri) { manager.visibilityWaiting(uri) }.collectAsState(false)
     val sport = shown?.record?.sport
     val shownCharts = remember(sport, charts.charts, segments.liftEfforts) { chartsFor(sport, charts.charts, segments.liftEfforts) }
     val sections = shown?.let { detailSections(it, shownCharts) } ?: persistentListOf()
@@ -271,6 +273,7 @@ fun ActivityDetailPresenter(
             chartsMissingZones = charts.missingZones(isOwn),
             narrowerCategories = narrower,
             approvesFollowers = approvesFollowers,
+            visibilityWaiting = visibilityWaiting,
             sections = sections,
             page = pageContent,
             manage = manage.state,

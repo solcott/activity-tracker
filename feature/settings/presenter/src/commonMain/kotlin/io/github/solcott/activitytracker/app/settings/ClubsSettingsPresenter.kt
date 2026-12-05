@@ -37,6 +37,7 @@ fun ClubsSettingsPresenter(navigator: Navigator, clubs: ClubRepository, prefs: C
     // Read again on opening, as another device may have changed them; a save shows its value until it fails.
     LaunchedEffect(Unit) { prefs.refresh() }
     val stored by prefs.current.collectAsState()
+    val saveWaiting by prefs.waiting.collectAsState(false)
     val setting = rememberOptimisticSetting<ClubFeedChoices>(flights, SAVE)
     val choices = setting.shown(stored)
     val content =
@@ -86,6 +87,7 @@ fun ClubsSettingsPresenter(navigator: Navigator, clubs: ClubRepository, prefs: C
         canUse = prefs.canUse,
         saving = setting.saving,
         error = error,
+        saveWaiting = saveWaiting,
     ) { event ->
         when (event) {
             ClubsSettingsEvent.Back -> navigator.pop()

@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.settings
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -18,7 +19,8 @@ fun ActivityDefaultsPresenter(navigator: Navigator, defaults: ActivityDefaults):
     var error by remember { mutableStateOf<UiError?>(null) }
     val flights = rememberSingleFlight()
     val settings = rememberDefaultVisibilitySettings(defaults, flights) { error = it }
-    return ActivityDefaultsState(settings.fields, settings.saving, error) { event ->
+    val saveWaiting by defaults.waiting.collectAsState(false)
+    return ActivityDefaultsState(settings.fields, settings.saving, error, saveWaiting) { event ->
         when (event) {
             ActivityDefaultsEvent.Back -> navigator.pop()
         }

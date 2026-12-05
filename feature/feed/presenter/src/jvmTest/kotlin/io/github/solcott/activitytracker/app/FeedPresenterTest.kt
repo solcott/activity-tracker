@@ -144,7 +144,7 @@ class FeedPresenterTest {
         return Repos(
             feed,
             activities,
-            ProfileRepository(clients, Clock.System, Logger, zones.store),
+            zones.profiles(),
             segmentsOf(clients).prefs,
             segmentsOf(clients).groups,
             RejectedChanges(db, clients, zones.outbox, feed, localLikes),
@@ -310,7 +310,7 @@ class FeedPresenterTest {
                 testSegments(db, clients, zones.writer, zones.outbox, privacy, zones.tracks).tracks,
                 testSegments(db, clients, zones.writer, zones.outbox, privacy, zones.tracks).sweeper,
             )
-        val profiles = ProfileRepository(clients, Clock.System, Logger, zones.store)
+        val profiles = zones.profiles()
         val rejected = RejectedChanges(db, clients, zones.outbox, feed, localLikes)
         val uploads = UploadQueue(db, clients, rejected, Clock.System, testImportSaves(db))
         // The last state, marked [awayMark], stands in for the feed while another screen covers it (not [shown]).

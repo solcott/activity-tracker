@@ -51,6 +51,8 @@ data class ClubsSettingsState(
     val saving: Boolean = false,
     /** Why the last save failed; the switch it was about is back at its earlier value. */
     val error: UiError? = null,
+    /** Whether a saved change is still waiting to upload: it shows here, and to the AppView once it's sent (data/outbox). */
+    val saveWaiting: Boolean = false,
     val eventSink: (ClubsSettingsEvent) -> Unit = {},
 ) : CircuitUiState {
     /**

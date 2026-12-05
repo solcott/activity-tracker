@@ -66,4 +66,11 @@ class SegmentsAndGroupsUiTest {
         setContent { AppPreview { SegmentsAndGroupsUi(SegmentsAndGroupsSamples.default.copy(savingBracketBoards = true)) } }
         onNodeWithText("Saving…").assertExists()
     }
+
+    /** data/outbox: a change still waiting to upload says so at the top of the page. */
+    @Test
+    fun aChangeWaitingToUploadSaysSo() = runComposeUiTest {
+        setContent { AppPreview { SegmentsAndGroupsUi(SegmentsAndGroupsSamples.all.getValue("saveWaiting")) } }
+        onNodeWithText("Your last change here is waiting to upload", substring = true).assertExists()
+    }
 }

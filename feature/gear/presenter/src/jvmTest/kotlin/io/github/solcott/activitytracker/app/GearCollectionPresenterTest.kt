@@ -111,6 +111,7 @@ class GearCollectionPresenterTest {
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
+        assertEquals(0, repos.activities.sync(), "the queued change is sent")
         assertTrue(fixture.gearCollections.isEmpty())
         assertEquals(3, fixture.gear.values.sumOf { it.size })
     }
@@ -165,6 +166,7 @@ class GearCollectionPresenterTest {
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
+        assertEquals(0, repos.activities.sync(), "the queued change is sent")
         val saved = stored(fixture.gearCollections.keys.single())
         assertEquals("Race kit", saved.name)
         assertEquals(listOf(uri("3tarmac"), uri("3shoes"), uri("3helmet")), saved.items)
@@ -186,6 +188,7 @@ class GearCollectionPresenterTest {
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
+        assertEquals(0, repos.activities.sync(), "the queued change is sent")
         val saved = stored("3dive")
         assertEquals("Cold water kit", saved.name)
         assertEquals(listOf(uri("3reg"), uri("3suit")), saved.items)

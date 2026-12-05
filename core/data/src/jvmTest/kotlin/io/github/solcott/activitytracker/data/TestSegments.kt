@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.data.activity.ActivityTrackStore
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.activity.PrivacyZones
+import io.github.solcott.activitytracker.data.activity.SelfRecordSaves
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.segments.GroupPrefsRepository
@@ -38,7 +39,7 @@ fun testSegments(
 ): TestSegments =
     synchronized(built) {
         built.getOrPut(clients) {
-            val prefs = SegmentPrefsRepository(clients, Clock.System)
+            val prefs = SegmentPrefsRepository(clients, Clock.System, testSelfRecords(db, clients))
             val groups = GroupPrefsRepository(clients, Clock.System)
             val consent = TrackConsent(prefs, groups)
             val store = PdsSegmentTrackStore(writer, clients, Clock.System, db)
@@ -51,6 +52,12 @@ fun testSegments(
             )
         }
     }
+
+private val selfRecords = mutableMapOf<Pair<AppDatabase, SessionClients>, SelfRecordSaves>()
+
+/** [clients]' one [SelfRecordSaves] over [db], which every settings repository of the session queues through and its outbox runs. */
+fun testSelfRecords(db: AppDatabase, clients: SessionClients): SelfRecordSaves =
+    synchronized(selfRecords) { selfRecords.getOrPut(db to clients) { SelfRecordSaves(db, clients, Clock.System) } }
 
 /** The [TestSegments] a session's stores were wired with ([testSegments]). */
 fun segmentsOf(clients: SessionClients): TestSegments = synchronized(built) { built.getValue(clients) }

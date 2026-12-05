@@ -1,14 +1,12 @@
 package io.github.solcott.activitytracker.data
 
-import co.touchlab.kermit.Logger
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.FakeAthletePds.Session
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
-import io.github.solcott.activitytracker.data.activity.PendingWritesException
+import io.github.solcott.activitytracker.data.activity.RejectedChange
 import io.github.solcott.activitytracker.data.activity.VisibilityChoice
 import io.github.solcott.activitytracker.data.activity.ZonesPlacement
-import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.profile.saveTraining
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -35,6 +33,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
@@ -113,7 +112,7 @@ class ActivityZonesTest {
             visibility = visibility,
         )
 
-    private fun profiles(s: Session) = ProfileRepository(s.clients, Clock.System, Logger, s.zones)
+    private fun profiles(s: Session) = s.profiles()
 
     @Test
     fun targetIsTheNarrowerOfChartsAndTraining() {
@@ -179,6 +178,7 @@ class ActivityZonesTest {
         val uri = s.activities.publish(draft(Visibility.PUBLIC))
         assertEquals(setOf(repo), zonesAt(uri.rkey!!))
         s.manager.setVisibility(view(uri), VisibilityChoice(Visibility.PUBLIC, mapOf(DetailCategory.HEART_RATE to Visibility.SELF)))
+        s.outbox.drain()
         assertEquals(setOf(Visibility.SELF), zonesAt(uri.rkey!!))
     }
 
@@ -189,6 +189,7 @@ class ActivityZonesTest {
         val uri = s.activities.publish(draft(Visibility.SELF))
         assertEquals(setOf(Visibility.SELF), zonesAt(uri.rkey!!))
         s.manager.setVisibility(view(uri), VisibilityChoice(Visibility.PUBLIC))
+        s.outbox.drain()
         assertEquals(setOf(Visibility.FOLLOWERS), zonesAt(uri.rkey!!))
     }
 
@@ -199,6 +200,7 @@ class ActivityZonesTest {
         val uri = s.activities.publish(draft(Visibility.PUBLIC))
         pds.writes.clear()
         s.manager.setVisibility(view(uri), VisibilityChoice(Visibility.PUBLIC, mapOf(DetailCategory.CALORIES to Visibility.SELF)))
+        s.outbox.drain()
         assertEquals(setOf(repo), zonesAt(uri.rkey!!))
         assertTrue(pds.writes.none { Nsid.FEED_ACTIVITY_ZONES in it }, pds.writes.toString())
         assertTrue(pds.writes.any { it == "put self ${Nsid.FEED_ACTIVITY_DETAILS}/${uri.rkey}" }, pds.writes.toString())
@@ -213,6 +215,7 @@ class ActivityZonesTest {
         val s = pds.session()
 
         profiles(s).saveTraining(training, Visibility.SELF)
+        assertEquals(0, s.outbox.drain())
 
         assertEquals(setOf(Visibility.SELF), zonesAt("3ka"))
         assertEquals(setOf(Visibility.SELF), zonesAt("3kb"))
@@ -258,6 +261,7 @@ class ActivityZonesTest {
         assertEquals(setOf(repo), zonesAt(rkey))
 
         profiles(s).saveTraining(training, Visibility.SELF)
+        assertEquals(0, s.outbox.drain())
 
         assertEquals(setOf(Visibility.SELF), zonesAt(rkey))
         val zones = stored.getValue(Visibility.SELF).getValue("${Nsid.FEED_ACTIVITY_ZONES}/$rkey")
@@ -265,28 +269,24 @@ class ActivityZonesTest {
     }
 
     @Test
-    fun anInterruptedBackfillKeepsTheTrainingAndFinishesLater() = runTest {
+    fun anInterruptedNarrowingKeepsTheTrainingAndALaterRunFinishesIt() = runTest {
         trainingAt(Visibility.FOLLOWERS)
         storedZones("3ka", repo)
         storedZones("3kb", Visibility.FOLLOWERS)
         val s = pds.session()
 
         pds.failSpacePuts = true
-        assertFailsWith<PendingWritesException> { profiles(s).saveTraining(training, Visibility.SELF) }
+        profiles(s).saveTraining(training, Visibility.SELF)
+        assertEquals(1, s.outbox.drain(), "the save waits while zones can't move")
         assertTrue("${Nsid.ACTOR_PRIVATE_DETAILS}/self" in stored.getValue(Visibility.FOLLOWERS), "training keeps its visibility")
         assertFalse(stored[Visibility.SELF].orEmpty().containsKey("${Nsid.ACTOR_PRIVATE_DETAILS}/self"))
         assertEquals(setOf(repo), zonesAt("3ka"))
 
-        // The queued moves finish on a later drain, without saving again.
+        // The next run moves what's still too wide, then saves the training, without saving again.
         pds.failSpacePuts = false
-        s.activities.sync()
+        assertEquals(0, s.outbox.drain())
         assertEquals(setOf(Visibility.SELF), zonesAt("3ka"))
         assertEquals(setOf(Visibility.SELF), zonesAt("3kb"))
-
-        // A retry has nothing left to move, and saves the training.
-        val before = pds.writes.count { Nsid.FEED_ACTIVITY_ZONES in it }
-        profiles(s).saveTraining(training, Visibility.SELF)
-        assertEquals(before, pds.writes.count { Nsid.FEED_ACTIVITY_ZONES in it })
         assertTrue("${Nsid.ACTOR_PRIVATE_DETAILS}/self" in stored.getValue(Visibility.SELF))
     }
 
@@ -300,6 +300,7 @@ class ActivityZonesTest {
         OutboxWriter(s.db, s.clients, Clock.System).put(Nsid.FEED_LIKE, "3klike", JsonObject.serializer(), JsonObject(emptyMap()))
 
         profiles(s).saveTraining(training, Visibility.SELF)
+        assertEquals(1, s.outbox.drain(), "only the stuck write is left")
 
         assertEquals(setOf(Visibility.SELF), zonesAt("3kride"))
         assertTrue("${Nsid.ACTOR_PRIVATE_DETAILS}/self" in stored.getValue(Visibility.SELF))
@@ -307,12 +308,33 @@ class ActivityZonesTest {
     }
 
     @Test
-    fun aPendingZonesWriteStopsTheSaveWithPendingWrites() = runTest {
+    fun anUnsentZonesWriteQueuedFirstStopsTheSave() = runTest {
         trainingAt(Visibility.FOLLOWERS)
         storedZones("3kride", repo)
         val s = pds.session()
-        pds.failSpacePuts = true
-        assertFailsWith<PendingWritesException> { profiles(s).saveTraining(training, Visibility.SELF) }
+        // Zones the PDS refuses, queued before the save: they could still land at the old tier.
+        pds.failPutsOf = Nsid.FEED_ACTIVITY_ZONES
+        OutboxWriter(s.db, s.clients, Clock.System)
+            .put(Nsid.FEED_ACTIVITY_ZONES, "3kother", JsonObject.serializer(), JsonObject(emptyMap()))
+
+        profiles(s).saveTraining(training, Visibility.SELF)
+
+        assertEquals(2, s.outbox.drain())
+        assertTrue("${Nsid.ACTOR_PRIVATE_DETAILS}/self" in stored.getValue(Visibility.FOLLOWERS), "training keeps its visibility")
+        assertEquals(setOf(repo), zonesAt("3kride"), "nothing moved")
+        assertTrue(s.rejected.changes.first().any { it.kind == RejectedChange.Kind.Profile })
+    }
+
+    @Test
+    fun zonesPublishedWhileANarrowingIsQueuedGoNoWiderThanIt() = runTest {
+        trainingAt(Visibility.PUBLIC)
+        val s = pds.session()
+        pds.pdsUnreachable = true
+        profiles(s).saveTraining(training, Visibility.SELF)
+        pds.pdsUnreachable = false
+        // Training on the PDS is still Public, but the queued save makes it Only me.
+        val uri = s.activities.publish(draft(Visibility.PUBLIC))
+        assertEquals(setOf(Visibility.SELF), zonesAt(uri.rkey!!))
     }
 
     @Test
@@ -320,6 +342,7 @@ class ActivityZonesTest {
         storedZones("3kride", repo)
         val s = pds.session()
         profiles(s).saveTraining(training, Visibility.SELF)
+        assertEquals(0, s.outbox.drain())
         assertEquals(setOf(Visibility.SELF), zonesAt("3kride"))
     }
 
@@ -368,8 +391,10 @@ class ActivityZonesTest {
         val s = pds.session()
 
         profiles(s).saveTraining(training, Visibility.PUBLIC)
+        assertEquals(0, s.outbox.drain())
         assertEquals(setOf(Visibility.SELF), zonesAt("3kride"))
         profiles(s).saveTraining(null, Visibility.PUBLIC)
+        assertEquals(0, s.outbox.drain())
         assertEquals(setOf(Visibility.SELF), zonesAt("3kride"))
     }
 

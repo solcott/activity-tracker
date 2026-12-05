@@ -158,6 +158,7 @@ class ActivityTrackTest {
         val writesBefore = pds.writes.size
 
         s.manager.setVisibility(view(uri), VisibilityChoice(Visibility.SELF))
+        s.outbox.drain()
 
         assertEquals(setOf(Visibility.SELF), tracksOf(rkey))
         assertTrue(pds.writes.drop(writesBefore).none { Nsid.FEED_ACTIVITY_TRACK in it }, "the track isn't touched")

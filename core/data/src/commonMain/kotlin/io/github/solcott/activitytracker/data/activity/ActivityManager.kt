@@ -27,21 +27,19 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.ChannelSource
 import io.github.solcott.activitytracker.lexicon.app.CombinedActivity
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
-import io.github.solcott.activitytracker.lexicon.app.DetailsView
 import io.github.solcott.activitytracker.lexicon.app.StreamChannel
 import io.github.solcott.activitytracker.lexicon.app.TrainingLoad
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.ZoneSnapshot
-import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
 import io.github.solcott.activitytracker.location.Gpx
 import io.github.solcott.activitytracker.location.LocationSample
 import kotlin.time.Clock
+import kotlinx.coroutines.flow.Flow
 
 /**
  * Edits, deletes and ungroups the signed-in athlete's activities, through the outbox like every write, at the place each one's visibility
- * says. Changing who may see an activity or its detail categories ([setVisibility]) is the exception: it moves the records now, as profile
- * saves do. The feed shows what changed at once ([FeedRepository.rewrites], [FeedRepository.deletes]), since the AppView serves it as it
- * was until it catches up.
+ * says, and changes who may see them ([setVisibility], a queued move). The feed shows what changed at once ([FeedRepository.rewrites],
+ * [FeedRepository.deletes]), since the AppView serves it as it was until it catches up.
  */
 @SingleIn(SessionScope::class)
 @Inject
@@ -55,7 +53,7 @@ class ActivityManager(
     private val tracks: ActivityTrackStore,
     private val sources: ActivitySourceStore,
     private val devices: ActivityDevicesStore,
-    private val zones: ActivityZonesStore,
+    private val moves: ActivityMoves,
     private val places: ActivityPlaces,
     private val feed: FeedRepository,
     private val privacy: PrivacyZones,
@@ -142,48 +140,26 @@ class ActivityManager(
         feed.updateCached(uri) { feed.rewrites.rewritten(it, record) }
     }
 
+    /** Whether a visibility change of [uri] is waiting to upload (feed/activity-visibility): true until its last write is sent. */
+    fun visibilityWaiting(uri: AtUri): Flow<Boolean> = moves.waiting(uri)
+
+    /** The gear [uri]'s last queued edit gives it, or null when none queued changes it. */
+    suspend fun queuedGear(uri: AtUri): List<AtUri>? = moves.queuedGear(uri)
+
     /**
-     * Shows [activity] and each of its detail categories to [choice]'s viewers, each category capped at the activity, now rather than
-     * through the outbox, so a failure shows. Its other recordings, which share its visibility, move with it, each keeping its categories
-     * where they are unless they're now wider than the activity. Each activity is read from every place it could be ([ActivityPlaces]) and
-     * rewritten narrowest place first, then cut down widest first ([ActivityPlaces.save]), so an interrupted save leaves everything stored
-     * at least once and saving again finishes it. Zones move first when the heart rate or power tier changes. Pending outbox writes go
-     * first, so the save reads what the athlete last saved, and it throws [PendingWritesException] while any of these activities' records
-     * is still queued: sent after the move, it would put a copy back where it was. [gear], when given, replaces [activity]'s gear, placed
-     * by its Gear category like any other summary field. Throws on failure.
+     * Shows [activity] and each of its detail categories to [choice]'s viewers, each category capped at the activity, through the outbox
+     * ([ActivityMoves]): its other recordings and combined members move with it, keeping their categories unless now wider. Returns once
+     * it's queued, the athlete's views showing the change at once; throws, queueing nothing, what the session can't write. [gear], when
+     * given, replaces [activity]'s gear, placed by its Gear category like any other summary field. Without [widenCoreCharts] (the athlete
+     * couldn't be asked, [coreChartsWiden]), core charts stored narrower than the activity stay where they are rather than widen.
      */
-    suspend fun setVisibility(activity: ActivityView, choice: VisibilityChoice, gear: List<AtUri>? = null) {
-        val capped = choice.capped()
-        val to = Visibility.known(capped.activity)
-        clients.requireSpacesFor(to)
-        clients.requireDetailsGrant(activity.effectiveRecord().withGear(gear), capped.tiers, to)
-        val targets = listOf(activity.uri) + activity.recordings.orEmpty().map { it.uri } + activity.record.combined?.members.orEmpty()
-        drainBeforeMoving(targets)
-        for (uri in targets) {
-            val stored = places.read(uri)
-            // Nowhere at all: it was deleted since, so saving nothing isn't success.
-            val from = stored.recordTiers.lastOrNull() ?: throw XrpcException(NOT_FOUND_STATUS, "RecordNotFound", "No activity $uri")
-            val (summary, channels) = stored.narrowestTiers()
-            val desired =
-                if (uri == activity.uri) {
-                    Shares.of(to, capped.tiers)
-                } else {
-                    fun capped(tiers: Map<String, String>) = DetailCategory.tiers(to, tiers)
-                    Shares.of(to, capped(summary), capped(channels), Visibility.narrower(stored.coreTier ?: to, to))
-                }
-            val before = zonesTier(DetailCategory.tiers(from, summary + channels))
-            val after = if (uri == activity.uri) zonesTier(capped.tiers) else zonesTier(DetailCategory.tiers(to, summary + channels))
-            // Zones first: a session that can't move them stops here, before the charts are narrower than their zones.
-            if (before != after) zones.move(uri, after)
-            val full = stored.full?.withGear(gear.takeIf { uri == activity.uri })
-            places.save(stored, desired, full)
-            if (full == null) continue
-            val saved = Visibility.all.associateWith { desired[it].records(full, stored.data, uri) }
-            val record = saved[to]?.activity
-            val details = Visibility.all.mapNotNull { tier -> saved[tier]?.details?.let { DetailsView(tier, it) } }.ifEmpty { null }
-            if (record != null) feed.rewrites.set(uri, record)
-            feed.updateCached(uri) { view -> view.copy(visibility = to, record = record ?: view.record, details = details) }
-        }
+    suspend fun setVisibility(
+        activity: ActivityView,
+        choice: VisibilityChoice,
+        gear: List<AtUri>? = null,
+        widenCoreCharts: Boolean = true,
+    ) {
+        moves.queue(activity, choice, gear, widenCoreCharts)
     }
 
     /**
@@ -203,8 +179,8 @@ class ActivityManager(
         val members = existing?.members.orEmpty().ifEmpty { listOf(into.uri) } + other.uri
         require(members.size <= CombinedActivity.MAX_MEMBERS) { "At most ${CombinedActivity.MAX_MEMBERS} members" }
         val visibility = into.visibilityOrPublic
-        drainBeforeMoving(listOf(into.uri) + members)
-        if (other.visibilityOrPublic != visibility) follow(other.uri, visibility)
+        drainBeforeReading(listOf(into.uri) + members)
+        if (other.visibilityOrPublic != visibility) moves.queueFollow(other.uri, visibility, other.record.title)
         val uri = if (existing != null) into.uri else AtUri.of(clients.did, Nsid.FEED_ACTIVITY, Tid.next(clock))
         build(
             uri,
@@ -574,29 +550,16 @@ class ActivityManager(
         writer.put(Nsid.FEED_ACTIVITY, rkey, ActivityRecord.serializer(), layout.record, space = clients.placeOf(visibility))
     }
 
-    /** Moves [uri] to [to], as a combined activity's member or a primary's recording moves with it: keeping its categories, capped. */
-    private suspend fun follow(uri: AtUri, to: String) {
-        clients.requireSpacesFor(to)
-        val stored = places.read(uri)
-        val from = stored.recordTiers.lastOrNull() ?: throw XrpcException(NOT_FOUND_STATUS, "RecordNotFound", "No activity $uri")
-        val (summary, channels) = stored.narrowestTiers()
-        fun capped(tiers: Map<String, String>) = DetailCategory.tiers(to, tiers)
-        val desired = Shares.of(to, capped(summary), capped(channels), Visibility.narrower(stored.coreTier ?: to, to))
-        val before = zonesTier(DetailCategory.tiers(from, summary + channels))
-        val after = zonesTier(DetailCategory.tiers(to, summary + channels))
-        if (before != after) zones.move(uri, after)
-        places.save(stored, desired)
-    }
-
     /**
      * Whether saving [activity] with [choice] would make its core charts (elevation, distance and the like) more visible than they are: it
      * was published before detail categories, with its one streams record narrower than the activity is to be, and core charts always go
-     * with the activity. The athlete is asked first.
+     * with the activity. The athlete is asked first. Null when the PDS can't be read now (offline): the save is then queued with
+     * `widenCoreCharts = false` ([setVisibility]), which keeps them where they are if it would widen them.
      */
-    suspend fun coreChartsWiden(activity: ActivityView, choice: VisibilityChoice): Boolean {
-        val stored = places.read(activity.uri)
-        val core = stored.coreTier ?: return false
-        return !stored.isSplit && Visibility.rank(Visibility.known(choice.capped().activity)) < Visibility.rank(core)
+    suspend fun coreChartsWiden(activity: ActivityView, choice: VisibilityChoice): Boolean? {
+        val stored = runSuspendCatching { places.read(activity.uri) }.getOrNull() ?: return null
+        val core = stored.coreTier
+        return core != null && !stored.isSplit && Visibility.rank(Visibility.known(choice.capped().activity)) < Visibility.rank(core)
     }
 
     /** Splits [recording] off the activity it records, [from], at [visibility] (both's), to stand as an activity of its own. */
@@ -607,13 +570,12 @@ class ActivityManager(
 
     /**
      * Sends every queued write, then throws [PendingWritesException] if an activity, details or streams write of [uris] is still queued
-     * (unsent or rejected): a move reads and rewrites every place directly, and that write, sent later, would put a copy back at its old
-     * place, the repo included.
+     * (unsent or rejected): a combine reads its members from every place, so each must be published as last saved.
      */
-    private suspend fun drainBeforeMoving(uris: List<AtUri>) {
+    private suspend fun drainBeforeReading(uris: List<AtUri>) {
         outbox.drain()
         val rkeys = uris.mapNotNullTo(mutableSetOf()) { it.rkey }
-        val left = outbox.drain { it.rkey in rkeys && it.collection in PLACED_COLLECTIONS }
+        val left = outbox.drain { it.rkey in rkeys && (it.collection in PLACED_COLLECTIONS || it.operation == ActivityMoves.KIND) }
         if (left > 0) throw PendingWritesException(left)
     }
 
@@ -683,19 +645,6 @@ internal constructor(
  * [built] with [line] as its polyline, and what the athlete gave the combined activity so far ([kept], when it's rebuilt): its title,
  * description, photos and type.
  */
-/** This record with [gear] in place of its own, or as it is when [gear] is null. */
-private fun ActivityRecord.withGear(gear: List<AtUri>?): ActivityRecord =
-    if (gear == null) this else copy(gear = gear.distinct().take(ActivityRecord.MAX_GEAR).ifEmpty { null })
-
-/**
- * Refuses a session whose grant doesn't cover `feed.activityDetails` when [record] has a summary field in a category [tiers] puts narrower
- * than the activity's [tier]: only summary fields go in details records, so a narrower category it has none of (an unset Gear) needs none.
- */
-private fun SessionClients.requireDetailsGrant(record: ActivityRecord, tiers: Map<String, String>, tier: String) {
-    val held = DetailCategory.SUMMARY_FIELDS.filter { it.isSet(record) }.map { it.category }.toSet()
-    if (tiers.filterKeys { it in held }.values.any { it != tier }) requireSpacesFor(Visibility.SELF, Nsid.FEED_ACTIVITY_DETAILS)
-}
-
 private fun keptFrom(kept: ActivityRecord?, built: ActivityRecord, line: SegmentedPolyline?): ActivityRecord =
     built.copy(
         polyline = line?.polyline,

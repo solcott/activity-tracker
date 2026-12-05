@@ -27,7 +27,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 
 /** Settings' search (ui/settings-search): what it finds, how matches group, and changing a match in place as its page does. */
@@ -174,34 +173,44 @@ class SettingsSearchPresenterTest {
     }
 
     @Test
-    fun aFailedChangeFromTheResultsKeepsTheValueAndSaysWhy() = runTest {
-        fixture.failSpacePutsOf = setOf(Nsid.ACTOR_ACTIVITY_DEFAULTS)
-        fixture.settings { _ ->
+    fun aChangeFromTheResultsOfflineShowsAtOnceAndIsSentLater() = runTest {
+        fixture.settings { repos ->
             search("heart")
             val heart = awaitUntil { it.match(Keys.category(DetailCategory.HEART_RATE)) != null }
+            fixture.offline = true
             heart.eventSink(SettingsEvent.Choose(Keys.category(DetailCategory.HEART_RATE), Visibility.SELF))
-            val failed = awaitUntil {
-                it.error != null && (it.match(Keys.category(DetailCategory.HEART_RATE)) as? SettingsMatch.Choice)?.enabled == true
+            val shown = awaitUntil {
+                (it.match(Keys.category(DetailCategory.HEART_RATE)) as? SettingsMatch.Choice)?.let { c ->
+                    c.enabled && c.selected == Visibility.SELF
+                } == true
             }
-            assertEquals(UiError.Kind.SaveSettings, failed.error?.kind)
-            assertEquals(Visibility.PUBLIC, (failed.match(Keys.category(DetailCategory.HEART_RATE)) as SettingsMatch.Choice).selected)
+            assertNull(shown.error)
+            fixture.offline = false
+            assertEquals(0, repos.activities.sync())
             cancelAndIgnoreRemainingEvents()
         }
+        assertTrue(fixture.spacePuts.any { (_, record) -> record["\$type"]?.toString()?.contains(Nsid.ACTOR_ACTIVITY_DEFAULTS) == true })
     }
 
     @Test
-    fun aChoiceCantChangeWhileItSaves() = runTest {
-        fixture.settings { _ ->
+    fun aSecondChoiceWhileTheFirstIsQueuedIsDropped() = runTest {
+        fixture.settings { repos ->
             search("heart")
             val heart = awaitUntil { it.match(Keys.category(DetailCategory.HEART_RATE)) != null }
-            val save = CompletableDeferred<Unit>().also { fixture.gate = it }
+            // Both from the same state, as a double tap sends them: the second arrives while the first is being queued.
             heart.eventSink(SettingsEvent.Choose(Keys.category(DetailCategory.HEART_RATE), Visibility.SELF))
-            val saving = awaitUntil { (it.match(Keys.category(DetailCategory.HEART_RATE)) as? SettingsMatch.Choice)?.enabled == false }
-            assertNotNull((saving.match(Keys.category(DetailCategory.HEART_RATE)) as SettingsMatch.Choice).note, "Saving…")
-            save.complete(Unit)
-            awaitUntil { (it.match(Keys.category(DetailCategory.HEART_RATE)) as? SettingsMatch.Choice)?.enabled == true }
+            heart.eventSink(SettingsEvent.Choose(Keys.category(DetailCategory.HEART_RATE), Visibility.FOLLOWERS))
+            awaitUntil {
+                (it.match(Keys.category(DetailCategory.HEART_RATE)) as? SettingsMatch.Choice)?.let { c ->
+                    c.enabled && c.selected == Visibility.SELF
+                } == true
+            }
+            assertEquals(0, repos.activities.sync())
             cancelAndIgnoreRemainingEvents()
         }
+        val defaults =
+            fixture.spacePuts.filter { (_, record) -> record["\$type"]?.toString()?.contains(Nsid.ACTOR_ACTIVITY_DEFAULTS) == true }
+        assertEquals(1, defaults.size, "only the first choice is saved")
     }
 
     @Test
@@ -220,12 +229,13 @@ class SettingsSearchPresenterTest {
     @Test
     fun aSwitchChangedFromTheResultsIsSaved() = runTest {
         fixture.segmentPrefs = """{"matching":false,"updatedAt":"2026-10-15T12:00:00Z"}"""
-        fixture.settings { _ ->
+        fixture.settings { repos ->
             search("segments")
             val off = awaitUntil { it.match(Keys.MATCHING) != null }
             assertEquals(false, (off.match(Keys.MATCHING) as SettingsMatch.Toggle).checked)
             off.eventSink(SettingsEvent.Toggle(Keys.MATCHING, true))
             awaitUntil { (it.match(Keys.MATCHING) as? SettingsMatch.Toggle)?.checked == true }
+            assertEquals(0, repos.activities.sync())
             cancelAndIgnoreRemainingEvents()
         }
         assertTrue(fixture.segmentPrefs.orEmpty().contains("\"matching\":true"))

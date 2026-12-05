@@ -88,7 +88,8 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * Edit profile, laid out like the profile it edits: the photo beside the name over the name, bio and sports in one card, then each detail
  * group folded to a line saying what it holds and who may see it, opening in place to edit both (one at a time, and any whose fields don't
- * hold a valid value), then Approve followers. Save is in the bar; a failed save or the need to sign in again shows at the top.
+ * hold a valid value), then Approve followers. Save is in the bar; a failed save or the need to sign in again shows at the top, and so does
+ * a note while the last save is waiting to upload.
  */
 @CircuitInject(EditProfileScreen::class, SessionScope::class)
 @Composable
@@ -114,6 +115,14 @@ fun EditProfileUi(state: EditProfileState, modifier: Modifier = Modifier) {
         ContentStateLayout(state.content, UiError.Kind.LoadProfile, { state.eventSink(EditProfileEvent.Retry) }, contentPadding = padding) {
             ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 state.signInAgainNotice?.let { SignInAgainNoticeUi(it, { state.eventSink(EditProfileEvent.SignInAgain) }) }
+                if (state.saveWaiting) {
+                    Text(
+                        EditProfileTexts.saveWaiting.string(),
+                        Modifier.padding(horizontal = 16.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 IdentityCard(state)
                 DetailsCard(state)
                 AppCard { ApproveFollowers(state, Modifier.padding(horizontal = 16.dp)) }

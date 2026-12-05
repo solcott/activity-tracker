@@ -64,6 +64,7 @@ fun EditProfilePresenter(
     // Null until loaded; saved, like the form, so a configuration change or the process being recreated keeps the athlete's picks.
     var sports by rememberSaveable { mutableStateOf<List<String>?>(null) }
     val sportUsage by recentTypes.usage.collectAsState(SportUsage.None)
+    val saveWaiting by profiles.saveWaiting.collectAsState(false)
     val flights = rememberSingleFlight()
     val saving = flights.isRunning(EditProfileEvent.Save)
 
@@ -100,6 +101,7 @@ fun EditProfilePresenter(
         content = loaded.formContent(seeded = own != null),
         needsSignIn = own?.needsSignIn == true,
         saving = saving,
+        saveWaiting = saveWaiting,
         error = error,
     ) { event ->
         when (event) {
@@ -129,6 +131,7 @@ fun EditProfilePresenter(
                             avatarEdit(picked, avatarRemoved),
                             followPolicy = followPolicy(approveFollowers == true),
                             sports = sports,
+                            base = own,
                         )
                     flights.launchAction(EditProfileEvent.Save, ::saveError, { error = it }) {
                         profiles.save(edit)

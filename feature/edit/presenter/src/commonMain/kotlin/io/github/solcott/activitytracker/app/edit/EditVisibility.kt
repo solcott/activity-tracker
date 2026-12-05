@@ -120,11 +120,20 @@ internal constructor(
     private var coreChartsConfirmed = false
 
     /**
+     * Whether the save may widen core charts: false once the PDS couldn't be read to ask ([asksAboutCoreCharts], offline), so the queued
+     * move keeps them where they are if it would.
+     */
+    var mayWidenCoreCharts = true
+        private set
+
+    /**
      * Whether saving the [changed] choice for [activity] must first ask ([confirmingCoreCharts]): it would widen the core charts of an
      * activity from before categories ([ActivityManager.coreChartsWiden]), and the athlete hasn't agreed yet.
      */
     suspend fun asksAboutCoreCharts(activity: ActivityView, manager: ActivityManager): Boolean {
-        val widening = changed?.takeIf { !coreChartsConfirmed && manager.coreChartsWiden(activity, it) }
+        val widens = changed?.takeIf { !coreChartsConfirmed }?.let { manager.coreChartsWiden(activity, it) }
+        mayWidenCoreCharts = widens != null || coreChartsConfirmed
+        val widening = changed?.takeIf { widens == true }
         confirmingCoreCharts = widening?.capped()?.activity
         return widening != null
     }

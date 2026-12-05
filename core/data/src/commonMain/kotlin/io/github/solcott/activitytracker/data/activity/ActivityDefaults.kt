@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityDefaultsRecord
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.DetailVisibilities
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
@@ -78,16 +79,24 @@ data class VisibilityChoice(val activity: String = Visibility.PUBLIC, val detail
  * The athlete's default visibilities for new activities and their detail categories: the `actor.activityDefaults` record in their `self`
  * space, so every device they sign in on starts from the same ones. Read with the owner's session and kept for the session; anything that
  * goes wrong reading it (offline, no record, a session without the `space:` scope) means Public, and never stops the athlete publishing.
- * Saves are direct calls, like profile saves: a privacy setting that silently applied later would be the wrong failure.
+ * Saves are queued ([SelfRecordSaves]) and shown at once: a new activity on this device starts from them before they're sent, and the
+ * Activity defaults page says they're waiting to upload. A session that can't write the record is refused before anything is queued.
  */
 @SingleIn(SessionScope::class)
 @Inject
-class ActivityDefaults(private val clients: SessionClients, private val clubPrefs: ClubPrefsRepository) {
+class ActivityDefaults(
+    private val clients: SessionClients,
+    private val clubPrefs: ClubPrefsRepository,
+    private val saves: SelfRecordSaves,
+) {
     private val mutex = Mutex()
 
     /** Whether the athlete can choose anything but Public: not in a session signed in before access to their spaces. */
     val canChoose: Boolean
         get() = clients.canUseSpaces
+
+    /** Whether a change is waiting to upload. */
+    val waiting: Flow<Boolean> = saves.waiting(Nsid.ACTOR_ACTIVITY_DEFAULTS)
 
     /** Whether [canChoose] is false because the athlete's PDS doesn't host spaces, which signing in again can't change. */
     val spacesUnsupported: Boolean
@@ -110,23 +119,34 @@ class ActivityDefaults(private val clients: SessionClients, private val clubPref
         current.value ?: read()?.also { current.value = it } ?: VisibilityChoice.PUBLIC
     }
 
-    /** Saves [choice] (each category capped at the activity) and returns what was saved. Throws if the PDS can't be reached. */
+    /**
+     * Saves [choice] (each category capped at the activity) and returns what was saved: queued, and shown from now on. Only what changed
+     * from the defaults as last shown is sent, laid over the record as stored then. Refuses a session that can't write the record.
+     */
     suspend fun save(choice: VisibilityChoice): VisibilityChoice = mutex.withLock {
+        clients.requireSpacesFor(Visibility.SELF, Nsid.ACTOR_ACTIVITY_DEFAULTS)
         val capped = choice.capped()
-        val record = ActivityDefaultsRecord(visibility = capped.activity, details = DetailVisibilities.of(capped.details))
-        clients.writeSelfRecord(Nsid.ACTOR_ACTIVITY_DEFAULTS, RKEY, ActivityDefaultsRecord.serializer(), record)
+        val before = current.value?.let(::recordOf)
+        saves.save(
+            Nsid.ACTOR_ACTIVITY_DEFAULTS,
+            ActivityDefaultsRecord.serializer(),
+            before,
+            recordOf(capped),
+            RejectedChange.SettingsPage.ActivityDefaults,
+        )
         current.value = capped
         capped
     }
+
+    /** [choice] as stored, every category spelled out at its tier, so two choices differ only where they differ. */
+    private fun recordOf(choice: VisibilityChoice) =
+        ActivityDefaultsRecord(visibility = Visibility.known(choice.activity), details = DetailVisibilities.of(choice.tiers))
 
     /** The record's choice, Public where it says nothing; null when it can't be read now. */
     private suspend fun read(): VisibilityChoice? {
         val read =
             if (clients.canUseSpaces) {
-                runSuspendCatching {
-                    clients.readSelfRecord(Nsid.ACTOR_ACTIVITY_DEFAULTS, RKEY, ActivityDefaultsRecord.serializer())
-                }
-                    .getOrNull()
+                runSuspendCatching { saves.read(Nsid.ACTOR_ACTIVITY_DEFAULTS, RKEY, ActivityDefaultsRecord.serializer()) }.getOrNull()
             } else {
                 SpaceRead.NotFound
             }

@@ -8,11 +8,12 @@ import io.github.solcott.activitytracker.lexicon.app.ProfileRecord
 import io.github.solcott.activitytracker.lexicon.atproto.GetRecord
 
 /**
- * Runs before the athlete's training is saved at a narrower visibility: whatever reveals it more widely (their activities' zones) is
- * narrowed first, so a failure leaves it narrower than the training rather than wider. Throws to stop the save.
+ * Runs as a queued profile save ([ProfileSaves]) is about to store the athlete's training at a narrower visibility: whatever reveals it
+ * more widely (their activities' zones) is narrowed first, so a failure leaves it narrower than the training rather than wider. Throws to
+ * stop the save; [queuedBefore] is the save's outbox row, so writes queued before it that are still unsent stop it too.
  */
 fun interface TrainingNarrowing {
-    suspend fun narrowTo(visibility: String)
+    suspend fun narrowTo(visibility: String, queuedBefore: Long)
 }
 
 /**

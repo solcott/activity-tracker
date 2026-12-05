@@ -17,6 +17,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.atproto.BlobRef
 import io.github.solcott.activitytracker.lexicon.atproto.DeleteRecord
 import io.github.solcott.activitytracker.lexicon.atproto.PutRecord
+import io.github.solcott.activitytracker.lexicon.atproto.RepoErrors
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.github.solcott.dataresult.DataError
@@ -33,21 +34,24 @@ import kotlinx.serialization.json.jsonObject
  * may pass ([isTransient]: no connection, a server error, the session) stops the run, and the write is sent again on the next. Being asked
  * to slow down (429) pauses the account's outbox until the PDS says ([AccountPacing]), and isn't counted as an attempt; [OutboxPacer]
  * resumes it. Any other failure means the PDS refused the write: it's kept as rejected ([OutboxEntity.rejectedAt]) until the athlete
- * retries or discards it ([RejectedChanges]), and it holds back the later writes with its rkey (an activity's other records share its
- * rkey), while the rest go on. A write with a space goes to that tier space, which is created (and announced to the AppView) first if need
- * be; its blob is uploaded the same way as a repo write's, and the space record takes it over. Writes sharing a blob
- * ([OutboxEntity.blobKey]) upload it once. Deleting from a space that doesn't exist, or a record that isn't there, is done already. The one
- * write dropped rather than rejected is an original file (`feed.activitySource`) the PDS refuses as too large. Nothing is sent once the
- * athlete left Activity Tracker on another device ([SessionClients.checkStillHere], auth/leaving), checked before a session's first send
- * and again when a write finds a space gone.
+ * retries or discards it ([RejectedChanges]), and it holds back the later writes with its hold key ([OutboxEntity.holdKey]: an activity's
+ * records share its rkey, any other record is held alone), while the rest go on. A queued operation ([OutboxOperation]) is applied by its
+ * kind, which plans its writes from what the PDS holds on every attempt, so an interrupted one finishes on a later run. A write with a
+ * space goes to that tier space, which is created (and announced to the AppView) first if need be; its blob is uploaded the same way as a
+ * repo write's, and the space record takes it over. Writes sharing a blob ([OutboxEntity.blobKey]) upload it once. Deleting from a space
+ * that doesn't exist, or a record that isn't there, is done already. The one write dropped rather than rejected is an original file
+ * (`feed.activitySource`) the PDS refuses as too large. Nothing is sent once the athlete left Activity Tracker on another device
+ * ([SessionClients.checkStillHere], auth/leaving), checked before a session's first send and again when a write finds a space gone.
  */
 @SingleIn(SessionScope::class)
 @Inject
+@Suppress("TooManyFunctions") // The run, each write's send and failure, and the pacing checks between them.
 class OutboxProcessor(
     private val db: AppDatabase,
     private val clients: SessionClients,
     logger: Logger,
     private val clock: Clock = Clock.System,
+    private val operations: OutboxOperations = OutboxOperations.None,
 ) {
     private val log = logger.withTag("OutboxProcessor")
     private val pacing
@@ -75,24 +79,23 @@ class OutboxProcessor(
             val did = clients.did.value
             if (pacing.importsPaused.value == null) pacing.pauseImports(db.keyValue().get(UploadLog.importsPausedKey(did)) != null)
             val all = db.outbox().pending(did)
-            val held = all.filter { it.rejectedAt != null }.mapTo(mutableSetOf()) { it.rkey }
-            val bulkRkeys = all.filter { it.bulk }.mapTo(mutableSetOf()) { it.rkey }
-            val selected = sendOrder(all).filter { only(it) && (!ownOnly || (!it.bulk && it.rkey !in bulkRkeys)) }
+            val held = all.filter { it.rejectedAt != null }.mapTo(mutableSetOf()) { it.holdKey }
+            val bulkKeys = all.filter { it.bulk }.mapTo(mutableSetOf()) { it.holdKey }
+            val selected = sendOrder(all).filter { only(it) && (!ownOnly || (!it.bulk && it.holdKey !in bulkKeys)) }
             if (clients.mayNotSend(clock.now(), selected)) return@withLock DrainRun(selected.size)
             var notApplied = 0
             for ((index, item) in selected.withIndex()) {
-                val waits = item.rkey !in held && (item.bulk || item.rkey in bulkRkeys) && !bulkMaySend()
                 // Everything left waits behind a bulk write.
-                if (waits) return@withLock DrainRun(notApplied + selected.size - index)
+                if (waitsForBulk(item, held, bulkKeys)) return@withLock DrainRun(notApplied + selected.size - index)
                 val pending = selected.size - index
-                when (if (item.rkey in held) Failure.Held else send(item, did, pending)) {
+                when (attempt(item, held, did, pending)) {
                     null,
                     Failure.Dropped -> Unit
                     Failure.Held -> notApplied++
                     Failure.Stop -> return@withLock DrainRun(notApplied + pending)
                     Failure.StopFailed -> return@withLock DrainRun(notApplied + pending, failed = true)
                     Failure.Rejected -> {
-                        held += item.rkey
+                        held += item.holdKey
                         notApplied++
                     }
                 }
@@ -101,18 +104,30 @@ class OutboxProcessor(
             DrainRun(notApplied)
         }
 
+    private fun waitsForBulk(item: OutboxEntity, held: Set<String>, bulkKeys: Set<String>): Boolean =
+        item.holdKey !in held && (item.bulk || item.holdKey in bulkKeys) && !bulkMaySend()
+
+    /** Sends [item] unless a rejected write holds it back. A kind this processor doesn't run holds its record back like a rejection. */
+    private suspend fun attempt(item: OutboxEntity, held: Set<String>, did: String, pending: Int): Failure? =
+        when {
+            item.holdKey in held -> Failure.Held
+            // Made without the session's operations: left for a processor that runs it.
+            item.operation != OP_PUT && item.operation != OP_DELETE && operations.of(item.operation) == null -> Failure.Rejected
+            else -> send(item, did, pending)
+        }
+
     /**
      * Claims [item] and sends it: null once it's sent, or cancelled before it could be claimed, else what its failure means. While it's
-     * sent, the upload queue sees its rkey as sending, and can't cancel it.
+     * sent, the upload queue sees its hold key as sending, and can't cancel it.
      */
     private suspend fun send(item: OutboxEntity, did: String, pending: Int): Failure? {
-        val claimed = pacing.claim.withLock { db.outbox().exists(item.id).also { if (it) pacing.markSending(item.rkey) } }
+        val claimed = pacing.claim.withLock { db.outbox().exists(item.id).also { if (it) pacing.markSending(item.holdKey) } }
         if (!claimed) return null
         val failure =
             try {
                 runSuspendCatching {
                     apply(item)
-                    db.uploads().sent(item.id, did, item.rkey, clock.now().toEpochMilliseconds())
+                    db.uploads().sent(item.id, did, item.holdKey, clock.now().toEpochMilliseconds())
                 }
                     .exceptionOrNull()
             } finally {
@@ -149,7 +164,7 @@ class OutboxProcessor(
             item.collection == Nsid.FEED_ACTIVITY_SOURCE && e.isBlobTooLarge() -> {
                 // Only the original is lost: the activity just offers no download.
                 log.w(e) { "Dropping outbox write ${item.id}: the PDS refused its original file as too large" }
-                db.uploads().dropped(item.id, item.did, item.rkey, clock.now().toEpochMilliseconds())
+                db.uploads().dropped(item.id, item.did, item.holdKey, clock.now().toEpochMilliseconds())
                 Failure.Dropped
             }
             e is XrpcException && e.status == HTTP_TOO_MANY_REQUESTS -> {
@@ -168,7 +183,7 @@ class OutboxProcessor(
                 Failure.StopFailed
             }
             else -> {
-                log.w(e) { "Outbox write ${item.id} rejected; the writes behind it with its rkey wait for the athlete" }
+                log.w(e) { "Outbox write ${item.id} rejected; the writes behind it with its hold key wait for the athlete" }
                 db.outbox().markRejected(item.id, clock.now().toEpochMilliseconds(), error)
                 Failure.Rejected
             }
@@ -235,7 +250,8 @@ class OutboxProcessor(
             }
 
             else -> {
-                error("Unknown outbox operation ${item.operation}")
+                val operation = checkNotNull(operations.of(item.operation)) { "Unknown outbox operation ${item.operation}" }
+                operation.apply(item)
             }
         }
     }
@@ -282,12 +298,14 @@ class OutboxProcessor(
         JsonObject(this + (field to AtJson.encodeToJsonElement(BlobRef.serializer(), ref)))
 
     /**
-     * Whether this failure may pass if the write is sent again: no connection, a server error, an expired or refreshing session, a timeout
-     * or being asked to slow down. Anything else is the PDS refusing the write, or a write that can't be built (data/outbox).
+     * Whether this failure may pass if the write is sent again: no connection, a server error, an expired or refreshing session, a timeout,
+     * being asked to slow down, or a conflict another device's write caused (`InvalidSwap`, which an operation already re-planned from the
+     * record as it is a few times: a later run plans again). Anything else is the PDS refusing the write, or a write that can't be built
+     * (data/outbox).
      */
     private fun Throwable.isTransient(): Boolean =
         when (this) {
-            is XrpcException -> status >= HTTP_SERVER_ERROR || status in RETRYABLE_STATUSES
+            is XrpcException -> status >= HTTP_SERVER_ERROR || status in RETRYABLE_STATUSES || error == RepoErrors.INVALID_SWAP
             is OAuthException -> true
             else -> toDataError() == DataError.Network
         }
@@ -323,12 +341,12 @@ class OutboxProcessor(
 data class DrainRun(val notApplied: Int, val failed: Boolean = false)
 
 /**
- * [writes] in the order they're sent (data/outbox): the athlete's own before bulk ones, each in the order queued, except that a write for a
- * record a bulk write is queued for keeps its place among the bulk writes, so one record's writes never change order.
+ * [writes] in the order they're sent (data/outbox): the athlete's own before bulk ones, each in the order queued, except that a write with
+ * a hold key a bulk write is queued for keeps its place among the bulk writes, so one record's writes never change order.
  */
 internal fun sendOrder(writes: List<OutboxEntity>): List<OutboxEntity> {
-    val bulkRkeys = writes.filter { it.bulk }.mapTo(mutableSetOf()) { it.rkey }
-    val (own, rest) = writes.partition { !it.bulk && it.rkey !in bulkRkeys }
+    val bulkKeys = writes.filter { it.bulk }.mapTo(mutableSetOf()) { it.holdKey }
+    val (own, rest) = writes.partition { !it.bulk && it.holdKey !in bulkKeys }
     return own + rest
 }
 

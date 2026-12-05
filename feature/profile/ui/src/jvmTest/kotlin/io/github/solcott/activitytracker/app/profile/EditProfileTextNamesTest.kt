@@ -20,6 +20,7 @@ class EditProfileTextNamesTest {
                 EditProfileTexts.sportsAdd,
                 EditProfileTexts.detailsHelp,
                 EditProfileTexts.photoEdit,
+                EditProfileTexts.saveWaiting,
             ) +
                 UnitSystem.entries.flatMap { listOf(EditProfileTexts.weightLabel(it), EditProfileTexts.heightLabel(it)) } +
                 DetailGroup.profile.map(EditProfileTexts::nowHidden) +

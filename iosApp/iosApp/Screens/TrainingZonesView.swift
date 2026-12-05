@@ -24,9 +24,10 @@ struct TrainingZonesView: View {
         .pageTitle(Text(.zonesTitle), back: { send(TrainingZonesEvent.Back.shared) })
     }
 
-    /// A failed or running refresh, and why saving the visibility failed.
+    /// A failed or running refresh, a change still waiting to upload, and why saving the visibility failed.
     @ViewBuilder private var status: some View {
         RefreshStatusView(state: state.content, errorKind: .LoadProfile) { send(TrainingZonesEvent.Retry.shared) }.listStatusRow()
+        SaveWaitingSection(waiting: state.saveWaiting)
         if let error = state.error {
             ErrorMessage(error, layout: .row).listStatusRow()
         }

@@ -68,7 +68,7 @@ struct UploadsView: View {
             }
             if !queue.refusedOther.isEmpty {
                 Section {
-                    ForEach(queue.refusedOther, id: \.rkey) { changeRow($0) }
+                    ForEach(queue.refusedOther, id: \.holdKey) { changeRow($0) }
                 } header: {
                     SectionHeader(Text(.uploadsRefusedOther))
                 }
@@ -191,10 +191,10 @@ struct UploadsView: View {
 
     private func changeRow(_ change: RejectedChange) -> some View {
         let name = UploadsTexts.shared.changeName(change: change, zone: clock.kotlinZone)
-        let busy = state.isBusy(key: change.rkey)
+        let busy = state.isBusy(key: change.holdKey)
         return UploadRow(name: clock.string(name), detail: Text(.uploadsStateRefused), refused: true, opens: nil) {
-            sendAgain(name, rkey: change.rkey, busy: busy)
-            cancel(name, rkey: change.rkey, busy: busy)
+            sendAgain(name, rkey: change.holdKey, busy: busy)
+            cancel(name, rkey: change.holdKey, busy: busy)
         }
     }
 

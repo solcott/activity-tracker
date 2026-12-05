@@ -55,6 +55,7 @@ class EditProfilePresenterTest {
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
+        assertEquals(0, repos.activities.sync(), "the queued save is sent")
         val saved = fixture.putRecords.single()["sports"]?.jsonArray?.map { it.jsonPrimitive.content }
         assertEquals(listOf("ride") + (1..15).map { "s$it" }, saved)
     }
@@ -75,6 +76,7 @@ class EditProfilePresenterTest {
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
+        assertEquals(0, repos.activities.sync(), "the queued save is sent")
 
         val record = fixture.putRecords.single()
         assertEquals("Alice A.", record["displayName"]?.jsonPrimitive?.content)
@@ -88,22 +90,32 @@ class EditProfilePresenterTest {
     }
 
     @Test
-    fun failedSaveStaysAndShowsError() = runTest {
-        fixture.failWrites = true
+    fun aSaveWhileTheServerCantBeReachedClosesAndIsSentLater() = runTest {
+        fixture.profileRecord = """{"displayName":"Alice"}"""
         val repos = fixture.repos()
         val navigator = FakeNavigator(EditProfileScreen)
         presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes) }) {
             val loaded = awaitUntil { it.loaded }
-            assertEquals("", loaded.displayName.text.toString())
-
-            loaded.displayName.setTextAndPlaceCursorAtEnd("Alice")
+            fixture.failWrites = true
+            loaded.displayName.setTextAndPlaceCursorAtEnd("Alice A.")
             loaded.eventSink(EditProfileEvent.Save)
-            val failed = awaitUntil { it.error != null && !it.saving }
-            assertEquals(UiError.Kind.SaveProfile, failed.error?.kind)
-            assertEquals("Alice", failed.displayName.text.toString())
+            navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
-        navigator.assertPopIsEmpty()
+        assertEquals(1, repos.activities.sync(), "queued until the server takes it")
+        // The profile shows it at once, and edit profile, opened again, says it's waiting to upload.
+        assertEquals("Alice A.", repos.profiles.profile(fixture.did.value).displayName)
+        presenterTestOf({
+            EditProfilePresenter(FakeNavigator(EditProfileScreen), repos.profiles, repos.units, repos.auth, repos.recentTypes)
+        }) {
+            val reopened = awaitUntil { it.loaded && it.saveWaiting }
+            assertEquals("Alice A.", reopened.displayName.text.toString())
+            cancelAndIgnoreRemainingEvents()
+        }
+
+        fixture.failWrites = false
+        assertEquals(0, repos.activities.sync())
+        assertEquals("Alice A.", fixture.putRecords.single()["displayName"]?.jsonPrimitive?.content)
     }
 
     @Test
@@ -175,17 +187,20 @@ class EditProfilePresenterTest {
     }
 
     @Test
-    fun savingWithoutSpaceAccessAsksToSignInAgain() = runTest {
+    fun savingAHiddenDetailWithoutSpaceAccessAsksToSignInAgainAndKeepsTheForm() = runTest {
+        // A session whose grant doesn't cover the athlete's spaces: the save can't be queued.
+        fixture.scope = "atproto"
         val repos = fixture.repos()
         val navigator = FakeNavigator(EditProfileScreen)
         presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes) }) {
             val loaded = awaitUntil { it.loaded }
-            fixture.scopeMissing = true
             loaded.weight.setTextAndPlaceCursorAtEnd("60")
             loaded.eventSink(EditProfileEvent.VisibilityChanged(DetailGroup.Body, Visibility.MUTUALS))
             loaded.eventSink(EditProfileEvent.Save)
             val failed = awaitUntil { it.error != null && !it.saving }
             assertEquals(UiError.Kind.SignInAgain, failed.error?.kind)
+            assertEquals("60", failed.weight.text.toString(), "what was entered stays")
+            assertFalse(failed.saveWaiting, "nothing was queued")
             cancelAndIgnoreRemainingEvents()
         }
         navigator.assertPopIsEmpty()
@@ -222,6 +237,7 @@ class EditProfilePresenterTest {
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
+        assertEquals(0, repos.activities.sync(), "the queued save is sent")
 
         val record = fixture.putRecords.single()
         assertEquals("Portland", record["details"]?.jsonObject?.get("location")?.jsonObject?.get("locality")?.jsonPrimitive?.content)
@@ -252,6 +268,7 @@ class EditProfilePresenterTest {
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
+        assertEquals(0, repos.activities.sync(), "the queued save is sent")
 
         assertNull(fixture.putRecords.single()["details"], "an Only me height never goes in the public record")
         val hidden = fixture.privateDetailsPuts.last()
@@ -273,6 +290,7 @@ class EditProfilePresenterTest {
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
+        assertEquals(0, repos.activities.sync(), "the queued save is sent")
         assertEquals(1_680L, fixture.putRecords.single()["details"]?.jsonObject?.get("height")?.jsonPrimitive?.long)
     }
 
@@ -291,6 +309,7 @@ class EditProfilePresenterTest {
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
+        assertEquals(0, repos.activities.sync(), "the queued save is sent")
         assertEquals(
             "bafkavatar",
             fixture.putRecords.single()["avatar"]?.jsonObject?.get("ref")?.jsonObject?.get("\$link")?.jsonPrimitive?.content,
@@ -324,6 +343,7 @@ class EditProfilePresenterTest {
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
+        assertEquals(0, repos.activities.sync(), "the queued save is sent")
 
         val approved = fixture.appliedWrites.single().getValue("writes").jsonArray.map { it.jsonObject["rkey"]?.jsonPrimitive?.content }
         assertEquals(listOf("did:plc:bob", "did:plc:carol"), approved)
@@ -344,12 +364,13 @@ class EditProfilePresenterTest {
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
+        assertEquals(0, repos.activities.sync(), "the queued save is sent")
         assertTrue(fixture.appliedWrites.isEmpty())
         assertNull(fixture.putRecords.single()["followPolicy"])
     }
 
     @Test
-    fun aFailedApprovalLeavesThePolicyOpenAndShowsTheError() = runTest {
+    fun aFailedApprovalLeavesThePolicyOpenUntilTheSaveIsSent() = runTest {
         fixture.profileRecord = """{"displayName":"Alice"}"""
         fixture.followers = listOf("did:plc:bob")
         val repos = fixture.repos()
@@ -359,12 +380,14 @@ class EditProfilePresenterTest {
             fixture.failWrites = true
             loaded.eventSink(EditProfileEvent.ApproveFollowersChanged(true))
             awaitUntil { it.approveFollowers }.eventSink(EditProfileEvent.Save)
-            val failed = awaitUntil { it.error != null && !it.saving }
-            assertEquals(UiError.Kind.SaveProfile, failed.error?.kind)
-            assertTrue(failed.approveFollowers)
+            navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
-        assertTrue(fixture.putRecords.isEmpty())
-        navigator.assertPopIsEmpty()
+        assertEquals(1, repos.activities.sync())
+        assertTrue(fixture.putRecords.isEmpty(), "the policy stays open while approvals can't be written")
+
+        fixture.failWrites = false
+        assertEquals(0, repos.activities.sync())
+        assertEquals("approve", fixture.putRecords.single()["followPolicy"]?.jsonPrimitive?.content)
     }
 }

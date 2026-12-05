@@ -28,13 +28,20 @@ class RowFollowsTest {
 
     @Immutable private data class Rows(val follows: RowFollows, val error: UiError?) : CircuitUiState
 
+    private lateinit var repos: SessionTestFixture.Repos
+
     private suspend fun follows(block: suspend app.cash.turbine.ReceiveTurbine<Rows>.() -> Unit) {
-        val profiles = fixture.repos().profiles
+        repos = fixture.repos()
+        val profiles = repos.profiles
         var error: UiError? = null
         presenterTestOf({ Rows(rememberRowFollows(profiles) { error = it }, error) }) { block() }
     }
 
-    private fun follows(): Int = fixture.putRecords.count { it["\$type"]?.jsonPrimitive?.content == Nsid.GRAPH_FOLLOW }
+    /** The follows the PDS holds once the queued writes are sent. */
+    private suspend fun follows(): Int {
+        assertEquals(0, repos.activities.sync(), "the queued writes are sent")
+        return fixture.putRecords.count { it["\$type"]?.jsonPrimitive?.content == Nsid.GRAPH_FOLLOW }
+    }
 
     @Test
     fun followTurnsTheRowToFollowing() = runTest {

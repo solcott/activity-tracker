@@ -4,20 +4,19 @@ import co.touchlab.kermit.Logger
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
-import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
-import io.github.solcott.activitytracker.data.activity.readSelfSetting
+import io.github.solcott.activitytracker.data.activity.RejectedChange
+import io.github.solcott.activitytracker.data.activity.SelfRecordSaves
 import io.github.solcott.activitytracker.data.activity.requireSpacesFor
-import io.github.solcott.activitytracker.data.activity.writeSelfRecord
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.lexicon.Nsid
-import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardBracketsRecord
 import io.github.solcott.activitytracker.lexicon.app.ProfileDetails
 import io.github.solcott.activitytracker.lexicon.app.Visibility
-import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
 import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
@@ -28,8 +27,8 @@ import kotlinx.datetime.toLocalDateTime
 /**
  * The athlete's choice of age, weight and gender leaderboards (segments/leaderboard-brackets): the `actor.leaderboardBrackets` record (rkey
  * `self`) in their `self` space, which exists only while the choice is on and holds only the [LeaderboardBrackets] computed here from their
- * own details, never the details. Saves are direct calls, like [SegmentPrefsRepository]: consent that silently applied later would be the
- * wrong failure. While it's on, [refreshOnSave] keeps the brackets current for the session.
+ * own details, never the details. Saves are queued ([SelfRecordSaves]) and shown at once, like [SegmentPrefsRepository]'s; turning it off
+ * queues deleting the record. While it's on, [refreshOnSave] keeps the brackets current for the session.
  */
 @SingleIn(SessionScope::class)
 @Inject
@@ -38,8 +37,12 @@ class LeaderboardBracketsRepository(
     private val profiles: ProfileRepository,
     private val clock: Clock,
     logger: Logger,
+    private val saves: SelfRecordSaves,
 ) {
     private val logger = logger.withTag("LeaderboardBracketsRepository")
+
+    /** Whether a change is waiting to upload. */
+    val waiting: Flow<Boolean> = saves.waiting(Nsid.ACTOR_LEADERBOARD_BRACKETS)
     private val mutex = Mutex()
 
     /** Whether the choice is on, as last read or saved this session; null until it has been read. */
@@ -60,25 +63,15 @@ class LeaderboardBracketsRepository(
     suspend fun reload(): Boolean? = mutex.withLock { read()?.let(::remember) ?: current.value }
 
     /**
-     * Turns the choice on, writing the brackets from the athlete's details as they're stored now, or off, deleting the record, and returns
-     * it. Throws if the PDS can't be reached or the details can't be read, keeping the choice saved before, and refuses a session that
-     * can't write it.
+     * Turns the choice on, queuing the brackets from the athlete's details as they're stored now, or off, queuing the record's delete, and
+     * returns it. Throws if the details can't be read, keeping the choice saved before, and refuses a session that can't write it.
      */
     suspend fun save(on: Boolean): Boolean = mutex.withLock {
         clients.requireSpacesFor(Visibility.SELF, Nsid.ACTOR_LEADERBOARD_BRACKETS)
         if (on) {
             write(bracketsOf(profiles.ownProfile().details))
         } else {
-            try {
-                clients.spaces.deleteRecord(
-                    clients.tiers.uri(AthleteSpace.SELF),
-                    Nsid.ACTOR_LEADERBOARD_BRACKETS,
-                    LeaderboardBracketsRecord.RKEY,
-                )
-            } catch (e: XrpcException) {
-                // Already gone counts as done.
-                if (e.error != SpaceErrors.SPACE_NOT_FOUND && e.error != SpaceErrors.RECORD_NOT_FOUND) throw e
-            }
+            saves.delete(Nsid.ACTOR_LEADERBOARD_BRACKETS, RejectedChange.SettingsPage.SegmentsAndGroups)
             stored = null
         }
         current.value = on
@@ -109,21 +102,24 @@ class LeaderboardBracketsRepository(
         LeaderboardBrackets.of(details, clock.now().toLocalDateTime(TimeZone.currentSystemDefault()).date)
 
     private suspend fun write(brackets: LeaderboardBrackets) {
-        val record =
-            LeaderboardBracketsRecord(
-                updatedAt = clock.now(),
-                ageGroup = brackets.ageGroup,
-                weightClass = brackets.weightClass,
-                gender = brackets.gender,
-            )
-        clients.writeSelfRecord(
+        val now = clock.now()
+        saves.save(
             Nsid.ACTOR_LEADERBOARD_BRACKETS,
-            LeaderboardBracketsRecord.RKEY,
             LeaderboardBracketsRecord.serializer(),
-            record,
+            stored?.let { recordOf(it, now) },
+            recordOf(brackets, now),
+            RejectedChange.SettingsPage.SegmentsAndGroups,
         )
         stored = brackets
     }
+
+    private fun recordOf(brackets: LeaderboardBrackets, at: Instant) =
+        LeaderboardBracketsRecord(
+            updatedAt = at,
+            ageGroup = brackets.ageGroup,
+            weightClass = brackets.weightClass,
+            gender = brackets.gender,
+        )
 
     private fun remember(read: Read): Boolean {
         current.value = read.on
@@ -138,7 +134,7 @@ class LeaderboardBracketsRepository(
     private suspend fun read(): Read? =
         if (!canUse) null
         else
-            clients.readSelfSetting(
+            saves.readSetting(
                 Nsid.ACTOR_LEADERBOARD_BRACKETS,
                 LeaderboardBracketsRecord.RKEY,
                 LeaderboardBracketsRecord.serializer(),

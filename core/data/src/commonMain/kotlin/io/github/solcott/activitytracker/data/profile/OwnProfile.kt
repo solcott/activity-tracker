@@ -43,6 +43,11 @@ data class ProfileEdit(
     val followPolicy: String? = null,
     /** The sports to list on the profile (public), or null to keep the current ones. */
     val sports: List<String>? = null,
+    /**
+     * The profile as the editor loaded it: only the fields this edit changes from it are saved, so another device's change to the others
+     * survives. Null saves every field the edit sets.
+     */
+    val base: OwnProfile? = null,
 )
 
 sealed interface AvatarEdit {

@@ -5,9 +5,10 @@ import co.touchlab.kermit.Logger
 import co.touchlab.kermit.Severity
 import co.touchlab.kermit.TestLogWriter
 import co.touchlab.kermit.loggerConfigInit
+import io.github.solcott.activitytracker.data.TestProfiles
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
-import io.github.solcott.activitytracker.data.profile.TrainingNarrowing
+import io.github.solcott.activitytracker.data.send
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.ktor.client.HttpClient
@@ -18,7 +19,6 @@ import io.ktor.http.content.OutgoingContent
 import io.ktor.http.headersOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.time.Clock
 import kotlinx.coroutines.test.runTest
@@ -67,9 +67,13 @@ class UnitsRepositoryTest {
             expectSuccess = false
         }
 
+    /** The profiles the units are saved through, whose queued saves [ProfileRepository.send] sends. */
+    private lateinit var profiles: ProfileRepository
+
     private suspend fun repository(default: UnitSystem = UnitSystem.Metric): UnitsRepository {
         val clients = signedInTestSession(http, did = did, logger = logger).clients
-        return UnitsRepository(ProfileRepository(clients, Clock.System, Logger, TrainingNarrowing {}), Clock.System, logger, default)
+        profiles = TestProfiles(clients, Clock.System).repository
+        return UnitsRepository(profiles, logger, default)
     }
 
     private fun putRecord(index: Int = putBodies.lastIndex) =
@@ -99,6 +103,7 @@ class UnitsRepositoryTest {
         repo.set(UnitSystem.Imperial)
 
         assertEquals(UnitSystem.Imperial, repo.units.value)
+        assertEquals(0, profiles.send())
         val record = putRecord()
         assertEquals("imperial", record["units"]?.jsonPrimitive?.content)
         assertEquals("Alice", record["displayName"]?.jsonPrimitive?.content)
@@ -109,6 +114,7 @@ class UnitsRepositoryTest {
     fun setCreatesProfileWhenMissing() = runTest {
         val repo = repository()
         repo.set(UnitSystem.Imperial)
+        assertEquals(0, profiles.send())
         val record = putRecord()
         assertEquals("imperial", record["units"]?.jsonPrimitive?.content)
         assertNull(record["displayName"])
@@ -116,10 +122,19 @@ class UnitsRepositoryTest {
     }
 
     @Test
-    fun setRevertsWhenWriteFails() = runTest {
+    fun aChoiceTheServerCantTakeYetStaysAndIsSentLater() = runTest {
         failWrites = true
         val repo = repository(default = UnitSystem.Metric)
-        assertFailsWith<Exception> { repo.set(UnitSystem.Imperial) }
-        assertEquals(UnitSystem.Metric, repo.units.value)
+        repo.set(UnitSystem.Imperial)
+        assertEquals(UnitSystem.Imperial, repo.units.value)
+        assertEquals(1, profiles.send(), "queued until the PDS takes it")
+
+        // Read back before it's sent, the queued choice still shows.
+        repo.refresh()
+        assertEquals(UnitSystem.Imperial, repo.units.value)
+
+        failWrites = false
+        assertEquals(0, profiles.send())
+        assertEquals("imperial", putRecord()["units"]?.jsonPrimitive?.content)
     }
 }

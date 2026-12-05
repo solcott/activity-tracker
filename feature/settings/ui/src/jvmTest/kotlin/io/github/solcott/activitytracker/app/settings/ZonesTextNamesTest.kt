@@ -33,7 +33,8 @@ class ZonesTextNamesTest {
                 listOf(SportZonesTexts.title(Sport.RUN), SportZonesTexts.help(Sport.RUN), SportZonesTexts.remove(Sport.RUN)) +
                 PaceUnit.entries.map(SportZonesTexts::paceLabel) +
                 // What a set's folded strip says when the samples' sets don't: nothing set, a sport on the defaults, max heart rate alone.
-                listOf("zones_strip_none", "zones_strip_uses_default", "zones_strip_max").map { AppText.named(it) }
+                listOf("zones_strip_none", "zones_strip_uses_default", "zones_strip_max").map { AppText.named(it) } +
+                SettingsTexts.saveWaiting
         val models = (ZoneModels.heartRate + ZoneModels.power + ZoneModels.speed).map { (ZoneTexts.model(it) as AppText.Named).name }
         val missing = (texts.flatMap(::names) + models).distinct().filterNot { it in Res.allStringResources }
         assertTrue(missing.isEmpty(), "No string for $missing")

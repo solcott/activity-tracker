@@ -51,6 +51,22 @@ object UploadsTexts {
             RejectedChange.Kind.Mute -> AppText.named("unsent_change_mute")
             RejectedChange.Kind.Segment -> AppText.named("unsent_change_segment")
             RejectedChange.Kind.SegmentStar -> AppText.named("unsent_change_segment_star")
+            RejectedChange.Kind.Visibility ->
+                change.label?.let { AppText.named("unsent_change_visibility", AppText.written(it)) }
+                    ?: AppText.named("unsent_change_visibility_untitled")
+            RejectedChange.Kind.Profile -> AppText.named("unsent_change_profile")
+            RejectedChange.Kind.Follow -> AppText.named("unsent_change_follow")
+            RejectedChange.Kind.FollowRequest -> AppText.named("unsent_change_follow_request")
+            RejectedChange.Kind.Gear -> AppText.named("unsent_change_gear")
+            RejectedChange.Kind.Invite -> AppText.named("unsent_change_invite")
+            RejectedChange.Kind.Settings ->
+                when (change.settingsPage) {
+                    RejectedChange.SettingsPage.ActivityDefaults -> AppText.named("unsent_change_settings_activity_defaults")
+                    RejectedChange.SettingsPage.SegmentsAndGroups -> AppText.named("unsent_change_settings_segments")
+                    RejectedChange.SettingsPage.Clubs -> AppText.named("unsent_change_settings_clubs")
+                    RejectedChange.SettingsPage.TrainingZones -> AppText.named("unsent_change_settings_zones")
+                    null -> AppText.named("unsent_change_settings")
+                }
             RejectedChange.Kind.Other -> AppText.named("unsent_change_other")
         }
 

@@ -16,16 +16,7 @@ import kotlin.time.Instant
  * details as they are. Null [training] clears it.
  */
 suspend fun ProfileRepository.saveTraining(training: TrainingDetails?, visibility: String) {
-    val record = ownProfileRecord()
-    save(
-        ProfileEdit(
-            displayName = record?.displayName.orEmpty(),
-            description = record?.description.orEmpty(),
-            details = ProfileDetails(training = training),
-            visibility = DetailsVisibility(training = visibility),
-            groups = setOf(DetailGroup.Training),
-        ),
-    )
+    saveDetails(setOf(DetailGroup.Training), ProfileDetails(training = training), DetailsVisibility(training = visibility))
 }
 
 /**

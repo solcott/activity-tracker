@@ -305,7 +305,7 @@ open class CombineTestBase {
                 tracks,
                 zones.sources,
                 zones.devices,
-                zones.store,
+                zones.moves(places, feed),
                 places,
                 feed,
                 privacy,
@@ -316,7 +316,7 @@ open class CombineTestBase {
         return Graph(
             feed,
             activities,
-            ProfileRepository(clients, Clock.System, Logger, zones.store),
+            zones.profiles(),
             manager,
             ActivityExporter(db, clients, tracks, zones.sources, feed),
             CombineSuggestions(db, clients, feed, tracks, suggestionClock),
@@ -340,7 +340,7 @@ open class CombineTestBase {
         shared: Graph? = null,
     ): @Composable () -> ActivityDetailState {
         val g = shared ?: graph()
-        val units = UnitsRepository(g.profiles, Clock.System, Logger, UnitSystem.Metric)
+        val units = UnitsRepository(g.profiles, Logger, UnitSystem.Metric)
         return {
             ActivityDetailPresenter(
                 ActivityDetailScreen(uri, suggestOnOpen),

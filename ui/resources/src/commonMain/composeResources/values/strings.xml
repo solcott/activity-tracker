@@ -514,6 +514,18 @@
     <string name="unsent_change_mute">A mute</string>
     <string name="unsent_change_segment">A segment</string>
     <string name="unsent_change_segment_star">A starred segment</string>
+    <string name="unsent_change_visibility">Visibility of %1$s</string>
+    <string name="unsent_change_visibility_untitled">An activity's visibility</string>
+    <string name="unsent_change_profile">Your profile</string>
+    <string name="unsent_change_follow">A follow</string>
+    <string name="unsent_change_follow_request">A follow request</string>
+    <string name="unsent_change_gear">A gear change</string>
+    <string name="unsent_change_invite">An invitation</string>
+    <string name="unsent_change_settings">A settings change</string>
+    <string name="unsent_change_settings_activity_defaults">Activity defaults</string>
+    <string name="unsent_change_settings_segments">Segments &amp; groups</string>
+    <string name="unsent_change_settings_clubs">Club settings</string>
+    <string name="unsent_change_settings_zones">Training zones</string>
     <string name="unsent_change_other">A change</string>
     <plurals name="feed_pending_writes">
         <item quantity="one">Uploading %1$d change…</item>
@@ -623,6 +635,7 @@
     <string name="settings_units_metric_example">Kilometers, meters, °C</string>
     <string name="settings_units_imperial_example">Miles, feet, °F</string>
     <string name="settings_saving">Saving…</string>
+    <string name="settings_save_waiting">Your last change here is waiting to upload. It applies on your other devices and for others once it's sent.</string>
     <string name="settings_zones">Training zones</string>
     <string name="settings_privacy_zones">Privacy zones</string>
     <plurals name="settings_privacy_zones_count">
@@ -895,6 +908,8 @@
     <string name="privacy_zones_others_note">Changes apply to all your activities here. Copies other apps already hold aren't changed.</string>
     <string name="detail_hide_start">Hide this start</string>
     <string name="detail_hide_end">Hide this end</string>
+    <string name="visibility_change_waiting">Your visibility change is waiting to upload. It applies once it's sent.</string>
+    <string name="profile_save_waiting">Your last profile save is waiting to upload. Others see it once it's sent.</string>
     <string name="detail_zone_added">Added a privacy zone. Your routes are being updated.</string>
 
     <!-- Zones -->
@@ -3027,6 +3042,7 @@
     <string name="gear_retired_on">Retired %1$s</string>
     <string name="gear_new_title">Add gear</string>
     <string name="gear_edit_title">Edit gear</string>
+    <string name="gear_save_waiting">Your last save of this gear is waiting to upload. It's shown to others once it's sent.</string>
     <string name="gear_name">Name</string>
     <string name="gear_name_required">Give your gear a name</string>
     <string name="gear_type">Type</string>

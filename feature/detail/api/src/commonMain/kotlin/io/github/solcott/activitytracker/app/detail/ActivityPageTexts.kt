@@ -111,9 +111,13 @@ object ActivityPageTexts {
     val leaveCopyGroup: AppText = AppText.named("detail_leave_copy_group")
     val addPeople: AppText = AppText.named("detail_add_people")
 
-    /** What a write from the page just did: a privacy zone added, a segment or dive site published. */
+    /**
+     * What a write from the page did or is doing: a visibility change waiting to upload, a privacy zone added, a segment or dive site
+     * published.
+     */
     fun notices(page: ActivityDetailPage): List<AppText> =
         listOfNotNull(
+            AppText.named("visibility_change_waiting").takeIf { page.visibilityWaiting },
             AppText.named("detail_zone_added").takeIf { page.zoneAdded },
             AppText.named("detail_segment_created").takeIf { page.segmentCreated },
             AppText.named("detail_dive_site_created").takeIf { page.diveSiteCreated },

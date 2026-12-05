@@ -167,6 +167,7 @@ object ActivityDefaultsSamples {
                             ),
                     ),
                 "saveFailed" to default.copy(error = UiError(UiError.Kind.SaveSettings)),
+                "saveWaiting" to default.copy(saveWaiting = true),
             )
 }
 
@@ -191,6 +192,7 @@ object SegmentsAndGroupsSamples {
                     default.copy(segmentMatching = null, showOnLeaderboards = null, bracketBoards = null, groupActivities = null),
                 "signInAgain" to default.copy(segmentMatching = null, canUseSegments = false, groupActivities = null, canUseGroups = false),
                 "saveFailed" to default.copy(error = UiError(UiError.Kind.SaveSettings)),
+                "saveWaiting" to default.copy(saveWaiting = true),
             )
 }
 
@@ -244,8 +246,8 @@ object TrainingZonesSamples {
 
     /**
      * States beside [all], whose keys the content-loading conformance and the Android screenshot set use: swimming with its own zones
-     * (`sports`), running with nothing of its own and no sport left to add (`runDefaults`), nothing saved yet (`noZones`), and a visibility
-     * that failed to save (`saveFailed`).
+     * (`sports`), running with nothing of its own and no sport left to add (`runDefaults`), nothing saved yet (`noZones`), a visibility
+     * that failed to save (`saveFailed`), and a change still waiting to upload (`saveWaiting`).
      */
     val variants: Map<String, TrainingZonesState>
         get() {
@@ -271,6 +273,7 @@ object TrainingZonesSamples {
                         ),
                     ),
                 "saveFailed" to TrainingZonesState(loaded, visibility = Visibility.PUBLIC, error = UiError(UiError.Kind.SaveZones)),
+                "saveWaiting" to TrainingZonesState(loaded, visibility = Visibility.FOLLOWERS, saveWaiting = true),
             )
         }
 }

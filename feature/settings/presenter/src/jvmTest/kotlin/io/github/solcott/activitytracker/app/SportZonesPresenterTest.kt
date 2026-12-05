@@ -69,7 +69,7 @@ class SportZonesPresenterTest {
     }
 
     @Test
-    fun aFailedSaveKeepsWhatWasTypedAndShowsTheSavesError() = runTest {
+    fun aSaveTheServerCantTakeYetClosesAndIsSentLater() = runTest {
         fixture.privateDetails = saved
         fixture.failWrites = true
         val repos = fixture.repos()
@@ -78,13 +78,17 @@ class SportZonesPresenterTest {
             val loaded = awaitUntil { it.loaded }
             loaded.functionalThresholdPower.setTextAndPlaceCursorAtEnd("260")
             loaded.eventSink(SportZonesEvent.Save)
-            val failed = awaitUntil { it.error != null && !it.saving }
-            assertEquals(UiError.Kind.SaveZones, failed.error?.kind)
-            assertTrue(failed.loaded, "a failed save isn't a failed load")
-            assertEquals("260", failed.functionalThresholdPower.text.toString())
+            navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
-        navigator.assertPopIsEmpty()
+        assertEquals(1, repos.activities.sync(), "queued until the server takes it")
+        fixture.failWrites = false
+        assertEquals(0, repos.activities.sync())
+        val ride =
+            sportsOf(fixture.privateDetailsPuts.last().getValue("details").jsonObject.getValue("training").jsonObject).single {
+                it["sport"]?.jsonPrimitive?.content == Sport.RIDE
+            }
+        assertEquals(260L, ride["functionalThresholdPower"]?.jsonPrimitive?.long)
     }
 
     private fun sportsOf(training: JsonObject) = training["sports"]?.jsonArray.orEmpty().map { it.jsonObject }
@@ -160,6 +164,7 @@ class SportZonesPresenterTest {
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
+        assertEquals(0, repos.activities.sync(), "the queued save is sent")
         val sent = fixture.privateDetailsPuts.single()
         assertEquals(Visibility.MUTUALS, sent.getValue("visibility").jsonPrimitive.content)
         val details = sent.getValue("details").jsonObject
@@ -186,6 +191,7 @@ class SportZonesPresenterTest {
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
+        assertEquals(0, repos.activities.sync(), "the queued save is sent")
         val training = fixture.privateDetailsPuts.single().getValue("details").jsonObject.getValue("training").jsonObject
         assertEquals(listOf(Sport.RIDE), sportsOf(training).map { it.getValue("sport").jsonPrimitive.content })
     }
@@ -202,6 +208,7 @@ class SportZonesPresenterTest {
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
+        assertEquals(0, repos.activities.sync(), "the queued save is sent")
         assertEquals(1, fixture.privateDetailsPuts.size)
     }
 }

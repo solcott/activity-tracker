@@ -5,6 +5,7 @@ import co.touchlab.kermit.Logger
 import co.touchlab.kermit.Severity
 import co.touchlab.kermit.TestLogWriter
 import co.touchlab.kermit.loggerConfigInit
+import io.github.solcott.activitytracker.data.TestProfiles
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
@@ -67,7 +68,7 @@ class ProfileSetupTest {
 
     private suspend fun setup(): ProfileSetup {
         val clients = signedInTestSession(http, did = did, logger = logger).clients
-        return ProfileSetup(clients, ProfileRepository(clients, Clock.System, Logger, TrainingNarrowing {}), Clock.System, logger)
+        return ProfileSetup(clients, TestProfiles(clients, Clock.System).repository, Clock.System, logger)
     }
 
     @Test

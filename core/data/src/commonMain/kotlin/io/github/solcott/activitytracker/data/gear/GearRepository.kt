@@ -8,11 +8,9 @@ import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.activity.HeldPhotos
 import io.github.solcott.activitytracker.data.activity.NewPhoto
-import io.github.solcott.activitytracker.data.activity.deleteOwn
 import io.github.solcott.activitytracker.data.activity.listOwn
 import io.github.solcott.activitytracker.data.activity.ownBlob
 import io.github.solcott.activitytracker.data.activity.placeOf
-import io.github.solcott.activitytracker.data.activity.writeOwn
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.di.SpacesSupport
@@ -54,6 +52,8 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.serialization.json.JsonObject
 
@@ -111,9 +111,9 @@ internal fun SessionClients.gearRefused(): Exception =
 
 /**
  * The athlete's gear (`gear/gear-items`): `gear.item` records in their repo (Public) and in each tier space (Followers, Mutuals, Only me),
- * read and written with their own session. An item keeps its rkey wherever it moves, and moves write the new place before deleting the old,
- * so a failure leaves it in both and [items] shows it once, at the narrower. Saves are direct calls, like profile details: a failed save
- * shows, and saving again finishes a move.
+ * read with their own session and written through the outbox ([GearSaves]), so a save returns at once, also offline, and the list shows it
+ * until it's sent. An item keeps its rkey wherever it moves, and moves write the new place before deleting the old, so a failure leaves it
+ * in both and [items] shows it once, at the narrower; the outbox finishes the move. A server refusal shows in the upload queue.
  */
 @SingleIn(SessionScope::class)
 @Inject
@@ -123,6 +123,7 @@ class GearRepository(
     private val clock: Clock,
     private val feed: FeedRepository,
     private val collections: GearCollections,
+    private val saves: GearSaves,
     logger: Logger,
 ) {
     private val log = logger.withTag("GearRepository")
@@ -137,6 +138,9 @@ class GearRepository(
         get() = clients.did
 
     /** Whether this session can save non-Public gear: not one signed in before the space declaration listed `gear.item`. */
+    /** Whether a save of the item at [rkey] is queued and not sent yet (data/outbox). */
+    fun saveWaiting(rkey: String): Flow<Boolean> = saves.pending.map { queued -> queued.any { it.rkey == rkey } }
+
     val canSavePrivate: Boolean
         get() = clients.canWriteToSpaces(Nsid.GEAR_ITEM)
 
@@ -154,6 +158,12 @@ class GearRepository(
                 val earlier = byRkey[rkey]
                 byRkey[rkey] = GearItem(rkey, record, visibility, earlier?.places.orEmpty() + visibility)
             }
+        }
+        // Saves and deletes still queued, laid over what's stored, oldest first.
+        for (queued in saves.pending.first()) {
+            val record = queued.record?.let(::decode)
+            if (record == null) byRkey.remove(queued.rkey)
+            else byRkey[queued.rkey] = GearItem(queued.rkey, record, queued.to, byRkey[queued.rkey]?.places.orEmpty() + queued.to)
         }
         byRkey.values.map { item -> async { item.copy(photoUrl = photoUrl(item)) } }.awaitAll()
     }
@@ -212,9 +222,10 @@ class GearRepository(
 
     /**
      * Saves [record] at [visibility] as the item [existing] (null: a new item under a new TID), with [photo] changed as asked, and returns
-     * it. It's written to its new place first, creating the tier space if need be, then deleted from every other place holding it. A photo
-     * is uploaded where the item goes, so a moved item's photo is uploaded again from where it was. Throws [GearNeedsSignInException] for a
-     * non-Public save this session can't make, or [SpacesUnsupportedException] on a PDS without Spaces, before writing anything.
+     * it. It's queued ([GearSaves]): written to its new place first, creating the tier space if need be, then deleted from every other
+     * place holding it. A new photo uploads now, so adding one needs a connection; a kept photo is uploaded again where a moved item goes,
+     * when the move is sent. Throws [GearNeedsSignInException] for a non-Public save this session can't make, or
+     * [SpacesUnsupportedException] on a PDS without Spaces, before queueing anything.
      */
     suspend fun save(existing: GearItem?, record: GearItemRecord, visibility: String, photo: GearPhotoEdit = GearPhotoEdit.Keep): GearItem {
         val to = Visibility.known(visibility)
@@ -224,15 +235,13 @@ class GearRepository(
             when (photo) {
                 GearPhotoEdit.Remove -> null
                 is GearPhotoEdit.Replace -> upload(photo.photo)
-                GearPhotoEdit.Keep ->
-                    existing?.record?.photo?.let { kept ->
-                        if (existing.visibility == to) kept
-                        else moved(kept, existing.visibility) ?: kept.also { log.w { "Photo not moved" } }
-                    }
+                GearPhotoEdit.Keep -> existing?.record?.photo
             }
+        // A kept photo moves with the item when the save is sent; its bytes are held now when they can be, so the list shows it meanwhile.
+        val photoFrom = existing?.visibility?.takeIf { it != to && photoRef != null && photo == GearPhotoEdit.Keep }
+        if (photoFrom != null && photoRef != null) hold(photoRef, photoFrom)
         val saved = record.copy(photo = photoRef, mounts = endedOnRetiring(existing?.record, record))
-        clients.writeOwn(Nsid.GEAR_ITEM, rkey, encode(saved), clients.placeOf(to))
-        for (old in existing?.places.orEmpty() - to) clients.deleteOwn(Nsid.GEAR_ITEM, rkey, clients.placeOf(old))
+        saves.queue(GearSavePayload(rkey, to, encode(saved), existing?.places.orEmpty().toList(), photoFrom), label = saved.name)
         changes.update { it + 1 }
         val item = GearItem(rkey, saved, to)
         return item.copy(photoUrl = photoUrl(item))
@@ -280,7 +289,7 @@ class GearRepository(
      * logged, and readers skip the deleted item anyway ([GearCollections.all]).
      */
     suspend fun delete(item: GearItem) {
-        for (place in item.places) clients.deleteOwn(Nsid.GEAR_ITEM, item.rkey, clients.placeOf(place))
+        saves.queue(GearSavePayload(item.rkey, item.visibility, record = null, from = item.places.toList()), label = item.record.name)
         changes.update { it + 1 }
         runSuspendCatching { collections.removeItem(item.uri(clients.did)) }
             .onFailure { e -> log.w(e) { "Couldn't remove a deleted item from its collections" } }
@@ -311,11 +320,14 @@ class GearRepository(
             )
             .also { held.hold(it.image.ref.link, photo) }
 
-    /** [photo] uploaded again from [from], keeping its alt text and shape; null when its bytes can't be read there. */
-    private suspend fun moved(photo: ActivityMedia.Image, from: String): ActivityMedia.Image? {
+    /** Holds [photo]'s bytes from [from] for the session, best effort, so a moved item's photo shows before its move is sent. */
+    private suspend fun hold(photo: ActivityMedia.Image, from: String) {
         val cid = photo.image.ref.link
-        val bytes = held[cid]?.bytes ?: blob(cid, from) ?: return null
-        return photo.copy(image = clients.pds.uploadBlob(bytes, photo.image.mimeType))
+        if (cid in held) return
+        runSuspendCatching { blob(cid, from) }
+            .onFailure { e -> log.w(e) { "Couldn't read a moving gear photo" } }
+            .getOrNull()
+            ?.let { held.hold(cid, NewPhoto(it, photo.image.mimeType, photo.aspectRatio?.width ?: 1, photo.aspectRatio?.height ?: 1)) }
     }
 
     /** Where [item]'s photo shows from: the repo for a Public one, else bytes held this session (read from its space when not yet held). */

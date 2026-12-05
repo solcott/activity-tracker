@@ -19,7 +19,6 @@ import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feed.LocalLikes
 import io.github.solcott.activitytracker.data.importsave.testImportSaves
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
-import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.segments.GroupChoice
 import io.github.solcott.activitytracker.data.sport.RecentActivityTypes
 import io.github.solcott.activitytracker.lexicon.AtJson
@@ -37,6 +36,7 @@ import java.util.Collections
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlinx.coroutines.test.runTest
@@ -134,6 +134,9 @@ class SegmentsPromptTest {
             expectSuccess = false
         }
 
+    /** Sends the last [feedTest]'s queued writes, returning how many weren't sent. */
+    private var sync: suspend () -> Int = { 0 }
+
     private suspend fun feedTest(scope: String = OAuthClientConfig.DEFAULT_SCOPE, block: suspend ReceiveTurbine<FeedState>.() -> Unit) {
         val (db, _, clients) = signedInTestSession(http, scope = scope)
         val localLikes = LocalLikes()
@@ -162,7 +165,8 @@ class SegmentsPromptTest {
                 segments.tracks,
                 segments.sweeper,
             )
-        val profiles = ProfileRepository(clients, Clock.System, Logger, zones.store)
+        val profiles = zones.profiles()
+        sync = { activities.sync() }
         presenterTestOf(
             {
                 FeedPresenter(
@@ -207,6 +211,7 @@ class SegmentsPromptTest {
             assertFalse(groupsAsked.askSegments)
             groupsAsked.eventSink(FeedEvent.AnswerGroups(GroupChoice.CONNECTED))
             awaitUntil { !it.askGroups }
+            assertEquals(0, sync())
             cancelAndIgnoreRemainingEvents()
         }
         assertEquals("connected", AtJson.parseToJsonElement(groupPuts.single()).jsonObject.getValue("mode").jsonPrimitive.content)
@@ -224,6 +229,7 @@ class SegmentsPromptTest {
         feedTest {
             awaitUntil { it.askGroups }.eventSink(FeedEvent.AnswerGroups(GroupChoice.OFF))
             awaitUntil { !it.askGroups }
+            assertEquals(0, sync())
             cancelAndIgnoreRemainingEvents()
         }
         assertEquals("off", AtJson.parseToJsonElement(groupPuts.single()).jsonObject.getValue("mode").jsonPrimitive.content)
@@ -242,6 +248,7 @@ class SegmentsPromptTest {
         feedTest {
             awaitUntil { it.askSegments }.eventSink(FeedEvent.AnswerSegments(on = true))
             awaitUntil { !it.askSegments }
+            assertEquals(0, sync())
             cancelAndIgnoreRemainingEvents()
         }
         assertEquals("true", AtJson.parseToJsonElement(prefsPuts.single()).jsonObject.getValue("matching").jsonPrimitive.content)
@@ -257,6 +264,7 @@ class SegmentsPromptTest {
         feedTest {
             awaitUntil { it.askSegments }.eventSink(FeedEvent.AnswerSegments(on = false))
             awaitUntil { !it.askSegments }
+            assertEquals(0, sync())
             cancelAndIgnoreRemainingEvents()
         }
         assertEquals("false", AtJson.parseToJsonElement(prefsPuts.single()).jsonObject.getValue("matching").jsonPrimitive.content)
@@ -268,15 +276,19 @@ class SegmentsPromptTest {
     }
 
     @Test
-    fun aFailedSaveKeepsAskingAndShowsAnError() = runTest {
+    fun anAnswerThatCantBeSentYetStopsAskingAndIsSentLater() = runTest {
         failWrites = true
         feedTest {
             awaitUntil { it.askSegments }.eventSink(FeedEvent.AnswerSegments(on = true))
-            val failed = awaitUntil { it.error != null }
-            assertEquals(UiError.Kind.SaveSettings, failed.error?.kind)
-            assertTrue(failed.askSegments)
+            val answered = awaitUntil { !it.askSegments }
+            assertNull(answered.error)
+            assertEquals(1, sync(), "queued, the PDS failing")
+            assertTrue(prefsPuts.isEmpty())
+            failWrites = false
+            assertEquals(0, sync())
             cancelAndIgnoreRemainingEvents()
         }
+        assertEquals("true", AtJson.parseToJsonElement(prefsPuts.single()).jsonObject.getValue("matching").jsonPrimitive.content)
     }
 
     @Test

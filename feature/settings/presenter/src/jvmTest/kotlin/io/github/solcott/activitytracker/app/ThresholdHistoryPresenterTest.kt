@@ -129,6 +129,7 @@ class ThresholdHistoryPresenterTest {
             assertEquals(listOf(true), after.section(null, ftp).rows.map { it.current })
             cancelAndIgnoreRemainingEvents()
         }
+        assertEquals(0, repos.activities.sync(), "the queued save is sent")
         val sent = fixture.privateDetailsPuts.single().getValue("details").jsonObject.getValue("training").jsonObject
         assertEquals(250L, sent["functionalThresholdPower"]?.jsonPrimitive?.long)
         assertEquals("2026-09-01T07:00:00Z", sent.getValue("setAt").jsonObject["functionalThresholdPower"]?.jsonPrimitive?.content)

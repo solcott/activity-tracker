@@ -85,6 +85,8 @@ data class EditGearState(
     /** The athlete tried to save without a name. */
     val nameMissing: Boolean,
     val saving: Boolean,
+    /** A save of this item is queued and not sent yet (data/outbox): the form shows what was saved, and says it's waiting to upload. */
+    val saveWaiting: Boolean = false,
     /** Asking whether to delete, retire instead, or cancel. */
     val confirmingDelete: Boolean,
     /** Whether the athlete's follow policy approves followers, for the Followers note. */

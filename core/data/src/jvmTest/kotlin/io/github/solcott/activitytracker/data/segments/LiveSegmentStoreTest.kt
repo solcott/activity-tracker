@@ -79,7 +79,14 @@ class LiveSegmentStoreTest {
     private suspend fun store(): LiveSegmentStore {
         val session = pds.session(clock = clock)
         val clients = session.clients
-        return LiveSegmentStore(session.db, clients, SegmentRepository(clients), SegmentPrefsRepository(clients, clock), clock, Logger)
+        return LiveSegmentStore(
+            session.db,
+            clients,
+            SegmentRepository(clients),
+            SegmentPrefsRepository(clients, clock, session.selfRecords),
+            clock,
+            Logger,
+        )
     }
 
     private fun searches() = pds.appViewAsked.count { it.contains(Nsid.FEED_SEARCH_SEGMENTS) }
@@ -156,7 +163,7 @@ class LiveSegmentStoreTest {
                 alice.db,
                 alice.clients,
                 SegmentRepository(alice.clients),
-                SegmentPrefsRepository(alice.clients, clock),
+                SegmentPrefsRepository(alice.clients, clock, alice.selfRecords),
                 clock,
                 Logger,
             )
@@ -171,7 +178,7 @@ class LiveSegmentStoreTest {
                 alice.db,
                 bobSession.clients,
                 SegmentRepository(bobSession.clients),
-                SegmentPrefsRepository(bobSession.clients, clock),
+                SegmentPrefsRepository(bobSession.clients, clock, bobSession.selfRecords),
                 clock,
                 Logger,
             )
@@ -192,11 +199,26 @@ class LiveSegmentStoreTest {
         serve(view("1"))
         val session = pds.session(clock = clock)
         val clients = session.clients
-        LiveSegmentStore(session.db, clients, SegmentRepository(clients), SegmentPrefsRepository(clients, clock), clock, Logger)
+        LiveSegmentStore(
+                session.db,
+                clients,
+                SegmentRepository(clients),
+                SegmentPrefsRepository(clients, clock, session.selfRecords),
+                clock,
+                Logger,
+            )
             .near(here, "ride")
         pds.offline = true
         // A new session on the same device can't read the setting.
-        val later = LiveSegmentStore(session.db, clients, SegmentRepository(clients), SegmentPrefsRepository(clients, clock), clock, Logger)
+        val later =
+            LiveSegmentStore(
+                session.db,
+                clients,
+                SegmentRepository(clients),
+                SegmentPrefsRepository(clients, clock, session.selfRecords),
+                clock,
+                Logger,
+            )
         assertEquals(listOf("Climb 1"), later.near(here, "ride").map { it.name })
         LiveSegmentStore.signedOut(session.db, clients.did)
         assertEquals(false, later.matchingOn(), "signing out forgets it")

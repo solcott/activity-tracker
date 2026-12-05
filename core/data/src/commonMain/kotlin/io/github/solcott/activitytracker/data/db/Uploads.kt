@@ -143,7 +143,7 @@ interface UploadDao {
     /** Finishes [rkey]'s live item once the outbox holds none of its writes. */
     @Query(
         "UPDATE upload_item SET finishedAt = :at WHERE did = :did AND rkey = :rkey AND finishedAt IS NULL " +
-            "AND NOT EXISTS (SELECT 1 FROM outbox WHERE did = :did AND rkey = :rkey)",
+            "AND NOT EXISTS (SELECT 1 FROM outbox WHERE did = :did AND holdKey = :rkey)",
     )
     suspend fun finishIfDone(did: String, rkey: String, at: Long)
 
@@ -167,7 +167,7 @@ interface UploadDao {
     @Query("DELETE FROM upload_item WHERE did = :did AND rkey = :rkey AND finishedAt IS NULL")
     suspend fun deleteLive(did: String, rkey: String)
 
-    @Query("DELETE FROM outbox WHERE did = :did AND rkey = :rkey") suspend fun deleteWrites(did: String, rkey: String)
+    @Query("DELETE FROM outbox WHERE did = :did AND holdKey = :holdKey") suspend fun deleteWrites(did: String, holdKey: String)
 
     /** Every queued write of [did], for leaving Activity Tracker (auth/leaving): none is ever sent. */
     @Query("DELETE FROM outbox WHERE did = :did") suspend fun deleteAllWrites(did: String)
@@ -188,11 +188,14 @@ interface UploadDao {
     @Query("DELETE FROM outbox_blob WHERE `key` NOT IN (SELECT blobKey FROM outbox WHERE blobKey IS NOT NULL)")
     suspend fun deleteUnreferencedBlobs()
 
-    /** Drops every write of [rkey] and its live item, with the shared blobs no write names any more: a cancel. */
+    /**
+     * Drops every write held by [holdKey] and its live item (an activity's hold key is its rkey), with the shared blobs no write names any
+     * more: a cancel.
+     */
     @Transaction
-    suspend fun cancel(did: String, rkey: String) {
-        deleteWrites(did, rkey)
-        deleteLive(did, rkey)
+    suspend fun cancel(did: String, holdKey: String) {
+        deleteWrites(did, holdKey)
+        deleteLive(did, holdKey)
         deleteUnreferencedBlobs()
     }
 
@@ -200,9 +203,9 @@ interface UploadDao {
     @Query(
         "SELECT i.id, i.rkey, i.batchId, i.kind, i.title, i.sport, i.subSport, i.startedAt, i.queuedAt, i.sentWrites, i.finishedAt, " +
             "i.skipped, " +
-            "(SELECT COUNT(*) FROM outbox o WHERE o.did = i.did AND o.rkey = i.rkey) AS remaining, " +
-            "(SELECT COUNT(*) FROM outbox o WHERE o.did = i.did AND o.rejectedAt IS NOT NULL AND o.rkey = i.rkey) AS rejected, " +
-            "(SELECT MIN(o.id) FROM outbox o WHERE o.did = i.did AND o.rkey = i.rkey) AS firstWrite " +
+            "(SELECT COUNT(*) FROM outbox o WHERE o.did = i.did AND o.holdKey = i.rkey) AS remaining, " +
+            "(SELECT COUNT(*) FROM outbox o WHERE o.did = i.did AND o.rejectedAt IS NOT NULL AND o.holdKey = i.rkey) AS rejected, " +
+            "(SELECT MIN(o.id) FROM outbox o WHERE o.did = i.did AND o.holdKey = i.rkey) AS firstWrite " +
             "FROM upload_item i WHERE i.did = :did ORDER BY i.id",
     )
     fun items(did: String): Flow<List<UploadItemRow>>
@@ -226,11 +229,11 @@ interface UploadDao {
     @Query("SELECT rkey FROM upload_item WHERE did = :did AND batchId = :batchId AND rkey IS NOT NULL ORDER BY id")
     suspend fun rkeysOfBatch(did: String, batchId: String): List<String>
 
-    /** Changes (rkeys) with writes still to send that aren't live items: likes, comments, deletes, and writes queued before the log. */
+    /** Changes (hold keys) with writes still to send that aren't live items: likes, comments, deletes, and writes queued before the log. */
     @Query(
-        "SELECT COUNT(DISTINCT o.rkey) FROM outbox o WHERE o.did = :did AND o.rejectedAt IS NULL " +
-            "AND o.rkey NOT IN (SELECT rkey FROM outbox WHERE did = :did AND rejectedAt IS NOT NULL) " +
-            "AND o.rkey NOT IN (SELECT rkey FROM upload_item WHERE did = :did AND finishedAt IS NULL AND rkey IS NOT NULL)",
+        "SELECT COUNT(DISTINCT o.holdKey) FROM outbox o WHERE o.did = :did AND o.rejectedAt IS NULL " +
+            "AND o.holdKey NOT IN (SELECT holdKey FROM outbox WHERE did = :did AND rejectedAt IS NOT NULL) " +
+            "AND o.holdKey NOT IN (SELECT rkey FROM upload_item WHERE did = :did AND finishedAt IS NULL AND rkey IS NOT NULL)",
     )
     fun otherChanges(did: String): Flow<Int>
 
@@ -252,7 +255,7 @@ interface UploadDao {
     /** Finishes live items whose writes all left the outbox but weren't counted (a crash between a send and its log). */
     @Query(
         "UPDATE upload_item SET finishedAt = :at WHERE did = :did AND finishedAt IS NULL AND rkey IS NOT NULL " +
-            "AND NOT EXISTS (SELECT 1 FROM outbox o WHERE o.did = :did AND o.rkey = upload_item.rkey)",
+            "AND NOT EXISTS (SELECT 1 FROM outbox o WHERE o.did = :did AND o.holdKey = upload_item.rkey)",
     )
     suspend fun finishOrphans(did: String, at: Long)
 

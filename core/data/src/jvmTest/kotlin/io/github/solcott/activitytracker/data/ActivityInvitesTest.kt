@@ -86,29 +86,60 @@ class ActivityInvitesTest {
 
     private fun sample(lat: Double, lon: Double) = LocationSample(lat, lon, null, null, null, start)
 
-    private fun repository(s: FakeAthletePds.Session) = ActivityInvitesRepository(s.clients, s.activities, s.feed, Clock.System, Logger)
+    private fun repository(s: FakeAthletePds.Session) =
+        ActivityInvitesRepository(s.db, s.clients, s.activities, s.feed, Clock.System, Logger)
 
     @Test
     fun addingPutsAnInviteInSelfUnderItsKeyAndCancellingDeletesIt() = runTest {
         val s = pds.session()
         val invites = repository(s)
         invites.add(ride, ProfileViewBasic(bob, Handle("bob.test")))
+        assertEquals(0, s.drain())
         val key = "${Nsid.FEED_ACTIVITY_INVITE}/${ActivityInviteRecord.rkey("3l2abcdefgh22", bob)}"
         val record = pds.stored.getValue(Visibility.SELF).getValue(key)
         assertEquals(bob.value, record.getValue("invitee").jsonPrimitive.content)
         assertEquals(setOf(Visibility.SELF), pds.placesOf(Nsid.FEED_ACTIVITY_INVITE, ActivityInviteRecord.rkey("3l2abcdefgh22", bob)))
 
         invites.cancel(AtUri.of(pds.did, Nsid.FEED_ACTIVITY_INVITE, ActivityInviteRecord.rkey("3l2abcdefgh22", bob)))
+        assertEquals(0, s.drain())
         assertNull(pds.stored[Visibility.SELF]?.get(key))
     }
 
     @Test
-    fun anOfflineAddFailsAndInvitesNoOne() = runTest {
+    fun anAddWhileOfflineIsListedAtOnceAndSentLater() = runTest {
         val s = pds.session()
+        val invites = repository(s)
         pds.offline = true
-        assertTrue(runCatching { repository(s).add(ride, ProfileViewBasic(bob, Handle("bob.test"))) }.isFailure)
+        val added = invites.add(ride, ProfileViewBasic(bob, Handle("bob.test")))
+        assertEquals(1, s.drain(), "queued until the PDS answers")
         pds.offline = false
-        assertTrue(pds.stored[Visibility.SELF].orEmpty().keys.none { it.startsWith(Nsid.FEED_ACTIVITY_INVITE) })
+        // The AppView hasn't indexed it, and it isn't sent yet, but the owner's list shows it, pending.
+        assertEquals(listOf(added), invites.invitees(ride))
+        assertEquals(0, s.drain())
+        val key = "${Nsid.FEED_ACTIVITY_INVITE}/${ActivityInviteRecord.rkey("3l2abcdefgh22", bob)}"
+        assertEquals(bob.value, pds.stored.getValue(Visibility.SELF).getValue(key).getValue("invitee").jsonPrimitive.content)
+    }
+
+    @Test
+    fun aCancelLeavesTheOwnersListAtOnce() = runTest {
+        val s = pds.session()
+        val invites = repository(s)
+        val added = invites.add(ride, ProfileViewBasic(bob, Handle("bob.test")))
+        assertEquals(0, s.drain())
+        pds.inviteesServed = listOf(added)
+        invites.cancel(added.uri)
+        assertEquals(emptyList(), invites.invitees(ride), "gone while the AppView still lists it, before it's sent")
+        assertEquals(0, s.drain())
+    }
+
+    @Test
+    fun aSessionThatCantWriteInvitesQueuesNothing() = runTest {
+        val scope = "atproto transition:generic space:${Nsid.SPACE_ATHLETE}?collection=${Nsid.FEED_ACTIVITY}"
+        val s = pds.session(scope = scope)
+        val invites = repository(s)
+        assertTrue(runCatching { invites.add(ride, ProfileViewBasic(bob, Handle("bob.test"))) }.isFailure)
+        assertTrue(runCatching { invites.decline(carolsInvite) }.isFailure)
+        assertTrue(s.db.outbox().pending(pds.did.value).isEmpty())
     }
 
     @Test
@@ -128,6 +159,7 @@ class ActivityInvitesTest {
         assertEquals(listOf(carolsInvite), invites.incoming().pending.map { it.uri })
 
         invites.decline(carolsInvite)
+        assertEquals(0, s.drain())
         val incoming = invites.incoming()
         assertEquals(emptyList(), incoming.pending)
         assertEquals(listOf(carolsInvite), incoming.declined.map { it.uri })
@@ -195,7 +227,32 @@ class ActivityInvitesTest {
         pds.invitesServed = listOf(inviteView())
         invites.decline(carolsInvite)
         invites.accept(GetActivityInvite.Output(inviteView()), VisibilityChoice(Visibility.PUBLIC), null)
+        assertEquals(0, s.drain())
         assertTrue(pds.stored.getValue(Visibility.SELF).keys.none { it.startsWith(Nsid.FEED_ACTIVITY_INVITE_DECLINE) })
+    }
+
+    @Test
+    fun acceptingAnInviteDeclinedEarlierDeletesTheStoredDecline() = runTest {
+        val s = pds.session()
+        val invites = repository(s)
+        pds.invitesServed = listOf(inviteView())
+        invites.decline(carolsInvite)
+        assertEquals(0, s.drain())
+        assertTrue(pds.stored.getValue(Visibility.SELF).keys.any { it.startsWith(Nsid.FEED_ACTIVITY_INVITE_DECLINE) })
+        repository(s).accept(GetActivityInvite.Output(inviteView()), VisibilityChoice(Visibility.PUBLIC), null)
+        assertEquals(0, s.drain())
+        assertTrue(pds.stored.getValue(Visibility.SELF).keys.none { it.startsWith(Nsid.FEED_ACTIVITY_INVITE_DECLINE) })
+    }
+
+    @Test
+    fun aDeclineStillQueuedShowsAsDeclinedAfterARestart() = runTest {
+        val s = pds.session()
+        pds.invitesServed = listOf(inviteView())
+        pds.offline = true
+        repository(s).decline(carolsInvite)
+        pds.offline = false
+        // A new repository, as after the app restarts: the queued decline still moves the invite.
+        assertEquals(listOf(carolsInvite), repository(s).incoming().declined.map { it.uri })
     }
 
     @Test

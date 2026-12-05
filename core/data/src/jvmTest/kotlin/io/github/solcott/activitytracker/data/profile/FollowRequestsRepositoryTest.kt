@@ -1,8 +1,12 @@
 package io.github.solcott.activitytracker.data.profile
 
 import co.touchlab.kermit.Logger
-import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
+import io.github.solcott.activitytracker.atproto.OAuthClientConfig
+import io.github.solcott.activitytracker.data.TestProfiles
+import io.github.solcott.activitytracker.data.activity.OutboxProcessor
+import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.di.signedInTestSession
+import io.github.solcott.activitytracker.data.send
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -180,10 +184,21 @@ class FollowRequestsRepositoryTest {
             expectSuccess = false
         }
 
-    private suspend fun repository() =
-        ProfileRepository(signedInTestSession(http, did = alice).clients, Clock.System, Logger, TrainingNarrowing {})
+    private suspend fun repository() = TestProfiles(signedInTestSession(http, did = alice).clients, Clock.System).repository
 
-    private suspend fun requests() = FollowRequestsRepository(signedInTestSession(http, did = alice).clients, Clock.System, Logger)
+    /** The outbox [requests]' answers are queued in, which a test sends with [OutboxProcessor.drain]. */
+    private lateinit var outbox: OutboxProcessor
+
+    private suspend fun requests(scope: String = OAuthClientConfig.DEFAULT_SCOPE): FollowRequestsRepository {
+        val session = signedInTestSession(http, did = alice, scope = scope)
+        outbox = OutboxProcessor(session.db, session.clients, Logger)
+        return FollowRequestsRepository(session.clients, OutboxWriter(session.db, session.clients, Clock.System), Clock.System)
+    }
+
+    private suspend fun ProfileRepository.saveNow(edit: ProfileEdit) {
+        save(edit)
+        assertEquals(0, send())
+    }
 
     private fun edit(policy: String?) = ProfileEdit("Alice", "", ProfileDetails(), DetailsVisibility(), followPolicy = policy)
 
@@ -219,6 +234,8 @@ class FollowRequestsRepositoryTest {
         selfSpace = true
         declines += "did:plc:carol"
         requests().approve(Did("did:plc:carol"), declined = true)
+        assertTrue(writes.isEmpty(), "queued, not sent yet")
+        assertEquals(0, outbox.drain())
 
         val (method, put) = writes[0]
         assertEquals("putRecord", method)
@@ -232,6 +249,7 @@ class FollowRequestsRepositoryTest {
     @Test
     fun decliningWritesOnlyToTheSelfSpace() = runTest {
         requests().decline(Did("did:plc:bob"))
+        assertEquals(0, outbox.drain())
         assertEquals(listOf("space.putRecord"), writes.map { it.first })
         assertEquals(Nsid.GRAPH_FOLLOW_DECLINE, writes[0].second["collection"]?.jsonPrimitive?.content)
         assertTrue(writes[0].second["space"]?.jsonPrimitive?.content.orEmpty().endsWith("/self"))
@@ -241,10 +259,19 @@ class FollowRequestsRepositoryTest {
     @Test
     fun removingAFollowerDeletesTheirApproval() = runTest {
         requests().removeFollower(Did("did:plc:bob"))
+        assertEquals(0, outbox.drain())
         val (method, input) = writes.single()
         assertEquals("deleteRecord", method)
         assertEquals(Nsid.GRAPH_FOLLOW_APPROVAL, input["collection"]?.jsonPrimitive?.content)
         assertEquals("did:plc:bob", input["rkey"]?.jsonPrimitive?.content)
+    }
+
+    @Test
+    fun aDeclineThisSessionCantWriteIsRefusedAndNothingQueued() = runTest {
+        val repo = requests(scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}")
+        assertFailsWith<Exception> { repo.decline(Did("did:plc:bob")) }
+        assertEquals(0, outbox.drain())
+        assertTrue(writes.isEmpty())
     }
 
     @Test
@@ -258,7 +285,7 @@ class FollowRequestsRepositoryTest {
     fun turningApprovalOnApprovesCurrentFollowersFirst() = runTest {
         followerPages = listOf(List(150) { "did:plc:f$it" }, List(150) { "did:plc:g$it" })
         approvals += "did:plc:f0"
-        repository().save(edit(FollowPolicy.APPROVE))
+        repository().saveNow(edit(FollowPolicy.APPROVE))
 
         assertEquals(listOf("applyWrites", "applyWrites", "putRecord"), writes.map { it.first })
         assertEquals(200, writes[0].second.getValue("writes").jsonArray.size)
@@ -271,13 +298,15 @@ class FollowRequestsRepositoryTest {
     fun aFailedApprovalBatchLeavesThePolicyOpenAndARetryWritesTheRest() = runTest {
         followerPages = listOf(List(300) { "did:plc:f$it" })
         failApplyWritesAfter = 1
-        assertFailsWith<XrpcException> { repository().save(edit(FollowPolicy.APPROVE)) }
+        val repo = repository()
+        repo.save(edit(FollowPolicy.APPROVE))
+        assertEquals(1, repo.send(), "the save stopped at the failed batch")
         assertNull(profile?.followPolicy)
         assertEquals(200, approvals.size)
 
         failApplyWritesAfter = null
         writes.clear()
-        repository().save(edit(FollowPolicy.APPROVE))
+        assertEquals(0, repo.send(), "the outbox tries it again, without saving again")
         assertEquals(100, writes.first { it.first == "applyWrites" }.second.getValue("writes").jsonArray.size)
         assertEquals(FollowPolicy.APPROVE, profile?.followPolicy)
     }
@@ -286,7 +315,7 @@ class FollowRequestsRepositoryTest {
     fun turningApprovalOffJustSavesThePolicy() = runTest {
         profile = ProfileRecord(displayName = "Alice", followPolicy = FollowPolicy.APPROVE)
         followerPages = listOf(listOf("did:plc:bob"))
-        repository().save(edit(FollowPolicy.OPEN))
+        repository().saveNow(edit(FollowPolicy.OPEN))
         assertEquals(listOf("putRecord"), writes.map { it.first })
         assertNull(profile?.followPolicy)
     }
@@ -294,7 +323,7 @@ class FollowRequestsRepositoryTest {
     @Test
     fun aSaveThatLeavesThePolicyKeepsIt() = runTest {
         profile = ProfileRecord(displayName = "Alice", followPolicy = FollowPolicy.APPROVE)
-        repository().save(edit(null))
+        repository().saveNow(edit(null))
         assertEquals(FollowPolicy.APPROVE, profile?.followPolicy)
         assertEquals(FollowPolicy.APPROVE, repository().ownProfile().followPolicy)
     }

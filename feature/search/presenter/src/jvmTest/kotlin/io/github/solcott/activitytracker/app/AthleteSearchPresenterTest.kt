@@ -118,7 +118,7 @@ class AthleteSearchPresenterTest {
         val feed = FeedRepository(db, clients, LocalLikes(), Logger)
         return Deps(
             AthleteSearchRepository(clients),
-            ProfileRepository(clients, Clock.System, Logger, TestZones(db, clients).store),
+            TestZones(db, clients).profiles(),
             RecentSearches(db, clients, feed, TickingClock()),
             feed,
         )

@@ -26,6 +26,12 @@ class EditGearUiTest {
     }
 
     @Test
+    fun aSaveWaitingToUploadIsSaidAtTheTop() = runComposeUiTest {
+        setContent { AppPreview { EditGearUi(EditGearSamples.variants.getValue("saveWaiting")) } }
+        onNodeWithText("Your last save of this gear is waiting to upload. It's shown to others once it's sent.").assertExists()
+    }
+
+    @Test
     fun withNothingChangedSaveWaits() = runComposeUiTest {
         setContent { AppPreview { EditGearUi(EditGearSamples.all.getValue("loaded")) } }
         onNodeWithText("No changes").assertExists()

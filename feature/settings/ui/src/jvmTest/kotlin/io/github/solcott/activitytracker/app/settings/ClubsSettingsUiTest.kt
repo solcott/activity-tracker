@@ -98,4 +98,11 @@ class ClubsSettingsUiTest {
         setContent { AppPreview { ClubsSettingsUi(ClubsSettingsSamples.variants.getValue("saveFailed")) } }
         onNodeWithText("Couldn't save where your activities show", substring = true).assertExists()
     }
+
+    /** data/outbox: a change still waiting to upload says so above the choices. */
+    @Test
+    fun aChangeWaitingToUploadSaysSo() = runComposeUiTest {
+        setContent { AppPreview { ClubsSettingsUi(ClubsSettingsSamples.variants.getValue("saveWaiting")) } }
+        onNodeWithText("Your last change here is waiting to upload", substring = true).performScrollTo().assertExists()
+    }
 }

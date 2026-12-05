@@ -347,6 +347,7 @@ object EditProfileSamples {
                 "saving" to loaded.copy(saving = true),
                 "saveFailed" to loaded.copy(error = UiError(UiError.Kind.SaveProfile, DataError.Network)),
                 "needsSignIn" to loaded.copy(needsSignIn = true),
+                "saveWaiting" to loaded.copy(saveWaiting = true),
             )
 
     /** An 8 × 8 teal PNG, standing in for a picked photo's bytes. */

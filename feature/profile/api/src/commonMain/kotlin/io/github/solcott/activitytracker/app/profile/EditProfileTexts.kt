@@ -53,6 +53,10 @@ object EditProfileTexts {
     /** That [group] was public until now and anyone may already have a copy, named so it stands alone. */
     fun nowHidden(group: DetailGroup): AppText = AppText.named("edit_profile_now_hidden", LabelText.detailGroup(group))
 
+    /** That the athlete's last save hasn't reached their server yet: shown at the top of the form until it's sent. */
+    val saveWaiting: AppText
+        get() = AppText.named("profile_save_waiting")
+
     /** The sports' names joined, or "None listed". */
     fun sports(sports: List<String>): AppText = LabelText.sports(sports, none = AppText.named("edit_profile_sports_none"))
 

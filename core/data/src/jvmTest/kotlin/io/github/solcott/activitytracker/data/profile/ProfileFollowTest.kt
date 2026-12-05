@@ -1,7 +1,8 @@
 package io.github.solcott.activitytracker.data.profile
 
-import co.touchlab.kermit.Logger
+import io.github.solcott.activitytracker.data.TestProfiles
 import io.github.solcott.activitytracker.data.di.signedInTestSession
+import io.github.solcott.activitytracker.data.send
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
@@ -76,8 +77,7 @@ class ProfileFollowTest {
             viewer = ProfileViewerState(indexedFollow, indexedRequested, indexedFollowedBy),
         )
 
-    private suspend fun repository() =
-        ProfileRepository(signedInTestSession(http, did = alice).clients, Clock.System, Logger, TrainingNarrowing {})
+    private suspend fun repository() = TestProfiles(signedInTestSession(http, did = alice).clients, Clock.System).repository
 
     @Test
     fun followShowsAtOnceAndUntilTheAppViewIndexesIt() = runTest {
@@ -92,6 +92,7 @@ class ProfileFollowTest {
         assertEquals(uri, lagging.viewer?.following)
         assertEquals(4L, lagging.followersCount)
         assertEquals(lagging, profiles.follow(lagging))
+        assertEquals(0, profiles.send(), "the queued write is sent")
         assertEquals(listOf("put"), writes)
 
         // Once indexed, the AppView's own count is shown, not one more.
@@ -111,6 +112,7 @@ class ProfileFollowTest {
         val lagging = profiles.profile(bob.value)
         assertNull(lagging.viewer?.following)
         assertEquals(2L, lagging.followersCount)
+        assertEquals(0, profiles.send(), "the queued write is sent")
         assertEquals(listOf("delete"), writes)
 
         indexedFollow = null
@@ -155,6 +157,7 @@ class ProfileFollowTest {
         assertNull(cancelled.viewer?.following)
         assertNull(cancelled.viewer?.followRequested)
         assertEquals(3L, cancelled.followersCount)
+        assertEquals(0, profiles.send(), "the queued write is sent")
         assertEquals(listOf("delete"), writes)
     }
 }

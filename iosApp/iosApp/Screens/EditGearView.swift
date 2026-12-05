@@ -89,6 +89,13 @@ struct EditGearView: View {
         Form {
             // Why the save failed, at the top where it is seen.
             FormErrorSection(state.error)
+            // A save made earlier closed the form at once; until it's sent, say so.
+            if state.saveWaiting {
+                Section {
+                    Text(EditGearTexts.shared.saveWaiting)
+                        .foregroundStyle(.secondary)
+                }
+            }
             about
             usage
             audience

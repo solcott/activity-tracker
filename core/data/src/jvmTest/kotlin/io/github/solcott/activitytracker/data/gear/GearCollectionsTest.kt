@@ -12,7 +12,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 
@@ -28,12 +27,22 @@ class GearCollectionsTest {
     private val items = listOf(tarmac, aeroHelmet, raceShoes, powerMeter)
     private val raceKit = GearCollectionRecord("Race kit", created, items = items.map { it.uri(did) })
 
-    private suspend fun collections(scope: String? = null) = GearCollections(pds.session(scope).clients, Clock.System)
+    /** The session the last [collections] came from, whose queued changes the next one (or [sent]) sends first. */
+    private var last: FakeAthletePds.Session? = null
+
+    private suspend fun collections(scope: String? = null): GearCollections {
+        last?.outbox?.drain()
+        return pds.session(scope).also { last = it }.gearCollections
+    }
+
+    /** Sends the changes queued so far, and checks they all went. */
+    private suspend fun sent() = assertEquals(0, checkNotNull(last).outbox.drain(), "every queued change is sent")
 
     @Test
     fun raceKitListsItsItemsInOrderAndIsStoredInSelfOnly() = runTest {
         val repo = collections()
         val saved = repo.save(null, raceKit)
+        sent()
 
         assertEquals(setOf(Visibility.SELF), pds.placesOf(Nsid.GEAR_COLLECTION, saved.rkey), "nothing about it is in the repo")
         val read = collections().all(items).single()
@@ -95,5 +104,29 @@ class GearCollectionsTest {
         assertFalse(repo.canSave)
         assertFailsWith<GearNeedsSignInException> { repo.save(null, raceKit) }
         assertTrue(pds.writes.isEmpty())
+    }
+
+    @Test
+    fun aMembershipChangeMadeOfflineShowsAtOnceAndKeepsAnotherDevicesMember() = runTest {
+        val kit = collections().save(null, GearCollectionRecord("Race kit", created, items = listOf(tarmac.uri(did))))
+        sent()
+        val phone = pds.session()
+        val laptop = pds.session()
+        phone.gearCollections.all(items)
+        pds.pdsUnreachable = true
+        phone.gearCollections.setMembership(raceShoes.uri(did), setOf(kit.rkey))
+        assertEquals(listOf(tarmac.uri(did), raceShoes.uri(did)), phone.gearCollections.all(items).single().items, "shown at once")
+        assertEquals(1, phone.outbox.drain(), "queued until the PDS answers")
+
+        pds.pdsUnreachable = false
+        laptop.gearCollections.setMembership(aeroHelmet.uri(did), setOf(kit.rkey))
+        assertEquals(0, laptop.outbox.drain())
+        assertEquals(0, phone.outbox.drain())
+
+        assertEquals(
+            listOf(tarmac.uri(did), aeroHelmet.uri(did), raceShoes.uri(did)),
+            collections().all(items).single().items,
+            "the laptop's helmet is kept",
+        )
     }
 }

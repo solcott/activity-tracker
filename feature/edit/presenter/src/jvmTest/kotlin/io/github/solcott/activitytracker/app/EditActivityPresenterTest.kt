@@ -32,6 +32,7 @@ import io.github.solcott.activitytracker.data.activity.ActivityDefaults
 import io.github.solcott.activitytracker.data.activity.ActivityManager
 import io.github.solcott.activitytracker.data.activity.ActivityPlaces
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
+import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.PrivacyZones
 import io.github.solcott.activitytracker.data.activity.RouteTrimmer
 import io.github.solcott.activitytracker.data.activity.cid
@@ -40,11 +41,8 @@ import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feed.LocalLikes
-import io.github.solcott.activitytracker.data.gear.GearCollections
-import io.github.solcott.activitytracker.data.gear.GearDefaults
 import io.github.solcott.activitytracker.data.gear.GearRepository
 import io.github.solcott.activitytracker.data.invites.ActivityInvitesRepository
-import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.sport.RecentActivityTypes
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -147,6 +145,9 @@ class EditActivityPresenterTest {
 
     private lateinit var db: AppDatabase
 
+    /** The session's outbox: a save is queued, and sent when this drains. */
+    private lateinit var outbox: OutboxProcessor
+
     /** The session's feed, whose local rewrites a trim queued from Edit sets. */
     private lateinit var feed: FeedRepository
 
@@ -158,6 +159,9 @@ class EditActivityPresenterTest {
     /** `getActivity` fails as a dropped connection would, while set. */
     private var activityOffline = false
 
+    /** The PDS's record reads fail as a dropped connection would, while set. */
+    private var pdsOffline = false
+
     /** How many times the AppView was asked for the activity. */
     private var activityReads = 0
 
@@ -168,6 +172,7 @@ class EditActivityPresenterTest {
         HttpClient(
             MockEngine { request ->
                 val json = headersOf("Content-Type", "application/json")
+                if (pdsOffline && request.url.encodedPath.endsWith(".getRecord")) throw IOException("Connection refused")
                 when (request.url.encodedPath) {
                     "/xrpc/com.atproto.server.getServiceAuth" -> respond("""{"token":"service-jwt"}""", headers = json)
 
@@ -302,6 +307,7 @@ class EditActivityPresenterTest {
         val feed = FeedRepository(db, clients, LocalLikes(), Logger)
         this.feed = feed
         val zones = TestZones(db, clients)
+        outbox = zones.outbox
         val privacy = PrivacyZones(clients, Clock.System, Logger)
         val places = ActivityPlaces(clients, Clock.System, Logger)
         val activities =
@@ -335,7 +341,7 @@ class EditActivityPresenterTest {
                 zones.tracks,
                 zones.sources,
                 zones.devices,
-                zones.store,
+                zones.moves(places, feed),
                 places,
                 feed,
                 privacy,
@@ -343,14 +349,14 @@ class EditActivityPresenterTest {
                 activities,
                 testSegments(db, clients, zones.writer, zones.outbox, privacy, zones.tracks).tracks,
             )
-        val defaults = ActivityDefaults(clients, ClubPrefsRepository(clients, Clock.System))
-        val profiles = ProfileRepository(clients, Clock.System, Logger, zones.store)
+        val defaults = ActivityDefaults(clients, ClubPrefsRepository(clients, Clock.System, zones.selfRecords), zones.selfRecords)
+        val profiles = zones.profiles()
         val segments = testSegments(db, clients, zones.writer, zones.outbox, privacy, zones.tracks)
-        val gearCollections = GearCollections(clients, Clock.System)
+        val gearCollections = zones.gearCollections
         val gearChoices =
             GearChoices(
-                GearRepository(clients, Clock.System, feed, gearCollections, Logger),
-                GearDefaults(clients, Clock.System),
+                GearRepository(clients, Clock.System, feed, gearCollections, zones.gearSaves(feed), Logger),
+                zones.gearDefaults,
                 gearCollections,
             )
         return {
@@ -365,7 +371,7 @@ class EditActivityPresenterTest {
                 segments.store,
                 gearChoices,
                 ActivityTypeChoices(RecentActivityTypes(db, clients, feed)),
-                ActivityInvitesRepository(clients, activities, feed, Clock.System, Logger),
+                ActivityInvitesRepository(db, clients, activities, feed, Clock.System, Logger),
             )
         }
     }
@@ -565,8 +571,9 @@ class EditActivityPresenterTest {
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
-        // The edit, then the move: into the self space before out of the repo.
-        assertEquals(listOf("put", "put self", "delete repo"), writes)
+        assertEquals(0, outbox.drain())
+        // Only the move, the record otherwise unchanged: into the self space before out of the repo.
+        assertEquals(listOf("put self", "delete repo"), writes)
     }
 
     @Test
@@ -612,8 +619,30 @@ class EditActivityPresenterTest {
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
+        assertEquals(0, outbox.drain())
         // The temperature chart went with the activity to the repo, the dive's stayed in self, with its exact start.
         assertTrue("put repo ${Nsid.FEED_ACTIVITY_STREAMS}" in writes, writes.toString())
+        assertTrue("put self" in writes, writes.toString())
+    }
+
+    @Test
+    fun offlineAnOldActivitySavesWithoutAskingAndKeepsItsCoreCharts() = runTest {
+        oldStreams = true
+        val navigator = FakeNavigator(EditActivityScreen(uri))
+        presenterTestOf(presenter(navigator)) {
+            val loaded = awaitUntil { it.visibility != null }
+            pdsOffline = true
+            loaded.visibility!!.eventSink(VisibilityEvent.CategoryChanged(DetailCategory.START_TIME, Visibility.SELF))
+            awaitUntil { it.visibility?.tierOf(DetailCategory.START_TIME) == Visibility.SELF }.eventSink(EditActivityEvent.Save)
+            // The PDS can't say whether the core charts would widen, so it doesn't ask: the save queues and Edit closes.
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(emptyList(), writes, "nothing sent offline")
+        pdsOffline = false
+        assertEquals(0, outbox.drain())
+        // The edit and the start time's move went; the core charts stayed Only me, as the athlete wasn't asked.
+        assertFalse("put repo ${Nsid.FEED_ACTIVITY_STREAMS}" in writes, writes.toString())
         assertTrue("put self" in writes, writes.toString())
     }
 
@@ -633,7 +662,8 @@ class EditActivityPresenterTest {
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
-        assertEquals(listOf("put followers", "put mutuals", "delete followers"), writes)
+        assertEquals(0, outbox.drain())
+        assertEquals(listOf("put mutuals", "delete followers"), writes)
     }
 
     @Test
@@ -727,6 +757,7 @@ class EditActivityPresenterTest {
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
+        assertEquals(0, outbox.drain())
         assertNull(putRecords.last().gear)
     }
 

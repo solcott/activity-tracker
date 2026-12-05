@@ -218,8 +218,8 @@ internal class StoredActivity(val uri: AtUri, val places: Map<String, PlaceRecor
 }
 
 /**
- * Reads the signed-in athlete's activities from every place, and rewrites them by tier now, as direct calls rather than through the outbox,
- * so a failure shows ([save]).
+ * Reads the signed-in athlete's activities from every place, and rewrites them by tier ([save]), which the outbox's queued moves
+ * ([ActivityMoves]) do on each attempt.
  */
 @SingleIn(SessionScope::class)
 @Inject
@@ -229,17 +229,18 @@ class ActivityPlaces(private val clients: SessionClients, private val clock: Clo
     private var repaired = false
 
     /**
-     * Once a session, finishes the athlete's activities that an interrupted save (here or on another device) left in two places, split or
-     * with the record itself in two: each category goes to the narrowest place it's in, capped at the activity's narrowest record, so this
-     * never widens. Best effort: a failure is logged and left for the next session.
+     * Once a session, finds the athlete's activities that an interrupted save (here or on another device) left in two places, split or with
+     * the record itself in two, and hands each to [queue], which queues its repair through the outbox (data/outbox): each category to the
+     * narrowest place it's in, capped at the activity's narrowest record, so it never widens. Best effort: a failure is logged and left for
+     * the next session.
      */
-    suspend fun repairOnce() {
+    internal suspend fun repairOnce(queue: suspend (StoredActivity) -> Unit) {
         if (repaired || !clients.canUseSpaces) return
-        runSuspendCatching { mutex.withLock { if (!repaired) repair().also { repaired = true } } }
+        runSuspendCatching { mutex.withLock { if (!repaired) repair(queue).also { repaired = true } } }
             .onFailure { e -> log.w(e) { "Couldn't repair the athlete's split activities" } }
     }
 
-    private suspend fun repair() {
+    private suspend fun repair(queue: suspend (StoredActivity) -> Unit) {
         val streams = Visibility.all.map { clients.listOwn(Nsid.FEED_ACTIVITY_STREAMS, clients.placeOf(it)).keys }
         val details = AthleteSpaces.TIERS.flatMap { clients.listOwn(Nsid.FEED_ACTIVITY_DETAILS, clients.placeOf(it)).keys }.toSet()
         val inTwo = streams.flatten().groupingBy { it }.eachCount().filterValues { it > 1 }.keys
@@ -249,7 +250,7 @@ class ActivityPlaces(private val clients: SessionClients, private val clock: Clo
         for (rkey in details + inTwo + recordsInTwo) {
             val stored = read(AtUri.of(clients.did, Nsid.FEED_ACTIVITY, rkey))
             val desired = stored.narrowestShares() ?: continue
-            if ((stored.isSplit || stored.recordTiers.size > 1) && desired != stored.shares) save(stored, desired)
+            if ((stored.isSplit || stored.recordTiers.size > 1) && desired != stored.shares) queue(stored)
         }
     }
 

@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.lexicon.app.Visibility
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -63,10 +64,40 @@ class ActivityDefaultsTest {
         val s = pds.session()
         val saved = s.defaults.save(VisibilityChoice(Visibility.MUTUALS, mapOf(DetailCategory.CALORIES to Visibility.PUBLIC)))
         assertEquals(Visibility.MUTUALS, saved.tiers[DetailCategory.CALORIES])
+        assertEquals(0, s.outbox.drain(), "the queued save is sent")
         val record = pds.stored.getValue(Visibility.SELF).getValue("${Nsid.ACTOR_ACTIVITY_DEFAULTS}/self")
         assertEquals(Visibility.MUTUALS, record.getValue("details").jsonObject.getValue("calories").jsonPrimitive.content)
         assertFalse("chartsVisibility" in record)
         assertEquals(saved, pds.session().defaults.load(), "another device reads the same")
+    }
+
+    @Test
+    fun aChangeOfflineShowsAtOnceAndKeepsAnotherDevicesCategoryWhenSent() = runTest {
+        val phone = pds.session()
+        val laptop = pds.session()
+        assertEquals(VisibilityChoice.PUBLIC, phone.defaults.load())
+        assertEquals(VisibilityChoice.PUBLIC, laptop.defaults.load())
+        pds.offline = true
+        val shown = phone.defaults.save(VisibilityChoice(Visibility.PUBLIC).withCategory(DetailCategory.HEART_RATE, Visibility.SELF))
+        assertEquals(Visibility.SELF, phone.defaults.load().tiers[DetailCategory.HEART_RATE], "shown at once")
+        assertEquals(shown, phone.defaults.current.value)
+        assertEquals(1, phone.outbox.drain(), "queued until the PDS answers")
+        pds.offline = false
+        // Meanwhile the laptop sets Power to Followers, and that's sent first.
+        laptop.defaults.save(VisibilityChoice(Visibility.PUBLIC).withCategory(DetailCategory.POWER, Visibility.FOLLOWERS))
+        assertEquals(0, laptop.outbox.drain())
+
+        assertEquals(0, phone.outbox.drain())
+        val read = pds.session().defaults.load()
+        assertEquals(Visibility.SELF, read.tiers[DetailCategory.HEART_RATE])
+        assertEquals(Visibility.FOLLOWERS, read.tiers[DetailCategory.POWER], "the laptop's category is kept")
+    }
+
+    @Test
+    fun aSessionThatCantWriteTheRecordQueuesNothing() = runTest {
+        val s = pds.session(scope = "atproto transition:generic")
+        assertTrue(runCatching { s.defaults.save(VisibilityChoice(Visibility.MUTUALS)) }.isFailure)
+        assertTrue(s.db.outbox().pending(pds.did.value).isEmpty())
     }
 
     @Test

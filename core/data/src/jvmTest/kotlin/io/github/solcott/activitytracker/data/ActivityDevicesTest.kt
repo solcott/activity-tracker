@@ -281,6 +281,7 @@ class ActivityDevicesTest {
         val writesBefore = pds.writes.size
 
         s.manager.setVisibility(view(uri), VisibilityChoice(Visibility.SELF))
+        s.outbox.drain()
 
         assertEquals(setOf(Visibility.SELF), devicesOf(uri.rkey!!))
         assertEquals(before, storedDevices(uri.rkey!!))

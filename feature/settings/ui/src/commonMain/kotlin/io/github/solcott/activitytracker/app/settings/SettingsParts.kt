@@ -153,3 +153,14 @@ internal fun SettingNote(explanation: ExplanationText?, note: AppText?, modifier
         explanation != null -> Explanation(explanation, modifier.padding(bottom = bottom))
     }
 }
+
+/** That the page's last change is still waiting to upload ([SettingsTexts.saveWaiting]), muted, as the page's other notes. */
+@Composable
+internal fun SaveWaitingNote(modifier: Modifier = Modifier) {
+    Text(
+        SettingsTexts.saveWaiting.string(),
+        modifier,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}

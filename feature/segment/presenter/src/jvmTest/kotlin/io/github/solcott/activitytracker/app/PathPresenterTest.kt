@@ -22,8 +22,6 @@ import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feed.LocalLikes
-import io.github.solcott.activitytracker.data.profile.ProfileRepository
-import io.github.solcott.activitytracker.data.profile.TrainingNarrowing
 import io.github.solcott.activitytracker.data.segments.SegmentRepository
 import io.github.solcott.activitytracker.data.segments.TrailReports
 import io.github.solcott.activitytracker.data.units.UnitSystem
@@ -161,8 +159,7 @@ class PathPresenterTest {
 
     private suspend fun test(screen: PathScreen, navigator: FakeNavigator, block: suspend CircuitReceiveTurbine<PathState>.() -> Unit) {
         val (db, _, clients) = signedInTestSession(http, did = Did("did:plc:alice"))
-        val units =
-            UnitsRepository(ProfileRepository(clients, Clock.System, Logger, TrainingNarrowing {}), Clock.System, Logger, UnitSystem.Metric)
+        val units = UnitsRepository(testProfiles(clients), Logger, UnitSystem.Metric)
         val feed = FeedRepository(db, clients, LocalLikes(), Logger)
         val reports =
             TrailReports(clients, OutboxWriter(db, clients, Clock.System), OutboxProcessor(db, clients, Logger), Clock.System, feed)

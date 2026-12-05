@@ -76,6 +76,8 @@ data class ActivityDetailPage(
     val narrowerCategories: ImmutableList<CategoryVisibility> = persistentListOf(),
     /** The owner approves followers, so Followers means only the ones they approved. */
     val approvesFollowers: Boolean = false,
+    /** On the owner's own activity, a visibility change they saved is still waiting to upload (feed/activity-visibility). */
+    val visibilityWaiting: Boolean = false,
     /** The sections this activity has data for, in the order they show. */
     val sections: ImmutableList<DetailSection> = persistentListOf(),
     /** What the page shows of the activity's data: its hero, cards, training load, stats and avg/max table. */

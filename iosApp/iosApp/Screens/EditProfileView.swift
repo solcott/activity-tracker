@@ -80,6 +80,13 @@ struct EditProfileView: View {
                     SignInAgainNoticeRow(notice: notice, alignment: .leading) { send(EditProfileEvent.SignInAgain.shared) }
                 }
             }
+            // A save made earlier returns at once; until it's sent, say so.
+            if state.saveWaiting {
+                Section {
+                    Text(EditProfileTexts.shared.saveWaiting)
+                        .foregroundStyle(.secondary)
+                }
+            }
             Section {
                 identity
                 AppTextField(

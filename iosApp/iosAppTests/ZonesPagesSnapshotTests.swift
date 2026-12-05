@@ -11,7 +11,7 @@ import Testing
 @Suite(.enabled(if: Snapshots.comparesHere, Snapshots.skipped))
 struct ZonesPagesSnapshotTests {
     nonisolated private static let trainingSamples = ["loading", "failed", "loaded", "refreshing", "refreshFailed"]
-    nonisolated private static let trainingVariants = ["sports", "runDefaults", "noZones", "saveFailed"]
+    nonisolated private static let trainingVariants = ["sports", "runDefaults", "noZones", "saveFailed", "saveWaiting"]
     nonisolated private static let zonesSamples = ["loading", "failed", "loaded", "invalid"]
     nonisolated private static let zonesVariants = ["saving", "saveFailed", "autoUpdate", "missing"]
     nonisolated private static let sportSamples = ["loading", "failed", "loaded", "invalid"]

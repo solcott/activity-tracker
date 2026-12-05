@@ -1,10 +1,10 @@
 package io.github.solcott.activitytracker.data.profile
 
-import co.touchlab.kermit.Logger
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
+import io.github.solcott.activitytracker.data.activity.OutboxWriter
+import io.github.solcott.activitytracker.data.activity.requireSpacesFor
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.outcomeFlow
@@ -12,14 +12,15 @@ import io.github.solcott.activitytracker.data.readPages
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.FollowApprovalRecord
+import io.github.solcott.activitytracker.lexicon.app.FollowDeclineRecord
 import io.github.solcott.activitytracker.lexicon.app.GetFollowRequests
 import io.github.solcott.activitytracker.lexicon.app.GetFollowers
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
+import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.atproto.ApplyWrites
-import io.github.solcott.activitytracker.lexicon.atproto.DeleteRecord
 import io.github.solcott.activitytracker.lexicon.atproto.ListRecords
-import io.github.solcott.activitytracker.lexicon.atproto.PutRecord
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
 import io.github.solcott.dataresult.Outcome
 import io.github.solcott.uistate.pageOf
@@ -29,12 +30,12 @@ import kotlinx.coroutines.flow.Flow
 /**
  * The signed-in athlete's answers to follow requests, while their `followPolicy` is approve. Approvals are public records in their repo,
  * keyed by the follower's DID; declines live only in their `self` tier space, so the AppView never learns of them and [followRequests]
- * splits them off itself. Turning approval on is a profile save ([ProfileRepository.save]).
+ * splits them off itself. Turning approval on is a profile save ([ProfileRepository.save]), whose executor approves the current followers
+ * first. Answers are queued in the outbox ([writer]) and sent by it: an answer refused there waits in the upload queue.
  */
 @SingleIn(SessionScope::class)
 @Inject
-class FollowRequestsRepository(private val clients: SessionClients, private val clock: Clock, logger: Logger) {
-    private val logger = logger.withTag("FollowRequestsRepository")
+class FollowRequestsRepository(private val clients: SessionClients, private val writer: OutboxWriter, private val clock: Clock) {
 
     private val tiers = clients.tiers
 
@@ -65,34 +66,37 @@ class FollowRequestsRepository(private val clients: SessionClients, private val 
     /** Whether the athlete can approve or decline [did]: its records are keyed by the DID, which must be a valid record key. */
     fun canAnswer(did: Did): Boolean = isRecordKey(did)
 
-    /** Approves [did]'s follow, and forgets the athlete's decline of them when they were [declined]. */
+    /**
+     * Approves [did]'s follow, and forgets the athlete's decline of them when they were [declined] and this session can write declines. The
+     * approval wins either way: a follower no longer pending never shows as declined, so a decline left behind is only stale.
+     */
     suspend fun approve(did: Did, declined: Boolean = false) {
-        clients.pds.procedure(
-            PutRecord.method,
-            PutRecord.Input(
-                repo = clients.did,
-                collection = Nsid.GRAPH_FOLLOW_APPROVAL,
-                rkey = FollowApprovalRecord.rkey(did),
-                record = AtJson.encodeToJsonElement(FollowApprovalRecord.serializer(), FollowApprovalRecord(did, clock.now())),
-            ),
-        )
-        // The approval already wins: a follower no longer pending never shows as declined, so a failure here only leaves a stale record.
-        if (declined) {
-            runSuspendCatching { tiers.deleteDecline(did) }.onFailure { e -> logger.w(e) { "Couldn't clear a decline" } }
+        val rkey = FollowApprovalRecord.rkey(did)
+        writer.put(Nsid.GRAPH_FOLLOW_APPROVAL, rkey, FollowApprovalRecord.serializer(), FollowApprovalRecord(did, clock.now()))
+        if (declined && clients.canWriteToSpaces(Nsid.GRAPH_FOLLOW_DECLINE)) {
+            writer.delete(Nsid.GRAPH_FOLLOW_DECLINE, FollowDeclineRecord.rkey(did), tiers.uri(AthleteSpace.SELF))
         }
     }
 
-    /** Declines [did]'s follow request, privately: the decline lives only in the athlete's `self` space. */
+    /**
+     * Declines [did]'s follow request, privately: the decline lives only in the athlete's `self` space, which the outbox creates first if
+     * need be. Refused before anything is queued when this session can't write declines there.
+     */
     suspend fun decline(did: Did) {
-        tiers.putDecline(did, clock.now())
+        clients.requireSpacesFor(Visibility.SELF, Nsid.GRAPH_FOLLOW_DECLINE)
+        val rkey = FollowDeclineRecord.rkey(did)
+        writer.put(
+            Nsid.GRAPH_FOLLOW_DECLINE,
+            rkey,
+            FollowDeclineRecord.serializer(),
+            FollowDeclineRecord(did, clock.now()),
+            space = tiers.uri(AthleteSpace.SELF),
+        )
     }
 
     /** Removes [did] from the athlete's followers by deleting their approval, so their follow waits for approval again. */
     suspend fun removeFollower(did: Did) {
-        clients.pds.procedure(
-            DeleteRecord.method,
-            DeleteRecord.Input(clients.did, Nsid.GRAPH_FOLLOW_APPROVAL, FollowApprovalRecord.rkey(did)),
-        )
+        writer.delete(Nsid.GRAPH_FOLLOW_APPROVAL, FollowApprovalRecord.rkey(did))
     }
 
     private companion object {

@@ -107,6 +107,30 @@ class UploadsTextsTest {
         )
     }
 
+    /** design §8: an operation is named by its label: the activity's title, the settings page, or its kind. */
+    @Test
+    fun anOperationIsNamedByItsLabel() {
+        assertEquals(
+            AppText.named("unsent_change_visibility", written("Morning Ride")),
+            UploadsTexts.changeName(RejectedChange("3k", RejectedChange.Kind.Visibility, now, label = "Morning Ride"), utc),
+        )
+        assertEquals(
+            AppText.named("unsent_change_visibility_untitled"),
+            UploadsTexts.changeName(RejectedChange("3k", RejectedChange.Kind.Visibility, now), utc),
+        )
+        assertEquals(
+            AppText.named("unsent_change_settings_activity_defaults"),
+            UploadsTexts.changeName(
+                RejectedChange("3k", RejectedChange.Kind.Settings, now, label = RejectedChange.SettingsPage.ActivityDefaults.name),
+                utc,
+            ),
+        )
+        assertEquals(
+            AppText.named("unsent_change_profile"),
+            UploadsTexts.changeName(RejectedChange("3k", RejectedChange.Kind.Profile, now), utc),
+        )
+    }
+
     @Test
     fun anUploadingItemSaysHowFarItIs() =
         assertEquals(

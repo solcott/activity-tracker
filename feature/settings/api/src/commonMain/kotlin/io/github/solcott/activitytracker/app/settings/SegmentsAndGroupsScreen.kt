@@ -43,6 +43,8 @@ data class SegmentsAndGroupsState(
     /** Whether this session can use grouping: false for one signed in before its `space:` grant listed it. */
     val canUseGroups: Boolean = true,
     val savingGroups: Boolean = false,
+    /** A change to segments or leaderboards is queued and not sent yet (data/outbox): it shows already, and the page says it's waiting. */
+    val saveWaiting: Boolean = false,
     val eventSink: (SegmentsAndGroupsEvent) -> Unit,
 ) : CircuitUiState {
     /** Whether segment matching can be turned on or off now: a session that can use it, the setting read, and no save of it running. */

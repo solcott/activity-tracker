@@ -7,8 +7,12 @@ import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.atproto.space.SpaceRead
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
+import io.github.solcott.activitytracker.data.activity.OutboxProcessor
+import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.activity.VisibilityChoice
 import io.github.solcott.activitytracker.data.activity.requireSpacesFor
+import io.github.solcott.activitytracker.data.db.AppDatabase
+import io.github.solcott.activitytracker.data.db.OutboxEntity
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
@@ -52,13 +56,15 @@ import kotlinx.serialization.json.JsonObject
  * Activity invites (feed/activity-invites): followers the signed-in athlete adds to their own activities, and invites naming them. An
  * invite is an `feed.activityInvite` in the inviter's `self` space, keyed by the activity and the invitee, so adding is an idempotent put
  * and cancelling a delete. A decline is an `feed.activityInviteDecline` in the invitee's own `self` space, which the AppView never stores,
- * so [incoming] splits declines off itself. Adds, cancels and declines are direct calls: an invite that silently went out later would be
- * the wrong failure.
+ * so [incoming] splits declines off itself. Adds, cancels and declines are queued in the outbox (data/outbox) and shown at once: the
+ * owner's list lays this session's queued adds and cancels over the AppView's, and the inbox the declines still queued. One that can't be
+ * queued (a grant without the collection, or no Spaces on the PDS) is refused before anything is queued.
  */
 @Suppress("TooManyFunctions") // Both sides of an invite: the owner's adds and cancels, the invitee's inbox, accept and decline.
 @SingleIn(SessionScope::class)
 @Inject
 class ActivityInvitesRepository(
+    private val db: AppDatabase,
     private val clients: SessionClients,
     private val activities: ActivityRepository,
     private val feed: FeedRepository,
@@ -66,6 +72,10 @@ class ActivityInvitesRepository(
     logger: Logger,
 ) {
     private val logger = logger.withTag("ActivityInvitesRepository")
+    private val writer = OutboxWriter(db, clients, clock)
+
+    // Adds (the invitee as shown) and cancels (null) queued this session, by invite rkey, until the AppView lists them the same way.
+    private val queued = MutableStateFlow<Map<String, InviteeView?>>(emptyMap())
 
     // Invites answered this session, laid over every read of the inbox: the AppView lists an accepted one until it indexes the copy.
     private val answered = MutableStateFlow(Answered())
@@ -79,24 +89,29 @@ class ActivityInvitesRepository(
         get() = clients.canWriteToSpaces(Nsid.FEED_ACTIVITY_INVITE_DECLINE)
 
     /** The followers the athlete added to their own [activity], oldest first, each Pending or Joined. */
-    suspend fun invitees(activity: AtUri): List<InviteeView> =
-        clients.appView.query(GetActivityInvitees.method, GetActivityInvitees.Params(activity)).invitees
+    suspend fun invitees(activity: AtUri): List<InviteeView> {
+        val served = clients.appView.query(GetActivityInvitees.method, GetActivityInvitees.Params(activity)).invitees
+        val servedKeys = served.mapNotNull { it.uri.rkey }.toSet()
+        // What the AppView already shows as queued needs no overlay any more.
+        queued.update { all -> all.filterNot { (rkey, added) -> if (added == null) rkey !in servedKeys else rkey in servedKeys } }
+        val overlay = queued.value
+        val kept = served.filter { it.uri.rkey !in overlay.keys || overlay[it.uri.rkey] != null }
+        val added = overlay.values.filterNotNull().filter { it.uri.rkey !in servedKeys && it.subjectIs(activity) }
+        return kept + added
+    }
 
     /**
-     * Adds [invitee] to the athlete's own [activity] and returns them as the owner's list shows them, pending. Throws when the PDS can't be
-     * reached, leaving them uninvited.
+     * Adds [invitee] to the athlete's own [activity] and returns them as the owner's list shows them, pending. The invite is queued, so it
+     * goes out once the PDS can be reached; a session that can't write invites is refused before anything is queued.
      */
     suspend fun add(activity: AtUri, invitee: ProfileViewBasic): InviteeView {
         val rkey = ActivityInviteRecord.rkey(requireNotNull(activity.rkey) { "an activity URI without an rkey" }, invitee.did)
         clients.requireSpacesFor(Visibility.SELF, Nsid.FEED_ACTIVITY_INVITE)
         val record = ActivityInviteRecord(subject = activity, invitee = invitee.did, createdAt = clock.now())
-        clients.spaces.putRecord(
-            clients.tiers.ensure(AthleteSpace.SELF),
-            Nsid.FEED_ACTIVITY_INVITE,
-            rkey,
-            AtJson.encodeToJsonElement(ActivityInviteRecord.serializer(), record),
-        )
-        return InviteeView(AtUri.of(clients.did, Nsid.FEED_ACTIVITY_INVITE, rkey), invitee, InviteStatus.PENDING, record.createdAt)
+        writer.put(Nsid.FEED_ACTIVITY_INVITE, rkey, ActivityInviteRecord.serializer(), record, space = self())
+        val view = InviteeView(AtUri.of(clients.did, Nsid.FEED_ACTIVITY_INVITE, rkey), invitee, InviteStatus.PENDING, record.createdAt)
+        queued.update { it + (rkey to view) }
+        return view
     }
 
     /**
@@ -117,7 +132,9 @@ class ActivityInvitesRepository(
     /** Deletes the athlete's invite at [invite]: a pending one is cancelled, a joined one removes the invitee from the group. */
     suspend fun cancel(invite: AtUri) {
         val rkey = requireNotNull(invite.rkey) { "an invite URI without an rkey" }
-        clients.spaces.deleteRecord(clients.tiers.uri(AthleteSpace.SELF), Nsid.FEED_ACTIVITY_INVITE, rkey)
+        clients.requireSpacesFor(Visibility.SELF, Nsid.FEED_ACTIVITY_INVITE)
+        writer.delete(Nsid.FEED_ACTIVITY_INVITE, rkey, self())
+        queued.update { it + (rkey to null) }
     }
 
     /**
@@ -182,27 +199,37 @@ class ActivityInvitesRepository(
     suspend fun decline(invite: AtUri) {
         clients.requireSpacesFor(Visibility.SELF, Nsid.FEED_ACTIVITY_INVITE_DECLINE)
         val record = ActivityInviteDeclineRecord(subject = invite, createdAt = clock.now())
-        clients.spaces.putRecord(
-            clients.tiers.ensure(AthleteSpace.SELF),
-            Nsid.FEED_ACTIVITY_INVITE_DECLINE,
-            Tid.next(clock),
-            AtJson.encodeToJsonElement(ActivityInviteDeclineRecord.serializer(), record),
-        )
+        writer.put(Nsid.FEED_ACTIVITY_INVITE_DECLINE, Tid.next(clock), ActivityInviteDeclineRecord.serializer(), record, space = self())
         answered.update { it.copy(declined = it.declined + invite) }
     }
 
-    /** Forgets every decline of [invite], as accepting it from Declined does. */
+    /**
+     * Forgets every decline of [invite], as accepting it from Declined does: one still queued is dropped from the outbox, and one stored is
+     * deleted through it.
+     */
     suspend fun undecline(invite: AtUri) {
-        val self = clients.tiers.uri(AthleteSpace.SELF)
-        val read = clients.spaces.listAllRecords(self, clients.did, Nsid.FEED_ACTIVITY_INVITE_DECLINE, PAGE_SIZE)
+        queuedDeclines().filter { (_, subject) -> subject == invite }.forEach { (row, _) -> db.outbox().delete(row.id) }
+        val read = clients.spaces.listAllRecords(self(), clients.did, Nsid.FEED_ACTIVITY_INVITE_DECLINE, PAGE_SIZE)
         if (read !is SpaceRead.Found) return
         read.value
             .filter { declineSubject(it.value) == invite }
-            .forEach { clients.spaces.deleteRecord(self, Nsid.FEED_ACTIVITY_INVITE_DECLINE, it.rkey) }
+            .forEach { writer.delete(Nsid.FEED_ACTIVITY_INVITE_DECLINE, it.rkey, self()) }
     }
 
-    /** The invites the athlete declined; empty when their `self` space doesn't exist yet. */
-    private suspend fun declines(): Set<AtUri> =
+    /** The declines queued and not sent yet, with what each declines. */
+    private suspend fun queuedDeclines(): List<Pair<OutboxEntity, AtUri>> =
+        db.outbox().pending(clients.did.value).mapNotNull { row ->
+            if (row.collection != Nsid.FEED_ACTIVITY_INVITE_DECLINE || row.operation != OutboxProcessor.OP_PUT) return@mapNotNull null
+            val subject = row.recordJson?.let { AtJson.decodeOrNull(ActivityInviteDeclineRecord.serializer(), it) }?.subject
+            subject?.let { row to it }
+        }
+
+    private fun self() = clients.tiers.uri(AthleteSpace.SELF)
+
+    /** The invites the athlete declined, those still queued too; only those when their `self` space doesn't exist yet. */
+    private suspend fun declines(): Set<AtUri> = storedDeclines() + queuedDeclines().map { it.second }
+
+    private suspend fun storedDeclines(): Set<AtUri> =
         when (
             val read =
                 clients.spaces.listAllRecords(
@@ -216,6 +243,9 @@ class ActivityInvitesRepository(
             SpaceRead.NotFound,
             SpaceRead.NoAccess -> emptySet()
         }
+
+    private fun InviteeView.subjectIs(activity: AtUri): Boolean =
+        uri.rkey?.let { it == ActivityInviteRecord.rkey(requireNotNull(activity.rkey), invitee.did) } == true
 
     private fun declineSubject(json: JsonObject?): AtUri? = json?.let {
         AtJson.decodeOrNull(ActivityInviteDeclineRecord.serializer(), it)?.subject

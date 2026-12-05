@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.atproto.oauth.OAuthSession
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSessionManager
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.activity.OutboxPacing
+import io.github.solcott.activitytracker.data.activity.SelfRecordSaves
 import io.github.solcott.activitytracker.data.auth.AccountMarks
 import io.github.solcott.activitytracker.data.auth.InMemorySecretCipher
 import io.github.solcott.activitytracker.data.auth.RoomOAuthStore
@@ -206,7 +207,7 @@ class LocalStackClubListingSmoke {
             clients = SessionClients(session, http, manager, config, identity, Clock.System, OutboxPacing(), AccountMarks(db))
             val groups = GroupSessions(session, testClubSessions(db), oauth, http, Clock.System, Logger)
             clubs = ClubRepository(clients, groups, oauth, identity, http, db, Clock.System, config)
-            prefs = ClubPrefsRepository(clients, Clock.System)
+            prefs = ClubPrefsRepository(clients, Clock.System, SelfRecordSaves(db, clients, Clock.System))
         }
 
         suspend fun members(club: Did): List<String> =

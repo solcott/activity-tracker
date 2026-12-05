@@ -157,6 +157,7 @@ object EditActivitySamples {
                 "confirmDiscard" to twoChanges.copy(confirmDiscard = true),
                 "confirmNarrowing" to twoChanges.copy(confirmNarrowing = true),
                 "confirmCoreCharts" to twoChanges.copy(confirmCoreCharts = Visibility.FOLLOWERS),
+                "visibilityWaiting" to full.copy(visibilityWaiting = true),
             )
 
     private const val LONG_REPEATS = 80

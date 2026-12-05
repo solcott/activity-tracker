@@ -23,6 +23,7 @@ class EditGearTextNamesTest {
         val texts =
             listOf(true, false).flatMap { listOf(EditGearTexts.title(it), EditGearTexts.collectionTitle(it)) } +
                 EditGearTexts.kind(GearType.BIKE, null) +
+                EditGearTexts.saveWaiting +
                 EditGearTexts.sports(emptyList()) +
                 EditGearTexts.defaultFor(emptyList()) +
                 UnitSystem.entries.map(EditGearTexts::startingDistance) +

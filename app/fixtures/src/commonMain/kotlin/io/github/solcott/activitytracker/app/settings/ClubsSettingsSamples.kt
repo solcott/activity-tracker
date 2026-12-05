@@ -45,7 +45,8 @@ object ClubsSettingsSamples {
             }
 
     /**
-     * Beyond [all]: in no club, kept off by default, listed in no club's stats, a save that failed, and a session that must sign in again.
+     * Beyond [all]: in no club, kept off by default, listed in no club's stats, a save that failed, a change still waiting to upload, and a
+     * session that must sign in again.
      */
     val variants: Map<String, ClubsSettingsState>
         get() =
@@ -60,6 +61,8 @@ object ClubsSettingsSamples {
                         listedInStats = true,
                         error = UiError(UiError.Kind.SaveClubFeedChoice, DataError.Network),
                     ),
+                "saveWaiting" to
+                    ClubsSettingsState(ContentStates.loaded(clubs), showByDefault = true, listedInStats = true, saveWaiting = true),
                 "signInAgain" to ClubsSettingsState(ContentStates.loaded(clubs), canUse = false),
             )
 }

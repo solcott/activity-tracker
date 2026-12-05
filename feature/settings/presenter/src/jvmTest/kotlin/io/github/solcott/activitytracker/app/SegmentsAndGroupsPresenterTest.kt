@@ -53,6 +53,7 @@ class SegmentsAndGroupsPresenterTest {
             assertNull(off.error)
             cancelAndIgnoreRemainingEvents()
         }
+        assertEquals(0, repos.activities.sync())
         assertEquals("false", AtJson.parseToJsonElement(fixture.segmentPrefs!!).jsonObject.getValue("matching").jsonPrimitive.content)
         assertNotNull(repos.segmentPrefs.saved.value, "each save starts the segment-track sweep for the session")
     }
@@ -73,27 +74,23 @@ class SegmentsAndGroupsPresenterTest {
             off.eventSink(SegmentsAndGroupsEvent.LeaderboardsChanged(false))
             off.eventSink(SegmentsAndGroupsEvent.SegmentMatchingChanged(true))
             val on = awaitUntil { it.segmentMatching == true && !it.savingSegments }
+            assertEquals(0, repos.activities.sync())
             val saved = AtJson.parseToJsonElement(fixture.segmentPrefs!!).jsonObject
             assertFalse("hideFromLeaderboards" in saved, "not offered while matching was off, so never saved")
             assertEquals(true, on.showOnLeaderboards)
             on.eventSink(SegmentsAndGroupsEvent.LeaderboardsChanged(false))
             val hidden = awaitUntil { it.showOnLeaderboards == false && !it.savingLeaderboards }
             assertNull(hidden.error)
+            assertEquals(0, repos.activities.sync())
             val stored = AtJson.parseToJsonElement(fixture.segmentPrefs!!).jsonObject
             assertEquals("true", stored.getValue("hideFromLeaderboards").jsonPrimitive.content)
             assertEquals("true", stored.getValue("matching").jsonPrimitive.content, "matching kept")
-
-            fixture.failWrites = true
-            hidden.eventSink(SegmentsAndGroupsEvent.LeaderboardsChanged(true))
-            val failed = awaitUntil { it.error != null && !it.savingLeaderboards }
-            assertEquals(UiError.Kind.SaveSettings, failed.error?.kind)
-            assertEquals(false, failed.showOnLeaderboards, "the saved choice")
             cancelAndIgnoreRemainingEvents()
         }
     }
 
     @Test
-    fun bracketBoardsWriteOnlyBracketsAndAFailureKeepsTheChoice() = runTest {
+    fun bracketBoardsWriteOnlyBracketsAndTurningThemOffOfflineIsSentLater() = runTest {
         fixture.privateDetails = """{"details":{"birthDate":"1984-03-02","weight":70000,"height":1700}}"""
         fixture.segmentPrefs = """{"matching":true,"updatedAt":"2026-10-15T12:00:00Z"}"""
         val repos = fixture.repos()
@@ -111,19 +108,20 @@ class SegmentsAndGroupsPresenterTest {
             off.eventSink(SegmentsAndGroupsEvent.BracketBoardsChanged(true))
             val on = awaitUntil { it.bracketBoards == true && !it.savingBracketBoards }
             assertNull(on.error)
+            assertEquals(0, repos.activities.sync())
             val stored = AtJson.parseToJsonElement(fixture.leaderboardBrackets!!).jsonObject
             assertEquals("65-74", stored.getValue("weightClass").jsonPrimitive.content)
             assertFalse("1984" in stored.toString() || "70000" in stored.toString(), "brackets only")
 
-            fixture.failWrites = true
+            fixture.offline = true
             on.eventSink(SegmentsAndGroupsEvent.BracketBoardsChanged(false))
-            val failed = awaitUntil { it.error != null && !it.savingBracketBoards }
-            assertEquals(UiError.Kind.SaveSettings, failed.error?.kind)
-            assertEquals(true, failed.bracketBoards, "the saved choice")
+            val waiting = awaitUntil { it.bracketBoards == false && !it.savingBracketBoards && it.saveWaiting }
+            assertNull(waiting.error)
+            assertNotNull(fixture.leaderboardBrackets, "not sent yet")
 
-            fixture.failWrites = false
-            failed.eventSink(SegmentsAndGroupsEvent.BracketBoardsChanged(false))
-            awaitUntil { it.bracketBoards == false && !it.savingBracketBoards }
+            fixture.offline = false
+            assertEquals(0, repos.activities.sync())
+            awaitUntil { !it.saveWaiting }
             cancelAndIgnoreRemainingEvents()
         }
         assertNull(fixture.leaderboardBrackets, "off deletes the record")
@@ -173,7 +171,7 @@ class SegmentsAndGroupsPresenterTest {
     }
 
     @Test
-    fun aFailedSegmentMatchingSaveKeepsItOffAndShowsAnError() = runTest {
+    fun segmentMatchingTurnedOnOfflineShowsAtOnceSaysItsWaitingAndIsSentLater() = runTest {
         val repos = fixture.repos()
         presenterTestOf({
             SegmentsAndGroupsPresenter(
@@ -184,15 +182,18 @@ class SegmentsAndGroupsPresenterTest {
             )
         }) {
             val loaded = awaitUntil { it.segmentMatching != null }
-            fixture.failWrites = true
+            fixture.offline = true
             loaded.eventSink(SegmentsAndGroupsEvent.SegmentMatchingChanged(true))
-            val failed = awaitUntil { it.error != null && !it.savingSegments }
-            assertEquals(UiError.Kind.SaveSettings, failed.error?.kind)
-            assertEquals(false, failed.segmentMatching)
+            val waiting = awaitUntil { it.segmentMatching == true && !it.savingSegments && it.saveWaiting }
+            assertNull(waiting.error)
+            assertNull(fixture.segmentPrefs, "not sent yet")
+
+            fixture.offline = false
+            assertEquals(0, repos.activities.sync())
+            awaitUntil { !it.saveWaiting }
             cancelAndIgnoreRemainingEvents()
         }
-        assertNull(fixture.segmentPrefs)
-        assertNull(repos.segmentPrefs.saved.value, "no sweep after a failed save")
+        assertEquals("true", AtJson.parseToJsonElement(fixture.segmentPrefs!!).jsonObject.getValue("matching").jsonPrimitive.content)
     }
 
     @Test
@@ -233,6 +234,7 @@ class SegmentsAndGroupsPresenterTest {
             awaitUntil { it.segmentMatching == true && !it.savingSegments }
             cancelAndIgnoreRemainingEvents()
         }
+        assertEquals(0, repos.activities.sync())
         assertEquals(1, fixture.spacePuts.count { (_, record) -> "matching" in record })
     }
 

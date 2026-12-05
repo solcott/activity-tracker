@@ -10,4 +10,5 @@ object EditActivityTags {
     const val PEOPLE = "edit_people"
     const val SAVE_FIRST = "edit_save_first"
     const val PREVIEW = "edit_preview"
+    const val VISIBILITY_WAITING = "edit_visibility_waiting"
 }

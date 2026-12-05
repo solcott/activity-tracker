@@ -15,10 +15,11 @@ import io.github.solcott.activitytracker.app.profile.FollowListPresenter
 import io.github.solcott.activitytracker.app.profile.FollowListScreen
 import io.github.solcott.activitytracker.app.profile.FollowListState
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
+import io.github.solcott.activitytracker.data.activity.OutboxProcessor
+import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.profile.FollowRequestsRepository
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
-import io.github.solcott.activitytracker.data.profile.TrainingNarrowing
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.dataresult.DataError
@@ -144,10 +145,17 @@ class FollowListPresenterTest {
         }
 
     private suspend fun profiles(): ProfileRepository {
-        return ProfileRepository(signedInTestSession(http, did = alice).clients, Clock.System, Logger, TrainingNarrowing {})
+        return testProfiles(signedInTestSession(http, did = alice).clients)
     }
 
-    private suspend fun requests() = FollowRequestsRepository(signedInTestSession(http, did = alice).clients, Clock.System, Logger)
+    /** The outbox [requests]' answers are queued in, which a test sends with [OutboxProcessor.drain]. */
+    private lateinit var outbox: OutboxProcessor
+
+    private suspend fun requests(): FollowRequestsRepository {
+        val session = signedInTestSession(http, did = alice)
+        outbox = OutboxProcessor(session.db, session.clients, Logger)
+        return FollowRequestsRepository(session.clients, OutboxWriter(session.db, session.clients, Clock.System), Clock.System)
+    }
 
     private val screen = FollowListScreen("bob.test", FollowListKind.Followers)
 
@@ -258,6 +266,7 @@ class FollowListPresenterTest {
             loaded.eventSink(FollowListEvent.Remove(Did("did:plc:carol")))
             val removed = awaitUntil { it.accounts.items.size == 1 && it.removing.isEmpty() }
             assertEquals(listOf("dave.test"), removed.handles)
+            assertEquals(0, outbox.drain(), "the queued removal is sent")
             assertEquals(1, deletes.size)
             assertTrue(deletes.single().contains(Nsid.GRAPH_FOLLOW_APPROVAL) && deletes.single().contains("did:plc:carol"))
             cancelAndIgnoreRemainingEvents()
@@ -265,19 +274,22 @@ class FollowListPresenterTest {
     }
 
     @Test
-    fun aFailedRemovalKeepsTheFollowerAndSaysWhy() = runTest {
+    fun aRemovalTheServerCantTakeYetShowsAtOnceAndIsSentLater() = runTest {
         failDeletes = true
         val own = FollowListScreen(alice.value, FollowListKind.Followers)
         val repo = profiles()
         val answers = requests()
         presenterTestOf({ FollowListPresenter(own, FakeNavigator(own), repo, answers) }) {
             awaitUntil { it.canRemove }.eventSink(FollowListEvent.Remove(Did("did:plc:carol")))
-            val failed = awaitUntil { it.actionError != null && it.removing.isEmpty() }
-            assertEquals(UiError.Kind.RemoveFollower, failed.actionError?.kind)
-            assertEquals(listOf("carol.test", "dave.test"), failed.handles)
-            assertEquals(LoadStatus.Idle, failed.accounts.refresh, "it isn't shown as a failed load")
+            val removed = awaitUntil { it.accounts.items.size == 1 && it.removing.isEmpty() }
+            assertNull(removed.actionError, "queued, so nothing failed")
+            assertEquals(listOf("dave.test"), removed.handles)
             cancelAndIgnoreRemainingEvents()
         }
+        assertEquals(1, outbox.drain(), "queued until the server takes it")
+        failDeletes = false
+        assertEquals(0, outbox.drain())
+        assertTrue(deletes.single().contains("did:plc:carol"))
     }
 
     @Test

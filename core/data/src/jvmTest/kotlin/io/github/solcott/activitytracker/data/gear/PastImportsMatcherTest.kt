@@ -139,7 +139,7 @@ class PastImportsMatcherTest {
         PastImportsMatcher(
             session.devices,
             ActivityPlaces(session.clients, Clock.System, Logger),
-            GearRepository(session.clients, Clock.System, session.feed, GearCollections(session.clients, Clock.System), Logger),
+            GearRepository(session.clients, Clock.System, session.feed, session.gearCollections, session.gearSaves, Logger),
             session.feed,
             session.manager,
         )
@@ -156,6 +156,8 @@ class PastImportsMatcherTest {
         val progress = mutableListOf<Int>()
         assertEquals(10, matcher.apply(found) { progress += it })
         assertEquals((1..10).toList(), progress)
+        assertEquals(emptyList(), matcher.find(key, crank), "queued, so nothing is left to add")
+        assertEquals(0, session.outbox.drain())
         rides.drop(2).forEach { assertEquals(listOf(tarmac), gearOf(it), "$it") }
         rides.take(2).forEach { assertEquals(listOf(stumpjumper), gearOf(it), "$it is unchanged") }
         assertEquals(emptyList(), matcher.find(key, crank), "nothing is left to add")
@@ -169,7 +171,8 @@ class PastImportsMatcherTest {
 
         // The first pass stopped after four rides.
         assertEquals(4, matcher.apply(found.take(4)))
-        assertEquals(6, matcher.apply(found), "running it again changes only the other six")
+        assertEquals(6, matcher.apply(found), "running it again, before the first is sent, changes only the other six")
+        assertEquals(0, session.outbox.drain())
         found.forEach { assertEquals(listOf(tarmac), gearOf(it.activity)) }
     }
 

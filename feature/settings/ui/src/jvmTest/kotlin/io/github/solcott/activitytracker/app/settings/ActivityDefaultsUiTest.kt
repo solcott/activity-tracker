@@ -59,4 +59,11 @@ class ActivityDefaultsUiTest {
         onNodeWithText("Anyone who follows you can see what you share with Followers.").performScrollTo().assertExists()
         onNodeWithText("Turn on Approve followers", substring = true).assertDoesNotExist()
     }
+
+    /** data/outbox: a change still waiting to upload says so at the top of the page. */
+    @Test
+    fun aChangeWaitingToUploadSaysSo() = runComposeUiTest {
+        setContent { AppPreview { ActivityDefaultsUi(ActivityDefaultsSamples.all.getValue("saveWaiting")) } }
+        onNodeWithText("Your last change here is waiting to upload", substring = true).assertExists()
+    }
 }

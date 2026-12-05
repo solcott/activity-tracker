@@ -44,6 +44,7 @@ fun ClubsSettingsUi(state: ClubsSettingsState, modifier: Modifier = Modifier) {
         modifier = modifier,
     ) { clubs ->
         item(key = "refresh") { RefreshStatus(state.clubs, UiError.Kind.LoadClubs, onRetry = retry) }
+        if (state.saveWaiting) item(key = "saveWaiting") { SaveWaitingNote(Modifier.padding(bottom = 12.dp)) }
         errorItem(state.error)
         item(key = "default") {
             SettingsCard(null, Modifier.padding(bottom = 12.dp)) {

@@ -53,6 +53,7 @@ fun ActivityDefaultsUi(state: ActivityDefaultsState, modifier: Modifier = Modifi
         },
     ) { padding ->
         ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (state.saveWaiting) SaveWaitingNote()
             state.defaults?.let { Defaults(state, it) }
             state.error?.let { ErrorText(it) }
         }

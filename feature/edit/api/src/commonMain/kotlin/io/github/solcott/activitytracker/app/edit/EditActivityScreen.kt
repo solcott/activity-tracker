@@ -68,6 +68,8 @@ data class EditActivityState(
     val recording: EditRecording? = null,
     /** The activity as its audience would see it, for a wide window's side pane; null while it loads. */
     val preview: EditPreview? = null,
+    /** A visibility change saved earlier is still waiting to upload (feed/activity-visibility): Who sees it says so. */
+    val visibilityWaiting: Boolean = false,
     val eventSink: (EditActivityEvent) -> Unit,
 ) : CircuitUiState {
     /** The sport as edited, which names an untitled activity; null while it loads. */
@@ -147,6 +149,9 @@ object EditActivityTexts {
     /** The three cards' headings. */
     val aboutTitle: AppText = AppText.named("edit_about_it")
     val audienceTitle: AppText = AppText.named("edit_change_visibility")
+
+    /** Under Who sees it, while a visibility change saved earlier is still waiting to upload. */
+    val visibilityWaiting: AppText = AppText.named("visibility_change_waiting")
     val recordingTitle: AppText = AppText.named("edit_the_recording")
 
     /** Who sees it's first row, the activity's own audience. */

@@ -192,9 +192,11 @@ class GearPresenterTest {
             assertEquals(listOf(GearCollectionChoice("3kit", "Race kit", member = false)), loaded.collections)
             loaded.eventSink(GearEvent.ToggleCollection("3kit"))
             val joined = awaitUntil { it.collections.single().member }
+            assertEquals(0, repos.activities.sync())
             assertEquals(listOf(AtUri(tarmac), AtUri(helmet)), raceKitItems(), "at the end")
             joined.eventSink(GearEvent.ToggleCollection("3kit"))
             awaitUntil { !it.collections.single().member }
+            assertEquals(0, repos.activities.sync())
             assertEquals(listOf(AtUri(tarmac)), raceKitItems())
             cancelAndIgnoreRemainingEvents()
         }
@@ -286,6 +288,7 @@ class GearPresenterTest {
             assertEquals(listOf("Chain #3", "Stumpjumper"), picking.picker!!.candidates.map { it.name })
             picking.eventSink(GearEvent.ChooseMount("3chain"))
             awaitUntil { it.picker == null && !it.mountSaving }
+            assertEquals(0, repos.activities.sync(), "the queued mount is sent")
             assertEquals(listOf(GearMount(tarmac, today)), stored("3chain").mounts)
             cancelAndIgnoreRemainingEvents()
         }
@@ -306,6 +309,7 @@ class GearPresenterTest {
             assertEquals(listOf("Chain #4"), picker.candidates.map { it.name })
             picking.eventSink(GearEvent.ChooseMount("3chain4"))
             awaitUntil { it.picker == null && !it.mountSaving }
+            assertEquals(0, repos.activities.sync(), "the queued mounts are sent")
             assertEquals(listOf(GearMount(tarmac, march, today)), stored("3chain3").mounts)
             assertEquals(listOf(GearMount(tarmac, today)), stored("3chain4").mounts)
             cancelAndIgnoreRemainingEvents()
@@ -324,6 +328,7 @@ class GearPresenterTest {
             // A failed save keeps the question open, so stop on its error rather than wait out the timeout.
             val saved = awaitUntil { (it.unmounting == null && !it.mountSaving) || it.error != null }
             assertNull(saved.error, "the unmount was saved")
+            assertEquals(0, repos.activities.sync(), "the queued unmount is sent")
             assertEquals(listOf(GearMount(tarmac, march, LocalDate(2026, 6, 1).atStartOfDayIn(zone))), stored("3chain3").mounts)
             cancelAndIgnoreRemainingEvents()
         }
@@ -380,6 +385,7 @@ class GearPresenterTest {
             assertEquals(listOf(strap.id), awaitUntil { it.linkedSensors.size == 1 }.linkedSensors.map { it.id })
             cancelAndIgnoreRemainingEvents()
         }
+        assertEquals(0, repos.activities.sync(), "the queued change is sent")
         val saved = AtJson.decodeFromString(GearAutoAssignRecord.serializer(), requireNotNull(fixture.gearAutoAssign))
         assertEquals(listOf(strap, meter.copy(serialNumber = "9")), saved.sensors?.map { it.key }, "the other item's link stays")
         assertEquals(listOf(GearProfileLink("ROAD", tarmac)), saved.profiles)

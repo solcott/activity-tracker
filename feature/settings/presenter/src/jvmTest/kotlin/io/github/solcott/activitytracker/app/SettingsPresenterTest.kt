@@ -50,7 +50,7 @@ class SettingsPresenterTest {
         sensorHub: SensorHub = SettingsSensorHub(isSupported = false),
         pairedSensors: PairedSensors = SettingsPairedSensors(),
         block: suspend app.cash.turbine.ReceiveTurbine<SettingsState>.() -> Unit,
-    ) {
+    ): SessionTestFixture.Repos {
         val repos = repos()
         val forModeration = moderation ?: moderation()
         presenterTestOf({
@@ -67,6 +67,7 @@ class SettingsPresenterTest {
         }) {
             block()
         }
+        return repos
     }
 
     @Test
@@ -84,7 +85,7 @@ class SettingsPresenterTest {
 
     @Test
     fun choosingUnitsSavesThemToTheProfile() = runTest {
-        fixture.settings {
+        val repos = fixture.settings {
             val initial = awaitItem()
             assertEquals(UnitSystem.Metric, initial.units)
             assertNull(initial.error)
@@ -94,19 +95,23 @@ class SettingsPresenterTest {
             assertNull(saved.error)
             cancelAndIgnoreRemainingEvents()
         }
+        assertEquals(0, repos.activities.sync(), "the queued choice is sent")
         assertEquals("imperial", fixture.putRecords.single()["units"]?.jsonPrimitive?.content)
     }
 
     @Test
-    fun failedSaveRevertsAndShowsError() = runTest {
+    fun aChoiceTheServerCantTakeYetStaysAndIsSentLater() = runTest {
         fixture.failWrites = true
-        fixture.settings {
+        val repos = fixture.settings {
             awaitItem().eventSink(SettingsEvent.UnitsChanged(UnitSystem.Imperial))
-            // The revert comes through the units flow, which can land a frame after the error.
-            val failed = awaitUntil { it.error != null && !it.saving && it.units == UnitSystem.Metric }
-            assertEquals(UiError.Kind.SaveSettings, failed.error?.kind)
+            val saved = awaitUntil { it.units == UnitSystem.Imperial && !it.saving }
+            assertNull(saved.error, "queued, so nothing failed")
             cancelAndIgnoreRemainingEvents()
         }
+        assertEquals(1, repos.activities.sync(), "queued until the server takes it")
+        fixture.failWrites = false
+        assertEquals(0, repos.activities.sync())
+        assertEquals("imperial", fixture.putRecords.single()["units"]?.jsonPrimitive?.content)
     }
 
     @Test

@@ -22,6 +22,7 @@ struct ClubsSettingsView: View {
         return Form {
             RefreshStatusView(state: state.clubs, errorKind: .LoadClubs) { send(ClubsSettingsEvent.Retry.shared) }
                 .listStatusRow()
+            SaveWaitingSection(waiting: state.saveWaiting)
             Section {
                 SettingSwitchRow(
                     title: Text(texts.defaultTitle), isOn: state.defaultSwitchOn, enabled: state.canChangeDefault,

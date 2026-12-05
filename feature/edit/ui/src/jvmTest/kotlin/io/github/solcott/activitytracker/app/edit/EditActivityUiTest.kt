@@ -62,6 +62,18 @@ class EditActivityUiTest {
     }
 
     @Test
+    fun aVisibilityChangeWaitingToUploadSaysSoUnderWhoSeesIt() = runComposeUiTest {
+        setContent { AppPreview { EditActivityUi(EditActivitySamples.variants.getValue("visibilityWaiting")) } }
+        onNodeWithTag(EditActivityTags.VISIBILITY_WAITING).performScrollTo().assertExists()
+    }
+
+    @Test
+    fun noVisibilityChangeWaitingShowsNoNote() = runComposeUiTest {
+        setContent { AppPreview { EditActivityUi(EditActivitySamples.variants.getValue("full")) } }
+        onNodeWithTag(EditActivityTags.VISIBILITY_WAITING).assertDoesNotExist()
+    }
+
+    @Test
     fun anUnlockedRowOpensItsScreen() = runComposeUiTest {
         val events = mutableListOf<EditActivityEvent>()
         val state = EditActivitySamples.variants.getValue("full")

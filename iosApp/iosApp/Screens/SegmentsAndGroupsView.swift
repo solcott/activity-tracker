@@ -11,6 +11,7 @@ struct SegmentsAndGroupsView: View {
         let texts = SettingsTexts.shared
         let note = texts.segmentsStatus(state: state)
         Form {
+            SaveWaitingSection(waiting: state.saveWaiting)
             Section {
                 SettingSwitchRow(
                     title: Text(.settingsSegmentsMatching), isOn: state.segmentMatching == true, enabled: state.canChangeMatching,

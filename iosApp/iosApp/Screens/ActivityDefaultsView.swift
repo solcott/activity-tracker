@@ -14,6 +14,7 @@ struct ActivityDefaultsView: View {
 
     var body: some View {
         Form {
+            SaveWaitingSection(waiting: state.saveWaiting)
             if let defaults = state.defaults {
                 content(defaults)
             } else if let error = state.error {

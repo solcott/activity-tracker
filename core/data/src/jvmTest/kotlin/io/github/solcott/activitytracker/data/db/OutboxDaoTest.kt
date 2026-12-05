@@ -24,8 +24,24 @@ class OutboxDaoTest {
 
         assertEquals(1, dao.pendingCount(did).first(), "the activity is rejected and its details are held; the like is still to send")
         val rejected = dao.rejected(did, Nsid.FEED_ACTIVITY).first().single()
-        assertEquals(RejectedOutboxWrite("3kact", Nsid.FEED_ACTIVITY, "put", 42, """{"title":"Morning ride"}"""), rejected)
+        assertEquals(
+            RejectedOutboxWrite("3kact", "3kact", Nsid.FEED_ACTIVITY, "put", 42, null, """{"title":"Morning ride"}"""),
+            rejected,
+        )
         assertEquals(1, dao.pendingCount("did:plc:bob").first(), "another account's writes aren't held")
+    }
+
+    @Test
+    fun aRefusedSettingHoldsBackOnlyItsOwnRecord() = runTest {
+        val dao = inMemoryDatabase().outbox()
+        val defaults = dao.insert(row(Nsid.ACTOR_ACTIVITY_DEFAULTS, "self"))
+        dao.insert(row(Nsid.ACTOR_ACTIVITY_DEFAULTS, "self"))
+        dao.insert(row(Nsid.ACTOR_CLUB_PREFS, "self"))
+        dao.markRejected(defaults, at = 1, error = "refused")
+
+        assertEquals(1, dao.pendingCount(did).first(), "the club choice isn't held by the defaults, though both are at rkey self")
+        assertEquals(listOf("${Nsid.ACTOR_ACTIVITY_DEFAULTS}/self"), dao.rejected(did, Nsid.FEED_ACTIVITY).first().map { it.holdKey })
+        assertEquals(2, dao.pendingHeld(did, "${Nsid.ACTOR_ACTIVITY_DEFAULTS}/self").size)
     }
 
     @Test

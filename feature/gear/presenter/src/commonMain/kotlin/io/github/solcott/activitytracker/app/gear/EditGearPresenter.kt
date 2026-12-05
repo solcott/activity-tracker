@@ -56,6 +56,7 @@ import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
@@ -89,6 +90,7 @@ fun EditGearPresenter(
     val reload = rememberReload()
     val loaded = produceRetainedContentState<GearItem?>(null, reload.key) { rkey?.let(gear::itemOutcome) ?: emptyFlow() }
     var existing by rememberRetained { mutableStateOf<GearItem?>(null) }
+    val saveWaiting by remember(rkey) { rkey?.let(gear::saveWaiting) ?: flowOf(false) }.collectAsState(false)
     val name = rememberTextFieldState()
     val brand = rememberTextFieldState()
     val model = rememberTextFieldState()
@@ -276,6 +278,7 @@ fun EditGearPresenter(
         photo = photo,
         nameMissing = nameMissing && name.text.isBlank(),
         saving = flights.isRunning(SAVE) || flights.isRunning(DELETE),
+        saveWaiting = saveWaiting,
         confirmingDelete = confirmingDelete,
         approvesFollowers = approvesFollowers,
         error = error,

@@ -125,6 +125,20 @@ struct SettingNote: View {
     }
 }
 
+/// That the page's last change is still waiting to upload (`SettingsTexts.saveWaiting`, data/outbox), in a section of its own at the top
+/// as the shared pages put it; nothing while none is.
+struct SaveWaitingSection: View {
+    let waiting: Bool
+
+    var body: some View {
+        if waiting {
+            Section {
+                Text(SettingsTexts.shared.saveWaiting).foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
 extension Binding where Value == Bool {
     /// Whether the strip `key` is the open one of `open`, the one open strip of a card: opening it closes any other.
     static func strip(_ key: String, of open: Binding<String?>) -> Binding<Bool> {

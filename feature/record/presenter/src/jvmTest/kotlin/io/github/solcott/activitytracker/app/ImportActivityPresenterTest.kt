@@ -197,6 +197,7 @@ class ImportActivityPresenterTest {
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
+        assertEquals(0, repos.activities.sync(), "the queued save is sent")
         val training = fixture.privateDetailsPuts.single().getValue("details").jsonObject.getValue("training").jsonObject
         assertEquals(188L, training.getValue("maxHeartRate").jsonPrimitive.long)
         assertEquals(231L, training.getValue("functionalThresholdPower").jsonPrimitive.long)
@@ -251,6 +252,7 @@ class ImportActivityPresenterTest {
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
+        assertEquals(0, repos.activities.sync(), "the queued save is sent")
         assertTrue(fixture.privateDetailsPuts.isEmpty())
     }
 

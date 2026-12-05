@@ -16,6 +16,7 @@ import androidx.room3.Transaction
 import androidx.room3.Upsert
 import androidx.room3.migration.Migration
 import androidx.sqlite.SQLiteConnection
+import io.github.solcott.activitytracker.lexicon.Nsid
 import kotlinx.coroutines.flow.Flow
 
 const val DATABASE_NAME = "activity-tracker.db"
@@ -43,6 +44,7 @@ fun <T : RoomDatabase> RoomDatabase.Builder<T>.addAppMigrations(): RoomDatabase.
         MIGRATION_15_16,
         MIGRATION_16_17,
         MIGRATION_17_18,
+        MIGRATION_18_19,
     )
 
 /** Runs one statement: `execSQL` blocks on most platforms and suspends on the web, so it has no common form. */
@@ -258,6 +260,25 @@ private val MIGRATION_17_18 =
         it.runSql("ALTER TABLE recording ADD COLUMN subSport TEXT")
     }
 
+/**
+ * 18 → 19: queued operations (data/outbox). A row's `operation` may now name an operation with its [OutboxEntity.payload], each row is held
+ * back by a rejected one with its [OutboxEntity.holdKey] (an activity's rkey, else the collection and rkey), and names what it changes for
+ * the upload queue ([OutboxEntity.label]). Rows queued before are held as they were, except that two records sharing an rkey, other than an
+ * activity's own, no longer hold each other.
+ */
+private val MIGRATION_18_19 =
+    Migration(18, 19) {
+        it.runSql("ALTER TABLE outbox ADD COLUMN payload TEXT")
+        it.runSql("ALTER TABLE outbox ADD COLUMN label TEXT")
+        it.runSql("ALTER TABLE outbox ADD COLUMN holdKey TEXT NOT NULL DEFAULT ''")
+        val activityRecords = OutboxHold.ACTIVITY_RECORDS.joinToString { collection -> "'$collection'" }
+        it.runSql(
+            "UPDATE outbox SET holdKey = CASE WHEN collection IN ($activityRecords) THEN rkey ELSE collection || '/' || rkey END",
+        )
+        it.runSql("CREATE INDEX IF NOT EXISTS `index_outbox_did_holdKey` ON `outbox` (`did`, `holdKey`)")
+        it.runSql("CREATE INDEX IF NOT EXISTS `index_outbox_did_rejectedAt_holdKey` ON `outbox` (`did`, `rejectedAt`, `holdKey`)")
+    }
+
 @Database(
     entities =
         [
@@ -285,7 +306,7 @@ private val MIGRATION_17_18 =
             RecordingSensorEntity::class,
             PairedSensorEntity::class,
         ],
-    version = 18,
+    version = 19,
 )
 // One accessor per DAO, which Room needs on the database class.
 @Suppress("TooManyFunctions")
@@ -410,12 +431,14 @@ interface FeedDao {
             Index("did", "rkey"),
             Index("blobKey"),
             Index("did", "bulk", "rejectedAt", "rkey", "collection"),
+            Index("did", "holdKey"),
+            Index("did", "rejectedAt", "holdKey"),
         ],
 )
 data class OutboxEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val did: String,
-    /** `put` or `delete`. */
+    /** `put` or `delete`, or the kind of a queued operation ([OutboxOperations]), whose [payload] says what the athlete wants. */
     val operation: String,
     val collection: String,
     val rkey: String,
@@ -435,7 +458,39 @@ data class OutboxEntity(
     val rejectedAt: Long? = null,
     /** Queued by a batch import (`BulkWrites`): sent after the athlete's own writes, and only while the PDS's limit has room to spare. */
     @ColumnInfo(defaultValue = "0") val bulk: Boolean = false,
+    /**
+     * What a queued operation is to do (JSON), read again on every attempt: its executor plans the writes left from what the PDS holds then
+     * (data/outbox). Null for a `put` or `delete`.
+     */
+    val payload: String? = null,
+    /**
+     * The record this write belongs to, for holding (data/outbox): a rejected write holds back the later writes with its hold key, and the
+     * upload queue retries, discards and shows a change by it. An activity's rkey for its own records ([OutboxHold.ACTIVITY_RECORDS]), else
+     * the collection and rkey ([OutboxHold.of]).
+     */
+    @ColumnInfo(defaultValue = "''") val holdKey: String = OutboxHold.of(collection, rkey),
+    /** What the change is called in the upload queue ("Visibility of Morning ride"), when its record doesn't say. */
+    val label: String? = null,
 )
+
+/** How outbox writes are held together (data/outbox): see [OutboxEntity.holdKey]. */
+object OutboxHold {
+    /** An activity's own records, which share its rkey and so stand for it. */
+    val ACTIVITY_RECORDS =
+        setOf(
+            Nsid.FEED_ACTIVITY,
+            Nsid.FEED_ACTIVITY_DETAILS,
+            Nsid.FEED_ACTIVITY_STREAMS,
+            Nsid.FEED_ACTIVITY_TRACK,
+            Nsid.FEED_ACTIVITY_SOURCE,
+            Nsid.FEED_ACTIVITY_DEVICES,
+            Nsid.FEED_ACTIVITY_ZONES,
+            Nsid.FEED_SEGMENT_TRACK,
+        )
+
+    /** The hold key of a write of [collection]/[rkey]. */
+    fun of(collection: String, rkey: String): String = if (collection in ACTIVITY_RECORDS) rkey else "$collection/$rkey"
+}
 
 /** [OutboxDao.queueState]: how many writes are queued and the newest's id. */
 data class OutboxQueueState(val size: Int, val latest: Long?)
@@ -443,9 +498,11 @@ data class OutboxQueueState(val size: Int, val latest: Long?)
 /** A rejected outbox write ([OutboxDao.rejected]), without its record or blob. */
 data class RejectedOutboxWrite(
     val rkey: String,
+    val holdKey: String,
     val collection: String,
     val operation: String,
     val rejectedAt: Long,
+    val label: String?,
     /** The record of the activity this write belongs to, while its `put` is queued. */
     val activityJson: String?,
 )
@@ -466,7 +523,7 @@ data class OutboxBlobEntity(
 /** Every [OutboxEntity] column, with a null `blob` ([OutboxDao.pending]). */
 private const val OUTBOX_WITHOUT_BLOB =
     "id, did, operation, collection, rkey, recordJson, NULL AS blob, blobMimeType, blobField, attempts, lastError, createdAt, space, " +
-        "blobKey, rejectedAt, bulk"
+        "blobKey, rejectedAt, bulk, payload, holdKey, label"
 
 @Dao
 @Suppress("TooManyFunctions") // One query per use: the queue, its shared blobs, and the writes the PDS rejected (data/outbox).
@@ -498,10 +555,10 @@ interface OutboxDao {
     @Query("UPDATE outbox SET attempts = attempts + 1, lastError = :error, rejectedAt = :at WHERE id = :id")
     suspend fun markRejected(id: Long, at: Long, error: String)
 
-    /** Writes still to send: not rejected, and not held back by a rejected write with their rkey. */
+    /** Writes still to send: not rejected, and not held back by a rejected write with their hold key. */
     @Query(
         "SELECT COUNT(*) FROM outbox WHERE did = :did AND rejectedAt IS NULL " +
-            "AND rkey NOT IN (SELECT rkey FROM outbox WHERE did = :did AND rejectedAt IS NOT NULL)",
+            "AND holdKey NOT IN (SELECT holdKey FROM outbox WHERE did = :did AND rejectedAt IS NOT NULL)",
     )
     fun pendingCount(did: String): Flow<Int>
 
@@ -510,26 +567,36 @@ interface OutboxDao {
      * the activity it belongs to.
      */
     @Query(
-        "SELECT o.rkey, o.collection, o.operation, o.rejectedAt, " +
+        "SELECT o.rkey, o.holdKey, o.collection, o.operation, o.rejectedAt, o.label, " +
             "(SELECT a.recordJson FROM outbox a WHERE a.did = o.did AND a.rkey = o.rkey AND a.collection = :activityCollection " +
             "AND a.operation = 'put' ORDER BY a.id DESC LIMIT 1) AS activityJson " +
             "FROM outbox o WHERE o.did = :did AND o.rejectedAt IS NOT NULL ORDER BY o.id",
     )
     fun rejected(did: String, activityCollection: String): Flow<List<RejectedOutboxWrite>>
 
-    @Query("UPDATE outbox SET rejectedAt = NULL WHERE did = :did AND rkey = :rkey") suspend fun clearRejected(did: String, rkey: String)
+    @Query("UPDATE outbox SET rejectedAt = NULL WHERE did = :did AND holdKey = :holdKey")
+    suspend fun clearRejected(did: String, holdKey: String)
 
-    @Query("SELECT * FROM outbox WHERE did = :did AND rkey = :rkey ORDER BY id")
-    suspend fun group(did: String, rkey: String): List<OutboxEntity>
+    /** [pending] for one [holdKey]: the writes of one record, or of an activity, in order. */
+    @Query("SELECT $OUTBOX_WITHOUT_BLOB FROM outbox WHERE did = :did AND holdKey = :holdKey ORDER BY id")
+    suspend fun pendingHeld(did: String, holdKey: String): List<OutboxEntity>
 
-    @Query("DELETE FROM outbox WHERE did = :did AND rkey = :rkey") suspend fun deleteGroupRows(did: String, rkey: String)
+    /** Whether any write with one of [holdKeys] is queued. */
+    @Query("SELECT EXISTS(SELECT 1 FROM outbox WHERE did = :did AND holdKey IN (:holdKeys))")
+    suspend fun anyHeld(did: String, holdKeys: List<String>): Boolean
 
-    /** Deletes every write with [rkey], and the shared blobs no write names any more. */
+    @Query("DELETE FROM outbox WHERE did = :did AND holdKey = :holdKey") suspend fun deleteGroupRows(did: String, holdKey: String)
+
+    /** Deletes every write with [holdKey], and the shared blobs no write names any more. */
     @Transaction
-    suspend fun deleteGroup(did: String, rkey: String) {
-        deleteGroupRows(did, rkey)
+    suspend fun deleteGroup(did: String, holdKey: String) {
+        deleteGroupRows(did, holdKey)
         deleteUnreferencedBlobs()
     }
+
+    /** The queued operations of [operation], in order, without their blobs: what screens lay over what they read. */
+    @Query("SELECT $OUTBOX_WITHOUT_BLOB FROM outbox WHERE did = :did AND operation = :operation ORDER BY id")
+    fun operations(did: String, operation: String): Flow<List<OutboxEntity>>
 
     @Query("DELETE FROM outbox WHERE id = :id") suspend fun delete(id: Long)
 

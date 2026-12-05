@@ -92,6 +92,8 @@ fun EditActivityPresenter(
         produceState<List<String>?>(null, uri, invites.canInvite) {
             value = if (invites.canInvite) runSuspendCatching { invites.invitees(uri).map { it.invitee.shownName } }.getOrNull() else null
         }
+    // A visibility change saved earlier returns at once; until the outbox sends it, Who sees it says so.
+    val visibilityWaiting by remember(uri) { manager.visibilityWaiting(uri) }.collectAsState(false)
     val title = rememberTextFieldState()
     val form = rememberDetailsForm()
     val flights = rememberSingleFlight()
@@ -150,7 +152,9 @@ fun EditActivityPresenter(
             // An activity from before categories keeps its core charts with its one streams record; saving moves them to the
             // activity's tier, so a wider one is the athlete's call.
             if (visibility.asksAboutCoreCharts(current, manager)) return@launchAction
-            manager.edit(current, edit)
+            // Rewriting the record reads it from the PDS first, so a save that leaves it as it is (only who sees it, gear or
+            // leaderboards changed) doesn't, and saves offline.
+            if (changes.any { it.part in RECORD_PARTS } || edit.clubsHidden != null) manager.edit(current, edit)
             saveVisibility(manager, current, visibility, gearEdit)
             exclusion.save()
             navigator.pop()
@@ -197,6 +201,7 @@ fun EditActivityPresenter(
             shown?.let { view ->
                 visibility.fields?.let { fields -> EditPreview.of(view, title.text.toString(), type.selected, fields) }
             },
+        visibilityWaiting = visibilityWaiting,
     ) { event ->
         val saveLoaded = { shown?.let(::save) ?: Unit }
         when (event) {
@@ -234,13 +239,16 @@ fun EditActivityPresenter(
     }
 }
 
+/** The parts of Edit saved in the activity's record itself, rewritten by [ActivityManager.edit]. */
+private val RECORD_PARTS = setOf(EditPart.Sport, EditPart.Title, EditPart.Photos, EditPart.DiveSite)
+
 /**
  * Saves who sees [activity] when the athlete changed it, or its gear ([gearEdit]) changed: gear moves with its category, so a change to
  * either rewrites every place the activity is stored.
  */
 private suspend fun saveVisibility(manager: ActivityManager, activity: ActivityView, visibility: EditVisibility, gearEdit: List<AtUri>?) {
     val choice = visibility.changed ?: visibility.current?.takeIf { gearEdit != null } ?: return
-    manager.setVisibility(activity, choice, gear = gearEdit)
+    manager.setVisibility(activity, choice, gear = gearEdit, widenCoreCharts = visibility.mayWidenCoreCharts)
 }
 
 /** What Edit fills from the activity it shows. */

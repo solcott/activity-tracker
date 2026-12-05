@@ -1,10 +1,12 @@
 package io.github.solcott.activitytracker.data.profile
 
-import co.touchlab.kermit.Logger
 import io.github.solcott.activitytracker.activityfile.DeviceThresholds
+import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.atproto.space.SpaceMac
 import io.github.solcott.activitytracker.atproto.space.SpaceMacHost
+import io.github.solcott.activitytracker.data.TestProfiles
 import io.github.solcott.activitytracker.data.di.signedInTestSession
+import io.github.solcott.activitytracker.data.send
 import io.github.solcott.activitytracker.data.training.ThresholdChange
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -28,6 +30,7 @@ import io.github.solcott.activitytracker.lexicon.app.ThresholdSource
 import io.github.solcott.activitytracker.lexicon.app.TrainingDetails
 import io.github.solcott.activitytracker.lexicon.app.TrainingSetAt
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.atproto.RepoErrors
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceRecordUri
 import io.github.solcott.dataresult.DataError
@@ -50,8 +53,10 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -59,6 +64,7 @@ import kotlinx.serialization.json.jsonPrimitive
  * A fake PDS holding Alice's profile record and her tier spaces' `privateDetails` records, logging each write in order, and an AppView
  * serving public profiles. Bob is on a PDS of his own, where Alice reads his Mutuals tier as a member.
  */
+@Suppress("LargeClass") // One test per profile read and save case, over the same fake PDSes and AppView.
 class ProfileRepositoryTest {
     private val did = Did("did:plc:alice")
     private val bob = Did("did:plc:bob")
@@ -118,6 +124,15 @@ class ProfileRepositoryTest {
     /** The tier of each `notifySpace` the AppView got, in order. */
     private val spacesAnnounced = mutableListOf<String>()
 
+    /** The profile record's revision: its CID is `bafyrec<revision>`, which a `swapRecord` must name. */
+    private var revision = 0
+
+    /** Another device's write, made once just before this device's next `putRecord` of the profile lands. */
+    private var otherDeviceWrite: (() -> Unit)? = null
+
+    /** The PDS can't be reached while set. */
+    private var offline = false
+
     /** The AppView answers `getProfile` with `ProfileNotFound` while set. */
     private var profileNotFound = false
 
@@ -129,6 +144,7 @@ class ProfileRepositoryTest {
                 fun tierOf(space: String?) = space.orEmpty().substringAfterLast('/')
                 fun error(name: String, status: HttpStatusCode = HttpStatusCode.BadRequest) = respond("""{"error":"$name"}""", status, json)
                 val path = request.url.encodedPath
+                if (offline && request.url.host == "pds.test") throw kotlinx.io.IOException("offline")
                 when ("${request.url.host}$path") {
                     "pds.test/xrpc/com.atproto.repo.getRecord" -> {
                         val current = record
@@ -136,14 +152,26 @@ class ProfileRepositoryTest {
                             error("RecordNotFound")
                         } else {
                             val value = AtJson.encodeToString(ProfileRecord.serializer(), current)
-                            respond("""{"uri":"at://$did/${Nsid.ACTOR_PROFILE}/self","value":$value}""", headers = json)
+                            respond(
+                                """{"uri":"at://$did/${Nsid.ACTOR_PROFILE}/self","cid":"bafyrec$revision","value":$value}""",
+                                headers = json,
+                            )
                         }
                     }
 
                     "pds.test/xrpc/com.atproto.repo.putRecord" -> {
-                        val sent = AtJson.parseToJsonElement(body()).jsonObject.getValue("record")
+                        otherDeviceWrite?.let { write ->
+                            otherDeviceWrite = null
+                            write()
+                            revision++
+                        }
+                        val input = AtJson.parseToJsonElement(body()).jsonObject
+                        val swap = input["swapRecord"]?.jsonPrimitive?.contentOrNull
+                        if (swap != null && swap != "bafyrec$revision") return@MockEngine error(RepoErrors.INVALID_SWAP)
+                        val sent = input.getValue("record")
                         record = AtJson.decodeFromJsonElement(ProfileRecord.serializer(), sent).also { writes += "record" to it }
-                        respond("""{"uri":"at://$did/x/self","cid":"bafyrec"}""", headers = json)
+                        revision++
+                        respond("""{"uri":"at://$did/x/self","cid":"bafyrec$revision"}""", headers = json)
                     }
 
                     "pds.test/xrpc/com.atproto.repo.deleteRecord" -> {
@@ -295,11 +323,21 @@ class ProfileRepositoryTest {
         )
     }
 
-    private suspend fun repository(clock: Clock = Clock.System): ProfileRepository {
-        return ProfileRepository(signedInTestSession(http, did = did).clients, clock, Logger, TrainingNarrowing {})
+    private suspend fun repository(clock: Clock = Clock.System, scope: String = OAuthClientConfig.DEFAULT_SCOPE): ProfileRepository {
+        return TestProfiles(signedInTestSession(http, did = did, scope = scope).clients, clock).repository
     }
 
     private val portland = Location(locality = "Portland", country = "US")
+
+    /** Queues [edit] and sends it, as the outbox does once the PDS can be reached. */
+    private suspend fun ProfileRepository.saveNow(edit: ProfileEdit) {
+        save(edit)
+        assertEquals(0, send(), "the save was sent")
+    }
+
+    /** Runs [block], which queues saves, and sends them. */
+    private suspend fun <T> ProfileRepository.sent(block: suspend ProfileRepository.() -> T): T =
+        block().also { assertEquals(0, send(), "the saves were sent") }
 
     @Test
     fun savingATierAnnouncesItsSpaceToTheAppView() = runTest {
@@ -312,11 +350,11 @@ class ProfileRepositoryTest {
                 details = ProfileDetails(weight = 61_500, birthDate = "1990-04-01"),
                 visibility = DetailsVisibility(Visibility.PUBLIC, Visibility.SELF, Visibility.SELF, Visibility.MUTUALS),
             )
-        repo.save(edit)
+        repo.saveNow(edit)
         assertEquals(spacesEnsured.sorted(), spacesAnnounced.sorted())
         assertTrue(Visibility.SELF in spacesAnnounced && Visibility.MUTUALS in spacesAnnounced, "$spacesAnnounced")
         // Once per session: a second save doesn't announce again.
-        repo.save(edit)
+        repo.saveNow(edit)
         assertEquals(spacesEnsured.size, spacesAnnounced.size)
     }
 
@@ -324,7 +362,7 @@ class ProfileRepositoryTest {
     fun eachDetailGoesInTheRecordOrItsTierSpace() = runTest {
         record = ProfileRecord(units = "imperial")
         val repo = repository()
-        repo.save(
+        repo.saveNow(
             ProfileEdit(
                 displayName = "Alice",
                 description = "",
@@ -355,17 +393,17 @@ class ProfileRepositoryTest {
         val repo = repository()
         val edit = ProfileEdit(displayName = "Alice", description = "", details = ProfileDetails(), visibility = DetailsVisibility())
 
-        repo.save(edit)
+        repo.saveNow(edit)
         assertEquals(listOf("swim"), record!!.sports)
 
-        repo.save(edit.copy(sports = listOf("run", " ride ", "", "run", "x".repeat(65)) + (1..20).map { "s$it" }))
+        repo.saveNow(edit.copy(sports = listOf("run", " ride ", "", "run", "x".repeat(65)) + (1..20).map { "s$it" }))
         assertEquals(listOf("run", "ride") + (1..14).map { "s$it" }, record!!.sports)
         assertEquals(record!!.sports, repo.ownProfile().sports)
     }
 
     @Test
     fun aPublicOnlySaveTouchesNoSpace() = runTest {
-        repository().save(ProfileEdit("", "", ProfileDetails(location = portland), DetailsVisibility(location = Visibility.PUBLIC)))
+        repository().saveNow(ProfileEdit("", "", ProfileDetails(location = portland), DetailsVisibility(location = Visibility.PUBLIC)))
         assertEquals(listOf("record"), writes.map { it.first })
         assertTrue(tiers.isEmpty())
     }
@@ -374,7 +412,7 @@ class ProfileRepositoryTest {
     fun anUnchangedSaveStillEnsuresTheTiersHoldingDetails() = runTest {
         record = ProfileRecord()
         hidden = Hidden(ProfileDetails(weight = 61_500), DetailsVisibility(weight = Visibility.MUTUALS))
-        repository().save(ProfileEdit("", "", ProfileDetails(weight = 61_500), DetailsVisibility(weight = Visibility.MUTUALS)))
+        repository().saveNow(ProfileEdit("", "", ProfileDetails(weight = 61_500), DetailsVisibility(weight = Visibility.MUTUALS)))
 
         assertEquals(listOf(AthleteSpace.MUTUALS), spacesEnsured)
         assertEquals(listOf("record"), writes.map { it.first })
@@ -385,12 +423,12 @@ class ProfileRepositoryTest {
         record = ProfileRecord()
         val repo = repository()
         val body = ProfileDetails(weight = 61_500, height = 1_680)
-        repo.save(ProfileEdit("", "", body, DetailsVisibility(weight = Visibility.MUTUALS)))
+        repo.saveNow(ProfileEdit("", "", body, DetailsVisibility(weight = Visibility.MUTUALS)))
         assertEquals(body, tiers[AthleteSpace.MUTUALS])
         assertEquals(null, record!!.details)
 
         // Height alone is still the body group, so it can be made public with no weight; the emptied tier's record goes.
-        repo.save(ProfileEdit("", "", ProfileDetails(height = 1_680), DetailsVisibility(weight = Visibility.PUBLIC)))
+        repo.saveNow(ProfileEdit("", "", ProfileDetails(height = 1_680), DetailsVisibility(weight = Visibility.PUBLIC)))
         assertEquals(ProfileDetails(height = 1_680), record!!.details)
         assertTrue(tiers.isEmpty())
     }
@@ -399,7 +437,7 @@ class ProfileRepositoryTest {
     fun goingPrivateWritesTheTierBeforeClearingTheRecord() = runTest {
         record = ProfileRecord(details = ProfileDetails(weight = 61_500))
         val repo = repository()
-        repo.save(ProfileEdit("", "", ProfileDetails(weight = 61_500), DetailsVisibility(weight = Visibility.MUTUALS)))
+        repo.saveNow(ProfileEdit("", "", ProfileDetails(weight = 61_500), DetailsVisibility(weight = Visibility.MUTUALS)))
 
         assertEquals(listOf("put mutuals", "record"), writes.map { it.first })
         assertEquals(61_500, (writes[0].second as ProfileDetails).weight)
@@ -410,7 +448,7 @@ class ProfileRepositoryTest {
     fun goingPublicKeepsTheTierCopyUntilTheRecordHoldsIt() = runTest {
         hidden = Hidden(ProfileDetails(gender = "female"), DetailsVisibility(gender = Visibility.MUTUALS))
         val repo = repository()
-        repo.save(ProfileEdit("", "", ProfileDetails(gender = "female"), DetailsVisibility(gender = Visibility.PUBLIC)))
+        repo.saveNow(ProfileEdit("", "", ProfileDetails(gender = "female"), DetailsVisibility(gender = Visibility.PUBLIC)))
 
         assertEquals(listOf("record", "delete mutuals"), writes.map { it.first })
         assertEquals("female", (writes[0].second as ProfileRecord).details?.gender)
@@ -427,20 +465,6 @@ class ProfileRepositoryTest {
         val repo = repository()
         // Weight Only me → Mutuals, birthdate Mutuals → Only me: no order of two plain puts is safe, so both copies are kept first.
         failSpaceWritesAfter = 2
-        assertFailsWith<Exception> {
-            repo.save(
-                ProfileEdit(
-                    "",
-                    "",
-                    ProfileDetails(weight = 61_500, birthDate = "1990-04-01"),
-                    DetailsVisibility(weight = Visibility.MUTUALS, birthDate = Visibility.SELF),
-                ),
-            )
-        }
-        assertEquals(ProfileDetails(weight = 61_500, birthDate = "1990-04-01"), tiers[AthleteSpace.MUTUALS])
-        assertEquals(ProfileDetails(weight = 61_500, birthDate = "1990-04-01"), tiers[AthleteSpace.SELF])
-
-        failSpaceWritesAfter = null
         repo.save(
             ProfileEdit(
                 "",
@@ -449,6 +473,13 @@ class ProfileRepositoryTest {
                 DetailsVisibility(weight = Visibility.MUTUALS, birthDate = Visibility.SELF),
             ),
         )
+        assertEquals(1, repo.send(), "the save stopped partway and stays queued")
+        assertEquals(ProfileDetails(weight = 61_500, birthDate = "1990-04-01"), tiers[AthleteSpace.MUTUALS])
+        assertEquals(ProfileDetails(weight = 61_500, birthDate = "1990-04-01"), tiers[AthleteSpace.SELF])
+
+        // The next run finishes it, without saving again.
+        failSpaceWritesAfter = null
+        assertEquals(0, repo.send())
         assertEquals(ProfileDetails(weight = 61_500), tiers[AthleteSpace.MUTUALS])
         assertEquals(ProfileDetails(birthDate = "1990-04-01"), tiers[AthleteSpace.SELF])
     }
@@ -460,11 +491,59 @@ class ProfileRepositoryTest {
         record = ProfileRecord()
         failSpaceWritesAfter = 0
         // Nothing goes to a tier first: the location stays in Mutuals until the record holds it, and here the trim after that fails.
-        assertFailsWith<Exception> {
-            repo.save(ProfileEdit("", "", ProfileDetails(location = portland), DetailsVisibility(location = Visibility.PUBLIC)))
-        }
+        repo.save(ProfileEdit("", "", ProfileDetails(location = portland), DetailsVisibility(location = Visibility.PUBLIC)))
+        assertEquals(1, repo.send())
         assertEquals(portland, record?.details?.location)
         assertEquals(ProfileDetails(location = portland), tiers[AthleteSpace.MUTUALS])
+    }
+
+    @Test
+    fun twoDevicesChangingDifferentFieldsKeepBoth() = runTest {
+        record = ProfileRecord(displayName = "Alice", description = "Rides")
+        val repo = repository()
+        val loaded = repo.ownProfile()
+        repo.save(ProfileEdit("Alice", "Rides bikes", ProfileDetails(), DetailsVisibility(), groups = emptySet(), base = loaded))
+        // Another device renames her after this save read the record and before its write lands: the write is refused and merged again.
+        otherDeviceWrite = { record = record!!.copy(displayName = "Alice B") }
+
+        assertEquals(0, repo.send())
+        assertEquals("Alice B", record!!.displayName, "the other device's field survives")
+        assertEquals("Rides bikes", record!!.description, "and so does this one's")
+    }
+
+    @Test
+    fun aSaveOfflineShowsAtOnceAndIsSentLater() = runTest {
+        record = ProfileRecord(displayName = "Alice")
+        hidden = Hidden(ProfileDetails(weight = 61_500), DetailsVisibility(weight = Visibility.MUTUALS))
+        val repo = repository()
+        val loaded = repo.ownProfile()
+        offline = true
+        repo.save(
+            ProfileEdit("Alice", "Climbs", ProfileDetails(weight = 61_500), DetailsVisibility(weight = Visibility.SELF), base = loaded),
+        )
+        assertEquals(true, repo.saveWaiting.first())
+        assertEquals(1, repo.send(), "nothing can be sent while offline")
+
+        offline = false
+        // Shown at once, before it's sent: the athlete's own profile and the editor both lay it over what the PDS holds.
+        assertEquals("Climbs", repo.profile(did.value).description)
+        assertEquals(Visibility.SELF, repo.ownProfile().visibility.weight)
+        assertEquals(0, repo.send())
+        assertEquals("Climbs", record!!.description)
+        assertEquals(mapOf(AthleteSpace.SELF to ProfileDetails(weight = 61_500)), tiers.toMap())
+        assertEquals(false, repo.saveWaiting.first())
+    }
+
+    @Test
+    fun aHiddenDetailThisSessionCantWriteIsRefusedAndNothingQueued() = runTest {
+        record = ProfileRecord()
+        val repo = repository(scope = "atproto")
+        assertFailsWith<Exception> {
+            repo.save(ProfileEdit("", "", ProfileDetails(weight = 61_500), DetailsVisibility(weight = Visibility.MUTUALS)))
+        }
+        assertEquals(false, repo.saveWaiting.first())
+        assertEquals(0, repo.send())
+        assertTrue(writes.isEmpty())
     }
 
     @Test
@@ -489,7 +568,9 @@ class ProfileRepositoryTest {
     @Test
     fun newAvatarIsUploadedBeforeTheRecordAndShownAtOnce() = runTest {
         val repo = repository()
-        repo.save(ProfileEdit("Alice", "", ProfileDetails(), DetailsVisibility(), AvatarEdit.Replace(byteArrayOf(1, 2, 3), "image/jpeg")))
+        repo.saveNow(
+            ProfileEdit("Alice", "", ProfileDetails(), DetailsVisibility(), AvatarEdit.Replace(byteArrayOf(1, 2, 3), "image/jpeg")),
+        )
 
         assertEquals(listOf("blob", "record"), writes.map { it.first })
         assertEquals("bafkavatar", record?.avatar?.ref?.link)
@@ -499,7 +580,7 @@ class ProfileRepositoryTest {
             repo.profile(did.value).avatar,
         )
 
-        repo.save(ProfileEdit("Alice", "", ProfileDetails(), DetailsVisibility(), AvatarEdit.Remove))
+        repo.saveNow(ProfileEdit("Alice", "", ProfileDetails(), DetailsVisibility(), AvatarEdit.Remove))
         assertNull(record?.avatar)
     }
 
@@ -556,7 +637,7 @@ class ProfileRepositoryTest {
     fun aFollowersDetailGoesInTheFollowersSpaceOnly() = runTest {
         record = ProfileRecord()
         val repo = repository()
-        repo.save(ProfileEdit("", "", ProfileDetails(gender = "female"), DetailsVisibility(gender = Visibility.FOLLOWERS)))
+        repo.saveNow(ProfileEdit("", "", ProfileDetails(gender = "female"), DetailsVisibility(gender = Visibility.FOLLOWERS)))
         assertEquals(mapOf(AthleteSpace.FOLLOWERS to ProfileDetails(gender = "female")), tiers.toMap())
         assertNull(record!!.details)
         assertEquals(Visibility.FOLLOWERS, repo.ownProfile().visibility.gender)
@@ -618,18 +699,18 @@ class ProfileRepositoryTest {
         val repo = repository()
         val training = TrainingDetails(functionalThresholdPower = 231, powerZoneModel = PowerZoneModel.COGGAN_6)
 
-        repo.saveTraining(training, Visibility.SELF)
+        repo.sent { saveTraining(training, Visibility.SELF) }
         assertEquals(ProfileDetails(weight = 61_500, training = training), hidden.details)
         assertEquals(DetailsVisibility(weight = Visibility.MUTUALS, training = Visibility.SELF), hidden.visibility)
         assertEquals(ProfileRecord(displayName = "Alice", details = ProfileDetails(location = portland)), record)
 
         // The edit-profile screen doesn't send training, and saving it keeps the thresholds.
-        repo.save(ProfileEdit("Alice", "", ProfileDetails(gender = "female"), DetailsVisibility(gender = Visibility.SELF)))
+        repo.saveNow(ProfileEdit("Alice", "", ProfileDetails(gender = "female"), DetailsVisibility(gender = Visibility.SELF)))
         assertEquals(ProfileDetails(gender = "female", training = training), hidden.details)
         assertNull(record?.details)
 
         // Made public, training moves into the record.
-        repo.saveTraining(training, Visibility.PUBLIC)
+        repo.sent { saveTraining(training, Visibility.PUBLIC) }
         assertEquals(training, record?.details?.training)
         assertEquals(ProfileDetails(gender = "female"), hidden.details)
     }
@@ -649,7 +730,7 @@ class ProfileRepositoryTest {
         val repo = repository()
         val device = DeviceThresholds(maxHeartRate = 185, functionalThresholdPower = 240)
 
-        val changes = repo.applyDeviceThresholds(device, start, deviceName = "Edge 840")
+        val changes = repo.sent { applyDeviceThresholds(device, start, deviceName = "Edge 840") }
         assertEquals(listOf(ThresholdChange(Threshold.FUNCTIONAL_THRESHOLD_POWER, 231, 240)), changes)
         // The values saved before history was kept join it (max heart rate undated), then the device's.
         assertEquals(
@@ -674,7 +755,7 @@ class ProfileRepositoryTest {
         assertEquals(Visibility.MUTUALS, hidden.visibility.training)
 
         writes.clear()
-        assertEquals(emptyList(), repo.applyDeviceThresholds(device, start))
+        assertEquals(emptyList(), repo.sent { applyDeviceThresholds(device, start) })
         assertEquals(emptyList(), writes, "nothing to change writes nothing")
     }
 
@@ -689,16 +770,16 @@ class ProfileRepositoryTest {
                 },
             )
 
-        repo.updateTraining(Visibility.SELF) { it.copy(maxHeartRate = 190) }
-        repo.updateTraining { it.copy(maxHeartRate = 192) }
+        repo.sent { updateTraining(Visibility.SELF) { it.copy(maxHeartRate = 190) } }
+        repo.sent { updateTraining { it.copy(maxHeartRate = 192) } }
         val history = hidden.details.training?.history.orEmpty()
         assertEquals(listOf(190L, 192L), history.map { it.value })
         assertEquals(setOf(ThresholdSource.MANUAL), history.map { it.source }.toSet())
         assertEquals(setOf(now), history.map { it.setAt }.toSet())
 
-        repo.removeThresholdEntry(history.last())
+        repo.sent { removeThresholdEntry(history.last()) }
         assertEquals(190, hidden.details.training?.maxHeartRate)
-        repo.removeThresholdEntry(history.first())
+        repo.sent { removeThresholdEntry(history.first()) }
         assertNull(hidden.details.training)
     }
 
@@ -724,7 +805,7 @@ class ProfileRepositoryTest {
             )
 
         // As the defaults editor saves: the training from its form, with only the sports carried over.
-        repo.updateTraining { current -> TrainingDetails(functionalThresholdPower = 231, sports = current.sports) }
+        repo.sent { updateTraining { current -> TrainingDetails(functionalThresholdPower = 231, sports = current.sports) } }
 
         assertEquals(
             listOf(

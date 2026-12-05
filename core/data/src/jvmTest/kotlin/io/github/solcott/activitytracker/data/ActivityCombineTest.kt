@@ -326,6 +326,7 @@ class ActivityCombineTest {
         val combined = s.manager.combine(view(watch), view(edge))
 
         s.manager.setVisibility(view(combined), VisibilityChoice(Visibility.FOLLOWERS))
+        s.outbox.drain()
         for (uri in listOf(combined, watch, edge)) assertEquals(setOf(Visibility.FOLLOWERS), pds.placesOf(Nsid.FEED_ACTIVITY, uri.rkey!!))
 
         s.manager.edit(

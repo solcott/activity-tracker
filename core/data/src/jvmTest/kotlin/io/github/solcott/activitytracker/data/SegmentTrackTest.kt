@@ -1,13 +1,11 @@
 package io.github.solcott.activitytracker.data
 
-import co.touchlab.kermit.Logger
 import io.github.solcott.activitytracker.activityfile.DecodedDive
 import io.github.solcott.activitytracker.activityfile.DiveGas
 import io.github.solcott.activitytracker.activityfile.DivePosition
 import io.github.solcott.activitytracker.activityfile.ImportedActivity
 import io.github.solcott.activitytracker.activityfile.ImportedDive
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
-import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.PrivacySettings
 import io.github.solcott.activitytracker.data.activity.VisibilityChoice
 import io.github.solcott.activitytracker.data.segments.SegmentMatching
@@ -114,7 +112,9 @@ class SegmentTrackTest {
     private suspend fun awaitReal(done: () -> Boolean) =
         withContext(Dispatchers.Default) { withTimeout(5.seconds) { while (!done()) delay(10) } }
 
-    private suspend fun FakeAthletePds.Session.matching(on: Boolean) = segmentsOf(clients).prefs.save(on)
+    /** Saves the setting and sends it, as a session online does at once. */
+    private suspend fun FakeAthletePds.Session.matching(on: Boolean) =
+        segmentsOf(clients).prefs.save(on).also { assertEquals(0, outbox.drain(), "the setting is sent") }
 
     private suspend fun FakeAthletePds.Session.sweep() = segmentsOf(clients).sweeper.sweep()
 
@@ -141,15 +141,18 @@ class SegmentTrackTest {
     }
 
     @Test
-    fun aSaveOfflineFailsAndKeepsTheEarlierSetting() = runTest {
+    fun aSaveOfflineShowsAtOnceAndIsSentLater() = runTest {
         val s = pds.session()
         s.matching(false)
         pds.offline = true
 
-        assertTrue(runCatching { s.matching(true) }.isFailure)
-        assertEquals(SegmentMatching.OFF, segmentsOf(s.clients).prefs.current.value)
+        segmentsOf(s.clients).prefs.save(true)
+        assertEquals(SegmentMatching.ON, segmentsOf(s.clients).prefs.current.value, "shown at once")
+        assertEquals(1, s.outbox.drain(), "queued until the PDS answers")
         pds.offline = false
-        assertEquals(SegmentMatching.OFF, segmentsOf(pds.session().clients).prefs.load())
+        assertEquals(SegmentMatching.OFF, segmentsOf(pds.session().clients).prefs.load(), "not sent yet")
+        assertEquals(0, s.outbox.drain())
+        assertEquals(SegmentMatching.ON, segmentsOf(pds.session().clients).prefs.load())
     }
 
     @Test
@@ -163,6 +166,7 @@ class SegmentTrackTest {
         assertFalse(prefs.canUse)
         assertNull(prefs.load())
         assertTrue(runCatching { prefs.save(true) }.isFailure)
+        assertTrue(s.db.outbox().pending(pds.did.value).isEmpty(), "nothing queued")
         assertEquals(emptySet(), pds.placesOf(Nsid.ACTOR_SEGMENT_PREFS, SegmentPrefsRecord.RKEY))
     }
 
@@ -282,6 +286,7 @@ class SegmentTrackTest {
         val before = segmentTrack(uri.rkey!!)
 
         s.manager.setVisibility(view(uri), VisibilityChoice(Visibility.SELF))
+        s.outbox.drain()
         assertEquals(before, segmentTrack(uri.rkey!!))
         assertEquals(1, segmentTrackPuts(uri.rkey!!))
     }
@@ -401,7 +406,7 @@ class SegmentTrackTest {
 
     // Leaderboard choices (segments/segment-leaderboards)
 
-    private suspend fun FakeAthletePds.Session.drain() = OutboxProcessor(db, clients, Logger).drain()
+    private suspend fun FakeAthletePds.Session.drain() = outbox.drain()
 
     private fun storedPrefs(): SegmentPrefsRecord =
         AtJson.decodeFromJsonElement(
@@ -415,30 +420,39 @@ class SegmentTrackTest {
         val prefs = segmentsOf(s.clients).prefs
         s.matching(true)
         prefs.saveLeaderboards(hidden = true)
+        assertEquals(0, s.drain())
         assertEquals(true, storedPrefs().hideFromLeaderboards)
         assertTrue(storedPrefs().matching)
 
-        val other = segmentsOf(pds.session().clients).prefs
+        val laptop = pds.session()
+        val other = segmentsOf(laptop.clients).prefs
+        other.load()
         other.save(false)
+        assertEquals(0, laptop.outbox.drain())
         assertEquals(true, storedPrefs().hideFromLeaderboards, "another device's matching save keeps it")
         assertEquals(true, other.hiddenFromLeaderboards.value)
 
         prefs.saveLeaderboards(hidden = false)
+        assertEquals(0, s.drain())
         assertNull(storedPrefs().hideFromLeaderboards)
         assertFalse(storedPrefs().matching, "the stored matching, not this session's")
     }
 
     @Test
-    fun aFailedLeaderboardSaveKeepsTheEarlierChoice() = runTest {
+    fun aLeaderboardChoiceOfflineShowsAtOnceAndIsSentLater() = runTest {
         val s = pds.session()
         val prefs = segmentsOf(s.clients).prefs
         s.matching(true)
         pds.offline = true
 
-        assertTrue(runCatching { prefs.saveLeaderboards(hidden = true) }.isFailure)
-        assertEquals(false, prefs.hiddenFromLeaderboards.value)
+        prefs.saveLeaderboards(hidden = true)
+        assertEquals(true, prefs.hiddenFromLeaderboards.value, "shown at once")
+        assertEquals(1, s.drain())
         pds.offline = false
-        assertNull(storedPrefs().hideFromLeaderboards)
+        assertNull(storedPrefs().hideFromLeaderboards, "not sent yet")
+        assertEquals(0, s.drain())
+        assertEquals(true, storedPrefs().hideFromLeaderboards)
+        assertTrue(storedPrefs().matching)
     }
 
     @Test

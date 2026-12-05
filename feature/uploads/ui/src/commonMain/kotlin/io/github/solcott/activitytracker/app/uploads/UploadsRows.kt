@@ -68,15 +68,15 @@ internal fun ItemRow(item: UploadItem, state: UploadsState) {
 @Composable
 internal fun RefusedChangeRow(change: RejectedChange, state: UploadsState) {
     val name = changeName(change)
-    val busy = state.isBusy(change.rkey)
+    val busy = state.isBusy(change.holdKey)
     Column {
         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(name.string(), style = MaterialTheme.typography.bodyLarge)
                 Detail(stringResource(Res.string.uploads_state_refused), error = true)
             }
-            SendAgainButton(name, busy) { state.eventSink(UploadsEvent.SendAgain(change.rkey)) }
-            CancelButton(name, busy) { state.eventSink(UploadsEvent.Cancel(change.rkey)) }
+            SendAgainButton(name, busy) { state.eventSink(UploadsEvent.SendAgain(change.holdKey)) }
+            CancelButton(name, busy) { state.eventSink(UploadsEvent.Cancel(change.holdKey)) }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }

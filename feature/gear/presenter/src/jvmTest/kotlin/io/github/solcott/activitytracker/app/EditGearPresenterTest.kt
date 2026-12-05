@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app
 
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.runtime.Composable
 import app.cash.turbine.ReceiveTurbine
 import com.slack.circuit.test.FakeNavigator
 import io.github.solcott.activitytracker.activityfile.TimeZones
@@ -78,6 +79,7 @@ class EditGearPresenterTest {
             },
             block = block,
         )
+        assertEquals(0, repos.activities.sync(), "every queued save is sent")
     }
 
     @Test
@@ -99,6 +101,47 @@ class EditGearPresenterTest {
         assertEquals(GearType.SHOES, record.type)
         assertNull(record.brand)
         assertNull(fixture.gear[pdsRepo])
+    }
+
+    @Test
+    fun aSaveWhileTheServerCantBeReachedClosesShowsAtOnceAndIsSentLater() = runTest {
+        store(Visibility.SELF, "3gravel", bike)
+        val repos = fixture.repos()
+        val screen = EditGearScreen("3gravel")
+        val navigator = FakeNavigator(screen)
+        val present: @Composable (FakeNavigator) -> EditGearState = { nav ->
+            EditGearPresenter(
+                screen,
+                nav,
+                repos.gear,
+                repos.gearDefaults,
+                repos.gearCollections,
+                repos.profiles,
+                repos.units,
+                repos.recentTypes,
+                Clock.System,
+            )
+        }
+        presenterTestOf({ present(navigator) }) {
+            val form = awaitUntil { it.content.hasLoaded && it.name.text.isNotEmpty() }
+            fixture.failWrites = true
+            form.name.setTextAndPlaceCursorAtEnd("Gravel bike")
+            form.eventSink(EditGearEvent.Save)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(1, repos.activities.sync(), "queued until the server takes it")
+        // Gear lists it at once, and the form, opened again, shows it and says it's waiting to upload.
+        assertEquals("Gravel bike", repos.gear.item("3gravel")?.record?.name)
+        presenterTestOf({ present(FakeNavigator(screen)) }) {
+            val reopened = awaitUntil { it.content.hasLoaded && it.saveWaiting }
+            assertEquals("Gravel bike", reopened.name.text.toString())
+            cancelAndIgnoreRemainingEvents()
+        }
+
+        fixture.failWrites = false
+        assertEquals(0, repos.activities.sync())
+        assertEquals("Gravel bike", stored(Visibility.SELF, "3gravel")?.name)
     }
 
     @Test

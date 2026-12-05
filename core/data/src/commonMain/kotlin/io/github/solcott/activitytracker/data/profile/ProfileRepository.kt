@@ -5,12 +5,13 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
+import io.github.solcott.activitytracker.data.activity.FieldChange
+import io.github.solcott.activitytracker.data.activity.requireSpacesFor
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.outcomeFlow
 import io.github.solcott.activitytracker.data.outcomeOf
 import io.github.solcott.activitytracker.data.ownBlobUrl
-import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -27,8 +28,6 @@ import io.github.solcott.activitytracker.lexicon.app.ProfileView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewerState
 import io.github.solcott.activitytracker.lexicon.app.Visibility
-import io.github.solcott.activitytracker.lexicon.atproto.DeleteRecord
-import io.github.solcott.activitytracker.lexicon.atproto.PutRecord
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
 import io.github.solcott.dataresult.Outcome
 import io.github.solcott.uistate.Page
@@ -37,6 +36,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 
 @SingleIn(SessionScope::class)
 @Inject
@@ -45,7 +47,7 @@ class ProfileRepository(
     private val clients: SessionClients,
     internal val clock: Clock,
     logger: Logger,
-    private val trainingNarrowing: TrainingNarrowing,
+    internal val saves: ProfileSaves,
 ) {
     private val logger = logger.withTag("ProfileRepository")
 
@@ -56,20 +58,16 @@ class ProfileRepository(
     private val tiers = clients.tiers
 
     /**
-     * The signed-in athlete's last save, until the AppView shows it. [profile] lays it over the AppView's view of the athlete so an edit
-     * shows at once. [Pending.details] is null after a save that didn't touch the details (a units change).
-     */
-    private class Pending(val record: ProfileRecord, val details: ProfileDetails?)
-
-    private var pendingOwnProfile: Pending? = null
-
-    /**
-     * Every detail this session last saved ([save]), whatever their visibility; null before a save.
+     * Every detail the last save sent this session left set, whatever their visibility; null before one.
      * [LeaderboardBracketsRepository.refreshOnSave][io.github.solcott.activitytracker.data.segments.LeaderboardBracketsRepository.refreshOnSave]
      * recomputes the brackets from each.
      */
-    val savedDetails: StateFlow<ProfileDetails?>
-        field = MutableStateFlow<ProfileDetails?>(null)
+    val savedDetails: StateFlow<ProfileDetails?> = saves.sentDetails
+
+    /**
+     * Whether a profile save is waiting to upload (profile/private-details): the athlete's own profile shows it, marked as not sent yet.
+     */
+    val saveWaiting: Flow<Boolean> = saves.waiting
 
     private val pendingFollows = PendingFollows()
 
@@ -85,8 +83,14 @@ class ProfileRepository(
      */
     suspend fun profile(actor: String): ProfileView {
         val view = withHiddenDetails(pendingFollows.applyTo(clients.appView.query(GetProfile.method, GetProfile.Params(actor))))
-        val pending = pendingOwnProfile
-        if (view.did != did || pending == null) return view
+        if (view.did != did) return view
+        val queued = saves.queued()
+        return if (queued.isNotEmpty()) view.withQueued(queued) else withLastSent(view)
+    }
+
+    /** The athlete's own [view] with their last sent save laid over it until the AppView has indexed it. */
+    private fun withLastSent(view: ProfileView): ProfileView {
+        val pending = saves.lastSent ?: return view
         val avatarCid = pending.record.avatar?.ref?.link
         val shown =
             view.copy(
@@ -103,8 +107,27 @@ class ProfileRepository(
                     if (avatarCid == view.avatar?.substringAfterLast('/')) view.avatar
                     else avatarCid?.let { ownBlobUrl(clients.pdsUrl, did, it) },
             )
-        if (shown == view) pendingOwnProfile = null
+        if (shown == view) saves.lastSent = null
         return shown
+    }
+
+    /** The athlete's own [ProfileView] with their queued saves laid over it: a picture not yet uploaded shows the old one until it is. */
+    private fun ProfileView.withQueued(queued: List<ProfileSavePayload>): ProfileView {
+        val shownRecord =
+            ProfileRecord(displayName, description, sports = sports.orEmpty(), followPolicy = followPolicy).withQueued(queued, clock)
+                ?: return this
+        val details = OwnDetails(details ?: ProfileDetails(), DetailsVisibility()).withQueued(queued).details
+        // The last save that touches the picture decides: a removal hides it, a new one shows the old until it's uploaded.
+        val lastPicture = queued.lastOrNull { it.avatar != null || it.changes.any { change -> change.path == AVATAR } }
+        val removed = lastPicture != null && lastPicture.avatar == null
+        return copy(
+            displayName = shownRecord.displayName,
+            description = shownRecord.description,
+            followPolicy = shownRecord.followPolicy.toFollowPolicy(),
+            sports = ProfileSports.clean(shownRecord.sports).takeUnless { it.isEmpty() },
+            details = details.takeUnless { it == ProfileDetails() },
+            avatar = if (removed) null else avatar,
+        )
     }
 
     /**
@@ -157,8 +180,11 @@ class ProfileRepository(
         follows(actor, cursor).let { Page(it.follows.map(::withOwnFollows), it.subject, it.cursor) }
     }
 
-    /** The signed-in athlete's own profile record, read from their PDS (not the AppView, which may lag); null if they have none. */
-    suspend fun ownProfileRecord(): ProfileRecord? = clients.ownProfileRecord()
+    /**
+     * The signed-in athlete's own profile record, read from their PDS (not the AppView, which may lag), with their queued saves' fields
+     * laid over it; null if they have none.
+     */
+    suspend fun ownProfileRecord(): ProfileRecord? = clients.ownProfileRecord().withQueued(saves.queued(), clock)
 
     /**
      * The signed-in athlete's profile for editing: the record from their PDS (the AppView may lag) and their non-public details from their
@@ -166,7 +192,8 @@ class ProfileRepository(
      * [OwnProfile.needsSignIn].
      */
     suspend fun ownProfile(): OwnProfile {
-        val record = ownProfileRecord()
+        val queued = saves.queued()
+        val record = clients.ownProfileRecord().withQueued(queued, clock)
         val hidden =
             try {
                 tiers.own()
@@ -174,7 +201,7 @@ class ProfileRepository(
                 if (e.error != SpaceErrors.SCOPE_MISSING) throw e
                 null
             }
-        val (details, visibility) = ownDetails(record, hidden.orEmpty())
+        val (details, visibility) = ownDetails(record, hidden.orEmpty()).withQueued(queued)
         val avatar = record?.avatar
         return OwnProfile(
             record?.displayName,
@@ -197,107 +224,68 @@ class ProfileRepository(
     /** [ownProfile] as a stream: [OwnProfile.needsSignIn] stays on the answer, never a failure. */
     fun ownProfileOutcome(): Flow<Outcome<OwnProfile>> = outcomeFlow { ownProfile() }
 
-    /** Replaces the profile record whole. Read it first ([ownProfileRecord]) so fields this save doesn't change survive. */
-    suspend fun saveProfile(record: ProfileRecord) {
-        putProfileRecord(record)
-        pendingOwnProfile = Pending(record, pendingOwnProfile?.details)
+    /**
+     * Queues setting the profile record's [units] (a `UnitSystem` token, null for none), leaving every other field as the PDS holds it when
+     * it's sent.
+     */
+    suspend fun saveUnits(units: String?) {
+        saves.queue(ProfileSavePayload(changes = listOf(FieldChange(listOf("units"), units?.let(::JsonPrimitive)))))
     }
 
     /**
-     * Saves [edit]. Each detail goes in exactly one place by its visibility: the public record, or the tier space of that visibility. A
-     * detail that moves is written to its new home before its old one is trimmed, so a failure part-way leaves it in both places, seen by
-     * the wider of the audience it had and the one it's getting, rather than losing it.
+     * Queues saving [edit] (profile/private-details, data/outbox) and returns once it's queued: the athlete's own profile shows it at once,
+     * marked as waiting to upload, and the outbox sends it ([ProfileSaves]). Only the fields [edit] changes from [ProfileEdit.base] (every
+     * field it sets, without one) are saved, onto the record as it is when sent. Each detail goes in exactly one place by its visibility:
+     * the public record, or the tier space of that visibility; one that moves is written to its new home before its old one is trimmed, so
+     * a failure part-way leaves it in both places, seen by the wider of the audience it had and the one it's getting, rather than losing
+     * it. Refuses, queueing nothing, a detail this session can't hide: a non-public visibility without spaces.
      */
     suspend fun save(edit: ProfileEdit) {
-        val existing = ownProfileRecord()
-        val record = existing ?: ProfileRecord(createdAt = clock.now())
-        val current = tiers.own()
-        // The groups this edit doesn't own keep their current values and visibility.
-        val kept = DetailGroup.entries - edit.groups
-        val (allDetails, allVisibility) =
-            if (kept.isEmpty()) {
-                edit.details to edit.visibility
-            } else {
-                val (currentDetails, currentVisibility) = ownDetails(existing, current)
-                kept.fold(edit.details.only(edit.groups) to edit.visibility.only(edit.groups)) { (details, visibility), group ->
-                    group.copy(currentDetails, details) to group.withVisibility(visibility, group.visibility(currentVisibility))
-                }
+        val details = queuedDetails(edit.groups, edit.details, edit.visibility)
+        val base = edit.base
+        val changes = buildList {
+            fun set(field: String, now: JsonElement?, was: JsonElement?) {
+                if (base == null || now != was) add(FieldChange(listOf(field), now))
             }
-        trainingNarrowing.narrowFirst(existing, current, allDetails, allVisibility)
-        val placed = DetailGroup.entries.filter { it.isSet(allDetails) }.groupBy { it.visibility(allVisibility) ?: Visibility.SELF }
-        val final = AthleteSpaces.TIERS.associateWith { tier -> allDetails.only(placed[tier].orEmpty()) }
-        // Every tier left holding details gets a current managing app, even when this save doesn't change its record: re-saving is how an
-        // athlete whose mutuals were refused (the AppView's DID changed) lets them back in.
-        for (tier in AthleteSpaces.TIERS) if (final.getValue(tier) != ProfileDetails()) tiers.ensure(tier)
-        // 1. Every detail into its new home, keeping the copy in a tier it's moving out of (a cleared detail goes in step 3).
-        val written =
-            AthleteSpaces.TIERS.associateWith { tier ->
-                val now = current.getValue(tier)
-                val target = final.getValue(tier)
-                val leaving = DetailGroup.entries.filter { it.isSet(now) && !it.isSet(target) && it.isSet(allDetails) }
-                val first = leaving.fold(target) { acc, group -> group.copy(now, acc) }
-                if (first != now && first != ProfileDetails()) tiers.put(tier, first) else now
+            set("displayName", edit.displayName.trim().ifEmpty { null }?.let(::JsonPrimitive), base?.displayName?.let(::JsonPrimitive))
+            set("description", edit.description.trim().ifEmpty { null }?.let(::JsonPrimitive), base?.description?.let(::JsonPrimitive))
+            edit.sports?.let(ProfileSports::clean)?.let { sports ->
+                set("sports", JsonArray(sports.map(::JsonPrimitive)), base?.sports?.let { JsonArray(it.map(::JsonPrimitive)) })
             }
-        // 2. The public record.
-        val avatar =
-            when (val change = edit.avatar) {
-                AvatarEdit.Keep -> record.avatar
-                AvatarEdit.Remove -> null
-                is AvatarEdit.Replace -> clients.pds.uploadBlob(change.bytes, change.mimeType)
+            edit.followPolicy?.let { policy ->
+                set(
+                    "followPolicy",
+                    policy.takeIf { it == FollowPolicy.APPROVE }?.let(::JsonPrimitive),
+                    base?.followPolicy?.takeIf { it == FollowPolicy.APPROVE }?.let(::JsonPrimitive),
+                )
             }
-        val policy = savePolicy(clients, clock, edit.followPolicy, record.followPolicy)
-        val saved =
-            record.copy(
-                displayName = edit.displayName.trim().ifEmpty { null },
-                description = edit.description.trim().ifEmpty { null },
-                avatar = avatar,
-                details = allDetails.only(placed[Visibility.PUBLIC].orEmpty()).takeUnless { it == ProfileDetails() },
-                followPolicy = policy.takeIf { it == FollowPolicy.APPROVE },
-                sports = edit.sports?.let(ProfileSports::clean) ?: record.sports,
-            )
-        putProfileRecord(saved)
-        // 3. Trim the copies left behind, and drop what was cleared.
-        for (tier in AthleteSpaces.TIERS) {
-            val target = final.getValue(tier)
-            when {
-                target == written.getValue(tier) -> Unit
-                target == ProfileDetails() -> tiers.delete(tier)
-                else -> tiers.put(tier, target)
-            }
+            if (edit.avatar == AvatarEdit.Remove) add(FieldChange(AVATAR, null))
         }
-        pendingOwnProfile = Pending(saved, allDetails)
-        savedDetails.value = allDetails
+        val replace = edit.avatar as? AvatarEdit.Replace
+        val avatar = replace?.let { QueuedAvatar(saves.newAvatarKey(), it.mimeType) }
+        saves.queue(ProfileSavePayload(changes, details, avatar), replace?.bytes)
     }
 
-    private suspend fun putProfileRecord(record: ProfileRecord) {
-        clients.pds.procedure(
-            PutRecord.method,
-            PutRecord.Input(
-                repo = clients.did,
-                collection = Nsid.ACTOR_PROFILE,
-                rkey = ProfileRecord.RKEY,
-                record = AtJson.encodeToJsonElement(ProfileRecord.serializer(), record),
-            ),
-        )
+    /**
+     * Queues saving the details [groups] as [details] at [visibility], leaving the profile's other fields and details as they are when it's
+     * sent (training thresholds, [saveTraining]).
+     */
+    internal suspend fun saveDetails(groups: Set<DetailGroup>, details: ProfileDetails, visibility: DetailsVisibility) {
+        saves.queue(ProfileSavePayload(details = queuedDetails(groups, details, visibility)))
+    }
+
+    /** [groups] to queue, after refusing a detail placed where this session can't write: a tier space without the `space:` scope. */
+    private fun queuedDetails(groups: Set<DetailGroup>, details: ProfileDetails, visibility: DetailsVisibility): QueuedDetails? {
+        if (groups.isEmpty()) return null
+        for (group in groups) if (group.isSet(details)) clients.requireSpacesFor(group.visibility(visibility) ?: Visibility.SELF)
+        return QueuedDetails.of(groups, details, visibility)
     }
 
     /** Follows [profile]'s athlete, and returns [profile] as it now stands (following, one more follower). */
     suspend fun follow(profile: ProfileView): ProfileView {
         if (profile.viewer?.following != null) return profile
         val rkey = Tid.next(clock)
-        clients.pds.procedure(
-            PutRecord.method,
-            PutRecord.Input(
-                repo = clients.did,
-                collection = Nsid.GRAPH_FOLLOW,
-                rkey = rkey,
-                record =
-                    AtJson.encodeToJsonElement(
-                        FollowRecord.serializer(),
-                        FollowRecord(profile.did, clock.now()),
-                    ),
-            ),
-        )
+        saves.queueFollow(rkey, FollowRecord(profile.did, clock.now()))
         val requested = profile.followPolicy == FollowPolicy.APPROVE
         pendingFollows.wrote(profile.did, AtUri("at://${clients.did.value}/${Nsid.GRAPH_FOLLOW}/$rkey"), requested)
         return pendingFollows.applyTo(profile)
@@ -325,10 +313,7 @@ class ProfileRepository(
      */
     suspend fun unfollow(profile: ProfileView): ProfileView {
         val rkey = profile.viewer?.following?.rkey ?: return profile
-        clients.pds.procedure(
-            DeleteRecord.method,
-            DeleteRecord.Input(clients.did, Nsid.GRAPH_FOLLOW, rkey),
-        )
+        saves.queueUnfollow(rkey)
         pendingFollows.wrote(profile.did, null)
         val unfollowed = pendingFollows.applyTo(profile)
         // Used once: the next read of the profile lays its details again.
@@ -336,37 +321,6 @@ class ProfileRepository(
         laidDetails.update { it - profile.did }
         return if (laid != null && laid.shown == profile.details) unfollowed.copy(details = laid.public) else unfollowed
     }
-}
-
-/**
- * The follow policy a save with [edit] (null keeps [saved]) writes, after approving everyone who follows now when it turns approval on:
- * their approvals are written first, so a failure leaves the policy open.
- */
-private suspend fun savePolicy(clients: SessionClients, clock: Clock, edit: String?, saved: String?): String {
-    val policy = edit ?: saved.toFollowPolicy()
-    if (policy == FollowPolicy.APPROVE && saved.toFollowPolicy() != FollowPolicy.APPROVE) approveCurrentFollowers(clients, clock)
-    return policy
-}
-
-/**
- * When a save of [details] at [visibility] narrows the training's visibility from what [existing] and [current] hold (or sets training that
- * isn't Public where none is saved), narrows what reveals it more widely first ([TrainingNarrowing]), so a failure stops the save with the
- * training still at its old visibility.
- */
-private suspend fun TrainingNarrowing.narrowFirst(
-    existing: ProfileRecord?,
-    current: Map<String, ProfileDetails>,
-    details: ProfileDetails,
-    visibility: DetailsVisibility,
-) {
-    if (!DetailGroup.Training.isSet(details)) return
-    val (savedDetails, savedVisibility) = ownDetails(existing, current)
-    // Without saved training (cleared, or never set), zones from earlier training may be anywhere, so any tier but Public narrows them.
-    val from =
-        if (DetailGroup.Training.isSet(savedDetails)) DetailGroup.Training.visibility(savedVisibility) ?: Visibility.SELF
-        else Visibility.PUBLIC
-    val to = DetailGroup.Training.visibility(visibility) ?: Visibility.SELF
-    if (Visibility.rank(to) > Visibility.rank(from)) narrowTo(to)
 }
 
 /** A profile record's `followPolicy` as a [FollowPolicy] value: only [FollowPolicy.APPROVE] is kept, anything else is open. */
@@ -394,6 +348,9 @@ private data class LaidDetails(val shown: ProfileDetails?, val public: ProfileDe
 /** [top] with each group it doesn't set taken from [bottom]. */
 private fun under(top: ProfileDetails, bottom: ProfileDetails): ProfileDetails =
     DetailGroup.entries.filterNot { it.isSet(top) }.fold(top) { acc, group -> group.copy(bottom, acc) }
+
+/** The path of the profile record's picture. */
+private val AVATAR = listOf("avatar")
 
 /** Every profile detail the athlete has set, in [details], and an effective [visibility] for each group (see [OwnProfile]). */
 internal data class OwnDetails(val details: ProfileDetails, val visibility: DetailsVisibility)

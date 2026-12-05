@@ -19,6 +19,7 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
 /** The upload queue (data/upload-queue): own items, an import part way, both pauses, refused changes and finished items. */
@@ -88,6 +89,19 @@ object UploadsSamples {
 
     val refusedLike = RejectedChange("3klike", RejectedChange.Kind.Like, Fixed.NOW)
 
+    /** Refused operations, named by their labels (data/outbox): an activity's move, a settings page's change and a profile save. */
+    val refusedOperations: ImmutableList<RejectedChange> =
+        persistentListOf(
+            RejectedChange("3kmove", RejectedChange.Kind.Visibility, Fixed.NOW, label = "Morning Ride"),
+            RejectedChange(
+                "3kdefaults",
+                RejectedChange.Kind.Settings,
+                Fixed.NOW,
+                label = RejectedChange.SettingsPage.ActivityDefaults.name,
+            ),
+            RejectedChange("3kprofile", RejectedChange.Kind.Profile, Fixed.NOW),
+        )
+
     val emptyView =
         UploadQueueView(current = null, own = emptyList(), imports = emptyList(), finished = emptyList(), refusedOther = emptyList())
 
@@ -131,13 +145,13 @@ object UploadsSamples {
                     serverPausedUntil = Fixed.NOW + 3.hours + 40.minutes,
                 )
 
-    /** A refused activity of the athlete's own, and a refused like. */
+    /** A refused activity of the athlete's own, a refused like, and refused operations named by their labels. */
     val refused: UploadsState
         get() =
             loaded(
                 emptyView.copy(
                     own = listOf(item(5, UploadState.Refused, title = null, sport = Sport.RUN, startedAt = Fixed.STARTED_AT)),
-                    refusedOther = listOf(refusedLike),
+                    refusedOther = listOf(refusedLike) + refusedOperations,
                 ),
             )
 

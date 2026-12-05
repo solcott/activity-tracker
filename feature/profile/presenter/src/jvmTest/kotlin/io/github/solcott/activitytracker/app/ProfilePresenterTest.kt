@@ -37,7 +37,6 @@ import io.github.solcott.activitytracker.data.moderation.ReportRepository
 import io.github.solcott.activitytracker.data.moderation.ReportTarget
 import io.github.solcott.activitytracker.data.profile.BlockRepository
 import io.github.solcott.activitytracker.data.profile.FollowRequestsRepository
-import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.segments.SegmentNames
 import io.github.solcott.activitytracker.data.sport.RecentActivityTypes
 import io.github.solcott.activitytracker.lexicon.AtJson
@@ -286,11 +285,11 @@ class ProfilePresenterTest {
                 testSegments(db, clients, zones.writer, zones.outbox, privacy, zones.tracks).tracks,
                 testSegments(db, clients, zones.writer, zones.outbox, privacy, zones.tracks).sweeper,
             )
-        val profiles = ProfileRepository(clients, Clock.System, Logger, zones.store)
-        val requests = FollowRequestsRepository(clients, Clock.System, Logger)
+        val profiles = zones.profiles()
+        val requests = FollowRequestsRepository(clients, zones.writer, Clock.System)
         val blocks = BlockRepository(clients, zones.writer, zones.outbox, feed, Clock.System)
         val reports = ReportRepository(clients)
-        val invites = ActivityInvitesRepository(clients, activities, feed, Clock.System, Logger)
+        val invites = ActivityInvitesRepository(db, clients, activities, feed, Clock.System, Logger)
         val names = SegmentNames(clients, zones.writer, zones.outbox, Clock.System, feed.localPosts)
         val quotes = QuotePosts(clients, zones.writer, zones.outbox, Clock.System, feed)
         val clubs = testClubRepository(session, http)
@@ -463,39 +462,35 @@ class ProfilePresenterTest {
     }
 
     @Test
-    fun followShowsProgressAndIgnoresTapsUntilItLands() = runTest {
+    fun aDoubleTapFollowsOnce() = runTest {
+        putGate.complete(Unit)
         presenterTestOf(presenter()) {
             val loaded = awaitUntil { it.profile != null && it.error == null }
+            // The follow is only queued, so it lands at once: a second tap in the same frame is the one to ignore.
             loaded.eventSink(ProfileEvent.ToggleFollow)
-            val pending = awaitUntil { it.followPending }
-            pending.eventSink(ProfileEvent.ToggleFollow)
             loaded.eventSink(ProfileEvent.ToggleFollow)
-
-            putGate.complete(Unit)
-            val done = awaitUntil { !it.followPending }
+            val done = awaitUntil { !it.followPending && it.profile?.viewer?.following != null }
             assertNotNull(done.profile?.viewer?.following)
             assertEquals(4L, done.profile?.followersCount)
+            assertEquals(0, activities.sync(), "the queued follow is sent")
             assertEquals(1, puts)
             cancelAndIgnoreRemainingEvents()
         }
     }
 
     @Test
-    fun failedFollowShowsAnErrorAndCanBeRetried() = runTest {
+    fun aFollowTheServerCantTakeYetShowsAtOnceAndIsSentLater() = runTest {
         failPut = true
         putGate.complete(Unit)
         presenterTestOf(presenter()) {
             awaitUntil { it.profile != null && it.error == null }.eventSink(ProfileEvent.ToggleFollow)
-            val failed = awaitUntil { it.error != null && !it.followPending }
-            assertEquals(UiError.Kind.UpdateFollow, failed.error?.kind)
-            assertNull(failed.content.errorOrNull, "the profile stays loaded")
-            assertNotNull(failed.profile)
-            assertNull(failed.profile?.viewer?.following)
+            val followed = awaitUntil { it.profile?.viewer?.following != null && !it.followPending }
+            assertNull(followed.error, "queued, so nothing failed")
+            assertEquals(4L, followed.profile?.followersCount)
 
+            assertEquals(1, activities.sync(), "queued until the server takes it")
             failPut = false
-            failed.eventSink(ProfileEvent.ToggleFollow)
-            assertNotNull(awaitUntil { it.profile?.viewer?.following != null }.profile)
-            assertEquals(2, puts)
+            assertEquals(0, activities.sync())
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -545,6 +540,7 @@ class ProfilePresenterTest {
             requested.eventSink(ProfileEvent.ToggleFollow)
             val cancelled = awaitUntil { it.profile?.viewer?.following == null && !it.followPending }
             assertNull(cancelled.profile?.viewer?.followRequested)
+            assertEquals(0, activities.sync(), "the queued follow and its cancel are sent")
             assertEquals(2, puts)
             cancelAndIgnoreRemainingEvents()
         }

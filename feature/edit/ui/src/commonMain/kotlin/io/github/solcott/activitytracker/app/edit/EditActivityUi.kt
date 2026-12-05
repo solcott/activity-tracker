@@ -161,15 +161,18 @@ private fun ColumnScope.Cards(state: EditActivityState) {
             }
         }
     }
-    state.visibility?.let { Audience(it, enabled, open) { strip -> toggle(strip) } }
+    state.visibility?.let { Audience(it, state.visibilityWaiting, enabled, open) { strip -> toggle(strip) } }
     state.recording?.let { Recording(it, state.leaderboardExclusion, enabled, state.eventSink) }
         ?: state.leaderboardExclusion?.let { Recording(null, it, enabled, state.eventSink) }
     state.error?.let { ErrorText(it) }
 }
 
-/** Who sees it: the activity's audience, then a row per detail category with its audience mark, each opening to its choices. */
+/**
+ * Who sees it: the activity's audience, then a row per detail category with its audience mark, each opening to its choices; and, while
+ * [waiting], that a change saved earlier hasn't uploaded yet.
+ */
 @Composable
-private fun Audience(fields: VisibilityFields, enabled: Boolean, open: String?, toggle: (String) -> Unit) {
+private fun Audience(fields: VisibilityFields, waiting: Boolean, enabled: Boolean, open: String?, toggle: (String) -> Unit) {
     val canChoose = enabled && fields.canChoose
     Column {
         AppSectionHeader(EditActivityTexts.audienceTitle.string())
@@ -228,6 +231,12 @@ private fun Audience(fields: VisibilityFields, enabled: Boolean, open: String?, 
             }
         }
         AppSectionFooter(VisibilityTexts.activityNote(fields).string(), Modifier.padding(top = 8.dp))
+        if (waiting) {
+            AppSectionFooter(
+                EditActivityTexts.visibilityWaiting.string(),
+                Modifier.padding(top = 4.dp).testTag(EditActivityTags.VISIBILITY_WAITING),
+            )
+        }
     }
 }
 

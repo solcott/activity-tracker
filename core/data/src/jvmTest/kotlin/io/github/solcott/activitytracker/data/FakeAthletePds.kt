@@ -5,9 +5,12 @@ import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.data.activity.ActivityDefaults
 import io.github.solcott.activitytracker.data.activity.ActivityExporter
 import io.github.solcott.activitytracker.data.activity.ActivityManager
+import io.github.solcott.activitytracker.data.activity.ActivityMoves
 import io.github.solcott.activitytracker.data.activity.ActivityPlaces
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.ActivityZonesStore
+import io.github.solcott.activitytracker.data.activity.OutboxOperation
+import io.github.solcott.activitytracker.data.activity.OutboxOperations
 import io.github.solcott.activitytracker.data.activity.OutboxPacing
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
@@ -18,6 +21,7 @@ import io.github.solcott.activitytracker.data.activity.PdsActivityTrackStore
 import io.github.solcott.activitytracker.data.activity.PrivacyZones
 import io.github.solcott.activitytracker.data.activity.RejectedChanges
 import io.github.solcott.activitytracker.data.activity.RouteTrimmer
+import io.github.solcott.activitytracker.data.activity.SelfRecordSaves
 import io.github.solcott.activitytracker.data.clubs.ClubPrefsRepository
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.FeedItemEntity
@@ -26,7 +30,12 @@ import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feed.LocalLikes
 import io.github.solcott.activitytracker.data.feed.fakeGetComments
+import io.github.solcott.activitytracker.data.gear.GearCollections
+import io.github.solcott.activitytracker.data.gear.GearDefaults
+import io.github.solcott.activitytracker.data.gear.GearSaves
 import io.github.solcott.activitytracker.data.profile.BlockRepository
+import io.github.solcott.activitytracker.data.profile.ProfileRepository
+import io.github.solcott.activitytracker.data.profile.ProfileSaves
 import io.github.solcott.activitytracker.data.sport.RecentActivityTypes
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -62,6 +71,7 @@ import io.github.solcott.activitytracker.lexicon.app.SearchActors
 import io.github.solcott.activitytracker.lexicon.app.TrainingLoad
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.mergeStreams
+import io.github.solcott.activitytracker.lexicon.atproto.RepoErrors
 import io.github.solcott.activitytracker.lexicon.atproto.Space
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
 import io.ktor.client.HttpClient
@@ -81,6 +91,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.io.IOException
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -127,6 +138,15 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
 
     /** Fail every put of this collection, wherever it goes, while set. */
     var failPutsOf: String? = null
+
+    /**
+     * Whether a record's CID follows its value, as a real PDS's does, so a compare and swap (`swapRecord`) sees another write; otherwise
+     * every record reads `bafyrec`. A put whose `swapRecord` isn't the record's CID now is refused `InvalidSwap` either way.
+     */
+    var contentCids = false
+
+    /** The CID [value] reads with ([contentCids]). */
+    fun cidOf(value: JsonObject?): String = if (contentCids && value != null) "bafy${value.toString().hashCode().toUInt()}" else "bafyrec"
 
     /** The status [failPutsOf]'s puts get: 400 (`InvalidRecord`) refuses them for good, a 5xx or 429 is worth retrying. */
     var failPutsStatus = HttpStatusCode.BadRequest
@@ -411,10 +431,14 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
                                     if (source != null && sourceCid !in blobs) return@addHandler error("BlobNotFound")
                                     val key =
                                         "${input.getValue("collection").jsonPrimitive.content}/${input.getValue("rkey").jsonPrimitive.content}"
-                                    stored.getOrPut(place) { mutableMapOf() }[key] = input.getValue("record").jsonObject
+                                    val swap = input["swapRecord"]?.jsonPrimitive?.contentOrNull
+                                    if (swap != null && swap != cidOf(stored[place]?.get(key)))
+                                        return@addHandler error(RepoErrors.INVALID_SWAP)
+                                    val record = input.getValue("record").jsonObject
+                                    stored.getOrPut(place) { mutableMapOf() }[key] = record
                                     writes += "put $place $key"
-                                    onPut?.invoke(key, input.getValue("record").jsonObject)
-                                    json("""{"uri":"at://$did/x/y","cid":"bafyrec"}""", limitHeaders)
+                                    onPut?.invoke(key, record)
+                                    json("""{"uri":"at://$did/x/y","cid":"${cidOf(record)}"}""", limitHeaders)
                                 }
                                 path == "/xrpc/com.atproto.repo.deleteRecord" || path == "/xrpc/com.atproto.space.deleteRecord" -> {
                                     val input = body(request)
@@ -436,7 +460,7 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
                                     if (key == failReadsOf)
                                         return@addHandler error("InternalServerError", HttpStatusCode.InternalServerError)
                                     val value = stored[place]?.get(key) ?: return@addHandler error("RecordNotFound")
-                                    json("""{"uri":"at://$did/$key","cid":"bafyrec","value":$value}""")
+                                    json("""{"uri":"at://$did/$key","cid":"${cidOf(value)}","value":$value}""")
                                 }
                                 path == "/xrpc/com.atproto.repo.listRecords" || path == "/xrpc/com.atproto.space.listRecords" -> {
                                     val params = request.url.parameters
@@ -664,7 +688,20 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
         val blocks: BlockRepository,
         val rejected: RejectedChanges,
         val outbox: OutboxProcessor,
-    )
+        /** Gear saves and deletes, which [outbox] runs (gear/gear-items). */
+        val gearSaves: GearSaves,
+        /** Profile saves, which [outbox] runs (profile/private-details). */
+        val profileSaves: ProfileSaves,
+        /** Gear defaults and links, whose changes [outbox] runs (gear/activity-gear). */
+        val gearDefaults: GearDefaults,
+        /** Gear collections, whose changes [outbox] runs (gear/gear-collections). */
+        val gearCollections: GearCollections,
+        /** Saves of the one-record settings in `self`, which [outbox] runs (data/outbox). */
+        val selfRecords: SelfRecordSaves,
+    ) {
+        /** A profile repository whose saves [outbox] sends. */
+        fun profiles(clock: Clock = Clock.System) = ProfileRepository(clients, clock, Logger, profileSaves)
+    }
 
     @Suppress("LongMethod") // Builds every store a test reaches for.
     suspend fun session(scope: String? = null, pacing: OutboxPacing = OutboxPacing(), clock: Clock = Clock.System): Session {
@@ -677,12 +714,20 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
                 clock = clock,
                 queryContext = dispatcher,
             )
-        val outbox = OutboxProcessor(db, clients, Logger, clock)
+        // The operation kinds the outbox runs, each added once it's built.
+        val kinds = mutableListOf<OutboxOperation>()
+        val outbox = OutboxProcessor(db, clients, Logger, clock, OutboxOperations.of { kinds })
         val likes = LocalLikes()
         val feed = FeedRepository(db, clients, likes, Logger)
+        val gearSaves = GearSaves(db, clients, feed, Clock.System).also { kinds += it }
         val writer = OutboxWriter(db, clients, Clock.System)
-        val zones = ActivityZonesStore(db, writer, outbox, clients, Clock.System, Logger)
+        val zones = ActivityZonesStore(db, writer, clients, Clock.System, Logger)
         val places = ActivityPlaces(clients, Clock.System, Logger)
+        val moves = ActivityMoves(db, clients, places, zones, feed, Clock.System).also { kinds += it }
+        val profileSaves = ProfileSaves(db, clients, Clock.System, zones, Logger).also { kinds += it }
+        val gearDefaults = GearDefaults(db, clients, Clock.System).also { kinds += it }
+        val gearCollections = GearCollections(db, clients, Clock.System).also { kinds += it }
+        val selfRecords = testSelfRecords(db, clients).also { kinds += it }
         val streams = PdsActivityStreamsStore(writer, clients, Clock.System, zones)
         val tracks = PdsActivityTrackStore(db, writer, clients, Clock.System)
         val sources = PdsActivitySourceStore(db, writer, clients, Clock.System)
@@ -724,7 +769,7 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
                 tracks,
                 sources,
                 devices,
-                zones,
+                moves,
                 places,
                 feed,
                 privacy,
@@ -736,14 +781,19 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
             tracks,
             sources,
             devices,
-            ActivityDefaults(clients, ClubPrefsRepository(clients, Clock.System)),
+            ActivityDefaults(clients, ClubPrefsRepository(clients, Clock.System, selfRecords), selfRecords),
             zones,
             privacy,
             routes,
             ActivityExporter(db, clients, tracks, sources, feed),
             BlockRepository(clients, writer, outbox, feed, Clock.System),
-            RejectedChanges(db, clients, outbox, feed, likes),
+            RejectedChanges(db, clients, outbox, feed, likes, OutboxOperations.of { kinds }),
             outbox,
+            gearSaves,
+            profileSaves,
+            gearDefaults,
+            gearCollections,
+            selfRecords,
         )
     }
 }

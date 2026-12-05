@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.profile.AthleteSpaces
 import io.github.solcott.activitytracker.data.profile.TrainingNarrowing
 import io.github.solcott.activitytracker.data.profile.ownTrainingVisibility
+import io.github.solcott.activitytracker.data.profile.queuedTrainingVisibility
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -56,7 +57,6 @@ object ZonesPlacement {
 class ActivityZonesStore(
     private val db: AppDatabase,
     private val writer: OutboxWriter,
-    private val outbox: OutboxProcessor,
     private val clients: SessionClients,
     private val clock: Clock,
     logger: Logger,
@@ -73,7 +73,7 @@ class ActivityZonesStore(
      * hundreds. Outside a batch each put reads it fresh.
      */
     suspend fun <T> withTrainingReadOnce(block: suspend () -> T): T {
-        batchTraining = runSuspendCatching { clients.ownTrainingVisibility() }
+        batchTraining = runSuspendCatching { training() }
         try {
             return block()
         } finally {
@@ -89,7 +89,7 @@ class ActivityZonesStore(
     suspend fun put(activity: AtUri, charts: String, heartRate: ZoneSnapshot?, power: ZoneSnapshot?, trainingLoad: TrainingLoad? = null) {
         val load = trainingLoad?.takeUnless { it.isEmpty }
         if (heartRate == null && power == null && load == null) return
-        val training = (batchTraining ?: runSuspendCatching { clients.ownTrainingVisibility() }).getOrElse { Visibility.SELF }
+        val training = (batchTraining ?: runSuspendCatching { training() }).getOrElse { Visibility.SELF }
         val target = ZonesPlacement.target(charts, training)
         if (!canWrite(target)) {
             log.w { "Dropping the zones of $activity: this session can't write them to the $target space" }
@@ -110,7 +110,7 @@ class ActivityZonesStore(
         val (copies, training) =
             coroutineScope {
                 val reads = PLACES.map { at -> async { clients.readOwn(Nsid.FEED_ACTIVITY_ZONES, rkey, place(at))?.let { at to it } } }
-                val training = async { clients.ownTrainingVisibility() }
+                val training = async { training() }
                 reads.awaitAll().filterNotNull() to training.await()
             }
         val (narrowest, record) = copies.maxByOrNull { (at, _) -> Visibility.rank(at) } ?: return@withLock
@@ -128,23 +128,29 @@ class ActivityZonesStore(
     }
 
     /**
-     * Before training is saved at [visibility]: every zones record stored wider moves down to it, through the outbox, and this returns only
-     * once the outbox has sent every zones write. Queued publishes' zones go first, so none lands at the old tier after the scan. Only
-     * zones writes are sent here, so a write stuck elsewhere in the outbox doesn't stop it. Throws [PendingWritesException] if any zones
-     * write is left pending, so the training keeps its old visibility; the queued moves still finish on a later drain. A retry scans again,
-     * so it moves only what's still too wide, and skips records whose moves are already queued.
+     * As a queued profile save is about to store training at [visibility] (it runs in the outbox, [queuedBefore] being its row): every
+     * zones record stored wider moves down to it now, written where it goes before it's deleted where it was. Throws
+     * [PendingWritesException], moving nothing, while a zones write or activity move queued before the save is still unsent (refused, or
+     * held), since it could still place zones at the old tier; the save is then refused, so the training keeps its old visibility. Records
+     * with a write queued after the save are skipped: they're placed by the queued training ([training]). Running it again moves only
+     * what's still too wide.
      */
-    override suspend fun narrowTo(visibility: String) = mutex.withLock {
+    override suspend fun narrowTo(visibility: String, queuedBefore: Long) = mutex.withLock {
         val tier = Visibility.known(visibility)
-        drainOrThrow()
-        val queued = queuedRkeys()
+        val queued = queuedRows()
+        val before = queued.count { it.id < queuedBefore }
+        if (before > 0) throw PendingWritesException(before)
+        val skipped = queued.mapTo(mutableSetOf()) { it.rkey }
         for (at in PLACES.filter { Visibility.rank(it) < Visibility.rank(tier) }) {
             for ((rkey, record) in list(Nsid.FEED_ACTIVITY_ZONES, at)) {
-                if (rkey in queued) continue
-                queueMove(rkey, record, from = at, to = tier)
+                if (rkey in skipped) continue
+                if (!canWrite(tier)) throw scopeMissing(ZONES_SCOPE_MESSAGE)
+                if (clients.readOwn(Nsid.FEED_ACTIVITY_ZONES, rkey, place(tier)) == null) {
+                    clients.writeOwn(Nsid.FEED_ACTIVITY_ZONES, rkey, record, place(tier))
+                }
+                clients.deleteOwn(Nsid.FEED_ACTIVITY_ZONES, rkey, place(at))
             }
         }
-        drainOrThrow()
     }
 
     /**
@@ -159,7 +165,7 @@ class ActivityZonesStore(
     }
 
     private suspend fun sweep() {
-        val training = clients.ownTrainingVisibility()
+        val training = training()
         val zones = PLACES.associateWith { list(Nsid.FEED_ACTIVITY_ZONES, it) }
         val charts = chartsTiers()
         val queued = queuedRkeys()
@@ -205,22 +211,21 @@ class ActivityZonesStore(
         return anyStreams + charts
     }
 
-    private suspend fun queueMove(rkey: String, record: JsonObject, from: String, to: String) {
-        if (!canWrite(to)) throw scopeMissing(ZONES_SCOPE_MESSAGE)
-        writer.put(Nsid.FEED_ACTIVITY_ZONES, rkey, JsonObject.serializer(), record, space = place(to))
-        writer.delete(Nsid.FEED_ACTIVITY_ZONES, rkey, place(from))
-    }
+    /** Rkeys with a zones write queued, or a move of their activity, which moves its zones itself. */
+    private suspend fun queuedRkeys(): Set<String> = queuedRows().mapTo(mutableSetOf()) { it.rkey }
+
+    private suspend fun queuedRows() =
+        db.outbox().pending(clients.did.value).filter { it.collection == Nsid.FEED_ACTIVITY_ZONES || it.operation == ActivityMoves.KIND }
 
     /**
-     * Sends the queued zones writes, skipping the rest of the outbox so a stuck write elsewhere can't hold them up; throws if any is left.
+     * The training's visibility as saved now, or as a queued profile save will leave it when that's narrower: zones placed before the save
+     * is sent go no wider than either.
      */
-    private suspend fun drainOrThrow() {
-        val pending = outbox.drain { it.collection == Nsid.FEED_ACTIVITY_ZONES }
-        if (pending > 0) throw PendingWritesException(pending)
+    private suspend fun training(): String? {
+        val saved = clients.ownTrainingVisibility()
+        val queued = db.queuedTrainingVisibility(clients.did.value) ?: return saved
+        return if (saved == null) queued else Visibility.narrower(saved, queued)
     }
-
-    private suspend fun queuedRkeys(): Set<String> =
-        db.outbox().pending(clients.did.value).filter { it.collection == Nsid.FEED_ACTIVITY_ZONES }.map { it.rkey }.toSet()
 
     /** The athlete's own [collection] records at [at], by rkey. A tier space that doesn't exist yet holds none. */
     private suspend fun list(collection: String, at: String): Map<String, JsonObject> = clients.listOwn(collection, place(at))

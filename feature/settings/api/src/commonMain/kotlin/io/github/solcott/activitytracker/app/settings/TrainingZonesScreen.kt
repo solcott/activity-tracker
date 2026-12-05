@@ -32,6 +32,11 @@ data class TrainingZonesState(
     val savingVisibility: Boolean = false,
     /** Why saving the visibility failed; loading failures are [content]'s. */
     val error: UiError? = null,
+    /**
+     * Whether a saved change to the zones (here or in an editor, which returns here on saving) is still waiting to upload: it shows here,
+     * and to others once it's sent (data/outbox).
+     */
+    val saveWaiting: Boolean = false,
     val eventSink: (TrainingZonesEvent) -> Unit = {},
 ) : CircuitUiState {
     /** The `Visibility` values the zones can be shown to, widest first. */

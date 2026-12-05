@@ -2,9 +2,10 @@ package io.github.solcott.activitytracker.data.segments
 
 import co.touchlab.kermit.Logger
 import io.github.solcott.activitytracker.data.FakeAthletePds
+import io.github.solcott.activitytracker.data.TestProfiles
 import io.github.solcott.activitytracker.data.profile.ProfileEdit
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
-import io.github.solcott.activitytracker.data.profile.TrainingNarrowing
+import io.github.solcott.activitytracker.data.send
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
@@ -47,11 +48,19 @@ class LeaderboardBracketsRepositoryTest {
 
     private class Repos(val profiles: ProfileRepository, val brackets: LeaderboardBracketsRepository)
 
+    /** Every session [repos] opened, each a device whose queued saves [sent] sends. */
+    private val sessions = mutableListOf<FakeAthletePds.Session>()
+
+    /** A device's repositories, opened once what the others queued is sent, as when they're online. */
     private suspend fun repos(scope: String? = null): Repos {
-        val clients = pds.session(scope).clients
-        val profiles = ProfileRepository(clients, clock, Logger, TrainingNarrowing {})
-        return Repos(profiles, LeaderboardBracketsRepository(clients, profiles, clock, Logger))
+        sent()
+        val session = pds.session(scope).also { sessions += it }
+        val profiles = TestProfiles(session.clients, clock).repository
+        return Repos(profiles, LeaderboardBracketsRepository(session.clients, profiles, clock, Logger, session.selfRecords))
     }
+
+    /** Sends what every device queued. */
+    private suspend fun sent() = sessions.forEach { it.outbox.drain() }
 
     /** Alice's details as stored: [public] in her profile record, [onlyMe] in her `self` tier. */
     private fun details(public: ProfileDetails = ProfileDetails(), onlyMe: ProfileDetails = ProfileDetails()) {
@@ -62,14 +71,18 @@ class LeaderboardBracketsRepositoryTest {
             AtJson.encodeToJsonElement(PrivateDetailsRecord.serializer(), PrivateDetailsRecord(onlyMe)).jsonObject
     }
 
-    private fun stored(): LeaderboardBracketsRecord? =
-        pds.stored[AthleteSpace.SELF]?.get(key)?.let { AtJson.decodeFromJsonElement(LeaderboardBracketsRecord.serializer(), it) }
+    /** The record as stored once every device's queued saves are sent. */
+    private suspend fun stored(): LeaderboardBracketsRecord? =
+        sent()
+            .let { pds.stored[AthleteSpace.SELF] }
+            ?.get(key)
+            ?.let { AtJson.decodeFromJsonElement(LeaderboardBracketsRecord.serializer(), it) }
 
-    private fun bracketWrites() = pds.writes.filter { it.endsWith(key) }
+    private suspend fun bracketWrites() = sent().let { _ -> pds.writes.filter { it.endsWith(key) } }
 
     /** Waits, in real time, until [done]: the fake PDS answers on Ktor's threads, which the test scheduler can't run ahead. */
     @Suppress("InjectDispatcher") // Real time on purpose: runTest's virtual clock would skip the wait.
-    private suspend fun eventually(done: () -> Boolean) =
+    private suspend fun eventually(done: suspend () -> Boolean) =
         withContext(Dispatchers.Default) { withTimeout(5.seconds) { while (!done()) delay(10.milliseconds) } }
 
     @Test
@@ -82,6 +95,7 @@ class LeaderboardBracketsRepositoryTest {
         assertEquals(false, r.brackets.load(), "off until chosen")
 
         assertTrue(r.brackets.save(true))
+        sent()
         val record = pds.stored.getValue(AthleteSpace.SELF).getValue(key)
         assertEquals(setOf("\$type", "updatedAt", "ageGroup", "weightClass", "gender"), record.keys, "nothing but brackets")
         assertEquals("35-44", record["ageGroup"]?.jsonPrimitive?.content, "41 from an Only me birth date")
@@ -144,6 +158,7 @@ class LeaderboardBracketsRepositoryTest {
     fun nothingChangedWritesNothing() = runTest {
         details(onlyMe = ProfileDetails(birthDate = "1984-03-02", weight = 70_000, height = 1_700))
         repos().brackets.save(true)
+        sent()
         pds.writes.clear()
 
         repos().brackets.refresh()
@@ -161,6 +176,7 @@ class LeaderboardBracketsRepositoryTest {
         r.profiles.save(
             ProfileEdit(own.displayName.orEmpty(), own.description.orEmpty(), own.details.copy(weight = 76_000), own.visibility),
         )
+        assertEquals(0, r.profiles.send())
         eventually { stored()?.weightClass == "75-84" }
         session.cancel()
         assertEquals("35-44", stored()?.ageGroup)

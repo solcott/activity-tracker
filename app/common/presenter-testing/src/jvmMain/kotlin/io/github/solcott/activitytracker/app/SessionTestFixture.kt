@@ -732,9 +732,9 @@ class SessionTestFixture {
         val clubs: ClubRepository,
         /** Alice's club feed choices (clubs/club-feed), over [clubPrefs], which [defaults] reads too. */
         val clubPrefs: ClubPrefsRepository,
-    ) {
         /** Alice's follow requests and their answers (graph/follow-requests), over [followRequestsServed] and [followDeclines]. */
-        val followRequests: FollowRequestsRepository by lazy { FollowRequestsRepository(clients, Clock.System, Logger) }
+        val followRequests: FollowRequestsRepository,
+    ) {
 
         /** The gear picker's producer, as Metro injects it into the record, manual entry, import and edit presenters. */
         val gearChoices: GearChoices
@@ -780,9 +780,9 @@ class SessionTestFixture {
                 testSegments(db, clients, zones.writer, zones.outbox, privacy, zones.tracks).tracks,
                 testSegments(db, clients, zones.writer, zones.outbox, privacy, zones.tracks).sweeper,
             )
-        val profiles = ProfileRepository(clients, Clock.System, Logger, zones.store)
-        val units = UnitsRepository(profiles, Clock.System, Logger, defaultUnits)
-        val gearCollections = GearCollections(clients, Clock.System)
+        val profiles = zones.profiles()
+        val units = UnitsRepository(profiles, Logger, defaultUnits)
+        val gearCollections = zones.gearCollections
         val activityManager =
             ActivityManager(
                 db,
@@ -793,7 +793,7 @@ class SessionTestFixture {
                 zones.tracks,
                 zones.sources,
                 zones.devices,
-                zones.store,
+                zones.moves(places, feed),
                 places,
                 feed,
                 privacy,
@@ -804,7 +804,7 @@ class SessionTestFixture {
         val recorder = ActivityRecorder(FakeLocationTracker(), Clock.System)
         val auth = AuthRepository(manager, db, http, recorder, saves, exports, testClubSessions(db))
         val marks = AccountMarks(db)
-        val clubPrefs = ClubPrefsRepository(clients, Clock.System)
+        val clubPrefs = ClubPrefsRepository(clients, Clock.System, zones.selfRecords)
         return Repos(
             activities,
             profiles,
@@ -812,22 +812,22 @@ class SessionTestFixture {
             auth,
             recentTypes,
             feed,
-            ActivityDefaults(clients, clubPrefs),
+            ActivityDefaults(clients, clubPrefs, zones.selfRecords),
             privacy,
             activityManager,
             CombineSuggestions(db, clients, feed, zones.tracks, suggestionClock),
             BlockRepository(clients, zones.writer, zones.outbox, feed, Clock.System),
             segmentsOf(clients).prefs,
-            LeaderboardBracketsRepository(clients, profiles, Clock.System, Logger),
+            LeaderboardBracketsRepository(clients, profiles, Clock.System, Logger, zones.selfRecords),
             segmentsOf(clients).groups,
-            GearRepository(clients, Clock.System, feed, gearCollections, Logger),
-            GearDefaults(clients, Clock.System),
+            GearRepository(clients, Clock.System, feed, gearCollections, zones.gearSaves(feed), Logger),
+            zones.gearDefaults,
             gearCollections,
-            ActivityInvitesRepository(clients, activities, feed, Clock.System, Logger),
+            ActivityInvitesRepository(db, clients, activities, feed, Clock.System, Logger),
             zones.devices,
             places,
             OutboxPacer(db, clients, activities, Clock.System, Logger),
-            UploadQueue(db, clients, RejectedChanges(db, clients, zones.outbox, feed, localLikes), Clock.System, saves),
+            UploadQueue(db, clients, RejectedChanges(db, clients, zones.outbox, feed, localLikes, zones.operations), Clock.System, saves),
             saves,
             ImportSaveStore(db, clients, KeepNothing, saves, Clock.System),
             clients,
@@ -847,6 +847,7 @@ class SessionTestFixture {
             RecordFigureTiles(db),
             testClubRepository(session, http),
             clubPrefs,
+            FollowRequestsRepository(clients, zones.writer, Clock.System),
         )
     }
 }

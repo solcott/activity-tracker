@@ -55,9 +55,15 @@ class GearRepositoryTest {
     private val helmet = GearItemRecord("Helmet", GearType.HELMET, created)
     private val photo = NewPhoto(byteArrayOf(1, 2, 3, 4), "image/webp", 4, 3)
 
+    /** The last session [gear] opened, whose outbox [send] drains. */
+    private lateinit var session: FakeAthletePds.Session
+
+    /** Sends the queued gear writes. */
+    private suspend fun send() = assertEquals(0, session.outbox.drain())
+
     private suspend fun gear(scope: String? = null): GearRepository {
-        val s = pds.session(scope)
-        return GearRepository(s.clients, Clock.System, s.feed, GearCollections(s.clients, Clock.System), Logger)
+        val s = pds.session(scope).also { session = it }
+        return GearRepository(s.clients, Clock.System, s.feed, s.gearCollections, s.gearSaves, Logger)
     }
 
     private fun store(place: String, rkey: String, record: GearItemRecord) {
@@ -103,6 +109,7 @@ class GearRepositoryTest {
     @Test
     fun aNewOnlyMeItemGoesInSelfOnly() = runTest {
         val item = gear().save(null, shoes, Visibility.SELF)
+        send()
 
         assertEquals(setOf(Visibility.SELF), placesOf(item.rkey))
         assertEquals(listOf("put ${Visibility.SELF} ${Nsid.GEAR_ITEM}/${item.rkey}"), pds.writes)
@@ -112,8 +119,10 @@ class GearRepositoryTest {
     fun onlyMeToPublicKeepsTheRkeyAndLeavesSelf() = runTest {
         val repo = gear()
         val item = repo.save(null, bike, Visibility.SELF)
+        send()
 
         val moved = repo.save(item, bike, Visibility.PUBLIC)
+        send()
 
         assertEquals(item.rkey, moved.rkey)
         assertEquals(setOf(pds.repo), placesOf(item.rkey))
@@ -122,26 +131,42 @@ class GearRepositoryTest {
     }
 
     @Test
-    fun aFailedDeleteAfterTheFirstWriteKeepsBothAndSavingAgainFinishes() = runTest {
+    fun anInterruptedMoveKeepsBothAndALaterRunFinishesIt() = runTest {
         val repo = gear()
         store(Visibility.MUTUALS, "3helmet", helmet)
         pds.created += Visibility.MUTUALS
         val item = repo.items().single()
 
         pds.failSpaceDeletes = true
-        assertFailsWith<Exception> { repo.save(item, helmet, Visibility.SELF) }
+        repo.save(item, helmet, Visibility.SELF)
+        assertTrue(session.outbox.run().failed, "the delete failed after the first write")
         assertEquals(setOf(Visibility.MUTUALS, Visibility.SELF), placesOf("3helmet"))
         val listed = repo.items().single()
         assertEquals(Visibility.SELF, listed.visibility)
 
         pds.failSpaceDeletes = false
-        repo.save(listed, helmet, Visibility.SELF)
-        assertEquals(setOf(Visibility.SELF), placesOf("3helmet"))
+        send()
+        assertEquals(setOf(Visibility.SELF), placesOf("3helmet"), "finished without saving again")
+    }
+
+    @Test
+    fun aSaveOfflineIsListedAtOnceAndSentLater() = runTest {
+        val repo = gear()
+        pds.pdsUnreachable = true
+        val item = repo.save(null, shoes, Visibility.SELF)
+        pds.pdsUnreachable = false
+        assertEquals(listOf(item.rkey), repo.items().map { it.rkey }, "listed before it's sent")
+        assertEquals(emptySet(), placesOf(item.rkey))
+
+        send()
+        assertEquals(setOf(Visibility.SELF), placesOf(item.rkey))
+        assertEquals(Visibility.SELF, repo.items().single().visibility)
     }
 
     @Test
     fun theFirstFollowersItemCreatesTheSpace() = runTest {
         val item = gear().save(null, helmet, Visibility.FOLLOWERS)
+        send()
 
         assertEquals(listOf(Visibility.FOLLOWERS), pds.created)
         assertEquals(listOf(Visibility.FOLLOWERS), pds.announced)
@@ -152,11 +177,13 @@ class GearRepositoryTest {
     fun aPhotoMovesWithItsItem() = runTest {
         val repo = gear()
         val item = repo.save(null, bike, Visibility.SELF, GearPhotoEdit.Replace(photo))
+        send()
         val cid = assertNotNull(item.record.photo).image.ref.link
         assertEquals(HeldPhotos.url(cid), item.photoUrl)
         assertEquals(1, pds.uploads)
 
         val moved = repo.save(item, bike, Visibility.PUBLIC)
+        send()
 
         assertEquals(2, pds.uploads)
         assertEquals(cid, moved.record.photo?.image?.ref?.link)
@@ -173,8 +200,10 @@ class GearRepositoryTest {
     fun removingAPhotoDropsIt() = runTest {
         val repo = gear()
         val item = repo.save(null, bike, Visibility.SELF, GearPhotoEdit.Replace(photo))
+        send()
 
         val saved = repo.save(item, bike, Visibility.SELF, GearPhotoEdit.Remove)
+        send()
 
         assertNull(saved.record.photo)
         assertNull(saved.photoUrl)
@@ -187,6 +216,7 @@ class GearRepositoryTest {
         val repo = gear()
 
         repo.delete(repo.items().single())
+        send()
 
         assertEquals(emptySet(), placesOf("3bike"))
         assertTrue(repo.items().isEmpty())
@@ -196,28 +226,35 @@ class GearRepositoryTest {
     fun aDeletedItemLeavesItsCollections() = runTest {
         val repo = gear()
         val shoesItem = repo.save(null, shoes, Visibility.PUBLIC)
+        send()
         val helmetItem = repo.save(null, helmet, Visibility.PUBLIC)
-        val collections = GearCollections(pds.session().clients, Clock.System)
+        send()
+        val collections = session.gearCollections
         val kit =
             collections.save(null, GearCollectionRecord("Race kit", created, items = listOf(helmetItem, shoesItem).map { it.uri(pds.did) }))
+        send()
 
         repo.delete(shoesItem)
+        send()
 
         val stored = pds.stored.getValue(Visibility.SELF).getValue("${Nsid.GEAR_COLLECTION}/${kit.rkey}")
         assertEquals(listOf(helmetItem.uri(pds.did)), AtJson.decodeFromJsonElement(GearCollectionRecord.serializer(), stored).items)
     }
 
     @Test
-    fun aFailureLeavingCollectionsDoesntFailTheDelete() = runTest {
+    fun aCollectionsChangeThatCantBeSentYetDoesntHoldTheDelete() = runTest {
         val repo = gear()
         val shoesItem = repo.save(null, shoes, Visibility.PUBLIC)
-        val collections = GearCollections(pds.session().clients, Clock.System)
+        send()
+        val collections = session.gearCollections
         collections.save(null, GearCollectionRecord("Race kit", created, items = listOf(shoesItem.uri(pds.did))))
+        send()
         pds.failSpacePuts = true
 
         repo.delete(shoesItem)
+        assertEquals(1, session.outbox.drain(), "leaving the collection waits for the space")
 
-        assertEquals(emptySet(), placesOf(shoesItem.rkey))
+        assertEquals(emptySet(), placesOf(shoesItem.rkey), "the delete went")
         assertEquals(emptyList(), collections.all(repo.items()).single().items, "the deleted item is hidden")
     }
 
@@ -229,6 +266,7 @@ class GearRepositoryTest {
         assertTrue(pds.writes.isEmpty())
 
         val item = repo.save(null, shoes, Visibility.PUBLIC)
+        send()
         assertEquals(setOf(pds.repo), placesOf(item.rkey))
         assertNotEquals(true, repo.canSavePrivate)
     }
@@ -329,6 +367,7 @@ class GearRepositoryTest {
         val tarmac = GearItem.uriOf(repo.did, "3tarmac")
 
         repo.mount(repo.item("3chain")!!, tarmac, march)
+        send()
 
         assertEquals(listOf(GearMount(tarmac, march)), storedItem(pds.repo, "3chain").mounts)
         assertEquals(listOf("put ${pds.repo} ${Nsid.GEAR_ITEM}/3chain"), pds.writes)
@@ -345,6 +384,7 @@ class GearRepositoryTest {
         val refused =
             assertFailsWith<GearMountException> {
                 repo.mount(repo.item("3chain")!!, GearItem.uriOf(repo.did, "3stumpy"), Instant.parse("2026-05-01T00:00:00Z"))
+                send()
             }
 
         assertEquals(MountProblem.OVERLAP, refused.problem)
@@ -382,6 +422,7 @@ class GearRepositoryTest {
         pds.created += Visibility.SELF
 
         repo.unmount(repo.item("3chain")!!, july)
+        send()
 
         assertEquals(listOf(GearMount(tarmac, march, july)), storedItem(Visibility.SELF, "3chain").mounts)
     }
@@ -395,6 +436,7 @@ class GearRepositoryTest {
         store(pds.repo, "3chain4", chain.copy(name = "Chain #4"))
 
         repo.replace(repo.item("3chain3")!!, repo.item("3chain4")!!, july)
+        send()
 
         assertEquals(listOf("put ${pds.repo} ${Nsid.GEAR_ITEM}/3chain3", "put ${pds.repo} ${Nsid.GEAR_ITEM}/3chain4"), pds.writes)
         assertEquals(listOf(GearMount(tarmac, march, july)), storedItem(pds.repo, "3chain3").mounts)
@@ -422,6 +464,7 @@ class GearRepositoryTest {
         val tire = repo.item("3tire")!!
 
         repo.save(tire, tire.record.copy(retiredAt = july), tire.visibility)
+        send()
 
         assertEquals(listOf(GearMount(wheels, march, july)), storedItem(pds.repo, "3tire").mounts)
     }

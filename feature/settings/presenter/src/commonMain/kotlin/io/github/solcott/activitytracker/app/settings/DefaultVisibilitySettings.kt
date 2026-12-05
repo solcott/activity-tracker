@@ -18,8 +18,9 @@ import io.github.solcott.activitytracker.data.activity.VisibilityChoice
 
 /**
  * The default visibilities in Settings: read again on opening (another device may have changed them), and saved as soon as one changes,
- * showing at once and reverting if the save fails. One save at a time: the pickers are disabled while one runs, and a change sent meanwhile
- * is dropped rather than shown unsaved.
+ * showing at once. A save is queued (data/outbox), so it returns at once, also offline; one that can't be queued (a session that can't
+ * reach the athlete's spaces) reverts and says why. One save at a time: a change sent while one is queuing is dropped rather than shown
+ * unsaved.
  */
 @Stable
 class DefaultVisibilitySettings

@@ -3,9 +3,14 @@ package io.github.solcott.activitytracker.data.gear
 import androidx.compose.runtime.Immutable
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.data.activity.OutboxOperation
+import io.github.solcott.activitytracker.data.activity.RejectedChange
 import io.github.solcott.activitytracker.data.activity.deleteOwn
 import io.github.solcott.activitytracker.data.activity.listOwn
 import io.github.solcott.activitytracker.data.activity.writeOwn
+import io.github.solcott.activitytracker.data.db.AppDatabase
+import io.github.solcott.activitytracker.data.db.OutboxEntity
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.AtJson
@@ -15,31 +20,88 @@ import io.github.solcott.activitytracker.lexicon.Tid
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.GearCollectionRecord
 import kotlin.time.Clock
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 
 /** One of the athlete's gear collections: its [record] under [rkey]. [items] are its members that still exist, in its order. */
 @Immutable data class GearCollection(val rkey: String, val record: GearCollectionRecord, val items: List<AtUri> = record.items.orEmpty())
 
 /**
+ * One queued change to the athlete's gear collections (gear/gear-collections): store [record] as the collection [rkey], delete [rkey]
+ * ([delete]), or make [item] a member of exactly the collections [members]. Applied to the collections as stored when sent, so applying it
+ * again changes nothing.
+ */
+@Serializable
+internal data class GearCollectionChange(
+    val rkey: String? = null,
+    val record: GearCollectionRecord? = null,
+    val delete: Boolean = false,
+    val item: AtUri? = null,
+    val members: Set<String>? = null,
+) {
+    /** [collections] with this change made, and the ones it changed (deleted ones with no record). */
+    fun applyTo(collections: List<GearCollection>): AppliedCollections {
+        if (item != null && members != null) {
+            val changed = mutableMapOf<String, GearCollectionRecord?>()
+            val after = collections.map { collection ->
+                val listed = item in collection.items
+                val wanted = collection.rkey in members
+                val items =
+                    when {
+                        wanted && !listed && collection.items.size < GearCollectionRecord.MAX_ITEMS -> collection.items + item
+                        !wanted && listed -> collection.items - item
+                        else -> return@map collection
+                    }
+                val record = collection.record.copy(items = items.ifEmpty { null })
+                changed[collection.rkey] = record
+                GearCollection(collection.rkey, record)
+            }
+            return AppliedCollections(after, changed)
+        }
+        val key = requireNotNull(rkey)
+        val others = collections.filter { it.rkey != key }
+        return if (delete || record == null) AppliedCollections(others, mapOf(key to null))
+        else AppliedCollections(others + GearCollection(key, record), mapOf(key to record))
+    }
+}
+
+/** The [collections] a [GearCollectionChange] leaves, and the records it [changed] by rkey (null: deleted). */
+internal data class AppliedCollections(val collections: List<GearCollection>, val changed: Map<String, GearCollectionRecord?>)
+
+/**
  * The athlete's gear collections (gear/gear-collections): `gear.collection` records in their `self` space only, which the AppView never
- * stores. Membership lives on the collection, so an item's collections are found by scanning them. Saves are direct calls, like gear saves,
- * and refuse a session whose grant predates the record with [GearNeedsSignInException], or one on a PDS without Spaces with
- * [io.github.solcott.activitytracker.data.di.SpacesUnsupportedException].
+ * stores. Membership lives on the collection, so an item's collections are found by scanning them. Saves, deletes and membership changes
+ * are queued in the outbox (data/outbox), laid over what's read at once, and applied to the collections as stored when sent ([apply]). A
+ * session whose grant predates the record is refused before anything is queued with [GearNeedsSignInException], or one on a PDS without
+ * Spaces with [io.github.solcott.activitytracker.data.di.SpacesUnsupportedException].
  */
 @SingleIn(SessionScope::class)
 @Inject
 @Suppress("TooManyFunctions") // The reads and writes, and membership from the item's side.
-class GearCollections(private val clients: SessionClients, private val clock: Clock) {
+class GearCollections(private val db: AppDatabase, private val clients: SessionClients, private val clock: Clock) : OutboxOperation {
+    override val kind = KIND
+    override val changeKind = RejectedChange.Kind.Gear
+
     private val mutex = Mutex()
+
+    /** The collections as last read this session, which stand in for them while they can't be read. */
+    private var lastRead: List<GearCollection>? = null
 
     /** Counts this session's saves and deletes, so screens showing collections read again after each. */
     val changes: StateFlow<Int>
         field = MutableStateFlow(0)
+
+    /** The changes still queued, oldest first. */
+    private val pending: Flow<List<GearCollectionChange>> =
+        db.outbox().operations(clients.did.value, KIND).map { rows -> rows.mapNotNull { it.payload?.let(::decode) } }
 
     /** Whether this session can save collections: not one signed in before its `space:` grant listed `gear.collection`. */
     val canSave: Boolean
@@ -68,7 +130,7 @@ class GearCollections(private val clients: SessionClients, private val clock: Cl
         if (!canSave) throw clients.gearRefused()
         val rkey = existing?.rkey ?: Tid.next(clock)
         val saved = record.copy(items = record.items?.distinct()?.take(GearCollectionRecord.MAX_ITEMS)?.ifEmpty { null })
-        write(rkey, saved)
+        queue(GearCollectionChange(rkey = rkey, record = saved), rkey, saved.name)
         changes.update { it + 1 }
         GearCollection(rkey, saved)
     }
@@ -76,7 +138,7 @@ class GearCollections(private val clients: SessionClients, private val clock: Cl
     /** Deletes the collection at [rkey]. Its items, and every activity's gear, are untouched. */
     suspend fun delete(rkey: String) {
         if (!canSave) throw clients.gearRefused()
-        clients.deleteOwn(Nsid.GEAR_COLLECTION, rkey, self())
+        queue(GearCollectionChange(rkey = rkey, delete = true), rkey, null)
         changes.update { it + 1 }
     }
 
@@ -84,33 +146,66 @@ class GearCollections(private val clients: SessionClients, private val clock: Cl
     suspend fun collectionsOf(item: AtUri): Set<String> = stored().filter { item in it.items }.map { it.rkey }.toSet()
 
     /**
-     * Makes [item] a member of exactly the collections in [rkeys], read afresh so a change on another device isn't lost: it's added at the
-     * end of each it joins, while that collection has room, and removed from the others. Only collections that change are written.
+     * Makes [item] a member of exactly the collections in [rkeys]: it's added at the end of each it joins, while that collection has room,
+     * and removed from the others. Queued, and applied to the collections as stored when sent, so a change on another device isn't lost.
      */
     suspend fun setMembership(item: AtUri, rkeys: Set<String>) = mutex.withLock {
         if (!canSave) throw clients.gearRefused()
-        var changed = false
-        for (collection in stored()) {
-            val listed = item in collection.items
-            val wanted = collection.rkey in rkeys
-            val items =
-                when {
-                    wanted && !listed && collection.items.size < GearCollectionRecord.MAX_ITEMS -> collection.items + item
-                    !wanted && listed -> collection.items - item
-                    else -> continue
-                }
-            write(collection.rkey, collection.record.copy(items = items.ifEmpty { null }))
-            changed = true
-        }
-        if (changed) changes.update { it + 1 }
+        val change = GearCollectionChange(item = item, members = rkeys)
+        if (change.applyTo(stored()).changed.isEmpty()) return@withLock
+        queue(change, "${MEMBERSHIP}${item.rkey ?: item.value}", null)
+        changes.update { it + 1 }
     }
 
     /** Removes [item], just deleted, from every collection listing it. */
     suspend fun removeItem(item: AtUri) = setMembership(item, emptySet())
 
+    /** Makes [row]'s change to the collections as stored now, writing only the ones it changes. */
+    override suspend fun apply(row: OutboxEntity) {
+        val change = decode(requireNotNull(row.payload))
+        val changed = change.applyTo(read()).changed
+        for ((rkey, record) in changed) {
+            if (record == null) clients.deleteOwn(Nsid.GEAR_COLLECTION, rkey, self()) else write(rkey, record)
+        }
+    }
+
+    override suspend fun discarded(row: OutboxEntity): List<AtUri> {
+        changes.update { it + 1 }
+        return emptyList()
+    }
+
+    private suspend fun queue(change: GearCollectionChange, rkey: String, label: String?) {
+        db.outbox()
+            .insert(
+                OutboxEntity(
+                    did = clients.did.value,
+                    operation = KIND,
+                    collection = Nsid.GEAR_COLLECTION,
+                    rkey = rkey,
+                    recordJson = null,
+                    payload = AtJson.encodeToString(GearCollectionChange.serializer(), change),
+                    createdAt = clock.now().toEpochMilliseconds(),
+                    label = label,
+                ),
+            )
+    }
+
+    /**
+     * The collections as stored, with the changes still queued laid over. When they can't be read now (offline), the last read stands in,
+     * so a change made offline still shows; with none this session, the failure is thrown.
+     */
     private suspend fun stored(): List<GearCollection> {
+        val base = runSuspendCatching { read() }.getOrElse { lastRead ?: throw it }
+        return pending.first().fold(base) { shown, change -> change.applyTo(shown).collections }
+    }
+
+    /** The collections as stored now, remembered as [lastRead]. */
+    private suspend fun read(): List<GearCollection> {
         if (!clients.canUseSpaces) return emptyList()
-        return clients.listOwn(Nsid.GEAR_COLLECTION, self()).mapNotNull { (rkey, value) -> decode(value)?.let { GearCollection(rkey, it) } }
+        return clients
+            .listOwn(Nsid.GEAR_COLLECTION, self())
+            .mapNotNull { (rkey, value) -> decode(value)?.let { GearCollection(rkey, it) } }
+            .also { lastRead = it }
     }
 
     private suspend fun write(rkey: String, record: GearCollectionRecord) =
@@ -123,6 +218,8 @@ class GearCollections(private val clients: SessionClients, private val clock: Cl
 
     private fun self() = clients.tiers.uri(AthleteSpace.SELF)
 
+    private fun decode(payload: String) = AtJson.decodeFromString(GearCollectionChange.serializer(), payload)
+
     private fun decode(value: JsonObject): GearCollectionRecord? =
         try {
             AtJson.decodeFromJsonElement(GearCollectionRecord.serializer(), value)
@@ -130,4 +227,11 @@ class GearCollections(private val clients: SessionClients, private val clock: Cl
             // SerializationException is an IllegalArgumentException.
             null
         }
+
+    companion object {
+        const val KIND = "saveGearCollection"
+
+        /** The start of a membership change's key in the outbox: one per item, so an item's changes stay in order. */
+        private const val MEMBERSHIP = "member:"
+    }
 }

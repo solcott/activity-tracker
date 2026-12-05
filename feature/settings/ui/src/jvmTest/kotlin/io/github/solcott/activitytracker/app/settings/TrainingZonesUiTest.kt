@@ -33,4 +33,11 @@ class TrainingZonesUiTest {
         onNodeWithText("Swim zones").performClick()
         assertEquals(1, onAllNodesWithText("Edit").fetchSemanticsNodes().size)
     }
+
+    /** data/outbox: a change here or in an editor still waiting to upload says so above the zones. */
+    @Test
+    fun aChangeWaitingToUploadSaysSo() = runComposeUiTest {
+        setContent { AppPreview { TrainingZonesUi(TrainingZonesSamples.variants.getValue("saveWaiting")) } }
+        onNodeWithText("Your last change here is waiting to upload", substring = true).assertExists()
+    }
 }

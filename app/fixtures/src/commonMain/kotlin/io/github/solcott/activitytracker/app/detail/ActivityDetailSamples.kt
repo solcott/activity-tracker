@@ -543,6 +543,7 @@ object ActivityDetailSamples {
                             ownGroup = OwnGroupState(left = false),
                             canAddPeople = true,
                             zoneAdded = true,
+                            visibilityWaiting = true,
                         ),
                     ),
                 "run" to

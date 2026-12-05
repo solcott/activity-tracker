@@ -49,6 +49,7 @@ fun SegmentsAndGroupsUi(state: SegmentsAndGroupsState, modifier: Modifier = Modi
         },
     ) { padding ->
         ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (state.saveWaiting) SaveWaitingNote()
             SegmentMatching(state)
             GroupActivities(state)
             state.error?.let { ErrorText(it) }

@@ -16,6 +16,8 @@ data class ActivityDefaultsState(
     val defaults: VisibilityFields?,
     val saving: Boolean,
     val error: UiError?,
+    /** A change is queued and not sent yet (data/outbox): it shows already, and the note says it's waiting to upload. */
+    val saveWaiting: Boolean = false,
     val eventSink: (ActivityDefaultsEvent) -> Unit,
 ) : CircuitUiState {
     /** Whether the defaults can be changed now: loaded, a session that can choose, and no save running. */

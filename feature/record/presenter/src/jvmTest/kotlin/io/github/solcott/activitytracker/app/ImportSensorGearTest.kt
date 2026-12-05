@@ -22,6 +22,7 @@ import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.data.activity.trim.TrimDrafts
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.AthleteSpaceDeclaration
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -316,7 +317,11 @@ class ImportSensorGearTest {
     fun aGearFailureKeepsThePreviewAndPublishesNothing() = runTest {
         storeBikes()
         rules()
-        fixture.failSpacePutsOf = setOf(Nsid.GEAR_ITEM)
+        // A session that can't write a new item where it goes: refused before anything is queued. A refusal from the PDS instead
+        // would come later, from the outbox, and leave the import published.
+        fixture.scope =
+            OAuthClientConfig.DEFAULT_SCOPE +
+                AthleteSpaceDeclaration.collections.filter { it != Nsid.GEAR_ITEM }.joinToString("") { "&collection=$it" }
         val repos = fixture.repos()
         presenterTestOf(presenter(repos, FakeNavigator(ImportActivityScreen()))) {
             val read = awaitFrom(picked()) { it.newDevices.cards.size == 3 }
@@ -331,21 +336,23 @@ class ImportSensorGearTest {
     }
 
     @Test
-    fun aLinkFailurePublishesAndSaysTheLinksWerentSaved() = runTest {
+    fun linksThePdsFailsLaterDontHoldBackTheImportAndAreSentWithIt() = runTest {
         storeBikes()
         rules()
         val repos = fixture.repos()
         val navigator = FakeNavigator(ImportActivityScreen())
         presenterTestOf(presenter(repos, navigator)) {
             val read = awaitFrom(picked()) { it.newDevices.cards.size == 3 }
+            // Queued with the import (data/outbox): the PDS failing the gear record leaves the import saved, and both are sent once it
+            // recovers.
             fixture.failSpacePutsOf = setOf(Nsid.GEAR_AUTO_ASSIGN)
             read.newDevices.eventSink(NewDeviceEvent.Decide(read.newDevices.cards[0].id, NewDeviceDecision.NotGear))
             awaitUntil { it.newDevices.cards[0].decision == NewDeviceDecision.NotGear }.eventSink(ImportActivityEvent.Save(null))
-            val after = awaitUntil { it.afterImport != null }
-            assertEquals(true, after.afterImport?.linksNotSaved)
-            assertTrue(fixture.putRecords.any { it["\$type"]?.jsonPrimitive?.content == Nsid.FEED_ACTIVITY }, "published")
-            after.eventSink(ImportActivityEvent.After.Done)
             assertTrue(navigator.awaitNextScreen() is ActivityDetailScreen)
+            assertTrue(repos.activities.sync() > 0, "the PDS failing, the links and what follows them wait")
+            fixture.failSpacePutsOf = emptySet()
+            assertEquals(0, repos.activities.sync())
+            assertTrue(fixture.putRecords.any { it["\$type"]?.jsonPrimitive?.content == Nsid.FEED_ACTIVITY }, "published")
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -373,6 +380,7 @@ class ImportSensorGearTest {
                 if (accept) {
                     offered.eventSink(ImportActivityEvent.After.ApplyToPast)
                     assertTrue(navigator.awaitNextScreen() is ActivityDetailScreen, "it leaves once they're done")
+                    repos.pacer.runUntilIdleOrPaused()
                     assertTrue(fixture.spacePuts.size + fixture.putRecords.size > putsBefore, "the earlier rides were rewritten")
                 } else {
                     offered.eventSink(ImportActivityEvent.After.Done)

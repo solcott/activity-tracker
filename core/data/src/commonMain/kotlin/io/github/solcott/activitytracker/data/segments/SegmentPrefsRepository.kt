@@ -2,9 +2,9 @@ package io.github.solcott.activitytracker.data.segments
 
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import io.github.solcott.activitytracker.data.activity.readSelfSetting
+import io.github.solcott.activitytracker.data.activity.RejectedChange
+import io.github.solcott.activitytracker.data.activity.SelfRecordSaves
 import io.github.solcott.activitytracker.data.activity.requireSpacesFor
-import io.github.solcott.activitytracker.data.activity.writeSelfRecord
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentPrefsRecord
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
@@ -30,14 +31,17 @@ enum class SegmentMatching {
 /**
  * The athlete's segment matching setting: the `actor.segmentPrefs` record in their `self` space. While it's on, each activity with a track
  * gets a segment track the AppView may match against ([SegmentTracks]); it's off until the athlete turns it on. Read once per session
- * (again after a failed read); anything unknown counts as off for writing. Saves are direct calls, like
- * [PrivacyZones][io.github.solcott.activitytracker.data.activity.PrivacyZones]: consent that silently applied later would be the wrong
- * failure.
+ * (again after a failed read); anything unknown counts as off for writing. Saves are queued ([SelfRecordSaves]) and shown at once, each
+ * sending only the setting it changed; Segments & groups says one is waiting to upload. A session that can't write the record is refused
+ * before anything is queued.
  */
 @SingleIn(SessionScope::class)
 @Inject
-class SegmentPrefsRepository(private val clients: SessionClients, private val clock: Clock) {
+class SegmentPrefsRepository(private val clients: SessionClients, private val clock: Clock, private val saves: SelfRecordSaves) {
     private val mutex = Mutex()
+
+    /** Whether a change is waiting to upload. */
+    val waiting: Flow<Boolean> = saves.waiting(Nsid.ACTOR_SEGMENT_PREFS)
 
     /** The setting as last read or saved this session; null until it has been read. */
     val current: StateFlow<SegmentMatching?>
@@ -82,41 +86,60 @@ class SegmentPrefsRepository(private val clients: SessionClients, private val cl
     suspend fun refresh(): SegmentMatching? = mutex.withLock { read()?.let(::remember) ?: current.value }
 
     /**
-     * Saves [matching] and returns it, keeping the leaderboard choice as stored. Throws if the PDS can't be reached, keeping the setting
-     * saved before, and refuses a session that can't write it. Each save sets [saved], after which [SegmentTrackSweeper.sweep] writes or
-     * deletes the segment tracks.
+     * Saves [matching] and returns it: queued, sending only the setting itself, so the leaderboard choice stays as stored when it's sent.
+     * Refuses a session that can't write it. Each save sets [saved], after which [SegmentTrackSweeper.sweep] writes or deletes the segment
+     * tracks.
      */
     suspend fun save(matching: Boolean): SegmentMatching = mutex.withLock {
-        val hidden = storedHidden()
-        val record = write(matching, hidden)
+        known()
+        val record = write(matching = matching, hidden = hiddenFromLeaderboards.value == true)
         (if (matching) SegmentMatching.ON else SegmentMatching.OFF).also {
             current.value = it
-            hiddenFromLeaderboards.value = hidden
             saved.value = record.updatedAt
         }
     }
 
     /**
-     * Saves whether the athlete hides from every leaderboard, keeping matching as stored now (not as this session last read it). Throws as
-     * [save] does, keeping the choice saved before. Offered only while matching is on, so it never needs a sweep.
+     * Saves whether the athlete hides from every leaderboard: queued, sending only that choice, so matching stays as stored when it's sent.
+     * Offered only while matching is on, so it never needs a sweep.
      */
     suspend fun saveLeaderboards(hidden: Boolean) = mutex.withLock {
-        val matching = readForSave().matching
-        write(matching.isOn, hidden)
-        current.value = matching
+        known()
+        write(matching = current.value?.isOn == true, hidden = hidden)
         hiddenFromLeaderboards.value = hidden
     }
 
-    /** The leaderboard choice to keep in a save, read now: another device may have changed it. False only when there's no record yet. */
-    private suspend fun storedHidden(): Boolean = readForSave().hidden
+    /**
+     * The setting as this session knows it, read first if it hasn't been. A save needs it, since a change from an unknown setting can't say
+     * what changed: refused when it can't be read (throws, or [IllegalStateException] when the space refuses the session).
+     */
+    private suspend fun known(): SegmentMatching {
+        clients.requireSpacesFor(Visibility.SELF, Nsid.ACTOR_SEGMENT_PREFS)
+        return current.value ?: read()?.let(::remember) ?: error("Segment matching can't be read now")
+    }
 
-    /** The record read now, before a save keeps the setting it doesn't change; throws when it can't be read, as the save would. */
-    private suspend fun readForSave(): Read = read() ?: error("The segment settings can't be read")
-
+    /** Queues the change from the settings as last shown to [matching] and [hidden]: only the one that differs is sent. */
     private suspend fun write(matching: Boolean, hidden: Boolean): SegmentPrefsRecord {
         clients.requireSpacesFor(Visibility.SELF, Nsid.ACTOR_SEGMENT_PREFS)
-        val record = SegmentPrefsRecord(matching = matching, updatedAt = clock.now(), hideFromLeaderboards = hidden.takeIf { it })
-        clients.writeSelfRecord(Nsid.ACTOR_SEGMENT_PREFS, SegmentPrefsRecord.RKEY, SegmentPrefsRecord.serializer(), record)
+        val now = clock.now()
+        val before =
+            current.value
+                ?.takeIf { it != SegmentMatching.NEVER_ASKED }
+                ?.let {
+                    SegmentPrefsRecord(
+                        matching = it.isOn,
+                        updatedAt = now,
+                        hideFromLeaderboards = hiddenFromLeaderboards.value?.takeIf { h -> h },
+                    )
+                }
+        val record = SegmentPrefsRecord(matching = matching, updatedAt = now, hideFromLeaderboards = hidden.takeIf { it })
+        saves.save(
+            Nsid.ACTOR_SEGMENT_PREFS,
+            SegmentPrefsRecord.serializer(),
+            before,
+            record,
+            RejectedChange.SettingsPage.SegmentsAndGroups,
+        )
         return record
     }
 
@@ -133,7 +156,7 @@ class SegmentPrefsRepository(private val clients: SessionClients, private val cl
     private suspend fun read(): Read? =
         if (!canUse) null
         else
-            clients.readSelfSetting(
+            saves.readSetting(
                 Nsid.ACTOR_SEGMENT_PREFS,
                 SegmentPrefsRecord.RKEY,
                 SegmentPrefsRecord.serializer(),

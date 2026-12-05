@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.app.settings.ActivityDefaultsEvent
 import io.github.solcott.activitytracker.app.settings.ActivityDefaultsPresenter
 import io.github.solcott.activitytracker.app.settings.ActivityDefaultsScreen
 import io.github.solcott.activitytracker.app.visibility.VisibilityEvent
+import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
@@ -12,6 +13,8 @@ import io.github.solcott.activitytracker.lexicon.app.Visibility
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
@@ -55,6 +58,7 @@ class ActivityDefaultsPresenterTest {
             assertEquals(persistentListOf(Visibility.MUTUALS, Visibility.SELF), saved.defaults?.categoryOptions)
             cancelAndIgnoreRemainingEvents()
         }
+        assertEquals(0, repos.activities.sync(), "the queued changes are sent")
         val record = AtJson.parseToJsonElement(fixture.activityDefaults!!).jsonObject
         assertEquals(Visibility.MUTUALS, record.getValue("visibility").jsonPrimitive.content)
         assertEquals(Visibility.SELF, record.getValue("details").jsonObject.getValue("heartRate").jsonPrimitive.content)
@@ -88,31 +92,56 @@ class ActivityDefaultsPresenterTest {
     }
 
     @Test
-    fun aFailedSaveKeepsTheEarlierChoiceAndShowsAnErrorOnThePage() = runTest {
-        fixture.failSpacePutsOf = setOf(Nsid.ACTOR_ACTIVITY_DEFAULTS)
+    fun aChangeOfflineShowsAtOnceSaysItsWaitingAndIsSentLater() = runTest {
+        val repos = fixture.repos()
+        presenterTestOf({ ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults) }) {
+            val loaded = awaitUntil { it.defaults != null }
+            fixture.failWrites = true
+            loaded.defaults!!.eventSink(VisibilityEvent.CategoryChanged(DetailCategory.HEART_RATE, Visibility.SELF))
+            val waiting = awaitUntil { it.saveWaiting && it.defaults?.tierOf(DetailCategory.HEART_RATE) == Visibility.SELF }
+            assertNull(waiting.error, "queued, so nothing failed")
+            assertTrue(waiting.canChange, "the choices stay available")
+            assertEquals(1, repos.activities.sync(), "queued until the server takes it")
+            fixture.failWrites = false
+            assertEquals(0, repos.activities.sync())
+            awaitUntil { !it.saveWaiting }
+            cancelAndIgnoreRemainingEvents()
+        }
+        val record = AtJson.parseToJsonElement(fixture.activityDefaults!!).jsonObject
+        assertEquals(Visibility.SELF, record.getValue("details").jsonObject.getValue("heartRate").jsonPrimitive.content)
+    }
+
+    @Test
+    fun aChangeThatCantBeQueuedKeepsTheEarlierChoiceAndShowsAnErrorOnThePage() = runTest {
+        // A session whose grant lists the athlete's spaces but not the defaults record.
+        fixture.scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}"
         val repos = fixture.repos()
         presenterTestOf({ ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults) }) {
             awaitUntil { it.defaults != null }.defaults!!.eventSink(VisibilityEvent.ActivityChanged(Visibility.SELF))
             val failed = awaitUntil { it.error != null && !it.saving }
-            assertEquals(UiError.Kind.SaveSettings, failed.error?.kind)
+            assertEquals(UiError.Kind.SignInAgain, failed.error?.kind)
             assertEquals(Visibility.PUBLIC, failed.defaults?.activity)
             cancelAndIgnoreRemainingEvents()
         }
+        assertEquals(0, repos.activities.sync(), "nothing was queued")
     }
 
     @Test
-    fun aChangeSentTwiceWhileSavingSavesOnce() = runTest {
+    fun twoQuickChangesAreSentInOrder() = runTest {
         val repos = fixture.repos()
         presenterTestOf({ ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults) }) {
             val defaults = awaitUntil { it.defaults != null }.defaults!!
-            val save = CompletableDeferred<Unit>().also { fixture.gate = it }
             defaults.eventSink(VisibilityEvent.ActivityChanged(Visibility.SELF))
-            val saving = awaitUntil { it.saving }
-            saving.defaults!!.eventSink(VisibilityEvent.ActivityChanged(Visibility.MUTUALS))
-            save.complete(Unit)
-            assertEquals(Visibility.SELF, awaitUntil { !it.saving }.defaults?.activity)
+            awaitUntil { !it.saving && it.defaults?.activity == Visibility.SELF }
+                .defaults!!
+                .eventSink(VisibilityEvent.ActivityChanged(Visibility.MUTUALS))
+            awaitUntil { !it.saving && it.defaults?.activity == Visibility.MUTUALS }
             cancelAndIgnoreRemainingEvents()
         }
-        assertEquals(1, fixture.spacePuts.count { (_, record) -> "visibility" in record && "details" in record })
+        assertEquals(0, repos.activities.sync())
+        assertEquals(
+            Visibility.MUTUALS,
+            AtJson.parseToJsonElement(fixture.activityDefaults!!).jsonObject.getValue("visibility").jsonPrimitive.content,
+        )
     }
 }

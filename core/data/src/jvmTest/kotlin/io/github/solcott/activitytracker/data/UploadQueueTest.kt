@@ -4,14 +4,18 @@ import io.github.solcott.activitytracker.atproto.xrpc.RateLimit
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.activity.ImportProgress
 import io.github.solcott.activitytracker.data.activity.ImportSaveStatus
+import io.github.solcott.activitytracker.data.activity.RejectedChange
 import io.github.solcott.activitytracker.data.activity.UploadLog
 import io.github.solcott.activitytracker.data.activity.UploadQueue
 import io.github.solcott.activitytracker.data.activity.UploadSource
+import io.github.solcott.activitytracker.data.activity.VisibilityChoice
 import io.github.solcott.activitytracker.data.activity.timeLeft
 import io.github.solcott.activitytracker.data.db.BulkLeft
 import io.github.solcott.activitytracker.data.db.ImportSaveEntity
 import io.github.solcott.activitytracker.data.db.ImportSaveItemEntity
 import io.github.solcott.activitytracker.data.importsave.testImportSaves
+import io.github.solcott.activitytracker.data.profile.DetailsVisibility
+import io.github.solcott.activitytracker.data.profile.ProfileEdit
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
@@ -21,8 +25,10 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.ProfileDetails
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.atproto.UploadBlob
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -97,6 +103,58 @@ class UploadQueueTest {
         assertEquals(0, summary.own, "not uploading any more")
         assertEquals(1, summary.refused)
         assertEquals(false, summary.uploading)
+    }
+
+    /** design §8: a refused operation is listed by its label, here the activity's title, which the queue names it by. */
+    @Test
+    fun aRefusedVisibilityChangeIsListedByItsActivitysTitle() = runTest {
+        val s = pds.session()
+        val uri = s.activities.publish(draft("Morning ride"))
+        assertEquals(0, s.activities.sync())
+        pds.failPutsOf = Nsid.FEED_ACTIVITY
+        val view =
+            ActivityView(
+                uri = uri,
+                cid = Cid("bafyrec"),
+                author = ProfileViewBasic(s.clients.did, Handle("alice.test")),
+                record = ActivityRecord(Sport.RIDE, start, 3600, start, title = "Morning ride"),
+                likeCount = 0,
+                commentCount = 0,
+                indexedAt = Clock.System.now(),
+            )
+        s.manager.setVisibility(view, VisibilityChoice(Visibility.FOLLOWERS))
+        s.activities.sync()
+
+        val refused = s.uploads().queue.first().refusedOther.single()
+        assertEquals(RejectedChange.Kind.Visibility, refused.kind)
+        assertEquals("Morning ride", refused.label)
+        assertEquals(1, s.uploads().summary.first().refused)
+    }
+
+    /** A refused settings change is listed by its page. */
+    @Test
+    fun aRefusedActivityDefaultsChangeIsListedByItsPage() = runTest {
+        val s = pds.session()
+        pds.failPutsOf = Nsid.ACTOR_ACTIVITY_DEFAULTS
+        s.defaults.save(VisibilityChoice(Visibility.FOLLOWERS))
+        s.activities.sync()
+
+        val refused = s.uploads().queue.first().refusedOther.single()
+        assertEquals(RejectedChange.Kind.Settings, refused.kind)
+        assertEquals(RejectedChange.SettingsPage.ActivityDefaults, refused.settingsPage)
+    }
+
+    /** An operation still uploading is counted with the other changes, never listed. */
+    @Test
+    fun anUploadingProfileSaveIsCountedNotListed() = runTest {
+        val s = pds.session()
+        pds.pdsUnreachable = true
+        s.profiles().save(ProfileEdit("Alice", "", ProfileDetails(), DetailsVisibility()))
+
+        val summary = s.uploads().summary.first()
+        assertEquals(1, summary.other)
+        assertEquals(0, summary.refused)
+        assertTrue(s.uploads().queue.first().refusedOther.isEmpty())
     }
 
     @Test

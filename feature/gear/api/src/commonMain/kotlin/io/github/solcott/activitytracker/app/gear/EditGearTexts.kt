@@ -23,6 +23,10 @@ import kotlinx.datetime.LocalDate
  */
 @Suppress("TooManyFunctions") // Every line Edit gear and Edit collection show, chosen once for both UIs.
 object EditGearTexts {
+    /** That the item's last save hasn't reached the athlete's server yet: shown at the top of the form until it's sent. */
+    val saveWaiting: AppText
+        get() = AppText.named("gear_save_waiting")
+
     /** "Add gear" or "Edit gear". */
     fun title(isNew: Boolean): AppText = AppText.named(if (isNew) "gear_new_title" else "gear_edit_title")
 

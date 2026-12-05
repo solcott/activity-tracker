@@ -12,7 +12,7 @@ import Testing
 struct GearEditorsSnapshotTests {
     nonisolated private static let gearSamples = ["loading", "failed", "loaded", "invalid", "new", "oneChange"]
     nonisolated private static let gearVariants = [
-        "mountedRetired", "imperial", "saving", "saveFailed", "confirmingDelete", "retired", "retireWaits", "confirmDiscard",
+        "mountedRetired", "imperial", "saving", "saveFailed", "confirmingDelete", "retired", "retireWaits", "confirmDiscard", "saveWaiting",
     ]
     nonisolated private static let collectionSamples = ["loading", "failed", "loaded", "invalid", "new", "reordered"]
     nonisolated private static let collectionVariants = ["full", "nothingToAdd", "saving", "saveFailed"]

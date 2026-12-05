@@ -6,8 +6,6 @@ import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
-import io.github.solcott.activitytracker.lexicon.app.ProfileRecord
-import kotlin.time.Clock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -19,7 +17,6 @@ import kotlinx.coroutines.flow.StateFlow
 @Inject
 class UnitsRepository(
     private val profiles: ProfileRepository,
-    private val clock: Clock,
     logger: Logger,
     private val default: UnitSystem = UnitSystem.defaultFor(deviceRegion()),
 ) {
@@ -36,16 +33,13 @@ class UnitsRepository(
     }
 
     /**
-     * Saves [value] to the profile record. Updates [units] optimistically and reverts if the write fails, then rethrows. Reads the record
-     * first because `putRecord` replaces it whole, and the other fields (display name, bio) must survive.
+     * Queues saving [value] to the profile record (data/outbox), changing only its `units`, and updates [units] at once; reverts and
+     * rethrows if it can't be queued.
      */
     suspend fun set(value: UnitSystem) {
         val previous = units.value
         units.value = value
-        runSuspendCatching {
-            val record = profiles.ownProfileRecord() ?: ProfileRecord(createdAt = clock.now())
-            profiles.saveProfile(record.copy(units = value.token))
-        }
+        runSuspendCatching { profiles.saveUnits(value.token) }
             .onFailure { e ->
                 units.value = previous
                 throw e

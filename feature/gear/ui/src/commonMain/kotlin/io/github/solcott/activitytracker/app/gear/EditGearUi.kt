@@ -162,6 +162,15 @@ private fun ColumnScope.Cards(state: EditGearState) {
     var open by rememberSaveable { mutableStateOf(if (state.opensName) NAME_STRIP else null) }
     SideEffect(state.nameMissing) { if (state.nameMissing) open = NAME_STRIP }
     val toggle = { strip: String -> open = if (open == strip) null else strip }
+    // A save made earlier closed the form at once; until it's sent, say so.
+    if (state.saveWaiting) {
+        Text(
+            EditGearTexts.saveWaiting.string(),
+            Modifier.padding(horizontal = 16.dp),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
     AboutCard(state, open, toggle)
     UsageCard(state, open, toggle)
     AudienceCard(state, open, toggle)

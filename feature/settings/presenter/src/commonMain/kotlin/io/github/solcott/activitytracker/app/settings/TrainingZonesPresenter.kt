@@ -49,6 +49,7 @@ fun TrainingZonesPresenter(navigator: Navigator, profiles: ProfileRepository, un
     // Picked and not yet saved, shown in place of the saved visibility until the save lands.
     val visibilitySetting = rememberOptimisticSetting<String>(flights, VISIBILITY)
     val savingVisibility = visibilitySetting.saving
+    val saveWaiting by profiles.saveWaiting.collectAsState(false)
 
     val savedVisibility = profile?.let { DetailGroup.Training.visibility(it.visibility) } ?: Visibility.SELF
     val zones = remember(profile, unitSystem) { profile?.let { zonesOf(it, unitSystem) } }
@@ -57,6 +58,7 @@ fun TrainingZonesPresenter(navigator: Navigator, profiles: ProfileRepository, un
         visibility = visibilitySetting.pending ?: savedVisibility,
         savingVisibility = savingVisibility,
         error = error,
+        saveWaiting = saveWaiting,
     ) { event ->
         when (event) {
             TrainingZonesEvent.Back -> navigator.pop()

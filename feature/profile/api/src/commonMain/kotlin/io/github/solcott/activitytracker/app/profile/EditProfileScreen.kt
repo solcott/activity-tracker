@@ -73,6 +73,8 @@ data class EditProfileState(
     /** A session signed in before its grant covered the athlete's spaces: hidden details can't be saved until they sign in again. */
     val needsSignIn: Boolean = false,
     val saving: Boolean,
+    /** A save is queued and not sent yet (data/outbox): the form shows what it saved, and says it's waiting to upload. */
+    val saveWaiting: Boolean = false,
     /** Why a save failed. */
     val error: UiError?,
     val eventSink: (EditProfileEvent) -> Unit,

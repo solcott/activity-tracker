@@ -4,6 +4,7 @@ import com.slack.circuit.test.FakeNavigator
 import io.github.solcott.activitytracker.app.settings.ClubsSettingsEvent
 import io.github.solcott.activitytracker.app.settings.ClubsSettingsPresenter
 import io.github.solcott.activitytracker.app.settings.ClubsSettingsScreen
+import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.uistate.hasLoaded
@@ -12,13 +13,13 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-/** Settings → Clubs (clubs/club-feed): the default and a switch per club, each saved at once, a failure showing the earlier value. */
+/** Settings → Clubs (clubs/club-feed): the default and a switch per club, each shown at once and queued to upload (data/outbox). */
 class ClubsSettingsPresenterTest {
     private val fixture = SessionTestFixture().apply { inAClub = true }
     private val lonePeak = "did:plc:lonepeak"
@@ -59,6 +60,7 @@ class ClubsSettingsPresenterTest {
             assertNull(off.error)
             cancelAndIgnoreRemainingEvents()
         }
+        assertEquals(0, repos.activities.sync())
         val saved = AtJson.parseToJsonElement(assertNotNull(fixture.clubPrefs)).jsonObject
         assertEquals(Nsid.ACTOR_CLUB_PREFS, saved.getValue("\$type").jsonPrimitive.content)
         assertEquals(listOf(lonePeak), saved.getValue("hiddenClubs").jsonArray.map { it.jsonPrimitive.content })
@@ -73,6 +75,7 @@ class ClubsSettingsPresenterTest {
             awaitUntil { !it.saving && it.showByDefault == false }
             cancelAndIgnoreRemainingEvents()
         }
+        assertEquals(0, repos.activities.sync())
         val saved = AtJson.parseToJsonElement(assertNotNull(fixture.clubPrefs)).jsonObject
         assertEquals("true", saved.getValue("hideByDefault").jsonPrimitive.content)
     }
@@ -83,42 +86,53 @@ class ClubsSettingsPresenterTest {
         val repos = repos()
         presenterTestOf({ ClubsSettingsPresenter(FakeNavigator(ClubsSettingsScreen), repos.clubs, repos.clubPrefs) }) {
             val loaded = awaitUntil { it.clubs.hasLoaded && it.showByDefault == true }
-            val gate = CompletableDeferred<Unit>()
-            fixture.gate = gate
             loaded.eventSink(ClubsSettingsEvent.ClubShownChanged(lonePeak, false))
-            val saving = awaitUntil { it.saving }
-            assertFalse(saving.canChangeClubs, "the switches wait for the save")
-            saving.eventSink(ClubsSettingsEvent.ShowByDefaultChanged(false))
-            testScheduler.runCurrent()
-            // Ignored, the change publishes no state; before, it showed until the first save ended and then went back.
-            runCatching { expectMostRecentItem() }
-                .getOrNull()
-                ?.let {
-                    assertEquals(true, it.showByDefault, "the change made meanwhile isn't shown")
-                }
-            fixture.gate = null
-            gate.complete(Unit)
+            loaded.eventSink(ClubsSettingsEvent.ShowByDefaultChanged(false))
             val done = awaitUntil { !it.saving && it.rows.singleOrNull()?.shown == false }
             assertEquals(true, done.showByDefault)
             cancelAndIgnoreRemainingEvents()
         }
+        assertEquals(0, repos.activities.sync())
         val saved = AtJson.parseToJsonElement(assertNotNull(fixture.clubPrefs)).jsonObject
         assertNull(saved["hideByDefault"], "only the first change was saved")
     }
 
-    /** clubs/club-feed, Save fails: the switch returns to its earlier value and the page says it couldn't save. */
+    /** data/outbox: a change while the PDS can't be reached shows at once, says it's waiting to upload, and is sent later. */
     @Test
-    fun aFailedSaveShowsTheEarlierValueAndWhy() = runTest {
+    fun aChangeOfflineShowsAtOnceSaysItsWaitingAndIsSentLater() = runTest {
         val repos = repos()
         presenterTestOf({ ClubsSettingsPresenter(FakeNavigator(ClubsSettingsScreen), repos.clubs, repos.clubPrefs) }) {
             val loaded = awaitUntil { it.clubs.hasLoaded && it.showByDefault != null }
-            fixture.failWrites = true
+            fixture.offline = true
             loaded.eventSink(ClubsSettingsEvent.ClubShownChanged(lonePeak, false))
-            val failed = awaitUntil { it.error != null && !it.saving }
-            assertEquals(UiError.Kind.SaveClubFeedChoice, failed.error?.kind)
-            assertEquals(true, failed.rows.single().shown, "back at its earlier value")
+            val waiting = awaitUntil { !it.saving && it.saveWaiting && it.rows.singleOrNull()?.shown == false }
+            assertNull(waiting.error)
+            assertNull(fixture.clubPrefs, "not sent yet")
+
+            fixture.offline = false
+            assertEquals(0, repos.activities.sync())
+            awaitUntil { !it.saveWaiting }
             cancelAndIgnoreRemainingEvents()
         }
+        val saved = AtJson.parseToJsonElement(assertNotNull(fixture.clubPrefs)).jsonObject
+        assertEquals(listOf(lonePeak), saved.getValue("hiddenClubs").jsonArray.map { it.jsonPrimitive.content })
+    }
+
+    /** A session whose grant doesn't list the choices can't change them, and queues nothing that the PDS would refuse. */
+    @Test
+    fun aSessionThatCantWriteTheChoicesQueuesNothing() = runTest {
+        fixture.scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}"
+        val repos = repos()
+        presenterTestOf({ ClubsSettingsPresenter(FakeNavigator(ClubsSettingsScreen), repos.clubs, repos.clubPrefs) }) {
+            val loaded = awaitUntil { it.clubs.hasLoaded }
+            assertFalse(loaded.canUse)
+            assertFalse(loaded.canChangeClubs)
+            loaded.eventSink(ClubsSettingsEvent.ClubShownChanged(lonePeak, false))
+            testScheduler.runCurrent()
+            assertFalse(repos.clubPrefs.waiting.first())
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(0, repos.activities.sync())
         assertNull(fixture.clubPrefs)
     }
 
@@ -135,6 +149,7 @@ class ClubsSettingsPresenterTest {
             assertEquals(true, off.rows.single().shown, "the feed choice stays")
             cancelAndIgnoreRemainingEvents()
         }
+        assertEquals(0, repos.activities.sync())
         val saved = AtJson.parseToJsonElement(assertNotNull(fixture.clubPrefs)).jsonObject
         assertEquals(listOf(lonePeak), saved.getValue("statsHiddenClubs").jsonArray.map { it.jsonPrimitive.content })
     }
@@ -150,6 +165,7 @@ class ClubsSettingsPresenterTest {
             assertFalse(off.listedIn(off.rows.single()))
             cancelAndIgnoreRemainingEvents()
         }
+        assertEquals(0, repos.activities.sync())
         val saved = AtJson.parseToJsonElement(assertNotNull(fixture.clubPrefs)).jsonObject
         assertEquals("true", saved.getValue("statsHidden").jsonPrimitive.content)
     }

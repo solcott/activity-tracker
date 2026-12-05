@@ -40,7 +40,7 @@ class PastImportsMatcher(
             .map { it.activity }
             .distinct()
             .filter { it !in except }
-            .mapNotNull { activity -> places.read(activity).full?.let { target(activity, it, item, items) } }
+            .mapNotNull { activity -> stored(activity)?.let { target(activity, it, item, items) } }
     }
 
     /**
@@ -52,7 +52,7 @@ class PastImportsMatcher(
         val items = gear.items()
         var changed = 0
         imports.forEachIndexed { index, import ->
-            val full = places.read(import.activity).full
+            val full = stored(import.activity)
             val target = full?.let { target(import.activity, it, import.gear, items, lifted = true) }
             if (full != null && target != null) {
                 val view = feed.activity(import.activity)
@@ -66,6 +66,12 @@ class PastImportsMatcher(
         }
         return changed
     }
+
+    /** [activity] as stored, with the gear its queued edit gives it, so a pass run again before the last one is sent skips it. */
+    private suspend fun stored(activity: AtUri): ActivityRecord? =
+        places.read(activity).full?.let { record ->
+            manager.queuedGear(activity)?.let { record.copy(gear = it.ifEmpty { null }) } ?: record
+        }
 
     /**
      * What [activity] (stored as [record]) would gain: [item] lifted through its mounts at the start (unless [lifted] already), when it's

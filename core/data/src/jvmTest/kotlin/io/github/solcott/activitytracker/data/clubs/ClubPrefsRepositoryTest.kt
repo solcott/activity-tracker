@@ -30,9 +30,23 @@ class ClubPrefsRepositoryTest {
     private val lonePeak = Did("did:plc:lonepeak")
     private val nordic = Did("did:plc:nordic")
 
-    private suspend fun prefs(scope: String? = null) = ClubPrefsRepository(pds.session(scope).clients, clock)
+    /** Every session [prefs] opened, each a device whose queued saves [sent] sends. */
+    private val sessions = mutableListOf<FakeAthletePds.Session>()
 
-    private fun stored(): ClubPrefsRecord? =
+    /** A device's choices, opened once what the others queued is sent, as when they're online. */
+    private suspend fun prefs(scope: String? = null): ClubPrefsRepository {
+        sent()
+        val session = pds.session(scope).also { sessions += it }
+        return ClubPrefsRepository(session.clients, clock, session.selfRecords)
+    }
+
+    /** Sends what every device queued, and says it all went. */
+    private suspend fun sent() = sessions.forEach { assertEquals(0, it.outbox.drain()) }
+
+    /** The record as stored once every device's queued saves are sent. */
+    private suspend fun stored(): ClubPrefsRecord? = sent().let { storedNow() }
+
+    private fun storedNow(): ClubPrefsRecord? =
         pds.stored[AthleteSpace.SELF]?.get(key)?.let { AtJson.decodeFromJsonElement(ClubPrefsRecord.serializer(), it) }
 
     @Test
@@ -68,15 +82,29 @@ class ClubPrefsRepositoryTest {
     }
 
     @Test
-    fun aFailedSaveKeepsTheEarlierChoice() = runTest {
+    fun aChoiceOfflineShowsAtOnceAndIsSentLater() = runTest {
         val repo = prefs()
         repo.load()
         pds.offline = true
 
-        assertTrue(runCatching { repo.setShownIn(lonePeak, false) }.isFailure)
-        assertTrue(repo.current.value?.shownIn(lonePeak) == true)
+        repo.setShownIn(lonePeak, false)
+        assertFalse(repo.current.value!!.shownIn(lonePeak), "shown at once")
+        assertEquals(1, sessions.single().outbox.drain(), "queued until the PDS answers")
         pds.offline = false
-        assertNull(stored())
+        assertNull(storedNow(), "not sent yet")
+        assertEquals(listOf(lonePeak), stored()?.hiddenClubs)
+    }
+
+    @Test
+    fun aClubAnotherDeviceTurnedOffStaysOffWhenAnOlderViewTurnsOneOn() = runTest {
+        val here = prefs()
+        here.setShownIn(nordic, false)
+        sent()
+        // This device last saw only Nordic off; another turns Lone Peak off meanwhile.
+        prefs().setShownIn(lonePeak, false)
+        sent()
+        here.setShownIn(nordic, true)
+        assertEquals(listOf(lonePeak), stored()?.hiddenClubs, "only Nordic changed: Lone Peak stays hidden")
     }
 
     @Test
@@ -119,6 +147,7 @@ class ClubPrefsRepositoryTest {
         assertFalse(repo.canUse)
         assertEquals(ClubFeedChoices.DEFAULT, repo.load())
         assertTrue(runCatching { repo.setShownIn(lonePeak, false) }.isFailure)
+        assertTrue(sessions.single().db.outbox().pending(pds.did.value).isEmpty(), "nothing queued")
         assertNull(stored())
     }
 
@@ -151,7 +180,7 @@ class ClubPrefsRepositoryTest {
         assertTrue(ClubListingAsks(db).asked(athlete, lonePeak), "kept on the device")
         assertFalse(asks.asked(athlete, nordic))
         assertFalse(asks.asked(Did("did:plc:bob"), lonePeak), "per account")
-        assertNull(stored(), "Not now writes no record")
+        assertNull(storedNow(), "Not now writes no record")
         db.close()
     }
 }

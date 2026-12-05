@@ -92,6 +92,22 @@ class UploadsUiTest {
         assertEquals(listOf(UploadsEvent.SendAgain("3k5"), UploadsEvent.Cancel("3klike")), events)
     }
 
+    /** design §8: a refused operation is listed by its label, with Retry and Discard like any refused change. */
+    @Test
+    fun refusedOperationsAreNamedByTheirLabels() = runComposeUiTest {
+        val events = mutableListOf<UploadsEvent>()
+        setContent { AppPreview { UploadsUi(UploadsSamples.refused.copy(eventSink = { events += it })) } }
+        val list = onNode(hasScrollToNodeAction())
+        list.performScrollToNode(hasText("Visibility of Morning Ride"))
+        onNodeWithText("Visibility of Morning Ride").assertExists()
+        onNodeWithContentDescription("Send Visibility of Morning Ride again").performClick()
+        list.performScrollToNode(hasText("Activity defaults"))
+        onNodeWithContentDescription("Cancel Activity defaults").performClick()
+        list.performScrollToNode(hasText("Your profile"))
+        onNodeWithText("Your profile").assertExists()
+        assertEquals(listOf(UploadsEvent.SendAgain("3kmove"), UploadsEvent.Cancel("3kdefaults")), events)
+    }
+
     @Test
     fun aChangeBeingSentCantBeTappedAgain() = runComposeUiTest {
         setContent { AppPreview { UploadsUi(UploadsSamples.sendingAgain) } }

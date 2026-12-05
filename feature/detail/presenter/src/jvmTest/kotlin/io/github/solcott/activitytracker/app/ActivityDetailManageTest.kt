@@ -27,7 +27,6 @@ import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feed.LocalLikes
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
 import io.github.solcott.activitytracker.data.profile.BlockRepository
-import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.segments.OwnGroups
 import io.github.solcott.activitytracker.data.segments.SegmentRepository
 import io.github.solcott.activitytracker.data.sport.RecentActivityTypes
@@ -188,7 +187,7 @@ class ActivityDetailManageTest {
                 testSegments(db, clients, writer, outbox, privacy, tracks).tracks,
                 testSegments(db, clients, writer, outbox, privacy, tracks).sweeper,
             )
-        val profiles = ProfileRepository(clients, Clock.System, Logger, zones.store)
+        val profiles = zones.profiles()
         val manager =
             ActivityManager(
                 db,
@@ -199,7 +198,7 @@ class ActivityDetailManageTest {
                 tracks,
                 zones.sources,
                 zones.devices,
-                zones.store,
+                ActivityPlaces(clients, Clock.System, Logger).let { zones.moves(it, feed) },
                 ActivityPlaces(clients, Clock.System, Logger),
                 feed,
                 privacy,
@@ -217,7 +216,7 @@ class ActivityDetailManageTest {
                 localLikes,
                 manager,
                 ActivityExporter(db, clients, tracks, zones.sources, feed),
-                UnitsRepository(profiles, Clock.System, Logger, UnitSystem.Metric),
+                UnitsRepository(profiles, Logger, UnitSystem.Metric),
                 CombineSuggestions(db, clients, feed, tracks, Clock.System),
                 BlockRepository(clients, writer, outbox, feed, Clock.System),
                 ReportRepository(clients),

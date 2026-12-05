@@ -1,9 +1,6 @@
 package io.github.solcott.activitytracker.data
 
-import co.touchlab.kermit.Logger
 import io.github.solcott.activitytracker.data.profile.AthleteSearchRepository
-import io.github.solcott.activitytracker.data.profile.ProfileRepository
-import io.github.solcott.activitytracker.data.profile.TrainingNarrowing
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.app.BlockSource
@@ -29,7 +26,7 @@ class PagedReadsTest {
 
     private fun basic(of: Did) = ProfileViewBasic(of, Handle("${of.value.substringAfterLast(':')}.test"))
 
-    private fun profiles(s: FakeAthletePds.Session) = ProfileRepository(s.clients, Clock.System, Logger, TrainingNarrowing {})
+    private fun profiles(s: FakeAthletePds.Session) = TestProfiles(s.clients, Clock.System).repository
 
     private fun <T> Outcome<T>.cause(): DataError = assertIs<Outcome.Error>(this).cause
 

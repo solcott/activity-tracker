@@ -60,10 +60,16 @@ class InboxPresenterTest {
         )
     private val navigator = FakeNavigator(InboxScreen)
 
-    private fun approvals() = fixture.putRecords.count { it["\$type"]?.jsonPrimitive?.content == Nsid.GRAPH_FOLLOW_APPROVAL }
+    private lateinit var repos: SessionTestFixture.Repos
+
+    /** The approvals the PDS holds once the queued answers are sent. */
+    private suspend fun approvals(): Int {
+        assertEquals(0, repos.activities.sync(), "the queued answers are sent")
+        return fixture.putRecords.count { it["\$type"]?.jsonPrimitive?.content == Nsid.GRAPH_FOLLOW_APPROVAL }
+    }
 
     private suspend fun inbox(block: suspend ReceiveTurbine<InboxState>.() -> Unit) {
-        val repos = fixture.repos()
+        repos = fixture.repos()
         presenterTestOf({ InboxPresenter(navigator, repos.followRequests, repos.invites, repos.profiles, repos.clubs, repos.auth) }) {
             block()
         }
@@ -108,14 +114,9 @@ class InboxPresenterTest {
     fun approvingRemovesTheRequestAndWritesOnce() = runTest {
         inbox {
             val loaded = awaitLoaded()
-            val gate = CompletableDeferred<Unit>()
-            fixture.gate = gate
+            // The approval is only queued, so it lands at once: a second tap in the same frame is the one to ignore.
             loaded.eventSink(InboxEvent.Approve(bob))
-            val answering = awaitUntil { bob in it.answeringRequests }
-            assertFalse(answering.canAnswer(answering.pendingRequests.single()), "its answers can't be tapped while one is written")
-            answering.eventSink(InboxEvent.Approve(bob))
-            fixture.gate = null
-            gate.complete(Unit)
+            loaded.eventSink(InboxEvent.Approve(bob))
             val done = awaitUntil { it.pendingRequests.isEmpty() && bob !in it.answeringRequests }
             assertEquals(1, approvals())
             assertEquals(0, done.waiting)
@@ -195,15 +196,16 @@ class InboxPresenterTest {
     }
 
     @Test
-    fun aFailedAnswerIsTheActionsErrorAndKeepsTheLists() = runTest {
+    fun anAnswerTheServerCantTakeYetShowsAtOnceAndIsSentLater() = runTest {
         inbox {
             val loaded = awaitLoaded()
             fixture.failWrites = true
             loaded.eventSink(InboxEvent.Approve(bob))
-            val failed = awaitUntil { it.error != null && bob !in it.answeringRequests }
-            assertEquals(UiError.Kind.AnswerFollowRequest, failed.error?.kind)
-            assertNull(failed.requests.errorOrNull)
-            assertEquals(listOf(bob), failed.pendingRequests.map { it.did })
+            val done = awaitUntil { it.pendingRequests.isEmpty() && bob !in it.answeringRequests }
+            assertNull(done.error, "queued, so nothing failed")
+            assertEquals(1, repos.activities.sync(), "queued until the server takes it")
+            fixture.failWrites = false
+            assertEquals(1, approvals())
             cancelAndIgnoreRemainingEvents()
         }
     }

@@ -1,24 +1,67 @@
 package io.github.solcott.activitytracker.app
 
 import co.touchlab.kermit.Logger
+import io.github.solcott.activitytracker.data.activity.ActivityMoves
+import io.github.solcott.activitytracker.data.activity.ActivityPlaces
 import io.github.solcott.activitytracker.data.activity.ActivityZonesStore
+import io.github.solcott.activitytracker.data.activity.OutboxOperation
+import io.github.solcott.activitytracker.data.activity.OutboxOperations
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.activity.PdsActivityDevicesStore
 import io.github.solcott.activitytracker.data.activity.PdsActivitySourceStore
 import io.github.solcott.activitytracker.data.activity.PdsActivityStreamsStore
 import io.github.solcott.activitytracker.data.activity.PdsActivityTrackStore
+import io.github.solcott.activitytracker.data.activity.SelfRecordSaves
 import io.github.solcott.activitytracker.data.db.AppDatabase
+import io.github.solcott.activitytracker.data.db.inMemoryDatabase
 import io.github.solcott.activitytracker.data.di.SessionClients
+import io.github.solcott.activitytracker.data.feed.FeedRepository
+import io.github.solcott.activitytracker.data.gear.GearCollections
+import io.github.solcott.activitytracker.data.gear.GearDefaults
+import io.github.solcott.activitytracker.data.gear.GearSaves
+import io.github.solcott.activitytracker.data.profile.ProfileRepository
+import io.github.solcott.activitytracker.data.profile.ProfileSaves
 import kotlin.time.Clock
 
+/** A profile repository over [clients] for a test that doesn't send its saves: they're queued in a database of its own. */
+fun testProfiles(clients: SessionClients): ProfileRepository = TestZones(inMemoryDatabase(), clients).profiles()
+
 /** The outbox, and the streams, zones, track and source stores over it, shared by a test's repositories. */
-class TestZones(db: AppDatabase, clients: SessionClients) {
-    val outbox = OutboxProcessor(db, clients, Logger)
+class TestZones(private val db: AppDatabase, private val clients: SessionClients) {
+    /** The operation kinds [outbox] runs: each test adds the ones it builds ([moves]). */
+    val kinds = mutableListOf<OutboxOperation>()
+    val operations =
+        object : OutboxOperations {
+            override fun of(kind: String) = kinds.firstOrNull { it.kind == kind }
+        }
+    val outbox = OutboxProcessor(db, clients, Logger, operations = operations)
     val writer = OutboxWriter(db, clients, Clock.System)
-    val store = ActivityZonesStore(db, writer, outbox, clients, Clock.System, Logger)
+    val store = ActivityZonesStore(db, writer, clients, Clock.System, Logger)
     val streams = PdsActivityStreamsStore(writer, clients, Clock.System, store)
     val tracks = PdsActivityTrackStore(db, writer, clients, Clock.System)
     val sources = PdsActivitySourceStore(db, writer, clients, Clock.System)
     val devices = PdsActivityDevicesStore(db, writer, clients, Clock.System)
+
+    /** Profile saves, which [outbox] runs, narrowing zones through [store]. */
+    val profileSaves: ProfileSaves by lazy { ProfileSaves(db, clients, Clock.System, store, Logger).also { kinds += it } }
+
+    /** A profile repository whose saves [outbox] sends. */
+    fun profiles(): ProfileRepository = ProfileRepository(clients, Clock.System, Logger, profileSaves)
+
+    /** Gear saves and deletes over [feed], which [outbox] then runs. */
+    fun gearSaves(feed: FeedRepository): GearSaves = GearSaves(db, clients, feed, Clock.System).also { kinds += it }
+
+    /** Gear defaults and links, whose changes [outbox] runs. */
+    /** Saves of the one-record settings in `self`, which [outbox] runs. */
+    val selfRecords: SelfRecordSaves = testSelfRecords(db, clients).also { kinds += it }
+
+    val gearDefaults: GearDefaults by lazy { GearDefaults(db, clients, Clock.System).also { kinds += it } }
+
+    /** Gear collections, whose changes [outbox] runs. */
+    val gearCollections: GearCollections by lazy { GearCollections(db, clients, Clock.System).also { kinds += it } }
+
+    /** Visibility changes over [places] and [feed], which [outbox] then runs. */
+    fun moves(places: ActivityPlaces, feed: FeedRepository): ActivityMoves =
+        ActivityMoves(db, clients, places, store, feed, Clock.System).also { kinds += it }
 }

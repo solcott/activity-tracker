@@ -19,6 +19,16 @@ class ActivityPageTextsTest {
     private val manage = ActivityManage(otherRecordings = 0, canUngroup = true, members = 1, canCombine = true, busy = false, error = null)
 
     @Test
+    fun aVisibilityChangeWaitingToUploadIsTheFirstNotice() {
+        val page = ActivityDetailSamples.page
+        assertEquals(emptyList(), ActivityPageTexts.notices(page))
+        assertEquals(
+            listOf(AppText.named("visibility_change_waiting"), AppText.named("detail_zone_added")),
+            ActivityPageTexts.notices(page.copy(visibilityWaiting = true, zoneAdded = true)),
+        )
+    }
+
+    @Test
     fun theOwnersMenuListsWhatTheActivityAllows() {
         val page =
             ActivityDetailSamples.page.copy(
@@ -124,7 +134,9 @@ class ActivityPageTextsTest {
                 ActivityPageTexts.exportNote(export),
                 ActivityPageTexts.exportNote(export.copy(hasLaps = true)),
             ) +
-                ActivityPageTexts.notices(page.copy(zoneAdded = true, segmentCreated = true, diveSiteCreated = true)) +
+                ActivityPageTexts.notices(
+                    page.copy(visibilityWaiting = true, zoneAdded = true, segmentCreated = true, diveSiteCreated = true),
+                ) +
                 ActivityPageTexts.ownerMenu(page.copy(manage = manage, canCreateSegment = true, canCreateDiveSite = true)).map {
                     it.label
                 } +

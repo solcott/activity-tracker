@@ -3,12 +3,9 @@ package io.github.solcott.activitytracker.app
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import co.touchlab.kermit.Logger
 import com.slack.circuit.runtime.CircuitUiState
 import io.github.solcott.activitytracker.app.profile.rememberApprovesFollowers
 import io.github.solcott.activitytracker.data.di.signedInTestSession
-import io.github.solcott.activitytracker.data.profile.ProfileRepository
-import io.github.solcott.activitytracker.data.profile.TrainingNarrowing
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.ktor.client.HttpClient
@@ -20,7 +17,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlin.time.Clock
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 
@@ -58,8 +54,7 @@ class ApprovesFollowersTest {
 
     private data class Shown(val approves: Boolean) : CircuitUiState
 
-    private suspend fun profiles() =
-        ProfileRepository(signedInTestSession(http, did = alice).clients, Clock.System, Logger, TrainingNarrowing {})
+    private suspend fun profiles() = testProfiles(signedInTestSession(http, did = alice).clients)
 
     @Test
     fun readsThePolicyOnceEnabled() = runTest {

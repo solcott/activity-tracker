@@ -15995,6 +15995,17 @@
         }
       }
     },
+    "gear_save_waiting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your last save of this gear is waiting to upload. It's shown to others once it's sent."
+          }
+        }
+      }
+    },
     "gear_sensor_short" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -24212,6 +24223,17 @@
         }
       }
     },
+    "profile_save_waiting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your last profile save is waiting to upload. Others see it once it's sent."
+          }
+        }
+      }
+    },
     "profile_settings" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -28509,6 +28531,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No zones"
+          }
+        }
+      }
+    },
+    "settings_save_waiting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your last change here is waiting to upload. It applies on your other devices and for others once it's sent."
           }
         }
       }
@@ -36939,6 +36972,50 @@
         }
       }
     },
+    "unsent_change_follow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A follow"
+          }
+        }
+      }
+    },
+    "unsent_change_follow_request" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A follow request"
+          }
+        }
+      }
+    },
+    "unsent_change_gear" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A gear change"
+          }
+        }
+      }
+    },
+    "unsent_change_invite" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An invitation"
+          }
+        }
+      }
+    },
     "unsent_change_like" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -36972,6 +37049,17 @@
         }
       }
     },
+    "unsent_change_profile" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your profile"
+          }
+        }
+      }
+    },
     "unsent_change_repost" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -37001,6 +37089,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A starred segment"
+          }
+        }
+      }
+    },
+    "unsent_change_settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A settings change"
+          }
+        }
+      }
+    },
+    "unsent_change_settings_activity_defaults" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activity defaults"
+          }
+        }
+      }
+    },
+    "unsent_change_settings_clubs" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Club settings"
+          }
+        }
+      }
+    },
+    "unsent_change_settings_segments" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segments & groups"
+          }
+        }
+      }
+    },
+    "unsent_change_settings_zones" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Training zones"
+          }
+        }
+      }
+    },
+    "unsent_change_visibility" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visibility of %1$@"
+          }
+        }
+      }
+    },
+    "unsent_change_visibility_untitled" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An activity's visibility"
           }
         }
       }
@@ -37738,6 +37903,17 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "visibility_change_waiting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your visibility change is waiting to upload. It applies once it's sent."
           }
         }
       }

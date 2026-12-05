@@ -87,6 +87,7 @@ fun TrainingZonesUi(state: TrainingZonesState, modifier: Modifier = Modifier) {
         ContentStateLayout(state.content, UiError.Kind.LoadProfile, retry, contentPadding = padding) { zones ->
             ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 RefreshStatus(state.content, UiError.Kind.LoadProfile, retry)
+                if (state.saveWaiting) SaveWaitingNote()
                 state.error?.let { ErrorText(it) }
                 if (zones != null) Zones(state, zones)
             }

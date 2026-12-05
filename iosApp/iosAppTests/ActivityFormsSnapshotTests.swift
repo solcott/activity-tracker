@@ -14,7 +14,7 @@ struct ActivityFormsSnapshotTests {
     nonisolated private static let editSamples = ["loading", "failed", "loaded"]
     nonisolated private static let editVariants = [
         "full", "twoChanges", "dive", "noRecording", "pastLimit", "saving", "saveFailed", "confirmDiscard", "confirmNarrowing",
-        "confirmCoreCharts",
+        "confirmCoreCharts", "visibilityWaiting",
     ]
     nonisolated private static let manualSamples = ["loaded", "invalid", "spacesUnsupported"]
     nonisolated private static let manualVariants = ["full", "imperial", "saving", "noSubSports", "tooLong"]

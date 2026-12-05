@@ -23,10 +23,12 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -160,12 +162,14 @@ class DetailPlacesTest {
         val uri = s.activities.publish(splitRun(VisibilityChoice.PUBLIC).copy(gear = listOf(tarmac)))
         val rkey = uri.rkey!!
         s.manager.setVisibility(view(uri, Visibility.PUBLIC), VisibilityChoice.PUBLIC, gear = emptyList())
+        s.outbox.drain()
         assertFalse("gear" in record(repo, Nsid.FEED_ACTIVITY, rkey))
         assertEquals(emptySet(), placesOf(Nsid.FEED_ACTIVITY_DETAILS, rkey), "the self details record held only the gear")
 
         // Adding it back with Gear at Followers puts it in the followers tier only.
         val followers = VisibilityChoice(Visibility.PUBLIC, mapOf(DetailCategory.GEAR to Visibility.FOLLOWERS))
         s.manager.setVisibility(view(uri, Visibility.PUBLIC), followers, gear = listOf(tarmac))
+        s.outbox.drain()
         assertEquals(setOf(Visibility.FOLLOWERS), placesOf(Nsid.FEED_ACTIVITY_DETAILS, rkey))
         assertFalse("gear" in record(repo, Nsid.FEED_ACTIVITY, rkey))
     }
@@ -204,13 +208,15 @@ class DetailPlacesTest {
 
         // The repo record's rewrite fails after the self details and streams were written.
         pds.failPutsOf = Nsid.FEED_ACTIVITY
-        assertFailsWith<XrpcException> { s.manager.setVisibility(view(uri, Visibility.PUBLIC), narrowed) }
+        s.manager.setVisibility(view(uri, Visibility.PUBLIC), narrowed)
+        assertEquals(1, s.outbox.drain(), "refused partway, kept queued")
         assertTrue("avgHeartRate" in record(Visibility.SELF, Nsid.FEED_ACTIVITY_DETAILS, rkey))
         assertTrue(StreamChannel.HEART_RATE in streamsChannels(Visibility.SELF, rkey))
         assertTrue("avgHeartRate" in record(repo, Nsid.FEED_ACTIVITY, rkey), "still in the repo for now")
 
         pds.failPutsOf = null
-        s.manager.setVisibility(view(uri, Visibility.PUBLIC), narrowed)
+        val refused = s.rejected.changes.first().single()
+        assertEquals(0, s.rejected.retry(refused), "retried whole from what's stored")
         assertFalse("avgHeartRate" in record(repo, Nsid.FEED_ACTIVITY, rkey))
         assertFalse(StreamChannel.HEART_RATE in streamsChannels(repo, rkey))
         assertEquals(listOf(StreamChannel.HEART_RATE), streamsChannels(Visibility.SELF, rkey))
@@ -225,6 +231,7 @@ class DetailPlacesTest {
         assertFalse("calories" in record(repo, Nsid.FEED_ACTIVITY, rkey))
 
         s.manager.setVisibility(view(uri, Visibility.PUBLIC), VisibilityChoice.PUBLIC)
+        s.outbox.drain()
         assertEquals(400, record(repo, Nsid.FEED_ACTIVITY, rkey).getValue("calories").jsonPrimitive.content.toInt())
         assertEquals(emptySet(), placesOf(Nsid.FEED_ACTIVITY_DETAILS, rkey), "the details record held only calories")
     }
@@ -235,6 +242,7 @@ class DetailPlacesTest {
         val uri = s.activities.publish(splitRun(hiddenHeartRatePowerAndStart))
         val rkey = uri.rkey!!
         s.manager.setVisibility(view(uri, Visibility.PUBLIC), hiddenHeartRatePowerAndStart.withActivity(Visibility.SELF))
+        s.outbox.drain()
         assertEquals(setOf(Visibility.SELF), placesOf(Nsid.FEED_ACTIVITY, rkey))
         assertEquals(emptySet(), placesOf(Nsid.FEED_ACTIVITY_DETAILS, rkey))
         assertEquals(setOf(Visibility.SELF), placesOf(Nsid.FEED_ACTIVITY_STREAMS, rkey))
@@ -261,12 +269,28 @@ class DetailPlacesTest {
         val uri = s.oldRun()
         assertEquals(setOf(Visibility.SELF), placesOf(Nsid.FEED_ACTIVITY_STREAMS, uri.rkey!!))
         val sameAsServed = VisibilityChoice(Visibility.PUBLIC, DetailCategory.all.associateWith { Visibility.SELF })
-        assertTrue(s.manager.coreChartsWiden(view(uri, Visibility.PUBLIC), sameAsServed))
-        assertFalse(s.manager.coreChartsWiden(view(uri, Visibility.PUBLIC), sameAsServed.withActivity(Visibility.SELF)))
+        assertEquals(true, s.manager.coreChartsWiden(view(uri, Visibility.PUBLIC), sameAsServed))
+        assertEquals(false, s.manager.coreChartsWiden(view(uri, Visibility.PUBLIC), sameAsServed.withActivity(Visibility.SELF)))
 
         s.manager.setVisibility(view(uri, Visibility.PUBLIC), sameAsServed)
+        s.outbox.drain()
         assertEquals(listOf(StreamChannel.ALTITUDE), streamsChannels(repo, uri.rkey!!), "the core charts went with the activity")
-        assertFalse(s.manager.coreChartsWiden(view(uri, Visibility.PUBLIC), sameAsServed), "split now")
+        assertEquals(false, s.manager.coreChartsWiden(view(uri, Visibility.PUBLIC), sameAsServed), "split now")
+    }
+
+    @Test
+    fun anOldActivityNarrowedOfflineKeepsItsCoreChartsWhereTheyAre() = runTest {
+        val s = session()
+        val uri = s.oldRun()
+        val followers = VisibilityChoice(Visibility.FOLLOWERS, DetailCategory.all.associateWith { Visibility.SELF })
+        pds.offline = true
+        assertNull(s.manager.coreChartsWiden(view(uri, Visibility.PUBLIC), followers), "can't be asked offline")
+        s.manager.setVisibility(view(uri, Visibility.PUBLIC), followers, widenCoreCharts = false)
+
+        pds.offline = false
+        assertEquals(0, s.outbox.drain())
+        assertEquals(setOf(Visibility.FOLLOWERS), placesOf(Nsid.FEED_ACTIVITY, uri.rkey!!), "the activity moved")
+        assertEquals(setOf(Visibility.SELF), placesOf(Nsid.FEED_ACTIVITY_STREAMS, uri.rkey!!), "its core charts stayed Only me")
     }
 
     @Test

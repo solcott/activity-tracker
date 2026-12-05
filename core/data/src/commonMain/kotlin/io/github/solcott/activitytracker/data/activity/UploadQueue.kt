@@ -276,15 +276,15 @@ class UploadQueue(
     }
 
     /**
-     * Cancels the activity at [rkey] (data/upload-queue): drops every queued write of it, none of them sent, and its item. A new activity
-     * leaves the athlete's lists; a cancelled edit leaves the activity as last uploaded. Refused, and returns false, once a write of it is
-     * sent or being sent, unless it's refused by the server, which holds back the rest.
+     * Cancels the activity at [key], its rkey, or the refused change held by [key] (data/upload-queue): drops every queued write of it,
+     * none of them sent, and its item. A new activity leaves the athlete's lists; a cancelled edit leaves the activity as last uploaded.
+     * Refused, and returns false, once a write of it is sent or being sent, unless it's refused by the server, which holds back the rest.
      */
-    suspend fun cancel(rkey: String): Boolean =
+    suspend fun cancel(key: String): Boolean =
         withContext(NonCancellable) {
-            rejected.discard(rkey) {
-                val started = (db.uploads().live(did, rkey)?.sentWrites ?: 0) > 0
-                started && db.outbox().pending(did, rkey).none { it.rejectedAt != null }
+            rejected.discard(key) {
+                val started = (db.uploads().live(did, key)?.sentWrites ?: 0) > 0
+                started && db.outbox().pendingHeld(did, key).none { it.rejectedAt != null }
             }
         }
 
@@ -304,9 +304,9 @@ class UploadQueue(
             db.uploads().liveOfBatch(did, batchId).mapNotNull { it.rkey }.count { cancel(it) }
         }
 
-    /** Sends the refused change at [rkey] again. */
-    suspend fun retry(rkey: String) {
-        rejected.retry(rkey)
+    /** Sends the refused change held by [key] (an activity's rkey) again. */
+    suspend fun retry(key: String) {
+        rejected.retry(key)
     }
 
     /** Drops items finished a week ago, and imports left with none: at session start and when the queue opens. */
@@ -356,7 +356,7 @@ class UploadQueue(
                     )
                 },
             finished = finishedOf(items.filter { it.batchId == null }),
-            refusedOther = refused.distinctBy { it.rkey }.filter { it.rkey !in logged },
+            refusedOther = refused.distinctBy { it.holdKey }.filter { it.holdKey !in logged },
         )
     }
 

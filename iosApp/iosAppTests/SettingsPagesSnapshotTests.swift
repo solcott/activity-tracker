@@ -13,13 +13,13 @@ struct SettingsPagesSnapshotTests {
     /// A phone's width and the whole of Activity defaults' form, down to the note and a failure at its end.
     private let wholeForm = CGSize(width: Snapshots.screen.width, height: 1_500)
 
-    @Test(arguments: ["loaded", "loading", "locked", "saveFailed", "saving", "capped"])
+    @Test(arguments: ["loaded", "loading", "locked", "saveFailed", "saving", "capped", "saveWaiting"])
     func activityDefaults(sample: String) throws {
         let state = try #require(Samples.activityDefaults[sample])
         assertAppSnapshot(of: NavigationStack { ActivityDefaultsView(state: state) }, size: wholeForm, named: sample)
     }
 
-    @Test(arguments: ["loaded", "loading", "signInAgain", "saveFailed"])
+    @Test(arguments: ["loaded", "loading", "signInAgain", "saveFailed", "saveWaiting"])
     func segmentsAndGroups(sample: String) throws {
         let state = try #require(Samples.segmentsAndGroups[sample])
         assertAppSnapshot(of: NavigationStack { SegmentsAndGroupsView(state: state) }, named: sample)
@@ -31,18 +31,20 @@ struct SettingsPagesSnapshotTests {
         assertAppSnapshot(of: NavigationStack { ClubsSettingsView(state: state) }, named: sample)
     }
 
-    @Test(arguments: ["noClubs", "keptOffByDefault", "statsOffEverywhere", "saveFailed", "signInAgain"])
+    @Test(arguments: ["noClubs", "keptOffByDefault", "statsOffEverywhere", "saveFailed", "saveWaiting", "signInAgain"])
     func clubsSettingsVariants(sample: String) throws {
         let state = try #require(Samples.clubsSettingsVariants[sample])
         assertAppSnapshot(of: NavigationStack { ClubsSettingsView(state: state) }, named: sample)
     }
 
     @Test func everySampleHasASnapshot() {
-        #expect(Set(Samples.activityDefaults.keys) == ["loaded", "loading", "locked", "saveFailed", "saving", "capped"])
-        #expect(Set(Samples.segmentsAndGroups.keys) == ["loaded", "loading", "signInAgain", "saveFailed"])
+        #expect(Set(Samples.activityDefaults.keys) == ["loaded", "loading", "locked", "saveFailed", "saving", "capped", "saveWaiting"])
+        #expect(Set(Samples.segmentsAndGroups.keys) == ["loaded", "loading", "signInAgain", "saveFailed", "saveWaiting"])
         #expect(Set(Samples.clubsSettings.keys) == ["loaded", "loading", "failed", "refreshing", "refreshFailed"])
         #expect(
-            Set(Samples.clubsSettingsVariants.keys) == ["noClubs", "keptOffByDefault", "statsOffEverywhere", "saveFailed", "signInAgain"])
+            Set(Samples.clubsSettingsVariants.keys) == [
+                "noClubs", "keptOffByDefault", "statsOffEverywhere", "saveFailed", "saveWaiting", "signInAgain",
+            ])
     }
 
     @Test func activityDefaultsBesideTheList() throws {

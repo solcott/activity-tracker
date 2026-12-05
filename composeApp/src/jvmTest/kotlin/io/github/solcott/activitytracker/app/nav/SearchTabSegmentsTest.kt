@@ -23,14 +23,13 @@ import io.github.solcott.activitytracker.app.search.AthleteSearchScreen
 import io.github.solcott.activitytracker.app.search.AthleteSearchState
 import io.github.solcott.activitytracker.app.search.AthleteSearchUi
 import io.github.solcott.activitytracker.app.segment.SegmentBrowseScreen
+import io.github.solcott.activitytracker.app.testProfiles
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feed.LocalLikes
 import io.github.solcott.activitytracker.data.profile.AthleteSearchRepository
-import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.profile.RecentSearches
-import io.github.solcott.activitytracker.data.profile.TrainingNarrowing
 import io.github.solcott.activitytracker.lexicon.Did
 import io.ktor.client.HttpClient
 import kotlin.test.Test
@@ -58,7 +57,7 @@ class SearchTabSegmentsTest {
     fun segmentsModeOpensOnTheTabAndKeepsItsStateComingBack() = runComposeUiTest {
         val session = runBlocking { signedInTestSession(http, did = Did("did:plc:alice")) }
         val athletes = AthleteSearchRepository(session.clients)
-        val profiles = ProfileRepository(session.clients, Clock.System, Logger, TrainingNarrowing {})
+        val profiles = testProfiles(session.clients)
         val recent =
             RecentSearches(session.db, session.clients, FeedRepository(session.db, session.clients, LocalLikes(), Logger), Clock.System)
         val circuit =

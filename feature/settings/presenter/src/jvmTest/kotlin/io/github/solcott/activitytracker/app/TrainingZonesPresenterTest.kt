@@ -100,6 +100,7 @@ class TrainingZonesPresenterTest {
             assertEquals(Visibility.MUTUALS, awaitUntil { !it.savingVisibility }.visibility)
             cancelAndIgnoreRemainingEvents()
         }
+        assertEquals(0, repos.activities.sync(), "the queued save is sent")
         val sent = fixture.privateDetailsPuts.single()
         val details = sent.getValue("details").jsonObject
         assertEquals(61_500L, details["weight"]?.jsonPrimitive?.long)
@@ -151,6 +152,25 @@ class TrainingZonesPresenterTest {
         }
     }
 
+    /** data/outbox: a change the PDS can't take yet shows at once, says it's waiting to upload, and is sent later. */
+    @Test
+    fun aChangeTheServerCantTakeYetShowsAtOnceSaysItsWaitingAndIsSentLater() = runTest {
+        fixture.privateDetails = """{"details":{"training":{"functionalThresholdPower":231}},"visibility":{"training":"self"}}"""
+        val repos = fixture.repos()
+        presenterTestOf({ TrainingZonesPresenter(FakeNavigator(TrainingZonesScreen), repos.profiles, repos.units) }) {
+            val loaded = awaitUntil { it.zones != null && !it.content.isLoading }
+            fixture.failWrites = true
+            loaded.eventSink(TrainingZonesEvent.VisibilityChanged(Visibility.FOLLOWERS))
+            val waiting = awaitUntil { !it.savingVisibility && it.visibility == Visibility.FOLLOWERS && it.saveWaiting }
+            assertNull(waiting.error)
+            fixture.failWrites = false
+            assertEquals(0, repos.activities.sync())
+            awaitUntil { !it.saveWaiting }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** Reading the profile first, a save that can't be queued offline is the action's error. */
     @Test
     fun aFailedSaveIsTheActionsErrorAndKeepsTheZones() = runTest {
         fixture.privateDetails = """{"details":{"training":{"functionalThresholdPower":231}},"visibility":{"training":"self"}}"""

@@ -36,6 +36,7 @@ class IgnoredSensorsPresenterTest {
             assertEquals(listOf(strap.id), awaitUntil { it.content.data.size == 1 }.content.data.map { it.id })
             cancelAndIgnoreRemainingEvents()
         }
+        assertEquals(0, repos.activities.sync(), "the queued change is sent")
         val saved = AtJson.decodeFromString(GearAutoAssignRecord.serializer(), requireNotNull(fixture.gearAutoAssign))
         assertEquals(listOf(strap), saved.ignored)
     }

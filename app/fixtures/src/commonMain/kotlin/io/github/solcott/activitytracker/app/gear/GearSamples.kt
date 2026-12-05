@@ -208,6 +208,7 @@ object EditGearSamples {
                             error = UiError(UiError.Kind.SaveGear, DataError.Network),
                             changes = GearChange.of(setOf(GearPart.NameAndNotes)),
                         ),
+                "saveWaiting" to state(ContentStates.loaded(Unit)).copy(saveWaiting = true),
                 "retireWaits" to state(ContentStates.loaded(Unit)).copy(changes = GearChange.of(setOf(GearPart.Sports))),
                 "confirmDiscard" to
                     state(ContentStates.loaded(Unit)).copy(changes = GearChange.of(setOf(GearPart.Sports)), confirmDiscard = true),

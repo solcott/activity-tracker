@@ -23,6 +23,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
@@ -68,7 +69,7 @@ class InvitesPresenterTest {
     }
 
     @Test
-    fun addingAFollowerListsThemPendingAndAnOfflineAddKeepsTheList() = runTest {
+    fun addingAFollowerListsThemPendingAndAnOfflineAddIsListedAndSentLater() = runTest {
         fixture.followers = listOf("did:plc:carol", "did:plc:dave")
         val repos = fixture.repos()
         val screen = AddPeopleScreen(ownRide.value)
@@ -81,10 +82,14 @@ class InvitesPresenterTest {
 
             fixture.offline = true
             added.eventSink(AddPeopleEvent.Add(Did("did:plc:dave")))
-            val failed = awaitUntil { it.error != null }
-            assertEquals(listOf(Did("did:plc:dave")), failed.content.data.followers.map { it.did })
-            assertTrue(failed.content.data.invitees.size == 1)
+            val both = awaitUntil { it.content.data.invitees.size == 2 }
+            assertNull(both.error, "queued, so nothing failed")
+            assertTrue(both.content.data.followers.isEmpty())
+            cancelAndIgnoreRemainingEvents()
         }
+        assertEquals(2, repos.activities.sync(), "both adds queued until the server answers")
+        fixture.offline = false
+        assertEquals(0, repos.activities.sync())
     }
 
     @Test
