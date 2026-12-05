@@ -4,6 +4,7 @@ import com.slack.circuit.runtime.screen.Screen
 import io.github.solcott.activitytracker.app.club.ClubEventEditScreen
 import io.github.solcott.activitytracker.app.club.ClubEventScreen
 import io.github.solcott.activitytracker.app.club.ClubInvitePeopleScreen
+import io.github.solcott.activitytracker.app.club.ClubReviewScreen
 import io.github.solcott.activitytracker.app.club.ClubScreen
 import io.github.solcott.activitytracker.app.club.ClubSearchScreen
 import io.github.solcott.activitytracker.app.club.ClubSettingsScreen
@@ -204,6 +205,7 @@ object AppLinkRoutes {
             listOf(CLUB_INVITE) -> listOf(ClubScreen(club), ClubInvitePeopleScreen(club))
             listOf(CLUB_SETTINGS) -> listOf(ClubScreen(club), ClubSettingsScreen(club))
             listOf(CLUB_SETTINGS, CLUB_PROFILE) -> listOf(ClubScreen(club), ClubSettingsScreen(club), EditClubProfileScreen(club))
+            listOf(CLUB_SETTINGS, CLUB_REVIEW) -> listOf(ClubScreen(club), ClubSettingsScreen(club), ClubReviewScreen(club))
             else -> null
         }
 
@@ -220,6 +222,8 @@ object AppLinkRoutes {
             is ClubInvitePeopleScreen -> AppLink.of(CLUB, screen.club, CLUB_INVITE)
             is ClubSettingsScreen -> AppLink.of(CLUB, screen.club, CLUB_SETTINGS)
             is EditClubProfileScreen -> AppLink.of(CLUB, screen.club, CLUB_SETTINGS, CLUB_PROFILE)
+            // The report it opens on is how it was reached, not where: the link opens the queue from its start.
+            is ClubReviewScreen -> AppLink.of(CLUB, screen.club, CLUB_SETTINGS, CLUB_REVIEW)
             is ClubEventScreen -> AppLink.of(CLUB, screen.club, CLUB_EVENT, screen.rkey)
             is ClubThreadScreen ->
                 AtUri.parseOrNull(screen.thread)
@@ -543,6 +547,7 @@ object AppLinkRoutes {
     private const val EVENT_PARTS = 2
     private const val CLUB_SETTINGS = "settings"
     private const val CLUB_PROFILE = "profile"
+    private const val CLUB_REVIEW = "review"
     private const val STARRED_SEGMENTS = "starred-segments"
     private const val FOLLOW_REQUESTS = "follow-requests"
     private const val INVITES = "invites"

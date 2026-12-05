@@ -109,7 +109,7 @@ class ClubEventViews(
         if (params.whenListed != null && !past && params.whenListed != ClubEventsWhen.UPCOMING) invalidRequest("Unknown when")
         val pageSize = Paging.clamp(params.limit)
         val cursor = params.cursor?.let(::parseCursor)
-        val base = (ClubEvents.clubDid eq club) and ClubEvents.cid.isNotNull()
+        val base = (ClubEvents.clubDid eq club) and ClubEvents.cid.isNotNull() and eventNotTakenDown()
         val filter =
             when {
                 past -> base and (ClubEvents.endsAt lessEq now) and (ClubEvents.startsAt greaterEq now - PAST_WINDOW.inWholeMilliseconds)
@@ -158,7 +158,7 @@ class ClubEventViews(
         val clubRows =
             ClubMembers.select(ClubMembers.clubDid)
                 .where {
-                    (ClubMembers.memberDid eq viewer.value) and (ClubMembers.hasMembership eq true) and (ClubMembers.confirmed eq true)
+                    (ClubMembers.memberDid eq viewer.value) and confirmedMember()
                 }
                 .mapNotNull { clubShownTo(it[ClubMembers.clubDid], viewer) }
                 .filter { eventAudience(it, viewer) == EventAudience.MEMBERS }
@@ -170,7 +170,8 @@ class ClubEventViews(
                     (ClubEvents.clubDid inList clubRows.keys) and
                         ClubEvents.cid.isNotNull() and
                         (ClubEvents.endsAt greater now) and
-                        notCancelled()
+                        notCancelled() and
+                        eventNotTakenDown()
                 }
                 .orderBy(ClubEvents.startsAt to SortOrder.ASC, ClubEvents.rkey to SortOrder.ASC)
                 .limit(limit)
@@ -232,6 +233,7 @@ class ClubEventViews(
                 .where {
                     (ClubEvents.clubDid eq club) and
                         ClubEvents.cid.isNotNull() and
+                        eventNotTakenDown() and
                         (ClubEvents.endsAt greaterEq now - FEED_BACK.inWholeMilliseconds) and
                         (ClubEvents.startsAt lessEq now + FEED_AHEAD.inWholeMilliseconds)
                 }
@@ -270,7 +272,9 @@ class ClubEventViews(
         val club = clubShownTo(uri.authority, viewer) ?: return null
         val audience = eventAudience(club, viewer) ?: return null
         return ClubEvents.selectAll()
-            .where { (ClubEvents.clubDid eq club[Clubs.did]) and (ClubEvents.rkey eq rkey) and ClubEvents.cid.isNotNull() }
+            .where {
+                (ClubEvents.clubDid eq club[Clubs.did]) and (ClubEvents.rkey eq rkey) and ClubEvents.cid.isNotNull() and eventNotTakenDown()
+            }
             .singleOrNull()
             ?.let { Triple(club, audience, it) }
     }
@@ -311,6 +315,7 @@ class ClubEventViews(
                     (ClubEvents.clubDid eq club) and
                         (ClubEvents.seriesId inList series) and
                         ClubEvents.cid.isNotNull() and
+                        eventNotTakenDown() and
                         (ClubEvents.endsAt greater now)
                 }
                 .groupBy(ClubEvents.seriesId)
@@ -359,6 +364,7 @@ class ClubEventViews(
         val answers = answersOf(club, rows.map { it[ClubEvents.rkey] })
         val blocking = blockedAmong(viewer.value, answers.values.flatten().map { it.author }.distinct())
         val routes = routesOf(rows.mapNotNull { it[ClubEvents.routeUri] })
+        val labels = clubEventLabels(rows.map { it[ClubEvents.uri] })
         val member = audience == EventAudience.MEMBERS
         return rows.map { row ->
             val rkey = row[ClubEvents.rkey]
@@ -394,6 +400,7 @@ class ClubEventViews(
                 route = row[ClubEvents.routeUri]?.let { routes[it] },
                 cap = cap,
                 seriesId = row[ClubEvents.seriesId],
+                labels = labels[row[ClubEvents.uri]],
                 viewer =
                     if (member) {
                         ClubEventViewerState(
@@ -484,6 +491,7 @@ private fun linkShownTo(viewer: Did): Op<Boolean> =
         not(leftGroup(ClubEventActivities.activityUri)) and
         confirmedMemberOf(ClubEvents.clubDid, stringParam(viewer.value)) and
         clubNotTakenDown(ClubEvents.clubDid) and
+        eventNotTakenDown() and
         visibleTo(viewer, visibility = ClubEventActivities.visibility, author = ClubEventActivities.athleteDid, record = null, cid = null)
 
 /**

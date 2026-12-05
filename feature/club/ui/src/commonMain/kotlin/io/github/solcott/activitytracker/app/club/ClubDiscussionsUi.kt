@@ -98,6 +98,8 @@ internal fun LazyListScope.discussions(state: ClubState) {
             isNew = state.isNew(thread),
             onClick = { state.eventSink(ClubEvent.OpenThread(thread.uri.value)) },
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+            shown = state.threadShown(thread),
+            clubName = state.content.data?.basic?.displayName.orEmpty(),
         )
     }
     pagedFooter(state.threads, UiError.Kind.LoadClubThreads, onRetry = retry) { EmptyListText(ClubDiscussionTexts.empty.string()) }
@@ -136,7 +138,15 @@ internal fun ClubThreadRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     selected: Boolean = false,
+    shown: ClubThreadShown = ClubThreadShown.Whole,
+    clubName: String = "",
 ) {
+    // A thread the club took down keeps its place with nothing of what it said; one it hid is collapsed, Show opening it.
+    when (shown) {
+        ClubThreadShown.TakenDown -> return TakenDownPlaceholder(ClubModerationTexts.takenDownBy(clubName).string(), modifier)
+        ClubThreadShown.Hidden -> return AppCard(modifier = modifier) { HiddenCollapse(onShow = onClick) }
+        ClubThreadShown.Whole -> Unit
+    }
     val now = LocalClock.current.now()
     val zone = LocalTimeZone.current
     val muted = MaterialTheme.colorScheme.onSurfaceVariant

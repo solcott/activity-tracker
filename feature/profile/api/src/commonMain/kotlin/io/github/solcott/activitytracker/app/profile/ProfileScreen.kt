@@ -59,6 +59,8 @@ data class ProfileState(
     val activityInviteCount: Int = 0,
     /** The athlete's own club invites waiting for an answer (clubs/club-invites), less those they declined; 0 shows none. */
     val clubInviteCount: Int = 0,
+    /** The open reports in the clubs the athlete moderates (clubs/club-moderation), which wait in their Inbox too. */
+    val clubReportCount: Int = 0,
     /**
      * Who may see each of the athlete's details, read from their own tier spaces: only on their own profile, so the About card can mark the
      * non-public ones; null on anyone else's, and until (or unless) it's read.
@@ -78,9 +80,12 @@ data class ProfileState(
     val quote: QuoteFields = QuoteFields(),
     val eventSink: (ProfileEvent) -> Unit = {},
 ) : CircuitUiState {
-    /** What waits in the athlete's own Inbox (graph/people-inbox): their undeclined follow requests and undeclined pending invites. */
+    /**
+     * What waits in the athlete's own Inbox (graph/people-inbox): their undeclined follow requests and undeclined pending invites, and the
+     * open reports in the clubs they moderate.
+     */
     val inboxCount: Int
-        get() = (followRequestCount ?: 0) + activityInviteCount + clubInviteCount
+        get() = (followRequestCount ?: 0) + activityInviteCount + clubInviteCount + clubReportCount
 
     /** Whether the own profile shows its Inbox entry: while something waits, or while the athlete approves followers. */
     val showsInbox: Boolean

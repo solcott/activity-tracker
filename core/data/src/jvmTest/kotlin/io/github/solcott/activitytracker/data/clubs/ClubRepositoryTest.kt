@@ -35,7 +35,12 @@ class ClubRepositoryTest : ClubRepositoryFixture() {
         assertTrue(sessions.has(club))
 
         val roles = puts("host.test").filter { it.first == Nsid.ATGRP_ROLE }.map { it.second }
-        assertEquals(listOf(ClubRole.OWNER, ClubRole.MODERATOR, ClubRole.APP, ClubRole.ADMIN), roles, "admin narrowed last")
+        // `banned` holds a banned member's membership with no grants (clubs/club-moderation).
+        assertEquals(
+            listOf(ClubRole.OWNER, ClubRole.BANNED, ClubRole.MODERATOR, ClubRole.APP, ClubRole.ADMIN),
+            roles,
+            "admin narrowed last",
+        )
         val moderator =
             calls
                 .filter { it.second == "com.atproto.space.putRecord" }

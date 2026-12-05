@@ -74,15 +74,19 @@ data class OAuthClientConfig(
          * only for the collections a scope names, reading no declaration, so the profile is named. The host narrows a grant to the member's
          * roles. It also creates the club's discussion space and writes `club.pin` there, pinning and unpinning threads
          * (clubs/club-discussions), and creates its events space and writes events and their details there, which moderators may do too
-         * (clubs/club-events). The `rpc` permission lets the club mint service auth for `notifyClub`, which only the club itself may send
-         * to have the AppView ask to join again (clubs/club-hosting); `aud=*` since the AppView's DID differs per environment.
+         * (clubs/club-events). It writes the club's labels (`com.atproto.label.record`) into both, taking down or hiding what's reported
+         * there (clubs/club-moderation); its labels on members' accounts go in the members space, which [AtgrpScopes.MANAGE_ADMIN] covers,
+         * as do the host's moderation queries. The `rpc` permission lets the club mint service auth for `notifyClub`, which only the club
+         * itself may send to have the AppView ask to join again (clubs/club-hosting); `aud=*` since the AppView's DID differs per
+         * environment.
          */
         const val CLUB_SCOPE =
             "atproto ${AtgrpScopes.MANAGE_ADMIN} space:${Nsid.SPACE_CLUB}?collection=${Nsid.CLUB_PROFILE}&action=read&action=create" +
                 "&action=update&action=delete&manage=create&manage=update " +
-                "space:${Nsid.SPACE_CLUB_DISCUSSION}?collection=${Nsid.CLUB_PIN}&action=read&action=create&action=update" +
-                "&action=delete&manage=create&manage=update " +
-                "space:${Nsid.SPACE_CLUB_EVENTS}?collection=${Nsid.CALENDAR_EVENT}&collection=${Nsid.CLUB_EVENT_DETAILS}&action=read" +
+                "space:${Nsid.SPACE_CLUB_DISCUSSION}?collection=${Nsid.CLUB_PIN}&collection=${Nsid.LABEL_RECORD}" +
+                "&action=read&action=create&action=update&action=delete&manage=create&manage=update " +
+                "space:${Nsid.SPACE_CLUB_EVENTS}?collection=${Nsid.CALENDAR_EVENT}&collection=${Nsid.CLUB_EVENT_DETAILS}" +
+                "&collection=${Nsid.LABEL_RECORD}&action=read" +
                 "&action=create&action=update&action=delete&manage=create&manage=update rpc:${Nsid.CLUB_NOTIFY_CLUB}?aud=*"
 
         /**

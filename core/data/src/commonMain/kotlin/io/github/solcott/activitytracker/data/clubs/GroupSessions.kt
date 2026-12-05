@@ -97,6 +97,9 @@ class GroupSessions(
     private val mutex = Mutex()
     private val managers = mutableMapOf<Did, OAuthSessionManager>()
 
+    /** The clubs the athlete holds a session as. */
+    suspend fun clubs(): Set<Did> = store.clubs(account.did)
+
     /** Whether the athlete holds a session for [club], so the app offers Manage club without signing in to it. */
     suspend fun has(club: Did): Boolean = store.load(account.did, club) != null
 

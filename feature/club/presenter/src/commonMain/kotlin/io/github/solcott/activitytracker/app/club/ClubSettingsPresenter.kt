@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.club
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.slack.circuit.codegen.annotations.CircuitInject
@@ -20,6 +21,7 @@ import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.clubs.ClubDiscussionRepository
 import io.github.solcott.activitytracker.data.clubs.ClubDiscussionScopeMissingException
 import io.github.solcott.activitytracker.data.clubs.ClubJoinRequest
+import io.github.solcott.activitytracker.data.clubs.ClubModerationRepository
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.clubs.ClubRuleWrite
 import io.github.solcott.activitytracker.data.clubs.ClubSignIn
@@ -57,6 +59,7 @@ fun ClubSettingsPresenter(
     navigator: Navigator,
     clubs: ClubRepository,
     discussions: ClubDiscussionRepository,
+    moderation: ClubModerationRepository,
     signIn: ClubSignIn,
 ): ClubSettingsState {
     val reload = rememberReload()
@@ -73,6 +76,8 @@ fun ClubSettingsPresenter(
     var choosingHandOver by rememberRetained { mutableStateOf(false) }
     var errorArea by rememberRetained { mutableStateOf<ClubSettingsArea?>(null) }
     var requests by rememberRetained { mutableStateOf(emptyList<ClubJoinRequest>()) }
+    var reportsWaiting by rememberRetained { mutableIntStateOf(0) }
+    var banned by rememberRetained { mutableStateOf(emptySet<String>()) }
     var members by rememberRetained { mutableStateOf(emptyList<ClubMemberView>()) }
     var unconfirmed by rememberRetained { mutableStateOf(emptyList<String>()) }
     var rules by rememberRetained { mutableStateOf<List<ClubRuleView>?>(null) }
@@ -117,6 +122,11 @@ fun ClubSettingsPresenter(
                     error = uiErrorOf(UiError.Kind.LoadJoinRequests, it)
                     errorArea = ClubSettingsArea.Requests
                 }
+        }
+        // Owners, admins and moderators see what waits for review and whom the club banned (clubs/club-moderation).
+        if (loaded.basic.viewer?.roles.orEmpty().any { it in MODERATING_ROLES }) {
+            runSuspendCatching { clubs.bannedMembers(did) }.onSuccess { found -> banned = found.mapTo(mutableSetOf()) { it.value } }
+            if (moderation.canReview(did)) runSuspendCatching { moderation.openReports(did).size }.onSuccess { reportsWaiting = it }
         }
         // Owners and admins turn discussions on from Club's Features; whether the club has them is asked once a load.
         if (ClubRole.OWNER in loaded.basic.viewer?.roles.orEmpty() || ClubRole.ADMIN in loaded.basic.viewer?.roles.orEmpty()) {
@@ -220,6 +230,8 @@ fun ClubSettingsPresenter(
         membersShown = shownMembersShown,
         appAccess = shownAppAccess,
         requests = requests.toImmutableList(),
+        reportsWaiting = reportsWaiting,
+        banned = banned.toImmutableSet(),
         members = members.toImmutableList(),
         unconfirmed = unconfirmed.toImmutableList(),
         invites = invites.toImmutableList(),
@@ -247,6 +259,7 @@ fun ClubSettingsPresenter(
     ) { event ->
         when (event) {
             ClubSettingsEvent.Back -> navigator.pop()
+            ClubSettingsEvent.Review -> navigator.goTo(ClubReviewScreen(screen.club))
             ClubSettingsEvent.Retry -> reload.retry()
             is ClubSettingsEvent.ViewChosen -> part = event.part
             is ClubSettingsEvent.JoinPolicyChanged ->
@@ -402,3 +415,6 @@ private object HANDOVER
 
 /** Deleting the club. */
 private object DELETE
+
+/** The roles that review a club's reports. */
+private val MODERATING_ROLES = setOf(ClubRole.OWNER, ClubRole.ADMIN, ClubRole.MODERATOR)

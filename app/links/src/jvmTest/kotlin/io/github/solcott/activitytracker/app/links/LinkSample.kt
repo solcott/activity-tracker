@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.links
 import com.slack.circuit.runtime.screen.Screen
 import io.github.solcott.activitytracker.app.club.ClubEventScreen
 import io.github.solcott.activitytracker.app.club.ClubInvitePeopleScreen
+import io.github.solcott.activitytracker.app.club.ClubReviewScreen
 import io.github.solcott.activitytracker.app.club.ClubScreen
 import io.github.solcott.activitytracker.app.club.ClubSearchScreen
 import io.github.solcott.activitytracker.app.club.ClubSettingsScreen
@@ -92,6 +93,7 @@ val linkSamples: Map<String, LinkSample> =
             LinkSample(ClubScreen("did:plc:club"), "/club/did:plc:club"),
             LinkSample(ClubInvitePeopleScreen("did:plc:club"), "/club/did:plc:club/invite"),
             LinkSample(ClubSettingsScreen("did:plc:club"), "/club/did:plc:club/settings"),
+            LinkSample(ClubReviewScreen("did:plc:club"), "/club/did:plc:club/settings/review"),
             LinkSample(EditClubProfileScreen("did:plc:club"), "/club/did:plc:club/settings/profile"),
             LinkSample(ClubScreen("lonepeak.clubs.test"), "/club/lonepeak.clubs.test"),
             LinkSample(

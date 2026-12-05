@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.ChoiceOption
 import io.github.solcott.activitytracker.data.moderation.ReportReason
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
+import io.github.solcott.activitytracker.lexicon.atgrp.ModReasonType
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
@@ -24,6 +25,7 @@ data class ReportReasonChoice(val reason: ReportReason) {
  * What the report sheet (`moderation/reports`) and its host's Block confirmation say, chosen once for the shared and the native sheets
  * (dev/shared-display-text).
  */
+@Suppress("TooManyFunctions") // One per thing the report sheet says, so both UIs ask the same.
 object ReportTexts {
     /** "Report Bob". */
     fun title(authorName: String): AppText = AppText.named("report_title", AppText.written(authorName))
@@ -94,6 +96,10 @@ object ReportTexts {
     val thanksMessage: AppText
         get() = AppText.named("report_thanks_message")
 
+    /** The sent sheet's message, naming the club's moderators for a report sent to them. */
+    fun thanksMessage(state: ReportState): AppText =
+        if (state.toClub) AppText.named("report_step_sent_club", AppText.written(state.clubName.orEmpty())) else thanksMessage
+
     val nextTitle: AppText
         get() = AppText.named("report_next_title")
 
@@ -102,7 +108,11 @@ object ReportTexts {
      * that they open it only while it's under review, each look recorded (moderation/private-subjects).
      */
     fun nextSteps(state: ReportState): ImmutableList<AppText> =
-        listOfNotNull(AppText.named("report_step_sent"), AppText.named("report_step_private").takeUnless { state.subjectPublic })
+        listOfNotNull(
+                if (state.toClub) AppText.named("report_step_sent_club", AppText.written(state.clubName.orEmpty()))
+                else AppText.named("report_step_sent"),
+                AppText.named("report_step_private").takeUnless { state.subjectPublic || state.toClub },
+            )
             .toImmutableList()
 
     /** The Block offer card's title: "Stop seeing Bob?". */
@@ -127,4 +137,37 @@ object ReportTexts {
 
     val block: AppText
         get() = BlockTexts.confirmAction
+
+    /** A club reason's label: the known reasons by name, anything else as Other. */
+    fun clubReason(reasonType: String): AppText =
+        AppText.named(
+            when (reasonType) {
+                ModReasonType.SPAM -> "club_reason_spam"
+                ModReasonType.VIOLATION -> "club_reason_violation"
+                ModReasonType.MISLEADING -> "club_reason_misleading"
+                ModReasonType.NSFW -> "club_reason_nsfw"
+                ModReasonType.RUDE -> "club_reason_rude"
+                else -> "club_reason_other"
+            },
+        )
+
+    /** A reason's description, under its label in the report sheet. */
+    fun clubReasonDescription(reasonType: String): AppText =
+        AppText.named(
+            when (reasonType) {
+                ModReasonType.SPAM -> "club_reason_spam_description"
+                ModReasonType.VIOLATION -> "club_reason_violation_description"
+                ModReasonType.MISLEADING -> "club_reason_misleading_description"
+                ModReasonType.NSFW -> "club_reason_nsfw_description"
+                ModReasonType.RUDE -> "club_reason_rude_description"
+                else -> "club_reason_other_description"
+            },
+        )
+
+    /** Inside a club, the Send to choice and its two answers (clubs/club-moderation). */
+    val sendTo: AppText
+        get() = AppText.named("report_send_to")
+
+    fun destination(destination: ReportDestination): AppText =
+        AppText.named(if (destination == ReportDestination.Club) "report_to_club" else "report_to_app")
 }

@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions") // The Inbox and one small function per section and card it draws.
+
 package io.github.solcott.activitytracker.app.inbox
 
 import androidx.compose.foundation.layout.Arrangement
@@ -48,6 +50,7 @@ import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_retry
 import io.github.solcott.activitytracker.data.clubs.ClubInvite
+import io.github.solcott.activitytracker.data.clubs.ClubReportsWaiting
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.InviteView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
@@ -137,6 +140,17 @@ private fun LazyListScope.kinds(state: InboxState) {
             onRetry = { state.eventSink(InboxEvent.RetryClubInvites) },
         ) {
             state.pendingClubInvites.forEach { invite -> ClubInviteCard(state, invite) }
+        }
+    }
+    if (state.showsClubReports) {
+        section(
+            key = "clubReports",
+            title = InboxTexts.clubReportsTitle,
+            shown = state.clubReportsShown,
+            refreshError = state.sectionRefreshError(state.clubReportsShown),
+            onRetry = { state.eventSink(InboxEvent.RetryClubReports) },
+        ) {
+            state.waitingClubReports.forEach { waiting -> ClubReportsCard(state, waiting) }
         }
     }
 }
@@ -250,6 +264,36 @@ private fun ClubInviteCard(state: InboxState, invite: ClubInvite) {
         decline = { state.eventSink(InboxEvent.DeclineClubInvite(invite.uri)) },
         primary = InboxTexts.accept.takeIf { state.offersClubAccept },
         onPrimary = { state.eventSink(InboxEvent.AcceptClubInvite(invite.uri)) },
+    )
+}
+
+/** A club the athlete moderates with open reports (clubs/club-moderation): its row, how many wait, and Review, its one action. */
+@Composable
+private fun ClubReportsCard(state: InboxState, waiting: ClubReportsWaiting) {
+    val open = { state.eventSink(InboxEvent.ReviewClub(waiting.club)) }
+    DecisionCard(
+        lead = {
+            val club = waiting.view
+            if (club != null) {
+                ClubRow(
+                    club,
+                    ClubRowKind.Member,
+                    onClick = { state.eventSink(InboxEvent.OpenClub(club.did)) },
+                    placement = HighlightPlacement.Fill,
+                )
+            } else {
+                Text(
+                    InboxTexts.clubName(waiting).string(),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(vertical = 12.dp),
+                )
+            }
+        },
+        asks = InboxTexts.clubReports(waiting).string(),
+        enabled = true,
+        decline = null,
+        primary = InboxTexts.review,
+        onPrimary = open,
     )
 }
 

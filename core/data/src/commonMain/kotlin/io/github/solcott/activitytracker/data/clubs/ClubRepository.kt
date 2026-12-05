@@ -145,7 +145,10 @@ class ClubMembersPrivateException(cause: Throwable) : Exception("The club host k
  */
 @SingleIn(SessionScope::class)
 @Inject
-@Suppress("LongParameterList") // The account, its club sessions, OAuth and identity for the host, and local state.
+@Suppress(
+    "LongParameterList", // The account, its club sessions, OAuth and identity for the host, and local state.
+    "LargeClass", // Every club write and host call as the athlete or as the club, each small.
+)
 class ClubRepository(
     private val clients: SessionClients,
     private val sessions: GroupSessions,
@@ -167,9 +170,10 @@ class ClubRepository(
         get() = !clients.hasClubScopes
 
     /** The athlete's own clubs, from the AppView, most recently joined first (clubs/club-page). */
-    fun myClubsOutcome(): Flow<Outcome<List<ClubViewBasic>>> = outcomeFlow {
-        clients.appView.query(GetClubs.method, GetClubs.Params(limit = MY_CLUBS)).clubs
-    }
+    fun myClubsOutcome(): Flow<Outcome<List<ClubViewBasic>>> = outcomeFlow { myClubs() }
+
+    /** [myClubsOutcome], once. */
+    suspend fun myClubs(): List<ClubViewBasic> = clients.appView.query(GetClubs.method, GetClubs.Params(limit = MY_CLUBS)).clubs
 
     /** [club] (a DID or handle) as the athlete may see it. A club the AppView can't read loads as unavailable, not as a failure. */
     fun clubOutcome(club: String): Flow<Outcome<ClubView>> = outcomeFlow { club(club) }
@@ -208,6 +212,17 @@ class ClubRepository(
         } catch (e: XrpcException) {
             if (e.error != NOT_ALLOWED) throw e
             emptyList()
+        }
+
+    /** The DIDs [club] banned, for its owners, admins and moderators (clubs/club-moderation); none for anyone else. */
+    suspend fun bannedMembers(club: Did): Set<Did> =
+        try {
+            clients.appView.query(GetMembers.method, GetMembers.Params(club, BANNED_LISTED, banned = true)).members.mapTo(mutableSetOf()) {
+                it.actor.did
+            }
+        } catch (e: XrpcException) {
+            if (e.error != NOT_ALLOWED) throw e
+            emptySet()
         }
 
     /** The athlete's pending invite from [club], or null ([invites]). */
@@ -809,7 +824,8 @@ class ClubRepository(
 
     /**
      * The owner tier over the host's own roles (design D2, spike 1.3): `owner` with the host admin's powers, the creator made owner, then
-     * `moderator` and `app`, and only then `admin` narrowed, since `canAssign` may name only roles that exist.
+     * `banned` (clubs/club-moderation), `moderator` and `app`, and only then `admin` narrowed, since `canAssign` may name only roles that
+     * exist.
      */
     private suspend fun writeRoles(club: Did) {
         setRole(
@@ -818,6 +834,7 @@ class ClubRepository(
             RoleRecord(displayName = "Owner", permissions = OWNER_PERMISSIONS, canAssign = listOf(RoleRecord.ASSIGN_ALL)),
         )
         setMembership(club, clients.did, listOf(ClubRole.OWNER))
+        setRole(club, ClubRole.BANNED, BANNED_ROLE)
         setRole(
             club,
             ClubRole.MODERATOR,
@@ -826,7 +843,7 @@ class ClubRepository(
             RoleRecord(
                 displayName = "Moderator",
                 permissions = listOf(AtgrpScopes.MANAGE_MEMBERS, AtgrpScopes.MODERATE),
-                canAssign = listOf(ClubRole.MEMBER),
+                canAssign = listOf(ClubRole.MEMBER, ClubRole.BANNED),
             ),
         )
         setRole(club, ClubRole.APP, RoleRecord(displayName = "Activity Tracker"))
@@ -836,7 +853,7 @@ class ClubRepository(
             RoleRecord(
                 displayName = "Admin",
                 permissions = listOf(AtgrpScopes.MANAGE_BASIC, AtgrpScopes.MANAGE_MEMBERS, AtgrpScopes.MODERATE),
-                canAssign = listOf(ClubRole.MODERATOR, ClubRole.MEMBER, ClubRole.APP),
+                canAssign = listOf(ClubRole.MODERATOR, ClubRole.MEMBER, ClubRole.APP, ClubRole.BANNED),
             ),
         )
     }
@@ -934,7 +951,7 @@ class ClubRepository(
     }
 
     /** Runs [call] at [club]'s host as the athlete, with their PDS's service auth for the host, minted per method. */
-    private suspend fun <T> asMember(club: Did, call: suspend (XrpcClient) -> T): T {
+    internal suspend fun <T> asMember(club: Did, call: suspend (XrpcClient) -> T): T {
         val hostUrl = identity.resolveDid(club).pdsEndpoint ?: throw XrpcException(0, "GroupNotFound", "$club has no host")
         val host = XrpcClient(http, hostUrl).query(DescribeServer.method, NoParams).did
         return call(XrpcClient(http, hostUrl, ServiceAuthAuthenticator({ clients.pds }, host.value, clock)))
@@ -955,6 +972,9 @@ class ClubRepository(
         /** A list of strings: hidden invite URIs, or requested clubs' DIDs. */
         const val NOT_ALLOWED = "NotAllowed"
 
+        /** How many banned members Manage club reads, to mark their join requests: the lexicon's page size. */
+        private const val BANNED_LISTED = 100
+
         /** The host's refusal of a members-space policy that opens it to anyone or takes `member`'s reads or writes. */
         const val MEMBERS_SPACE_FIXED = "MembersSpaceFixed"
         const val NOT_FOUND = 404
@@ -962,6 +982,9 @@ class ClubRepository(
         const val PROVISION_DESCRIPTION_CHARS = 3000
 
         /** The host's own `admin` role's powers (group-host 0.8.0), which `owner` keeps once `admin` is narrowed. */
+        /** A banned member's only role (clubs/club-moderation): it grants nothing and assigns nothing. */
+        val BANNED_ROLE = RoleRecord(displayName = "Banned")
+
         val OWNER_PERMISSIONS =
             listOf(
                 AtgrpScopes.MANAGE_ADMIN,

@@ -3,23 +3,29 @@ package io.github.solcott.activitytracker.app
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import com.slack.circuit.subcircuit.test.SubCircuitReceiveTurbine
 import com.slack.circuit.subcircuit.test.test
+import io.github.solcott.activitytracker.app.report.ClubReportPlace
+import io.github.solcott.activitytracker.app.report.ReportDestination
 import io.github.solcott.activitytracker.app.report.ReportEvent
 import io.github.solcott.activitytracker.app.report.ReportOuterEvent
 import io.github.solcott.activitytracker.app.report.ReportPresenter
 import io.github.solcott.activitytracker.app.report.ReportScreen
 import io.github.solcott.activitytracker.app.report.ReportState
+import io.github.solcott.activitytracker.data.clubs.testClubModerationRepository
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.moderation.ReportReason
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
 import io.github.solcott.activitytracker.data.moderation.ReportTarget
+import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.atgrp.ModReasonType
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.OutgoingContent
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
 import kotlin.test.Test
@@ -29,6 +35,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /** The report sheet (`moderation/reports`): reason, note, send once, thanks, the block offer, and a failure that keeps the input. */
 class ReportPresenterTest {
@@ -36,12 +44,35 @@ class ReportPresenterTest {
     private val comment = ReportTarget.Comment(AtUri.of(bob, Nsid.FEED_COMMENT, "3c"), Cid("bafycom"), bob)
 
     private val sent = mutableListOf<String>()
+
+    /** Reports sent to the club's host (clubs/club-moderation), as the `org.atgrp.mod.submitReport` body, and the host each went to. */
+    private val clubSent = mutableListOf<Pair<String, String>>()
+    private val lonePeak = Did("did:plc:lonepeak")
+    private val clubSubject = "at:space/${lonePeak.value}/${Nsid.SPACE_CLUB_DISCUSSION}/self/${bob.value}/${Nsid.FEED_COMMENT}/3c"
     private var gate = CompletableDeferred(Unit)
     private var fail = false
 
     private val http =
         HttpClient(
             MockEngine { request ->
+                when {
+                    // The club's DID document names its host, which says who it is and takes reports with service auth.
+                    request.url.host == "plc.test" ->
+                        return@MockEngine respond(
+                            """{"id":"${lonePeak.value}","service":[{"id":"#atproto_pds","type":"AtprotoPersonalDataServer",""" +
+                                """"serviceEndpoint":"http://host.test"}]}""",
+                            headers = json,
+                        )
+                    request.url.encodedPath == "/xrpc/com.atproto.server.getServiceAuth" ->
+                        return@MockEngine respond("""{"token":"service-jwt"}""", headers = json)
+                    request.url.host == "host.test" && request.url.encodedPath.endsWith("describeServer") ->
+                        return@MockEngine respond("""{"did":"did:web:host.test","availableUserDomains":[]}""", headers = json)
+                    request.url.encodedPath == "/xrpc/${Nsid.ATGRP_MOD_SUBMIT_REPORT}" -> {
+                        clubSent += request.url.host to (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString()
+                        gate.await()
+                        return@MockEngine respond("""{"eventId":"7","createdAt":"2026-12-02T10:00:00Z"}""", headers = json)
+                    }
+                }
                 if (request.url.encodedPath != "/xrpc/com.atproto.moderation.createReport") {
                     return@MockEngine respond("", HttpStatusCode.NotFound)
                 }
@@ -61,10 +92,17 @@ class ReportPresenterTest {
             expectSuccess = false
         }
 
-    private suspend fun presenter(offerBlock: Boolean = true): ReportPresenter {
-        val clients = signedInTestSession(http, labelerDid = Did("did:plc:labeler")).clients
-        return ReportPresenter(ReportScreen(comment, "Bob", offerBlock), ReportRepository(clients))
+    private suspend fun presenter(offerBlock: Boolean = true, club: ClubReportPlace? = null): ReportPresenter {
+        val session = signedInTestSession(http, labelerDid = Did("did:plc:labeler"))
+        return ReportPresenter(
+            ReportScreen(comment, "Bob", offerBlock, club),
+            ReportRepository(session.clients),
+            testClubModerationRepository(session, http),
+        )
     }
+
+    private val inClub
+        get() = ClubReportPlace(lonePeak, "Lone Peak Riders", clubSubject, "bafycom")
 
     private suspend fun SubCircuitReceiveTurbine<ReportOuterEvent, ReportState>.send(state: ReportState, event: ReportEvent): ReportState {
         state.eventSink(event)
@@ -144,6 +182,74 @@ class ReportPresenterTest {
             cancelAndIgnoreRemainingEvents()
         }
     }
+
+    @Test
+    fun insideAClubTheReportGoesToItsModeratorsWithTheChosenReason() = runTest {
+        presenter(club = inClub).test {
+            var state = awaitItem()
+            assertEquals(ReportDestination.Club, state.destination)
+            assertEquals("Lone Peak Riders", state.clubName)
+            while (state.clubReasons != ModReasonType.ALL) state = awaitItem()
+            assertFalse(state.canSend, "no reason yet")
+            state = send(state, ReportEvent.PickClubReason(ModReasonType.RUDE))
+            assertTrue(state.canSend)
+            state.note.setTextAndPlaceCursorAtEnd("Told someone to ride slower")
+            state.eventSink(ReportEvent.Send)
+            while (!state.sent) state = awaitItem()
+            val (host, body) = clubSent.single()
+            assertEquals("host.test", host, "the club's own host")
+            val input = AtJson.parseToJsonElement(body).jsonObject
+            assertEquals(lonePeak.value, input.getValue("group").jsonPrimitive.content)
+            assertEquals(clubSubject, input.getValue("subject").jsonPrimitive.content)
+            assertEquals(ModReasonType.RUDE, input.getValue("reasonType").jsonPrimitive.content)
+            assertEquals("bafycom", input.getValue("cid").jsonPrimitive.content)
+            assertEquals("Told someone to ride slower", input.getValue("reason").jsonPrimitive.content)
+            assertTrue(sent.isEmpty(), "nothing to the app's moderators")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun choosingTheAppInsideAClubSendsTheAppReportAsBefore() = runTest {
+        presenter(club = inClub).test {
+            var state = send(awaitItem(), ReportEvent.PickDestination(ReportDestination.App))
+            while (state.destination != ReportDestination.App) state = awaitItem()
+            state = send(state, ReportEvent.PickReason(ReportReason.SPAM))
+            state.eventSink(ReportEvent.Send)
+            while (!state.sent) state = awaitItem()
+            assertTrue(sent.single().contains("com.atproto.moderation.defs#reasonSpam"))
+            assertTrue(clubSent.isEmpty(), "nothing to the club")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aClubReportOfOtherWaitsForANoteAndOutsideAClubThereIsNoChoice() = runTest {
+        presenter(club = inClub).test {
+            var state = send(awaitItem(), ReportEvent.PickClubReason(ModReasonType.OTHER))
+            while (state.clubReason != ModReasonType.OTHER) state = awaitItem()
+            assertTrue(state.noteRequired)
+            assertFalse(state.canSend)
+            state.eventSink(ReportEvent.Send)
+            testScheduler.runCurrent()
+            assertTrue(clubSent.isEmpty())
+            cancelAndIgnoreRemainingEvents()
+        }
+        presenter().test {
+            val state = awaitItem()
+            assertNull(state.destination)
+            state.eventSink(ReportEvent.PickDestination(ReportDestination.Club))
+            state.eventSink(ReportEvent.PickClubReason(ModReasonType.SPAM))
+            testScheduler.runCurrent()
+            assertNull(expectMostRecentItemOrNull()?.destination)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    private fun SubCircuitReceiveTurbine<ReportOuterEvent, ReportState>.expectMostRecentItemOrNull(): ReportState? = runCatching {
+        expectMostRecentItem()
+    }
+        .getOrNull()
 
     private companion object {
         val json = headersOf("Content-Type", "application/json")

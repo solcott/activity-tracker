@@ -19,6 +19,7 @@ import io.github.solcott.activitytracker.app.report.ReportingEvent
 import io.github.solcott.activitytracker.app.report.rememberReporting
 import io.github.solcott.activitytracker.atproto.crypto.DpopKey
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSession
+import io.github.solcott.activitytracker.data.clubs.testClubModerationRepository
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.moderation.ReportReason
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
@@ -148,13 +149,18 @@ class ReportThroughHostTest {
     }
 
     private suspend fun TestScope.carrier(): HostRecord {
-        val reports = ReportRepository(signedInTestSession(http, labelerDid = Did("did:plc:labeler")).clients)
+        val signedIn = signedInTestSession(http, labelerDid = Did("did:plc:labeler"))
+        val reports = ReportRepository(signedIn.clients)
+        val clubModeration = testClubModerationRepository(signedIn, http)
         val parent = ParentPresenter(reports) { blocked += it }
         val host =
             sessionHostOf(
                 session = session,
                 factories = setOf(Presenter.Factory { screen, _, _ -> if (screen == FeedScreen) parent else IdlePresenter }),
-                subFactories = setOf(SubPresenterFactory { screen -> (screen as? ReportScreen)?.let { ReportPresenter(it, reports) } }),
+                subFactories =
+                    setOf(
+                        SubPresenterFactory { screen -> (screen as? ReportScreen)?.let { ReportPresenter(it, reports, clubModeration) } },
+                    ),
                 steps = OpenSteps,
             )
         backgroundScope.launch { host.run(HostClock.Immediate) }

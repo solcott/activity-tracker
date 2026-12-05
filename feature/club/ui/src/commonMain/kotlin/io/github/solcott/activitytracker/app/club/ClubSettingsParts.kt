@@ -74,6 +74,23 @@ import org.jetbrains.compose.resources.stringResource
  * none, a muted line (design D2).
  */
 internal fun LazyListScope.requests(state: ClubSettingsState) {
+    // Open reports lead People for those who review them (clubs/club-moderation).
+    if (state.showsReportsBanner) {
+        item(key = "reports") {
+            val count = state.reportsWaiting
+            WaitingBanner(
+                number = ClubModerationTexts.toReviewNumber(count).string(),
+                label = ClubModerationTexts.toReviewLabel(count).string(),
+                spoken = ClubModerationTexts.toReview(count).string(),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                action = {
+                    AppSecondaryButton(onClick = { state.eventSink(ClubSettingsEvent.Review) }) {
+                        Text(ClubModerationTexts.review.string())
+                    }
+                },
+            )
+        }
+    }
     if (state.requests.isEmpty()) {
         item(key = "requestsNone") { ListNote(ClubSettingsTexts.noRequests.string()) }
     } else {
@@ -105,6 +122,7 @@ private fun JoinRequestCard(state: ClubSettingsState, request: ClubJoinRequest, 
     DecisionCard(
         lead = { PersonRow(request.requester, onClick = null) },
         asks = ClubSettingsTexts.asks(request).string(),
+        detail = ClubModerationTexts.bannedBadge.string().takeIf { state.isBanned(request) },
         enabled = state.canAct,
         declineLabel = stringResource(Res.string.club_settings_deny),
         onDecline = { state.eventSink(ClubSettingsEvent.Deny(did)) },

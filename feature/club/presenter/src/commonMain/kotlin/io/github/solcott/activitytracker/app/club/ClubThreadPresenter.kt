@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.slack.circuit.codegen.annotations.CircuitInject
+import com.slack.circuit.retained.produceRetainedState
 import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.UiError
@@ -19,10 +20,13 @@ import io.github.solcott.activitytracker.app.interactions.CommentsState
 import io.github.solcott.activitytracker.app.interactions.rememberCommentCountMoved
 import io.github.solcott.activitytracker.app.interactions.rememberComments
 import io.github.solcott.activitytracker.app.isNotFound
+import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.mapContent
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
+import io.github.solcott.activitytracker.app.report.ClubReportPlace
+import io.github.solcott.activitytracker.app.report.ReportingEvent
 import io.github.solcott.activitytracker.app.report.blockReported
 import io.github.solcott.activitytracker.app.report.rememberReporting
 import io.github.solcott.activitytracker.app.segment.SegmentScreen
@@ -31,6 +35,7 @@ import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.clubs.ClubDiscussionRepository
 import io.github.solcott.activitytracker.data.clubs.ClubDiscussionScopeMissingException
+import io.github.solcott.activitytracker.data.clubs.ClubModerationRepository
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.clubs.ClubSignIn
 import io.github.solcott.activitytracker.data.clubs.isPending
@@ -50,6 +55,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubThreadView
 import io.github.solcott.activitytracker.lexicon.app.ClubView
 import io.github.solcott.activitytracker.lexicon.app.CommentView
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
+import io.github.solcott.activitytracker.textfield.clearText
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import io.github.solcott.uistate.circuit.produceRetainedContentState
 import io.github.solcott.uistate.circuit.rememberRetainedPaging
@@ -74,6 +80,7 @@ fun ClubThreadPresenter(
     profiles: ProfileRepository,
     blocks: BlockRepository,
     reports: ReportRepository,
+    moderation: ClubModerationRepository,
     signIn: ClubSignIn,
 ): ClubThreadState {
     val uri = AtUri(screen.thread)
@@ -117,12 +124,41 @@ fun ClubThreadPresenter(
     val actions =
         CommentActions(draft, flights, activities, blocks, comments, replyingTo, { error = it }) { by -> feed.commentMoves.move(uri, by) }
     val reporting =
-        rememberReporting(reports) { author, target ->
+        rememberReporting(
+            reports,
+            clubOf = { target ->
+                val did = clubDid ?: return@rememberReporting null
+                val name = club.basic.displayName
+                when (target) {
+                    is ReportTarget.ClubThread ->
+                        ClubReportPlace(did, name, ClubModerationRepository.discussionSubject(did, target.uri), target.cid.value)
+                    is ReportTarget.Comment ->
+                        ClubReportPlace(did, name, ClubModerationRepository.discussionSubject(did, target.uri), target.cid.value)
+                    else -> null
+                }
+            },
+        ) { author, target ->
             val current = thread
             if (target is ReportTarget.Comment && current != null) {
                 actions.on(CommentEvent.BlockAuthor(target.uri), current.asSubject())
             } else {
                 flights.blockReported(author, blocks) { error = it }
+            }
+        }
+
+    // What the club did about the viewer's own thread, and where their appeal stands (clubs/club-moderation).
+    val clubLabel = thread?.let(ClubLabels::noticeValue)
+    val ownThread = thread?.author?.did == profiles.did
+    val appealNote = rememberTextFieldState()
+    var appealing by rememberRetained { mutableStateOf(false) }
+    var revealed by rememberRetained { mutableStateOf(false) }
+    val appealReload = rememberReload()
+    val appeal by
+        produceRetainedState(AppealState.None, clubDid, clubLabel, ownThread, appealReload.key) {
+            val did = clubDid
+            if (did != null && clubLabel != null && ownThread) {
+                runSuspendCatching { moderation.selfHistory(did, ClubModerationRepository.discussionSubject(did, uri)) }
+                    .onSuccess { value = ClubModerationNotices.appealState(it) }
             }
         }
 
@@ -142,7 +178,8 @@ fun ClubThreadPresenter(
                     ClubThreadMenuItem.MarkAnnouncement ->
                         discussions.pin(did, StrongRef(current.uri, current.cid), ClubPinKind.ANNOUNCEMENT)
                     ClubThreadMenuItem.Unpin -> discussions.unpin(did, current.uri)
-                    ClubThreadMenuItem.Delete -> Unit
+                    ClubThreadMenuItem.Delete,
+                    ClubThreadMenuItem.Report -> Unit
                 }
             }
                 .onSuccess { pendingPin = null }
@@ -169,6 +206,17 @@ fun ClubThreadPresenter(
             is ClubThreadEvent.Menu ->
                 when (event.item) {
                     ClubThreadMenuItem.Delete -> confirmDelete = true
+                    ClubThreadMenuItem.Report ->
+                        thread
+                            ?.takeIf { canInteract && it.author.did != profiles.did }
+                            ?.let { current ->
+                                reporting.eventSink(
+                                    ReportingEvent.Open(
+                                        ReportTarget.ClubThread(current.uri, current.cid, current.author.did),
+                                        current.author.displayName ?: "@${current.author.handle}",
+                                    ),
+                                )
+                            }
                     else -> if (canPin) pin(event.item)
                 }
             ClubThreadEvent.ConfirmDelete -> {
@@ -198,6 +246,18 @@ fun ClubThreadPresenter(
                     navigator.pop()
                     navigator.goTo(ClubThreadScreen(screen.club, event.uri))
                 }
+            ClubThreadEvent.Appeal -> if (clubLabel != null && ownThread) appealing = true
+            ClubThreadEvent.CloseAppeal -> appealing = false
+            ClubThreadEvent.SendAppeal ->
+                clubDid?.let { did ->
+                    flights.launchAction(ClubThreadEvent.SendAppeal, UiError.Kind.SendAppeal, onError = { error = it }) {
+                        moderation.appeal(did, ClubModerationRepository.discussionSubject(did, uri), appealNote.text.toString())
+                        appealing = false
+                        appealNote.clearText()
+                        appealReload.retry()
+                    }
+                }
+            ClubThreadEvent.ShowHidden -> revealed = true
             ClubThreadEvent.LoadMoreThreads -> threads.loadMore()
             ClubThreadEvent.RetryThreads -> threads.retry()
         }
@@ -223,6 +283,7 @@ fun ClubThreadPresenter(
                     eventSink = { e -> if (canInteract || e.isReading()) actions.on(e, current.asSubject()) },
                 ),
             viewerDid = profiles.did,
+            clubName = club?.basic?.displayName.orEmpty(),
             canInteract = canInteract,
             canPin = canPin,
             confirmDelete = confirmDelete,
@@ -230,6 +291,11 @@ fun ClubThreadPresenter(
             error = error,
             pinNeedsClubSignIn = pendingPin != null,
             signingInAsClub = signInFlow.signingIn,
+            canReport = canInteract && !ownThread,
+            notice = clubLabel?.takeIf { ownThread }?.let { ModerationNotice(it, appeal = appeal) },
+            appealing = appealing,
+            sendingAppeal = flights.isRunning(ClubThreadEvent.SendAppeal),
+            revealed = revealed,
         )
     }
     return ClubThreadState(
@@ -238,9 +304,12 @@ fun ClubThreadPresenter(
         notFound = content.isNotFound,
         threads = threads.state,
         reporting = reporting,
+        appealNote = appealNote,
         eventSink = sink,
     )
 }
+
+/** The club labels the author is told about. */
 
 /** What a non-member may still do in the comments: read them, page through them, and block or mute their authors. */
 private fun CommentEvent.isReading(): Boolean =

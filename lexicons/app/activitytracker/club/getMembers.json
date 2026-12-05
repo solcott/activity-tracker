@@ -21,6 +21,10 @@
             },
             "description": "Only these athletes: those of them who are members, as when Invite people leaves members out of its search."
           },
+          "banned": {
+            "type": "boolean",
+            "description": "To the club's owners, admins and moderators only: its banned members instead (clubs/club-moderation), so Manage club can mark their join requests. Anyone else is refused NotAllowed."
+          },
           "limit": {
             "type": "integer",
             "minimum": 1,

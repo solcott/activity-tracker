@@ -212,6 +212,9 @@ enum class ClubAction {
 
     /** A member: the Member menu with Leave, and Manage club for owners, admins and moderators. */
     Member,
+
+    /** Banned by the club (clubs/club-moderation): a muted note, and neither Join nor Leave. */
+    Banned,
 }
 
 /**
@@ -384,6 +387,8 @@ data class ClubState(
     val shownToNonMembers: Boolean? = null,
     /** The one question asked on first being a member of a club that shows its members: may non-members see you? */
     val askingListing: Boolean = false,
+    /** Whether the club's rules are up before joining, with Agree and join (clubs/club-moderation). */
+    val rulesOpen: Boolean = false,
     val eventSink: (ClubEvent) -> Unit = {},
 ) : CircuitUiState {
     /** The loaded club, typed for Swift. */
@@ -411,10 +416,15 @@ data class ClubState(
         get() = joined ?: content.data?.basic?.viewer?.let { it.member || it.unconfirmed == true } ?: false
 
     /** The page's main action, or null until the club loads. */
+    /** The rules sheet's button: Agree and join, or Agree and request for a club that approves members (clubs/club-moderation). */
+    val rulesAgree: AppText
+        get() = if (action == ClubAction.Request) ClubModerationTexts.agreeAndRequest else ClubModerationTexts.agreeAndJoin
+
     val action: ClubAction?
         get() {
             val club = content.data?.basic ?: return null
             return when {
+                club.viewer?.banned == true && joined != true -> ClubAction.Banned
                 isMember -> ClubAction.Member
                 needsSignIn && (invite != null || club.joinPolicy == JoinPolicy.OPEN || club.joinPolicy == JoinPolicy.APPROVAL) ->
                     ClubAction.SignInAgain
@@ -541,6 +551,9 @@ data class ClubState(
     val canPost: Boolean
         get() = isMember && discussionsOn == true
 
+    /** How [thread]'s row shows in the list (clubs/club-moderation): taken down as a placeholder, hidden collapsed. */
+    fun threadShown(thread: ClubThreadView): ClubThreadShown = ClubLabels.shown(thread, viewerDid)
+
     /** The threads loaded, a copy Swift can read. */
     val threadItems: List<ClubThreadView>
         get() = threads.items.toList()
@@ -663,6 +676,12 @@ sealed interface ClubEvent {
     data object AcceptInvite : ClubEvent
 
     data object DeclineInvite : ClubEvent
+
+    /** Closes the rules sheet without joining. */
+    data object CloseRules : ClubEvent
+
+    /** Agrees to the club's rules and joins, or asks to. */
+    data object AgreeAndJoin : ClubEvent
 
     /** Leaves the club, once the viewer confirmed it. */
     data object Leave : ClubEvent

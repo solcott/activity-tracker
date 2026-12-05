@@ -16,13 +16,20 @@ import io.github.solcott.activitytracker.lexicon.Did
  * follow).
  */
 @Composable
-fun rememberReporting(reports: ReportRepository, onBlock: (author: Did, target: ReportTarget) -> Unit): Reporting {
+fun rememberReporting(
+    reports: ReportRepository,
+    /** The club a target is in, for hosts inside a club (clubs/club-moderation): its sheet offers Send to. */
+    clubOf: (ReportTarget) -> ClubReportPlace? = { null },
+    onBlock: (author: Did, target: ReportTarget) -> Unit,
+): Reporting {
     var sheet by rememberRetained { mutableStateOf<ReportScreen?>(null) }
     var confirmBlock by rememberRetained { mutableStateOf<Pair<BlockOffer, ReportTarget>?>(null) }
     val block by rememberUpdatedState(onBlock)
+    val placeOf by rememberUpdatedState(clubOf)
     return Reporting(available = reports.canReport, sheet = sheet, confirmBlock = confirmBlock?.first) { event ->
         when (event) {
-            is ReportingEvent.Open -> sheet = ReportScreen(event.target, event.authorName, event.offerBlock)
+            is ReportingEvent.Open ->
+                sheet = ReportScreen(event.target, event.authorName, event.offerBlock, event.club ?: placeOf(event.target))
             is ReportingEvent.Sheet -> {
                 val open = sheet
                 sheet = null

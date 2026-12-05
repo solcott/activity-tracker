@@ -167,6 +167,7 @@ fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
         }
     }
     state.compose?.let { ClubThreadSheet(it) }
+    if (state.rulesOpen) RulesSheet(state)
     ClubEventSeriesSheet(state)
     val name = state.view?.basic?.displayName
     if (confirmingLeave && name != null) {
@@ -290,6 +291,7 @@ internal fun MainAction(state: ClubState, leave: () -> Unit) {
                 Muted(stringResource(Res.string.club_requested_note))
             }
             ClubAction.InviteOnly -> Muted(stringResource(Res.string.club_invite_only_note))
+            ClubAction.Banned -> Muted(ClubModerationTexts.banned.string())
             ClubAction.Invited ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AppButton(onClick = { send(ClubEvent.AcceptInvite) }, Modifier.weight(1f), enabled = enabled) {

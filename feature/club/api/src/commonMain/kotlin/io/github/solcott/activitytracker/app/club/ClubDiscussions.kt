@@ -176,6 +176,7 @@ object ClubDiscussionTexts {
             if (page.thread.pin != null) add(ClubThreadMenuItem.Unpin)
         }
         if (page.isOwn) add(ClubThreadMenuItem.Delete)
+        if (page.canReport && !page.isOwn) add(ClubThreadMenuItem.Report)
     }
 
     /** A menu item's label. */
@@ -186,6 +187,7 @@ object ClubDiscussionTexts {
                 ClubThreadMenuItem.Unpin -> "club_thread_unpin"
                 ClubThreadMenuItem.MarkAnnouncement -> "club_thread_mark_announcement"
                 ClubThreadMenuItem.Delete -> "club_thread_delete"
+                ClubThreadMenuItem.Report -> "action_report"
             },
         )
 
@@ -333,6 +335,9 @@ enum class ClubThreadMenuItem {
     Unpin,
     MarkAnnouncement,
     Delete,
+
+    /** Someone else's thread: the report sheet, sent to the club's moderators by default (clubs/club-moderation). */
+    Report,
 }
 
 /**
@@ -365,8 +370,10 @@ data class ClubThreadState(
     val content: ContentState<ClubThreadPage?> = ContentState(null),
     val notFound: Boolean = false,
     val threads: PagedState<ClubThreadView, Unit> = pagedStateOf(),
-    /** Report on others' comments. */
+    /** Report on others' comments and threads. */
     val reporting: Reporting = Reporting(),
+    /** The appeal's note, while the sheet is up. */
+    val appealNote: TextFieldState = textFieldStateOf(),
     val eventSink: (ClubThreadEvent) -> Unit = {},
 ) : CircuitUiState {
     /** The loaded page, typed for Swift; null until the thread first loads. */
@@ -403,9 +410,31 @@ data class ClubThreadPage(
     /** Whether pinning waits for the viewer to sign in as the club again: their session as it predates discussions, or there's none. */
     val pinNeedsClubSignIn: Boolean = false,
     val signingInAsClub: Boolean = false,
+    /** Whether the viewer may report it: a member, on someone else's thread. */
+    val canReport: Boolean = false,
+    /**
+     * What the club did about the thread, when the viewer is its author and the club hid or took it down (clubs/club-moderation): the
+     * notice over it, with Appeal.
+     */
+    val notice: ModerationNotice? = null,
+    /** Whether the appeal sheet is up, and whether the appeal is on its way. */
+    val appealing: Boolean = false,
+    val sendingAppeal: Boolean = false,
+    /** Whether the viewer opened a thread the club hid (its collapse's Show). */
+    val revealed: Boolean = false,
+    /** The club's name, which a taken-down thread's placeholder names. */
+    val clubName: String = "",
 ) {
     val isOwn: Boolean
         get() = thread.author.did == viewerDid
+
+    /** How the thread shows: a hidden one stays collapsed until the viewer opens it here. */
+    /** "Taken down by Lone Peak Riders", in a taken-down thread's place. */
+    val takenDownLine: AppText
+        get() = ClubModerationTexts.takenDownBy(clubName)
+
+    val shown: ClubThreadShown
+        get() = ClubLabels.shown(thread, viewerDid.value).takeUnless { it == ClubThreadShown.Hidden && revealed } ?: ClubThreadShown.Whole
 
     /** The menu's items, in order; empty for no menu. */
     val menu: List<ClubThreadMenuItem>
@@ -467,6 +496,16 @@ sealed interface ClubThreadEvent {
 
     /** Opens another of the club's threads from the side pane, in this one's place. */
     data class OpenThread(val uri: String) : ClubThreadEvent
+
+    /** The author's notice: opens the appeal sheet, sends it, or closes it. */
+    data object Appeal : ClubThreadEvent
+
+    data object SendAppeal : ClubThreadEvent
+
+    data object CloseAppeal : ClubThreadEvent
+
+    /** Opens a thread the club hid, behind its collapse. */
+    data object ShowHidden : ClubThreadEvent
 
     data object LoadMoreThreads : ClubThreadEvent
 

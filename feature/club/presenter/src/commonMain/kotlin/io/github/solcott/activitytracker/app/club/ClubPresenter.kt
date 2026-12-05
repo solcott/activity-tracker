@@ -100,6 +100,7 @@ fun ClubPresenter(
     // Show me to non-members, as switched here or answered in the question, ahead of the save.
     val nonMembersSetting = rememberOptimisticSetting<Boolean>(flights, NonMembersSave)
     var askingListing by rememberRetained { mutableStateOf(false) }
+    var rulesOpen by rememberRetained { mutableStateOf(false) }
     val statsReload = rememberReload()
 
     // What the AppView doesn't serve: the first members, this account's request, and an invite the viewer holds. None holds the page up.
@@ -234,6 +235,12 @@ fun ClubPresenter(
         flights.launchAction(ACT, kind, { error = it }) { block(did) }
     }
 
+    fun join() =
+        act(UiError.Kind.JoinClub) { did ->
+            val answer = clubs.requestJoin(did)
+            if (answer.status == RequestJoin.Status.ADMITTED) joined = true else requested = true
+        }
+
     return ClubState(
         club = screen.club,
         content = content,
@@ -266,6 +273,7 @@ fun ClubPresenter(
         compose = discussions.compose,
         shownToNonMembers = shownToNonMembers,
         askingListing = askingListing && shownToNonMembers != null,
+        rulesOpen = rulesOpen,
         events = events.upcoming,
         pastEvents = events.past,
         eventsOn = events.eventsOn,
@@ -280,11 +288,13 @@ fun ClubPresenter(
         when (event) {
             ClubEvent.Back -> navigator.pop()
             ClubEvent.Retry -> reload.retry()
-            ClubEvent.Join ->
-                act(UiError.Kind.JoinClub) { did ->
-                    val answer = clubs.requestJoin(did)
-                    if (answer.status == RequestJoin.Status.ADMITTED) joined = true else requested = true
-                }
+            // A club with rules asks the athlete to agree to them first (clubs/club-moderation); the agreement is client-side only.
+            ClubEvent.Join -> if (club?.rules.orEmpty().isNotEmpty()) rulesOpen = true else join()
+            ClubEvent.CloseRules -> rulesOpen = false
+            ClubEvent.AgreeAndJoin -> {
+                rulesOpen = false
+                join()
+            }
             ClubEvent.CancelRequest ->
                 act(UiError.Kind.CancelJoinRequest) { did ->
                     clubs.cancelJoinRequest(did)

@@ -83,6 +83,10 @@ data class ClubSettingsState(
     val appAccess: Boolean = true,
     /** Pending join requests, read live from the host; empty until loaded. */
     val requests: ImmutableList<ClubJoinRequest> = persistentListOf(),
+    /** How many reports wait for review, for owners, admins and moderators holding a session as the club (clubs/club-moderation). */
+    val reportsWaiting: Int = 0,
+    /** DIDs the club banned, whose join requests are marked. */
+    val banned: ImmutableSet<String> = persistentSetOf(),
     /** The members, owners and admins first. */
     val members: ImmutableList<ClubMemberView> = persistentListOf(),
     /**
@@ -232,6 +236,13 @@ data class ClubSettingsState(
     /** What [request] says to the club, or null. Naming the type here also exports it to Swift, which reads [requests] erased. */
     fun message(request: ClubJoinRequest): String? = request.message?.takeIf { it.isNotBlank() }
 
+    /** Whether People leads with the reports banner. */
+    val showsReportsBanner: Boolean
+        get() = reportsWaiting > 0
+
+    /** Whether [request] is from someone the club banned: its row is marked Banned. */
+    fun isBanned(request: ClubJoinRequest): Boolean = request.requester.did.value in banned
+
     /** Whether the rule sheet can save: a title and its text. */
     val canSaveRule: Boolean
         get() = !saving && ruleTitle.text.isNotBlank() && ruleText.text.isNotBlank()
@@ -319,6 +330,9 @@ data class ClubSettingsState(
 
 sealed interface ClubSettingsEvent {
     data object Back : ClubSettingsEvent
+
+    /** The reports banner's Review: opens the club's review (clubs/club-moderation). */
+    data object Review : ClubSettingsEvent
 
     data object Retry : ClubSettingsEvent
 

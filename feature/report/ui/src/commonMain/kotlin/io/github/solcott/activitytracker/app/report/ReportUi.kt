@@ -25,6 +25,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppDestructiveButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppNumeral
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.string
@@ -62,11 +63,22 @@ fun ReportUi(state: ReportState, modifier: Modifier = Modifier) {
         ) {
             // Under Send, which failed: in view at any height, above the reasons the athlete keeps.
             state.error?.let { ErrorText(it, style = MaterialTheme.typography.bodyMedium) }
+            if (state.destination != null) {
+                // Inside a club: who it goes to, the club's moderators first (clubs/club-moderation).
+                AppSectionHeader(ReportTexts.sendTo.string(), inset = 0.dp)
+                val destinations = ReportDestination.entries
+                AppSegmentedControl(
+                    labels = destinations.map { ReportTexts.destination(it).string() }.toImmutableList(),
+                    selected = destinations.indexOf(state.destination),
+                    onSelect = { state.eventSink(ReportEvent.PickDestination(destinations[it])) },
+                    enabled = !state.sending,
+                )
+            }
             AppSectionHeader(ReportTexts.reasonPrompt.string(), inset = 0.dp)
             ChoiceOptions(
-                ReportTexts.reasonOptions.toImmutableList(),
+                state.reasonOptions.toImmutableList(),
                 selected = state.chosenReasonKey,
-                onSelect = { key -> ReportTexts.pick(key)?.let(state.eventSink) },
+                onSelect = { key -> state.pick(key)?.let(state.eventSink) },
                 enabled = !state.sending,
             )
             AppTextField(
@@ -76,11 +88,12 @@ fun ReportUi(state: ReportState, modifier: Modifier = Modifier) {
                 enabled = !state.sending,
                 inputTransformation = { if (length > ReportTexts.noteLimit) revertAllChanges() },
             )
-            Text(
-                ReportTexts.privateNote.string(),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (!state.toClub)
+                Text(
+                    ReportTexts.privateNote.string(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
         }
     }
 }

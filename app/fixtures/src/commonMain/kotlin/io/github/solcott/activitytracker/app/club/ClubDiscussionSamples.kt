@@ -26,8 +26,10 @@ import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadEmbedView
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadView
 import io.github.solcott.activitytracker.lexicon.app.ClubView
+import io.github.solcott.activitytracker.lexicon.app.LabelView
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.atproto.LabelValue
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import io.github.solcott.uistate.LoadStatus
 import io.github.solcott.uistate.PagedState
@@ -190,6 +192,9 @@ object ClubDiscussionSamples {
             mapOf(
                 "off" to onDiscussions(club = fakeClubView(fakeClub(roles = listOf(ClubRole.MEMBER))), discussionsOn = false),
                 "turnOn" to onDiscussions(discussionsOn = false),
+                // Clubs/club-moderation: a taken-down thread's placeholder and a hidden one's collapse in the list.
+                "moderated" to
+                    onDiscussions(threads = PagedStates.loaded(ClubThreadSamples.moderatedThreads, Unit), newThreads = persistentListOf()),
                 "turnOnSignIn" to onDiscussions(discussionsOn = false, turnOnNeedsClubSignIn = true),
                 "unreadOnFeed" to onDiscussions(tab = ClubTab.Feed, unread = 2, newThreads = persistentListOf()),
                 "compose" to onDiscussions(compose = draft()),
@@ -259,6 +264,7 @@ object ClubThreadSamples {
             thread = thread,
             comments = comments(thread, viewer, readOnly = !canInteract),
             viewerDid = viewer,
+            clubName = "Lone Peak Riders",
             canInteract = canInteract,
             canPin = canPin,
             confirmDelete = confirmDelete,
@@ -267,6 +273,21 @@ object ClubThreadSamples {
         )
 
     private val sidePane = PagedStates.loaded(ClubDiscussionSamples.threads, Unit)
+
+    /** Dave's thread the club took down under No selling, and one it hid (clubs/club-moderation). */
+    private val takenDown: ClubThreadView
+        get() =
+            fakeClubThread("3ksell", Did("did:plc:dave"), "Selling my Stumpjumper, DM me", "Barely ridden, best offer.", replies = 2)
+                .copy(labels = listOf(LabelView(Did(CLUB), LabelValue.TAKEDOWN)))
+
+    private val hidden: ClubThreadView
+        get() =
+            fakeClubThread("3krant", Did("did:plc:dave"), "Who keeps leaving gates open", replies = 4)
+                .copy(labels = listOf(LabelView(Did(CLUB), LabelValue.HIDE)))
+
+    /** The moderated threads as the list shows them: a placeholder, then a collapse, among the rest. */
+    val moderatedThreads: ImmutableList<ClubThreadView>
+        get() = persistentListOf(ClubDiscussionSamples.threads[2], takenDown, hidden, ClubDiscussionSamples.threads[3])
 
     val all: Map<String, ClubThreadState>
         get() = contentSamples<ClubThreadPage?, ClubThreadState>(null, page()) { ClubThreadState(CLUB, it, threads = sidePane) }
@@ -300,6 +321,24 @@ object ClubThreadSamples {
                 "confirmDelete" to loaded(page(viewer = Fixed.ALICE, confirmDelete = true)),
                 "pinSignIn" to loaded(page(viewer = Fixed.ALICE, canPin = true, pinNeedsClubSignIn = true)),
                 "notFound" to ClubThreadState(CLUB, ContentStates.failed(null), notFound = true, threads = sidePane),
+                // Clubs/club-moderation: Dave's own taken-down thread with its notice, appealing, and appealed; a member's view of a
+                // hidden thread, collapsed and opened.
+                "takenDownOwn" to
+                    loaded(page(thread = takenDown, viewer = Did("did:plc:dave")).copy(notice = ModerationNotice(LabelValue.TAKEDOWN))),
+                "appealSheet" to
+                    loaded(
+                        page(thread = takenDown, viewer = Did("did:plc:dave"))
+                            .copy(notice = ModerationNotice(LabelValue.TAKEDOWN), appealing = true),
+                    ),
+                "appealed" to
+                    loaded(
+                        page(thread = takenDown, viewer = Did("did:plc:dave"))
+                            .copy(notice = ModerationNotice(LabelValue.TAKEDOWN, appeal = AppealState.Waiting)),
+                    ),
+                "hiddenOwn" to loaded(page(thread = hidden, viewer = Did("did:plc:dave")).copy(notice = ModerationNotice(LabelValue.HIDE))),
+                "hidden" to loaded(page(thread = hidden)),
+                "hiddenShown" to loaded(page(thread = hidden).copy(revealed = true)),
+                "takenDown" to loaded(page(thread = takenDown.copy(title = "", text = null))),
             )
         }
 }
