@@ -1,0 +1,19 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.club.rsvpDetails",
+  "defs": {
+    "main": {
+      "type": "record",
+      "description": "The pace group a member chose with their community.lexicon.calendar.rsvp to a club event (clubs/club-events), in their own copy of the club's app.activitytracker.space.clubEvents space, keyed like the RSVP: with the event's own key.",
+      "key": "tid",
+      "record": {
+        "type": "object",
+        "required": ["paceGroup", "createdAt"],
+        "properties": {
+          "paceGroup": { "type": "string", "maxLength": 64, "description": "The id of one of the event's app.activitytracker.club.eventDetails#paceGroup. An id the event doesn't have reads as none." },
+          "createdAt": { "type": "string", "format": "datetime" }
+        }
+      }
+    }
+  }
+}

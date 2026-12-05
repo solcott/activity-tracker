@@ -1,0 +1,31 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.club.getEventActivities",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "Who went (clubs/club-events): the activities linked to a club event, most recent first, each only when no block stands between the viewer and its athlete and the viewer may see it at the narrowest of its visibility and its Start time and Map categories. Served only to the club's confirmed members; NotAllowed to anyone else. Requires auth.",
+      "parameters": {
+        "type": "params",
+        "properties": {
+          "uri": { "type": "string", "format": "at-uri", "description": "The community.lexicon.calendar.event." },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 100, "default": 30 },
+          "cursor": { "type": "string" }
+        },
+        "required": ["uri"]
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["activities"],
+          "properties": {
+            "cursor": { "type": "string" },
+            "activities": { "type": "array", "items": { "type": "ref", "ref": "app.activitytracker.feed.defs#activityView" } }
+          }
+        }
+      },
+      "errors": [{ "name": "NotFound" }, { "name": "NotAllowed" }]
+    }
+  }
+}

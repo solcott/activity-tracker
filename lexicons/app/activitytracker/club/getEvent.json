@@ -1,0 +1,31 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.club.getEvent",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "One club event (clubs/club-events), to a viewer who may see the club's events; NotFound otherwise and for a deleted event. Confirmed members also get its attendees: Going in the order first indexed (waitlisted past the cap), then Maybe, leaving out athletes in a block with the viewer. Requires auth.",
+      "parameters": {
+        "type": "params",
+        "properties": {
+          "uri": { "type": "string", "format": "at-uri", "description": "The community.lexicon.calendar.event." }
+        },
+        "required": ["uri"]
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["event", "club"],
+          "properties": {
+            "event": { "type": "ref", "ref": "app.activitytracker.club.defs#eventView" },
+            "club": { "type": "ref", "ref": "app.activitytracker.club.defs#clubViewBasic" },
+            "clubCover": { "type": "string", "format": "uri", "description": "The club's cover, for the event page's header." },
+            "attendees": { "type": "array", "items": { "type": "ref", "ref": "app.activitytracker.club.defs#attendeeView" }, "description": "Only for confirmed members." }
+          }
+        }
+      },
+      "errors": [{ "name": "NotFound" }]
+    }
+  }
+}

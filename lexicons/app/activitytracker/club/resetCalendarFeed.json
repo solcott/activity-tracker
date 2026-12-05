@@ -1,0 +1,31 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.club.resetCalendarFeed",
+  "defs": {
+    "main": {
+      "type": "procedure",
+      "description": "Replaces the viewer's private calendar feed URL for a club (clubs/club-events): the old one answers not found from then on. NotAllowed to anyone but a confirmed member. Requires auth.",
+      "input": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["club"],
+          "properties": {
+            "club": { "type": "string", "format": "did" }
+          }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["url"],
+          "properties": {
+            "url": { "type": "string", "format": "uri" }
+          }
+        }
+      },
+      "errors": [{ "name": "ClubNotFound" }, { "name": "NotAllowed" }]
+    }
+  }
+}

@@ -19,6 +19,8 @@ object Tid {
     private const val CHAR_MASK = (1L shl BITS_PER_CHAR) - 1
     private const val MICROS_PER_SECOND = 1_000_000L
     private const val NANOS_PER_MICRO = 1_000
+    private const val CLOCK_ID_MASK = (1 shl CLOCK_ID_BITS) - 1
+    private const val MAX_MICROS = (1L shl 53) - 1
 
     private val clockId = Random.nextInt(0, 1 shl CLOCK_ID_BITS)
 
@@ -34,6 +36,15 @@ object Tid {
             val micros = maxOf(nowMicros, prev + 1)
             if (last.compareAndSet(prev, micros)) return encode((micros shl CLOCK_ID_BITS) or clockId.toLong())
         }
+    }
+
+    /**
+     * The TID of [micros] (microseconds since the epoch, at most 53 bits) and [clockId] (its low 10 bits): a key chosen ahead from what it
+     * names, such as one occurrence of a club event series, so writing it again is idempotent.
+     */
+    fun of(micros: Long, clockId: Int): String {
+        require(micros in 0..MAX_MICROS) { "TID time out of range: $micros" }
+        return encode((micros shl CLOCK_ID_BITS) or (clockId and CLOCK_ID_MASK).toLong())
     }
 
     /** Whether [value] is a TID as the lexicon's `tid` format defines it: 13 base32-sortable chars, the first with its top bit clear. */
