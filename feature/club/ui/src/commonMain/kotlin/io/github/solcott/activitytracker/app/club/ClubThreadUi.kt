@@ -98,6 +98,14 @@ fun ClubThreadUi(state: ClubThreadState, modifier: Modifier = Modifier) {
         }
     }
     ReportingHost(state.reporting)
+    if (page?.appealing == true) {
+        AppealSheet(
+            state.appealNote,
+            sending = page.sendingAppeal,
+            onSend = { state.eventSink(ClubThreadEvent.SendAppeal) },
+            onClose = { state.eventSink(ClubThreadEvent.CloseAppeal) },
+        )
+    }
     if (page?.confirmDelete == true) {
         AppConfirmDialog(
             title = stringResource(Res.string.club_thread_delete_question),
@@ -133,6 +141,12 @@ private fun LazyListScope.body(page: ClubThreadPage, send: (ClubThreadEvent) -> 
         val muted = MaterialTheme.colorScheme.onSurfaceVariant
         Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             page.error?.let { ErrorText(it) }
+            page.notice?.let { ModerationNoticeCard(it, onAppeal = { send(ClubThreadEvent.Appeal) }) }
+            when (page.shown) {
+                ClubThreadShown.TakenDown -> return@Column TakenDownPlaceholder(page.takenDownLine.string())
+                ClubThreadShown.Hidden -> return@Column AppCard { HiddenCollapse(onShow = { send(ClubThreadEvent.ShowHidden) }) }
+                ClubThreadShown.Whole -> Unit
+            }
             if (page.pinNeedsClubSignIn) {
                 Text(stringResource(Res.string.club_thread_pin_sign_in), style = MaterialTheme.typography.bodyMedium, color = muted)
                 AppTextButton(onClick = { send(ClubThreadEvent.SignInAsClub) }, enabled = !page.signingInAsClub) {
@@ -222,6 +236,8 @@ private fun ThreadsPane(state: ClubThreadState) {
                 isNew = false,
                 onClick = { state.eventSink(ClubThreadEvent.OpenThread(thread.uri.value)) },
                 selected = state.isOpen(thread),
+                shown = ClubLabels.shown(thread, state.page?.viewerDid?.value.orEmpty()),
+                clubName = state.page?.clubName.orEmpty(),
             )
         }
     }

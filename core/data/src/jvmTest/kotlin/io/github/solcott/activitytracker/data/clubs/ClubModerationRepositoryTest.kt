@@ -1,0 +1,228 @@
+package io.github.solcott.activitytracker.data.clubs
+
+import io.github.solcott.activitytracker.atproto.OAuthClientConfig
+import io.github.solcott.activitytracker.lexicon.AtJson
+import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.atgrp.ModReasonType
+import io.github.solcott.activitytracker.lexicon.atproto.LabelValue
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+
+/** A club's own moderation at its host (clubs/club-moderation): reports, the review's answers, bans and appeals. */
+class ClubModerationRepositoryTest : ClubRepositoryFixture() {
+    private val discussion = "at:space/${club.value}/${Nsid.SPACE_CLUB_DISCUSSION}/self"
+    private val thread = "$discussion/did:plc:dave/${Nsid.CLUB_THREAD}/3ksell"
+    private val dave = Did("did:plc:dave")
+
+    init {
+        hostAnswers[Nsid.ATGRP_MOD_UPDATE_SUBJECT] = subjectView(thread).replace("\"open\"", "\"resolved\"")
+        hostAnswers[Nsid.ATGRP_MOD_SUBMIT_REPORT] = """{"eventId":"7","createdAt":"2026-12-02T10:00:00Z"}"""
+    }
+
+    /** A moderation repository over a [repository] that created the club, so the athlete holds a session as it. */
+    private suspend fun moderation(asClub: Boolean = true): ClubModerationRepository {
+        val clubs = repository()
+        if (asClub) clubs.create("https://host.test", draft)
+        calls.clear()
+        return ClubModerationRepository(test.clients, sessions, clubs, Clock.System)
+    }
+
+    private fun subjectView(subject: String, count: Int = 1) =
+        """{"subject":"$subject","status":"open","createdAt":"2026-12-01T10:00:00Z","updatedAt":"2026-12-01T10:00:00Z",""" +
+            """"reportCount":$count}"""
+
+    private fun bodies(method: String): List<JsonObject> =
+        calls.filter { it.second == method }.map { AtJson.parseToJsonElement(it.third).jsonObject }
+
+    private fun labelPuts(): List<JsonObject> = bodies("com.atproto.space.putRecord").filter { it.str("collection") == Nsid.LABEL_RECORD }
+
+    private fun resolved(): JsonObject = bodies(Nsid.ATGRP_MOD_UPDATE_SUBJECT).single()
+
+    @Test
+    fun keepResolvesTheReportWithNoLabel() = runTest {
+        moderation().answer(club, thread, dave, ReviewAnswer.KEEP)
+        assertEquals(emptyList(), labelPuts())
+        assertEquals("host.test", calls.single { it.second == Nsid.ATGRP_MOD_UPDATE_SUBJECT }.first)
+        assertEquals(thread, resolved().str("subject"))
+        assertEquals("resolved", resolved().str("status"))
+        assertEquals("keep", resolved().str("note"))
+    }
+
+    @Test
+    fun hideLabelsTheSubjectInItsOwnSpaceAsTheClubThenResolves() = runTest {
+        moderation().answer(club, thread, dave, ReviewAnswer.HIDE)
+        val put = labelPuts().single()
+        assertEquals(discussion, put.str("space"))
+        assertEquals(club.value, put.str("repo"))
+        val record = put.getValue("record").jsonObject
+        assertEquals(thread, record.str("uri"))
+        assertEquals(LabelValue.HIDE, record.str("val"))
+        assertEquals("hide", resolved().str("note"))
+        val labelled = calls.indexOfFirst { it.second == "com.atproto.space.putRecord" }
+        assertTrue(labelled < calls.indexOfFirst { it.second == Nsid.ATGRP_MOD_UPDATE_SUBJECT }, "labelled before it's resolved")
+    }
+
+    @Test
+    fun takeDownLabelsItAndNamesTheRuleInTheResolution() = runTest {
+        moderation().answer(club, thread, dave, ReviewAnswer.TAKE_DOWN, rule = "No selling")
+        assertEquals(LabelValue.TAKEDOWN, labelPuts().single().getValue("record").jsonObject.str("val"))
+        assertEquals("take_down; rule: No selling", resolved().str("note"))
+    }
+
+    @Test
+    fun aSessionFromBeforeModerationLabelsNothingAndResolvesNothing() = runTest {
+        provisionScope = OAuthClientConfig.CLUB_SCOPE.replace("&collection=${Nsid.LABEL_RECORD}", "")
+        val moderation = moderation()
+        assertFailsWith<ClubModerationScopeMissingException> { moderation.answer(club, thread, dave, ReviewAnswer.TAKE_DOWN) }
+        assertEquals(emptyList(), labelPuts())
+        assertTrue(calls.none { it.second == Nsid.ATGRP_MOD_UPDATE_SUBJECT })
+    }
+
+    @Test
+    fun removeDeletesTheAuthorsMembership() = runTest {
+        moderation().answer(club, thread, dave, ReviewAnswer.REMOVE)
+        val delete = bodies("com.atproto.space.deleteRecord").single()
+        assertEquals(Nsid.ATGRP_MEMBERSHIP, delete.str("collection"))
+        assertEquals(dave.value, delete.str("rkey"))
+        assertEquals(emptyList(), labelPuts())
+        assertEquals("remove", resolved().str("note"))
+    }
+
+    @Test
+    fun banKeepsTheMembershipAsBannedAloneAndLabelsTheAccount() = runTest {
+        moderation().answer(club, dave.value, dave, ReviewAnswer.BAN)
+        val puts = bodies("com.atproto.space.putRecord")
+        assertEquals(Nsid.ATGRP_ROLE to "banned", puts.first().let { it.str("collection") to it.str("rkey") }, "the role first")
+        val membership = puts.single { it.str("collection") == Nsid.ATGRP_MEMBERSHIP }
+        assertEquals(dave.value, membership.str("rkey"))
+        val roles = membership.getValue("record").jsonObject.getValue("roles").jsonArray.map { it.jsonPrimitive.content }
+        assertEquals(listOf("banned"), roles)
+        val label = labelPuts().single()
+        assertEquals("at:space/${club.value}/${Nsid.ATGRP_MEMBERS}/self", label.str("space"), "an account's label is in the members space")
+        assertEquals(dave.value, label.getValue("record").jsonObject.str("uri"))
+        assertEquals(ClubModerationRepository.BANNED, label.getValue("record").jsonObject.str("val"))
+        assertEquals("ban", resolved().str("note"))
+    }
+
+    @Test
+    fun aRefusedBannedMembershipSaysTheClubHasNoBannedRole() = runTest {
+        val moderation = moderation()
+        failingWith["com.atproto.space.putRecord" to Nsid.ATGRP_MEMBERSHIP] = "Forbidden"
+        assertFailsWith<ClubBanRoleMissingException> { moderation.ban(club, dave) }
+        assertEquals(emptyList(), labelPuts())
+    }
+
+    @Test
+    fun openReportsAreReadOldestFirstAsTheClub() = runTest {
+        hostAnswers[Nsid.ATGRP_MOD_QUERY_SUBJECTS] = """{"subjects":[${subjectView(thread, 3)},${subjectView(dave.value)}]}"""
+        val open = moderation().openReports(club)
+        assertEquals(listOf(thread, dave.value), open.map { it.subject })
+        assertEquals(3, open.first().reportCount)
+        val query = calls.single { it.second == Nsid.ATGRP_MOD_QUERY_SUBJECTS }
+        assertEquals("host.test", query.first)
+        assertTrue("status=open" in query.third && "sort=oldest" in query.third, query.third)
+    }
+
+    @Test
+    fun waitingCountsEachHeldClubWithOpenReportsAndLeavesOutTheRest() = runTest {
+        hostAnswers[Nsid.ATGRP_MOD_QUERY_SUBJECTS] = """{"subjects":[${subjectView(thread)},${subjectView(dave.value)}]}"""
+        assertEquals(listOf(ClubReportsWaiting(club, 2)), moderation().waiting())
+
+        hostAnswers[Nsid.ATGRP_MOD_QUERY_SUBJECTS] = """{"subjects":[]}"""
+        assertEquals(emptyList(), moderation().waiting())
+    }
+
+    @Test
+    fun waitingIsEmptyWithoutASessionAsAnyClubAndFailsWhenEveryClubFails() = runTest {
+        assertEquals(emptyList(), moderation(asClub = false).waiting())
+        val moderation = moderation()
+        failingWith[Nsid.ATGRP_MOD_QUERY_SUBJECTS to ""] = "InternalServerError"
+        assertFailsWith<Exception> { moderation.waiting() }
+    }
+
+    @Test
+    fun canReviewFollowsTheHeldSession() = runTest {
+        assertFalse(moderation(asClub = false).canReview(club))
+        assertTrue(moderation().canReview(club))
+    }
+
+    @Test
+    fun historyAsksForTheSubjectOldestFirst() = runTest {
+        hostAnswers[Nsid.ATGRP_MOD_QUERY_SUBJECT_HISTORY] =
+            """{"events":[{"eventId":"1","createdAt":"2026-12-01T10:00:00Z","subject":"$thread",""" +
+                """"event":{"${'$'}type":"org.atgrp.mod.defs#reportEvent","reasonType":"${ModReasonType.SPAM}"}}]}"""
+        val history = moderation().history(club, thread)
+        assertEquals(1, history.events.size)
+        assertNull(history.record)
+        val query = calls.single { it.second == Nsid.ATGRP_MOD_QUERY_SUBJECT_HISTORY }.third
+        assertTrue("sort=oldest" in query, query)
+    }
+
+    @Test
+    fun reasonsAreEveryKnownOneWhenTheLabelerCantBeRead() = runTest {
+        assertEquals(ModReasonType.ALL, moderation(asClub = false).reasons(club))
+    }
+
+    @Test
+    fun aReportGoesToTheClubsHostWithTheAthletesServiceAuth() = runTest {
+        moderation(asClub = false).report(club, thread, ModReasonType.VIOLATION, reason = "  third sale post  ", cid = "bafy", rule = "r2")
+        val call = calls.single { it.second == Nsid.ATGRP_MOD_SUBMIT_REPORT }
+        assertEquals("host.test", call.first)
+        val input = AtJson.parseToJsonElement(call.third).jsonObject
+        assertEquals(club.value, input.str("group"))
+        assertEquals(thread, input.str("subject"))
+        assertEquals(ModReasonType.VIOLATION, input.str("reasonType"))
+        assertEquals("third sale post", input.str("reason"))
+        assertEquals("r2", input.str("rule"))
+        assertTrue(calls.any { it.first == "pds.test" && it.second == "com.atproto.server.getServiceAuth" }, "minted by the athlete's PDS")
+    }
+
+    @Test
+    fun aBlankReportReasonIsLeftOut() = runTest {
+        moderation(asClub = false).report(club, thread, ModReasonType.SPAM, reason = "   ")
+        assertNull(bodies(Nsid.ATGRP_MOD_SUBMIT_REPORT).single()["reason"])
+    }
+
+    @Test
+    fun anAppealAndTheAuthorsHistoryGoToTheHostAsTheAthlete() = runTest {
+        hostAnswers[Nsid.ATGRP_MOD_SUBMIT_APPEAL] = """{"eventId":"9","createdAt":"2026-12-02T10:00:00Z"}"""
+        hostAnswers[Nsid.ATGRP_MOD_QUERY_SELF_HISTORY] =
+            """{"events":[{"eventId":"2","createdAt":"2026-12-01T11:00:00Z","subject":"$thread",""" +
+                """"event":{"${'$'}type":"org.atgrp.mod.defs#labelEvent","uri":"at:space/x","val":"!takedown"}}]}"""
+        val moderation = moderation(asClub = false)
+        moderation.appeal(club, thread, note = " It was a joke ")
+        val appeal = bodies(Nsid.ATGRP_MOD_SUBMIT_APPEAL).single()
+        assertEquals(thread, appeal.str("subject"))
+        assertEquals("It was a joke", appeal.str("note"))
+        assertEquals(1, moderation.selfHistory(club, thread).size)
+        assertTrue(calls.single { it.second == Nsid.ATGRP_MOD_QUERY_SELF_HISTORY }.third.contains("group=did"))
+    }
+
+    @Test
+    fun subjectsMapBetweenTheHostsSpaceUrisAndTheAppViewsRepoUris() {
+        val uri = AtUri.of(dave, Nsid.CLUB_THREAD, "3ksell")
+        assertEquals(thread, ClubModerationRepository.discussionSubject(club, uri))
+        assertEquals(uri, ClubModerationRepository.appViewUri(thread))
+        assertNull(ClubModerationRepository.appViewUri(dave.value))
+        assertEquals(dave, ClubModerationRepository.authorOf(thread))
+        assertEquals(dave, ClubModerationRepository.authorOf(dave.value))
+        assertEquals("at:space/${club.value}/${Nsid.ATGRP_MEMBERS}/self", ClubModerationRepository.spaceOfSubject(club, dave.value).value)
+        assertEquals(discussion, ClubModerationRepository.spaceOfSubject(club, thread).value)
+        assertEquals(
+            "at:space/${club.value}/${Nsid.SPACE_CLUB_EVENTS}/self/${dave.value}/${Nsid.CALENDAR_EVENT}/3kev",
+            ClubModerationRepository.eventSubject(club, AtUri.of(dave, Nsid.CALENDAR_EVENT, "3kev")),
+        )
+    }
+}

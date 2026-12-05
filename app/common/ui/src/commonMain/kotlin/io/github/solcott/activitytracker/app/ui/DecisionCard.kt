@@ -61,23 +61,29 @@ fun DecisionCard(
 /**
  * The count of what's waiting, leading a page of decisions (DESIGN.md "Decisions lead"; the Inbox, Manage club's requests): the [number] at
  * title size, then its [label] in body, on a quiet lilac (a low-chroma tint of the primary, so a card's filled action stays the loudest
- * violet), read aloud as one phrase ([spoken]). With no [number], the label alone ("Nothing waiting").
+ * violet), read aloud as one phrase ([spoken]). With no [number], the label alone ("Nothing waiting"). An [action] (the reports banner's
+ * Review) sits at its trailing end.
  */
 @Composable
-fun WaitingBanner(number: String?, label: String, spoken: String, modifier: Modifier = Modifier) {
-    AppTintedRow(
-        modifier = modifier,
-        contentModifier = Modifier.clearAndSetSemantics { contentDescription = spoken },
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        if (number != null) {
-            Text(
-                number,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.alignByBaseline(),
-            )
+fun WaitingBanner(
+    number: String?,
+    label: String,
+    spoken: String,
+    modifier: Modifier = Modifier,
+    action: (@Composable () -> Unit)? = null,
+) {
+    AppTintedRow(modifier = modifier, verticalAlignment = if (action != null) Alignment.CenterVertically else Alignment.Top) {
+        Row(Modifier.weight(1f).clearAndSetSemantics { contentDescription = spoken }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (number != null) {
+                Text(
+                    number,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.alignByBaseline(),
+                )
+            }
+            Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.alignByBaseline())
         }
-        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.alignByBaseline())
+        action?.invoke()
     }
 }

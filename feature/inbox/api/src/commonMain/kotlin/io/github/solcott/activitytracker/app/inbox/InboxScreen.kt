@@ -8,11 +8,13 @@ import io.github.solcott.activitytracker.app.ContentShown
 import io.github.solcott.activitytracker.app.SignInAgainNotice
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.club.ClubInvitesTexts
+import io.github.solcott.activitytracker.app.club.ClubModerationTexts
 import io.github.solcott.activitytracker.app.invites.ActivityInvitesTexts
 import io.github.solcott.activitytracker.app.people.PeopleTexts
 import io.github.solcott.activitytracker.app.people.Relationship
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.clubs.ClubInvite
+import io.github.solcott.activitytracker.data.clubs.ClubReportsWaiting
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -69,6 +71,8 @@ data class InboxState(
     val invites: ContentState<InboxInvites> = ContentState(InboxInvites()),
     /** The club invites, loaded on their own, with the answers given here laid over them. */
     val clubInvites: ContentState<InboxClubInvites> = ContentState(InboxClubInvites()),
+    /** The clubs the athlete moderates with open reports (clubs/club-moderation), one card each, loaded on their own. */
+    val clubReports: ContentState<ImmutableList<ClubReportsWaiting>> = ContentState(persistentListOf()),
     /** Whether the athlete approves followers, so Follow requests shows even with none waiting. */
     val approvesFollowers: Boolean = false,
     /** The session can't read or write declines, so everything shows as pending and nothing can be declined until signing in again. */
@@ -108,9 +112,13 @@ data class InboxState(
     val declinedClubInvites: ImmutableList<ClubInvite>
         get() = clubInvites.data.declined
 
-    /** How many requests and invites wait for an answer, among those loaded. */
+    /** The clubs with open reports, once loaded. */
+    val waitingClubReports: ImmutableList<ClubReportsWaiting>
+        get() = clubReports.data
+
+    /** How many requests and invites wait for an answer, and reports for review, among those loaded. */
     val waiting: Int
-        get() = pendingRequests.size + pendingInvites.size + pendingClubInvites.size
+        get() = pendingRequests.size + pendingInvites.size + pendingClubInvites.size + waitingClubReports.sumOf { it.open }
 
     /** How many the Declined fold holds. */
     val declinedCount: Int
@@ -127,6 +135,10 @@ data class InboxState(
     /** Whether Club invites shows: while there are club invites, or they failed to load. */
     val showsClubInvites: Boolean
         get() = pendingClubInvites.isNotEmpty() || !clubInvites.isLoadedOrLoading
+
+    /** Whether Club reports shows: while a club the athlete moderates has open reports, or they failed to load. */
+    val showsClubReports: Boolean
+        get() = waitingClubReports.isNotEmpty() || !clubReports.isLoadedOrLoading
 
     /** Whether the Declined fold shows: while it holds anything. */
     val showsDeclined: Boolean
@@ -161,8 +173,12 @@ data class InboxState(
     val clubInvitesShown: ContentShown
         get() = ContentShown.of(clubInvites, UiError.Kind.LoadClubInvites)
 
+    /** What the club reports section shows, on its own. */
+    val clubReportsShown: ContentShown
+        get() = ContentShown.of(clubReports, UiError.Kind.LoadClubReports)
+
     private val sectionsShown: List<ContentShown>
-        get() = listOf(requestsShown, invitesShown, clubInvitesShown)
+        get() = listOf(requestsShown, invitesShown, clubInvitesShown, clubReportsShown)
 
     /**
      * What the whole page shows in place of its banner and sections while no section has answered (progress) or all failed to load (the
@@ -246,6 +262,16 @@ object InboxTexts {
 
     val accept: AppText = AppText.named("club_invite_accept")
 
+    val clubReportsTitle: AppText = ClubModerationTexts.inboxSection
+
+    /** A club's card: "3 reports to review". */
+    fun clubReports(waiting: ClubReportsWaiting): AppText = ClubModerationTexts.toReview(waiting.open)
+
+    /** The club's name on its card, or its DID before its row is known. */
+    fun clubName(waiting: ClubReportsWaiting): AppText = AppText.written(waiting.view?.displayName ?: waiting.club.value)
+
+    val review: AppText = ClubModerationTexts.review
+
     val declinedClubInvitesNote: AppText = AppText.named("inbox_club_invites_declined_help")
 
     /** Follow requests' empty line, while the athlete approves followers and none wait. */
@@ -298,6 +324,12 @@ sealed interface InboxEvent {
 
     /** Opens [did]'s club page, to read it before answering. */
     data class OpenClub(val did: Did) : InboxEvent
+
+    /** Opens [did]'s review of its open reports (clubs/club-moderation). */
+    data class ReviewClub(val did: Did) : InboxEvent
+
+    /** Loads the club reports again after they failed. */
+    data object RetryClubReports : InboxEvent
 
     /** Loads the club invites again after they failed. */
     data object RetryClubInvites : InboxEvent

@@ -20,6 +20,8 @@ import io.github.solcott.activitytracker.app.club.ClubEventSamples
 import io.github.solcott.activitytracker.app.club.ClubEventUi
 import io.github.solcott.activitytracker.app.club.ClubInvitePeopleSamples
 import io.github.solcott.activitytracker.app.club.ClubInvitePeopleUi
+import io.github.solcott.activitytracker.app.club.ClubReviewSamples
+import io.github.solcott.activitytracker.app.club.ClubReviewUi
 import io.github.solcott.activitytracker.app.club.ClubSamples
 import io.github.solcott.activitytracker.app.club.ClubSettingsSamples
 import io.github.solcott.activitytracker.app.club.ClubSettingsUi
@@ -195,6 +197,7 @@ class ContentLoadingConformanceTest {
             entry({ ClubDiscoverSamples.all }, "Lone Peak Riders, ") { ClubDiscoverUi(it) },
             entry({ ClubInvitePeopleSamples.paged }, "Dana") { ClubInvitePeopleUi(it) },
             entry({ ClubSettingsSamples.all }, "Join requests (2)") { ClubSettingsUi(it) },
+            entry({ ClubReviewSamples.all }, "Selling my Stumpjumper, DM me") { ClubReviewUi(it) },
             entry({ AcceptInviteSamples.all }, "Joining adds your own copy") { AcceptInviteUi(it) },
             entry({ AddPeopleSamples.all }, "Carol") { AddPeopleUi(it) },
             entry({ FollowListSamples.all }, "Carol") { FollowListUi(it) },

@@ -460,6 +460,20 @@ object ClubSamples {
                     ),
                 // A session from before clubs, on an open club: Sign in again in Join's place.
                 "signInAgain" to ClubState(CLUB, ContentStates.loaded(outsider(JoinPolicy.OPEN)), members, needsSignIn = true),
+                // Clubs/club-moderation: the rules to agree to before joining, and a banned athlete's page.
+                "rulesSheet" to ClubState(CLUB, ContentStates.loaded(outsider(JoinPolicy.OPEN)), members, rulesOpen = true),
+                "rulesSheetRequest" to ClubState(CLUB, ContentStates.loaded(outsider(JoinPolicy.APPROVAL)), members, rulesOpen = true),
+                "banned" to
+                    ClubState(
+                        CLUB,
+                        ContentStates.loaded(
+                            fakeClubView(
+                                fakeClub(joinPolicy = JoinPolicy.OPEN, roles = null)
+                                    .copy(viewer = ClubViewerState(member = false, roles = listOf(ClubRole.BANNED), banned = true)),
+                            ),
+                        ),
+                        members,
+                    ),
                 "joinFailed" to
                     ClubState(
                         CLUB,
@@ -735,6 +749,9 @@ object ClubSettingsSamples {
                 // Show members to anyone on; a Private club doesn't offer it.
                 "membersShown" to state(owner).copy(part = ClubSettingsPart.Club, membersShown = true),
                 "private" to state(owner).copy(part = ClubSettingsPart.Club, visibility = ClubVisibility.PRIVATE),
+                // Clubs/club-moderation: People leads with the reports waiting, and a banned athlete's request is marked.
+                "reportsWaiting" to state(listOf(ClubRole.MODERATOR, ClubRole.MEMBER)).copy(reportsWaiting = 3),
+                "bannedRequest" to state(owner).copy(reportsWaiting = 1, banned = persistentSetOf("did:plc:erin")),
             )
 }
 

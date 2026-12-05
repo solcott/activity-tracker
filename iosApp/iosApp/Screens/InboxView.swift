@@ -5,6 +5,7 @@ import SwiftUI
 /// once when the session can't decline (or, for clubs alone, can't accept a club invite), the count of what waits, then Follow requests,
 /// Activity invites and Club invites (clubs/club-invites), each its own section loading and failing on its own, every request and invite a
 /// decision card (the person's or club's row, what they ask, Decline bordered and Approve, View or Accept the card's one prominent button),
+/// then Club reports (clubs/club-moderation), one card per club the athlete moderates with Review as its one action,
 /// and Declined folded in a disclosure group with its count. Which sections show, the counts, the words and when a card can be answered are Kotlin's (`InboxState`,
 /// `InboxTexts`), shared with the Compose page. It is pushed over the athlete's own profile.
 struct InboxView: View {
@@ -57,6 +58,9 @@ struct InboxView: View {
             if state.showsClubInvites {
                 clubInvites
             }
+            if state.showsClubReports {
+                clubReports
+            }
             if state.showsDeclined {
                 declined
             }
@@ -108,6 +112,36 @@ struct InboxView: View {
             EmptyView()
         } footer: {
             EmptyView()
+        }
+    }
+
+    /// The clubs the athlete moderates with open reports (clubs/club-moderation), one card each: the club's row, how many wait, and
+    /// Review, the card's one prominent action.
+    @ViewBuilder private var clubReports: some View {
+        let waiting = state.waitingClubReports.elements(as: ClubReportsWaiting.self)
+        section(
+            InboxKind(
+                title: InboxTexts.shared.clubReportsTitle, shown: state.clubReportsShown,
+                retry: { send(InboxEvent.RetryClubReports.shared) }, count: waiting.count)
+        ) { index in
+            clubReportsCard(waiting[index])
+        } empty: {
+            EmptyView()
+        } footer: {
+            EmptyView()
+        }
+    }
+
+    private func clubReportsCard(_ waiting: ClubReportsWaiting) -> some View {
+        DecisionCard(
+            enabled: true, decline: nil, primary: InboxTexts.shared.review, asks: InboxTexts.shared.clubReports(waiting: waiting),
+            onDecline: {}, onPrimary: { send(InboxEvent.ReviewClub(did: waiting.club)) }
+        ) {
+            if let club = waiting.view {
+                ClubRow(club: club, kind: .Member) { send(InboxEvent.OpenClub(did: waiting.club)) }
+            } else {
+                Text(InboxTexts.shared.clubName(waiting: waiting)).font(.headline)
+            }
         }
     }
 

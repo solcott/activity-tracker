@@ -30,6 +30,7 @@ import io.github.solcott.activitytracker.app.segment.StarredSegmentsScreen
 import io.github.solcott.activitytracker.app.settings.SettingsScreen
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
+import io.github.solcott.activitytracker.data.clubs.ClubModerationRepository
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
@@ -78,6 +79,7 @@ fun ProfilePresenter(
     names: SegmentNames,
     quotes: QuotePosts,
     clubs: ClubRepository,
+    clubModeration: ClubModerationRepository,
 ): ProfileState {
     val reload = rememberReload()
     // The header drives the page. Retained, so coming back from an activity shows it at once; a retry reloads under it.
@@ -102,6 +104,7 @@ fun ProfilePresenter(
     var requests by remember { mutableStateOf<FollowRequests?>(null) }
     var inviteCount by remember { mutableIntStateOf(0) }
     var clubInviteCount by remember { mutableIntStateOf(0) }
+    var clubReportCount by remember { mutableIntStateOf(0) }
     val flights = rememberSingleFlight()
     val activityEvents = rememberActivityListEventSink(navigator, activities) { error = it }
 
@@ -158,6 +161,9 @@ fun ProfilePresenter(
     // Counted afresh too, so answering invites and coming back updates it.
     LaunchedEffect(isSelf) { inviteCount = if (isSelf) runSuspendCatching { invites.incoming().pending.size }.getOrDefault(0) else 0 }
     LaunchedEffect(isSelf) { clubInviteCount = if (isSelf) runSuspendCatching { clubs.inbox().pending.size }.getOrDefault(0) else 0 }
+    LaunchedEffect(isSelf) {
+        clubReportCount = if (isSelf) runSuspendCatching { clubModeration.waiting().sumOf { it.open } }.getOrDefault(0) else 0
+    }
     // Who may see each of the athlete's own details, for the About card's marks: read from their tier spaces, only on their own profile,
     // and afresh each time it shows, so coming back from edit profile shows what was saved. Kept while it reloads, so marks don't flicker;
     // a session without the spaces' grant, or a failed read, leaves the details unmarked.
@@ -179,6 +185,7 @@ fun ProfilePresenter(
         moreFollowRequests = requests?.truncated == true,
         activityInviteCount = inviteCount,
         clubInviteCount = clubInviteCount,
+        clubReportCount = clubReportCount,
         ownVisibility = ownVisibility.takeIf { isSelf },
         error = error,
         reporting = reporting,

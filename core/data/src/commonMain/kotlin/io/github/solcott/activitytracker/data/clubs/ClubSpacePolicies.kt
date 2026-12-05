@@ -44,18 +44,19 @@ internal fun clubSpacePolicy(metaPublic: Boolean): SpacePolicy {
 
 /**
  * The club's discussion space (clubs/club-discussions): members and moderators read it and write their threads, comments and likes in their
- * own copies; owners and admins too, and write the club's pins as the club; the AppView only reads. Read by anyone when [publicRead], as
- * the members space is.
+ * own copies; owners and admins too, and write the club's pins as the club; owners, admins and moderators write the club's labels there as
+ * the club (clubs/club-moderation); the AppView only reads. Read by anyone when [publicRead], as the members space is.
  */
 internal fun discussionSpacePolicy(publicRead: Boolean): SpacePolicy {
-    val pins = listOf("space:${Nsid.SPACE_CLUB_DISCUSSION}?collection=${Nsid.CLUB_PIN}")
+    val labels = "space:${Nsid.SPACE_CLUB_DISCUSSION}?collection=${Nsid.LABEL_RECORD}"
+    val pins = listOf("space:${Nsid.SPACE_CLUB_DISCUSSION}?collection=${Nsid.CLUB_PIN}&collection=${Nsid.LABEL_RECORD}")
     return policyOf(
         GroupPolicy(
             grants =
                 listOf(
                     GroupPolicy.Grant(ClubRole.OWNER, read = true, write = true, permissions = pins),
                     GroupPolicy.Grant(ClubRole.ADMIN, read = true, write = true, permissions = pins),
-                    GroupPolicy.Grant(ClubRole.MODERATOR, read = true, write = true),
+                    GroupPolicy.Grant(ClubRole.MODERATOR, read = true, write = true, permissions = listOf(labels)),
                     GroupPolicy.Grant(ClubRole.MEMBER, read = true, write = true),
                     GroupPolicy.Grant(ClubRole.APP, read = true),
                 ),
@@ -66,11 +67,15 @@ internal fun discussionSpacePolicy(publicRead: Boolean): SpacePolicy {
 
 /**
  * The club's events space (clubs/club-events): every role reads it and writes its own RSVPs in its own copy; owners, admins and moderators
- * also write events and their details as the club; the AppView only reads. Never read by anyone else: a Public club's events reach
- * non-members only through the AppView.
+ * also write events, their details and the club's labels on them as the club (clubs/club-moderation); the AppView only reads. Never read by
+ * anyone else: a Public club's events reach non-members only through the AppView.
  */
 internal fun eventsSpacePolicy(): SpacePolicy {
-    val events = listOf("space:${Nsid.SPACE_CLUB_EVENTS}?collection=${Nsid.CALENDAR_EVENT}&collection=${Nsid.CLUB_EVENT_DETAILS}")
+    val events =
+        listOf(
+            "space:${Nsid.SPACE_CLUB_EVENTS}?collection=${Nsid.CALENDAR_EVENT}&collection=${Nsid.CLUB_EVENT_DETAILS}" +
+                "&collection=${Nsid.LABEL_RECORD}",
+        )
     return policyOf(
         GroupPolicy(
             grants =

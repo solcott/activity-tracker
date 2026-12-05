@@ -5,18 +5,48 @@ import com.slack.circuit.subcircuit.SubCircuitOuterEvent
 import com.slack.circuit.subcircuit.SubCircuitUiState
 import com.slack.circuit.subcircuit.SubScreen
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.text.ChoiceOption
 import io.github.solcott.activitytracker.data.moderation.ReportReason
 import io.github.solcott.activitytracker.data.moderation.ReportTarget
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.CommentView
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.atgrp.ModReasonType
 import io.github.solcott.activitytracker.textfield.TextFieldState
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 
 /**
  * The report sheet (`moderation/reports`) for [target], by [authorName]. Once sent it thanks the athlete and, when [offerBlock], offers to
  * block the author ([ReportOuterEvent.Block]), which the host confirms as its own Block does.
  */
-@Immutable data class ReportScreen(val target: ReportTarget, val authorName: String, val offerBlock: Boolean) : SubScreen<ReportOuterEvent>
+@Immutable
+data class ReportScreen(
+    val target: ReportTarget,
+    val authorName: String,
+    val offerBlock: Boolean,
+    /** The club the target is in, when it is (clubs/club-moderation): the sheet offers Send to, Club moderators first. */
+    val club: ClubReportPlace? = null,
+) : SubScreen<ReportOuterEvent>
+
+/** A report target inside a club: the club, its name, and the subject as the club's host knows it. */
+@Immutable
+data class ClubReportPlace(
+    val club: Did,
+    val clubName: String,
+    /** A space record URI, or an account's DID. */
+    val subject: String,
+    val cid: String? = null,
+)
+
+/** Who a report inside a club goes to. */
+enum class ReportDestination {
+    /** The club's own moderators, at its host. */
+    Club,
+
+    /** The app's moderators. */
+    App,
+}
 
 @Immutable
 sealed interface ReportOuterEvent : SubCircuitOuterEvent {
@@ -48,22 +78,56 @@ data class ReportState(
      * publish a new state, which is how a native sheet's Send follows [canSend]; [canSend] itself reads the note live.
      */
     val noteWritten: Boolean = note.text.isNotBlank(),
+    /** Inside a club, where the report goes; null outside one, where it goes to the app's moderators. */
+    val destination: ReportDestination? = null,
+    /** Inside a club, its name, for Send to and the sent sheet. */
+    val clubName: String? = null,
+    /** The reasons the club accepts (`org.atgrp.mod.defs#reasonType` values), offered while [destination] is the club. */
+    val clubReasons: ImmutableList<String> = persistentListOf(),
+    /** The club reason picked, while [destination] is the club. */
+    val clubReason: String? = null,
     val eventSink: (ReportEvent) -> Unit,
 ) : SubCircuitUiState {
+    /** Whether the report goes to the club's moderators. */
+    val toClub: Boolean
+        get() = destination == ReportDestination.Club
+
     val canSend: Boolean
-        get() = reason != null && !sending && (!reason.requiresNote || note.text.isNotBlank())
+        get() =
+            !sending &&
+                if (toClub) clubReason != null && (clubReason != ModReasonType.OTHER || note.text.isNotBlank())
+                else reason != null && (!reason.requiresNote || note.text.isNotBlank())
 
     /** The chosen reason needs a note: the note's label says so, and Send waits for one. */
     val noteRequired: Boolean
-        get() = reason?.requiresNote == true
+        get() = if (toClub) clubReason == ModReasonType.OTHER else reason?.requiresNote == true
 
-    /** The chosen reason's key among [ReportTexts.reasonOptions], or null before one is chosen. */
+    /** The chosen reason's key among [reasonOptions], or null before one is chosen. */
     val chosenReasonKey: String?
-        get() = reason?.name
+        get() = if (toClub) clubReason else reason?.name
+
+    /** The reasons the sheet lists for where the report goes: the club's, or the app's. */
+    val reasonOptions: List<ChoiceOption>
+        get() =
+            if (toClub) clubReasons.map { ChoiceOption(it, ReportTexts.clubReason(it), ReportTexts.clubReasonDescription(it)) }
+            else ReportTexts.reasonOptions
+
+    /** What choosing the reason option [key] sends; null for a key that names no reason. */
+    fun pick(key: String): ReportEvent? =
+        if (toClub) ReportEvent.PickClubReason(key).takeIf { key in clubReasons } else ReportTexts.pick(key)
+
+    /** Whether [destination] is the one chosen, asked per choice from Swift. */
+    fun isDestination(destination: ReportDestination): Boolean = this.destination == destination
 }
 
 sealed interface ReportEvent {
     data class PickReason(val reason: ReportReason) : ReportEvent
+
+    /** Inside a club: who the report goes to. */
+    data class PickDestination(val destination: ReportDestination) : ReportEvent
+
+    /** A club reason (`org.atgrp.mod.defs#reasonType`), while the report goes to the club. */
+    data class PickClubReason(val reasonType: String) : ReportEvent
 
     data object Send : ReportEvent
 
@@ -106,7 +170,8 @@ data class Reporting(
 
 sealed interface ReportingEvent {
     /** Opens the sheet for [target]; [offerBlock] when the viewer doesn't block its author already. */
-    data class Open(val target: ReportTarget, val authorName: String, val offerBlock: Boolean = true) : ReportingEvent
+    data class Open(val target: ReportTarget, val authorName: String, val offerBlock: Boolean = true, val club: ClubReportPlace? = null) :
+        ReportingEvent
 
     data class Sheet(val event: ReportOuterEvent) : ReportingEvent
 

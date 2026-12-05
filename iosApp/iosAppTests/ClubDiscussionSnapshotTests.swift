@@ -16,13 +16,14 @@ struct ClubDiscussionSnapshotTests {
     nonisolated private static let discussionSamples = [
         "loading", "failed", "empty", "loaded", "refreshing", "refreshFailed", "loadingMore", "pageFailed", "end",
     ]
-    nonisolated private static let discussionVariants = ["off", "turnOn", "turnOnSignIn", "unreadOnFeed"]
+    nonisolated private static let discussionVariants = ["off", "turnOn", "moderated", "turnOnSignIn", "unreadOnFeed"]
     nonisolated private static let sheetVariants = [
         "compose", "composeShareSegment", "composeNothingToShare", "composeTooLong", "composeRefused",
     ]
     nonisolated private static let threadSamples = ["loading", "failed", "loaded", "refreshing", "refreshFailed"]
     nonisolated private static let threadVariants = [
-        "own", "announcement", "reader", "unavailable", "confirmDelete", "pinSignIn", "notFound",
+        "own", "announcement", "reader", "unavailable", "confirmDelete", "pinSignIn", "notFound", "takenDownOwn", "appealSheet", "appealed",
+        "hiddenOwn", "hidden", "hiddenShown", "takenDown",
     ]
     /// Tall enough for the thread's body and its comments.
     private static let tall = CGSize(width: 393, height: 1_400)
@@ -47,6 +48,12 @@ struct ClubDiscussionSnapshotTests {
         let state = try #require(Samples.clubThread[sample] ?? Samples.clubThreadVariants[sample])
         assertAppSnapshot(
             of: NavigationStack { ClubThreadPageView(state: state) }.environment(\.clock, Samples.clock), size: Self.tall, named: sample)
+    }
+
+    /// The appeal sheet (clubs/club-moderation), drawn on its own, since a sheet doesn't render in a snapshot of the page.
+    @Test func appealSheet() throws {
+        let state = try #require(Samples.clubThreadVariants["appealSheet"])
+        assertAppSnapshot(of: ClubAppealSheet(state: state, sending: false), named: "appealSheet")
     }
 
     @Test func threadOnAnIPad() throws {

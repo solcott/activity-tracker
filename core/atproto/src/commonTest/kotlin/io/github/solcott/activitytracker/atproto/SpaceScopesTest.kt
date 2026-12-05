@@ -43,6 +43,13 @@ class SpaceScopesTest {
     }
 
     @Test
+    fun clubScopeWritesLabelsInItsDiscussionAndEventsSpaces() {
+        assertTrue(SpaceScopes.canWrite(club, Nsid.SPACE_CLUB_DISCUSSION, Nsid.LABEL_RECORD))
+        assertTrue(SpaceScopes.canWrite(club, Nsid.SPACE_CLUB_EVENTS, Nsid.LABEL_RECORD))
+        assertFalse(SpaceScopes.canWrite(user, Nsid.SPACE_CLUB_DISCUSSION, Nsid.LABEL_RECORD), "only the club labels")
+    }
+
+    @Test
     fun sessionsFromBeforeDiscussionsReportTheScopeMissing() {
         for (collection in listOf(Nsid.CLUB_THREAD, Nsid.FEED_COMMENT, Nsid.FEED_LIKE)) {
             assertFalse(SpaceScopes.canWrite(userBefore, Nsid.SPACE_CLUB_DISCUSSION, collection), collection)

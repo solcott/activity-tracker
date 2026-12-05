@@ -56,6 +56,12 @@ sealed interface ReportTarget {
             get() = true
     }
 
+    /** A club's thread (clubs/club-discussions), by the repo-style URI and CID its view carries: club members only see it. */
+    data class ClubThread(val uri: AtUri, val cid: Cid, override val author: Did) : ReportTarget {
+        override val isPublic: Boolean
+            get() = false
+    }
+
     data class Account(val did: Did) : ReportTarget {
         override val author: Did
             get() = did
@@ -117,6 +123,7 @@ class ReportRepository(private val clients: SessionClients) {
                 is ReportTarget.Comment -> ReportSubject.Record(target.uri, target.cid)
                 is ReportTarget.Post -> ReportSubject.Record(target.uri, target.cid)
                 is ReportTarget.TrailReport -> ReportSubject.Record(target.uri, target.cid)
+                is ReportTarget.ClubThread -> ReportSubject.Record(target.uri, target.cid)
                 is ReportTarget.TrailPhoto -> subjectOf(target.report)
                 is ReportTarget.Account -> ReportSubject.Repo(target.did)
             }

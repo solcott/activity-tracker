@@ -269,6 +269,25 @@ typealias ClubThreadPage = ClubPackage.ClubThreadPage
 typealias ClubThreadPhoto = ClubPackage.ClubThreadPhoto
 typealias ClubThreadEvent = ClubPackage.ClubThreadEvent
 typealias ClubThreadView = ExportedKotlinPackages.io.github.solcott.activitytracker.lexicon.app.ClubThreadView
+// Club moderation (clubs/club-moderation): a club's review, what its moderators answer, and what members and authors see of its labels.
+typealias ClubReviewScreen = ClubPackage.ClubReviewScreen
+typealias ClubReviewState = ClubPackage.ClubReviewState
+typealias ClubReviewEvent = ClubPackage.ClubReviewEvent
+typealias ClubModerationTexts = ClubPackage.ClubModerationTexts
+typealias OpenReport = ClubPackage.OpenReport
+typealias ReviewSubject = ClubPackage.ReviewSubject
+typealias ReviewSubjectKind = ClubPackage.ReviewSubjectKind
+typealias ReviewReason = ClubPackage.ReviewReason
+typealias ReviewNote = ClubPackage.ReviewNote
+typealias ReviewHistoryEntry = ClubPackage.ReviewHistoryEntry
+typealias ReviewDetail = ClubPackage.ReviewDetail
+typealias ReviewConfirm = ClubPackage.ReviewConfirm
+typealias ModerationNotice = ClubPackage.ModerationNotice
+typealias AppealState = ClubPackage.AppealState
+typealias ClubThreadShown = ClubPackage.ClubThreadShown
+typealias ClubLabels = ClubPackage.ClubLabels
+typealias ReviewAnswer = ExportedKotlinPackages.io.github.solcott.activitytracker.data.clubs.ReviewAnswer
+typealias ClubReportsWaiting = ExportedKotlinPackages.io.github.solcott.activitytracker.data.clubs.ClubReportsWaiting
 // Club events (clubs/club-events): the club page's Events, an event's page and its form, Coming up and the calendar feed.
 typealias ClubEventScreen = ClubPackage.ClubEventScreen
 typealias ClubEventState = ClubPackage.ClubEventState
@@ -550,6 +569,7 @@ typealias ReportReasonChoice = ReportPackage.ReportReasonChoice
 typealias Reporting = ReportPackage.Reporting
 typealias ReportingEvent = ReportPackage.ReportingEvent
 typealias BlockOffer = ReportPackage.BlockOffer
+typealias ReportDestination = ReportPackage.ReportDestination
 
 // Sensors (record/sensors): Settings' page and Record's sheet, one contract.
 typealias SensorsPackage = ExportedKotlinPackages.io.github.solcott.activitytracker.app.sensors

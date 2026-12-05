@@ -24,7 +24,8 @@ class InboxUiTest {
     fun itLeadsWithTheCountThenRequestsThenInvites() = runComposeUiTest {
         val events = mutableListOf<InboxEvent>()
         setContent { AppPreview { InboxUi(InboxSamples.all.getValue(SampleKind.LOADED).copy(eventSink = { events += it })) } }
-        onNodeWithContentDescription("4 waiting").assertExists()
+        // Two requests, an invite, a club invite and Lone Peak's three reports.
+        onNodeWithContentDescription("7 waiting").assertExists()
         onNodeWithText("Follow requests").assertExists()
         onAllNodesWithText("Wants to follow you").fetchSemanticsNodes().let { assertEquals(2, it.size) }
         onAllNodesWithText("Approve").onFirst().performClick()
@@ -32,6 +33,16 @@ class InboxUiTest {
         onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("View"))
         onNodeWithText("View").performClick()
         assertEquals(InboxEvent.View(InboxSamples.invites.pending.single().uri), events.last())
+    }
+
+    @Test
+    fun aClubWithReportsIsOneCardThatOpensItsReview() = runComposeUiTest {
+        val events = mutableListOf<InboxEvent>()
+        setContent { AppPreview { InboxUi(InboxSamples.all.getValue(SampleKind.LOADED).copy(eventSink = { events += it })) } }
+        onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Club reports"))
+        onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Review"))
+        onNodeWithText("Review").performClick()
+        assertEquals(InboxEvent.ReviewClub(InboxSamples.clubReports.single().club), events.last())
     }
 
     @Test

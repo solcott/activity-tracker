@@ -1,21 +1,30 @@
 import SwiftUI
 
 /// The lilac banner over a page of decisions (DESIGN.md "Decisions lead"): the number of people waiting at title size, then what they
-/// wait for, read aloud as one phrase. The Inbox and Manage club's People both lead with it, as the shared `WaitingBanner` does.
+/// wait for, read aloud as one phrase. The Inbox and Manage club's People both lead with it, as the shared `WaitingBanner` does. `action`
+/// puts a button at its trailing end (the reports banner's Review), reachable on its own.
 struct WaitingBannerRow: View {
     let number: (any AppText)?
     let label: any AppText
     let spoken: any AppText
+    var action: (any AppText)?
+    var onAction: () -> Void = {}
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            if let number {
-                Text(number).font(.title2.weight(.semibold))
+        HStack(spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                if let number {
+                    Text(number).font(.title2.weight(.semibold))
+                }
+                Text(label).font(.body)
             }
-            Text(label).font(.body)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(spoken))
+            if let action {
+                Spacer(minLength: 8)
+                AppSecondaryButton(action, small: true, action: onAction)
+            }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(spoken))
         .listRowBackground(Color.accentColor.opacity(0.12))
     }
 }

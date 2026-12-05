@@ -41,6 +41,8 @@ struct ClubPage: View {
         .pullToRefresh(refreshing: refreshing(state.content, .LoadClub)) { send(ClubEvent.Retry.shared) }
         .clubThreadSheet(state.compose)
         .clubSeriesSheet(state)
+        // The club's rules to agree to before joining (clubs/club-moderation).
+        .sheet(isPresented: .shown(state.rulesOpen) { send(ClubEvent.CloseRules.shared) }) { ClubRulesSheet(state: state) }
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .alert(Text(.clubLeaveTitle(state.view?.basic.displayName ?? "")), isPresented: $confirmingLeave) {
@@ -314,6 +316,9 @@ struct ClubPage: View {
             }
         case .InviteOnly:
             Text(.clubInviteOnlyNote).foregroundStyle(.secondary)
+        case .Banned:
+            // Banned by the club (clubs/club-moderation): a muted note, and neither Join nor Leave.
+            Text(ClubModerationTexts.shared.banned).foregroundStyle(.secondary)
         case .Invited:
             HStack(spacing: 8) {
                 AppButton(.clubAcceptInvite, wide: true) { send(ClubEvent.AcceptInvite.shared) }

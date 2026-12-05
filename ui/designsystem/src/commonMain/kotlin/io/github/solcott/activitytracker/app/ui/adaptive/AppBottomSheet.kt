@@ -29,8 +29,9 @@ fun AppBottomSheet(
 }
 
 /**
- * A sheet's title row with Cancel and a confirming action: the title first, then a text Cancel and a filled [confirmLabel] button.
- * [confirmEnabled] false shows the confirming action as unavailable.
+ * A sheet's title row with Cancel and a confirming action: the title first, then a text Cancel and a filled [confirmLabel] button, or, when
+ * [destructive], the outlined pill in the error colour ([AppDestructiveButton]; DESIGN.md "Destructive"). [confirmEnabled] false shows the
+ * confirming action as unavailable.
  */
 @Composable
 fun AppSheetHeader(
@@ -41,6 +42,7 @@ fun AppSheetHeader(
     onConfirm: () -> Unit,
     modifier: Modifier = Modifier,
     confirmEnabled: Boolean = true,
+    destructive: Boolean = false,
 ) {
     Row(
         modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, bottom = 8.dp),
@@ -49,6 +51,10 @@ fun AppSheetHeader(
     ) {
         Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
         AppTextButton(onClick = onCancel) { Text(cancelLabel) }
-        AppButton(onClick = onConfirm, enabled = confirmEnabled) { Text(confirmLabel) }
+        if (destructive) {
+            AppDestructiveButton(onClick = onConfirm, enabled = confirmEnabled) { Text(confirmLabel) }
+        } else {
+            AppButton(onClick = onConfirm, enabled = confirmEnabled) { Text(confirmLabel) }
+        }
     }
 }

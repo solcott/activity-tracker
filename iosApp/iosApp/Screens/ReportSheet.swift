@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The report sheet drawn natively (moderation/reports), from the report sub-screen's states the presenter host runs: a failed Send's
-/// error first, then the reasons as a choice list, each with what it covers, the note (required for Other, at most its limit) and what
+/// error first, then, inside a club, Send to (its moderators or the app's), then the reasons as a choice list, each with what it covers, the note (required for Other, at most its limit) and what
 /// moderators may see, kept in view, with Cancel and Send in its own bar; once sent, the thanks, what happens next (numbered when there's
 /// more than one step), then, when Block is offered, a card asking "Stop seeing Bob?" with what blocking does and Done beside the
 /// destructive Block, else Done. Every word and condition is Kotlin's (`ReportTexts`, `ReportState`), shared with the Compose sheet.
@@ -37,12 +37,29 @@ struct ReportSheet: View {
         Form {
             // A failed Send says so first, under the bar, where it's in view at any height and above the keyboard.
             FormErrorSection(state.error)
+            if state.destination != nil {
+                // Inside a club: who it goes to, the club's moderators first (clubs/club-moderation).
+                Section {
+                    Picker(selection: destination) {
+                        ForEach(destinations, id: \.self) { destination in
+                            Text(ReportTexts.shared.destination(destination: destination)).tag(destination)
+                        }
+                    } label: {
+                        Text(ReportTexts.shared.sendTo)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .disabled(state.sending)
+                } header: {
+                    SectionHeader(Text(ReportTexts.shared.sendTo))
+                }
+            }
             Section {
                 ChoiceList(
-                    Text(ReportTexts.shared.reasonPrompt), options: ReportTexts.shared.reasonOptions,
+                    Text(ReportTexts.shared.reasonPrompt), options: state.reasonOptions,
                     selected: state.chosenReasonKey ?? "", enabled: !state.sending
                 ) { key in
-                    if let event = ReportTexts.shared.pick(key: key) { send(event) }
+                    if let event = state.pick(key: key) { send(event) }
                 }
             } header: {
                 SectionHeader(Text(ReportTexts.shared.reasonPrompt))
@@ -51,10 +68,23 @@ struct ReportSheet: View {
                 AppTextField(label: ReportTexts.shared.note(state: state), model: note, state: state.note, layout: .multiline)
                     .disabled(state.sending)
             } footer: {
-                // What moderators may see stays in view: a privacy fact the athlete decides with.
-                Text(ReportTexts.shared.privateNote)
+                // What the app's moderators may see stays in view: a privacy fact the athlete decides with. A club's own moderators read
+                // the report at the club's host, so it isn't said there.
+                if !state.toClub {
+                    Text(ReportTexts.shared.privateNote)
+                }
             }
         }
+    }
+
+    /// Where a report inside a club can go, in the order Send to lists them.
+    private let destinations: [ReportDestination] = [.Club, .App]
+
+    /// Send to's choice, as the state has it; choosing sends `PickDestination`.
+    private var destination: Binding<ReportDestination> {
+        Binding(
+            get: { destinations.first { state.isDestination(destination: $0) } ?? .Club },
+            set: { send(ReportEvent.PickDestination(destination: $0)) })
     }
 
     @ToolbarContentBuilder private var bar: some ToolbarContent {

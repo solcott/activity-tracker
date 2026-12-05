@@ -23,11 +23,16 @@ import io.github.solcott.activitytracker.app.profile.ProfileState
 import io.github.solcott.activitytracker.app.report.ReportOuterEvent
 import io.github.solcott.activitytracker.app.report.ReportingEvent
 import io.github.solcott.activitytracker.app.segment.StarredSegmentsScreen
+import io.github.solcott.activitytracker.atproto.OAuthClientConfig
+import io.github.solcott.activitytracker.atproto.crypto.DpopKey
+import io.github.solcott.activitytracker.atproto.oauth.OAuthSession
 import io.github.solcott.activitytracker.data.activity.ActivityPlaces
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.PrivacyZones
 import io.github.solcott.activitytracker.data.activity.RouteTrimmer
+import io.github.solcott.activitytracker.data.clubs.testClubModerationRepository
 import io.github.solcott.activitytracker.data.clubs.testClubRepository
+import io.github.solcott.activitytracker.data.clubs.testClubSessions
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feed.LocalLikes
@@ -73,6 +78,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
@@ -82,6 +88,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /** Alice views Bob's profile. The AppView never catches up with her follow, as when Jetstream lags. */
+@Suppress("LargeClass") // One test per part of the profile, over the same fake PDS and AppView.
 class ProfilePresenterTest {
     private val alice = Did("did:plc:alice")
     private var bob = """{"did":"did:plc:bob","handle":"bob.test","followersCount":3}"""
@@ -113,10 +120,18 @@ class ProfilePresenterTest {
     /** Whether a club has left one live invite in Alice's inbox. */
     private var clubInvite = false
 
+    /** Whether Alice holds a session as Lone Peak, whose host has two open reports for her to review (clubs/club-moderation). */
+    private var moderatesAClub = false
+
     private val http =
         HttpClient(
             MockEngine { request ->
                 val json = headersOf("Content-Type", "application/json")
+                if (request.url.host == "host.test" && request.url.encodedPath == "/xrpc/${Nsid.ATGRP_MOD_QUERY_SUBJECTS}") {
+                    val report =
+                        """{"status":"open","createdAt":"2026-12-01T10:00:00Z","updatedAt":"2026-12-01T10:00:00Z","subject":"did:plc:"""
+                    return@MockEngine respond("""{"subjects":[${report}dave"},${report}erin"}]}""", headers = json)
+                }
                 when (request.url.encodedPath) {
                     "/xrpc/com.atproto.server.getServiceAuth" -> {
                         respond("""{"token":"service-jwt"}""", headers = json)
@@ -292,7 +307,10 @@ class ProfilePresenterTest {
         val invites = ActivityInvitesRepository(db, clients, activities, feed, Clock.System, Logger)
         val names = SegmentNames(clients, zones.writer, zones.outbox, Clock.System, feed.localPosts)
         val quotes = QuotePosts(clients, zones.writer, zones.outbox, Clock.System, feed)
-        val clubs = testClubRepository(session, http)
+        val clubSessions = testClubSessions(db)
+        val clubs = testClubRepository(session, http, sessions = clubSessions)
+        val clubModeration = testClubModerationRepository(session, http, sessions = clubSessions, clubs = clubs)
+        if (moderatesAClub) clubSessions.save(alice, lonePeak, clubSession())
         return {
             ProfilePresenter(
                 ProfileScreen(actor),
@@ -307,6 +325,7 @@ class ProfilePresenterTest {
                 names,
                 quotes,
                 clubs,
+                clubModeration,
             )
         }
     }
@@ -576,6 +595,40 @@ class ProfilePresenterTest {
             assertEquals(false, loaded.moreFollowRequests)
             loaded.eventSink(ProfileEvent.OpenInbox)
             assertEquals(InboxScreen, navigator.awaitNextScreen())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    private val lonePeak = Did("did:plc:lonepeak")
+
+    /** A session as Lone Peak at its host, as signing in as the club leaves one. */
+    private suspend fun clubSession() =
+        OAuthSession(
+            did = lonePeak,
+            handle = Handle("lonepeak.clubs.test"),
+            pdsUrl = "http://host.test",
+            issuer = "http://host.test",
+            tokenEndpoint = "http://host.test/oauth/token",
+            accessToken = "club-at",
+            refreshToken = "club-rt",
+            expiresAt = Clock.System.now() + 1.hours,
+            scope = OAuthClientConfig.CLUB_SCOPE,
+            dpopKey = DpopKey.generate().serialize(),
+        )
+
+    @Test
+    fun clubReportsCountInTheInboxOnTheAthletesOwnProfileOnly() = runTest {
+        moderatesAClub = true
+        presenterTestOf(presenter(actor = alice.value)) {
+            val loaded = awaitUntil { it.followRequestCount != null && it.clubReportCount == 2 }
+            assertEquals(4, loaded.inboxCount, "the two requests and the club's two reports")
+            assertEquals(true, loaded.showsInbox)
+            cancelAndIgnoreRemainingEvents()
+        }
+        presenterTestOf(presenter()) {
+            val other = awaitUntil { it.profile != null && !it.isSelf }
+            testScheduler.runCurrent()
+            assertEquals(0, mostRecentItemOr(other).clubReportCount, "never on someone else's profile")
             cancelAndIgnoreRemainingEvents()
         }
     }

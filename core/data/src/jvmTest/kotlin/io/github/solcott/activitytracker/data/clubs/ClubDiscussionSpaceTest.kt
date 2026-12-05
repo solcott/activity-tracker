@@ -42,8 +42,11 @@ class ClubDiscussionSpaceTest : ClubRepositoryFixture() {
         listOf(ClubRole.OWNER, ClubRole.ADMIN, ClubRole.MODERATOR, ClubRole.MEMBER).forEach { role ->
             assertEquals("true", grants.getValue(role)["write"]?.toString(), "$role writes threads, comments and likes")
         }
-        val pin = "space:${Nsid.SPACE_CLUB_DISCUSSION}?collection=${Nsid.CLUB_PIN}"
+        val pin = "space:${Nsid.SPACE_CLUB_DISCUSSION}?collection=${Nsid.CLUB_PIN}&collection=${Nsid.LABEL_RECORD}"
         assertEquals(listOf(pin), grants.getValue(ClubRole.ADMIN).getValue("permissions").jsonArray.map { it.jsonPrimitive.content })
+        // Moderators write the club's labels as it (clubs/club-moderation), never its pins.
+        val labels = "space:${Nsid.SPACE_CLUB_DISCUSSION}?collection=${Nsid.LABEL_RECORD}"
+        assertEquals(listOf(labels), grants.getValue(ClubRole.MODERATOR).getValue("permissions").jsonArray.map { it.jsonPrimitive.content })
         assertNull(grants.getValue(ClubRole.MEMBER)["permissions"], "members don't pin")
         assertNull(grants.getValue(ClubRole.APP)["write"], "the AppView only reads")
         assertNull(policy["publicRead"], "read by its roles only, as the members space is")

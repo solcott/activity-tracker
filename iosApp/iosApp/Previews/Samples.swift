@@ -86,6 +86,10 @@
         static var clubEvent: [String: ClubEventState] { ClubPackage.ClubEventSamples.shared.event }
         static var clubEventVariants: [String: ClubEventState] { ClubPackage.ClubEventSamples.shared.eventVariants }
         static var clubEventEdit: [String: ClubEventEditState] { ClubPackage.ClubEventSamples.shared.edit }
+        /// A club's review (clubs/club-moderation): the queue's loading states, then each kind of subject, the history, notes, confirmations,
+        /// the last report, All reviewed, failures and no session as the club.
+        static var clubReview: [String: ClubReviewState] { ClubPackage.ClubReviewSamples.shared.all }
+        static var clubReviewVariants: [String: ClubReviewState] { ClubPackage.ClubReviewSamples.shared.variants }
 
         /// Add people an activity opens; states beyond content loading apart.
         static var addPeople: [String: AddPeopleState] { InvitesPackage.AddPeopleSamples.shared.all }

@@ -9,11 +9,15 @@ import io.github.solcott.activitytracker.app.fixtures.Fixed
 import io.github.solcott.activitytracker.app.fixtures.People
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.app.invites.fakeInvite
+import io.github.solcott.activitytracker.data.clubs.ClubReportsWaiting
+import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewerState
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 import io.github.solcott.dataresult.DataError
 import io.github.solcott.uistate.ContentState
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 
@@ -51,11 +55,16 @@ object InboxSamples {
                 ),
         )
 
+    /** Lone Peak Riders, which Alice moderates, has three reports waiting (clubs/club-moderation). */
+    val clubReports: ImmutableList<ClubReportsWaiting> =
+        persistentListOf(ClubReportsWaiting(Did("did:plc:lonepeak"), 3, fakeClub(roles = listOf(ClubRole.MODERATOR, ClubRole.MEMBER))))
+
     private val loaded =
         InboxState(
             ContentStates.loaded(requests),
             ContentStates.loaded(invites),
             ContentStates.loaded(clubInvites),
+            ContentStates.loaded(clubReports),
             approvesFollowers = true,
             viewer = Fixed.ALICE,
         )
@@ -65,7 +74,8 @@ object InboxSamples {
         invites: ContentState<InboxInvites>,
         clubs: ContentState<InboxClubInvites>,
         approvesFollowers: Boolean = false,
-    ) = InboxState(requests, invites, clubs, approvesFollowers = approvesFollowers)
+        reports: ContentState<ImmutableList<ClubReportsWaiting>> = ContentStates.loaded(persistentListOf()),
+    ) = InboxState(requests, invites, clubs, reports, approvesFollowers = approvesFollowers)
 
     /** The content-loading states, both sections loading, failing and loading again together. */
     val all: Map<String, InboxState>
@@ -76,12 +86,14 @@ object InboxSamples {
                         ContentStates.loading(InboxRequests()),
                         ContentStates.loading(InboxInvites()),
                         ContentStates.loading(InboxClubInvites()),
+                        reports = ContentStates.loading(persistentListOf()),
                     ),
                 SampleKind.FAILED to
                     sections(
                         ContentStates.failed(InboxRequests()),
                         ContentStates.failed(InboxInvites()),
                         ContentStates.failed(InboxClubInvites()),
+                        reports = ContentStates.failed(persistentListOf()),
                     ),
                 SampleKind.EMPTY to
                     sections(
@@ -96,12 +108,14 @@ object InboxSamples {
                         requests = ContentStates.refreshing(requests),
                         invites = ContentStates.refreshing(invites),
                         clubInvites = ContentStates.refreshing(clubInvites),
+                        clubReports = ContentStates.refreshing(clubReports),
                     ),
                 SampleKind.REFRESH_FAILED to
                     loaded.copy(
                         requests = ContentStates.refreshFailed(requests),
                         invites = ContentStates.refreshFailed(invites),
                         clubInvites = ContentStates.refreshFailed(clubInvites),
+                        clubReports = ContentStates.refreshFailed(clubReports),
                     ),
             )
 
@@ -118,6 +132,7 @@ object InboxSamples {
                         ContentStates.loaded(InboxRequests()),
                         ContentStates.loaded(invites.copy(declined = persistentListOf())),
                         ContentStates.loaded(InboxClubInvites()),
+                        ContentStates.loaded(persistentListOf()),
                         viewer = Fixed.ALICE,
                     ),
                 "nothingWaiting" to
@@ -134,6 +149,7 @@ object InboxSamples {
                         answeringRequests = persistentSetOf(People.follower.did),
                         error = UiError(UiError.Kind.AnswerFollowRequest, DataError.Network),
                     ),
+                "clubReportsFailed" to loaded.copy(clubReports = ContentStates.failed(persistentListOf())),
                 "clubAnswerFailed" to loaded.copy(error = UiError(UiError.Kind.AnswerClubInvite, DataError.Network)),
             )
 }

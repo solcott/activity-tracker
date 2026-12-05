@@ -8,6 +8,7 @@ import app.cash.turbine.ReceiveTurbine
 import com.slack.circuit.retained.LocalRetainedStateRegistry
 import com.slack.circuit.retained.RetainedStateRegistry
 import com.slack.circuit.test.FakeNavigator
+import io.github.solcott.activitytracker.app.club.ClubReviewScreen
 import io.github.solcott.activitytracker.app.inbox.InboxEvent
 import io.github.solcott.activitytracker.app.inbox.InboxPresenter
 import io.github.solcott.activitytracker.app.inbox.InboxScreen
@@ -68,9 +69,12 @@ class InboxPresenterTest {
         return fixture.putRecords.count { it["\$type"]?.jsonPrimitive?.content == Nsid.GRAPH_FOLLOW_APPROVAL }
     }
 
-    private suspend fun inbox(block: suspend ReceiveTurbine<InboxState>.() -> Unit) {
+    private suspend fun inbox(asClub: Boolean = false, block: suspend ReceiveTurbine<InboxState>.() -> Unit) {
         repos = fixture.repos()
-        presenterTestOf({ InboxPresenter(navigator, repos.followRequests, repos.invites, repos.profiles, repos.clubs, repos.auth) }) {
+        if (asClub) fixture.actAsClub()
+        presenterTestOf({
+            InboxPresenter(navigator, repos.followRequests, repos.invites, repos.profiles, repos.clubs, repos.clubModeration, repos.auth)
+        }) {
             block()
         }
     }
@@ -233,7 +237,16 @@ class InboxPresenterTest {
         presenterTestOf({
             withCompositionLocals(LocalRetainedStateRegistry provides registry) {
                 // A stand-in for the profile it opened while it's on the back stack.
-                if (shown) InboxPresenter(navigator, repos.followRequests, repos.invites, repos.profiles, repos.clubs, repos.auth)
+                if (shown)
+                    InboxPresenter(
+                        navigator,
+                        repos.followRequests,
+                        repos.invites,
+                        repos.profiles,
+                        repos.clubs,
+                        repos.clubModeration,
+                        repos.auth,
+                    )
                 else InboxState()
             }
         }) {
@@ -244,6 +257,60 @@ class InboxPresenterTest {
             fixture.failFollowRequests = true
             shown = true
             assertEquals(listOf(bob), awaitItem().pendingRequests.map { it.did }, "no loading state in between")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    private fun openReport(rkey: String) =
+        """{"subject":"at:space/${SessionTestFixture.CLUB.value}/${Nsid.SPACE_CLUB_DISCUSSION}/self/$BOB/${Nsid.CLUB_THREAD}/$rkey",""" +
+            """"status":"open","createdAt":"2026-12-01T10:00:00Z","updatedAt":"2026-12-01T10:00:00Z","reportCount":1}"""
+
+    @Test
+    fun clubReportsWaitInTheirOwnSectionAndCountTowardWhatsWaiting() = runTest {
+        fixture.inAClub = true
+        fixture.clubOpenReports = listOf(openReport("3ka"), openReport("3kb"))
+        inbox(asClub = true) {
+            val loaded = awaitUntil { it.waitingClubReports.isNotEmpty() && it.requests.hasLoaded && !it.requests.isLoading }
+            val card = loaded.waitingClubReports.single()
+            assertEquals(SessionTestFixture.CLUB, card.club)
+            assertEquals(2, card.open)
+            assertEquals("Lone Peak Runners", card.view?.displayName)
+            assertTrue(loaded.showsClubReports)
+            assertEquals(3, loaded.waiting, "Bob's request and two reports")
+
+            loaded.eventSink(InboxEvent.ReviewClub(card.club))
+            assertEquals(ClubReviewScreen(SessionTestFixture.CLUB.value), navigator.awaitNextScreen())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun withNoClubToModerateThereIsNoClubReportsSection() = runTest {
+        fixture.clubOpenReports = listOf(openReport("3ka"))
+        inbox {
+            val loaded = awaitUntil { it.clubReports.hasLoaded && it.requests.hasLoaded && !it.requests.isLoading }
+            assertEquals(emptyList(), loaded.waitingClubReports)
+            assertFalse(loaded.showsClubReports)
+            assertEquals(1, loaded.waiting)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun clubReportsThatFailShowOnlyInTheirSectionAndRetry() = runTest {
+        fixture.failClubReports = true
+        fixture.clubOpenReports = listOf(openReport("3ka"))
+        inbox(asClub = true) {
+            val failed = awaitUntil { it.clubReports.errorOrNull != null && it.pendingRequests.isNotEmpty() }
+            assertTrue(failed.showsClubReports, "the section shows to say it failed")
+            assertNull(failed.requests.errorOrNull, "follow requests load on their own")
+            assertEquals(1, failed.waiting)
+
+            fixture.failClubReports = false
+            failed.eventSink(InboxEvent.RetryClubReports)
+            val recovered = awaitUntil { it.waitingClubReports.isNotEmpty() && it.clubReports.errorOrNull == null }
+            assertEquals(1, recovered.waitingClubReports.single().open)
+            assertEquals(2, recovered.waiting)
             cancelAndIgnoreRemainingEvents()
         }
     }

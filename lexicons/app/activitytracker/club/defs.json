@@ -55,7 +55,8 @@
         "cover": { "type": "string", "format": "uri" },
         "homeArea": { "type": "ref", "ref": "#area" },
         "memberListVisibility": { "type": "string", "knownValues": ["anyone", "members"], "description": "anyone when the club shows its members (club.profile membersShown): non-members who may see it see the members listed there; members always see every member." },
-        "rules": { "type": "array", "items": { "type": "ref", "ref": "#rule" }, "description": "In order. Empty when the viewer may not read the club's members space." }
+        "rules": { "type": "array", "items": { "type": "ref", "ref": "#rule" }, "description": "In order. Empty when the viewer may not read the club's members space." },
+        "labelValueDefinitions": { "type": "array", "items": { "type": "ref", "ref": "com.atproto.label.defs#labelValueDefinition" }, "description": "To its confirmed members: how the club's own label values are shown, from its org.atgrp.labeler (clubs/club-moderation). A value without one is a neutral warning." }
       }
     },
     "rule": {
@@ -74,6 +75,7 @@
       "properties": {
         "member": { "type": "boolean", "description": "Both their membership and their confirmation are there." },
         "unconfirmed": { "type": "boolean", "description": "The club wrote their membership (an approved request) but their confirmation is missing: the client writes it." },
+        "banned": { "type": "boolean", "description": "The club banned them (clubs/club-moderation): they count as no member, and the client offers neither Join nor Leave." },
         "roles": { "type": "array", "items": { "type": "string" }, "description": "Role keys of their membership, such as owner, admin, moderator and member." }
       }
     },
@@ -82,7 +84,8 @@
       "required": ["actor", "roles"],
       "properties": {
         "actor": { "type": "ref", "ref": "app.activitytracker.actor.defs#profileViewBasic" },
-        "roles": { "type": "array", "items": { "type": "string" }, "description": "Role keys; clients label only owner, admin and moderator." }
+        "roles": { "type": "array", "items": { "type": "string" }, "description": "Role keys; clients label only owner, admin and moderator." },
+        "labels": { "type": "array", "items": { "type": "ref", "ref": "app.activitytracker.moderation.defs#label" }, "description": "The club's own labels on the member's account (clubs/club-moderation), shown only inside the club." }
       }
     },
     "statsTotal": {
@@ -124,6 +127,7 @@
       "description": "A club discussion thread (app.activitytracker.club.thread) as the viewer may see it (clubs/club-discussions).",
       "required": ["uri", "cid", "club", "author", "title", "createdAt", "indexedAt", "lastActivity"],
       "properties": {
+        "labels": { "type": "array", "items": { "type": "ref", "ref": "app.activitytracker.moderation.defs#label" }, "description": "The club's own labels on the thread (clubs/club-moderation). A thread the club took down is served to anyone but its author with no title, text, photos or embed." },
         "uri": { "type": "string", "format": "at-uri", "description": "Repo-style, though the record is in the author's copy of the club's discussion space." },
         "cid": { "type": "string", "format": "cid" },
         "club": { "type": "string", "format": "did" },
@@ -200,6 +204,7 @@
       "description": "A club event (clubs/club-events) as the viewer may see it: a community.lexicon.calendar.event the club wrote into its events space, merged with its app.activitytracker.club.eventDetails.",
       "required": ["uri", "cid", "club", "name", "startsAt", "endsAt", "status", "kind", "timeZone", "paceGroups", "goingCount", "canRsvp", "canEdit", "indexedAt"],
       "properties": {
+        "labels": { "type": "array", "items": { "type": "ref", "ref": "app.activitytracker.moderation.defs#label" }, "description": "The club's own labels on the event (clubs/club-moderation). An event the club took down is served to no one." },
         "uri": { "type": "string", "format": "at-uri", "description": "Repo-style (at://<club>/community.lexicon.calendar.event/<key>), though the record is in the club's copy of its events space." },
         "cid": { "type": "string", "format": "cid" },
         "club": { "type": "string", "format": "did" },

@@ -352,6 +352,20 @@ object Nsid {
     const val ATGRP_AUTH_MODERATE = "org.atgrp.authModerate"
     const val ATGRP_AUTH_MANAGE_ADMIN = "org.atgrp.authManageAdmin"
 
+    /** A group's label values and the report reasons it accepts, in its members space (key `self`). */
+    const val ATGRP_LABELER = "org.atgrp.labeler"
+    /** The moderation methods a group's host serves (`atgrp/AtgrpMod.kt`), copied from group-host 0.10.0. */
+    const val ATGRP_MOD_SUBMIT_REPORT = "org.atgrp.mod.submitReport"
+    const val ATGRP_MOD_QUERY_SUBJECTS = "org.atgrp.mod.querySubjects"
+    const val ATGRP_MOD_QUERY_SUBJECT_HISTORY = "org.atgrp.mod.querySubjectHistory"
+    const val ATGRP_MOD_UPDATE_SUBJECT = "org.atgrp.mod.updateSubject"
+    const val ATGRP_MOD_SUBMIT_APPEAL = "org.atgrp.mod.submitAppeal"
+    const val ATGRP_MOD_QUERY_SELF_HISTORY = "org.atgrp.mod.querySelfHistory"
+    const val ATGRP_MOD_DEFS = "org.atgrp.mod.defs"
+
+    /** A label written as a record in a space (atproto Spaces): how a club moderates its own spaces (clubs/club-moderation). */
+    const val LABEL_RECORD = "com.atproto.label.record"
+
     /** Record collections the AppView indexes (used as the Jetstream `wantedCollections` filter). */
     val indexedCollections =
         listOf(

@@ -43,6 +43,10 @@ struct ClubThreadPageView: View {
             }
         }
         .reporting(state.reporting)
+        // The author's appeal of the club's action (clubs/club-moderation).
+        .sheet(isPresented: .shown(state.page?.appealing == true) { state.eventSink(ClubThreadEvent.CloseAppeal.shared) }) {
+            ClubAppealSheet(state: state, sending: state.page?.sendingAppeal == true)
+        }
     }
 
     /// The club's threads beside the open one, the open one marked.
@@ -55,7 +59,11 @@ struct ClubThreadPageView: View {
             }
             ForEach(threads, id: \.uri.value) { thread in
                 Section {
-                    ClubThreadRow(thread: thread, isNew: false, selected: state.isOpen(thread: thread)) {
+                    ClubThreadRow(
+                        thread: thread, isNew: false, selected: state.isOpen(thread: thread),
+                        shown: ClubLabels.shared.shown(thread: thread, viewer: state.page?.viewerDid.value ?? ""),
+                        clubName: state.page?.clubName ?? ""
+                    ) {
                         state.eventSink(ClubThreadEvent.OpenThread(uri: thread.uri.value))
                     }
                 }
@@ -83,7 +91,9 @@ private struct ClubThreadBody: View {
             RefreshStatusView(state: state.content, errorKind: .LoadClubThread) { send(ClubThreadEvent.Retry.shared) }
                 .listStatusRow()
             thread
-            shared
+            if page.shown == .Whole {
+                shared
+            }
         }
         .alert(
             Text(.clubThreadDeleteQuestion), isPresented: .shown(page.confirmDelete) { send(ClubThreadEvent.DismissDelete.shared) }
@@ -107,58 +117,86 @@ private struct ClubThreadBody: View {
         }
     }
 
-    /// The thread itself: what failed, the pin's sign-in, the Pin icon and badge, the title, author and time, the text and the photos.
-    private var thread: some View {
+    /// The thread: what failed, the author's notice of the club's action, then the thread whole, or in its place the dashed placeholder
+    /// (taken down) or the collapse whose Show opens it (hidden; clubs/club-moderation).
+    @ViewBuilder private var thread: some View {
+        // The author's notice is a card of its own over the thread.
+        if let notice = page.notice {
+            Section {
+                ModerationNoticeView(notice: notice) { send(ClubThreadEvent.Appeal.shared) }.padding(.vertical, 4)
+            }
+        }
+        if page.shown == .TakenDown {
+            if let error = page.error {
+                Section { ErrorMessage(error, layout: .row) }
+            }
+            // Nothing of what it said, in a dashed outline of the card's shape.
+            Section {
+                TakenDownPlaceholder(text: page.takenDownLine, inRow: true)
+            }
+        } else {
+            Section {
+                VStack(alignment: .leading, spacing: 12) {
+                    if let error = page.error {
+                        ErrorMessage(error)
+                    }
+                    if page.shown == .Hidden {
+                        HiddenCollapse { send(ClubThreadEvent.ShowHidden.shared) }
+                    } else {
+                        whole
+                    }
+                }
+                .padding(.vertical, 4)
+            }
+        }
+    }
+
+    /// The thread whole: the pin's sign-in, the Pin icon and badge, the title, author and time, the text and the photos.
+    @ViewBuilder private var whole: some View {
         let texts = ClubDiscussionTexts.shared
         let thread = page.thread
-        return Section {
-            VStack(alignment: .leading, spacing: 12) {
-                if let error = page.error {
-                    ErrorMessage(error)
-                }
-                if page.pinNeedsClubSignIn {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(.clubThreadPinSignIn).foregroundStyle(.secondary)
-                        AppTextButton(ClubSettingsTexts.shared.signIn(signingIn: page.signingInAsClub)) {
-                            send(ClubThreadEvent.SignInAsClub.shared)
-                        }
-                        .disabled(page.signingInAsClub)
+        Group {
+            if page.pinNeedsClubSignIn {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(.clubThreadPinSignIn).foregroundStyle(.secondary)
+                    AppTextButton(ClubSettingsTexts.shared.signIn(signingIn: page.signingInAsClub)) {
+                        send(ClubThreadEvent.SignInAsClub.shared)
                     }
-                }
-                if thread.pin != nil {
-                    HStack(spacing: 8) {
-                        Image(.pin).foregroundStyle(.secondary).accessibilityLabel(Text(texts.pinned))
-                        if let badge = texts.badge(thread: thread) {
-                            MarkBadge(text: badge)
-                        }
-                    }
-                }
-                Text(verbatim: thread.title).font(.title2.weight(.semibold))
-                Button {
-                    send(ClubThreadEvent.OpenProfile(did: thread.author.did.value))
-                } label: {
-                    HStack(spacing: 8) {
-                        Avatar(url: thread.author.avatar, name: AppPackage.getShownName(thread.author), size: 28)
-                        clock.text(texts.posted(thread: thread, now: clock.now, zone: clock.kotlinZone))
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                .buttonStyle(.plain)
-                if let text = thread.text {
-                    Text(verbatim: text)
-                }
-                ForEach(Array(page.photos.enumerated()), id: \.offset) { _, photo in
-                    Color(.secondarySystemFill)
-                        .aspectRatio(CGFloat(photo.ratio), contentMode: .fit)
-                        .overlay { RemoteImage(photo.url) { Color(.secondarySystemFill) } }
-                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        .accessibilityElement()
-                        .accessibilityLabel(photo.alt ?? "")
-                        .accessibilityAddTraits(.isImage)
-                        .accessibilityHidden(photo.alt == nil)
+                    .disabled(page.signingInAsClub)
                 }
             }
-            .padding(.vertical, 4)
+            if thread.pin != nil {
+                HStack(spacing: 8) {
+                    Image(.pin).foregroundStyle(.secondary).accessibilityLabel(Text(texts.pinned))
+                    if let badge = texts.badge(thread: thread) {
+                        MarkBadge(text: badge)
+                    }
+                }
+            }
+            Text(verbatim: thread.title).font(.title2.weight(.semibold))
+            Button {
+                send(ClubThreadEvent.OpenProfile(did: thread.author.did.value))
+            } label: {
+                HStack(spacing: 8) {
+                    Avatar(url: thread.author.avatar, name: AppPackage.getShownName(thread.author), size: 28)
+                    clock.text(texts.posted(thread: thread, now: clock.now, zone: clock.kotlinZone))
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .buttonStyle(.plain)
+            if let text = thread.text {
+                Text(verbatim: text)
+            }
+            ForEach(Array(page.photos.enumerated()), id: \.offset) { _, photo in
+                Color(.secondarySystemFill)
+                    .aspectRatio(CGFloat(photo.ratio), contentMode: .fit)
+                    .overlay { RemoteImage(photo.url) { Color(.secondarySystemFill) } }
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .accessibilityElement()
+                    .accessibilityLabel(photo.alt ?? "")
+                    .accessibilityAddTraits(.isImage)
+                    .accessibilityHidden(photo.alt == nil)
+            }
         }
     }
 

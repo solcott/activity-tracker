@@ -72,7 +72,9 @@ class ClubViewsTest : ClubFixture() {
         assertEquals(HttpStatusCode.Forbidden, outsider.status)
         val page = client.page(CLUB, bob)
         assertEquals(2, page.basic.memberCount)
-        assertTrue(page.rules.isEmpty(), "rules are in the members space too")
+        // Rules are in the members space, but anyone signed in who may join reads their titles and texts (clubs/club-records).
+        assertEquals(listOf("No drop"), page.rules.map { it.title })
+        assertTrue(client.page(CLUB, null).rules.isEmpty(), "not signed in")
 
         val members = decode(client.query(Nsid.CLUB_GET_MEMBERS, "club=$CLUB", alice).bodyAsText(), GetMembers.Output.serializer())
         assertEquals(listOf(alice, carol), members.members.map { it.actor.did.value }, "owners first")
@@ -132,6 +134,7 @@ class ClubViewsTest : ClubFixture() {
         assertEquals(JoinPolicy.OPEN, client.page(CLUB, alice).basic.joinPolicy)
         assertEquals(ClubVisibility.PRIVATE, outsider.basic.visibility)
         assertEquals(0, outsider.basic.memberCount)
+        assertTrue(outsider.rules.isEmpty(), "a Private club's rules only to those holding a membership")
         assertEquals("Secret Squad", client.page(CLUB, alice).basic.displayName)
         assertEquals(HttpStatusCode.BadRequest, client.query(Nsid.CLUB_GET_CLUB, "club=did:plc:nobody", bob).status)
     }
@@ -386,7 +389,7 @@ class ClubViewsTest : ClubFixture() {
         assertEquals(3, page.basic.memberCount, "the count is everyone's")
         assertEquals(ClubMemberListVisibility.ANYONE, page.memberListVisibility)
         assertEquals(true, page.basic.membersShown, "club rows say so too, for Settings → Clubs")
-        assertTrue(page.rules.isEmpty(), "rules stay members-only")
+        assertEquals(listOf("No drop"), page.rules.map { it.title }, "the rules, as to anyone signed in")
         club(OTHER, "Draper Dirt")
         assertEquals(ClubMemberListVisibility.MEMBERS, client.page(OTHER, carol).memberListVisibility)
         assertNull(client.page(OTHER, carol).basic.membersShown)

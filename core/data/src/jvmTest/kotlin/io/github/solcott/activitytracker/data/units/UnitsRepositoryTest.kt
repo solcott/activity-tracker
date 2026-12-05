@@ -18,20 +18,18 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
 import io.ktor.http.headersOf
 import java.nio.channels.UnresolvedAddressException
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -90,9 +88,10 @@ class UnitsRepositoryTest {
     /** The profiles the units are saved through, whose queued saves [ProfileRepository.send] sends. */
     private lateinit var profiles: ProfileRepository
 
-    private suspend fun repository(default: UnitSystem = UnitSystem.Metric): UnitsRepository {
-        val clients = signedInTestSession(http, did = did, logger = logger).clients
-        profiles = TestProfiles(clients, Clock.System).repository
+    /** [queryContext], when given, runs the databases' queries on it (a test dispatcher keeps them on the test's scheduler). */
+    private suspend fun repository(default: UnitSystem = UnitSystem.Metric, queryContext: CoroutineContext? = null): UnitsRepository {
+        val clients = signedInTestSession(http, did = did, logger = logger, queryContext = queryContext).clients
+        profiles = TestProfiles(clients, Clock.System, queryContext = queryContext).repository
         return UnitsRepository(profiles, logger, default)
     }
 
@@ -200,19 +199,20 @@ class UnitsRepositoryTest {
     }
 
     @Test
-    @Suppress("InjectDispatcher") // Waits in real time: Room answers the queue read on its own dispatcher.
     fun aQueuedChoiceShowsAfterAnOfflineRestart() = runTest {
         profile = """{"${'$'}type":"app.activitytracker.actor.profile","units":"imperial"}"""
         failWrites = true
-        repository(default = UnitSystem.Imperial).set(UnitSystem.Metric)
+        // Room answers on the test's scheduler, so the queue read is done by runCurrent and virtual time moves only when the test lets it.
+        repository(default = UnitSystem.Imperial, queryContext = StandardTestDispatcher(testScheduler)).set(UnitSystem.Metric)
         assertEquals(1, profiles.send(), "queued until the PDS takes it")
 
         // A new session over the same queue (the app restarted) with no network.
         offline = true
         val restarted = UnitsRepository(profiles, logger, UnitSystem.Imperial)
         val refresh = launch { restarted.refresh() }
-        // Shown from the queue while the read of the record is still failing (Room answers on a real dispatcher, so wait in real time).
-        withContext(Dispatchers.Default) { withTimeout(5.seconds) { restarted.units.first { it == UnitSystem.Metric } } }
+        // Shown from the queue while the read of the record is still failing.
+        runCurrent()
+        assertEquals(UnitSystem.Metric, restarted.units.value)
         assertFalse(refresh.isCompleted)
 
         offline = false
