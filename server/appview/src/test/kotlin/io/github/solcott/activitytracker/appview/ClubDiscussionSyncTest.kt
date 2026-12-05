@@ -216,6 +216,17 @@ class ClubDiscussionSyncTest : SpaceSyncFixture() {
     }
 
     @Test
+    fun aThreadReadBeforeTheMembersSpaceSyncedIsKept() {
+        seedClub()
+        pds.putWriter(discussion, Did(alice), Nsid.CLUB_THREAD, "3t1", thread("Saturday dawn patrol?"))
+        declare()
+        // The discussion space syncs first: alice's membership isn't indexed yet, and her copy's revision is recorded all the same.
+        transaction(db) { SpaceSync.update({ SpaceSync.space eq members.value }) { it[SpaceSync.nextAttemptAt] = Long.MAX_VALUE } }
+        syncClubs()
+        assertEquals(listOf("Saturday dawn patrol?"), threads().values.toList(), "her confirmation is read before her threads")
+    }
+
+    @Test
     fun aThreadOutlivesItsAuthorsMembership() {
         seedClub()
         pds.putWriter(discussion, Did(bob), Nsid.CLUB_THREAD, "3t1", thread("Before I go"))

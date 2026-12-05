@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.appview.index.deleteClubRecord
 import io.github.solcott.activitytracker.appview.index.deleteClubThreads
 import io.github.solcott.activitytracker.appview.index.discussionWriterRev
 import io.github.solcott.activitytracker.appview.index.dropClubSpace
+import io.github.solcott.activitytracker.appview.index.hasMemberRow
 import io.github.solcott.activitytracker.appview.index.indexOrSkip
 import io.github.solcott.activitytracker.appview.index.lockSyncedSpace
 import io.github.solcott.activitytracker.appview.index.setConfirmation
@@ -148,6 +149,9 @@ class ClubSpaces(
             member.listVerified(space, writer, WRITER_ATTEMPTS, gather = { mutableListOf<Space.ListRecords.Record>() }) { record ->
                 if (record.collection in ClubSpaceTypes.WRITER_COLLECTIONS) add(record)
             }
+        // A club's spaces sync side by side, so its members space may not have shown this writer yet: a new thread is kept only from a
+        // member, and the revision recorded below means it wouldn't be read again, so their confirmation is read first.
+        if (listing.gathered.any { it.collection == Nsid.CLUB_THREAD }) learnMember(space.authority, writer)
         applyWriter(space, writer, listing.gathered)
         db.tx { setDiscussionWriterRev(space.authority, writer, rev) }
     }
@@ -193,16 +197,29 @@ class ClubSpaces(
     private suspend fun readConfirmation(space: SpaceUri, repo: Did, rev: String) {
         val club = space.authority
         if (db.tx { confirmationRev(club, repo) } == rev) return
-        val present =
-            try {
-                member.getRecord(space, repo, Nsid.ATGRP_CONFIRMATION, ClubSpaceTypes.SKEY)
-                true
-            } catch (e: XrpcException) {
-                if (e.error != SpaceErrors.RECORD_NOT_FOUND && e.error != SpaceSyncer.REPO_NOT_FOUND) throw e
-                false
-            }
+        val present = hasConfirmation(space, repo)
         db.tx { setConfirmation(club, repo, rev, present, clock.now().toEpochMilliseconds()) }
     }
+
+    /**
+     * [writer] as a member of [club] if they aren't known as one yet but have confirmed in its members space, with no revision, so the
+     * members space's own sync still reads their confirmation as it moves.
+     */
+    private suspend fun learnMember(club: Did, writer: Did) {
+        if (db.tx { hasMemberRow(club.value, writer.value) }) return
+        if (!hasConfirmation(SpaceUri.of(club, Nsid.ATGRP_MEMBERS, ClubSpaceTypes.SKEY), writer)) return
+        db.tx { setConfirmation(club, writer, null, present = true, now = clock.now().toEpochMilliseconds()) }
+    }
+
+    /** Whether [repo] holds a confirmation in [space], a club's members space. */
+    private suspend fun hasConfirmation(space: SpaceUri, repo: Did): Boolean =
+        try {
+            member.getRecord(space, repo, Nsid.ATGRP_CONFIRMATION, ClubSpaceTypes.SKEY)
+            true
+        } catch (e: XrpcException) {
+            if (e.error != SpaceErrors.RECORD_NOT_FOUND && e.error != SpaceSyncer.REPO_NOT_FOUND) throw e
+            false
+        }
 
     private companion object {
         const val WRITERS_PAGE = 500

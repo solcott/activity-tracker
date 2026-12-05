@@ -118,7 +118,7 @@ private fun embedUriOf(embed: ClubThreadEmbed?): String? =
     }
 
 /** Whether [member] has any row in [club]'s members: a membership, a confirmation, or both. */
-private fun JdbcTransaction.hasMemberRow(club: String, member: String): Boolean =
+internal fun JdbcTransaction.hasMemberRow(club: String, member: String): Boolean =
     !ClubMembers.select(ClubMembers.memberDid).where { (ClubMembers.clubDid eq club) and (ClubMembers.memberDid eq member) }.empty()
 
 /** How many threads [author] has accepted in [club] on the UTC [day]. */
