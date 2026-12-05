@@ -115,6 +115,15 @@ object ClubEventTexts {
     /** The Going figure's value, over [going]. */
     fun goingCount(event: ClubEventView): AppText = AppText.whole(event.goingCount)
 
+    /** A pace group's Going figure's value, over [going]. */
+    fun goingCount(group: PaceGroupView): AppText = AppText.whole(group.goingCount)
+
+    /** The route section's heading: "Route", or with a name "Route · Canyon loop". */
+    fun routeTitle(event: ClubEventView): AppText {
+        val route = AppText.named("club_event_route")
+        return event.route?.name?.let { AppText.dotted(route, AppText.written(it)) } ?: route
+    }
+
     /** The Going figure's label. */
     val going: AppText = AppText.named("club_event_going_label")
 

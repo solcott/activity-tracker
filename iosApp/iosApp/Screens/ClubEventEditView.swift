@@ -184,7 +184,7 @@ private struct ClubEventEditForm: View {
                     set: { send(ClubEventEditEvent.CapChanged(cap: $0)) }),
                 options: capChoices
             ) { (cap: Int32?) -> String in
-                if let cap { String(cap) } else { AppStrings.string(state.capNone) }
+                AppStrings.string(state.capChoice(cap: cap))
             }
         } header: {
             SectionHeader(.clubEventFieldMeetingPoint)

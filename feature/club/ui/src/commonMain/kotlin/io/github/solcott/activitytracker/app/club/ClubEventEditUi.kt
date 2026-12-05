@@ -405,7 +405,7 @@ private fun CapField(state: ClubEventEditState) {
         items =
             (listOf(AppMenuItem(state.capNone.string(), checked = state.cap == null) { send(ClubEventEditEvent.CapChanged(null)) }) +
                     state.capOptions.map { cap ->
-                        AppMenuItem(cap.toString(), checked = cap == state.cap) { send(ClubEventEditEvent.CapChanged(cap)) }
+                        AppMenuItem(state.capChoice(cap).string(), checked = cap == state.cap) { send(ClubEventEditEvent.CapChanged(cap)) }
                     })
                 .toImmutableList(),
         modifier = Modifier.fillMaxWidth(),

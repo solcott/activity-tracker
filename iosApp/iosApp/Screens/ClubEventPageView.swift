@@ -82,7 +82,7 @@ struct ClubEventPageView: View {
                 Section {
                     RouteMapView(map: route, height: 200).listRowInsets(EdgeInsets())
                 } header: {
-                    SectionHeader(Text(verbatim: routeTitle(event)))
+                    SectionHeader(Text(ClubEventTexts.shared.routeTitle(event: event)))
                 }
             }
             attendees
@@ -103,12 +103,6 @@ struct ClubEventPageView: View {
         .listStyle(.insetGrouped)
         .cardSpacing()
         .pullToRefresh(refreshing: refreshing(state.content, .LoadClubEvent)) { retry() }
-    }
-
-    private func routeTitle(_ event: ClubEventView) -> String {
-        let title = String(localized: .clubEventRoute)
-        guard let name = event.route?.name else { return title }
-        return title + " · " + name
     }
 
     /// The route's map, or with a meeting point and no route the meeting point's, with the club's cover; a sketch outside a session.
@@ -187,7 +181,7 @@ struct ClubEventPageView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             StatBlock(
-                value: Text(verbatim: String(group.goingCount)), label: Text(ClubEventTexts.shared.going), alignment: .trailing,
+                value: Text(ClubEventTexts.shared.goingCount(group: group)), label: Text(ClubEventTexts.shared.going), alignment: .trailing,
                 font: .headline)
         }
         .listRowBackground(own ? Color.secondaryContainer : nil)

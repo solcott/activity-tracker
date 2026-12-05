@@ -618,6 +618,9 @@ data class ClubEventEditState(
     val capNone: AppText
         get() = AppText.named("club_event_field_cap_none")
 
+    /** A cap menu choice: the number, or [capNone] for none. */
+    fun capChoice(cap: Int?): AppText = cap?.let { AppText.whole(it) } ?: capNone
+
     /** The chosen meeting point as a ring on the form's map; null until one is chosen. */
     val pinCircle: MapCircle?
         get() {
