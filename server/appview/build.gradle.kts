@@ -155,6 +155,8 @@ dependencies {
     implementation(libs.hikari)
     // The admin site's htmx, served from the classpath (admin/admin-site).
     implementation(libs.htmx)
+    // Club calendar feeds (clubs/club-events).
+    implementation(libs.ical4j)
     implementation(libs.ipaddress)
     // Decodes labelers' subscribeLabels frames (DAG-CBOR); the server only, clients never see CBOR.
     implementation(libs.jackson.dataformat.cbor)

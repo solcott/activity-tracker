@@ -300,7 +300,7 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
      * A row of [row]'s club as [viewer] may see it. A Private club a non-member sees is only its DID and handle: its kind reads as a club
      * and its join policy as invite-only, the one way such a reader joins it.
      */
-    private fun JdbcTransaction.basic(row: ResultRow, viewer: Did?, count: Int? = null): ClubViewBasic {
+    internal fun JdbcTransaction.basic(row: ResultRow, viewer: Did?, count: Int? = null): ClubViewBasic {
         val did = row[Clubs.did]
         val viewerRow = viewer?.let {
             ClubMembers.selectAll().where { (ClubMembers.clubDid eq did) and (ClubMembers.memberDid eq it.value) }.singleOrNull()
@@ -399,6 +399,9 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
 
     private fun JdbcTransaction.sportsOf(club: String): List<String> =
         ClubSports.select(ClubSports.sport).where { ClubSports.clubDid eq club }.map { it[ClubSports.sport] }.sorted()
+
+    /** [row]'s club's cover image URL, if it has one. */
+    internal fun coverOf(row: ResultRow): String? = imageOf(row, row[Clubs.coverCid])
 
     private fun imageOf(row: ResultRow, cid: String?): String? =
         cid?.takeIf { row[Clubs.metaPublic] }?.let { images.url(row[Clubs.did], it) }
@@ -595,4 +598,71 @@ internal fun JdbcTransaction.readsDiscussion(club: String, viewer: Did?): Boolea
 internal enum class ClubAudience {
     MEMBERS,
     LISTED,
+}
+
+/**
+ * Who [viewer] is to the club [row]'s events (clubs/club-events "Who may see events"), or null when refused: none while the AppView reads
+ * it only in part; a confirmed member sees events, attendees and who went ([EventAudience.MEMBERS]); a signed-in viewer of a Public club
+ * (its meta readable by anyone and not unlisted, as search tells) sees only its events ([EventAudience.PUBLIC]). The caller found the row
+ * with [shownClubRow], which leaves out a club taken down or in a block with the viewer.
+ */
+internal fun JdbcTransaction.eventAudience(row: ResultRow, viewer: Did?): EventAudience? =
+    when {
+        row[Clubs.access] != ClubAccess.FULL -> null
+        readsMembers(row, viewer) -> EventAudience.MEMBERS
+        viewer != null && isPublicClub(row) -> EventAudience.PUBLIC
+        else -> null
+    }
+
+/** A club as a viewer may read its events, and how. */
+internal data class EventReader(val club: ResultRow, val audience: EventAudience)
+
+/** A Public club: its meta readable by anyone and its profile not unlisted. */
+internal fun isPublicClub(row: ResultRow): Boolean = row[Clubs.metaPublic] && !row[Clubs.unlisted]
+
+/**
+ * [club] as [viewer] may see its events: not found as the club's own queries say it, else `NotAllowed` when [eventAudience] refuses them,
+ * or when [membersOnly] and they're no confirmed member.
+ */
+internal fun JdbcTransaction.requireEventReader(club: String, viewer: Did?, membersOnly: Boolean = false): EventReader {
+    val row = shownClubRow(club, viewer) ?: throw clubNotFound(club)
+    val audience = eventAudience(row, viewer)?.takeIf { !membersOnly || it == EventAudience.MEMBERS }
+    return EventReader(
+        row,
+        audience ?: throw XrpcError(HttpStatusCode.Forbidden.value, NOT_ALLOWED, "This club's events aren't shown to you"),
+    )
+}
+
+/** The club [club] as [viewer] may find it ([shownClubRow]): null when unknown, taken down or in a block with them. */
+internal fun JdbcTransaction.clubShownTo(club: String, viewer: Did?): ResultRow? = shownClubRow(club, viewer)
+
+/** [viewer]'s roles in [club] while they're a confirmed member; empty otherwise. */
+internal fun JdbcTransaction.confirmedRolesOf(club: String, viewer: Did): List<String> =
+    ClubMembers.select(ClubMembers.roles)
+        .where { (ClubMembers.clubDid eq club) and (ClubMembers.memberDid eq viewer.value) and confirmedMember() }
+        .singleOrNull()
+        ?.let(::rolesOf)
+        .orEmpty()
+
+/** Whether [member] is a confirmed member of [club]. */
+internal fun JdbcTransaction.isConfirmedMemberOf(club: String, member: Did): Boolean = isConfirmedMember(club, member)
+
+/** An `exists` for the outer query: [member] is a confirmed member of the club in [club]. */
+internal fun confirmedMemberOf(club: Expression<String>, member: Expression<String>): Op<Boolean> =
+    org.jetbrains.exposed.v1.core.exists(
+        ClubMembers.select(ClubMembers.memberDid).where {
+            (ClubMembers.clubDid eq club) and (ClubMembers.memberDid eq member) and confirmedMember()
+        },
+    )
+
+/** The club column [club] isn't taken down. */
+internal fun clubNotTakenDown(club: Expression<String>): Op<Boolean> = not(labelled(club, LabelValues.TAKEDOWN))
+
+/** Who a club admitted to its events (clubs/club-events). */
+internal enum class EventAudience {
+    /** A confirmed member: events, attendees, answers and who went. */
+    MEMBERS,
+
+    /** A signed-in non-member of a Public club: its events only. */
+    PUBLIC,
 }

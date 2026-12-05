@@ -123,7 +123,7 @@ class ClubDiscussionSyncTest : SpaceSyncFixture() {
         declare()
         syncClubs()
 
-        assertEquals(4, transaction(db) { SpaceSync.selectAll().where { SpaceSync.authorityDid eq club.value }.count() })
+        assertEquals(5, transaction(db) { SpaceSync.selectAll().where { SpaceSync.authorityDid eq club.value }.count() })
         assertEquals(mapOf(threadUri(alice, "3t1") to "Saturday dawn patrol?"), threads())
         assertEquals(mapOf("3c1" to (discussion.value to "public")), comments(), "the space is its origin, with no audience")
         assertEquals(mapOf("3l1" to (bob to discussion.value)), likes())

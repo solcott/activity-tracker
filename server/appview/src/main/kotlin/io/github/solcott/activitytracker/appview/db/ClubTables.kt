@@ -40,6 +40,8 @@ object Clubs : Table("clubs") {
     val writersCursor = varchar("writers_cursor", 64).nullable()
     /** The discussion space's `listWriters` cursor: writer repos are read again after it (clubs/club-discussions). */
     val discussionWritersCursor = varchar("discussion_writers_cursor", 64).nullable()
+    /** The events space's `listWriters` cursor: writer repos are read again after it (clubs/club-events). */
+    val eventsWritersCursor = varchar("events_writers_cursor", 64).nullable()
     val createdAt = long("created_at")
     val updatedAt = long("updated_at")
     override val primaryKey = PrimaryKey(did)
@@ -204,6 +206,90 @@ object ClubPins : Table("club_pins") {
 
 /** Each writer repo of a club's discussion space, at the revision its records were last read at. */
 object ClubDiscussionWriters : Table("club_discussion_writers") {
+    val clubDid = varchar("club_did", 255)
+    val writerDid = varchar("writer_did", 255)
+    val rev = varchar("rev", 32)
+    override val primaryKey = PrimaryKey(clubDid, writerDid)
+}
+
+/**
+ * A club event (clubs/club-events) from the club's own copy of its events space: its `community.lexicon.calendar.event` and its
+ * `club.eventDetails`, merged by key. Either may be indexed first: a row with no [cid] has only its details and isn't served.
+ */
+object ClubEvents : Table("club_events") {
+    val clubDid = varchar("club_did", 255)
+    val rkey = varchar("rkey", 512)
+    /** `at://<club>/community.lexicon.calendar.event/<rkey>`. */
+    val uri = varchar("uri", 512)
+    /** The event record's; null while only its details are indexed. */
+    val cid = varchar("cid", 255).nullable()
+    val name = text("event_name").nullable()
+    val description = text("description").nullable()
+    /** Epoch millis. */
+    val startsAt = long("starts_at").nullable()
+    val endsAt = long("ends_at").nullable()
+    /** The calendar status token as written; read with `CalendarEventStatus.of`. */
+    val status = varchar("status", 128).nullable()
+    /** The first geo location, in 1e-7 degrees. */
+    val meetingLat = integer("meeting_lat").nullable()
+    val meetingLng = integer("meeting_lng").nullable()
+    val meetingName = text("meeting_name").nullable()
+    val hasDetails = bool("has_details").default(false)
+    val kind = varchar("kind", 16).nullable()
+    val sportGroup = varchar("sport_group", 32).nullable()
+    val routeUri = varchar("route_uri", 512).nullable()
+    /** The kept pace groups as a JSON array of `club.eventDetails#paceGroup`; null for none. */
+    val paceGroups = text("pace_groups").nullable()
+    val cap = integer("cap").nullable()
+    val timeZone = varchar("time_zone", 64).nullable()
+    val seriesId = varchar("series_id", 64).nullable()
+    /** When first indexed. */
+    val indexedAt = long("indexed_at")
+    override val primaryKey = PrimaryKey(clubDid, rkey)
+}
+
+/**
+ * A member's answer to a club event, from their own copy of the club's events space: their `community.lexicon.calendar.rsvp` and
+ * `club.rsvpDetails`, both keyed with the event's key. [status] is null while only the details are indexed.
+ */
+object ClubRsvps : Table("club_rsvps") {
+    val clubDid = varchar("club_did", 255)
+    val eventRkey = varchar("event_rkey", 512)
+    val authorDid = varchar("author_did", 255)
+    /** A `CalendarRsvpStatus` value. */
+    val status = varchar("status", 128).nullable()
+    val paceGroup = varchar("pace_group", 64).nullable()
+    /** When an answer of Going was first indexed, kept across answers: the waitlist's order. */
+    val firstGoingAt = long("first_going_at").nullable()
+    val indexedAt = long("indexed_at")
+    override val primaryKey = PrimaryKey(clubDid, eventRkey, authorDid)
+}
+
+/**
+ * An attendee's activity linked to a club event (clubs/club-events "Recorded activities are linked to the event"), derived by the `event`
+ * job. [visibility] is the activity's partner tier: the narrowest of its tier and its Start time and Map categories'.
+ */
+object ClubEventActivities : Table("club_event_activities") {
+    val eventUri = varchar("event_uri", 512)
+    val activityUri = varchar("activity_uri", 512)
+    val clubDid = varchar("club_did", 255)
+    val athleteDid = varchar("athlete_did", 255)
+    val visibility = varchar("visibility", 16)
+    val linkedAt = long("linked_at")
+    override val primaryKey = PrimaryKey(eventUri, activityUri)
+}
+
+/** A member's private calendar feed for a club: only the token's SHA-256, as lower-case hex. Deleted when they leave. */
+object ClubCalendarTokens : Table("club_calendar_tokens") {
+    val clubDid = varchar("club_did", 255)
+    val memberDid = varchar("member_did", 255)
+    val tokenHash = varchar("token_hash", 64)
+    val createdAt = long("created_at")
+    override val primaryKey = PrimaryKey(clubDid, memberDid)
+}
+
+/** Each writer repo of a club's events space, at the revision its RSVPs were last read at. */
+object ClubEventWriters : Table("club_event_writers") {
     val clubDid = varchar("club_did", 255)
     val writerDid = varchar("writer_did", 255)
     val rev = varchar("rev", 32)

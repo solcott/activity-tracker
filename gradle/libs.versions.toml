@@ -112,6 +112,8 @@ jackson = "2.23.0"
 h2 = "2.5.252"
 # The AppView's admin site (admin/admin-site): partial page updates without a client build. 2.x: 4.0 changes the attribute API.
 htmx = "2.0.11"
+# The AppView's club calendar feeds (clubs/club-events): iCalendar writing with its escaping and line folding.
+ical4j = "4.1.1"
 # OSM-Binary: the PBF parser osmosis uses, for the segment importer (LGPL-3.0, used unmodified as a library).
 osmpbf = "1.8.0"
 # A trail's official description from a mapped dataset, its HTML turned into plain text, for the segment importer (segments/path-media).
@@ -254,6 +256,7 @@ ipaddress = { module = "com.github.seancfoley:ipaddress", version.ref = "ipaddre
 jackson-dataformat-cbor = { module = "com.fasterxml.jackson.dataformat:jackson-dataformat-cbor", version.ref = "jackson" }
 h2 = { module = "com.h2database:h2", version.ref = "h2" }
 htmx = { module = "org.webjars.npm:htmx.org", version.ref = "htmx" }
+ical4j = { module = "org.mnode.ical4j:ical4j", version.ref = "ical4j" }
 osmpbf = { module = "org.openstreetmap.pbf:osmpbf", version.ref = "osmpbf" }
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
 thumbnailator = { module = "net.coobird:thumbnailator", version.ref = "thumbnailator" }

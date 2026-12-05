@@ -206,6 +206,12 @@ class SegmentJobs(
     /** Pair a groupable segment track's activity with other athletes' done together with it (feed/group-activities). */
     fun enqueueGroup(trackUri: String, now: Long) = enqueue(GROUP, trackUri, now)
 
+    /**
+     * Find club event links again (clubs/club-events): [subject] is a groupable segment track, whose activity's links are replaced, or a
+     * club event (`community.lexicon.calendar.event`), whose attendees' tracks are linked again.
+     */
+    fun enqueueEventLinks(subject: String, now: Long) = enqueue(EVENT, subject, now)
+
     private fun enqueue(kind: String, subject: String, now: Long) {
         SegmentMatchJobs.upsert {
             it[SegmentMatchJobs.kind] = kind
@@ -228,12 +234,13 @@ class SegmentJobs(
         const val ELEVATION = "elevation"
         const val PATH_ELEVATION = "path-elevation"
         const val QUALITY = "quality"
+        const val EVENT = "event"
 
         /** The `quality` job's one subject: it covers every dataset. */
         const val QUALITY_SUBJECT = "datasets"
 
         /** Every kind, for the metrics' per-kind gauges. */
-        val KINDS = listOf(TRACK, SEGMENT, CANDIDATE, TIERS, GROUP, SITE, ELEVATION, PATH_ELEVATION, QUALITY)
+        val KINDS = listOf(TRACK, SEGMENT, CANDIDATE, TIERS, GROUP, EVENT, SITE, ELEVATION, PATH_ELEVATION, QUALITY)
 
         /** The kinds that sample terrain, which run only with terrain tiles. */
         val TERRAIN_KINDS = setOf(ELEVATION, PATH_ELEVATION)

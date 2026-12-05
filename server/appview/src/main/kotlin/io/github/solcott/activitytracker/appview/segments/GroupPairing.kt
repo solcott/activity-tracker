@@ -6,11 +6,13 @@ import io.github.solcott.activitytracker.appview.api.follows
 import io.github.solcott.activitytracker.appview.api.isBlocked
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.ActivityGroupPairs
+import io.github.solcott.activitytracker.appview.db.ClubEventActivities
 import io.github.solcott.activitytracker.appview.db.GroupPrefs
 import io.github.solcott.activitytracker.appview.db.SegmentTrackCells
 import io.github.solcott.activitytracker.appview.db.SegmentTracks
 import io.github.solcott.activitytracker.appview.db.groupableTracks
 import io.github.solcott.activitytracker.appview.db.tx
+import io.github.solcott.activitytracker.appview.index.deletePairRows
 import io.github.solcott.activitytracker.appview.index.dropPairsOfActivities
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -85,7 +87,7 @@ internal class GroupPairing(private val db: Database, private val blobs: SpaceBl
         db.tx {
             // Consent, the pair rule or the track may have changed while the blobs were fetched.
             if (sideOf(trackUri) != me) return@tx
-            dropPairsOfActivities(listOf(me.activity))
+            deletePairRows(listOf(me.activity))
             val kept = partners.filter { sideOf(it.trackUri) == it && mayPair(me, it) }
             ActivityGroupPairs.batchInsert(kept, shouldReturnGeneratedValues = false) { other ->
                 val (a, b) = if (me.activity < other.activity) me to other else other to me
@@ -209,4 +211,5 @@ internal fun JdbcTransaction.retierPairs(activity: ActivityTiers) {
     val visibility = pairVisibility(activity)
     ActivityGroupPairs.update({ ActivityGroupPairs.activityA eq uri }) { it[visibilityA] = visibility }
     ActivityGroupPairs.update({ ActivityGroupPairs.activityB eq uri }) { it[visibilityB] = visibility }
+    ClubEventActivities.update({ ClubEventActivities.activityUri eq uri }) { it[ClubEventActivities.visibility] = visibility }
 }
