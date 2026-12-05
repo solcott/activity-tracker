@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.app.detail
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,12 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
@@ -116,7 +110,7 @@ private fun Candidate(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            lanes?.let { Lanes(it) }
+            lanes?.let { CombineLaneBar(it, Modifier.testTag(CombinePickerTags.LANES)) }
             overlap?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         }
         Box(Modifier.width(IntrinsicSize.Max), contentAlignment = Alignment.Center) {
@@ -128,32 +122,8 @@ private fun Candidate(
     }
 }
 
-/**
- * This activity and the candidate on one axis, as two thin tonal tracks: this one in muted ink, the candidate in violet, the athlete's
- * choice. Hidden from accessibility: the words beside it say the same.
- */
-@Composable
-private fun Lanes(lanes: CombineLane) {
-    val own = MaterialTheme.colorScheme.onSurfaceVariant
-    val other = MaterialTheme.colorScheme.primary
-    val track = MaterialTheme.colorScheme.surfaceVariant
-    Canvas(Modifier.fillMaxWidth().height(LANES_HEIGHT).testTag(CombinePickerTags.LANES).clearAndSetSemantics {}) {
-        val lane = (size.height - LANE_GAP.toPx()) / 2
-        fun bar(top: Float, from: Double, to: Double, color: Color) {
-            drawRoundRect(track, Offset(0f, top), Size(size.width, lane), CornerRadius(lane / 2))
-            val x = (from * size.width).toFloat()
-            val w = ((to - from) * size.width).toFloat().coerceAtLeast(lane)
-            drawRoundRect(color, Offset(x, top), Size(w, lane), CornerRadius(lane / 2))
-        }
-        bar(0f, lanes.ownStart, lanes.ownEnd, own)
-        bar(lane + LANE_GAP.toPx(), lanes.otherStart, lanes.otherEnd, other)
-    }
-}
-
 @Composable
 private fun Centered(content: @Composable () -> Unit) {
     Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { content() }
 }
 
-private val LANES_HEIGHT = 14.dp
-private val LANE_GAP = 4.dp
