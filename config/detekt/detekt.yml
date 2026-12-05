@@ -47,7 +47,9 @@ Compose:
     # and LocalSettingsPane are navigation state too: the list-detail decoration tells a detail pane's first page to drop its back button,
     # and the Settings list which page shows beside it. LocalDarkTheme is the theme's own flag, which a map's tiles follow. LocalAutoFocus
     # is a harness switch like the clock's: the screenshot suite turns it off so no field opens the keyboard layoutlib can't show.
-    allowedCompositionLocals: LocalUnitSystem,LocalClock,LocalTimeZone,LocalHourClock,LocalUiPlatform,LocalIsNavRoot,LocalIsPaneRoot,LocalSettingsPane,LocalDarkTheme,LocalAutoFocus
+    # LocalClubDiscoverFrame hands the Discover sub-screen its host page's padding, leading rows and focus request, which a SubCircuit's
+    # UI has no parameter for (the Clubs tab and the search page draw it differently).
+    allowedCompositionLocals: LocalUnitSystem,LocalClock,LocalTimeZone,LocalHourClock,LocalUiPlatform,LocalIsNavRoot,LocalIsPaneRoot,LocalSettingsPane,LocalDarkTheme,LocalAutoFocus,LocalClubDiscoverFrame
   # Composable params take ImmutableList, not List; composeStabilityCheck catches the rest from the compiler reports.
   UnstableCollections:
     active: true

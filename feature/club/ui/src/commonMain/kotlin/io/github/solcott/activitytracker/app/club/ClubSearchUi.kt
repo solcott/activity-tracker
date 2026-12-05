@@ -1,111 +1,47 @@
 package io.github.solcott.activitytracker.app.club
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlexBox
-import androidx.compose.foundation.layout.FlexWrap
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.slack.circuit.codegen.annotations.CircuitInject
-import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.ui.ClubRow
-import io.github.solcott.activitytracker.app.ui.EmptyListText
-import io.github.solcott.activitytracker.app.ui.ListScreen
-import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
-import io.github.solcott.activitytracker.app.ui.OpenNewResultsAtTop
-import io.github.solcott.activitytracker.app.ui.SearchField
-import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
-import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
-import io.github.solcott.activitytracker.app.ui.pagedRows
-import io.github.solcott.activitytracker.app.ui.string
+import com.slack.circuit.subcircuit.SubCircuitContent
+import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
+import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.clubs_find
-import io.github.solcott.activitytracker.composeApp.resources.clubs_search_hint
 import io.github.solcott.activitytracker.data.di.SessionScope
 import org.jetbrains.compose.resources.stringResource
 
-/**
- * Club search (clubs/club-search): the search box, sport chips and Near me over the results. Rows carry no Join, so joining happens on the
- * club's page, after reading its rules; ranked Near me, each says how far away the club is.
- */
+/** Club search as a page (clubs/club-search): the Discover sub-screen under a back bar, its field focused when opened. */
 @CircuitInject(ClubSearchScreen::class, SessionScope::class)
 @Composable
 fun ClubSearchUi(state: ClubSearchState, modifier: Modifier = Modifier) {
-    val listState = rememberLazyListState()
-    OpenNewResultsAtTop(listState, state.results.items.firstOrNull()?.did?.value)
-    val units = LocalUnitSystem.current
-    ListScreen(
-        title = stringResource(Res.string.clubs_find),
-        onBack = { state.eventSink(ClubSearchEvent.Back) },
-        modifier = modifier,
-        listState = listState,
-        edgeToEdge = true,
-        canLoadMore = state.results.canLoadMore,
-        onLoadMore = { state.eventSink(ClubSearchEvent.LoadMore) },
-        header = {
-            Column {
-                SearchField(
-                    state.query,
-                    stringResource(Res.string.clubs_search_hint),
-                    Modifier.readableWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                    autoFocus = true,
-                )
-                FlexBox(
-                    Modifier.readableWidth().padding(horizontal = 16.dp),
-                    config = {
-                        wrap(FlexWrap.Wrap)
-                        columnGap(8.dp)
-                    },
-                ) {
-                    if (state.offersNearMe) {
-                        AppFilterChip(
-                            selected = state.nearMe,
-                            onClick = { state.eventSink(ClubSearchEvent.NearMeChanged(!state.nearMe)) },
-                            label = { Text(ClubSearchTexts.place(nearMe = true).string()) },
-                        )
-                    }
-                    state.sports.forEach { sport ->
-                        AppFilterChip(
-                            selected = state.sport == sport,
-                            onClick = { state.eventSink(ClubSearchEvent.SportChosen(sport)) },
-                            label = { Text(ClubSearchTexts.sport(sport).string()) },
-                        )
-                    }
-                }
-            }
+    val scrollBehavior = rememberAppTopBarScrollBehavior()
+    AppScaffold(
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        topBar = {
+            AppTopBar(
+                title = stringResource(Res.string.clubs_find),
+                onBack = { state.eventSink(ClubSearchEvent.Back) },
+                scrollBehavior = scrollBehavior,
+            )
         },
-    ) {
-        pagedRows(
-            state.results,
-            UiError.Kind.SearchClubs,
-            onRetry = { state.eventSink(ClubSearchEvent.Retry) },
-            key = { it.did.value },
-            empty = ClubSearchTexts.empty(state)?.let { text -> { Message(text.string()) } },
-        ) { club ->
-            val distance = ClubSearchTexts.distance(club, units).takeIf { state.nearMe }
-            ClubRow(
-                club,
-                onClick = { state.eventSink(ClubSearchEvent.Open(club.did.value)) },
-                trailing =
-                    distance?.let { text ->
-                        {
-                            Text(
-                                text.string(),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    },
+    ) { padding ->
+        CompositionLocalProvider(LocalClubDiscoverFrame provides remember(padding) { ClubDiscoverFrame(contentPadding = padding) }) {
+            SubCircuitContent(
+                state.discover,
+                modifier = Modifier.fillMaxSize(),
+                outerEventSink = { event ->
+                    when (event) {
+                        is ClubDiscoverOuterEvent.Open -> state.eventSink(ClubSearchEvent.Open(event.club))
+                        ClubDiscoverOuterEvent.Create -> state.eventSink(ClubSearchEvent.Create)
+                    }
+                },
             )
         }
-        ClubSearchTexts.prompt(state)?.let { prompt -> item { Message(prompt.string()) } }
     }
 }
-
-@Composable
-private fun Message(text: String) = EmptyListText(text, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
