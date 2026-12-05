@@ -422,11 +422,17 @@ data class ClubThreadPage(
     val sendingAppeal: Boolean = false,
     /** Whether the viewer opened a thread the club hid (its collapse's Show). */
     val revealed: Boolean = false,
+    /** The club's name, which a taken-down thread's placeholder names. */
+    val clubName: String = "",
 ) {
     val isOwn: Boolean
         get() = thread.author.did == viewerDid
 
     /** How the thread shows: a hidden one stays collapsed until the viewer opens it here. */
+    /** "Taken down by Lone Peak Riders", in a taken-down thread's place. */
+    val takenDownLine: AppText
+        get() = ClubModerationTexts.takenDownBy(clubName)
+
     val shown: ClubThreadShown
         get() = ClubLabels.shown(thread, viewerDid.value).takeUnless { it == ClubThreadShown.Hidden && revealed } ?: ClubThreadShown.Whole
 

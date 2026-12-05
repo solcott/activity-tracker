@@ -416,6 +416,10 @@ data class ClubState(
         get() = joined ?: content.data?.basic?.viewer?.let { it.member || it.unconfirmed == true } ?: false
 
     /** The page's main action, or null until the club loads. */
+    /** The rules sheet's button: Agree and join, or Agree and request for a club that approves members (clubs/club-moderation). */
+    val rulesAgree: AppText
+        get() = if (action == ClubAction.Request) ClubModerationTexts.agreeAndRequest else ClubModerationTexts.agreeAndJoin
+
     val action: ClubAction?
         get() {
             val club = content.data?.basic ?: return null

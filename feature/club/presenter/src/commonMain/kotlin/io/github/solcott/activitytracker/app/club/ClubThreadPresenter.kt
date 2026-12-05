@@ -283,6 +283,7 @@ fun ClubThreadPresenter(
                     eventSink = { e -> if (canInteract || e.isReading()) actions.on(e, current.asSubject()) },
                 ),
             viewerDid = profiles.did,
+            clubName = club?.basic?.displayName.orEmpty(),
             canInteract = canInteract,
             canPin = canPin,
             confirmDelete = confirmDelete,

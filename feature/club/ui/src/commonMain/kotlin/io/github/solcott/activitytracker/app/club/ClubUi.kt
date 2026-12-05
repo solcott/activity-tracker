@@ -21,7 +21,9 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,6 +36,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
@@ -49,6 +53,7 @@ import io.github.solcott.activitytracker.app.ui.MarkBadge
 import io.github.solcott.activitytracker.app.ui.PersonRow
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
+import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
@@ -63,8 +68,10 @@ import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.SidePaneWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
+import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
+import io.github.solcott.activitytracker.composeApp.resources.action_cancel
 import io.github.solcott.activitytracker.composeApp.resources.club_about
 import io.github.solcott.activitytracker.composeApp.resources.club_accept_invite
 import io.github.solcott.activitytracker.composeApp.resources.club_cancel_request
@@ -167,6 +174,7 @@ fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
         }
     }
     state.compose?.let { ClubThreadSheet(it) }
+    if (state.rulesOpen) RulesSheet(state)
     ClubEventSeriesSheet(state)
     val name = state.view?.basic?.displayName
     if (confirmingLeave && name != null) {
@@ -438,4 +446,45 @@ private val PAGE_PADDING = PaddingValues(vertical = 10.dp)
 @Composable
 private fun Section(title: String, padded: Boolean = true, content: @Composable () -> Unit) {
     ClubSection(title) { AppCard { Column(if (padded) Modifier.padding(16.dp) else Modifier) { content() } } }
+}
+
+/** The club's rules to agree to before joining (clubs/club-moderation), numbered, then Agree and join (or request). */
+@Composable
+private fun RulesSheet(state: ClubState) {
+    val close = { state.eventSink(ClubEvent.CloseRules) }
+    AppBottomSheet(onDismiss = close, sheetState = rememberAppSheetState()) {
+        Column(
+            Modifier.padding(horizontal = 24.dp).padding(bottom = 24.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                ClubModerationTexts.rulesTitle.string(),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                ClubModerationTexts.rulesIntro(state.view?.basic?.displayName.orEmpty()).string(),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            state.rules.forEachIndexed { index, rule ->
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        ClubModerationTexts.numberedRule(index + 1, rule.title).string(),
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    rule.text
+                        .takeIf { it.isNotBlank() }
+                        ?.let {
+                            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                AppTextButton(onClick = close) { Text(stringResource(Res.string.action_cancel)) }
+                AppButton(onClick = { state.eventSink(ClubEvent.AgreeAndJoin) }, enabled = !state.acting) {
+                    Text(state.rulesAgree.string())
+                }
+            }
+        }
+    }
 }

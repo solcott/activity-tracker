@@ -264,6 +264,7 @@ object ClubThreadSamples {
             thread = thread,
             comments = comments(thread, viewer, readOnly = !canInteract),
             viewerDid = viewer,
+            clubName = "Lone Peak Riders",
             canInteract = canInteract,
             canPin = canPin,
             confirmDelete = confirmDelete,
