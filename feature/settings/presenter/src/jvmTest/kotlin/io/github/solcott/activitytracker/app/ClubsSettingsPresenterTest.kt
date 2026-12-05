@@ -15,7 +15,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonArray
@@ -126,7 +125,7 @@ class ClubsSettingsPresenterTest {
     fun aSessionThatCantWriteTheChoicesQueuesNothing() = runTest {
         fixture.scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}"
         val repos = repos()
-        presenterTestOf({ ClubsSettingsPresenter(FakeNavigator(ClubsSettingsScreen), repos.clubs, repos.clubPrefs) }) {
+        presenterTestOf({ ClubsSettingsPresenter(FakeNavigator(ClubsSettingsScreen), repos.clubs, repos.clubPrefs, repos.clubEvents) }) {
             val loaded = awaitUntil { it.clubs.hasLoaded }
             assertFalse(loaded.canUse)
             assertFalse(loaded.canChangeClubs)

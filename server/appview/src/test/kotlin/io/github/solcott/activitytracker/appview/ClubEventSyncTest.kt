@@ -7,7 +7,6 @@ import io.github.solcott.activitytracker.appview.db.ClubMembers
 import io.github.solcott.activitytracker.appview.db.ClubRsvps
 import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.SpaceSync
-import io.github.solcott.activitytracker.appview.index.HandleLookup
 import io.github.solcott.activitytracker.appview.sync.ClubDiscovery
 import io.github.solcott.activitytracker.appview.sync.ClubJoiner
 import io.github.solcott.activitytracker.appview.sync.ClubSpaces
@@ -50,7 +49,7 @@ class ClubEventSyncTest : SpaceSyncFixture() {
             key.jwtAlg,
             key::sign,
         )
-    private val discovery = ClubDiscovery(db, clubSyncer, HandleLookup { "lonepeak.clubs.test" }, joiner, clock)
+    private val discovery = ClubDiscovery(db, clubSyncer, indexer, joiner, clock)
 
     init {
         indexer.clubSightings = discovery
