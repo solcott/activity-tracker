@@ -3,9 +3,9 @@ package io.github.solcott.activitytracker.data.clubs
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.SpaceScopes
-import io.github.solcott.activitytracker.atproto.space.OwnSpaces
 import io.github.solcott.activitytracker.atproto.space.SpaceRead
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
+import io.github.solcott.activitytracker.data.PENDING_CID
 import io.github.solcott.activitytracker.data.activity.HeldPhotos
 import io.github.solcott.activitytracker.data.activity.NewPhoto
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
@@ -19,8 +19,10 @@ import io.github.solcott.activitytracker.data.db.ClubDiscussionSeenEntity
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
+import io.github.solcott.activitytracker.data.isPendingCid
 import io.github.solcott.activitytracker.data.outcomeFlow
 import io.github.solcott.activitytracker.data.outcomeOf
+import io.github.solcott.activitytracker.data.updateAt
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
@@ -216,20 +218,20 @@ class ClubDiscussionRepository(
      * session granted before discussions is refused first ([ClubDiscussionScopeMissingException]). Direct, not queued: a failure shows.
      */
     suspend fun pin(club: Did, thread: StrongRef, kind: String) {
-        require(thread.cid.value != PENDING_CID) { "A thread the AppView hasn't listed yet can't be pinned" }
+        require(!isPendingCid(thread.cid.value)) { "A thread the AppView hasn't listed yet can't be pinned" }
         requirePinScope(club)
         val older = pinsOf(club, thread.uri)
         val rkey = Tid.next(clock)
         val record = AtJson.encodeToJsonElement(ClubPinRecord.serializer(), ClubPinRecord(thread, ClubPinKind.of(kind), clock.now()))
-        asClub(club) { it.putRecord(clubDiscussionSpace(club), Nsid.CLUB_PIN, rkey, record) }
-        older.forEach { old -> asClub(club) { it.deleteRecord(clubDiscussionSpace(club), Nsid.CLUB_PIN, old) } }
+        sessions.asClub(club) { it.putRecord(clubDiscussionSpace(club), Nsid.CLUB_PIN, rkey, record) }
+        older.forEach { old -> sessions.asClub(club) { it.deleteRecord(clubDiscussionSpace(club), Nsid.CLUB_PIN, old) } }
         changeClub(club) { c -> c.copy(pins = c.pins + (thread.uri.value to ClubPinKind.of(kind))) }
     }
 
     /** Unpins [thread] in [club]: every `club.pin` of it the club holds goes, through the athlete's session as the club. */
     suspend fun unpin(club: Did, thread: AtUri) {
         requirePinScope(club)
-        pinsOf(club, thread).forEach { old -> asClub(club) { it.deleteRecord(clubDiscussionSpace(club), Nsid.CLUB_PIN, old) } }
+        pinsOf(club, thread).forEach { old -> sessions.asClub(club) { it.deleteRecord(clubDiscussionSpace(club), Nsid.CLUB_PIN, old) } }
         changeClub(club) { c -> c.copy(pins = c.pins + (thread.value to null)) }
     }
 
@@ -292,12 +294,10 @@ class ClubDiscussionRepository(
         if (!canPin(club)) throw ClubDiscussionScopeMissingException(club)
     }
 
-    private suspend fun <T> asClub(club: Did, block: suspend (OwnSpaces) -> T): T = sessions.call(club) { block(OwnSpaces(club, it)) }
-
     private suspend fun write(club: Did, change: (ClubDiscussionChanges) -> ClubDiscussionChanges, queue: suspend () -> Unit) {
         mutex.withLock {
             val previous = changes.value[club.value]
-            changes.update { it + (club.value to change(it[club.value] ?: ClubDiscussionChanges())) }
+            changes.updateAt(club.value, ClubDiscussionChanges(), change)
             // Only this club's changes go back: every change is made under the lock, so none of its own came meanwhile.
             undoingOnFailure({ changes.update { if (previous == null) it - club.value else it + (club.value to previous) } }) { queue() }
         }
@@ -306,7 +306,7 @@ class ClubDiscussionRepository(
 
     /** Changes [club]'s session changes by [change], under the lock [write] holds while it may undo one. */
     private suspend fun changeClub(club: Did, change: (ClubDiscussionChanges) -> ClubDiscussionChanges) {
-        mutex.withLock { changes.update { it + (club.value to change(it[club.value] ?: ClubDiscussionChanges())) } }
+        mutex.withLock { changes.updateAt(club.value, ClubDiscussionChanges(), change) }
     }
 
     private fun notFound() = XrpcException(NOT_FOUND_STATUS, NOT_FOUND, "Thread not found")
@@ -320,15 +320,12 @@ class ClubDiscussionRepository(
     }
 }
 
-/** A posted thread's CID until the AppView lists it: no record may name it by this, so it takes no comment, like or pin. */
-private const val PENDING_CID = "pending"
-
 /**
  * Whether this is a thread the athlete posted that the AppView hasn't listed yet ([ClubDiscussionRepository.postThread]): its CID isn't
  * known, so nothing may name it with a strong ref until it is.
  */
 val ClubThreadView.isPending: Boolean
-    get() = cid.value == PENDING_CID
+    get() = isPendingCid(cid.value)
 
 /** [ClubThreadView] with the viewer's like toggled this session, its count moved by the difference from what the view reported. */
 fun ClubThreadView.withLikeOverrides(overrides: Map<String, AtUri?>): ClubThreadView {

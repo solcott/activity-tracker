@@ -11,7 +11,6 @@ import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.atproto.oauth.OAuthClient
 import io.github.solcott.activitytracker.atproto.oauth.OAuthErrorException
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
-import io.github.solcott.activitytracker.atproto.space.OwnSpaces
 import io.github.solcott.activitytracker.atproto.space.SpaceRead
 import io.github.solcott.activitytracker.atproto.xrpc.CursorPage
 import io.github.solcott.activitytracker.atproto.xrpc.ServiceAuthAuthenticator
@@ -818,7 +817,7 @@ class ClubRepository(
 
     /** The club space (design D7), read as meta is: by anyone when meta is public, else by every role; owners and admins write it. */
     private suspend fun createClubSpace(club: Did, draft: ClubDraft) {
-        asClub(club) { it.createSpace(Nsid.SPACE_CLUB, SELF, clubSpacePolicy(draft.metaPublic)) }
+        sessions.asClub(club) { it.createSpace(Nsid.SPACE_CLUB, SELF, clubSpacePolicy(draft.metaPublic)) }
     }
 
     /**
@@ -829,7 +828,7 @@ class ClubRepository(
      */
     private suspend fun createDiscussionSpace(club: Did) {
         requireDiscussionScope(club)
-        asClub(club) { it.createSpace(Nsid.SPACE_CLUB_DISCUSSION, SELF, discussionSpacePolicy(publicRead = false)) }
+        sessions.asClub(club) { it.createSpace(Nsid.SPACE_CLUB_DISCUSSION, SELF, discussionSpacePolicy(publicRead = false)) }
     }
 
     /** Refuses, before anything is written, a session as [club] that can't create its discussion space ([canTurnOnDiscussions]). */
@@ -838,12 +837,12 @@ class ClubRepository(
     }
 
     /** The club telling the AppView about itself with its own service auth, which has it look at the club's spaces again at once. */
-    private suspend fun notifyAsClub(club: Did) {
+    private suspend fun notifyAsClub(club: Did, input: NotifyClub.Input = NotifyClub.Input(club)) {
         val serviceAuth =
             sessions.call(club) {
                 it.query(GetServiceAuth.method, GetServiceAuth.Params(clients.appViewDid, lxm = NotifyClub.method.nsid)).token
             }
-        clients.appViewAs(serviceAuth).procedure(NotifyClub.method, NotifyClub.Input(club))
+        clients.appViewAs(serviceAuth).procedure(NotifyClub.method, input)
     }
 
     /**
@@ -852,11 +851,7 @@ class ClubRepository(
      * since only the club itself has it ask (clubs/club-hosting) and it may already have seen the club's declaration on Jetstream.
      */
     private suspend fun admitAppView(club: Did) {
-        val serviceAuth =
-            sessions.call(club) {
-                it.query(GetServiceAuth.method, GetServiceAuth.Params(clients.appViewDid, lxm = NotifyClub.method.nsid)).token
-            }
-        clients.appViewAs(serviceAuth).procedure(NotifyClub.method, NotifyClub.Input(club, join = true))
+        notifyAsClub(club, NotifyClub.Input(club, join = true))
         val appView = Did(clients.managingApp().substringBefore('#'))
         if (joinRequests(club).any { it.member == appView }) setMembership(club, appView, listOf(ClubRole.APP))
     }
@@ -870,7 +865,7 @@ class ClubRepository(
     @Suppress("LongParameterList") // A space record's address, and its value with how to write it.
     private suspend fun <T> putAsClub(club: Did, space: SpaceUri, collection: String, rkey: String, serializer: KSerializer<T>, value: T) {
         val record = AtJson.encodeToJsonElement(serializer, value)
-        asClub(club) { it.putRecord(space, collection, rkey, record) }
+        sessions.asClub(club) { it.putRecord(space, collection, rkey, record) }
     }
 
     /**
@@ -892,18 +887,15 @@ class ClubRepository(
      */
     private suspend fun setPublicRead(club: Did, space: SpaceUri, public: Boolean) {
         try {
-            asClub(club) { it.setPublicRead(space, public) }
+            sessions.asClub(club) { it.setPublicRead(space, public) }
         } catch (e: XrpcException) {
             throw if (e.error == MEMBERS_SPACE_FIXED) ClubMembersPrivateException(e) else e
         }
     }
 
     private suspend fun deleteAsClub(club: Did, space: SpaceUri, collection: String, rkey: String) {
-        asClub(club) { it.deleteRecord(space, collection, rkey) }
+        sessions.asClub(club) { it.deleteRecord(space, collection, rkey) }
     }
-
-    /** Runs [block] with [club]'s own spaces and records, through its session ([GroupSessions.call]). */
-    private suspend fun <T> asClub(club: Did, block: suspend (OwnSpaces) -> T): T = sessions.call(club) { block(OwnSpaces(club, it)) }
 
     /** Runs [call] at [club]'s host as the athlete, with their PDS's service auth for the host, minted per method. */
     private suspend fun <T> asMember(club: Did, call: suspend (XrpcClient) -> T): T {

@@ -4,6 +4,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.trailConfirmationRkey
 import io.github.solcott.activitytracker.atproto.trailVoteRkey
+import io.github.solcott.activitytracker.data.PENDING_CID
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.activity.requireInteractionsFor
@@ -174,9 +175,6 @@ class TrailContributions(
 
         private const val DECEMBER = 12
         private const val MONTHS_IN_YEAR = 12
-
-        /** A sent suggestion's CID until the AppView lists it: nobody can vote on their own suggestion, so it's never used. */
-        const val PENDING_CID = "pending"
     }
 }
 

@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.data.PENDING_CID
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.segments.PostShare
 import io.github.solcott.activitytracker.data.segments.SegmentNames
@@ -127,7 +128,7 @@ class ProposePlaceNamePresenter(private val screen: ProposePlaceNameScreen, priv
     private fun fallbackView(uri: AtUri) =
         SegmentNameProposalView(
             uri = uri,
-            cid = Cid("pending"),
+            cid = Cid(PENDING_CID),
             name = screen.proposalName.orEmpty(),
             proposer = ProfileViewBasic(names.self, Handle("handle.invalid")),
             openedAt = Clock.System.now(),

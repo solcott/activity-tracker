@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.data.segments
 import androidx.compose.runtime.Immutable
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import io.github.solcott.activitytracker.data.PENDING_CID
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.activity.placeOf
@@ -15,6 +16,7 @@ import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.di.SpacesSupport
 import io.github.solcott.activitytracker.data.feed.LocalPosts
 import io.github.solcott.activitytracker.data.feed.PENDING_POST_CID
+import io.github.solcott.activitytracker.data.updateAt
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
@@ -46,7 +48,6 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -286,7 +287,7 @@ class SegmentNames(
         mutex.withLock {
             val previous = changes.value
             val previousPosts = posts.changes.value
-            changes.update { it + (segment.value to change(it[segment.value] ?: SegmentNameChanges())) }
+            changes.updateAt(segment.value, SegmentNameChanges(), change)
             postChange()
             undoingOnFailure({
                 changes.value = previous
@@ -353,9 +354,6 @@ class SegmentNames(
         )
 
     private companion object {
-        /** A sent proposal's CID until the AppView lists it: nobody can vote on one's own proposal, so it's never used. */
-        const val PENDING_CID = "pending"
-
         /** The tier spaces a post may be in, widest first: posts have no Only me. */
         val SHARE_TIERS = listOf(AthleteSpace.FOLLOWERS, AthleteSpace.MUTUALS)
 

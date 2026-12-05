@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.atproto.oauth.OAuthSessionManager
 import io.github.solcott.activitytracker.atproto.oauth.OAuthStore
 import io.github.solcott.activitytracker.atproto.oauth.PendingAuthorization
 import io.github.solcott.activitytracker.atproto.oauth.SessionExpiredException
+import io.github.solcott.activitytracker.atproto.space.OwnSpaces
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcClient
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.auth.SecretCipher
@@ -229,3 +230,6 @@ class GroupSessions(
         const val FORBIDDEN = 403
     }
 }
+
+/** Runs [block] with [club]'s own spaces and records, through the athlete's session as it ([GroupSessions.call]). */
+internal suspend fun <T> GroupSessions.asClub(club: Did, block: suspend (OwnSpaces) -> T): T = call(club) { block(OwnSpaces(club, it)) }

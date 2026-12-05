@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.data.segments
 
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import io.github.solcott.activitytracker.data.PENDING_CID
 import io.github.solcott.activitytracker.data.activity.HeldPhotos
 import io.github.solcott.activitytracker.data.activity.NewPhoto
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
@@ -13,7 +14,9 @@ import io.github.solcott.activitytracker.data.activity.upload
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
+import io.github.solcott.activitytracker.data.isPendingCid
 import io.github.solcott.activitytracker.data.outcomeOf
+import io.github.solcott.activitytracker.data.updateAt
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
@@ -45,7 +48,6 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -165,7 +167,7 @@ class TrailReports(
     suspend fun reportsPage(segment: AtUri, cursor: String? = null): GetTrailReports.Output =
         clients.appView.query(GetTrailReports.method, GetTrailReports.Params(segment, cursor = cursor)).let {
             it.copy(
-                reports = applyTo(segment, it.reports).let { r -> if (cursor == null) r else r.filter { v -> v.cid.value != PENDING_CID } },
+                reports = applyTo(segment, it.reports).let { r -> if (cursor == null) r else r.filter { v -> !isPendingCid(v.cid.value) } },
             )
         }
 
@@ -242,15 +244,10 @@ class TrailReports(
     private suspend fun write(segment: AtUri, change: (TrailReportChanges) -> TrailReportChanges, queue: suspend () -> Unit) {
         mutex.withLock {
             val previous = changes.value
-            changes.update { it + (segment.value to change(it[segment.value] ?: TrailReportChanges())) }
+            changes.updateAt(segment.value, TrailReportChanges(), change)
             undoingOnFailure({ changes.value = previous }) { queue() }
         }
         outbox.drain()
-    }
-
-    private companion object {
-        /** A posted report's CID until the AppView lists it: only others report it, and they see the served one. */
-        const val PENDING_CID = "pending"
     }
 }
 
