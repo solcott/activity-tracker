@@ -348,7 +348,8 @@ object ClubSamples {
     /** Eight members of the club's 37, so About offers All 37. */
     private val firstEight: ImmutableList<ClubMemberView>
         get() =
-            (members + (1..5).map { ClubMemberView(fakeProfileBasic(Did("did:plc:rider$it")), listOf(ClubRole.MEMBER)) }).toImmutableList()
+            (members + (1..5).map { ClubMemberView(fakeProfileBasic(Did("did:plc:rider$it")), roles = listOf(ClubRole.MEMBER)) })
+                .toImmutableList()
 
     /**
      * This week at the club for a member (clubs/club-page, redesign-club-page D3): Thursday, with Tuesday's ride past and muted and

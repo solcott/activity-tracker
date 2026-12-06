@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubStatSport
 import io.github.solcott.activitytracker.lexicon.app.ClubStatsTotal
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
+import io.github.solcott.activitytracker.lexicon.app.rkey
 import io.github.solcott.activitytracker.lexicon.community.CalendarEventStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -73,7 +74,13 @@ class ClubPageTextsTest {
 
     @Test
     fun aWeekWithNothingCountedHasNoWeekLine() {
-        assertNull(ClubPageTexts.weekLine(ClubStatsTotal(0, 0, 0, 0, 0), ClubStatSport.RIDE, UnitSystem.Metric))
+        assertNull(
+            ClubPageTexts.weekLine(
+                ClubStatsTotal(0, movingTime = 0, elevationGain = 0, count = 0, members = 0),
+                ClubStatSport.RIDE,
+                UnitSystem.Metric,
+            ),
+        )
         assertNull(ClubPageTexts.weekLine(null, null, UnitSystem.Metric))
     }
 
