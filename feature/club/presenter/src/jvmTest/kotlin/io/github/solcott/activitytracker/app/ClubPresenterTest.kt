@@ -169,6 +169,7 @@ import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.activitytracker.lexicon.community.CalendarEventRecord
 import io.github.solcott.activitytracker.lexicon.community.CalendarEventStatus
 import io.github.solcott.activitytracker.lexicon.community.CalendarRsvpStatus
+import io.github.solcott.activitytracker.lexicon.community.MAX_NAME_GRAPHEMES
 import io.github.solcott.activitytracker.location.ActivityRecorder
 import io.github.solcott.activitytracker.location.FakeLocationTracker
 import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd

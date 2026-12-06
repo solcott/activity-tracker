@@ -4,165 +4,21 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.XrpcProcedure
 import io.github.solcott.activitytracker.lexicon.XrpcQuery
-import io.github.solcott.activitytracker.lexicon.atproto.BlobRef
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
-import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
-import kotlin.time.Instant
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 
 /*
- * Atmosphere Groups (`org.atgrp.*`), mirrored as the spec defines it, at the commit `lexicons/org/atgrp/` was copied from
- * (tangled.org/atmospheregroups.org/spec, 0885261, 2026-11-27). The spec is a beta: bump the JSON and this file together, against the
- * group host pinned in docker/compose.yaml. Clubs (`app.activitytracker.club.*`) build on these; nothing here is ours to extend.
+ * Atmosphere Groups (`org.atgrp.*`). The types the spec defines are generated from `lexicons/org/atgrp/` (dev/lexicon-mirror), copied from
+ * the spec at tangled.org/atmospheregroups.org/spec, 0885261, 2026-11-27. The spec is a beta: bump the JSON against the group host pinned
+ * in docker/compose.yaml. What's here is what the spec doesn't define: group-host's own methods (`org.atgrp.internal.*`, which have no
+ * lexicons), the permission sets as scopes, and helpers the generated types can't hold. Clubs (`app.activitytracker.club.*`) build on
+ * these; nothing here is ours to extend.
  */
 
-/** `org.atgrp.about`, in a group's meta space: how the group presents itself. Key `self`. */
-@Serializable
-data class AboutRecord(
-    /** At most [MAX_DISPLAY_NAME] graphemes. */
-    val displayName: String,
-    /** At most [MAX_DESCRIPTION] graphemes. */
-    val description: String? = null,
-    /** PNG, JPEG or WebP, at most 2 MB. */
-    val avatar: BlobRef? = null,
-    /** http or https. */
-    val website: String? = null,
-    @SerialName("\$type") val type: String = Nsid.ATGRP_ABOUT,
-) {
-    companion object {
-        const val MAX_DISPLAY_NAME = 64
-        const val MAX_DESCRIPTION = 2000
-    }
-}
-
-/** `org.atgrp.config#joinPolicy`, an open enum. An invite admits its recipient under any policy. */
-object JoinPolicy {
-    /** Anyone may join. */
-    const val OPEN = "open"
-    /** A join request waits for approval. */
-    const val APPROVAL = "approval"
-    /** Only invitees may join. */
-    const val INVITE = "invite"
-}
-
-/** `org.atgrp.config`, in a group's meta space. Key `self`. */
-@Serializable
-data class ConfigRecord(
-    /** A [JoinPolicy] value. */
-    val joinPolicy: String,
-    @SerialName("\$type") val type: String = Nsid.ATGRP_CONFIG,
-)
-
-/** `org.atgrp.declaration`: an empty record in a group's public repo, there while its meta space is `publicRead`. Key `self`. */
-@Serializable data class DeclarationRecord(@SerialName("\$type") val type: String = Nsid.ATGRP_DECLARATION)
-
-/**
- * `org.atgrp.membership`, in a group's members space, written by the group and keyed by the member's DID. A member is one only once their
- * own [ConfirmationRecord] is there too.
- */
-@Serializable
-data class MembershipRecord(
-    /** Role record keys, at most 100. */
-    val roles: List<String>,
-    val createdAt: Instant,
-    @SerialName("\$type") val type: String = Nsid.ATGRP_MEMBERSHIP,
-)
-
-/** `org.atgrp.confirmation`: the member's own half of a membership, in their repo in the group's members space. Key `self`. */
-@Serializable
-data class ConfirmationRecord(
-    val createdAt: Instant,
-    @SerialName("\$type") val type: String = Nsid.ATGRP_CONFIRMATION,
-)
-
-/**
- * `org.atgrp.role`, in a group's members space, keyed by role ID (`[a-z-]+`, at least 3 characters). Its grants within one space live in
- * that space's [SpacePolicy].
- */
-@Serializable
-data class RoleRecord(
-    /** Defaults to the role ID. */
-    val displayName: String? = null,
-    val description: String? = null,
-    /** Given to members admitted through `requestJoin`. Absent means `false`. */
-    val default: Boolean? = null,
-    /** Group-wide permissions, such as a permission set's `include:` scope. */
-    val permissions: List<String>? = null,
-    /** Keys of the roles this one may assign, or [ASSIGN_ALL]. */
-    val canAssign: List<String>? = null,
-    @SerialName("\$type") val type: String = Nsid.ATGRP_ROLE,
-) {
-    companion object {
-        /** In [canAssign]: every role. */
-        const val ASSIGN_ALL = "*"
-    }
-}
-
-/** `org.atgrp.rule`, in a group's members space. Key: a TID. */
-@Serializable
-data class RuleRecord(
-    /** At most 64 graphemes. */
-    val title: String,
-    /** At most 2000 graphemes. */
-    val text: String,
-    /** Display order, ascending. */
-    val order: Int? = null,
-    @SerialName("\$type") val type: String = Nsid.ATGRP_RULE,
-)
-
-/** `org.atgrp.space`: the host's index of a group's listed spaces, in its members space. Only the host writes it. */
-@Serializable
-data class SpaceIndexRecord(
-    val space: SpaceUri,
-    val createdAt: Instant,
-    @SerialName("\$type") val type: String = Nsid.ATGRP_SPACE,
-)
-
-/** `org.atgrp.invite`, written by a group into the invitee's inbox space ([Nsid.ATGRP_INBOX]). Deleting it revokes the invite. */
-@Serializable
-data class InviteRecord(
-    val createdAt: Instant,
-    val expiresAt: Instant? = null,
-    /** At most [MAX_MESSAGE_GRAPHEMES] graphemes. */
-    val message: String? = null,
-    @SerialName("\$type") val type: String = Nsid.ATGRP_INVITE,
-) {
-    companion object {
-        const val MAX_MESSAGE_GRAPHEMES = 2000
-    }
-}
-
-/**
- * `org.atgrp.policy`: a group space's policy, given to `com.atproto.space.createSpace` and `updateSpace`. The host publishes it in the
- * space as a `com.atproto.space.policy` record.
- */
-@Serializable
-data class SpacePolicy(
-    /** At most one per role, at most 100. */
-    val grants: List<Grant>,
-    /** Anyone may read the space. Absent means `false`. */
-    val publicRead: Boolean? = null,
-    /** Left out of the group's space index. Ignored for meta and members. Absent means `false`. */
-    val unlisted: Boolean? = null,
-) {
-    /** `org.atgrp.policy#grant`: a role's access to one space. */
-    @Serializable
-    data class Grant(
-        /** A role record's key. */
-        val role: String,
-        /** Its holders read the space. */
-        val read: Boolean? = null,
-        /** Its holders are writers: their own records in the space sync to readers. */
-        val write: Boolean? = null,
-        /** Permissions for acting as the group in this space. */
-        val permissions: List<String>? = null,
-    )
-}
-
-/** `org.atgrp.defs#joinRequest`: a pending request, held privately by the host. */
-@Serializable data class JoinRequest(val member: Did, val createdAt: Instant, val message: String? = null)
+/** In [RoleRecord.canAssign]: every role. */
+val RoleRecord.Companion.ASSIGN_ALL: String
+    get() = "*"
 
 /** The `org.atgrp` permission sets, as the `include:` scopes that grant them. */
 object AtgrpScopes {
@@ -175,51 +31,8 @@ object AtgrpScopes {
     const val MANAGE_ADMIN = "include:${Nsid.ATGRP_AUTH_MANAGE_ADMIN}"
 }
 
-/** `org.atgrp.requestJoin`, with the caller's service auth: join at once when open or invited, else queue a request. */
-object RequestJoin {
-    /** Known [Output.status] values. */
-    object Status {
-        const val PENDING = "pending"
-        const val ADMITTED = "admitted"
-    }
-
-    @Serializable
-    data class Input(
-        val group: Did,
-        /**
-         * An invite in the caller's inbox space. The lexicon says `at-uri`, but an inbox record's URI is a space record URI (`at:space/…`),
-         * which `AtUri` refuses, so it's carried as written.
-         */
-        val invite: String? = null,
-        /** Shown to the group with the request. */
-        val message: String? = null,
-    )
-
-    @Serializable
-    data class Output(
-        /** A [Status] value. */
-        val status: String,
-        /** Present when pending. */
-        val request: JoinRequest? = null,
-        /**
-         * Present when admitted. The lexicon says `com.atproto.repo.strongRef`, but the membership lives in the members space, so its URI
-         * is a space record URI (`at:space/…`), which [StrongRef]'s `AtUri` refuses: it's carried as written.
-         */
-        val membership: SpaceRecordRef? = null,
-    )
-
-    val method = XrpcProcedure(Nsid.ATGRP_REQUEST_JOIN, Input.serializer(), Output.serializer())
-}
-
 /** A `com.atproto.repo.strongRef` to a record in a space: its `at:space/…` URI as written, and its CID. */
 @Serializable data class SpaceRecordRef(val uri: String, val cid: String)
-
-/** `org.atgrp.cancelJoinRequest`, with the caller's service auth. */
-object CancelJoinRequest {
-    @Serializable data class Input(val group: Did)
-
-    val method = XrpcProcedure(Nsid.ATGRP_CANCEL_JOIN_REQUEST, Input.serializer(), JsonObject.serializer())
-}
 
 /**
  * `org.atgrp.internal.deleteGroup`, group-host's own method since 0.8.0 (not in the `org.atgrp` spec), with the caller's service auth:
@@ -274,13 +87,6 @@ object RedeemInviteCode {
     val method = XrpcProcedure(Nsid.ATGRP_REDEEM_INVITE_CODE, Input.serializer(), JsonObject.serializer())
 }
 
-/** `org.atgrp.leaveGroup`, with the caller's service auth: deletes their membership. The caller deletes their own confirmation. */
-object LeaveGroup {
-    @Serializable data class Input(val group: Did)
-
-    val method = XrpcProcedure(Nsid.ATGRP_LEAVE_GROUP, Input.serializer(), JsonObject.serializer())
-}
-
 /**
  * group-host's own `org.atgrp.internal.listSpaceRecords`, with the caller's service auth: [group]'s records in [space] that the space's
  * policy lets the caller read. The host's `com.atproto.space.getRecord` wants a space credential instead, which a group's own session
@@ -304,22 +110,4 @@ object ListSpaceRecords {
     @Serializable data class Output(val records: List<Record>, val cursor: String? = null)
 
     val method = XrpcQuery(Nsid.ATGRP_LIST_SPACE_RECORDS, Params.serializer(), Output.serializer())
-}
-
-/** `org.atgrp.listJoinRequests`, as the group. Approve one by writing the requester's [MembershipRecord]. */
-object ListJoinRequests {
-    const val MAX_LIMIT = 100
-
-    @Serializable data class Params(val limit: Int? = null, val cursor: String? = null)
-
-    @Serializable data class Output(val requests: List<JoinRequest>, val cursor: String? = null)
-
-    val method = XrpcQuery(Nsid.ATGRP_LIST_JOIN_REQUESTS, Params.serializer(), Output.serializer())
-}
-
-/** `org.atgrp.denyJoinRequest`, as the group. */
-object DenyJoinRequest {
-    @Serializable data class Input(val member: Did)
-
-    val method = XrpcProcedure(Nsid.ATGRP_DENY_JOIN_REQUEST, Input.serializer(), JsonObject.serializer())
 }

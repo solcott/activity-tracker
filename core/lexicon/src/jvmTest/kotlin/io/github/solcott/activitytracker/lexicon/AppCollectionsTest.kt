@@ -1,26 +1,23 @@
 package io.github.solcott.activitytracker.lexicon
 
+import io.github.solcott.activitytracker.tools.lexicon.DefId
+import io.github.solcott.activitytracker.tools.lexicon.LexType
+import io.github.solcott.activitytracker.tools.lexicon.LexiconSet
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 
 /** Checks [AppCollections] against the lexicon files, so a record type added there is exported too. */
 class AppCollectionsTest {
     @Test
     fun mirrorsTheRecordLexicons() {
         val records =
-            File("../../lexicons/app/activitytracker")
-                .walkTopDown()
-                .filter { it.isFile && it.extension == "json" }
-                .map { Json.parseToJsonElement(it.readText()).jsonObject }
-                .filter { it["defs"]?.jsonObject?.get("main")?.jsonObject?.get("type")?.jsonPrimitive?.content == "record" }
-                .map { it["id"]!!.jsonPrimitive.content }
+            LexiconSet.load(File("../../lexicons"))
+                .defs
+                .filter { it.id.name == DefId.MAIN && it.type is LexType.Record && it.id.nsid.startsWith("app.activitytracker.") }
+                .map { it.id.nsid }
                 .sorted()
-                .toList()
         assertEquals(records, AppCollections.records)
     }
 

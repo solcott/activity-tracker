@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.data.clubs.ClubModerationRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.moderation.ReportReason
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
+import io.github.solcott.activitytracker.lexicon.atgrp.ALL
 import io.github.solcott.activitytracker.lexicon.atgrp.ModReasonType
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import kotlinx.collections.immutable.toImmutableList

@@ -34,6 +34,9 @@ import io.github.solcott.activitytracker.lexicon.community.CalendarEventStatus
 import io.github.solcott.activitytracker.lexicon.community.CalendarLocation
 import io.github.solcott.activitytracker.lexicon.community.CalendarRsvpRecord
 import io.github.solcott.activitytracker.lexicon.community.CalendarRsvpStatus
+import io.github.solcott.activitytracker.lexicon.community.MAX_DESCRIPTION_GRAPHEMES
+import io.github.solcott.activitytracker.lexicon.community.MAX_NAME_GRAPHEMES
+import io.github.solcott.activitytracker.lexicon.community.of
 import io.github.solcott.activitytracker.lexicon.decodeOrNull
 import io.github.solcott.activitytracker.lexicon.graphemeCount
 import io.github.solcott.dataresult.Outcome

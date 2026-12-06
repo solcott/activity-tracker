@@ -33,6 +33,8 @@ import io.github.solcott.activitytracker.lexicon.app.PlaceView
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.community.CalendarEventRecord
 import io.github.solcott.activitytracker.lexicon.community.CalendarRsvpStatus
+import io.github.solcott.activitytracker.lexicon.community.MAX_DESCRIPTION_GRAPHEMES
+import io.github.solcott.activitytracker.lexicon.community.MAX_NAME_GRAPHEMES
 import io.github.solcott.activitytracker.lexicon.graphemeCount
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.e7ToDegrees

@@ -100,7 +100,7 @@ data class CreateClubState(
     fun isChosen(sport: String): Boolean = sport in sports
 
     val nameValid: Boolean
-        get() = name.text.isNotBlank() && name.text.length <= AboutRecord.MAX_DISPLAY_NAME
+        get() = name.text.isNotBlank() && name.text.length <= AboutRecord.MAX_DISPLAY_NAME_GRAPHEMES
 
     /** Lowercase letters, digits and inner hyphens, 3 to 30 of them, as the host's handles take. */
     val handleValid: Boolean

@@ -2,18 +2,12 @@ package io.github.solcott.activitytracker.lexicon.app
 
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.OpenUnionSerializer
 import io.github.solcott.activitytracker.lexicon.atproto.BlobRef
-import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.descriptors.SerialDescriptor
-import kotlinx.serialization.encoding.Decoder
-import kotlinx.serialization.encoding.Encoder
-import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonEncoder
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * A member of `app.activitytracker.feed.activity#media`, an open union: [Image] today, and any member a newer client writes decodes as
@@ -100,30 +94,4 @@ internal object ActivityMediaViewSerializer : OpenUnionSerializer<ActivityMediaV
             is ActivityMediaView.Image -> encoder.encodeSerializableValue(ActivityMediaView.Image.serializer(), value)
             is ActivityMediaView.Unknown -> encoder.encodeJsonElement(value.json)
         }
-}
-
-/**
- * An open lexicon union, picked by `$type`. Each known member is a `@Serializable` class that writes its own `$type`; anything else decodes
- * through [unknown] and re-encodes as the same JSON. JSON only, which is all lexicon data uses (`AtJson`).
- */
-internal abstract class OpenUnionSerializer<T : Any>(name: String) : KSerializer<T> {
-    override val descriptor: SerialDescriptor = SerialDescriptor(name, JsonObject.serializer().descriptor)
-
-    /** The known member whose `$type` is [type], or null. */
-    protected abstract fun memberFor(type: String?): KSerializer<out T>?
-
-    protected abstract fun unknown(json: JsonObject): T
-
-    protected abstract fun encode(encoder: JsonEncoder, value: T)
-
-    override fun deserialize(decoder: Decoder): T {
-        val json = decoder as? JsonDecoder ?: throw SerializationException("$descriptor decodes only from JSON")
-        val element = json.decodeJsonElement() as? JsonObject ?: throw SerializationException("$descriptor must be an object")
-        val type = (element["\$type"] as? JsonPrimitive)?.takeIf { it.isString }?.content
-        val member = memberFor(type) ?: return unknown(element)
-        return json.json.decodeFromJsonElement(member, element)
-    }
-
-    override fun serialize(encoder: Encoder, value: T) =
-        encode(encoder as? JsonEncoder ?: throw SerializationException("$descriptor encodes only to JSON"), value)
 }

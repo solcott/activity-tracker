@@ -4,9 +4,9 @@ import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.NoOutput
 import io.github.solcott.activitytracker.lexicon.NoParamsSerializer
+import io.github.solcott.activitytracker.lexicon.OpenUnionSerializer
 import io.github.solcott.activitytracker.lexicon.XrpcProcedure
 import io.github.solcott.activitytracker.lexicon.XrpcQuery
-import io.github.solcott.activitytracker.lexicon.app.OpenUnionSerializer
 import kotlin.io.encoding.Base64
 import kotlin.jvm.JvmInline
 import kotlinx.serialization.SerialName

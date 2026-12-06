@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.lexicon
 
+import io.github.solcott.activitytracker.lexicon.atgrp.ASSIGN_ALL
 import io.github.solcott.activitytracker.lexicon.atgrp.AboutRecord
 import io.github.solcott.activitytracker.lexicon.atgrp.ConfigRecord
 import io.github.solcott.activitytracker.lexicon.atgrp.ConfirmationRecord

@@ -1,0 +1,921 @@
+{
+  "formats": {
+    "did": "io.github.solcott.activitytracker.lexicon.Did",
+    "handle": "io.github.solcott.activitytracker.lexicon.Handle",
+    "cid": "io.github.solcott.activitytracker.lexicon.Cid",
+    "at-uri": "io.github.solcott.activitytracker.lexicon.AtUri",
+    "datetime": "kotlin.time.Instant",
+    "space-ref": "io.github.solcott.activitytracker.lexicon.atproto.SpaceUri",
+    "blob": "io.github.solcott.activitytracker.lexicon.atproto.BlobRef"
+  },
+  "external": {
+    "com.atproto.repo.strongRef": "io.github.solcott.activitytracker.lexicon.atproto.StrongRef",
+    "com.atproto.label.defs#labelValue": "kotlin.String",
+    "com.atproto.label.defs#labelValueDefinition": "io.github.solcott.activitytracker.lexicon.atproto.LabelValueDefinition",
+    "app.bsky.richtext.facet": "io.github.solcott.activitytracker.lexicon.app.RichTextFacet",
+    "org.atgrp.internal.defs#actorView": "io.github.solcott.activitytracker.lexicon.atgrp.AtgrpActorView",
+    "org.atgrp.internal.defs#modRecordView": "io.github.solcott.activitytracker.lexicon.atgrp.ModRecordView"
+  },
+  "packages": {
+    "app.activitytracker": "io.github.solcott.activitytracker.lexicon.app",
+    "org.atgrp": "io.github.solcott.activitytracker.lexicon.atgrp",
+    "community.lexicon": "io.github.solcott.activitytracker.lexicon.community"
+  },
+  "generated": [
+    "org.atgrp",
+    "community.lexicon"
+  ],
+  "defs": {
+    "app.activitytracker.actor.defs#details": {
+      "fields": {
+        "height": {
+          "long": true,
+          "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
+        },
+        "weight": {
+          "long": true,
+          "reason": "Held as Long like the profile's other measures."
+        }
+      }
+    },
+    "app.activitytracker.actor.defs#latestActivity": {
+      "fields": {
+        "distance": {
+          "long": true,
+          "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
+        }
+      }
+    },
+    "app.activitytracker.actor.defs#profileView": {
+      "fields": {
+        "activitiesCount": {
+          "long": true,
+          "reason": "A count the AppView totals in SQL, whose counts are Long."
+        },
+        "followersCount": {
+          "long": true,
+          "reason": "A count the AppView totals in SQL, whose counts are Long."
+        },
+        "followsCount": {
+          "long": true,
+          "reason": "A count the AppView totals in SQL, whose counts are Long."
+        }
+      }
+    },
+    "app.activitytracker.actor.defs#sportTraining": {
+      "fields": {
+        "functionalThresholdPower": {
+          "long": true,
+          "reason": "A training value, held as Long like the rest of the athlete's training figures."
+        },
+        "maxHeartRate": {
+          "long": true,
+          "reason": "A training value, held as Long like the rest of the athlete's training figures."
+        },
+        "thresholdHeartRate": {
+          "long": true,
+          "reason": "A training value, held as Long like the rest of the athlete's training figures."
+        },
+        "thresholdSpeed": {
+          "long": true,
+          "reason": "A speed, held as Long like the mirror's other speeds."
+        }
+      }
+    },
+    "app.activitytracker.actor.defs#thresholdEntry": {
+      "fields": {
+        "value": {
+          "long": true,
+          "reason": "A training value, held as Long like the rest of the athlete's training figures."
+        }
+      }
+    },
+    "app.activitytracker.actor.defs#training": {
+      "fields": {
+        "functionalThresholdPower": {
+          "long": true,
+          "reason": "A training value, held as Long like the rest of the athlete's training figures."
+        },
+        "maxHeartRate": {
+          "long": true,
+          "reason": "A training value, held as Long like the rest of the athlete's training figures."
+        },
+        "restingHeartRate": {
+          "long": true,
+          "reason": "A training value, held as Long like the rest of the athlete's training figures."
+        },
+        "thresholdHeartRate": {
+          "long": true,
+          "reason": "A training value, held as Long like the rest of the athlete's training figures."
+        }
+      }
+    },
+    "app.activitytracker.club.defs#leaderEntry": {
+      "fields": {
+        "distance": {
+          "long": true,
+          "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
+        },
+        "elevationGain": {
+          "long": true,
+          "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
+        },
+        "movingTime": {
+          "long": true,
+          "reason": "A duration, held as Long like the mirror's other durations, so totals summed from it can't overflow."
+        }
+      }
+    },
+    "app.activitytracker.club.defs#statsTotal": {
+      "fields": {
+        "distance": {
+          "long": true,
+          "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
+        },
+        "elevationGain": {
+          "long": true,
+          "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
+        },
+        "movingTime": {
+          "long": true,
+          "reason": "A duration, held as Long like the mirror's other durations, so totals summed from it can't overflow."
+        }
+      }
+    },
+    "app.activitytracker.club.defs#threadView": {
+      "fields": {
+        "likeCount": {
+          "long": true,
+          "reason": "A count the AppView totals in SQL, whose counts are Long."
+        },
+        "replyCount": {
+          "long": true,
+          "reason": "A count the AppView totals in SQL, whose counts are Long."
+        }
+      }
+    },
+    "app.activitytracker.club.notifyClub": {
+      "fields": {
+        "output": {
+          "type": "kotlinx.serialization.json.JsonObject",
+          "reason": "The lexicon declares no output; the AppView answers {}, which the client reads and ignores."
+        }
+      }
+    },
+    "app.activitytracker.feed.activity": {
+      "fields": {
+        "avgSpeed": {
+          "long": true,
+          "reason": "A speed, held as Long like the mirror's other speeds."
+        },
+        "avgTemperature": {
+          "long": true,
+          "reason": "A dive measurement, held as Long like the rest of the dive figures."
+        },
+        "depthProfile[]": {
+          "long": true,
+          "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
+        },
+        "distance": {
+          "long": true,
+          "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
+        },
+        "elapsedTime": {
+          "long": true,
+          "reason": "A duration, held as Long like the mirror's other durations, so totals summed from it can't overflow."
+        },
+        "elevationGain": {
+          "long": true,
+          "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
+        },
+        "elevationLoss": {
+          "long": true,
+          "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
+        },
+        "lapSpeeds[]": {
+          "long": true,
+          "reason": "A speed, held as Long like the mirror's other speeds."
+        },
+        "maxSpeed": {
+          "long": true,
+          "reason": "A speed, held as Long like the mirror's other speeds."
+        },
+        "movingTime": {
+          "long": true,
+          "reason": "A duration, held as Long like the mirror's other durations, so totals summed from it can't overflow."
+        },
+        "work": {
+          "long": true,
+          "reason": "Work in kilojoules, held as Long like the mirror's other totals, so sums of it can't overflow."
+        }
+      }
+    },
+    "app.activitytracker.feed.activity#combined": {
+      "fields": {
+        "sources": {
+          "default": true,
+          "reason": "Defaulted to an empty list so callers can build one before ranking its sources; every writer sets it."
+        }
+      }
+    },
+    "app.activitytracker.feed.activity#dive": {
+      "fields": {
+        "airTemperature": {
+          "long": true,
+          "reason": "A dive measurement, held as Long like the rest of the dive figures."
+        },
+        "altitude": {
+          "long": true,
+          "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
+        },
+        "avgAscentRate": {
+          "long": true,
+          "reason": "A speed, held as Long like the mirror's other speeds."
+        },
+        "avgDepth": {
+          "long": true,
+          "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
+        },
+        "avgDescentRate": {
+          "long": true,
+          "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
+        },
+        "bottomTime": {
+          "long": true,
+          "reason": "A duration, held as Long like the mirror's other durations, so totals summed from it can't overflow."
+        },
+        "desaturationTime": {
+          "long": true,
+          "reason": "A duration, held as Long like the mirror's other durations, so totals summed from it can't overflow."
+        },
+        "descentTime": {
+          "long": true,
+          "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
+        },
+        "maxAscentRate": {
+          "long": true,
+          "reason": "A speed, held as Long like the mirror's other speeds."
+        },
+        "maxDepth": {
+          "long": true,
+          "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
+        },
+        "maxDescentRate": {
+          "long": true,
+          "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
+        },
+        "minTemperature": {
+          "long": true,
+          "reason": "A dive measurement, held as Long like the rest of the dive figures."
+        },
+        "noFlyTime": {
+          "long": true,
+          "reason": "A duration, held as Long like the mirror's other durations, so totals summed from it can't overflow."
+        },
+        "rmv": {
+          "long": true,
+          "reason": "A dive measurement, held as Long like the rest of the dive figures."
+        },
+        "sac": {
+          "long": true,
+          "reason": "A dive measurement, held as Long like the rest of the dive figures."
+        },
+        "surfaceInterval": {
+          "long": true,
+          "reason": "A duration, held as Long like the mirror's other durations, so totals summed from it can't overflow."
+        },
+        "visibility": {
+          "long": true,
+          "reason": "A dive measurement, held as Long like the rest of the dive figures."
+        }
+      }
+    },
+    "app.activitytracker.feed.activity#diveTank": {
+      "fields": {
+        "endPressure": {
+          "long": true,
+          "reason": "A dive measurement, held as Long like the rest of the dive figures."
+        },
+        "startPressure": {
+          "long": true,
+          "reason": "A dive measurement, held as Long like the rest of the dive figures."
+        },
+        "volume": {
+          "long": true,
+          "reason": "A dive measurement, held as Long like the rest of the dive figures."
+        },
+        "volumeUsed": {
+          "long": true,
+          "reason": "A dive measurement, held as Long like the rest of the dive figures."
+        }
+      }
+    },
+    "app.activitytracker.feed.activity#skiRun": {
+      "fields": {
+        "descent": {
+          "long": true,
+          "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
+        },
+        "elapsed": {
+          "long": true,
+          "reason": "A duration, held as Long like the mirror's other durations, so totals summed from it can't overflow."
+        }
+      }
+    },
+    "app.activitytracker.feed.activityDetails": {
+      "fields": {
+        "avgSpeed": {
+          "long": true,
+          "reason": "A speed, held as Long like the mirror's other speeds."
+        },
+        "depthProfile[]": {
+          "long": true,
+          "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
+        },
+        "lapSpeeds[]": {
+          "long": true,
+          "reason": "A speed, held as Long like the mirror's other speeds."
+        },
+        "maxSpeed": {
+          "long": true,
+          "reason": "A speed, held as Long like the mirror's other speeds."
+        },
+        "work": {
+          "long": true,
+          "reason": "Work in kilojoules, held as Long like the mirror's other totals, so sums of it can't overflow."
+        }
+      }
+    },
+    "app.activitytracker.feed.activityDevices#device": {
+      "fields": {
+        "operatingTime": {
+          "long": true,
+          "reason": "A duration, held as Long like the mirror's other durations, so totals summed from it can't overflow."
+        }
+      }
+    },
+    "app.activitytracker.feed.activitySource": {
+      "fields": {
+        "size": {
+          "long": true,
+          "reason": "A file's size in bytes, which can pass Int's range."
+        },
+        "file": {
+          "lenient": true,
+          "reason": "Null only in the outbox, which uploads the blob and fills its ref in before putRecord."
+        }
+      }
+    },
+    "app.activitytracker.feed.activityStreams": {
+      "fields": {
+        "data": {
+          "lenient": true,
+          "reason": "Null only in the outbox, which uploads the blob and fills its ref in before putRecord."
+        }
+      }
+    },
+    "app.activitytracker.feed.activityTrack": {
+      "fields": {
+        "track": {
+          "lenient": true,
+          "reason": "Null only in the outbox, which uploads the blob and fills its ref in before putRecord."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#activityView": {
+      "fields": {
+        "commentCount": {
+          "long": true,
+          "reason": "A count the AppView totals in SQL, whose counts are Long."
+        },
+        "likeCount": {
+          "long": true,
+          "reason": "A count the AppView totals in SQL, whose counts are Long."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#commentView": {
+      "fields": {
+        "likeCount": {
+          "long": true,
+          "reason": "A count the AppView totals in SQL, whose counts are Long."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#diveSiteConditions": {
+      "fields": {
+        "maxDepth": {
+          "long": true,
+          "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
+        },
+        "maxTemperature": {
+          "long": true,
+          "reason": "A dive measurement, held as Long like the rest of the dive figures."
+        },
+        "medianMaxDepth": {
+          "long": true,
+          "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
+        },
+        "medianTemperature": {
+          "long": true,
+          "reason": "A dive measurement, held as Long like the rest of the dive figures."
+        },
+        "medianVisibility": {
+          "long": true,
+          "reason": "A dive measurement, held as Long like the rest of the dive figures."
+        },
+        "minTemperature": {
+          "long": true,
+          "reason": "A dive measurement, held as Long like the rest of the dive figures."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#diveSiteMonth": {
+      "fields": {
+        "medianTemperature": {
+          "long": true,
+          "reason": "A dive measurement, held as Long like the rest of the dive figures."
+        },
+        "medianVisibility": {
+          "long": true,
+          "reason": "A dive measurement, held as Long like the rest of the dive figures."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#effortView": {
+      "fields": {
+        "elapsed": {
+          "long": true,
+          "reason": "A duration, held as Long like the mirror's other durations, so totals summed from it can't overflow."
+        },
+        "startOffset": {
+          "long": true,
+          "reason": "A duration, held as Long like the mirror's other durations, so totals summed from it can't overflow."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#importCardView": {
+      "fields": {
+        "count": {
+          "long": true,
+          "reason": "A count the AppView totals in SQL, whose counts are Long."
+        },
+        "distance": {
+          "long": true,
+          "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#memberView": {
+      "fields": {
+        "elapsedTime": {
+          "long": true,
+          "reason": "A duration, held as Long like the mirror's other durations, so totals summed from it can't overflow."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#pathView": {
+      "fields": {
+        "lengthMeters": {
+          "long": true,
+          "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
+        },
+        "groupCount": {
+          "default": true,
+          "reason": "Defaulted so fixtures and tests can build a view without it; the AppView always sends it."
+        },
+        "sports": {
+          "default": true,
+          "reason": "Defaulted so fixtures and tests can build a view without it; the AppView always sends it."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#postView": {
+      "fields": {
+        "commentCount": {
+          "long": true,
+          "reason": "A count the AppView totals in SQL, whose counts are Long."
+        },
+        "likeCount": {
+          "long": true,
+          "reason": "A count the AppView totals in SQL, whose counts are Long."
+        },
+        "quoteCount": {
+          "long": true,
+          "reason": "A count the AppView totals in SQL, whose counts are Long."
+        },
+        "repostCount": {
+          "long": true,
+          "reason": "A count the AppView totals in SQL, whose counts are Long."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#reasonRepost": {
+      "fields": {
+        "others": {
+          "long": true,
+          "reason": "A count the AppView totals in SQL, whose counts are Long."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#segmentView": {
+      "fields": {
+        "distanceMeters": {
+          "long": true,
+          "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
+        },
+        "elevationGain": {
+          "long": true,
+          "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
+        },
+        "elevationLoss": {
+          "long": true,
+          "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#segmentViewBasic": {
+      "fields": {
+        "distanceMeters": {
+          "long": true,
+          "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#sportCount": {
+      "fields": {
+        "count": {
+          "long": true,
+          "reason": "A count the AppView totals in SQL, whose counts are Long."
+        }
+      }
+    },
+    "app.activitytracker.feed.getPath#pieceProfile": {
+      "fields": {
+        "lengthMeters": {
+          "long": true,
+          "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
+        }
+      }
+    },
+    "app.activitytracker.feed.getPath#segmentSpan": {
+      "fields": {
+        "endMeters": {
+          "long": true,
+          "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
+        },
+        "startMeters": {
+          "long": true,
+          "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
+        }
+      }
+    },
+    "app.activitytracker.feed.getTimeline": {
+      "fields": {
+        "output.feed[]": {
+          "type": "TimelineItem",
+          "reason": "TimelineItem's serializer wraps each view and adds the $type the AppView leaves out, so its members can't be compared as the union's."
+        }
+      }
+    },
+    "app.activitytracker.feed.segmentTrack": {
+      "fields": {
+        "data": {
+          "lenient": true,
+          "reason": "Null only in the outbox, which uploads the blob and fills its ref in before putRecord."
+        }
+      }
+    },
+    "app.activitytracker.feed.segmentTrack#piece": {
+      "fields": {
+        "t[]": {
+          "long": true,
+          "reason": "A duration, held as Long like the mirror's other durations, so totals summed from it can't overflow."
+        }
+      }
+    },
+    "app.activitytracker.feed.segmentTrack#trackData": {
+      "kotlin": "SegmentTrackData",
+      "reason": "Named for the record it belongs to."
+    },
+    "app.activitytracker.gear.defs#gearStarting": {
+      "fields": {
+        "distance": {
+          "long": true,
+          "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
+        },
+        "time": {
+          "long": true,
+          "reason": "A duration, held as Long like the mirror's other durations, so totals summed from it can't overflow."
+        }
+      }
+    },
+    "app.activitytracker.gear.defs#gearTotals": {
+      "fields": {
+        "activities": {
+          "long": true,
+          "reason": "A count the AppView totals in SQL, whose counts are Long."
+        },
+        "bottomTime": {
+          "long": true,
+          "reason": "A duration, held as Long like the mirror's other durations, so totals summed from it can't overflow."
+        },
+        "days": {
+          "long": true,
+          "reason": "A count the AppView totals in SQL, whose counts are Long."
+        },
+        "distance": {
+          "long": true,
+          "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
+        },
+        "dives": {
+          "long": true,
+          "reason": "A count the AppView totals in SQL, whose counts are Long."
+        },
+        "elevationGain": {
+          "long": true,
+          "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
+        },
+        "elevationLoss": {
+          "long": true,
+          "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
+        },
+        "movingTime": {
+          "long": true,
+          "reason": "A duration, held as Long like the mirror's other durations, so totals summed from it can't overflow."
+        }
+      }
+    },
+    "app.activitytracker.gear.item": {
+      "fields": {
+        "startingDistance": {
+          "long": true,
+          "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
+        },
+        "startingTime": {
+          "long": true,
+          "reason": "A duration, held as Long like the mirror's other durations, so totals summed from it can't overflow."
+        }
+      }
+    },
+    "app.activitytracker.importer.defs#agreement": {
+      "fields": {
+        "agreedMeters": {
+          "long": true,
+          "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
+        },
+        "sharedMeters": {
+          "long": true,
+          "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
+        }
+      }
+    },
+    "app.activitytracker.space.notifySpace": {
+      "fields": {
+        "output": {
+          "type": "kotlinx.serialization.json.JsonObject",
+          "reason": "The lexicon declares no output; the AppView answers {}, which the client reads and ignores."
+        }
+      }
+    },
+    "community.lexicon.calendar.event": {
+      "fields": {
+        "uris[]": {
+          "type": "io.github.solcott.activitytracker.lexicon.community.CalendarUri",
+          "reason": "The same def as the locations union's Uri member, given a type of its own for the uris list."
+        },
+        "locations[]": {
+          "union": "CalendarLocation",
+          "reason": "Named for the calendar."
+        }
+      },
+      "kotlin": "CalendarEventRecord",
+      "keepUnknownFields": true,
+      "reason": "Named for the calendar; keeps the fields another calendar app adds, so rewriting its event drops nothing."
+    },
+    "community.lexicon.calendar.event#mode": {
+      "constants": "CalendarEventMode",
+      "reason": "Named for the event it belongs to.",
+      "names": {
+        "community.lexicon.calendar.event#inperson": "IN_PERSON"
+      }
+    },
+    "community.lexicon.calendar.event#status": {
+      "constants": "CalendarEventStatus",
+      "reason": "Named for the event it belongs to."
+    },
+    "community.lexicon.calendar.event#uri": {
+      "kotlin": "CalendarLocation.Uri",
+      "reason": "A member of the locations union, nested in it."
+    },
+    "community.lexicon.calendar.rsvp": {
+      "fields": {
+        "status": {
+          "default": true,
+          "reason": "Defaults to going, which is what an RSVP means unless it says otherwise. Its values are named for the calendar.",
+          "constants": "CalendarRsvpStatus",
+          "names": {
+            "community.lexicon.calendar.rsvp#notgoing": "NOT_GOING"
+          }
+        }
+      },
+      "kotlin": "CalendarRsvpRecord",
+      "keepUnknownFields": true,
+      "reason": "Named for the calendar; keeps the fields another calendar app adds, so rewriting its RSVP drops nothing."
+    },
+    "community.lexicon.location.address": {
+      "kotlin": "CalendarLocation.Address",
+      "reason": "A member of the event locations union, nested in it."
+    },
+    "community.lexicon.location.fsq": {
+      "kotlin": "CalendarLocation.Fsq",
+      "reason": "A member of the event locations union, nested in it."
+    },
+    "community.lexicon.location.geo": {
+      "kotlin": "CalendarLocation.Geo",
+      "reason": "A member of the event locations union, nested in it."
+    },
+    "community.lexicon.location.hthree": {
+      "kotlin": "CalendarLocation.HThree",
+      "reason": "A member of the event locations union, nested in it."
+    },
+    "org.atgrp.cancelJoinRequest": {
+      "fields": {
+        "output": {
+          "type": "kotlinx.serialization.json.JsonObject",
+          "reason": "The lexicon declares no output; the group host answers {}, which the client reads and ignores."
+        }
+      }
+    },
+    "org.atgrp.config": {
+      "fields": {
+        "joinPolicy": {
+          "constants": "JoinPolicy",
+          "reason": "Named for the field, as the clubs feature uses it."
+        }
+      }
+    },
+    "org.atgrp.denyJoinRequest": {
+      "fields": {
+        "output": {
+          "type": "kotlinx.serialization.json.JsonObject",
+          "reason": "The lexicon declares no output; the group host answers {}, which the client reads and ignores."
+        }
+      }
+    },
+    "org.atgrp.labeler#policies": {
+      "kotlin": "LabelerPolicies",
+      "reason": "Named for the labeler it belongs to."
+    },
+    "org.atgrp.leaveGroup": {
+      "fields": {
+        "output": {
+          "type": "kotlinx.serialization.json.JsonObject",
+          "reason": "The lexicon declares no output; the group host answers {}, which the client reads and ignores."
+        }
+      }
+    },
+    "org.atgrp.mod.defs#appealEvent": {
+      "kotlin": "ModEvent.Appeal",
+      "reason": "A member of the event union, nested in it."
+    },
+    "org.atgrp.mod.defs#ejectEvent": {
+      "kotlin": "ModEvent.Eject",
+      "reason": "A member of the event union, nested in it."
+    },
+    "org.atgrp.mod.defs#eventView": {
+      "fields": {
+        "cid": {
+          "type": "kotlin.String",
+          "reason": "The CID of a subject that may be a space record, carried as written beside its at:space/… URI."
+        },
+        "event": {
+          "union": "ModEvent",
+          "reason": "Named for moderation, as the other atgrp mod types are."
+        }
+      },
+      "kotlin": "ModEventView",
+      "reason": "Named for moderation, as the other atgrp mod types are."
+    },
+    "org.atgrp.mod.defs#labelEvent": {
+      "fields": {
+        "uri": {
+          "type": "kotlin.String",
+          "reason": "An at:space/… record URI, which AtUri refuses, so it's carried as written."
+        },
+        "val": {
+          "property": "value",
+          "reason": "val is a Kotlin keyword."
+        }
+      },
+      "kotlin": "ModEvent.Label",
+      "reason": "A member of the event union, nested in it."
+    },
+    "org.atgrp.mod.defs#reasonType": {
+      "constants": "ModReasonType",
+      "reason": "Named for moderation, as the other atgrp mod types are."
+    },
+    "org.atgrp.mod.defs#reportEvent": {
+      "fields": {
+        "rule": {
+          "type": "kotlin.String",
+          "reason": "An at:space/… record URI, which AtUri refuses, so it's carried as written."
+        }
+      },
+      "kotlin": "ModEvent.Report",
+      "reason": "A member of the event union, nested in it."
+    },
+    "org.atgrp.mod.defs#statusEvent": {
+      "kotlin": "ModEvent.Status",
+      "reason": "A member of the event union, nested in it.",
+      "fields": {
+        "status": {
+          "constants": "ModStatus",
+          "reason": "The moderation statuses, shared by every field that holds one."
+        }
+      }
+    },
+    "org.atgrp.mod.defs#subjectView": {
+      "fields": {
+        "cid": {
+          "type": "kotlin.String",
+          "reason": "The CID of a subject that may be a space record, carried as written beside its at:space/… URI."
+        },
+        "status": {
+          "constants": "ModStatus",
+          "reason": "The moderation statuses, shared by every field that holds one."
+        }
+      },
+      "kotlin": "ModSubjectView",
+      "reason": "Named for moderation, as the other atgrp mod types are."
+    },
+    "org.atgrp.mod.defs#tagEvent": {
+      "kotlin": "ModEvent.Tag",
+      "reason": "A member of the event union, nested in it."
+    },
+    "org.atgrp.mod.querySubjectHistory": {
+      "fields": {
+        "params.cid": {
+          "type": "kotlin.String",
+          "reason": "The CID of a subject that may be a space record, carried as written beside its at:space/… URI."
+        }
+      }
+    },
+    "org.atgrp.mod.querySubjects": {
+      "fields": {
+        "params.sort": {
+          "constants": "ModSort",
+          "reason": "The sort orders the mod queries share; querySubjects has them all."
+        }
+      }
+    },
+    "org.atgrp.mod.submitReport": {
+      "fields": {
+        "input.rule": {
+          "type": "kotlin.String",
+          "reason": "An at:space/… record URI, which AtUri refuses, so it's carried as written."
+        },
+        "input.cid": {
+          "type": "kotlin.String",
+          "reason": "The CID of a subject that may be a space record, carried as written beside its at:space/… URI."
+        }
+      }
+    },
+    "org.atgrp.mod.updateSubject": {
+      "fields": {
+        "input.cid": {
+          "type": "kotlin.String",
+          "reason": "The CID of a subject that may be a space record, carried as written beside its at:space/… URI."
+        }
+      }
+    },
+    "org.atgrp.policy": {
+      "kotlin": "SpacePolicy",
+      "reason": "Named for what it is: a space's policy."
+    },
+    "org.atgrp.policy#grant": {
+      "kotlin": "SpacePolicy.Grant",
+      "reason": "Nested in the policy it belongs to."
+    },
+    "org.atgrp.requestJoin": {
+      "fields": {
+        "input.invite": {
+          "type": "kotlin.String",
+          "reason": "An at:space/… record URI, which AtUri refuses, so it's carried as written."
+        },
+        "output.membership": {
+          "type": "io.github.solcott.activitytracker.lexicon.atgrp.SpaceRecordRef",
+          "reason": "A strong ref to a space record, whose at:space/… URI StrongRef's AtUri refuses."
+        },
+        "output.status": {
+          "constants": "RequestJoin.Status",
+          "reason": "Nested in the method it answers."
+        }
+      }
+    },
+    "org.atgrp.space": {
+      "kotlin": "SpaceIndexRecord",
+      "reason": "Named for what it is: an entry in the group's space index."
+    }
+  }
+}

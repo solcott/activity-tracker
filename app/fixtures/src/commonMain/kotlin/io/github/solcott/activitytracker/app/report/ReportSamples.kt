@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.report
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.data.moderation.ReportReason
+import io.github.solcott.activitytracker.lexicon.atgrp.ALL
 import io.github.solcott.activitytracker.lexicon.atgrp.ModReasonType
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import io.github.solcott.dataresult.DataError

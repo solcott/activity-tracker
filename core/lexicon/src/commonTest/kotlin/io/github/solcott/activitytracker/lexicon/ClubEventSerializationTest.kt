@@ -20,6 +20,10 @@ import io.github.solcott.activitytracker.lexicon.community.CalendarLocation
 import io.github.solcott.activitytracker.lexicon.community.CalendarRsvpRecord
 import io.github.solcott.activitytracker.lexicon.community.CalendarRsvpStatus
 import io.github.solcott.activitytracker.lexicon.community.CalendarUri
+import io.github.solcott.activitytracker.lexicon.community.latE7
+import io.github.solcott.activitytracker.lexicon.community.lngE7
+import io.github.solcott.activitytracker.lexicon.community.meetingPoint
+import io.github.solcott.activitytracker.lexicon.community.of
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

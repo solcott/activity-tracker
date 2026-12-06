@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.Tid
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
+import io.github.solcott.activitytracker.lexicon.atgrp.ALL
 import io.github.solcott.activitytracker.lexicon.atgrp.LabelerRecord
 import io.github.solcott.activitytracker.lexicon.atgrp.MembershipRecord
 import io.github.solcott.activitytracker.lexicon.atgrp.ModEventView
@@ -113,7 +114,12 @@ class ClubModerationRepository(
                 val page =
                     client.query(
                         QuerySubjects.method,
-                        QuerySubjects.Params(ModStatus.OPEN, ModSort.OLDEST, QuerySubjects.MAX_LIMIT, cursor),
+                        QuerySubjects.Params(
+                            status = ModStatus.OPEN,
+                            sort = ModSort.OLDEST,
+                            limit = QuerySubjects.MAX_LIMIT,
+                            cursor = cursor,
+                        ),
                     )
                 CursorPage(page.subjects, page.cursor)
             }
@@ -122,7 +128,10 @@ class ClubModerationRepository(
     /** [subject]'s events in [club], oldest first, and the record as the host holds it. */
     suspend fun history(club: Did, subject: String): QuerySubjectHistory.Output =
         sessions.call(club) {
-            it.query(QuerySubjectHistory.method, QuerySubjectHistory.Params(subject, ModSort.OLDEST, QuerySubjectHistory.MAX_LIMIT))
+            it.query(
+                QuerySubjectHistory.method,
+                QuerySubjectHistory.Params(subject, sort = ModSort.OLDEST, limit = QuerySubjectHistory.MAX_LIMIT),
+            )
         }
 
     /**
@@ -138,7 +147,7 @@ class ClubModerationRepository(
             ReviewAnswer.BAN -> ban(club, author)
         }
         val note = listOfNotNull(answer.name.lowercase(), rule?.let { "rule: $it" }).joinToString("; ")
-        sessions.call(club) { it.procedure(UpdateSubject.method, UpdateSubject.Input(subject, ModStatus.RESOLVED, note = note)) }
+        sessions.call(club) { it.procedure(UpdateSubject.method, UpdateSubject.Input(subject, status = ModStatus.RESOLVED, note = note)) }
     }
 
     /**

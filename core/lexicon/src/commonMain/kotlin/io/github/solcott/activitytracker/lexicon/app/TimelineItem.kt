@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.lexicon.app
 
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.OpenUnionSerializer
 import kotlin.time.Instant
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName

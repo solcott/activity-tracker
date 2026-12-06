@@ -23,6 +23,12 @@ import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.github.solcott.activitytracker.lexicon.community.CalendarEventRecord
 import io.github.solcott.activitytracker.lexicon.community.CalendarRsvpRecord
 import io.github.solcott.activitytracker.lexicon.community.CalendarRsvpStatus
+import io.github.solcott.activitytracker.lexicon.community.MAX_DESCRIPTION_GRAPHEMES
+import io.github.solcott.activitytracker.lexicon.community.MAX_NAME_GRAPHEMES
+import io.github.solcott.activitytracker.lexicon.community.latE7
+import io.github.solcott.activitytracker.lexicon.community.lngE7
+import io.github.solcott.activitytracker.lexicon.community.meetingPoint
+import io.github.solcott.activitytracker.lexicon.community.of
 import io.github.solcott.activitytracker.lexicon.graphemeCount
 import java.time.DateTimeException
 import java.time.ZoneId
