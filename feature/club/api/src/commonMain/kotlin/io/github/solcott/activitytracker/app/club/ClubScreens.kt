@@ -619,14 +619,14 @@ data class ClubState(
     /** Whether [entry] is the viewer's own. */
     fun isOwn(entry: ClubLeaderEntry): Boolean = entry.actor.did.value == viewerDid
 
-    /**
-     * Whether the This week card shows (design D3): to a member, when it has anything to show, on every view but About; in a [wide] window
-     * it stays in the side pane on every view.
-     */
     /** Whether the header folds into the identity row: a member, on every view but About (design D1). Wide windows never fold it. */
     val foldsHeader: Boolean
         get() = action == ClubAction.Member && tab != ClubTab.About
 
+    /**
+     * Whether the This week card shows (design D3): to a member, when it has anything to show, on every view but About; in a [wide] window
+     * it stays in the side pane on every view.
+     */
     fun showsWeek(wide: Boolean): Boolean = isMember && week?.hasAnything == true && (wide || tab != ClubTab.About)
 
     /** The week strip's days, Monday first; empty while the strip doesn't show. */
