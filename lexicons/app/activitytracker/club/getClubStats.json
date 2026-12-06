@@ -40,7 +40,12 @@
               "allTime"
             ],
             "default": "thisWeek",
-            "description": "By each activity's local start date, against the AppView's current date in UTC; weeks start on Monday."
+            "description": "By each activity's local start date, against today (the viewer's date when given, else the AppView's current date in UTC); weeks start on Monday."
+          },
+          "today": {
+            "type": "string",
+            "maxLength": 10,
+            "description": "The viewer's current date (YYYY-MM-DD), so the period is their week, month or year. Ignored unless within a day of the AppView's current date in UTC."
           }
         }
       },

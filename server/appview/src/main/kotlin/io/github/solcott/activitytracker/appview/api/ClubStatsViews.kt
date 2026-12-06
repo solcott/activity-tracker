@@ -22,6 +22,7 @@ import io.github.solcott.activitytracker.lexicon.app.of
 import io.github.solcott.activitytracker.lexicon.app.rankings
 import java.time.LocalDate
 import java.time.ZoneOffset
+import kotlin.math.abs
 import kotlin.time.Clock
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.Op
@@ -51,7 +52,7 @@ class ClubStatsViews(
     suspend fun stats(viewer: Did, params: GetClubStats.Params): GetClubStats.Output = db.tx {
         val scope = with(clubs) { statsScope(params.club, viewer) }
         val period = periodOf(params.period)
-        val window = windowOf(period)
+        val window = windowOf(period, params.today)
         // The members the leaderboard shows this viewer, so the totals are theirs.
         val shown = shownTo(viewer, scope.listed).let { shown -> scope.listed.filter { it in shown } }
         val bySport = sportTotals(shown, window)
@@ -229,9 +230,11 @@ class ClubStatsViews(
         members.isNotEmpty() &&
             !AthleteMonthTotals.select(AthleteMonthTotals.did).where { AthleteMonthTotals.did inList members }.limit(1).empty()
 
-    private fun windowOf(period: String): DayWindow {
-        val window =
-            boardWindow(period, LocalDate.ofInstant(java.time.Instant.ofEpochMilli(clock.now().toEpochMilliseconds()), ZoneOffset.UTC))
+    /** [period]'s days, against the viewer's [today] when it is within a day of the AppView's date in UTC, else that date. */
+    private fun windowOf(period: String, today: String? = null): DayWindow {
+        val utc = LocalDate.ofInstant(java.time.Instant.ofEpochMilli(clock.now().toEpochMilliseconds()), ZoneOffset.UTC)
+        val viewers = today?.let { runCatching { LocalDate.parse(it) }.getOrNull() }?.takeIf { abs(it.toEpochDay() - utc.toEpochDay()) <= 1 }
+        val window = boardWindow(period, viewers ?: utc)
         val since = window.since?.let { LocalDate.parse(it).toEpochDay() }
         val until = window.until?.let { LocalDate.parse(it).toEpochDay() }
         return DayWindow(since, until)

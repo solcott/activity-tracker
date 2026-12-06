@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetClubStats
 import io.github.solcott.dataresult.Outcome
 import io.github.solcott.uistate.Page
 import kotlinx.coroutines.flow.Flow
+import kotlinx.datetime.LocalDate
 
 /**
  * A club's totals for one club sport and period (clubs/club-stats): [sport] and [period] as the AppView chose them when asked for none,
@@ -32,9 +33,13 @@ data class ClubStats(
 @SingleIn(SessionScope::class)
 @Inject
 class ClubStatsRepository(private val clients: SessionClients) {
-    /** [club]'s totals in [sport] (null: the AppView's choice) over [period], a `ClubStatsPeriod` value. */
-    fun clubStats(club: Did, sport: String?, period: String): Flow<Outcome<ClubStats>> = outcomeFlow {
-        val output = clients.appView.query(GetClubStats.method, GetClubStats.Params(club, sport = sport, period = period))
+    /**
+     * [club]'s totals in [sport] (null: the AppView's choice) over [period], a `ClubStatsPeriod` value, counted against [today] when given
+     * (the viewer's date, so This week is their week), else the AppView's date in UTC.
+     */
+    fun clubStats(club: Did, sport: String?, period: String, today: LocalDate? = null): Flow<Outcome<ClubStats>> = outcomeFlow {
+        val params = GetClubStats.Params(club, sport = sport, period = period, today = today?.toString())
+        val output = clients.appView.query(GetClubStats.method, params)
         ClubStats(output.sport, output.period, output.total, output.sports, output.everCounted ?: output.sports.isNotEmpty())
     }
 

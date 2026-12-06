@@ -62,7 +62,7 @@ Stats SHALL be kept per club sport:
 
 Every activity type SHALL belong to exactly one.
 
-Stats SHALL be offered for these periods: This week, Last week, This month, This year and All time. Each activity SHALL count on its local start date, against the AppView's current date in UTC, with weeks starting on Monday. The sport "other" SHALL offer moving time and activity count only.
+Stats SHALL be offered for these periods: This week, Last week, This month, This year and All time. Each activity SHALL count on its local start date, against the viewer's current date when the client sends one within a day of the AppView's current date in UTC (the club page's This week card does), else the AppView's current date in UTC, with weeks starting on Monday. The sport "other" SHALL offer moving time and activity count only.
 
 #### Scenario: Indoor ride
 - **WHEN** a listed member records a virtual ride

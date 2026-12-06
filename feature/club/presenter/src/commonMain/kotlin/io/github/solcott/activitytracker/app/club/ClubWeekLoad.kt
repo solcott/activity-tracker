@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import com.slack.circuit.retained.rememberRetained
 import io.github.solcott.activitytracker.data.clubs.ClubEventRepository
@@ -15,11 +16,17 @@ import io.github.solcott.activitytracker.lexicon.app.ClubStatsPeriod
 import io.github.solcott.dataresult.Outcome
 import io.github.solcott.dataresult.dataOrNull
 import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
 
 /**
@@ -38,11 +45,24 @@ internal fun rememberClubWeek(
     clock: Clock,
 ): ClubWeek? {
     var week by rememberRetained(club) { mutableStateOf<ClubWeek?>(null) }
-    LaunchedEffect(club, eventsOn, reloadKey) {
+    // The viewer's day, moved on at midnight so a page left open past it shows the new day, and the new week from Monday. A clock that
+    // doesn't move (tests, previews) ends it, rather than waking for a midnight that never comes.
+    val zone = TimeZone.currentSystemDefault()
+    val today by produceState(clock.todayIn(zone), clock, zone) {
+        while (true) {
+            val before = clock.now()
+            val next = value.plus(DatePeriod(days = 1)).atStartOfDayIn(zone)
+            delay((next - before).coerceAtLeast(Duration.ZERO) + MIDNIGHT_SLACK)
+            if (clock.now() == before) break
+            value = clock.todayIn(zone)
+        }
+    }
+    LaunchedEffect(club, eventsOn, reloadKey, today) {
         val did = club ?: return@LaunchedEffect
-        val today = clock.todayIn(TimeZone.currentSystemDefault())
         coroutineScope {
-            val totals = async { stats.clubStats(did, null, ClubStatsPeriod.THIS_WEEK).first { it !is Outcome.Loading }.dataOrNull() }
+            val totals = async {
+                stats.clubStats(did, null, ClubStatsPeriod.THIS_WEEK, today).first { it !is Outcome.Loading }.dataOrNull()
+            }
             val upcoming = async {
                 if (eventsOn == true) events.eventsPage(did, ClubEventsWhen.UPCOMING, null).dataOrNull()?.items else null
             }
@@ -63,3 +83,6 @@ internal fun rememberClubWeek(
     }
     return week.takeIf { club != null }
 }
+
+/** How long after midnight the day moves on, so a clock a little behind the timer still reads the new day. */
+private val MIDNIGHT_SLACK = 1.seconds
