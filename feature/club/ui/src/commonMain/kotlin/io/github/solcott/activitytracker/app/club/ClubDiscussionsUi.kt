@@ -207,7 +207,11 @@ internal fun ClubThreadRow(
                 PlatformIcon(AppIcon.Comment, null, size = 14.dp, tint = muted)
                 Text(ClubPageTexts.replyCount(thread).string(), style = MaterialTheme.typography.labelLarge)
             }
-            Text(ClubDiscussionTexts.lastActivity(thread, now, zone).string(), style = MaterialTheme.typography.bodySmall, color = muted)
+            Text(
+                ClubDiscussionTexts.lastActivityShort(thread, now, zone).string(),
+                style = MaterialTheme.typography.bodySmall,
+                color = muted,
+            )
         }
     }
 }
