@@ -41,6 +41,7 @@ The review SHALL step through the club's open reports, oldest first. Each report
 - the subject as the club shows it
 - each reason with its count, and the reporters' notes
 - the subject's earlier reports and their outcomes
+- when its author's appeal reopened it, the appeal and the author's note
 
 It SHALL offer Keep, Hide and Take down, Remove member and Ban member for the subject's author, and Skip.
 
@@ -64,11 +65,15 @@ Answering SHALL resolve the subject on the host (`mod.updateSubject`) and open t
 - **THEN** the review says all are reviewed and returns to where she opened it
 
 ### Requirement: Destructive answers confirm
-Take down, Remove member and Ban member SHALL ask to confirm, naming the subject. Take down SHALL also ask which of the club's rules was broken, when the club has rules. No answer SHALL be a filled button.
+Take down, Reverse, Remove member and Ban member SHALL ask to confirm, naming the subject. Take down SHALL also ask which of the club's rules was broken, when the club has rules. No answer SHALL be a filled button.
 
 #### Scenario: Removing a member
 - **WHEN** ana chooses Remove member for bob
 - **THEN** a confirmation names bob and says his membership will be deleted, and only confirming removes him
+
+#### Scenario: Reversing
+- **WHEN** ana chooses Reverse on bob's taken-down thread
+- **THEN** a confirmation names the thread and says members will see it again, and only confirming reverses it
 
 ### Requirement: Club labels apply only inside the club
 The AppView SHALL honour a label record only when the club's account wrote it in one of that club's spaces, about a subject in that club's spaces. In that scope:
@@ -87,11 +92,19 @@ A club label on anything outside its spaces SHALL be ignored.
 - **THEN** the AppView ignores it
 
 ### Requirement: The author sees what happened and can appeal
-The author of a taken-down or hidden subject SHALL see a notice on it naming the reason and rule, with Appeal. An appeal SHALL be sent as `mod.submitAppeal` with an optional note. The notice SHALL then show that the appeal is waiting, and later its outcome (`mod.querySelfHistory`).
+The author of a taken-down or hidden subject SHALL see a notice on it naming the reason and rule, with Appeal. An appeal SHALL be sent as `mod.submitAppeal` with an optional note. The notice SHALL then show that the appeal is waiting, and later its outcome from the author's own history (`mod.querySelfHistory`): reversed when the club's label was deleted after the appeal, and upheld when the subject was resolved after it with the label kept.
 
 #### Scenario: Appealing
 - **WHEN** bob opens his taken-down thread and appeals with a note
 - **THEN** the club's host records the appeal, and the notice says the appeal is waiting
+
+#### Scenario: Upheld
+- **WHEN** ana answers bob's appeal with Keep the takedown
+- **THEN** bob's notice says the club kept its decision
+
+#### Scenario: Reversed
+- **WHEN** ana reverses the takedown bob appealed
+- **THEN** members see bob's thread again, and for a week bob's thread says it's back and that the club took its decision back
 
 ### Requirement: Removal and bans
 Removing a member SHALL delete their membership. Banning SHALL keep their membership with the `banned` role alone, which grants nothing, and SHALL write the club's account label `banned` on their DID in its members space. While the membership is kept, the club's host returns it to their requests to join and to invites, so they can't rejoin. The app SHALL NOT offer Leave to a banned member. The AppView SHALL treat a DID the club has labeled `banned`, or whose membership holds `banned`, as a non-member everywhere, even after their membership is gone, and Manage club SHALL mark their join requests as banned. A banned member who leaves from another client and rejoins under an open policy is admitted by the host. That gap is accepted: the AppView still treats them as a non-member.
@@ -114,3 +127,18 @@ On iOS the review, the Inbox's club reports and the author's notice and appeal S
 #### Scenario: Reviewing on iOS
 - **WHEN** ana taps Review in her Inbox on iOS
 - **THEN** the native review opens on the club's oldest open report
+
+### Requirement: An appeal can be reversed
+On a subject its author's appeal reopened, the review SHALL also offer Reverse, and Keep SHALL say that it keeps the club's action. Reverse SHALL delete, as the club, every live `!takedown` and `!hide` label the club wrote on the subject, then resolve it like any answer.
+
+#### Scenario: An appealed subject
+- **WHEN** ana opens bob's taken-down thread, reopened by his appeal
+- **THEN** the review shows his appeal and note, and offers Reverse and "Keep the takedown" with the other answers
+
+#### Scenario: A report without an appeal
+- **WHEN** ana opens a report nobody appealed
+- **THEN** the review doesn't offer Reverse
+
+#### Scenario: Reversing a takedown
+- **WHEN** ana taps Reverse on bob's appealed thread and confirms
+- **THEN** the club's `!takedown` label record on it is deleted, the subject is resolved, members see the thread again, and the next report opens

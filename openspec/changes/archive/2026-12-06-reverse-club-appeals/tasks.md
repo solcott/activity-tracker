@@ -16,4 +16,4 @@
 ## 4. Verify
 
 - [x] 4.1 `./gradlew check` and the iOS build
-- [ ] 4.2 Live: appeal a takedown, Reverse it, and see the thread back for members and "reversed" on the author's notice
+- [x] 4.2 Live: appeal a takedown, Reverse it, and see the thread back for members and "reversed" on the author's notice

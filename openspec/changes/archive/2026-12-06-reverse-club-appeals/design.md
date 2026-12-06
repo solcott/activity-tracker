@@ -24,3 +24,7 @@
 ## Risks / Trade-offs
 
 - [The host may not log a `labelEvent` with `deleted` for a record deleted by the club] → Check against group-host 0.10.0 first (task 1.1). Fallback: the author's notice disappears when the label is gone (the AppView drops it), and the self history reads `Reversed` from a resolve after the appeal with no live label.
+
+## Live check
+
+Exercised on the local stack (group host 0.10.0, the shared AppView on :8081, unchanged by this change). The steps are in `ClubModerationLiveTest` (`core/data` jvmTest), which runs only when `CLUB_MODERATION_LIVE` names two fresh test accounts (founder, member), with `CLUB_MODERATION_APPVIEW` naming the AppView. The founder makes a club, the member posts a thread, the founder reports it and answers Take down: members still see the thread listed, with the club's `!takedown` and no title, and its author sees it as written. The member appeals, which reopens the report. The founder answers Reverse: the label record is deleted as the club, the subject is resolved (the club's history notes `take_down, reverse`), and the founder sees the thread with no label and its title. The author's own history reads label `!takedown`, status, appeal, label `!takedown` deleted, status: the deletion after the appeal with no label live, which the thread's notice reads as reversed. One run passed in 20 s.
