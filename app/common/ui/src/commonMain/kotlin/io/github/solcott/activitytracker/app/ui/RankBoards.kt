@@ -84,7 +84,8 @@ fun BoardChoiceChip(choice: BoardChoice, onSelect: (String?) -> Unit, modifier: 
 /**
  * One athlete's place on a board: [rank], as `RankBoardTexts.rank` writes it (in the accent colour when [accented]; a crown for a [crowned]
  * Mayor), avatar and name, [detail] under it and [note] under that, and [value] at the end in figures of equal width, kept whole while the
- * name wraps. The viewer's [own] row is tinted, its name heavier, and it says "You" to accessibility services.
+ * name wraps. The viewer's [own] row is tinted, its name heavier, and it says "You" to accessibility services. A row in a card of rows
+ * takes [HighlightPlacement.Fill] as its [placement], so its tint and highlight fill the card's width.
  */
 @Composable
 @Suppress("LongParameterList") // A board row's parts.
@@ -99,18 +100,19 @@ fun RankRow(
     own: Boolean = false,
     note: String? = null,
     crowned: Boolean = false,
+    placement: HighlightPlacement = HighlightPlacement.Bleed,
 ) {
     val name = athlete.shownName
     val you = stringResource(Res.string.rank_board_you)
     Row(
         modifier
             .fillMaxWidth()
-            .highlight(placement = HighlightPlacement.Bleed)
+            .highlight(placement = placement)
             // The athlete's own place: a "you" marker, not a selection, so it keeps its own tint inside the highlight's shape.
             .then(if (own) Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = OWN_ROW_TINT)) else Modifier)
             .clickable(onClick = onClick)
             .semantics(mergeDescendants = true) { if (own) stateDescription = you }
-            .highlightInset(),
+            .highlightInset(placement = if (placement == HighlightPlacement.Fill) placement else HighlightPlacement.Inside),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

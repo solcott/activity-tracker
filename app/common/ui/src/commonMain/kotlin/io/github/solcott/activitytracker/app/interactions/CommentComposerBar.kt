@@ -19,18 +19,19 @@ import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
 
 /**
  * [CommentComposer] as the bar at a page's foot (the Comments screen, a club thread): over a hairline, kept above the keyboard and the
- * navigation bar, in the readable width. [focusRequester] lets the page put the cursor in the field.
+ * navigation bar, in the readable width. [focusRequester] lets the page put the cursor in the field, and [hint] names what it answers.
  */
 @Composable
 fun CommentComposerBar(
     state: CommentsState,
     modifier: Modifier = Modifier,
     focusRequester: FocusRequester = remember { FocusRequester() },
+    hint: String? = null,
 ) {
     Surface(modifier, color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            CommentComposer(state, Modifier.readableWidth().padding(horizontal = 16.dp, vertical = 8.dp), focusRequester)
+            CommentComposer(state, Modifier.readableWidth().padding(horizontal = 16.dp, vertical = 8.dp), focusRequester, hint)
         }
     }
 }

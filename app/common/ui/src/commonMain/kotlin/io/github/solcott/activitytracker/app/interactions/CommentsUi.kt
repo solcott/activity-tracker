@@ -270,10 +270,16 @@ private fun CommentsLoading(state: CommentsState, modifier: Modifier = Modifier)
 
 /**
  * The field to add a comment (feed/comments), at the Comments screen's foot: which comment it answers, with a way back to a top-level one,
- * the field and Send, and why the last send, delete, hide or block failed. [focusRequester] lets the screen put the cursor in it.
+ * the field and Send, and why the last send, delete, hide or block failed. [focusRequester] lets the screen put the cursor in it, and
+ * [hint] replaces the field's "Add a comment" (a club thread's "Reply to Carol's thread").
  */
 @Composable
-fun CommentComposer(state: CommentsState, modifier: Modifier = Modifier, focusRequester: FocusRequester = remember { FocusRequester() }) {
+fun CommentComposer(
+    state: CommentsState,
+    modifier: Modifier = Modifier,
+    focusRequester: FocusRequester = remember { FocusRequester() },
+    hint: String? = null,
+) {
     Column(modifier) {
         state.replyingTo?.let { parent ->
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -293,7 +299,7 @@ fun CommentComposer(state: CommentsState, modifier: Modifier = Modifier, focusRe
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             AppTextField(
                 state = state.draft,
-                placeholder = stringResource(Res.string.detail_comment_placeholder),
+                placeholder = hint ?: stringResource(Res.string.detail_comment_placeholder),
                 modifier = Modifier.weight(1f).focusRequester(focusRequester),
             )
             AppIconButton(
