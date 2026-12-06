@@ -116,6 +116,47 @@ class ClubModerationRepositoryTest : ClubRepositoryFixture() {
         assertEquals("remove", resolved().str("note"))
     }
 
+    private fun labelEvent(id: Int, rkey: String, value: String, deleted: Boolean = false, by: Did = club) =
+        """{"eventId":"$id","createdAt":"2026-12-0${id}T10:00:00Z","subject":"$thread","event":{"${'$'}type":""" +
+            """"org.atgrp.mod.defs#labelEvent","uri":"$discussion/${by.value}/${Nsid.LABEL_RECORD}/$rkey","val":"$value",""" +
+            """"deleted":$deleted}}"""
+
+    @Test
+    fun reverseDeletesTheClubsLiveLabelsAsTheClubThenResolves() = runTest {
+        hostAnswers[Nsid.ATGRP_MOD_QUERY_SUBJECT_HISTORY] =
+            """{"events":[${labelEvent(1, "3khide", LabelValue.HIDE)},${labelEvent(2, "3khide", LabelValue.HIDE, deleted = true)},""" +
+                """${labelEvent(3, "3ktake", LabelValue.TAKEDOWN)},${labelEvent(4, "3kown", LabelValue.TAKEDOWN, by = dave)}]}"""
+        moderation().answer(club, thread, dave, ReviewAnswer.REVERSE)
+        val delete = bodies("com.atproto.space.deleteRecord").single()
+        assertEquals(discussion, delete.str("space"))
+        assertEquals(club.value, delete.str("repo"))
+        assertEquals(Nsid.LABEL_RECORD, delete.str("collection"))
+        assertEquals("3ktake", delete.str("rkey"))
+        assertEquals(emptyList(), labelPuts())
+        assertEquals("reverse", resolved().str("note"))
+        val deleted = calls.indexOfFirst { it.second == "com.atproto.space.deleteRecord" }
+        assertTrue(deleted < calls.indexOfFirst { it.second == Nsid.ATGRP_MOD_UPDATE_SUBJECT }, "deleted before it's resolved")
+    }
+
+    @Test
+    fun reverseWithNoLiveLabelOnlyResolves() = runTest {
+        hostAnswers[Nsid.ATGRP_MOD_QUERY_SUBJECT_HISTORY] =
+            """{"events":[${labelEvent(1, "3ktake", LabelValue.TAKEDOWN)},${labelEvent(2, "3ktake", LabelValue.TAKEDOWN, deleted = true)}]}"""
+        moderation().answer(club, thread, dave, ReviewAnswer.REVERSE)
+        assertEquals(emptyList(), bodies("com.atproto.space.deleteRecord"))
+        assertEquals("reverse", resolved().str("note"))
+    }
+
+    @Test
+    fun reverseFromASessionBeforeModerationDeletesNothingAndResolvesNothing() = runTest {
+        hostAnswers[Nsid.ATGRP_MOD_QUERY_SUBJECT_HISTORY] = """{"events":[${labelEvent(1, "3ktake", LabelValue.TAKEDOWN)}]}"""
+        provisionScope = OAuthClientConfig.CLUB_SCOPE.replace("&collection=${Nsid.LABEL_RECORD}", "")
+        val moderation = moderation()
+        assertFailsWith<ClubModerationScopeMissingException> { moderation.answer(club, thread, dave, ReviewAnswer.REVERSE) }
+        assertEquals(emptyList(), bodies("com.atproto.space.deleteRecord"))
+        assertTrue(calls.none { it.second == Nsid.ATGRP_MOD_UPDATE_SUBJECT })
+    }
+
     @Test
     fun banKeepsTheMembershipAsBannedAloneAndLabelsTheAccount() = runTest {
         moderation().answer(club, dave.value, dave, ReviewAnswer.BAN)

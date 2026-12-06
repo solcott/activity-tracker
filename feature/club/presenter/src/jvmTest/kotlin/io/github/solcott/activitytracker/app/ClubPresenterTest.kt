@@ -25,6 +25,7 @@ import io.github.solcott.activitytracker.app.club.ClubInviteAction
 import io.github.solcott.activitytracker.app.club.ClubInvitePeopleEvent
 import io.github.solcott.activitytracker.app.club.ClubInvitePeoplePresenter
 import io.github.solcott.activitytracker.app.club.ClubInvitePeopleScreen
+import io.github.solcott.activitytracker.app.club.ClubModerationNotices
 import io.github.solcott.activitytracker.app.club.ClubModerationTexts
 import io.github.solcott.activitytracker.app.club.ClubPresenter
 import io.github.solcott.activitytracker.app.club.ClubReviewEvent
@@ -61,6 +62,8 @@ import io.github.solcott.activitytracker.app.club.EditClubProfileScreen
 import io.github.solcott.activitytracker.app.club.HomeMode
 import io.github.solcott.activitytracker.app.club.ReviewAppeal
 import io.github.solcott.activitytracker.app.club.ReviewConfirm
+import io.github.solcott.activitytracker.app.club.ReviewDetails
+import io.github.solcott.activitytracker.app.club.ReviewOutcome
 import io.github.solcott.activitytracker.app.club.ReviewReason
 import io.github.solcott.activitytracker.app.club.ReviewSubject
 import io.github.solcott.activitytracker.app.club.ReviewSubjectKind
@@ -158,6 +161,7 @@ import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.UpcomingClubEvent
 import io.github.solcott.activitytracker.lexicon.atgrp.CheckAddress
 import io.github.solcott.activitytracker.lexicon.atgrp.ListJoinRequests
+import io.github.solcott.activitytracker.lexicon.atgrp.ModEventView
 import io.github.solcott.activitytracker.lexicon.atgrp.ModReasonType
 import io.github.solcott.activitytracker.lexicon.atgrp.QuerySelfHistory
 import io.github.solcott.activitytracker.lexicon.atgrp.QuerySubjectHistory
@@ -2424,6 +2428,7 @@ class ClubPresenterTest {
             reports,
             moderation,
             signIn,
+            Clock.System,
         )
 
     @Test
@@ -2777,6 +2782,54 @@ class ClubPresenterTest {
         }
     }
 
+    private fun clubLabelEvent(id: String, at: String, value: String, deleted: Boolean = false) =
+        """{"eventId":"$id","createdAt":"$at","subject":"$sellThread","event":{"${'$'}type":"org.atgrp.mod.defs#labelEvent",""" +
+            """"uri":"$discussionUri/$lonePeak/${Nsid.LABEL_RECORD}/3klab","val":"$value","deleted":$deleted}}"""
+
+    @Test
+    fun anAppealOfALiveTakedownOffersReverseWhichDeletesTheLabelAndResolves() = runTest {
+        club = fakeClubView(roles = listOf("moderator", "member"))
+        twoReports()
+        subjectHistories[sellThread] =
+            """{"events":[${reportEvent("1", sellThread, ModReasonType.VIOLATION)},""" +
+                "${clubLabelEvent("3", "2026-12-01T10:30:00Z", LabelValue.TAKEDOWN)}," +
+                """{"eventId":"4","createdAt":"2026-12-01T11:00:00Z","subject":"$sellThread",""" +
+                """"event":{"${'$'}type":"org.atgrp.mod.defs#statusEvent","status":"resolved","note":"take_down"}},""" +
+                """{"eventId":"5","createdAt":"2026-12-01T12:00:00Z","subject":"$sellThread",""" +
+                """"event":{"${'$'}type":"org.atgrp.mod.defs#appealEvent"}}]}"""
+        val repository = clubs()
+        actAsClub(OAuthClientConfig.CLUB_SCOPE)
+        presenterTestOf({ review(repository) }) {
+            val loaded = awaitUntil { it.canAnswer }
+            assertEquals(LabelValue.TAKEDOWN, loaded.shownDetail!!.appeal?.label)
+            assertTrue(loaded.offersReverse)
+            assertEquals(ClubModerationTexts.keep(LabelValue.TAKEDOWN), loaded.keepText)
+            assertEquals(listOf(ReviewAnswer.HIDE, ReviewAnswer.REMOVE, ReviewAnswer.BAN), ReviewAnswer.entries.filter(loaded::inMenu))
+
+            loaded.eventSink(ClubReviewEvent.Answer(ReviewAnswer.REVERSE))
+            val confirming = awaitUntil { it.confirming != null }
+            assertEquals(ReviewConfirm(ReviewAnswer.REVERSE), confirming.confirming)
+            assertFalse(confirming.confirming!!.destructive)
+            assertTrue(subjectUpdates.isEmpty(), "nothing before it's confirmed")
+            confirming.eventSink(ClubReviewEvent.Confirm)
+            // The comment's own detail, not the thread's still shown while it loads.
+            val next = awaitUntil { it.index == 1 && it.shownDetail?.subject == ReviewSubject.Unavailable(ReviewSubjectKind.Comment) }
+            assertEquals(1, next.answered)
+            assertEquals(listOf("deleteRecord"), hostCalls.filter { it == "deleteRecord" })
+            assertTrue(labelPuts.isEmpty())
+            val note = AtJson.parseToJsonElement(subjectUpdates.single()).jsonObject.getValue("note").jsonPrimitive.content
+            assertEquals("reverse", note)
+            assertFalse(next.offersReverse, "a report nobody appealed offers no Reverse")
+            assertEquals(ClubModerationTexts.answer(ReviewAnswer.KEEP), next.keepText)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun anAnswerTheClubReversedOnAppealReadsSoInTheHistory() {
+        assertEquals(ReviewOutcome.Reversed, ReviewDetails.outcomeOf("reverse"))
+    }
+
     @Test
     fun cancellingAConfirmationSendsNothing() = runTest {
         club = fakeClubView(roles = listOf("owner", "member"))
@@ -2977,6 +3030,63 @@ class ClubPresenterTest {
             assertEquals("It was a joke", appeal.getValue("note").jsonPrimitive.content)
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    private fun selfLabel(id: String, at: Instant, deleted: Boolean = false) =
+        """{"eventId":"$id","createdAt":"$at","subject":"x","event":{"${'$'}type":"org.atgrp.mod.defs#labelEvent",""" +
+            """"uri":"at:space/$lonePeak/${Nsid.SPACE_CLUB_DISCUSSION}/self/$lonePeak/${Nsid.LABEL_RECORD}/3klab",""" +
+            """"val":"!takedown","deleted":$deleted}}"""
+
+    private fun selfAppeal(id: String, at: Instant) =
+        """{"eventId":"$id","createdAt":"$at","subject":"x","event":{"${'$'}type":"org.atgrp.mod.defs#appealEvent"}}"""
+
+    @Test
+    fun theAuthorSeesForAWhileThatTheClubReversedItsTakedown() = runTest {
+        club = fakeClubView(roles = listOf("member"))
+        threads = listOf(thread("3kown", author = "did:plc:alice"))
+        val now = Clock.System.now()
+        selfEvents += listOf(selfLabel("l1", now - 3.days), selfAppeal("a1", now - 2.days), selfLabel("l2", now - 1.days, deleted = true))
+        val repository = clubs()
+        presenterTestOf({ threadPage(repository, threads[0].uri.value) }) {
+            val notice = awaitUntil { it.page?.notice != null }.page!!.notice!!
+            assertEquals(AppealState.Reversed, notice.appeal)
+            assertFalse(notice.offersAppeal)
+            assertEquals(AppText.named("club_notice_reversed"), ClubModerationTexts.noticeTitle(notice))
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aReversalWeeksAgoShowsNoNotice() = runTest {
+        club = fakeClubView(roles = listOf("member"))
+        threads = listOf(thread("3kown", author = "did:plc:alice"))
+        val now = Clock.System.now()
+        selfEvents += listOf(selfLabel("l1", now - 30.days), selfAppeal("a1", now - 29.days), selfLabel("l2", now - 8.days, deleted = true))
+        val repository = clubs()
+        presenterTestOf({ threadPage(repository, threads[0].uri.value) }) {
+            val loaded = awaitUntil { it.page != null }
+            testScheduler.advanceUntilIdle()
+            assertNull(mostRecentItemOr(loaded).page!!.notice)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun theAuthorsAppealReadsUpheldOrReversedFromTheirHistory() {
+        val now = Instant.parse("2026-12-05T10:00:00Z")
+        fun events(vararg json: String) = json.map { AtJson.decodeFromString(ModEventView.serializer(), it) }
+        val resolved =
+            """{"eventId":"s1","createdAt":"${now + 3.hours}","subject":"x",""" +
+                """"event":{"${'$'}type":"org.atgrp.mod.defs#statusEvent","status":"resolved"}}"""
+        val labelled = selfLabel("l1", now)
+        val appealed = selfAppeal("a1", now + 1.hours)
+        assertEquals(AppealState.None, ClubModerationNotices.appealState(events(labelled)))
+        assertEquals(AppealState.Waiting, ClubModerationNotices.appealState(events(labelled, appealed)))
+        assertEquals(AppealState.Upheld, ClubModerationNotices.appealState(events(labelled, appealed, resolved)))
+        val reversed = events(labelled, appealed, selfLabel("l2", now + 2.hours, deleted = true), resolved)
+        assertEquals(AppealState.Reversed, ClubModerationNotices.appealState(reversed))
+        assertEquals(ClubModerationNotices.Reversal("!takedown", now + 2.hours), ClubModerationNotices.reversal(reversed))
+        assertNull(ClubModerationNotices.reversal(events(labelled, appealed, resolved)))
     }
 
     @Test

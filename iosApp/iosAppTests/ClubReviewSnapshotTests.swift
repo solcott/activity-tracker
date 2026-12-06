@@ -14,7 +14,7 @@ struct ClubReviewSnapshotTests {
     nonisolated private static let samples = ["loading", "failed", "empty", "loaded", "refreshing", "refreshFailed"]
     nonisolated private static let variants = [
         "comment", "event", "member", "history", "historyOpen", "notes", "confirmTakeDown", "confirmRemove", "confirmBan", "last", "done",
-        "detailFailed", "answerFailed", "answering", "signIn", "single", "appealed", "answeredPane",
+        "detailFailed", "answerFailed", "answering", "signIn", "single", "appealed", "confirmReverse", "answeredPane",
     ]
 
     @Test(arguments: samples + variants)

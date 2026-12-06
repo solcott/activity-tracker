@@ -171,6 +171,7 @@ object ClubModerationTexts {
             ReviewOutcome.TakenDown -> "club_review_outcome_taken_down"
             ReviewOutcome.Removed -> "club_review_outcome_removed"
             ReviewOutcome.Banned -> "club_review_outcome_banned"
+            ReviewOutcome.Reversed -> "club_review_outcome_reversed"
             ReviewOutcome.Resolved -> "club_review_outcome_resolved"
         }
 
@@ -183,8 +184,17 @@ object ClubModerationTexts {
                 ReviewAnswer.TAKE_DOWN -> "club_review_take_down"
                 ReviewAnswer.REMOVE -> "club_review_remove"
                 ReviewAnswer.BAN -> "club_review_ban"
+                ReviewAnswer.REVERSE -> "club_review_reverse"
             },
         )
+
+    /** Keep in the bar: "Keep", or on an appeal of [appealedLabel], what keeping it means ("Keep the takedown", "Keep it hidden"). */
+    fun keep(appealedLabel: String?): AppText =
+        when (appealedLabel) {
+            null -> answer(ReviewAnswer.KEEP)
+            LabelValue.TAKEDOWN -> AppText.named("club_review_keep_takedown")
+            else -> AppText.named("club_review_keep_hidden")
+        }
 
     val skip: AppText = AppText.named("club_review_skip")
 
@@ -199,6 +209,7 @@ object ClubModerationTexts {
         when (confirm.answer) {
             ReviewAnswer.REMOVE -> AppText.named("club_review_confirm_remove", name)
             ReviewAnswer.BAN -> AppText.named("club_review_confirm_ban", name)
+            ReviewAnswer.REVERSE -> AppText.named("club_review_confirm_reverse", subjectName(kind))
             else -> AppText.named("club_review_confirm_take_down", subjectName(kind))
         }
 
@@ -207,6 +218,7 @@ object ClubModerationTexts {
         when (confirm.answer) {
             ReviewAnswer.REMOVE -> AppText.named("club_review_confirm_remove_message")
             ReviewAnswer.BAN -> AppText.named("club_review_confirm_ban_message")
+            ReviewAnswer.REVERSE -> AppText.named("club_review_confirm_reverse_message")
             else ->
                 if (rule == null) AppText.named("club_review_confirm_take_down_message")
                 else AppText.named("club_review_confirm_take_down_rule", AppText.written(rule))
@@ -273,15 +285,22 @@ object ClubModerationTexts {
 
     val show: AppText = AppText.named("club_hidden_show")
 
-    /** The author's notice title: "Your thread was taken down" or "Your thread is hidden". */
+    /** The author's notice title: "Your thread was taken down", "Your thread is hidden", or "Your thread is back" once reversed. */
     fun noticeTitle(notice: ModerationNotice): AppText =
-        AppText.named(if (notice.takenDown) "club_notice_taken_down" else "club_notice_hidden")
+        AppText.named(
+            when {
+                notice.appeal == AppealState.Reversed -> "club_notice_reversed"
+                notice.takenDown -> "club_notice_taken_down"
+                else -> "club_notice_hidden"
+            },
+        )
 
     /**
      * What the notice says: the reason reporters gave and the rule the moderator named, when the club's label says them, then that only
      * they still see it (taken down) or that members see it collapsed (hidden).
      */
     fun noticeBody(notice: ModerationNotice): AppText {
+        if (notice.appeal == AppealState.Reversed) return AppText.named("club_notice_reversed_effect")
         val effect = AppText.named(if (notice.takenDown) "club_notice_taken_down_effect" else "club_notice_hidden_effect")
         val ruled = notice.rule?.let { AppText.named("club_notice_rule", AppText.written(it), effect) } ?: effect
         return notice.reasonType?.let { AppText.named("club_notice_reason", ReportTexts.clubReason(it), ruled) } ?: ruled

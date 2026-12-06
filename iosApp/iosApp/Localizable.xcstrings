@@ -4511,6 +4511,28 @@
         }
       }
     },
+    "club_notice_reversed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your thread is back"
+          }
+        }
+      }
+    },
+    "club_notice_reversed_effect" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Members see it again."
+          }
+        }
+      }
+    },
     "club_notice_rule" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5039,6 +5061,28 @@
         }
       }
     },
+    "club_review_confirm_reverse" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reverse the decision on %1$@?"
+          }
+        }
+      }
+    },
+    "club_review_confirm_reverse_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The club's label comes off, members see it as before, and its author is told."
+          }
+        }
+      }
+    },
     "club_review_confirm_take_down" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5123,6 +5167,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keep"
+          }
+        }
+      }
+    },
+    "club_review_keep_hidden" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep it hidden"
+          }
+        }
+      }
+    },
+    "club_review_keep_takedown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep the takedown"
           }
         }
       }
@@ -5380,6 +5446,39 @@
         }
       }
     },
+    "club_review_outcome_reversed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ report, reversed on appeal"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ reports, reversed on appeal"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "club_review_outcome_taken_down" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5475,6 +5574,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reported in %1$@ · first %2$@ ago"
+          }
+        }
+      }
+    },
+    "club_review_reverse" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reverse"
           }
         }
       }

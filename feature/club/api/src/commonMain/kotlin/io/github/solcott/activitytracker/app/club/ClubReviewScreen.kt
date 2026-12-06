@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.data.clubs.ReviewAnswer
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.ClubRuleView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
+import io.github.solcott.activitytracker.lexicon.atproto.LabelValue
 import io.github.solcott.uistate.ContentState
 import io.github.solcott.uistate.hasLoaded
 import kotlin.time.Instant
@@ -75,8 +76,11 @@ sealed interface ReviewSubject {
 /** A reporter's note, as they wrote it. */
 @Immutable data class ReviewNote(val text: String, val at: Instant)
 
-/** The author's appeal of the club's last answer, with their [note] when they wrote one. */
-@Immutable data class ReviewAppeal(val at: Instant, val note: String? = null)
+/**
+ * The author's appeal of the club's last answer, with their [note] when they wrote one, and the club's [label] it appeals (`!takedown` or
+ * `!hide`) while that label is live, which Reverse takes back.
+ */
+@Immutable data class ReviewAppeal(val at: Instant, val note: String? = null, val label: String? = null)
 
 /** How an earlier report on the same subject was answered. */
 enum class ReviewOutcome {
@@ -85,6 +89,9 @@ enum class ReviewOutcome {
     TakenDown,
     Removed,
     Banned,
+
+    /** The club's label taken back on its author's appeal. */
+    Reversed,
 
     /** Resolved some other way (another client, or by hand at the host). */
     Resolved,
@@ -116,13 +123,17 @@ data class ReviewDetail(
     val reportSubject: String? = null,
 )
 
-/** The confirmation an answer asks for before it's sent: Take down with the rule broken, Remove member or Ban member. */
+/** The confirmation an answer asks for before it's sent: Take down with the rule broken, Reverse, Remove member or Ban member. */
 @Immutable
 data class ReviewConfirm(
     val answer: ReviewAnswer,
     /** For Take down: the chosen rule's URI; null until one is chosen (a take down may also cite none). */
     val rule: String? = null,
-)
+) {
+    /** Whether its Confirm is drawn as destructive: every answer but Reverse, which gives back what the club took away. */
+    val destructive: Boolean
+        get() = answer != ReviewAnswer.REVERSE
+}
 
 @Immutable
 data class ClubReviewState(
@@ -223,6 +234,37 @@ data class ClubReviewState(
     val offersLabels: Boolean
         get() = current?.kind != ReviewSubjectKind.Member
 
+    /** The club's live label its author appealed, when their appeal is why the report is open: Reverse takes it back. */
+    val appealedLabel: String?
+        get() = shownDetail?.appeal?.label
+
+    /** Whether the bar offers Reverse: the author appealed a label the club still has on it. */
+    val offersReverse: Boolean
+        get() = appealedLabel != null
+
+    /** Keep's label in the bar: "Keep", or what it keeps on an appeal ("Keep the takedown", "Keep it hidden"). */
+    val keepText: AppText
+        get() = ClubModerationTexts.keep(appealedLabel)
+
+    /**
+     * Whether the ⋯ menu offers [answer], asked per answer (in [ReviewAnswer]'s order) since a list of enums can't reach Swift: on an
+     * appeal, the label the club doesn't already have on it (the bar holds Reverse and Keep), then Remove member and Ban member for a
+     * report about someone in the club.
+     */
+    fun inMenu(answer: ReviewAnswer): Boolean =
+        when (answer) {
+            ReviewAnswer.HIDE -> offersLabels && appealedLabel == LabelValue.TAKEDOWN
+            ReviewAnswer.TAKE_DOWN -> offersLabels && appealedLabel == LabelValue.HIDE
+            ReviewAnswer.REMOVE,
+            ReviewAnswer.BAN -> offersMemberActions
+            ReviewAnswer.KEEP,
+            ReviewAnswer.REVERSE -> false
+        }
+
+    /** Whether the bar shows the ⋯ menu at all. */
+    val offersMenu: Boolean
+        get() = ReviewAnswer.entries.any(::inMenu)
+
     /** Whether [rule] is the one chosen in the Take down confirmation, asked per rule from Swift. */
     fun isChosenRule(rule: ClubRuleView): Boolean = confirming?.rule == rule.uri
 
@@ -244,7 +286,7 @@ data class ClubReviewState(
 sealed interface ClubReviewEvent {
     data object Back : ClubReviewEvent
 
-    /** Keep and Hide answer at once; Take down, Remove and Ban open their confirmation. */
+    /** Keep and Hide answer at once; Take down, Reverse, Remove and Ban open their confirmation. */
     data class Answer(val answer: ReviewAnswer) : ClubReviewEvent
 
     /** Picks the rule a Take down names, or none. */

@@ -35,10 +35,13 @@ struct ClubReviewView: View {
                 ClubTakeDownSheet(state: state)
             }
             .alert(
-                confirmTitle, isPresented: .shown(confirming(.REMOVE) || confirming(.BAN)) { send(ClubReviewEvent.CancelConfirm.shared) }
+                confirmTitle,
+                isPresented: .shown(confirming(.REVERSE) || confirming(.REMOVE) || confirming(.BAN)) {
+                    send(ClubReviewEvent.CancelConfirm.shared)
+                }
             ) {
                 if let confirm = state.confirming {
-                    Button(role: .destructive) {
+                    Button(role: confirm.destructive ? .destructive : nil) {
                         send(ClubReviewEvent.Confirm.shared)
                     } label: {
                         Text(ClubModerationTexts.shared.confirmButton(answer: confirm.answer))
@@ -279,36 +282,40 @@ private struct ClubReviewByline: View {
 }
 
 /// The answer bar at the page's foot: Keep, Hide and Take down sharing its width (1 : 1 : 1.2), Take down outlined in red (Hide and Take
-/// down left out for a member), then a ⋯ menu with Remove member and Ban member in red, for a report about someone in the club. None is filled (DESIGN.md never
-/// fills a destructive action), and all wait while an answer is on its way.
+/// down left out for a member), then a ⋯ menu with Remove member and Ban member in red, for a report about someone in the club. On a
+/// subject its author appealed, Reverse and Keep (naming what it keeps) share the bar (1 : 1.4), and the other label joins the menu. None
+/// is filled (DESIGN.md never fills a destructive action), and all wait while an answer is on its way.
 struct ClubReviewAnswerBar: View {
     let state: ClubReviewState
 
     var body: some View {
         let texts = ClubModerationTexts.shared
         HStack(spacing: 8) {
-            if state.offersLabels {
+            if state.offersReverse {
+                // On an appeal: Reverse, then Keep naming what it keeps; the other label waits in the ⋯ menu.
+                EqualColumns(spacing: 8, weights: [1, 1.4]) {
+                    AppSecondaryButton(texts.answer(answer: .REVERSE), small: true, wide: true) { answer(.REVERSE) }
+                    AppSecondaryButton(state.keepText, small: true, wide: true) { answer(.KEEP) }
+                }
+            } else if state.offersLabels {
                 // The answers share the bar's width, Take down a little wider for its longer name.
                 EqualColumns(spacing: 8, weights: [1, 1, 1.2]) {
-                    AppSecondaryButton(texts.answer(answer: .KEEP), small: true, wide: true) { answer(.KEEP) }
+                    AppSecondaryButton(state.keepText, small: true, wide: true) { answer(.KEEP) }
                     AppSecondaryButton(texts.answer(answer: .HIDE), small: true, wide: true) { answer(.HIDE) }
                     AppDestructiveButton(texts.answer(answer: .TAKE_DOWN), small: true, wide: true) { answer(.TAKE_DOWN) }
                 }
             } else {
-                AppSecondaryButton(texts.answer(answer: .KEEP), small: true) { answer(.KEEP) }
+                AppSecondaryButton(state.keepText, small: true) { answer(.KEEP) }
                 Spacer(minLength: 0)
             }
-            if state.offersMemberActions {
+            if state.offersMenu {
                 Menu {
-                    Button(role: .destructive) {
-                        answer(.REMOVE)
-                    } label: {
-                        Text(texts.answer(answer: .REMOVE))
-                    }
-                    Button(role: .destructive) {
-                        answer(.BAN)
-                    } label: {
-                        Text(texts.answer(answer: .BAN))
+                    ForEach(Self.menuOrder.filter { state.inMenu(answer: $0) }, id: \.self) { item in
+                        Button(role: item == ReviewAnswer.HIDE ? nil : .destructive) {
+                            answer(item)
+                        } label: {
+                            Text(texts.answer(answer: item))
+                        }
                     }
                 } label: {
                     AppIconLabel(.more)
@@ -319,6 +326,9 @@ struct ClubReviewAnswerBar: View {
         .disabled(!state.canAnswer)
         .bottomBar()
     }
+
+    /// The ⋯ menu's answers in the order Kotlin's `inMenu` is asked.
+    private static let menuOrder: [ReviewAnswer] = [.HIDE, .TAKE_DOWN, .REMOVE, .BAN]
 
     private func answer(_ answer: ReviewAnswer) {
         state.eventSink(ClubReviewEvent.Answer(answer: answer))

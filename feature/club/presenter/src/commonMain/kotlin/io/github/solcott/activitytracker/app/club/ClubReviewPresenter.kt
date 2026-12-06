@@ -101,7 +101,7 @@ fun ClubReviewPresenter(
             val did = clubDid
             val report = current
             if (did == null || report == null) flowOf()
-            else outcomeFlow { ReviewDetails.of(report, moderation.history(did, report.subject), rules) { profileOf(profiles, it) } }
+            else outcomeFlow { ReviewDetails.of(did, report, moderation.history(did, report.subject), rules) { profileOf(profiles, it) } }
         }
 
     fun next(wasAnswered: Boolean) {
@@ -170,6 +170,7 @@ fun ClubReviewPresenter(
                         ReviewAnswer.KEEP,
                         ReviewAnswer.HIDE -> send(ReviewConfirm(event.answer))
                         ReviewAnswer.TAKE_DOWN -> confirming = ReviewConfirm(event.answer, detail.data?.citedRuleUri(rules))
+                        ReviewAnswer.REVERSE -> if (detail.data?.appeal?.label != null) confirming = ReviewConfirm(event.answer)
                         ReviewAnswer.REMOVE,
                         ReviewAnswer.BAN -> confirming = ReviewConfirm(event.answer)
                     }
@@ -237,8 +238,12 @@ internal object ReviewDetails {
                 else -> ReviewSubjectKind.Other
             }
 
-    /** The review's detail for [report] from its [history] (oldest first) and the club's [rules], looking authors up with [profileOf]. */
+    /**
+     * The review's detail for [report] in [club] from its [history] (oldest first) and the club's [rules], looking authors up with
+     * [profileOf].
+     */
     suspend fun of(
+        club: Did,
         report: OpenReport,
         history: QuerySubjectHistory.Output,
         rules: List<ClubRuleView>,
@@ -247,7 +252,9 @@ internal object ReviewDetails {
         val events = history.events.sortedBy { it.createdAt }
         val lastResolved = events.indexOfLast { it.isResolution() }
         val since = events.drop(lastResolved + 1)
-        val appeal = ClubModerationNotices.lastAppeal(since)
+        val appeal =
+            ClubModerationNotices.lastAppeal(since)
+                ?.copy(label = ClubModerationRepository.liveActionLabels(club, events).lastOrNull()?.value)
         val reported = since.mapNotNull { it.event as? ModEvent.Report }
         val open = reported.ifEmpty {
             // A host that sends no report events still says how many: one unnamed reason. An appeal reopens a subject with none.
@@ -318,6 +325,7 @@ internal object ReviewDetails {
             "take_down" -> ReviewOutcome.TakenDown
             "remove" -> ReviewOutcome.Removed
             "ban" -> ReviewOutcome.Banned
+            "reverse" -> ReviewOutcome.Reversed
             else -> ReviewOutcome.Resolved
         }
 

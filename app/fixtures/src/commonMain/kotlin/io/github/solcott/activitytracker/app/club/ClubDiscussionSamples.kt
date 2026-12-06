@@ -325,8 +325,8 @@ object ClubThreadSamples {
                 "confirmDelete" to loaded(page(viewer = Fixed.ALICE, confirmDelete = true)),
                 "pinSignIn" to loaded(page(viewer = Fixed.ALICE, canPin = true, pinNeedsClubSignIn = true)),
                 "notFound" to ClubThreadState(CLUB, ContentStates.failed(null), notFound = true, threads = sidePane),
-                // Clubs/club-moderation: Dave's own taken-down thread with its notice, appealing, and appealed; a member's view of a
-                // hidden thread, collapsed and opened.
+                // Clubs/club-moderation: Dave's own taken-down thread with its notice, appealing, appealed, and back after the club
+                // reversed it; a member's view of a hidden thread, collapsed and opened.
                 "takenDownOwn" to loaded(page(thread = takenDown, viewer = Did("did:plc:dave")).copy(notice = takenDownNotice)),
                 "appealSheet" to
                     loaded(
@@ -336,6 +336,11 @@ object ClubThreadSamples {
                     loaded(
                         page(thread = takenDown, viewer = Did("did:plc:dave"))
                             .copy(notice = takenDownNotice.copy(appeal = AppealState.Waiting)),
+                    ),
+                "reversedOwn" to
+                    loaded(
+                        page(thread = takenDown.copy(labels = null), viewer = Did("did:plc:dave"))
+                            .copy(notice = ModerationNotice(LabelValue.TAKEDOWN, appeal = AppealState.Reversed)),
                     ),
                 "hiddenOwn" to loaded(page(thread = hidden, viewer = Did("did:plc:dave")).copy(notice = ModerationNotice(LabelValue.HIDE))),
                 "hidden" to loaded(page(thread = hidden)),

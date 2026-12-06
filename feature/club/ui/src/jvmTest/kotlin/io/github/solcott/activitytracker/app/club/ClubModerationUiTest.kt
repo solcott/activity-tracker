@@ -106,6 +106,16 @@ class ClubModerationUiTest {
         assertTrue(ClubEvent.AgreeAndJoin in events)
     }
 
+    /** What answering an appeal says: Keep per label, the reversed notice, and each outcome's history line. */
+    private fun reversalTexts(zone: TimeZone): List<AppText> =
+        listOf(LabelValue.TAKEDOWN, LabelValue.HIDE, null).map(ClubModerationTexts::keep) +
+            ModerationNotice(LabelValue.TAKEDOWN, appeal = AppealState.Reversed).let {
+                listOf(ClubModerationTexts.noticeTitle(it), ClubModerationTexts.noticeBody(it))
+            } +
+            ReviewOutcome.entries.map {
+                ClubModerationTexts.historyLine(ReviewHistoryEntry(it, 1, Instant.parse("2026-12-01T12:00:00Z")), zone)
+            }
+
     @Test
     fun everyNameClubModerationChoosesHasItsString() {
         val review = ClubReviewSamples.variants.values + ClubReviewSamples.all.values
@@ -128,6 +138,7 @@ class ClubModerationUiTest {
                 ModReasonType.ALL.map(ClubModerationTexts::reason) +
                 appealTexts +
                 AppealState.entries.mapNotNull(ClubModerationTexts::appealState) +
+                reversalTexts(zone) +
                 listOf(LabelValue.TAKEDOWN, LabelValue.HIDE).flatMap {
                     val notice = ModerationNotice(it, rule = "No selling", reasonType = ModReasonType.SPAM)
                     listOf(ClubModerationTexts.noticeTitle(notice), ClubModerationTexts.noticeBody(notice))

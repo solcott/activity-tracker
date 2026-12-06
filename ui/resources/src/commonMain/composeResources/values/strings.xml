@@ -1991,11 +1991,18 @@
         <item quantity="one">%1$d report, member banned</item>
         <item quantity="other">%1$d reports, member banned</item>
     </plurals>
+    <plurals name="club_review_outcome_reversed">
+        <item quantity="one">%1$d report, reversed on appeal</item>
+        <item quantity="other">%1$d reports, reversed on appeal</item>
+    </plurals>
     <plurals name="club_review_outcome_resolved">
         <item quantity="one">%1$d report resolved</item>
         <item quantity="other">%1$d reports resolved</item>
     </plurals>
     <string name="club_review_keep">Keep</string>
+    <string name="club_review_keep_takedown">Keep the takedown</string>
+    <string name="club_review_keep_hidden">Keep it hidden</string>
+    <string name="club_review_reverse">Reverse</string>
     <string name="club_review_hide">Hide</string>
     <string name="club_review_take_down">Take down</string>
     <string name="club_review_remove">Remove member</string>
@@ -2005,6 +2012,8 @@
     <string name="club_review_confirm_remove">Remove %1$s from the club?</string>
     <string name="club_review_confirm_ban">Ban %1$s?</string>
     <string name="club_review_confirm_take_down">Take down %1$s?</string>
+    <string name="club_review_confirm_reverse">Reverse the decision on %1$s?</string>
+    <string name="club_review_confirm_reverse_message">The club's label comes off, members see it as before, and its author is told.</string>
     <string name="club_review_confirm_remove_message">They leave the club and can ask to join again.</string>
     <string name="club_review_confirm_ban_message">They leave the club and can't join again unless the club lifts the ban.</string>
     <string name="club_review_confirm_take_down_message">Members won't see it. Its author still can, and can appeal.</string>
@@ -2044,6 +2053,8 @@
     <string name="club_notice_reason">Reason: %1$s. %2$s</string>
     <string name="club_appeal_waiting">Your appeal is waiting for the club's moderators.</string>
     <string name="club_appeal_upheld">The club looked again and kept its decision.</string>
+    <string name="club_notice_reversed">Your thread is back</string>
+    <string name="club_notice_reversed_effect">Members see it again.</string>
     <string name="club_appeal_reversed">The club took its decision back.</string>
     <string name="club_appeal">Appeal</string>
     <string name="club_appeal_title">Appeal</string>
