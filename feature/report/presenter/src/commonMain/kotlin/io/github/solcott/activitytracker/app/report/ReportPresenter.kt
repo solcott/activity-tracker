@@ -45,6 +45,8 @@ class ReportPresenter(
                 value = club?.let { clubModeration.reasons(it.club) } ?: ModReasonType.ALL
             }
         val toClub = destination == ReportDestination.Club && club != null
+        // A pick made from the default list counts only while the club's own reasons, read later, still offer it.
+        val offeredClubReason = clubReason?.takeIf { it in clubReasons }
         return ReportState(
             authorName = screen.authorName,
             reason = reason,
@@ -59,7 +61,7 @@ class ReportPresenter(
             destination = destination,
             clubName = club?.clubName,
             clubReasons = clubReasons.toImmutableList(),
-            clubReason = clubReason,
+            clubReason = offeredClubReason,
         ) { event ->
             when (event) {
                 is ReportEvent.PickReason -> if (!sent) reason = event.reason
@@ -67,7 +69,7 @@ class ReportPresenter(
                 is ReportEvent.PickClubReason -> if (!sent && event.reasonType in clubReasons) clubReason = event.reasonType
                 ReportEvent.Send -> {
                     val picked = reason
-                    val pickedClub = clubReason
+                    val pickedClub = offeredClubReason
                     // The repository refuses "other" without a note too; checked here so nothing is sent or reported.
                     val complete =
                         if (toClub) pickedClub != null && (pickedClub != ModReasonType.OTHER || note.text.isNotBlank())
