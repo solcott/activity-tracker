@@ -102,7 +102,7 @@ A client SHALL send a report as `com.atproto.moderation.createReport` to the ath
 - **THEN** the report goes to the club's host, and not to the app's labeler
 
 ### Requirement: Report outcome
-After a report is sent, the client SHALL thank the athlete and say what happens next: that the report went to the app's moderators, and, for a subject that isn't public, that moderators open it only while it's under review and each look is recorded. It SHALL say nothing else about what follows. It SHALL offer to block the reported account when the subject has an author other than the viewer and the viewer doesn't already block them, as a card naming them and what blocking does, with Block drawn as a destructive action. Accepting SHALL go through the same confirmation and block as the profile's Block action. On a failure it SHALL keep the reason and note and report the failure so the athlete can retry.
+After a report is sent, the client SHALL thank the athlete and say what happens next: that the report went to the app's moderators, and, for a subject that isn't public, that moderators open it only while it's under review and each look is recorded. It SHALL say nothing else about what follows. On a failure it SHALL keep the reason and note and report the failure so the athlete can retry.
 
 #### Scenario: Report sent
 - **WHEN** alice's report of bob's public comment succeeds
@@ -112,13 +112,16 @@ After a report is sent, the client SHALL thank the athlete and say what happens 
 - **WHEN** alice's report of bob's Followers activity succeeds
 - **THEN** the sheet also says moderators open it only while it's under review and each look is recorded
 
-#### Scenario: Already blocking
-- **WHEN** alice reports bob's profile while alice already blocks bob
-- **THEN** the sheet thanks her with no offer to block
-
 #### Scenario: Report fails
 - **WHEN** sending the report fails
 - **THEN** the sheet stays open with alice's reason and note, and says sending failed
+
+### Requirement: Report outcome offers a block
+After a report is sent, the client SHALL offer to block the reported account when the subject has an author other than the viewer and the viewer doesn't already block them, as a card naming them and what blocking does, with Block drawn as a destructive action. Accepting SHALL go through the same confirmation and block as the profile's Block action.
+
+#### Scenario: Already blocking
+- **WHEN** alice reports bob's profile while alice already blocks bob
+- **THEN** the sheet thanks her with no offer to block
 
 ### Requirement: Reporting non-public content
 A report on a non-public activity or comment SHALL be sent in the same way as any other. Its subject URI and CID SHALL be the ones the AppView served the reporter, so moderators can look the subject up as `moderation/private-subjects` defines.

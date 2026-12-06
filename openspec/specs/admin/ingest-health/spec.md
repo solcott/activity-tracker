@@ -36,19 +36,22 @@ The health page SHALL show the stored Jetstream cursor as a time, the time of th
 - **THEN** the page shows the stored cursor and says no event was indexed yet, rather than a lag
 
 ### Requirement: A failing event never stalls Jetstream
-When indexing a Jetstream event fails for any reason other than cancellation or the database being unreachable, the AppView SHALL record the event and go on to the next one on the same connection. The record SHALL be kept per subject (a record's AT-URI, or the DID of an identity or account event) with the account's DID, the event's kind, collection and time, the number of failures, the recorded error text and when it first and last failed, and never the record. It SHALL be removed when the account is deleted, when an operator dismisses it, and 30 days after its last failure. When the database is unreachable the connection SHALL end instead, so the event is indexed again after the reconnect. The number kept SHALL be exported as a metric.
+When indexing a Jetstream event fails for any reason other than cancellation or the database being unreachable, the AppView SHALL record the event and go on to the next one on the same connection. When the database is unreachable the connection SHALL end instead, so the event is indexed again after the reconnect.
 
 #### Scenario: A bug on one record
 - **WHEN** indexing carol's follow throws an unexpected error and alice's follow comes next
 - **THEN** alice's follow is indexed on the same connection, and carol's is kept with its URI, her DID, the event's time and the recorded error
 
-#### Scenario: Replayed after a rewind
-- **WHEN** carol's follow fails again after Jetstream is rewound
-- **THEN** its record counts a second failure and shows the newer error, keeping when it first failed
-
 #### Scenario: Database down
 - **WHEN** the database stops answering while an event is indexed
 - **THEN** the connection ends and the event is indexed again once the consumer reconnects, and nothing is recorded as skipped
+
+### Requirement: What a failed event's record keeps
+The record of a failed event SHALL be kept per subject (a record's AT-URI, or the DID of an identity or account event) with the account's DID, the event's kind, collection and time, the number of failures, the recorded error text and when it first and last failed, and never the record. It SHALL be removed when the account is deleted, when an operator dismisses it, and 30 days after its last failure. The number kept SHALL be exported as a metric.
+
+#### Scenario: Replayed after a rewind
+- **WHEN** carol's follow fails again after Jetstream is rewound
+- **THEN** its record counts a second failure and shows the newer error, keeping when it first failed
 
 ### Requirement: Health page lists skipped events
 The health page SHALL show how many skipped events are kept and list the 50 most recently failed, each with its subject, account DID, kind, collection, event time, failure count, recorded error and when it first and last failed. An operator SHALL be able to dismiss one by subject, a state-changing POST audited like every health action; dismissing a subject that isn't kept SHALL be refused. The page's summary SHALL show a Skipped events tile, `warn` while any is kept, and none with Jetstream off.

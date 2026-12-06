@@ -108,10 +108,7 @@ For each record, query and procedure in a generated namespace, the app's named N
 Generated types SHALL serialize and deserialize exactly as the hand-written types they replace. That includes:
 - unknown open-enum values and unknown union members round-trip unchanged
 - records that keep unknown fields still keep them
-- class names, package and property names stay the same. Three things may change for dependents, and nothing else:
-  - constructor parameters follow the lexicon's order (required first), so a call names every argument after the first, which detekt's `NameGeneratedLexiconArguments` enforces
-  - helpers the hand-written types held become extensions, so their callers import them
-  - `MAX_*` limits take the generated names (`MAX_<FIELD>_GRAPHEMES`, `MAX_<FIELD>_LENGTH`, `MAX_<FIELD>`)
+- class names, package and property names stay the same.
 
 #### Scenario: An unknown union member round-trips
 - **WHEN** a generated union decodes a member whose `$type` it does not know and encodes it again
@@ -124,6 +121,16 @@ Generated types SHALL serialize and deserialize exactly as the hand-written type
 #### Scenario: Unknown record fields are kept
 - **WHEN** a record marked to keep unknown fields decodes a field the lexicon does not declare and is encoded again
 - **THEN** the field is written back unchanged
+
+### Requirement: Generated types change three things for dependents
+Generated types SHALL change only three things for dependents, and nothing else:
+- constructor parameters follow the lexicon's order (required first), so a call names every argument after the first, which detekt's `NameGeneratedLexiconArguments` enforces
+- helpers the hand-written types held become extensions, so their callers import them
+- `MAX_*` limits take the generated names (`MAX_<FIELD>_GRAPHEMES`, `MAX_<FIELD>_LENGTH`, `MAX_<FIELD>`)
+
+#### Scenario: A generated constructor call
+- **WHEN** a dependent constructs a generated type
+- **THEN** it names every argument after the first, as detekt's `NameGeneratedLexiconArguments` enforces
 
 ### Requirement: Every generated type is checked for named arguments
 The named-argument check SHALL cover every type the generator writes, including types generated into a package they share with hand-written types. It SHALL learn those types from the generator's output, so that no hand-kept list has to follow the generated namespaces. A positional argument after the first in a call to any of them SHALL fail `check`, naming the call. Calls to hand-written types in the same package SHALL not be checked.
