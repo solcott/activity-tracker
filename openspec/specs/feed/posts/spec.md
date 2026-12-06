@@ -118,8 +118,15 @@ The post card SHALL show, laid out as `feed/feed-cards` says:
 - the author and the text;
 - for a post sharing a proposal, the segment or site, with its current name, and the proposal's name, status and totals, in an inset tile;
 - for a quote, the quoted post as feed/quote-posts says, in an inset tile;
-- one action row: like, comment, repost and quote, each an icon with its count, the like and repost filled in amber once the viewer gave one, and a menu for Report or Delete where the card offers them;
+- one action row (A post card's action row);
 - "Reposted by" and the reposter above the author, when it's in the timeline through a repost.
+
+#### Scenario: Reposted post
+- **WHEN** bob's timeline shows sam's post through alice's repost
+- **THEN** its card shows "Reposted by" and alice above sam's name and text
+
+### Requirement: A post card's action row
+A post card's action row SHALL hold like, comment, repost and quote, each an icon with its count, the like and repost filled in amber once the viewer gave one, and a menu for Report or Delete where the card offers them.
 
 #### Scenario: Counts on the card
 - **WHEN** alice's post has two likes, three comments, one repost and one quote bob is shown

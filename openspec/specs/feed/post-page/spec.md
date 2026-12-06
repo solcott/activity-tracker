@@ -26,11 +26,14 @@ Defines the post page: the one place a post is shown with everything around it, 
 - **THEN** the answer is `NotFound`
 
 ### Requirement: The post page shows the post and its comments
-The post page SHALL show the post's card, with its proposal, votes and like, repost and quote buttons working as they do in the timeline, followed by its social card: the like, repost, quote and comment counts on one row (likes and reposts showing who gave them, quotes opening the quotes), which the card itself then leaves out, and the comments block. It SHALL load in the content-loading pattern. A post that can't be loaded SHALL show its error with a retry, and a `NotFound` post SHALL show that the post isn't available.
+The post page SHALL show the post's card, with its proposal, votes and like, repost and quote buttons working as they do in the timeline, followed by its social card: the like, repost, quote and comment counts on one row (likes and reposts showing who gave them, quotes opening the quotes), which the card itself then leaves out, and the comments block.
 
 #### Scenario: Loads
 - **WHEN** bob opens alice's post page
 - **THEN** he sees loading, then the card followed by its comments block
+
+### Requirement: Loading the post page
+The post page SHALL load in the content-loading pattern. A post that can't be loaded SHALL show its error with a retry, and a `NotFound` post SHALL show that the post isn't available.
 
 #### Scenario: Gone
 - **WHEN** alice withdraws her proposal while bob's link to the post page is still around, and bob opens it

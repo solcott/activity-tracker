@@ -7,15 +7,11 @@ How a feed card shows an activity's route: a map image drawn on the viewer's dev
 ## Requirements
 
 ### Requirement: Feed cards show the route on a map
-On every platform, a feed card with a route SHALL show it as a still image of the route drawn over a map, as the large tile of the mosaic that opens the card (`feed/feed-cards`). The image SHALL frame the whole route with a margin, north-up, at the tile's size. It SHALL draw the line, breaks, dashed connectors and markers as the activity's page draws them for that viewer, so the existing route-markers, map-breaks and route-line-detail requirements hold for the image. A native iOS card SHALL draw its image from the system map's snapshot of the same frame.
+On every platform, a feed card with a route SHALL show it as a still image of the route drawn over a map, as the large tile of the mosaic that opens the card (`feed/feed-cards`). The image SHALL frame the whole route with a margin, north-up, at the tile's size. A native iOS card SHALL draw its image from the system map's snapshot of the same frame.
 
 #### Scenario: Ride in the feed
 - **WHEN** a follower's feed on Android shows a ride with a route
 - **THEN** its card opens with the ride's line over a map of the area it covers, with start and end markers
-
-#### Scenario: Ride with a break
-- **WHEN** a feed card on desktop shows a ride whose line breaks once
-- **THEN** its map image draws two lines joined by a dashed connector, with stop and resume markers
 
 #### Scenario: Card with photos
 - **WHEN** a feed card shows an activity with a route and photos
@@ -32,6 +28,13 @@ On every platform, a feed card with a route SHALL show it as a still image of th
 #### Scenario: Native previews and snapshots
 - **WHEN** a native iOS card is drawn outside a signed-in session, as previews and snapshot tests are
 - **THEN** it draws the line preview and fetches no map tiles
+
+### Requirement: The card's map draws the route as the page does
+A feed card's map image SHALL draw the line, breaks, dashed connectors and markers as the activity's page draws them for that viewer, so the existing route-markers, map-breaks and route-line-detail requirements hold for the image.
+
+#### Scenario: Ride with a break
+- **WHEN** a feed card on desktop shows a ride whose line breaks once
+- **THEN** its map image draws two lines joined by a dashed connector, with stop and resume markers
 
 ### Requirement: The map shows only the route the viewer was served
 A feed card's map image SHALL be drawn on the viewer's device from the polyline and breaks the viewer was served for that activity, and from nothing else. A viewer not served the activity's map SHALL see no map tile. The route SHALL NOT be sent to any service to draw the image; only the map's tiles and style are fetched.

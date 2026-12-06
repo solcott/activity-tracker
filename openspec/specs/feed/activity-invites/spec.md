@@ -221,11 +221,12 @@ Join activity SHALL be drawn as the shared activity form (`record/record-screen-
 - Title, prefilled from the original's;
 - Who sees it, with the copy's category visibilities prefilled from the athlete's defaults.
 
-It SHALL offer no Photos, Gear, Sport or description. The intro on what's copied and left out SHALL be one line with More. The overlap warning SHALL stay visible. Join SHALL be the page's one filled action, and Decline a quiet text action shown only when the session can decline.
-
 #### Scenario: Opening an invite
 - **WHEN** alice opens Bob's invite to "Gravel loop"
 - **THEN** the page shows Bob's row, the route and figures, Title reading "Gravel loop", Who sees it, the intro's one line with More, Join and Decline
+
+### Requirement: Join activity leaves out what a copy can't hold
+Join activity SHALL offer no Photos, Gear, Sport or description. The intro on what's copied and left out SHALL be one line with More. The overlap warning SHALL stay visible. Join SHALL be the page's one filled action, and Decline a quiet text action shown only when the session can decline.
 
 #### Scenario: No extra strips
 - **WHEN** alice opens any invite
