@@ -329,4 +329,27 @@ class ClubModerationTest : ClubFixture() {
         assertTrue(listed.members.none { it.actor.did.value == DAVE })
         assertEquals(listOf("!hide"), listed.members.single { it.actor.did.value == bob }.labels?.map { it.value })
     }
+
+    @Test
+    fun aMembershipThatHeldBannedFreesItsAccountWhenItGoes() = testApplication {
+        application { appView(config, db, verifier) }
+        riders()
+        transaction(db) {
+            upsertClubRecord(
+                members,
+                Nsid.ATGRP_MEMBERSHIP,
+                bob,
+                json("""{"${'$'}type":"org.atgrp.membership","roles":["banned"],"createdAt":"2026-10-14T07:00:00Z"}"""),
+                now,
+            )
+        }
+        assertEquals(true, client.page(bob).basic.viewer?.banned)
+
+        // The club deletes the banned membership and wrote no label: nothing bans him any more.
+        transaction(db) { deleteClubRecord(members, Nsid.ATGRP_MEMBERSHIP, bob, now) }
+        assertNull(client.page(bob).basic.viewer?.banned)
+        val banned =
+            decode(client.query(Nsid.CLUB_GET_MEMBERS, "club=$CLUB&banned=true", alice).bodyAsText(), GetMembers.Output.serializer())
+        assertEquals(emptyList(), banned.members.map { it.actor.did.value })
+    }
 }
