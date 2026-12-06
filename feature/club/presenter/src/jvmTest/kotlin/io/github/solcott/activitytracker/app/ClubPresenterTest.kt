@@ -1863,7 +1863,8 @@ class ClubPresenterTest {
             member.eventSink(ClubEvent.SetListedHere(false))
             val left = awaitUntil { it.listedHere == false }
             assertNull(left.error)
-            assertTrue(prefs.waiting.first(), "queued: sent with the outbox (data/outbox)")
+            // The state is optimistic: the write behind it lands off the test scheduler.
+            awaitSettled { prefs.waiting.first() }
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -2498,6 +2499,8 @@ class ClubPresenterTest {
             asked.eventSink(ClubEvent.AnswerListing(show = false))
             val answered = awaitUntil { !it.askingListing }
             assertEquals(false, answered.shownToNonMembers)
+            // The mark is written off the test scheduler, and leaving the presenter cancels it: wait for it first.
+            awaitSettled { listingAsks.asked(repository.athlete, lonePeak) }
             cancelAndIgnoreRemainingEvents()
         }
         assertTrue(listingAsks.asked(repository.athlete, lonePeak))
@@ -2551,7 +2554,8 @@ class ClubPresenterTest {
             awaitUntil { it.askingListing }.eventSink(ClubEvent.AnswerListing(show = true))
             val shown = awaitUntil { !it.askingListing && it.shownToNonMembers == true }
             assertNull(shown.error)
-            assertTrue(prefs.waiting.first(), "queued: sent with the outbox (data/outbox)")
+            // The state is optimistic: the write behind it lands off the test scheduler.
+            awaitSettled { prefs.waiting.first() }
             cancelAndIgnoreRemainingEvents()
         }
     }
