@@ -529,7 +529,7 @@ Space URIs the AppView and clients have stored (the AppView's `space_sync` key a
 - **THEN** the write is sent to the same space under its new-form URI
 
 ### Requirement: The AppView syncs club spaces it is admitted to by role
-The AppView SHALL sync a club's `meta`, `members`, `space.club`, `space.clubDiscussion` and `space.clubEvents` spaces with the credentials, notifications, verification, reconcile and failure containment it uses for tier spaces. The club's host, not the AppView, SHALL decide whether it may read, and the AppView SHALL never write to them. A refused club space SHALL be retried with backoff, and dropped after 24 hours of refusals as clubs/club-records says.
+The AppView SHALL sync a club's `meta`, `members`, `space.club` and `space.clubDiscussion` spaces and its events space (a `community.lexicon.calendar.collection` space) with the credentials, notifications, verification, reconcile and failure containment it uses for tier spaces. The club's host, not the AppView, SHALL decide whether it may read, and the AppView SHALL never write to them. A refused club space SHALL be retried with backoff, and dropped after 24 hours of refusals as clubs/club-records says.
 
 #### Scenario: Refused after access removed
 - **WHEN** a club's host starts refusing the AppView's credential for the `members` space

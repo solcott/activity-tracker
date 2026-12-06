@@ -112,15 +112,15 @@ From a club's discussion space the AppView SHALL store only its threads, pins, a
 - **THEN** within 24 hours the AppView no longer holds or serves that club's threads or their comments and likes
 
 ### Requirement: What the AppView keeps from events
-From a club's events space the AppView SHALL store only:
-- its events and event details
-- members' RSVPs with their pace groups
+From a club's events space, a `community.lexicon.calendar.collection` space, the AppView SHALL store only:
+- its events, event details and the club's labels, from the club's own copy
+- members' RSVPs with their pace groups, from their copies
 
 Beside them it SHALL store:
 - the links it derives between events and attendees' activities
 - each member's calendar feed token, as a hash
 
-It SHALL drop a member's feed token when they leave the club. When it stops being able to read the events space, for any reason, it SHALL keep serving its events for at most 24 hours, then drop the events, RSVPs and links.
+It SHALL drop a member's feed token when they leave the club.
 
 #### Scenario: Access removed
 - **WHEN** an owner removes the AppView's `app` membership
@@ -129,6 +129,10 @@ It SHALL drop a member's feed token when they leave the club. When it stops bein
 #### Scenario: Member leaves
 - **WHEN** a member with a private calendar feed leaves the club
 - **THEN** the AppView no longer holds their feed token
+
+#### Scenario: Another app's records in the space
+- **WHEN** a member's other app writes a collection into the club's events space that the AppView doesn't index
+- **THEN** the AppView ignores it
 
 ### Requirement: A club's rules to whoever may join it
 The AppView SHALL serve a club's rules, each rule's title and text alone, in `getClub` to any signed-in viewer who may see the club page: anyone for a Public or Unlisted club, and its members and invitees for a Private one. It SHALL serve nothing else from the club's `members` space to non-members.
@@ -140,3 +144,10 @@ The AppView SHALL serve a club's rules, each rule's title and text alone, in `ge
 #### Scenario: A Private club
 - **WHEN** carol, neither a member nor invited, asks for a Private club
 - **THEN** she gets no rules
+
+### Requirement: The AppView drops an events space it can no longer read
+When the AppView stops being able to read a club's events space, for any reason, it SHALL keep serving its events for at most 24 hours, then drop the events, RSVPs and links. A club's retired `app.activitytracker.space.clubEvents` space counts as one it can no longer read.
+
+#### Scenario: Old events space after the switch
+- **WHEN** a club still has an `app.activitytracker.space.clubEvents` space from before the switch
+- **THEN** within 24 hours the AppView no longer serves the events, RSVPs or links it read from there
