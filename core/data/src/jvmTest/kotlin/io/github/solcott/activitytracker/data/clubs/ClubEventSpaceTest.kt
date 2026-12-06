@@ -32,7 +32,10 @@ class ClubEventSpaceTest : ClubRepositoryFixture() {
     @Test
     fun aNewClubGetsItsEventsSpaceWithTheRolesGrants() = runTest {
         repository().create("https://host.test", draft)
-        val policy = eventsCreates().single().getValue("policy").jsonObject
+        val create = eventsCreates().single()
+        assertEquals("community.lexicon.calendar.collection", create.str("spaceType"), "the community calendar type")
+        assertEquals("self", create.str("skey"))
+        val policy = create.getValue("policy").jsonObject
         assertEquals("org.atgrp.policy", policy.str("\$type"))
         val grants = policy.getValue("grants").jsonArray.map { it.jsonObject }.associateBy { it.str("role") }
         val events =

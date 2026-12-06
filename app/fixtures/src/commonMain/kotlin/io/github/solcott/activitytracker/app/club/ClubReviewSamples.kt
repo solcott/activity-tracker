@@ -46,7 +46,7 @@ object ClubReviewSamples {
                     author = Fixed.BOB.value,
                 ),
                 OpenReport(
-                    "at:space/$CLUB/app.activitytracker.space.clubEvents/self/${dave.value}/community.lexicon.calendar.event/3kev",
+                    "at:space/$CLUB/community.lexicon.calendar.collection/self/${dave.value}/community.lexicon.calendar.event/3kev",
                     ReviewSubjectKind.Event,
                     Fixed.NOW - 5.hours,
                     reportCount = 1,

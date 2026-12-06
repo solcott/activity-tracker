@@ -95,7 +95,10 @@ internal fun SessionClients.requireClubDiscussionsFor(collection: String) {
     if (!canWriteToClubDiscussions(collection)) throw spacesRefused("Sign in again to take part in club discussions")
 }
 
-/** [club]'s events space (clubs/club-events), key `self`: the club's events, and each member's RSVPs in their own copy of it. */
+/**
+ * [club]'s events space (clubs/club-events), a `community.lexicon.calendar.collection` space, key `self`: the club's events, their details
+ * and its labels in its own copy, and each member's RSVPs and RSVP details in their own copy of it.
+ */
 fun clubEventsSpace(club: Did): SpaceUri = SpaceUri.of(club, Nsid.SPACE_CLUB_EVENTS, CLUB_DISCUSSION_KEY)
 
 /**

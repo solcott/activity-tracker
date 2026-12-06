@@ -113,6 +113,14 @@ class SpaceScopesTest {
     }
 
     @Test
+    fun bareCalendarGrantCoversOnlyItsDeclaredCollections() {
+        val bare = "space:${Nsid.SPACE_CLUB_EVENTS}?authority=*"
+        assertTrue(SpaceScopes.canWrite(bare, Nsid.SPACE_CLUB_EVENTS, Nsid.CALENDAR_RSVP), "the declaration lists RSVPs")
+        assertFalse(SpaceScopes.canWrite(bare, Nsid.SPACE_CLUB_EVENTS, Nsid.CLUB_RSVP_DETAILS), "the declaration doesn't list our details")
+        assertFalse(SpaceScopes.canWrite(bare, Nsid.SPACE_CLUB_EVENTS, Nsid.LABEL_RECORD))
+    }
+
+    @Test
     fun declaredScopeCoversTheEventsGrants() {
         val declared = OAuthClientConfig.DECLARED_SCOPE.split(' ')
         assertTrue(OAuthClientConfig.CLUB_EVENTS_SCOPE in declared)

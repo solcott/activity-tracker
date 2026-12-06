@@ -267,7 +267,9 @@ class ClubPresenterTest {
                         !discussionSpace &&
                         "clubDiscussion" in request.url.encodedQuery ->
                         respond("""{"error":"SpaceNotFound"}""", HttpStatusCode.BadRequest, json)
-                    path.endsWith("com.atproto.space.getDelegationToken") && !eventsSpace && "clubEvents" in request.url.encodedQuery ->
+                    path.endsWith("com.atproto.space.getDelegationToken") &&
+                        !eventsSpace &&
+                        Nsid.SPACE_CLUB_EVENTS in request.url.encodedQuery ->
                         respond("""{"error":"SpaceNotFound"}""", HttpStatusCode.BadRequest, json)
                     path.endsWith(GetEvent.method.nsid) && failingEvent ->
                         respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
