@@ -14,5 +14,5 @@ The named-argument check SHALL cover every type the generator writes, including 
 - **THEN** the named-argument check reports nothing for that call
 
 #### Scenario: A namespace is newly generated
-- **WHEN** a namespace is added to the overrides' generated list and nothing else in the check's configuration changes
-- **THEN** positional calls to that namespace's types fail the named-argument check
+- **WHEN** a namespace is added to the overrides' generated list
+- **THEN** `check` fails until the generated types list is regenerated, and after that, with no hand edit to the check's configuration, positional calls to that namespace's types fail the named-argument check
