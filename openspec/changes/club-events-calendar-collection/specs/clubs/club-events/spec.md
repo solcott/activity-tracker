@@ -5,7 +5,7 @@ A club's events SHALL live in two spaces, each key `self` and created by the clu
 - a `community.lexicon.calendar.collection` space (the calendar space), holding its events and members' RSVPs
 - an `app.activitytracker.space.clubEvents` space (the details space), holding event details, RSVP details and the club's labels about events and RSVPs
 
-Each space's policy SHALL make every member role a reader and a writer, give `owner`, `admin` and `moderator` the permission to write as the club, and make `app` only a reader. No one else SHALL read either space itself. A detail record SHALL have the key of the event or RSVP it extends.
+Only the club's members and the AppView SHALL read either space. A detail record SHALL have the key of the event or RSVP it extends.
 
 #### Scenario: Public club's space
 - **WHEN** a Public club has events
@@ -53,6 +53,17 @@ A client SHALL refuse an RSVP, before writing anything, when the session's `spac
 - **THEN** nothing is written, and the app asks them to sign in again
 
 ## ADDED Requirements
+
+### Requirement: The events spaces' policy
+Each events space's policy SHALL make every member role a reader and a writer, give `owner`, `admin` and `moderator` the permission to write as the club, and make `app` only a reader.
+
+#### Scenario: Member answers an event
+- **WHEN** a member answers an event and picks a pace group
+- **THEN** their RSVP is written to their own copy of the calendar space and their pace group to their own copy of the details space
+
+#### Scenario: The AppView only reads
+- **WHEN** the AppView syncs a club's events spaces
+- **THEN** it reads both, and the policy lets it write to neither
 
 ### Requirement: Existing events move to the calendar space once
 A club's events and event details written before the calendar space existed SHALL be copied once into the calendar space, with the same keys, by the first organiser's client that opens the club with a grant for it. Each member's RSVPs SHALL be copied by their own client the same way. An old event or RSVP SHALL be deleted from the details space only after the AppView lists its copy. Until then the AppView SHALL serve the copy in place of the old one, never both.
