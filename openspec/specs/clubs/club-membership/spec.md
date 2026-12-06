@@ -87,8 +87,6 @@ Another owner SHALL be removed in two steps: made a member, then removed. Someon
 - The member count SHALL be served to anyone who may see the club.
 - All member rows SHALL be served to the club's confirmed members.
 - To a signed-in non-member who may see a club that shows its members (`membersShown`), only the rows of members who chose to be listed in that club SHALL be served; no one else's membership SHALL be revealed to them. Anyone else SHALL get no member rows.
-- The club's `members` space SHALL stay members-only: on Atmosphere Groups `member` always reads and writes it and nobody else reads it (`MembersSpaceFixed`). The app SHALL NOT try to open it, and SHALL say so, not just that a save failed, if the host ever refuses such a change.
-- A block between a viewer and a member SHALL leave that member out of the viewer's list.
 - Each member row SHALL carry the member's roles, shown only as Owner, Admin or Moderator labels.
 
 #### Scenario: Private member list
@@ -107,9 +105,19 @@ Another owner SHALL be removed in two steps: made a member, then removed. Someon
 - **WHEN** a club whose profile shows its members is made Private
 - **THEN** non-members see no member rows, since they can't see the club
 
+### Requirement: Blocks leave members out of the list
+A block between a viewer and a member SHALL leave that member out of the viewer's list.
+
 #### Scenario: Block
 - **WHEN** Alice has blocked Bob and opens a club they're both in
 - **THEN** Bob isn't in her member list, and the count still includes him
+
+### Requirement: The members space stays members-only
+The club's `members` space SHALL stay members-only: on Atmosphere Groups `member` always reads and writes it and nobody else reads it (`MembersSpaceFixed`). The app SHALL NOT try to open it, and SHALL say so, not just that a save failed, if the host ever refuses such a change.
+
+#### Scenario: Host refuses opening the members space
+- **WHEN** the host refuses a change that would open a club's `members` space
+- **THEN** the app says the members space stays members-only, not just that the save failed
 
 ### Requirement: A member chooses whether non-members see them
 Each athlete SHALL choose, per club, whether non-members may see them in that club's member list. The choice SHALL be stored only in their `self` space (`actor.clubPrefs` `listedClubs`), never in a public record, and SHALL default to not listed. The AppView SHALL use it only to decide whom it lists to non-members.

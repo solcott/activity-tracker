@@ -20,11 +20,13 @@ A club's sports, home location, home area, cover photo, kind and whether it show
 - `homeArea`: an optional bounding box.
 - `cover`: an optional image of at most 2 MB.
 - `kind`: `club` or `organization`, an open enum.
-- `membersShown`: whether non-members may see the members who chose to be listed (clubs/club-membership); absent means not shown.
 
 #### Scenario: Profile follows meta's audience
 - **WHEN** a Private club's profile is read by someone who isn't a member
 - **THEN** the host refuses the read, as it refuses that reader the club's `meta`
+
+### Requirement: The club profile says whether members are shown
+The club profile's `membersShown` SHALL say whether non-members may see the members who chose to be listed (clubs/club-membership); absent means not shown.
 
 #### Scenario: Members shown is the profile's
 - **WHEN** an owner turns on Show members to anyone
