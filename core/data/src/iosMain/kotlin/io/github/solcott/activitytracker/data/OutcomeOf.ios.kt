@@ -1,4 +1,4 @@
 package io.github.solcott.activitytracker.data
 
-/** Every native and JVM engine reports transport failures as `IOException`s. */
+/** The Darwin engine reports every transport failure as an `IOException`. */
 internal actual fun Throwable.isPlatformNetworkFailure(): Boolean = false
