@@ -207,6 +207,10 @@ private fun ReportCard(state: ClubReviewState, detail: ReviewDetail, modifier: M
     AppCard(modifier) {
         Column {
             Subject(detail.subject)
+            detail.appeal?.let { appeal ->
+                AppStripDivider()
+                Appeal(appeal)
+            }
             if (detail.reasons.isNotEmpty() || detail.citedRule != null) {
                 AppStripDivider()
                 Reasons(detail)
@@ -226,6 +230,22 @@ private fun ReportCard(state: ClubReviewState, detail: ReviewDetail, modifier: M
                     }
                 }
             }
+        }
+    }
+}
+
+/** That the author appealed the club's last answer, and when, then their note. */
+@Composable
+private fun Appeal(appeal: ReviewAppeal) {
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp).semantics(mergeDescendants = true) {}) {
+        Text(ClubModerationTexts.appealed(appeal, LocalClock.current.now()).string(), style = MaterialTheme.typography.bodyLarge)
+        ClubModerationTexts.appealQuote(appeal)?.let { note ->
+            Text(
+                note.string(),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp),
+            )
         }
     }
 }
@@ -476,11 +496,14 @@ private fun Done(state: ClubReviewState) {
     }
 }
 
-/** The open reports beside the review in a wide window, the current one marked; any opens it. */
+/**
+ * The open reports beside the review in a wide window, the current one marked and those answered in this pass marked Answered; any opens
+ * it.
+ */
 @Composable
 private fun ReportsPane(state: ClubReviewState, reports: ImmutableList<OpenReport>) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppSectionHeader(ClubModerationTexts.toReview(reports.size).string())
+        AppSectionHeader(ClubModerationTexts.toReview(state.waitingCount).string())
         reports.forEach { report ->
             AppCard(onClick = { state.eventSink(ClubReviewEvent.Select(report.subject)) }) {
                 Column(
@@ -489,7 +512,7 @@ private fun ReportsPane(state: ClubReviewState, reports: ImmutableList<OpenRepor
                 ) {
                     Text(ClubModerationTexts.kindLabel(report.kind).string(), style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        ClubModerationTexts.reportCount(report.reportCount).string(),
+                        state.paneLine(report).string(),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

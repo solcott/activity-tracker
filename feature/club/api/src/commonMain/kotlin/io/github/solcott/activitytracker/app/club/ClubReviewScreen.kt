@@ -74,6 +74,9 @@ sealed interface ReviewSubject {
 /** A reporter's note, as they wrote it. */
 @Immutable data class ReviewNote(val text: String, val at: Instant)
 
+/** The author's appeal of the club's last answer, with their [note] when they wrote one. */
+@Immutable data class ReviewAppeal(val at: Instant, val note: String? = null)
+
 /** How an earlier report on the same subject was answered. */
 enum class ReviewOutcome {
     Kept,
@@ -101,6 +104,8 @@ data class ReviewDetail(
     val history: ImmutableList<ReviewHistoryEntry> = persistentListOf(),
     /** The rule reporters cited most, by title, when any did. */
     val citedRule: String? = null,
+    /** The author's appeal, when it's why the subject is open again. */
+    val appeal: ReviewAppeal? = null,
 )
 
 /** The confirmation an answer asks for before it's sent: Take down with the rule broken, Remove member or Ban member. */
@@ -135,6 +140,8 @@ data class ClubReviewState(
     /** How many reports were answered in this pass, and how many skipped, for the done page. */
     val answered: Int = 0,
     val skipped: Int = 0,
+    /** The subjects answered in this pass, which the side pane marks and no longer counts. */
+    val answeredSubjects: ImmutableList<String> = persistentListOf(),
     /** Whether this account holds a session as the club; without it the page offers to sign in as the club. */
     val canReview: Boolean = true,
     /** Whether a sign-in as the club is waiting on the browser. */
@@ -195,6 +202,17 @@ data class ClubReviewState(
 
     /** Whether [report] is the one under review, for the side pane's selection. */
     fun isCurrent(report: OpenReport): Boolean = report.subject == current?.subject
+
+    /** Whether [report] was answered in this pass: the side pane marks it Answered. */
+    fun isAnswered(report: OpenReport): Boolean = report.subject in answeredSubjects
+
+    /** How many reports are still waiting: the side pane's heading. */
+    val waitingCount: Int
+        get() = reports.count { it.subject !in answeredSubjects }
+
+    /** What the side pane says under [report]'s kind: how many reported it, or that it was answered. */
+    fun paneLine(report: OpenReport): AppText =
+        if (isAnswered(report)) ClubModerationTexts.answeredRow else ClubModerationTexts.reportCount(report.reportCount)
 }
 
 sealed interface ClubReviewEvent {

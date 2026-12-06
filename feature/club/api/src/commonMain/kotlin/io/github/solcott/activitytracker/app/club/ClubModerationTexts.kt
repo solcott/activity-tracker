@@ -111,8 +111,18 @@ object ClubModerationTexts {
         else AppText.named("club_review_reported_in", AppText.written(clubName), ago)
     }
 
+    /** "Appealed by its author 5 min ago": why a subject the club answered is open again. */
+    fun appealed(appeal: ReviewAppeal, now: Instant): AppText =
+        AppText.named("club_review_appealed", DurationText.approximate(now - appeal.at))
+
+    /** The author's appeal note, quoted, or null without one. */
+    fun appealQuote(appeal: ReviewAppeal): AppText? = appeal.note?.let { AppText.named("club_review_appeal_note", AppText.written(it)) }
+
     /** A reason's label: the known reasons by name, anything else as Other. */
     fun reason(reasonType: String): AppText = ReportTexts.clubReason(reasonType)
+
+    /** A side pane row's line once its report was answered in this pass. */
+    val answeredRow: AppText = AppText.named("club_review_answered_row")
 
     /** A reason's count: "2 reports". */
     fun reportCount(count: Int): AppText = AppText.count("club_report_count", count)

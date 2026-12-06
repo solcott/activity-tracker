@@ -1946,6 +1946,9 @@
     <string name="club_review_position">%1$s of %2$s</string>
     <string name="club_review_reported_in">Reported in %1$s · first %2$s ago</string>
     <string name="club_review_first_reported">First reported %1$s ago</string>
+    <string name="club_review_answered_row">Answered</string>
+    <string name="club_review_appealed">Appealed by its author %1$s ago</string>
+    <string name="club_review_appeal_note">“%1$s”</string>
     <string name="club_reason_spam">Spam</string>
     <string name="club_reason_violation">Breaks a club rule</string>
     <string name="club_reason_misleading">Misleading</string>
@@ -2038,10 +2041,10 @@
     <string name="club_notice_taken_down_effect">Only you can still see it.</string>
     <string name="club_notice_hidden_effect">Members see it collapsed and can open it.</string>
     <string name="club_notice_rule">It breaks “%1$s”. %2$s</string>
+    <string name="club_notice_reason">Reason: %1$s. %2$s</string>
     <string name="club_appeal_waiting">Your appeal is waiting for the club's moderators.</string>
     <string name="club_appeal_upheld">The club looked again and kept its decision.</string>
     <string name="club_appeal_reversed">The club took its decision back.</string>
-    <string name="club_notice_reason">Reason: %1$s. %2$s</string>
     <string name="club_appeal">Appeal</string>
     <string name="club_appeal_title">Appeal</string>
     <string name="club_appeal_note">Why should the club look again? (optional)</string>

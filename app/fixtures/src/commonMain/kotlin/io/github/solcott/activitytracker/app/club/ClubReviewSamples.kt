@@ -138,7 +138,8 @@ object ClubReviewSamples {
 
     /**
      * What [all] doesn't show: a comment, an event and a member under review; earlier answers, open; the reporters' notes; each
-     * confirmation; the last report; All reviewed; the report's details failing; an answer failing; and no session as the club.
+     * confirmation; an author's appeal; reports answered in this pass, marked in the side pane; the last report; All reviewed; the report's
+     * details failing; an answer failing; and no session as the club.
      */
     val variants: Map<String, ClubReviewState>
         get() =
@@ -158,6 +159,12 @@ object ClubReviewSamples {
                 "answerFailed" to at(0).copy(error = UiError(UiError.Kind.AnswerClubReport, DataError.Network)),
                 "answering" to at(0).copy(answering = true),
                 "signIn" to at(0).copy(canReview = false),
+                "appealed" to
+                    at(
+                        0,
+                        threadDetail.copy(appeal = ReviewAppeal(Fixed.NOW - 5.minutes, "It's a club member selling to members, not spam.")),
+                    ),
+                "answeredPane" to at(2).copy(answered = 2, answeredSubjects = reports.take(2).map { it.subject }.toImmutableList()),
                 "single" to at(0).copy(queue = ContentStates.loaded(reports.take(1).toImmutableList())),
             )
 }

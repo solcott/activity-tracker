@@ -188,6 +188,16 @@ private struct ClubReviewDetailSections: View {
         let history = detail.history.elements(as: ReviewHistoryEntry.self)
         Section {
             ClubReviewSubjectCard(subject: detail.subject)
+            if let appeal = detail.appeal {
+                VStack(alignment: .leading, spacing: 4) {
+                    clock.text(texts.appealed(appeal: appeal, now: clock.now))
+                    if let note = texts.appealQuote(appeal: appeal) {
+                        Text(note).font(.subheadline).foregroundStyle(.secondary)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+                .padding(.vertical, 4)
+            }
             if !reasons.isEmpty || detail.citedRule != nil {
                 VStack(alignment: .leading, spacing: 8) {
                     if !reasons.isEmpty {
