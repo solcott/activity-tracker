@@ -3418,6 +3418,8 @@
     <string name="club_week_spoken_none">This week: no events, today is %1$s</string>
     <string name="week_strip_day">%1$s: %2$s</string>
     <string name="club_identity_spoken">%1$s, %2$s</string>
+    <string name="club_spoken_pair">%1$s, %2$s</string>
+    <string name="club_thread_unread">unread</string>
     <string name="club_members_heading">Members (%1$s)</string>
     <string name="club_members_all">All %1$s</string>
     <string name="club_threads_count_heading">Threads (%1$s)</string>

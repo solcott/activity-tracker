@@ -11,9 +11,11 @@ import io.github.solcott.activitytracker.lexicon.app.ClubEventView
 import io.github.solcott.activitytracker.lexicon.app.ClubStatSport
 import io.github.solcott.activitytracker.lexicon.app.ClubStatsTotal
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadView
+import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
 /**
@@ -160,6 +162,30 @@ object ClubPageTexts {
         val today = WeekStrip.weekdayName(week.today)
         return AppText.joined(days)?.let { AppText.named("club_week_spoken", it, today) } ?: AppText.named("club_week_spoken_none", today)
     }
+
+    /** A thread row's muted line under its title (design D5): the author and the start of the text, "Carol · Meet at the lot…". */
+    fun threadLine(thread: ClubThreadView): AppText {
+        val author = LabelText.shownName(thread.author)
+        return thread.text?.takeIf { it.isNotBlank() }?.let { AppText.dotted(author, AppText.written(it.replace('\n', ' '))) } ?: author
+    }
+
+    /**
+     * What a thread row reads as (design D9): its title, "unread" when it is, then its author, replies and last activity, "Saturday's
+     * route, unread, Carol, 3 replies, 5 minutes ago".
+     */
+    fun threadSpoken(thread: ClubThreadView, unread: Boolean, now: Instant, zone: TimeZone): AppText =
+        listOfNotNull(
+                AppText.written(thread.title),
+                unreadMark.takeIf { unread },
+                ClubDiscussionTexts.badge(thread),
+                LabelText.shownName(thread.author),
+                ClubDiscussionTexts.replies(thread),
+                ClubDiscussionTexts.lastActivity(thread, now, zone),
+            )
+            .reduce { line, next -> AppText.named("club_spoken_pair", line, next) }
+
+    /** What a screen reader says of an unread thread's row. */
+    val unreadMark: AppText = AppText.named("club_thread_unread")
 
     /** The thread page's reply field (design D6): "Reply to Carol's thread". */
     fun replyHint(thread: ClubThreadView): AppText = AppText.named("club_thread_reply_hint", LabelText.shownName(thread.author))

@@ -4,9 +4,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlexAlignItems
-import androidx.compose.foundation.layout.FlexBox
-import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -21,7 +18,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,13 +29,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
-import io.github.solcott.activitytracker.app.ui.Avatar
+import io.github.solcott.activitytracker.app.ui.ClubAvatar
 import io.github.solcott.activitytracker.app.ui.ClubHeaderMosaic
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.ErrorText
@@ -57,12 +54,15 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.SidePaneWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
+import io.github.solcott.activitytracker.app.ui.clubAvatarShape
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.club_about
@@ -77,16 +77,13 @@ import io.github.solcott.activitytracker.composeApp.resources.club_leave_body
 import io.github.solcott.activitytracker.composeApp.resources.club_leave_title
 import io.github.solcott.activitytracker.composeApp.resources.club_manage
 import io.github.solcott.activitytracker.composeApp.resources.club_member
-import io.github.solcott.activitytracker.composeApp.resources.club_members_title
 import io.github.solcott.activitytracker.composeApp.resources.club_request
 import io.github.solcott.activitytracker.composeApp.resources.club_requested
 import io.github.solcott.activitytracker.composeApp.resources.club_requested_note
 import io.github.solcott.activitytracker.composeApp.resources.club_rules
 import io.github.solcott.activitytracker.composeApp.resources.club_title
 import io.github.solcott.activitytracker.data.di.SessionScope
-import io.github.solcott.activitytracker.lexicon.app.ClubMemberView
 import io.github.solcott.activitytracker.lexicon.app.ClubView
-import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
@@ -135,6 +132,7 @@ fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
                                 contentPadding = padding + PAGE_PADDING,
                             ) {
                                 identity(state, club, retry, leave)
+                                week(state, wide = true)
                             }
                             LazyColumn(
                                 Modifier.weight(1f, fill = false).widthIn(max = DETAILS_MAX_WIDTH).fillMaxHeight(),
@@ -147,7 +145,8 @@ fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
                         }
                     } else {
                         LazyColumn(Modifier.fillMaxSize(), state = identityList, contentPadding = padding + PAGE_PADDING) {
-                            if (state.tab != ClubTab.About) compactIdentity(state, retry, leave) else identity(state, club, retry, leave)
+                            if (state.foldsHeader) memberIdentity(state, retry, leave) else identity(state, club, retry, leave)
+                            week(state, wide = false)
                             tabs(state)
                             tabContent(state, club)
                         }
@@ -199,7 +198,7 @@ fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
 /** The header, the main action and what the page says of a club the AppView reads only in part. */
 private fun LazyListScope.identity(state: ClubState, club: ClubView, retry: () -> Unit, leave: () -> Unit) =
     identityItems(state, retry, leave, showsAction = true) {
-        Header(club, state.mosaic, state.membersText, state.members, state.viewerRole)
+        Header(club, state.mosaic, state.membersText)
     }
 
 /**
@@ -231,13 +230,15 @@ internal fun LazyListScope.details(state: ClubState, club: ClubView) {
         }
     if (state.rules.isNotEmpty()) {
         item(key = "rules") {
-            Section(stringResource(Res.string.club_rules)) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    state.rules.forEachIndexed { index, rule ->
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(ClubPageTexts.ruleHeading(index, rule.title).string(), style = MaterialTheme.typography.titleSmall)
-                            Text(rule.text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
+            ClubSection(stringResource(Res.string.club_rules)) {
+                AppStripCard(state.rules) { index, rule ->
+                    Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            ClubPageTexts.ruleHeading(index, rule.title).string(),
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(rule.text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -245,14 +246,20 @@ internal fun LazyListScope.details(state: ClubState, club: ClubView) {
     }
     if (state.members.isNotEmpty()) {
         item(key = "members") {
-            Section(stringResource(Res.string.club_members_title), padded = false) {
-                Column(Modifier.padding(vertical = 4.dp)) {
+            ClubSection(ClubPageTexts.membersHeading(state.memberCount).string()) {
+                AppStripCard {
                     state.members.forEach { member ->
                         PersonRow(
                             member.actor,
                             onClick = { state.eventSink(ClubEvent.OpenMember(member.actor.did.value)) },
                             badge = state.memberRole(member),
                         )
+                    }
+                    if (state.offersAllMembers) {
+                        AppStripDivider()
+                        AppTextButton(onClick = { state.eventSink(ClubEvent.ShowAllMembers) }, Modifier.padding(vertical = 4.dp)) {
+                            Text(ClubPageTexts.allMembers(state.memberCount).string())
+                        }
                     }
                 }
             }
@@ -359,66 +366,41 @@ private fun Muted(text: String) {
 }
 
 /**
- * The club's header: its cover and home-area mosaic, then a card with the avatar beside the name, sports and place, member count with up to
- * five members' faces, how to join and, for a non-public club, its visibility. Without a mosaic, the card alone.
+ * The full header (design D2): the cover and home-area mosaic, the 64px club avatar overlapping its lower edge (or alone without one), the
+ * name in headline, a muted line with the sports, place and member count, and the visibility badge for a club that isn't public. It sits on
+ * the page's ground, as the activity page's title block does.
  */
 @Composable
-private fun Header(club: ClubView, mosaic: ClubMosaic?, members: AppText?, faces: ImmutableList<ClubMemberView>, role: AppText?) {
+private fun Header(club: ClubView, mosaic: ClubMosaic?, members: AppText?) {
     val basic = club.basic
+    val ground = MaterialTheme.colorScheme.background
     Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        mosaic?.let { ClubHeaderMosaic(it) }
-        AppCard {
-            Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Avatar(basic.avatar, basic.displayName, AVATAR_SIZE)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(basic.displayName, style = MaterialTheme.typography.headlineSmall)
-                    ClubTexts.summary(basic)?.let {
-                        Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    members?.let { MemberCount(it.string(), faces) }
-                    FlexBox(
-                        config = {
-                            wrap(FlexWrap.Wrap)
-                            gap(6.dp)
-                        },
-                    ) {
-                        role?.let { MarkBadge(it.string()) }
-                        MarkBadge(ClubTexts.joinPolicy(basic).string())
-                        ClubTexts.visibility(basic)?.let { MarkBadge(it.string()) }
-                    }
-                }
+        if (mosaic != null) {
+            Box(Modifier.fillMaxWidth()) {
+                ClubHeaderMosaic(mosaic, Modifier.padding(bottom = AVATAR_SIZE / 2))
+                // Ringed in the page's colour, so the avatar reads apart from the mosaic it overlaps.
+                ClubAvatar(
+                    basic,
+                    AVATAR_SIZE,
+                    Modifier.align(Alignment.BottomStart).padding(start = 16.dp).border(AVATAR_RING, ground, clubAvatarShape(AVATAR_SIZE)),
+                )
             }
+        } else {
+            ClubAvatar(basic, AVATAR_SIZE)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(basic.displayName, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+            AppText.dotted(listOfNotNull(ClubTexts.summary(basic), members))?.let {
+                Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            ClubTexts.visibility(basic)?.let { MarkBadge(it.string()) }
         }
     }
 }
 
-/** The member count with the first [faces], up to five, overlapping beside it. The faces are decorative: the count says it. */
-@Composable
-private fun MemberCount(count: String, faces: ImmutableList<ClubMemberView>) {
-    FlexBox(
-        config = {
-            wrap(FlexWrap.Wrap)
-            alignItems(FlexAlignItems.Center)
-            columnGap(8.dp)
-            rowGap(4.dp)
-        },
-    ) {
-        if (faces.isNotEmpty()) {
-            Row(Modifier.clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(-FACE_TUCK)) {
-                faces.take(MAX_FACES).forEach { member ->
-                    Avatar(
-                        member.actor.avatar,
-                        member.actor.shownName,
-                        FACE_SIZE,
-                        // Ringed in the card's colour, so each face reads apart from the one it overlaps.
-                        Modifier.border(2.dp, MaterialTheme.colorScheme.surfaceContainerLow, CircleShape),
-                    )
-                }
-            }
-        }
-        Text(count, style = MaterialTheme.typography.bodyMedium)
-    }
-}
+/** Whether the page folds the header into the identity row: a member, on every view but About (design D1). */
+private val ClubState.foldsHeader: Boolean
+    get() = action == ClubAction.Member && tab != ClubTab.About
 
 /** Whether the header has scrolled up out of view, under the top bar: past it, or its bottom edge above the list's content start. */
 private fun LazyListState.headerScrolledAway(): Boolean {
@@ -428,10 +410,8 @@ private fun LazyListState.headerScrolledAway(): Boolean {
 }
 
 internal const val HEADER_KEY = "header"
-private const val MAX_FACES = 5
-private val FACE_SIZE = 28.dp
-private val FACE_TUCK = 6.dp
 private val AVATAR_SIZE = 64.dp
+private val AVATAR_RING = 3.dp
 private val DETAILS_MAX_WIDTH = 640.dp
 private val PAGE_PADDING = PaddingValues(vertical = 10.dp)
 

@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.club
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,14 +28,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.AddPhotosTile
 import io.github.solcott.activitytracker.app.ui.ChoiceOptions
 import io.github.solcott.activitytracker.app.ui.EmptyListText
@@ -46,14 +51,16 @@ import io.github.solcott.activitytracker.app.ui.RemovablePhotoTile
 import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
+import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.highlight
+import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
 import io.github.solcott.activitytracker.app.ui.pagedFooter
 import io.github.solcott.activitytracker.app.ui.pagedRefreshStatus
@@ -92,15 +99,22 @@ internal fun LazyListScope.discussions(state: ClubState) {
     }
     val retry = { state.eventSink(ClubEvent.RetryThreads) }
     pagedRefreshStatus(state.threads, UiError.Kind.LoadClubThreads, retry)
-    items(state.threads.items, key = { it.uri.value }) { thread ->
-        ClubThreadRow(
-            thread,
-            isNew = state.isNew(thread),
-            onClick = { state.eventSink(ClubEvent.OpenThread(thread.uri.value)) },
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-            shown = state.threadShown(thread),
-            clubName = state.content.data?.basic?.displayName.orEmpty(),
-        )
+    val threads = state.threads.items
+    if (threads.isNotEmpty()) {
+        // One card of rows under "Threads (6)", split by hairlines (DESIGN.md "Card rows").
+        item(key = "threads", contentType = "threads") {
+            ClubSection(ClubPageTexts.threadsHeading(threads.size).string()) {
+                AppStripCard(threads) { _, thread ->
+                    ClubThreadRow(
+                        thread,
+                        isNew = state.isNew(thread),
+                        onClick = { state.eventSink(ClubEvent.OpenThread(thread.uri.value)) },
+                        shown = state.threadShown(thread),
+                        clubName = state.content.data?.basic?.displayName.orEmpty(),
+                    )
+                }
+            }
+        }
     }
     pagedFooter(state.threads, UiError.Kind.LoadClubThreads, onRetry = retry) { EmptyListText(ClubDiscussionTexts.empty.string()) }
 }
@@ -127,11 +141,13 @@ private fun DiscussionsOff(state: ClubState, note: String) {
 }
 
 /**
- * A thread's row (DESIGN.md "Card pages"): the Pin icon on a pinned thread and the title, the Announcement badge, the start of the text,
- * then who wrote it, when it last moved and its replies. A thread with activity since the viewer's last visit has a dot before its title.
- * [selected] marks the open thread in the thread page's side pane.
+ * A thread's row in its card of rows (design D5): the title over two lines at most, then, muted, the author and the start of the text; the
+ * reply count and the last activity trailing as a small stat. A pinned thread leads with the Pin icon, an announcement carries its neutral
+ * badge, and an unread one has its title in semibold after a 6px ink dot. The row reads as one element (design D9). [selected] marks the
+ * open thread in the thread page's side pane.
  */
 @Composable
+@Suppress("LongMethod", "LongParameterList") // One row's parts in reading order; the thread, its marks and how it's listed.
 internal fun ClubThreadRow(
     thread: ClubThreadView,
     isNew: Boolean,
@@ -143,51 +159,61 @@ internal fun ClubThreadRow(
 ) {
     // A thread the club took down keeps its place with nothing of what it said; one it hid is collapsed, Show opening it.
     when (shown) {
-        ClubThreadShown.TakenDown -> return TakenDownPlaceholder(ClubModerationTexts.takenDownBy(clubName).string(), modifier)
-        ClubThreadShown.Hidden -> return AppCard(modifier = modifier) { HiddenCollapse(onShow = onClick) }
+        ClubThreadShown.TakenDown ->
+            return TakenDownPlaceholder(ClubModerationTexts.takenDownBy(clubName).string(), modifier.padding(vertical = 12.dp))
+        ClubThreadShown.Hidden -> return HiddenCollapse(onShow = onClick, modifier = modifier)
         ClubThreadShown.Whole -> Unit
     }
     val now = LocalClock.current.now()
     val zone = LocalTimeZone.current
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    AppCard(onClick = onClick, modifier = modifier) {
-        Column(
-            Modifier.then(if (selected) Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh) else Modifier).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (isNew) {
-                    val newMark = ClubDiscussionTexts.newMark.string()
-                    Box(
-                        Modifier.size(8.dp).background(MaterialTheme.colorScheme.primary, CircleShape).semantics {
-                            contentDescription = newMark
-                        },
-                    )
-                }
-                if (thread.pin != null) PlatformIcon(AppIcon.Pin, ClubDiscussionTexts.pinned.string(), size = 18.dp, tint = muted)
+    val spoken = ClubPageTexts.threadSpoken(thread, isNew, now, zone).string()
+    Row(
+        modifier
+            .fillMaxWidth()
+            .highlight(selected = selected, placement = HighlightPlacement.Fill)
+            .clickable(onClick = onClick)
+            .highlightInset(placement = HighlightPlacement.Fill)
+            .clearAndSetSemantics {
+                contentDescription = spoken
+                role = Role.Button
+            },
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (isNew) Box(Modifier.size(UNREAD_DOT).background(MaterialTheme.colorScheme.onSurface, CircleShape))
+                if (thread.pin != null) PlatformIcon(AppIcon.Pin, null, size = 16.dp, tint = muted)
                 Text(
                     thread.title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.bodyLarge,
                     fontWeight = if (isNew) FontWeight.SemiBold else null,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f, fill = false),
                 )
             }
             ClubDiscussionTexts.badge(thread)?.let { MarkBadge(it.string()) }
-            thread.text?.let {
-                Text(it, style = MaterialTheme.typography.bodyMedium, color = muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
             Text(
-                ClubDiscussionTexts.meta(thread, now, zone).string(),
+                ClubPageTexts.threadLine(thread).string(),
                 style = MaterialTheme.typography.bodySmall,
                 color = muted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                PlatformIcon(AppIcon.Comment, null, size = 14.dp, tint = muted)
+                Text(AppText.whole(thread.replyCount).string(), style = MaterialTheme.typography.labelLarge)
+            }
+            Text(ClubDiscussionTexts.lastActivity(thread, now, zone).string(), style = MaterialTheme.typography.bodySmall, color = muted)
+        }
     }
 }
+
+private val UNREAD_DOT = 6.dp
 
 /**
  * The New thread sheet (clubs/club-discussions "Writing a thread"): the title and text fields, each counting near its limit and red past

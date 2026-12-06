@@ -24,17 +24,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.interactions.CommentComposerBar
+import io.github.solcott.activitytracker.app.interactions.CommentsTexts
 import io.github.solcott.activitytracker.app.interactions.LoadMoreNearTheEnd
+import io.github.solcott.activitytracker.app.interactions.SocialCount
+import io.github.solcott.activitytracker.app.interactions.SocialCountsRow
 import io.github.solcott.activitytracker.app.interactions.comments
 import io.github.solcott.activitytracker.app.report.ReportingHost
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.ErrorText
-import io.github.solcott.activitytracker.app.ui.LikeButton
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
@@ -46,6 +54,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
@@ -53,6 +62,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import io.github.solcott.activitytracker.app.ui.shownNameLabel
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
+import io.github.solcott.activitytracker.composeApp.resources.club_tab_discussions
 import io.github.solcott.activitytracker.composeApp.resources.club_thread_delete
 import io.github.solcott.activitytracker.composeApp.resources.club_thread_delete_detail
 import io.github.solcott.activitytracker.composeApp.resources.club_thread_delete_question
@@ -79,8 +89,8 @@ fun ClubThreadUi(state: ClubThreadState, modifier: Modifier = Modifier) {
     val retry = { state.eventSink(ClubThreadEvent.Retry) }
     WithWindowWidth(modifier) { width ->
         ListScreen(
-            // The thread's title heads its body, so the bar names nothing over it.
-            title = "",
+            // The bar says where the thread lives; its own title heads the post card (design D6).
+            title = stringResource(Res.string.club_tab_discussions),
             onBack = { state.eventSink(ClubThreadEvent.Back) },
             content = state.content,
             errorKind = UiError.Kind.LoadClubThread,
@@ -89,7 +99,11 @@ fun ClubThreadUi(state: ClubThreadState, modifier: Modifier = Modifier) {
             verticalPadding = 12.dp,
             notFound = if (state.notFound) stringResource(Res.string.club_thread_not_found) else null,
             actions = { page?.let { ThreadMenu(it, state.eventSink) } },
-            bottomBar = { page?.takeIf { !it.comments.readOnly }?.let { CommentComposerBar(it.comments) } },
+            bottomBar = {
+                page
+                    ?.takeIf { !it.comments.readOnly }
+                    ?.let { CommentComposerBar(it.comments, hint = ClubPageTexts.replyHint(it.thread).string()) }
+            },
             sidePane = if (width == WindowWidth.Expanded) ({ ThreadsPane(state) }) else null,
         ) { loaded ->
             item(key = "refresh") { RefreshStatus(state.content, UiError.Kind.LoadClubThread, retry) }
@@ -132,14 +146,18 @@ private fun ThreadMenu(page: ClubThreadPage, send: (ClubThreadEvent) -> Unit) {
     }
 }
 
-/** The thread itself: badge, author and time, text, photos, what it shares, and its like. */
+/**
+ * The thread as a post card (design D6): the author's person line (avatar, name, when), the pin and announcement marks, the title in
+ * title-large, the text, its photos, what it shares, and its like and reply counts on the shared [SocialCountsRow]. A thread the club took
+ * down or hid keeps its place as the moderation parts draw it, with the author's notice and Appeal over it.
+ */
 private fun LazyListScope.body(page: ClubThreadPage, send: (ClubThreadEvent) -> Unit) {
     item(key = "thread") {
         val thread = page.thread
         val now = LocalClock.current.now()
         val zone = LocalTimeZone.current
         val muted = MaterialTheme.colorScheme.onSurfaceVariant
-        Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             page.error?.let { ErrorText(it) }
             page.notice?.let { ModerationNoticeCard(it, onAppeal = { send(ClubThreadEvent.Appeal) }) }
             when (page.shown) {
@@ -153,19 +171,34 @@ private fun LazyListScope.body(page: ClubThreadPage, send: (ClubThreadEvent) -> 
                     Text(ClubSettingsTexts.signIn(page.signingInAsClub).string())
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (thread.pin != null) PlatformIcon(AppIcon.Pin, ClubDiscussionTexts.pinned.string(), size = 18.dp, tint = muted)
-                ClubDiscussionTexts.badge(thread)?.let { MarkBadge(it.string()) }
+            AppCard {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Avatar(thread.author.avatar, shownNameLabel(thread.author), AUTHOR_AVATAR, Modifier.clearAndSetSemantics {})
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                shownNameLabel(thread.author),
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                CommentsTexts.posted(thread.createdAt, now, zone).string(),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = muted,
+                            )
+                        }
+                        if (thread.pin != null) PlatformIcon(AppIcon.Pin, ClubDiscussionTexts.pinned.string(), size = 18.dp, tint = muted)
+                        ClubDiscussionTexts.badge(thread)?.let { MarkBadge(it.string()) }
+                    }
+                    Text(thread.title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+                    thread.text?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+                    Photos(page)
+                    thread.embed?.let { Embed(it, send) }
+                    Counts(page, send)
+                }
             }
-            Text(thread.title, style = MaterialTheme.typography.headlineSmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Avatar(thread.author.avatar, shownNameLabel(thread.author), AUTHOR_AVATAR)
-                Text(ClubDiscussionTexts.posted(thread, now, zone).string(), style = MaterialTheme.typography.bodyMedium, color = muted)
-            }
-            thread.text?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
-            Photos(page)
-            thread.embed?.let { Embed(it, send) }
-            Likes(page, send)
         }
     }
 }
@@ -209,28 +242,29 @@ private fun Embed(embed: ClubThreadEmbedView, send: (ClubThreadEvent) -> Unit) {
     if (kind == null) AppCard(content = content) else AppCard(onClick = { send(ClubThreadEvent.OpenEmbed) }, content = content)
 }
 
+/** The like and reply counts on the shared row: Like a button of its own on someone else's thread, the count read as "3 likes". */
 @Composable
-private fun Likes(page: ClubThreadPage, send: (ClubThreadEvent) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (page.offersLike) {
-            LikeButton(page.liked, ClubDiscussionTexts.likeLabel(page.liked).string(), onClick = { send(ClubThreadEvent.Like) })
-        }
-        ClubDiscussionTexts.likes(page.thread)?.let { likes ->
-            Text(
-                likes.string(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+private fun Counts(page: ClubThreadPage, send: (ClubThreadEvent) -> Unit) {
+    val thread = page.thread
+    SocialCountsRow {
+        SocialCount(
+            AppIcon.Like,
+            AppText.whole(thread.likeCount).string(),
+            CommentsTexts.likeCount(thread.likeCount).string(),
+            filled = page.liked,
+            iconLabel = if (page.offersLike) ClubDiscussionTexts.likeLabel(page.liked).string() else null,
+            onIconClick = if (page.offersLike) ({ send(ClubThreadEvent.Like) }) else null,
+        )
+        SocialCount(AppIcon.Comment, AppText.whole(page.comments.count).string(), CommentsTexts.count(page.comments).string())
     }
 }
 
 /** The club's threads beside the open one in a wide window, the open one marked. */
 @Composable
 private fun ThreadsPane(state: ClubThreadState) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(Res.string.club_threads_heading), style = MaterialTheme.typography.titleSmall)
-        state.threads.items.forEach { thread ->
+    val threads = state.threads.items
+    ClubSection(stringResource(Res.string.club_threads_heading)) {
+        AppStripCard(threads) { _, thread ->
             ClubThreadRow(
                 thread,
                 isNew = false,
@@ -243,4 +277,4 @@ private fun ThreadsPane(state: ClubThreadState) {
     }
 }
 
-private val AUTHOR_AVATAR = 28.dp
+private val AUTHOR_AVATAR = 40.dp
