@@ -112,6 +112,24 @@ internal fun clubAccountTakenDown(club: Expression<String>, member: Expression<S
         },
     )
 
+/**
+ * Accounts in [club] (the outer query's [member] column) served to [viewer]: all but those the club took down, whose threads, comments,
+ * answers, activities and stats inside the club only the account itself still sees (clubs/club-moderation).
+ */
+internal fun clubAccountServed(viewer: Did?, club: Expression<String>, member: Expression<String>): Op<Boolean> =
+    not(clubAccountTakenDown(club, member)).let { served ->
+        if (viewer == null) served else (member eq stringParam(viewer.value)) or served
+    }
+
+/** The accounts [club] took down in its members space and hasn't let expire. */
+internal fun JdbcTransaction.takenDownAccounts(club: String): Set<String> =
+    ClubLabels.select(ClubLabels.subjectUri)
+        .where {
+            (ClubLabels.clubDid eq club) and ClubLabels.subjectSpace.isNull() and (ClubLabels.value eq LabelValues.TAKEDOWN) and unexpired()
+        }
+        .map { it[ClubLabels.subjectUri] }
+        .toSet()
+
 /** A `LIKE` pattern for space URIs of the space [type]. */
 private fun spacePattern(type: String): String = "%/$type/%"
 

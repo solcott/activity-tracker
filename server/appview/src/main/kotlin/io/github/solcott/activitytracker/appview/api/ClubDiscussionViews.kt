@@ -242,8 +242,13 @@ class ClubDiscussionViews(
     }
 }
 
-/** Threads [viewer] is shown: by an author in no block with them, not muted by them, and not taken down. */
-internal fun threadsListedTo(viewer: Did?): Op<Boolean> = recordListedTo(viewer, ClubThreads.authorDid, ClubThreads.uri, ClubThreads.cid)
+/**
+ * Threads [viewer] is shown: by an author in no block with them, not muted by them, and not taken down, nor by an account the club took
+ * down (clubs/club-moderation), which only its author still sees.
+ */
+internal fun threadsListedTo(viewer: Did?): Op<Boolean> =
+    recordListedTo(viewer, ClubThreads.authorDid, ClubThreads.uri, ClubThreads.cid) and
+        clubAccountServed(viewer, ClubThreads.clubDid, ClubThreads.authorDid)
 
 /**
  * The author of the thread [uri], if [viewer] may read its club's discussions and is shown it ([threadsListedTo]); otherwise `NotFound`, as

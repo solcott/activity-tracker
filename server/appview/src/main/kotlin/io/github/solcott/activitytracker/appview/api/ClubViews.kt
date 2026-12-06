@@ -60,7 +60,7 @@ import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.not
 import org.jetbrains.exposed.v1.core.notInList
 import org.jetbrains.exposed.v1.core.notInSubQuery
-import org.jetbrains.exposed.v1.core.or
+import org.jetbrains.exposed.v1.core.stringParam
 import org.jetbrains.exposed.v1.core.wrapAsExpression
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
@@ -169,6 +169,8 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
                 .map { it[ClubMembers.memberDid] }
         return (Activities.authorDid inSubQuery ClubMembers.select(ClubMembers.memberDid).where { people }) and
             (Activities.authorDid notInList appReaders) and
+            // An account the club took down is served to no one in the club but itself (clubs/club-moderation).
+            clubAccountServed(viewer, stringParam(club.value), Activities.authorDid) and
             (Activities.authorDid notInSubQuery ClubPrefsHidden.select(ClubPrefsHidden.did).where { ClubPrefsHidden.clubDid eq club.value })
     }
 
@@ -206,7 +208,9 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
                             .map { it[ClubPrefsStatsHidden.did] }
                 val notServed =
                     Actors.select(Actors.did).where { (Actors.did inList people) and not(accountServed(Actors.did)) }.map { it[Actors.did] }
-                (optedOut + notServed).toSet()
+                // An account the club took down counts for no one but itself (clubs/club-moderation).
+                val takenDown = takenDownAccounts(club.value) - viewer.value
+                (optedOut + notServed + takenDown).toSet()
             }
         return StatsScope(
             listed = people.filterNot { it in unlisted },
@@ -243,8 +247,7 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
                         (if (actors != null) ClubMembers.memberDid inList actors else Op.TRUE) and
                         notBlocked(viewer, ClubMembers.memberDid) and
                         // An account the club took down is served to no one in the club but itself (clubs/club-moderation).
-                        (not(clubAccountTakenDown(ClubMembers.clubDid, ClubMembers.memberDid)) or
-                            (viewer?.let { ClubMembers.memberDid eq it.value } ?: Op.FALSE))
+                        clubAccountServed(viewer, ClubMembers.clubDid, ClubMembers.memberDid)
                 }
                 .map { it[ClubMembers.memberDid] to rolesOf(it) }
                 .filterNot { (_, roles) -> isAppReader(roles) }

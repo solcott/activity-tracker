@@ -362,7 +362,9 @@ class ClubEventViews(
         if (rows.isEmpty()) return emptyList()
         val club = rows.first()[ClubEvents.clubDid]
         val answers = answersOf(club, rows.map { it[ClubEvents.rkey] })
-        val blocking = blockedAmong(viewer.value, answers.values.flatten().map { it.author }.distinct())
+        // Counts leave out those in a block with the viewer and accounts the club took down (clubs/club-moderation), as the list does.
+        val blocking =
+            blockedAmong(viewer.value, answers.values.flatten().map { it.author }.distinct()) + (takenDownAccounts(club) - viewer.value)
         val routes = routesOf(rows.mapNotNull { it[ClubEvents.routeUri] })
         val labels = clubEventLabels(rows.map { it[ClubEvents.uri] })
         val member = audience == EventAudience.MEMBERS
@@ -418,7 +420,8 @@ class ClubEventViews(
     /** Going and Maybe, less those in a block with [viewer]: Going within the cap first, then Maybe, then the waitlist in order. */
     private fun JdbcTransaction.attendeesOf(club: String, rkey: String, cap: Int?, viewer: Did): List<ClubEventAttendee> {
         val answers = answersOf(club, listOf(rkey))[rkey].orEmpty()
-        val blocking = blockedAmong(viewer.value, answers.map { it.author })
+        // An account the club took down is listed to no one but itself (clubs/club-moderation); like a block, its place still counts.
+        val blocking = blockedAmong(viewer.value, answers.map { it.author }) + (takenDownAccounts(club) - viewer.value)
         val (going, waiting) = split(answers, cap)
         val maybe = answers.filter { it.status == CalendarRsvpStatus.INTERESTED }
         val shown =
@@ -492,6 +495,7 @@ private fun linkShownTo(viewer: Did): Op<Boolean> =
         confirmedMemberOf(ClubEvents.clubDid, stringParam(viewer.value)) and
         clubNotTakenDown(ClubEvents.clubDid) and
         eventNotTakenDown() and
+        clubAccountServed(viewer, ClubEvents.clubDid, ClubEventActivities.athleteDid) and
         visibleTo(viewer, visibility = ClubEventActivities.visibility, author = ClubEventActivities.athleteDid, record = null, cid = null)
 
 /**

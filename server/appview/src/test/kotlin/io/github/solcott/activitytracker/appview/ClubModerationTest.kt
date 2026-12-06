@@ -352,4 +352,20 @@ class ClubModerationTest : ClubFixture() {
             decode(client.query(Nsid.CLUB_GET_MEMBERS, "club=$CLUB&banned=true", alice).bodyAsText(), GetMembers.Output.serializer())
         assertEquals(emptyList(), banned.members.map { it.actor.did.value })
     }
+
+    @Test
+    fun anAccountTheClubTookDownIsLeftOutOfThreadsAndCommentsButNotForItself() = testApplication {
+        application { appView(config, db, verifier) }
+        riders()
+        thread(alice, "3t1")
+        thread(bob, "3t2")
+        comment(bob, "3c1", threadUri(alice, "3t1"))
+        comment(DAVE, "3c2", threadUri(alice, "3t1"))
+        clubLabel(members, "3l1", bob, "!takedown")
+
+        assertEquals(listOf("3t1"), client.threads(alice).threads.map { it.uri.rkey })
+        assertEquals(listOf("3c2"), client.comments(alice, threadUri(alice, "3t1")).comments.map { it.uri.rkey })
+        assertTrue("3t2" in client.threads(bob).threads.map { it.uri.rkey }, "his own thread is whole to him")
+        assertEquals(listOf("3c1", "3c2"), client.comments(bob, threadUri(alice, "3t1")).comments.map { it.uri.rkey })
+    }
 }
