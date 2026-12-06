@@ -93,6 +93,17 @@ For each namespace marked as generated, the build SHALL produce the Kotlin mirro
 - **WHEN** a query in a generated namespace returns a list of a def from a namespace that is still hand-written
 - **THEN** the generated output type holds the existing hand-written type, and the drift check passes for both
 
+### Requirement: A namespace may be generated one lexicon at a time
+A single lexicon file SHALL be markable as generated while the rest of its namespace stays hand-written. The build SHALL then produce that lexicon's types from its JSON, with no hand-written schema types for it, and keep the namespace's other lexicons hand-written. A generated lexicon's fields that refer to still hand-written defs, in its own namespace or another, SHALL hold their existing Kotlin types.
+
+#### Scenario: One lexicon of a hand-written namespace is generated
+- **WHEN** one record lexicon of a namespace that is otherwise hand-written is marked as generated
+- **THEN** the build produces that record's types from its JSON, its other lexicons keep their hand-written types, and the drift check passes for both
+
+#### Scenario: A generated record refers to a def in its own hand-written namespace
+- **WHEN** a generated record's field refers to a def in a lexicon of the same namespace that is still hand-written
+- **THEN** the generated field holds the existing hand-written type, and its serialized form is unchanged
+
 ### Requirement: NSID names in generated namespaces come from the lexicon
 For each record, query and procedure in a generated namespace, the app's named NSID constant SHALL take its value from the generated code, which takes it from the lexicon `id`. A lexicon `id` SHALL be the only place such an NSID is written by hand.
 
