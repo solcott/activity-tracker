@@ -10,8 +10,8 @@ Lands after `add-club-events` (its `AppViewRow`, `EventDateBlock` and `club.getE
 
 ## 2. Shared pieces
 
-- [ ] 2.1 Build `WeekStrip` in `:app-common-ui` and `iosApp/iosApp/Design`: seven days from Monday, today's label bold, past days muted, an ink ring on event days, each marked day a button (D3, D9). Add it to DESIGN.md's Components.
-- [ ] 2.2 Build `ClubIdentityRow` beside `ClubRow` (Compose and iOS): 40px club avatar, name, the muted place and member line, and a trailing slot for the main action (D2).
+- [x] 2.1 Build `WeekStrip` in `:app-common-ui` and `iosApp/iosApp/Design`: seven days from Monday, today's label bold, past days muted, an ink ring on event days, each marked day a button (D3, D9). Add it to DESIGN.md's Components.
+- [x] 2.2 Build `ClubIdentityRow` beside `ClubRow` (Compose and iOS): 40px club avatar, name, the muted place and member line, and a trailing slot for the main action (D2).
 
 ## 3. The club page on Compose
 
@@ -27,17 +27,17 @@ Lands after `add-club-events` (its `AppViewRow`, `EventDateBlock` and `club.getE
 
 ## 5. iOS
 
-- [ ] 5.1 Redraw `ClubPage` to match: identity row or full header, the This week card, the capsule view row in a pinned section header, each view's sections; the side pane once `sidePaneFits` (D7, D8).
-- [ ] 5.2 Redraw `ClubDiscussions` and `ClubThreadPageView` (post card, reply rows, `CommentComposer` at the bottom) (D5, D6).
-- [ ] 5.3 Update the previews and snapshot suites: member with and without a next ride, events off, non-member, About, Discussions, Stats, the thread page, a wide window, light and dark.
+- [x] 5.1 Redraw `ClubPage` to match: identity row or full header, the This week card, the capsule view row in a pinned section header, each view's sections; the side pane once `sidePaneFits` (D7, D8).
+- [x] 5.2 Redraw `ClubDiscussions` and `ClubThreadPageView` (post card, reply rows, `CommentComposer` at the bottom) (D5, D6).
+- [x] 5.3 Update the previews and snapshot suites: member with and without a next ride, events off, non-member, About, Discussions, Stats, the thread page, a wide window, light and dark.
 
 ## 6. Samples, tests and screenshots
 
-- [ ] 6.1 Update `ClubSamples` and the thread samples for each state above; keep `ContentLoadingConformanceTest` passing.
-- [ ] 6.2 Update `ClubUiTest`, the Discussions and thread UI tests for the identity row, the card's parts and the accessibility text from D9.
-- [ ] 6.3 Rewrite the club page and thread screenshot references and look at each before keeping them.
+- [x] 6.1 Update `ClubSamples` and the thread samples for each state above; keep `ContentLoadingConformanceTest` passing.
+- [x] 6.2 Update `ClubUiTest`, the Discussions and thread UI tests for the identity row, the card's parts and the accessibility text from D9.
+- [x] 6.3 Rewrite the club page and thread screenshot references and look at each before keeping them.
 
 ## 7. Finish
 
-- [ ] 7.1 Run a finish review against design D1–D9 and the chosen sketch (`.impeccable/mocks/decision/cp-week.html`), fix what it finds, and record the club identity row and `WeekStrip` in DESIGN.md.
-- [ ] 7.2 Run `./gradlew check` and the iOS build and tests, and set group 11 to done in `.impeccable/redesign-status.md`.
+- [x] 7.1 Run a finish review against design D1–D9 and the chosen sketch (`.impeccable/mocks/decision/cp-week.html`), fix what it finds, and record the club identity row and `WeekStrip` in DESIGN.md.
+- [x] 7.2 Run `./gradlew check` and the iOS build and tests, and set group 11 to done in `.impeccable/redesign-status.md`.
