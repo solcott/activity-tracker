@@ -17,7 +17,9 @@
 - **Both labels.** If a subject carries both a live `!hide` and `!takedown` (Hide after Take down today writes a second label), Reverse deletes every live club `!takedown`/`!hide` label on it, so nothing of the action remains.
 - **Note.** The resolve note is `reverse` (matching `answer.name.lowercase()`), for the moderators' history line, which gains "reversed on Dec 5".
 - **Author's outcome.** `appealState`: after the latest appeal, a `labelEvent` with `deleted = true` and no live label left → `Reversed`; else a `resolved` status → `Upheld`; else `Waiting`. A label deleted later, without an appeal, leaves the notice gone anyway (no live label, no notice).
-- **Answer bar.** Reverse sits first in the bar when shown, outlined like the others (no answer is filled, per "Destructive answers confirm"); it confirms with "Reverse the takedown of <subject>? Members will see it again." Skip, Remove and Ban stay.
+- **The author's notice once the label is gone.** The AppView drops the label, so the thread no longer carries one to hang the notice on. The author's own thread therefore reads their self history even with no label, and shows "Your thread is back · Members see it again · The club took its decision back" for 7 days after the reversal (`ClubModerationNotices.reversal`), then nothing.
+- **Answer bar.** On an appealed subject the bar holds Reverse and "Keep the takedown"/"Keep it hidden" (1 : 1.4); the other label (Hide for a takedown, Take down for a hide) moves to the ⋯ menu with Remove member and Ban member (`ClubReviewState.menuAnswers`).
+- **Confirmation.** Reverse is outlined like the others (no answer is filled, per "Destructive answers confirm"), and its confirm button isn't red; it confirms with "Reverse the decision on this thread? The club's label comes off, members see it as before, and its author is told."
 
 ## Risks / Trade-offs
 

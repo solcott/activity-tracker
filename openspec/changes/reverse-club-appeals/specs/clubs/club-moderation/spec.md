@@ -55,4 +55,4 @@ The author of a taken-down or hidden subject SHALL see a notice on it naming the
 
 #### Scenario: Reversed
 - **WHEN** ana reverses the takedown bob appealed
-- **THEN** members see bob's thread again, and bob sees that the club reversed its decision
+- **THEN** members see bob's thread again, and for a week bob's thread says it's back and that the club took its decision back
