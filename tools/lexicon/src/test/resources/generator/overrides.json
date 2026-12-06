@@ -1,0 +1,35 @@
+{
+  "formats": {
+    "did": "io.github.solcott.activitytracker.lexicon.Did",
+    "at-uri": "io.github.solcott.activitytracker.lexicon.AtUri",
+    "datetime": "kotlin.time.Instant",
+    "blob": "io.github.solcott.activitytracker.lexicon.atproto.BlobRef"
+  },
+  "packages": {"com.example.gen": "com.example.gen"},
+  "generated": ["com.example.gen"],
+  "defs": {
+    "com.example.gen.thing": {
+      "fields": {
+        "distance": {"long": true, "reason": "Metres add up past Int."},
+        "status": {"constants": "ThingRecord.Status", "reason": "Nested in the record."},
+        "shapes[]": {"union": "Shape", "reason": "Named for what it holds."},
+        "pick": {"union": "Pick", "reason": "Named for its field."},
+        "spare": {"type": "Spare", "reason": "A copy of part under its own name."},
+        "self": {"property": "link", "reason": "self can't reach Swift."},
+        "kind": {"default": true, "reason": "Big unless it says otherwise."}
+      }
+    },
+    "com.example.gen.thing#circle": {"kotlin": "Shape.Circle", "reason": "Nested in the union it's a member of."},
+    "com.example.gen.thing#part": {"kotlin": "ThingRecord.Part", "reason": "Nested in the record it belongs to."},
+    "com.example.gen.note": {
+      "keepUnknownFields": true,
+      "fields": {
+        "status": {"default": true, "constants": "NoteStatus", "names": {"com.example.gen.note#notdone": "NOT_DONE"}, "reason": "Draft unless it says otherwise."}
+      },
+      "reason": "Other apps add fields."
+    },
+    "com.example.gen.putThing": {
+      "fields": {"output": {"type": "kotlinx.serialization.json.JsonObject", "reason": "The server answers {}."}}
+    }
+  }
+}

@@ -1,0 +1,108 @@
+package io.github.solcott.activitytracker.tools.lexicon
+
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+
+/**
+ * The least JSON a lexicon object allows: only its required fields, each the simplest valid value of its type (a string of its format, the
+ * first known value, the minimum, an empty array, an unknown member of an open union). A Kotlin type that can't decode it reads stricter
+ * than the lexicon.
+ */
+internal class Samples(private val lexicons: LexiconSet) {
+    /** A record of [nsid] whose record object is [obj]. */
+    fun of(obj: LexType.Obj, nsid: String): JsonObject = objectAt(obj, nsid, nsid, depth = 0)
+
+    /** The object def [id] as a union member, with its `$type`; null when it isn't an object or record. */
+    fun member(id: DefId): JsonObject? =
+        when (val type = lexicons[id]) {
+            is LexType.Obj -> objectAt(type, id.nsid, id.toString(), depth = 0)
+            is LexType.Record -> objectAt(type.record, id.nsid, id.toString(), depth = 0)
+            else -> null
+        }
+
+    private fun value(type: LexType, nsid: String, depth: Int): JsonElement =
+        when (type) {
+            is LexType.Str -> JsonPrimitive(string(type))
+            is LexType.Integer -> JsonPrimitive(maxOf(type.minimum ?: 0, 0).coerceAtMost(type.maximum ?: Long.MAX_VALUE))
+            is LexType.Bool -> JsonPrimitive(false)
+            is LexType.Array -> JsonArray(emptyList())
+            is LexType.Blob -> BLOB
+            is LexType.Unknown -> JsonObject(emptyMap())
+            is LexType.Union -> JsonObject(mapOf(TYPE to JsonPrimitive(UNKNOWN_MEMBER)))
+            is LexType.Obj -> if (depth > MAX_DEPTH) JsonObject(emptyMap()) else objectAt(type, nsid, null, depth)
+            is LexType.Ref -> ref(DefId.of(type.ref, nsid), depth)
+            else -> JsonObject(emptyMap())
+        }
+
+    private fun ref(target: DefId, depth: Int): JsonElement {
+        EXTERNAL[target.toString()]?.let {
+            return it
+        }
+        return when (val type = lexicons[target]) {
+            is LexType.Obj -> if (depth > MAX_DEPTH) JsonObject(emptyMap()) else objectAt(type, target.nsid, null, depth + 1)
+            is LexType.Record -> objectAt(type.record, target.nsid, target.nsid, depth + 1)
+            is LexType.Token -> JsonPrimitive(target.toString())
+            null -> JsonObject(emptyMap())
+            else -> value(type, target.nsid, depth + 1)
+        }
+    }
+
+    private fun objectAt(obj: LexType.Obj, nsid: String, type: String?, depth: Int): JsonObject = buildJsonObject {
+        type?.let { put(TYPE, JsonPrimitive(it)) }
+        for (name in obj.required - obj.nullable) {
+            val property = obj.properties[name] ?: continue
+            put(name, value(property, nsid, depth + 1))
+        }
+    }
+
+    private fun string(type: LexType.Str): String =
+        type.knownValues?.firstOrNull() ?: type.enum?.firstOrNull() ?: type.default ?: FORMATS[type.format] ?: "x"
+
+    private companion object {
+        const val TYPE = "\$type"
+        const val MAX_DEPTH = 6
+        const val UNKNOWN_MEMBER = "com.example.unknown#member"
+        const val DID = "did:plc:aaaaaaaaaaaaaaaaaaaaaaaa"
+        const val CID = "bafyreie5737gdxlw5i64vzichcalba3z2v5n6icifvx5xytvske7mr3hpm"
+
+        val FORMATS =
+            mapOf(
+                "did" to DID,
+                "handle" to "alice.test",
+                "at-identifier" to DID,
+                "at-uri" to "at://$DID/app.activitytracker.feed.activity/3kabcdefghijk",
+                "cid" to CID,
+                "datetime" to "2026-01-01T00:00:00Z",
+                "uri" to "https://example.com/",
+                "tid" to "3kabcdefghijk",
+                "record-key" to "self",
+                "nsid" to "app.activitytracker.feed.activity",
+                "language" to "en",
+                "space-ref" to "at:space/$DID/app.activitytracker.space.athlete/self",
+            )
+
+        val BLOB =
+            JsonObject(
+                mapOf(
+                    TYPE to JsonPrimitive("blob"),
+                    "ref" to JsonObject(mapOf("\$link" to JsonPrimitive(CID))),
+                    "mimeType" to JsonPrimitive("image/webp"),
+                    "size" to JsonPrimitive(1),
+                ),
+            )
+
+        val EXTERNAL: Map<String, JsonElement> =
+            mapOf(
+                "com.atproto.repo.strongRef" to
+                    JsonObject(
+                        mapOf(
+                            "uri" to JsonPrimitive("at://$DID/app.activitytracker.feed.activity/3kabcdefghijk"),
+                            "cid" to JsonPrimitive(CID),
+                        ),
+                    ),
+            )
+    }
+}

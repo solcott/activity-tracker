@@ -1,0 +1,255 @@
+package io.github.solcott.activitytracker.tools.lexicon
+
+import java.io.File
+import kotlin.io.path.createTempDirectory
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlinx.serialization.json.Json
+
+/** The drift check over small fixture lexicons and the fixture mirror beside this test, one scenario of dev/lexicon-mirror each. */
+class MirrorCheckTest {
+    private val dir: File = createTempDirectory("lexicons").toFile()
+
+    @AfterTest fun cleanUp() = dir.deleteRecursively().let {}
+
+    private fun lexicon(id: String, defs: String) {
+        dir.resolve(id.replace('.', '/') + ".json")
+            .apply { parentFile.mkdirs() }
+            .writeText("""{"lexicon": 1, "id": "$id", "defs": $defs}""")
+    }
+
+    private fun overrides(defs: String = "{}") =
+        Overrides.parse(
+            """
+            {
+              "formats": {"did": "$FIXTURE.Did"},
+              "packages": {"com.example": "$FIXTURE"},
+              "defs": $defs
+            }
+            """,
+        )
+
+    private fun findings(overrides: Overrides = overrides()): List<String> =
+        MirrorCheck(
+                LexiconSet.load(dir),
+                overrides,
+                KotlinClasses.scan(listOf(FIXTURE)),
+                Json {
+                    encodeDefaults = true
+                    explicitNulls = false
+                },
+            )
+            .run()
+
+    private fun thing(extra: String = "") =
+        lexicon(
+            "com.example.thing",
+            """
+            {
+              "main": {"type": "record", "key": "tid", "record": {"type": "object", "required": ["name", "owner"], "properties": {
+                "name": {"type": "string"},
+                "owner": {"type": "string", "format": "did"},
+                "note": {"type": "string"},
+                "size": {"type": "integer"},
+                "shape": {"type": "union", "refs": ["#circle"]}$extra
+              }}},
+              "circle": {"type": "object", "required": ["radius"], "properties": {"radius": {"type": "integer"}}},
+              "featured": {"type": "token"}
+            }
+            """,
+        )
+
+    private val sizeIsLong = """{"com.example.thing": {"fields": {"size": {"long": true, "reason": "Bytes."}}}}"""
+
+    @Test
+    fun `a matching mirror passes`() {
+        thing()
+
+        assertEquals(emptyList(), findings(overrides(sizeIsLong)))
+    }
+
+    @Test
+    fun `a 64-bit integer passes only when declared`() {
+        thing()
+
+        assertEquals(listOf("com.example.thing.size: the lexicon type should be kotlin.Int in Kotlin, not kotlin.Long"), findings())
+    }
+
+    @Test
+    fun `a field the Kotlin type lacks fails`() {
+        thing(""", "colour": {"type": "string"}""")
+
+        assertEquals(listOf("com.example.thing.colour: the Kotlin type has no field colour"), findings(overrides(sizeIsLong)))
+    }
+
+    @Test
+    fun `a new def without a Kotlin type fails naming it`() {
+        thing()
+        lexicon("com.example.widget", """{"main": {"type": "object", "properties": {}}}""")
+
+        assertEquals(
+            listOf("com.example.widget: no Kotlin type (looked for WidgetWidget or Widget)"),
+            findings(overrides(sizeIsLong)),
+        )
+    }
+
+    @Test
+    fun `an excluded def needs no Kotlin type`() {
+        thing()
+        lexicon("com.example.widget", """{"main": {"type": "object", "properties": {}}}""")
+
+        val excluded =
+            """{"com.example.thing": {"fields": {"size": {"long": true, "reason": "Bytes."}}},
+            "com.example.widget": {"exclude": true, "reason": "Nothing reads it."}}"""
+        assertEquals(emptyList(), findings(overrides(excluded)))
+    }
+
+    @Test
+    fun `required in the lexicon and nullable in Kotlin fails, as does a format held as text`() {
+        lexicon(
+            "com.example.tag",
+            """{"main": {"type": "object", "required": ["label", "owner"], "properties": {
+                "label": {"type": "string"}, "owner": {"type": "string", "format": "did"}}}}""",
+        )
+
+        assertEquals(
+            listOf(
+                "com.example.tag.label: required in the lexicon, nullable in Kotlin",
+                "com.example.tag.owner: did should be $FIXTURE.Did in Kotlin, not kotlin.String",
+            ),
+            findings(),
+        )
+    }
+
+    @Test
+    fun `a record writing the wrong type fails`() {
+        lexicon(
+            "com.example.wrongType",
+            """
+            {"main": {"type": "record", "key": "tid", "record": {"type": "object", "required": ["name"], "properties": {
+              "name": {"type": "string"}
+            }}}}
+            """,
+        )
+
+        assertEquals(listOf("com.example.wrongType: encodes \$type as com.example.other, not com.example.wrongType"), findings())
+    }
+
+    @Test
+    fun `a query param the descriptor lacks fails`() {
+        thing()
+        lexicon(
+            "com.example.getThing",
+            """{"main": {"type": "query",
+                "parameters": {"type": "params", "required": ["name"], "properties": {"name": {"type": "string"}, "cursor": {"type": "string"}}},
+                "output": {"encoding": "application/json", "schema": {"type": "object", "required": ["thing"], "properties": {
+                  "thing": {"type": "ref", "ref": "com.example.thing"}}}}}}""",
+        )
+
+        assertEquals(listOf("com.example.getThing.params.cursor: the Kotlin type has no field cursor"), findings(overrides(sizeIsLong)))
+    }
+
+    @Test
+    fun `a procedure whose descriptor names another NSID has none`() {
+        lexicon(
+            "com.example.putThing",
+            """{"main": {"type": "procedure",
+                "input": {"encoding": "application/json", "schema": {"type": "object", "required": ["name"], "properties": {
+                  "name": {"type": "string"}
+                }}},
+                "output": {"encoding": "application/json", "schema": {"type": "object", "required": ["ok"], "properties": {
+                  "ok": {"type": "boolean"}
+                }}}}}""",
+        )
+
+        assertEquals(listOf("com.example.putThing: no XrpcQuery or XrpcProcedure names com.example.putThing"), findings())
+    }
+
+    @Test
+    fun `a union member without a Kotlin member fails`() {
+        lexicon(
+            "com.example.thing",
+            """
+            {
+              "main": {"type": "record", "key": "tid", "record": {"type": "object", "required": ["name", "owner"], "properties": {
+                "name": {"type": "string"}, "owner": {"type": "string", "format": "did"}, "note": {"type": "string"},
+                "size": {"type": "integer"}, "shape": {"type": "union", "refs": ["#circle", "#square"]}
+              }}},
+              "circle": {"type": "object", "required": ["radius"], "properties": {"radius": {"type": "integer"}}},
+              "square": {"type": "object", "required": ["side"], "properties": {"side": {"type": "integer"}}}
+            }
+            """,
+        )
+
+        assertTrue(
+            findings(overrides(sizeIsLong)).any {
+                it.startsWith("com.example.thing.shape: union member com.example.thing#square has no member")
+            },
+        )
+    }
+
+    @Test
+    fun `a stale override fails`() {
+        thing()
+
+        val stale =
+            """{"com.example.thing": {"fields": {"size": {"long": true, "reason": "Bytes."},
+            "name": {"long": true, "reason": "Not an integer at all."}}},
+            "com.example.gone": {"exclude": true, "reason": "Removed."}}"""
+        assertEquals(
+            listOf(
+                "com.example.gone: stale override: no such def",
+                "com.example.thing.name: stale override: long changes nothing",
+            ),
+            findings(overrides(stale)).filter { "stale" in it },
+        )
+    }
+
+    @Test
+    fun `a token and known values need constants`() {
+        thing()
+        lexicon("com.example.colors", """{"main": {"type": "string", "knownValues": ["red", "green", "blue"]}}""")
+
+        assertEquals(
+            listOf("com.example.colors: $FIXTURE.Colors lacks known values [blue]"),
+            findings(overrides(sizeIsLong)),
+        )
+    }
+
+    @Test
+    fun `a union override must name the sealed type Kotlin holds`() {
+        thing()
+        fun shapeAs(name: String) =
+            overrides(
+                """{"com.example.thing": {"fields": {"size": {"long": true, "reason": "Bytes."},
+                "shape": {"union": "$name", "reason": "Named for what it holds."}}}}""",
+            )
+
+        assertEquals(emptyList(), findings(shapeAs("Shape")))
+        assertEquals(
+            listOf("com.example.thing.shape: overridden as union Colors, but Kotlin holds $FIXTURE.Shape"),
+            findings(shapeAs("Colors")),
+        )
+    }
+
+    @Test
+    fun `field constants must hold the field's known values`() {
+        lexicon(
+            "com.example.paint",
+            """
+            {"main": {"type": "object", "required": ["color"], "properties": {
+              "color": {"type": "string", "knownValues": ["red", "blue"]}
+            }}}
+            """,
+        )
+        val overrides = overrides("""{"com.example.paint": {"fields": {"color": {"constants": "Colors", "reason": "Shared."}}}}""")
+
+        assertEquals(listOf("com.example.paint.color: $FIXTURE.Colors lacks known values [blue]"), findings(overrides))
+    }
+
+    private companion object {
+        const val FIXTURE = "io.github.solcott.activitytracker.tools.lexicon.fixture"
+    }
+}

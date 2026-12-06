@@ -1,0 +1,1 @@
+{"lexicon": 1, "id": "com.example.gen.square", "defs": {"main": {"type": "object", "properties": {"side": {"type": "integer"}}}}}

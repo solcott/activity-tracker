@@ -51,6 +51,7 @@ include(":composeApp", ":androidApp", ":webApp", ":desktopApp", ":iosShell", ":i
 // Flat names (core/data -> :core-data) so Gradle doesn't synthesize empty :core, :app, :web and :server parent projects.
 listOf(
         "core/lexicon",
+        "tools/lexicon",
         "core/atproto",
         "core/location",
         "core/sensors",

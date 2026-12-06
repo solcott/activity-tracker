@@ -1,0 +1,103 @@
+package io.github.solcott.activitytracker.tools.lexicon.fixture
+
+import kotlin.jvm.JvmInline
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonEncoder
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+// A small mirror of the fixture lexicons in MirrorCheckTest, with one deliberate difference per scenario it checks.
+
+@Serializable @JvmInline value class Did(val value: String)
+
+class XrpcQuery<P, O>(val nsid: String, val params: KSerializer<P>, val output: KSerializer<O>)
+
+class XrpcProcedure<I, O>(val nsid: String, val input: KSerializer<I>, val output: KSerializer<O>)
+
+@Serializable data object NoParams
+
+@Serializable
+data class ThingRecord(
+    val name: String,
+    val owner: Did,
+    val note: String? = null,
+    val size: Long? = null,
+    val shape: Shape? = null,
+    @SerialName("\$type") val type: String = "com.example.thing",
+)
+
+/** Holds its DID as text and lets its required `label` be null. */
+@Serializable data class Tag(val label: String? = null, val owner: String)
+
+/** Writes the wrong `$type`. */
+@Serializable data class WrongTypeRecord(val name: String, @SerialName("\$type") val type: String = "com.example.other")
+
+/** Lacks the lexicon's `count`. */
+@Serializable data class Counter(val name: String)
+
+@Serializable(with = ShapeSerializer::class)
+sealed interface Shape {
+    @Serializable data class Circle(val radius: Int, @SerialName("\$type") val type: String = "com.example.thing#circle") : Shape
+
+    data class Unknown(val json: JsonObject) : Shape
+}
+
+object ShapeSerializer : KSerializer<Shape> {
+    override val descriptor: SerialDescriptor = SerialDescriptor("Shape", JsonObject.serializer().descriptor)
+
+    override fun deserialize(decoder: Decoder): Shape {
+        val json = (decoder as JsonDecoder).decodeJsonElement() as JsonObject
+        return when ((json["\$type"] as? JsonPrimitive)?.content) {
+            "com.example.thing#circle" -> decoder.json.decodeFromJsonElement(Shape.Circle.serializer(), json)
+            else -> Shape.Unknown(json)
+        }
+    }
+
+    override fun serialize(encoder: Encoder, value: Shape) =
+        when (value) {
+            is Shape.Circle -> encoder.encodeSerializableValue(Shape.Circle.serializer(), value)
+            is Shape.Unknown -> (encoder as? JsonEncoder ?: throw SerializationException("JSON only")).encodeJsonElement(value.json)
+        }
+}
+
+@Serializable data class Paint(val color: String)
+
+object Colors {
+    const val RED = "red"
+    const val GREEN = "green"
+}
+
+object Tokens {
+    const val FEATURED = "com.example.thing#featured"
+}
+
+object GetThing {
+    @Serializable data class Params(val name: String)
+
+    @Serializable data class Output(val thing: ThingRecord)
+
+    val method = XrpcQuery("com.example.getThing", Params.serializer(), Output.serializer())
+}
+
+object ListThings {
+    @Serializable data class Params(val limit: Int? = null)
+
+    @Serializable data class Output(val things: List<ThingRecord>)
+
+    val method = XrpcQuery("com.example.listThings", Params.serializer(), Output.serializer())
+}
+
+object PutThing {
+    @Serializable data class Input(val name: String)
+
+    @Serializable data class Output(val ok: Boolean)
+
+    val method = XrpcProcedure("com.example.putThings", Input.serializer(), Output.serializer())
+}

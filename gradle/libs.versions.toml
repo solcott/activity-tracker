@@ -75,6 +75,8 @@ spatialk = "0.8.0"
 kable = "0.46.0"
 # CSV parsing (Strava export activities.csv, core/activityfile).
 kotlinCsv = "2.1.0"
+# Kotlin source emitter for the lexicon generator (tools/lexicon).
+kotlinpoet = "2.4.0"
 # androidx artifact that Compose Multiplatform's runtime already resolves to; @Immutable/@Stable for modules without Compose.
 composeRuntimeAnnotation = "1.13.1"
 # Compose composition and recomposition tracing in system traces (debug builds of :androidApp only, scripts/compose-trace.sh). Android-only
@@ -220,6 +222,7 @@ xmlutil-core = { module = "io.github.pdvrieze.xmlutil:core", version.ref = "xmlu
 spatialk-polyline-encoding = { module = "org.maplibre.spatialk:polyline-encoding", version.ref = "spatialk" }
 kable-core = { module = "com.juul.kable:kable-core", version.ref = "kable" }
 kotlin-csv = { module = "com.jsoizo:kotlin-csv", version.ref = "kotlinCsv" }
+kotlinpoet = { module = "com.squareup:kotlinpoet", version.ref = "kotlinpoet" }
 
 room-runtime = { module = "androidx.room3:room3-runtime", version.ref = "room" }
 room-compiler = { module = "androidx.room3:room3-compiler", version.ref = "room" }

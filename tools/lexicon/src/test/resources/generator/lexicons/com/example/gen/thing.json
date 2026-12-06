@@ -1,0 +1,42 @@
+{
+  "lexicon": 1,
+  "id": "com.example.gen.thing",
+  "defs": {
+    "main": {
+      "type": "record",
+      "description": "A thing.",
+      "key": "tid",
+      "record": {
+        "type": "object",
+        "required": ["name", "createdAt", "shapes"],
+        "properties": {
+          "name": {"type": "string", "maxGraphemes": 64, "maxLength": 640, "description": "What it's called."},
+          "count": {"type": "integer", "minimum": 0, "maximum": 100},
+          "distance": {"type": "integer", "minimum": 0},
+          "createdAt": {"type": "string", "format": "datetime"},
+          "author": {"type": "string", "format": "did"},
+          "kind": {"type": "ref", "ref": "#kind"},
+          "status": {"type": "string", "knownValues": ["open", "closed"]},
+          "tags": {"type": "array", "maxLength": 5, "items": {"type": "string"}},
+          "shapes": {"type": "array", "items": {"type": "union", "refs": ["#circle", "com.example.gen.square"]}},
+          "pick": {"type": "union", "refs": ["com.example.gen.square"], "closed": true},
+          "parts": {"type": "array", "items": {"type": "ref", "ref": "#part"}},
+          "spare": {"type": "ref", "ref": "#part"},
+          "fsq_id": {"type": "string"},
+          "self": {"type": "string", "format": "uri"},
+          "photo": {"type": "blob", "maxSize": 1000000},
+          "extra": {"type": "unknown"}
+        }
+      }
+    },
+    "kind": {
+      "type": "string",
+      "default": "com.example.gen.thing#kindBig",
+      "knownValues": ["com.example.gen.thing#kindBig", "com.example.gen.thing#kindSmall"]
+    },
+    "kindBig": {"type": "token", "description": "Big."},
+    "kindSmall": {"type": "token", "description": "Small."},
+    "circle": {"type": "object", "required": ["radius"], "properties": {"radius": {"type": "integer"}}},
+    "part": {"type": "object", "description": "One part.", "required": ["label"], "properties": {"label": {"type": "string"}}}
+  }
+}

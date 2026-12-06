@@ -1,0 +1,20 @@
+{
+  "lexicon": 1,
+  "id": "com.example.gen.note",
+  "defs": {
+    "main": {
+      "type": "record",
+      "key": "tid",
+      "record": {
+        "type": "object",
+        "required": ["text", "status"],
+        "properties": {
+          "text": {"type": "string"},
+          "status": {"type": "string", "default": "com.example.gen.note#draft", "knownValues": ["com.example.gen.note#draft", "com.example.gen.note#notdone"]}
+        }
+      }
+    },
+    "draft": {"type": "token"},
+    "notdone": {"type": "token"}
+  }
+}

@@ -1,0 +1,106 @@
+package io.github.solcott.activitytracker.tools.lexicon
+
+import java.io.File
+import kotlin.io.path.createTempDirectory
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+
+/**
+ * The generator over the fixture lexicons in `src/test/resources/generator`, against the golden files in `expected/` beside them. After an
+ * intended change to the output, rewrite the golden files with `UPDATE_GOLDEN=1 ./gradlew :tools-lexicon:test` and read the diff.
+ */
+class GeneratorTest {
+    private val fixture = File("src/test/resources/generator")
+    private val dir: File = createTempDirectory("lexicons").toFile()
+
+    @AfterTest fun cleanUp() = dir.deleteRecursively().let {}
+
+    @Test
+    fun `the fixture lexicons generate the golden files`() {
+        val out = createTempDirectory("generated").toFile()
+        try {
+            Generator(LexiconSet.load(fixture.resolve("lexicons")), Overrides.load(fixture.resolve("overrides.json"))).writeTo(out)
+            val expected = fixture.resolve("expected")
+            if (System.getenv("UPDATE_GOLDEN") == "1") {
+                expected.deleteRecursively()
+                out.copyRecursively(expected)
+            }
+            assertEquals(texts(expected), texts(out))
+        } finally {
+            out.deleteRecursively()
+        }
+    }
+
+    private fun texts(root: File): Map<String, String> =
+        root.walk().filter { it.isFile }.associate { it.relativeTo(root).invariantSeparatorsPath to it.readText() }.toSortedMap()
+
+    private fun lexicon(id: String, defs: String) {
+        dir.resolve(id.replace('.', '/') + ".json")
+            .apply { parentFile.mkdirs() }
+            .writeText("""{"lexicon": 1, "id": "$id", "defs": $defs}""")
+    }
+
+    private fun generate(defs: String = "{}"): String {
+        val overrides = Overrides.parse("""{"packages": {"com.example": "com.example"}, "generated": ["com.example"], "defs": $defs}""")
+        return Generator(LexiconSet.load(dir), overrides).files().joinToString("\n") { it.toString() }
+    }
+
+    @Test
+    fun `a property named self needs another name`() {
+        lexicon("com.example.thing", """{"main": {"type": "object", "properties": {"self": {"type": "string"}}}}""")
+        val error = assertFailsWith<IllegalStateException> { generate() }
+        assertTrue("com.example.thing.self: a property named self can't reach Swift" in error.message.orEmpty(), error.message)
+    }
+
+    @Test
+    fun `a property renamed keeps its serial name`() {
+        lexicon("com.example.thing", """{"main": {"type": "object", "properties": {"self": {"type": "string"}}}}""")
+        val code = generate("""{"com.example.thing": {"fields": {"self": {"property": "link", "reason": "Swift."}}}}""")
+        assertTrue("@SerialName(\"self\")" in code && "val link: String?" in code, code)
+    }
+
+    @Test
+    fun `a new optional field is nullable and defaults to null`() {
+        lexicon(
+            "com.example.thing",
+            """{"main": {"type": "object", "required": ["a"], "properties": {"a": {"type": "string"}, "b": {"type": "boolean"}}}}""",
+        )
+        val code = generate()
+        assertTrue("public val b: Boolean? = null" in code, code)
+    }
+
+    @Test
+    fun `two defs of one name are refused`() {
+        lexicon("com.example.one", """{"thing": {"type": "object", "properties": {}}}""")
+        lexicon("com.example.two", """{"thing": {"type": "object", "properties": {}}}""")
+        val error = assertFailsWith<IllegalStateException> { generate() }
+        assertTrue("com.example.Thing is generated twice" in error.message.orEmpty(), error.message)
+    }
+
+    @Test
+    fun `a union member outside the generated namespaces is refused`() {
+        lexicon(
+            "com.example.thing",
+            """{"main": {"type": "object", "properties": {"u": {"type": "union", "refs": ["org.other.thing"]}}}}""",
+        )
+        lexicon("org.other.thing", """{"main": {"type": "object", "properties": {}}}""")
+        val error = assertFailsWith<IllegalStateException> { generate() }
+        assertTrue("union member org.other.thing isn't an object generated here" in error.message.orEmpty(), error.message)
+    }
+
+    @Test
+    fun `constant names drop a shared first word and take overrides`() {
+        assertEquals(
+            mapOf("a#reasonSpam" to "SPAM", "a#reasonRude" to "RUDE"),
+            Generator.constantNames(listOf("a#reasonSpam", "a#reasonRude"), emptyMap()),
+        )
+        assertEquals(
+            mapOf("open" to "OPEN", "x#notgoing" to "NOT_GOING"),
+            Generator.constantNames(listOf("open", "x#notgoing"), mapOf("x#notgoing" to "NOT_GOING")),
+        )
+        assertEquals(mapOf("fsq_place_id" to "FSQ_PLACE_ID"), Generator.constantNames(listOf("fsq_place_id"), emptyMap()))
+    }
+}
