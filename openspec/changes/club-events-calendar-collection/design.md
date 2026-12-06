@@ -84,4 +84,11 @@ Task 4.1 is therefore mostly done by vendoring: `dev.sh` publishes the declarati
 
 So the premise of decision 1 is false for this PDS version. Keeping details out of the calendar space is still the community type's contract (its declaration and README), and another PDS or a later release may enforce declarations. That is a choice to make before group 2, not something this spike settles; see task 1.3.
 
-**Not exercised.** A live member sign-in and RSVP write over OAuth. The consent step needs an interactive sign-in, so resolution was checked up to the consent page and the write check was run through the PDS's own permission code instead.
+**Live member sign-in (2026-12-06).** alice.test stood in for the club: `createSpace` of `community.lexicon.calendar.collection` (skey `calspike`, `memberspace` policy), with bob.test added by `putMembers` as a writer. bob.test then signed in through the PDS's own consent page from a throwaway loopback client (DPoP, PKCE, pushed authorization request) and wrote into his copy of the space with the token:
+
+| Requested grant | Granted | `calendar.rsvp` | `club.rsvpDetails` |
+|---|---|---|---|
+| `space:…calendar.collection?authority=*` | filled in: `collection=…calendar.event&collection=…calendar.rsvp` | written | refused, 403 `ScopeMissingError` |
+| `…?authority=*&collection=…calendar.rsvp&collection=app.activitytracker.club.rsvpDetails` | as asked | written | written |
+
+Each written record was deleted again, then the space was deleted. So a member can RSVP in a calendar space, and the declaration limits a write only when the sign-in leaves the collections to it.
