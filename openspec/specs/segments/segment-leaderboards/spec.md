@@ -60,7 +60,7 @@ A leaderboard SHALL be paged fastest first, at most 100 entries per page, with a
 - **THEN** the response holds the first page and the viewer's own entry ranked 140th
 
 ### Requirement: Boards are filtered by period
-A leaderboard SHALL cover all time by default, or, when asked, the windows a Mayors board offers (`segments/segment-mayors`): today, this or last week, this or last calendar month, the last 90 days, or this or last calendar year. An effort SHALL belong to a window by its activity's local date, compared with the AppView's current date in UTC, and weeks SHALL start on Monday. The values `year` and `month` that older clients send SHALL mean this year and this month. An unknown period SHALL be refused.
+A leaderboard SHALL cover all time by default, or, when asked, the windows a Mayors board offers (`segments/segment-mayors`): today, this or last week, this or last calendar month, the last 90 days, or this or last calendar year. An effort SHALL belong to a window by its activity's local date, compared with the AppView's current date in UTC, and weeks SHALL start on Monday.
 
 #### Scenario: This month
 - **WHEN** a viewer asks for this month's board and an athlete's best is from last year, but they rode it slower this month
@@ -73,6 +73,9 @@ A leaderboard SHALL cover all time by default, or, when asked, the windows a May
 #### Scenario: Last week
 - **WHEN** a viewer asks for last week's board on Thursday 22 October 2026
 - **THEN** only efforts dated Monday 12 October to Sunday 18 October 2026 are ranked
+
+### Requirement: Older and unknown periods
+The period values `year` and `month` that older clients send SHALL mean this year and this month. An unknown period SHALL be refused.
 
 #### Scenario: An older client
 - **WHEN** a client asks for the period `year`
@@ -157,11 +160,7 @@ A leaderboard SHALL cover every bracket by default, or, when asked, only athlete
 - **THEN** the response has no viewer entry
 
 ### Requirement: Viewers see only the efforts they may see
-A leaderboard SHALL hold only efforts the viewer may see under `segments/segment-efforts`: at the narrowest of the activity's, its Map category's and its Pace/Speed category's visibility, never across a block, never from an account or activity that isn't served, and, for viewers other than its athlete, never from an account or activity labelled `!hide`. A viewer who isn't signed in SHALL see only fully public efforts. An athlete's best entry SHALL be their fastest effort that the viewer may see, so different viewers MAY see different times for the same athlete.
-
-#### Scenario: Followers-only map
-- **WHEN** an athlete's fastest effort is on a Public run whose Map category is Followers, and a slower one on a fully Public run
-- **THEN** their followers see the fastest on the board, and others see the slower one
+A leaderboard SHALL hold only efforts the viewer may see under `segments/segment-efforts`: at the narrowest of the activity's, its Map category's and its Pace/Speed category's visibility, never across a block, never from an account or activity that isn't served, and, for viewers other than its athlete, never from an account or activity labelled `!hide`. A viewer who isn't signed in SHALL see only fully public efforts.
 
 #### Scenario: Only me
 - **WHEN** an athlete's only effort on a segment is on an Only me ride
@@ -174,6 +173,13 @@ A leaderboard SHALL hold only efforts the viewer may see under `segments/segment
 #### Scenario: Hidden by a label
 - **WHEN** an athlete's fastest effort is on a ride labelled `!hide`, and a slower one on an unlabelled ride
 - **THEN** other viewers see the slower one on the board, and the athlete still sees the fastest
+
+### Requirement: An athlete's entry is their fastest visible effort
+An athlete's best entry on a leaderboard SHALL be their fastest effort that the viewer may see, so different viewers MAY see different times for the same athlete.
+
+#### Scenario: Followers-only map
+- **WHEN** an athlete's fastest effort is on a Public run whose Map category is Followers, and a slower one on a fully Public run
+- **THEN** their followers see the fastest on the board, and others see the slower one
 
 ### Requirement: Athletes can keep off every leaderboard
 An athlete SHALL be able to choose, in their `actor.segmentPrefs`, not to appear on leaderboards. Athletes appear by default. While the athlete has chosen this, no board SHALL list them, to anyone, themselves included, and they SHALL keep their efforts and PRs on their own activities. The AppView SHALL NOT serve the choice to anyone else, and segment statuses SHALL still count the athlete's efforts.
@@ -400,15 +406,7 @@ When the board's first entry has loaded and the viewer isn't ranked first, the p
 - **THEN** the bar reads "33 s behind 1st"
 
 ### Requirement: A segment board's choices are one row of chips
-The leaderboard and the Mayors screen SHALL show every choice as its own menu chip in one row fixed under the screen's bar, which scrolls sideways when it doesn't fit and never wraps, in this order: the date range, the scope (Everyone, Following), the board's type only when two or more types are listed, then the age group, the weight class and the gender. Each chip SHALL name its choice ("This year", "Everyone", "35–44", "All weights") and be marked while it narrows the board. Neither screen SHALL show a segmented control or a chip that holds several choices. The first row of the board SHALL start directly under the chip row.
-
-#### Scenario: Choosing Following
-- **WHEN** a viewer on the everyone board opens the scope chip and chooses Following
-- **THEN** the chip reads Following and is marked, and the following board shows from its first page once it answers
-
-#### Scenario: Choosing an age group
-- **WHEN** a viewer opens the age chip and chooses 35–44
-- **THEN** the chip reads 35–44 and is marked, and the 35–44 board shows from its first page once it answers
+The leaderboard and the Mayors screen SHALL show every choice as its own menu chip in one row fixed under the screen's bar, which scrolls sideways when it doesn't fit and never wraps, in this order: the date range, the scope (Everyone, Following), the board's type only when two or more types are listed, then the age group, the weight class and the gender. The first row of the board SHALL start directly under the chip row.
 
 #### Scenario: Narrow screen
 - **WHEN** the chips don't fit across the screen
@@ -417,3 +415,14 @@ The leaderboard and the Mayors screen SHALL show every choice as its own menu ch
 #### Scenario: One type
 - **WHEN** the segment lists only the `ride` board
 - **THEN** no type chip or label shows
+
+### Requirement: Each board chip names one choice
+On the leaderboard and the Mayors screen, each chip SHALL name its choice ("This year", "Everyone", "35–44", "All weights") and be marked while it narrows the board. Neither screen SHALL show a segmented control or a chip that holds several choices.
+
+#### Scenario: Choosing Following
+- **WHEN** a viewer on the everyone board opens the scope chip and chooses Following
+- **THEN** the chip reads Following and is marked, and the following board shows from its first page once it answers
+
+#### Scenario: Choosing an age group
+- **WHEN** a viewer opens the age chip and chooses 35–44
+- **THEN** the chip reads 35–44 and is marked, and the 35–44 board shows from its first page once it answers

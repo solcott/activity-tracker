@@ -37,19 +37,22 @@ On Android, iOS and desktop, the browse screen SHALL show a pannable, north-up m
 - **THEN** neither the map nor the list shows it, nor a path it alone lies on
 
 ### Requirement: Browse opens at the athlete's location
-On Android, iOS and desktop, the browse screen SHALL first centre the map on the athlete's current location: on Android and iOS asking for location permission if it isn't granted, and on desktop asking the operating system's location service once, which shows its own permission prompt. When no location is available, because permission is refused, the OS's location is off or has no source, or no fix arrives, it SHALL centre on the start of the athlete's latest activity with a route, and failing that, show a prompt to move the map or search by name. Coming back to the screen SHALL keep the area the athlete last looked at.
+On Android, iOS and desktop, the browse screen SHALL first centre the map on the athlete's current location: on Android and iOS asking for location permission if it isn't granted, and on desktop asking the operating system's location service once, which shows its own permission prompt. Coming back to the screen SHALL keep the area the athlete last looked at.
 
 #### Scenario: Permission granted
 - **WHEN** an athlete with location permission opens Trails & roads mode for the first time
 - **THEN** the map centres on their location and lists the trails and roads around it
 
-#### Scenario: Permission refused
-- **WHEN** an athlete refuses location permission and their latest activity started in Stowe
-- **THEN** the map centres on Stowe
-
 #### Scenario: Desktop
 - **WHEN** an athlete whose computer's location service places them in Burlington opens Trails & roads mode in the desktop app
 - **THEN** the map centres on Burlington and lists the trails and roads around it
+
+### Requirement: Browse falls back without a location
+When no location is available, because permission is refused, the OS's location is off or has no source, or no fix arrives, the browse screen SHALL centre on the start of the athlete's latest activity with a route, and failing that, show a prompt to move the map or search by name.
+
+#### Scenario: Permission refused
+- **WHEN** an athlete refuses location permission and their latest activity started in Stowe
+- **THEN** the map centres on Stowe
 
 #### Scenario: Desktop without location
 - **WHEN** an athlete whose computer's location service is off opens Trails & roads mode in the desktop app, and their latest activity started in Stowe
@@ -167,7 +170,7 @@ Where the map is shown, the athlete SHALL choose whether a name search covers Th
 - **THEN** the list shows matching trails and roads wherever they are, nearest the map's centre first, and the map stays where it was
 
 ### Requirement: Browse can be limited to one sport group
-The browse screen SHALL offer a Sport menu chip: All, Ride, Run, Hike, Ski & snowboard or Paddle. Ski & snowboard SHALL browse the `alpine`, `ski` and `nordic` groups together, and a Snow menu chip beside it SHALL narrow them to Resort (`alpine`), Backcountry (`ski`), Nordic (`nordic`) or All snow; leaving Ski & snowboard SHALL forget it. The choice SHALL apply to the map, the list and name results, showing only paths and segment groups with a segment of a chosen group, and SHALL be kept while the screen is kept.
+The browse screen SHALL offer a Sport menu chip: All, Ride, Run, Hike, Ski & snowboard or Paddle. Ski & snowboard SHALL browse the `alpine`, `ski` and `nordic` groups together. The choice SHALL apply to the map, the list and name results, showing only paths and segment groups with a segment of a chosen group, and SHALL be kept while the screen is kept.
 
 #### Scenario: Only runs
 - **WHEN** an athlete chooses Run from the Sport chip over a park with ride-only and run trails
@@ -176,6 +179,9 @@ The browse screen SHALL offer a Sport menu chip: All, Ride, Run, Hike, Ski & sno
 #### Scenario: One group, both directions
 - **WHEN** an athlete chooses Ride and Ann's has ride segments in 3 segment groups
 - **THEN** the list has one "Ann's" row reading Ride · 3 segments
+
+### Requirement: Snow can be narrowed to one kind
+Under Ski & snowboard, a Snow menu chip beside the Sport chip SHALL narrow the snow groups to Resort (`alpine`), Backcountry (`ski`), Nordic (`nordic`) or All snow; leaving Ski & snowboard SHALL forget it.
 
 #### Scenario: Every kind of snow
 - **WHEN** an athlete chooses Ski & snowboard over a resort beside nordic loops
@@ -265,19 +271,22 @@ A trail or road's row SHALL say, after its sport groups, which of them go one wa
 - **THEN** its row reads as before, "Trail · 5.40 mi · Ride, Run, Hike · 3 segments"
 
 ### Requirement: Browse can be limited to a surface
-Under All, Ride, Run and Hike the browse screen SHALL offer a Surface menu chip: Any surface, Paved, Mixed or Unpaved. A row SHALL be paved when at least 80% of its length of known surface is paved, unpaved when at most 20% is, and mixed otherwise, a path judged by its own surfaces, else its segments', and a segment group by its members'. A row of unknown surface SHALL show only under Any surface. Choosing a surface SHALL hide rows and lines without loading again. Ski & snowboard and Paddle SHALL offer no Surface chip and SHALL clear it.
+Under All, Ride, Run and Hike the browse screen SHALL offer a Surface menu chip: Any surface, Paved, Mixed or Unpaved. A row SHALL be paved when at least 80% of its length of known surface is paved, unpaved when at most 20% is, and mixed otherwise, a path judged by its own surfaces, else its segments', and a segment group by its members'. A row of unknown surface SHALL show only under Any surface. Ski & snowboard and Paddle SHALL offer no Surface chip and SHALL clear it.
 
 #### Scenario: Paved only
 - **WHEN** an athlete chooses Paved over an area with a paved road and dirt trails
 - **THEN** only the road is drawn and listed
 
-#### Scenario: Mixed
-- **WHEN** a trail is half paved and half dirt
-- **THEN** it is listed under Mixed and not under Paved or Unpaved
-
 #### Scenario: Snow has no surface
 - **WHEN** an athlete with Paved chosen chooses Ski & snowboard
 - **THEN** the Surface chip is replaced by the Snow chip and no surface narrows the list
+
+### Requirement: A row's surface follows its paved share
+A row SHALL be paved when at least 80% of its length of known surface is paved, unpaved when at most 20% is, and mixed otherwise, a path judged by its own surfaces, else its segments', and a segment group by its members'. A row of unknown surface SHALL show only under Any surface. Choosing a surface SHALL hide rows and lines without loading again.
+
+#### Scenario: Mixed
+- **WHEN** a trail is half paved and half dirt
+- **THEN** it is listed under Mixed and not under Paved or Unpaved
 
 ### Requirement: The map sits over the list
 On Android, iOS and desktop, the browse screen SHALL show the map over the list on a phone, edge to edge and about two fifths of the window's height, and the list in a 400-point pane beside the map from an expanded width. The map SHALL carry no rating legend; each row's swatch shows its level.

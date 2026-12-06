@@ -130,18 +130,35 @@ On iOS the Trail page SHALL be drawn natively with the system's navigation bar, 
 - **THEN** the stretch is highlighted and marked in the list, scrolled into view
 
 ### Requirement: The Trail page's list is a sheet over the map on a phone
-On a phone, and in any narrow window that draws a map, the Trail page SHALL draw its map filling the page and its list in a sheet over it, as Apple Maps does, which rests low with only its top showing, halfway (where it opens), or over the whole map. Dragging its grabber, or its list while it is below its top, SHALL move it to the nearest of those; at its top the list SHALL scroll, and a pull down from the list's top SHALL move the sheet down. The grabber SHALL offer a screen reader an action that moves the sheet to its next height. The map SHALL frame the path in the part the resting sheet leaves open, and keep its attribution above the sheet. Selecting a line on the map while the sheet rests low SHALL raise it halfway. With the map beside the list it SHALL lay out as before. The native iPhone page SHALL also run the map and the sheet on under the bars, the list's last rows scrolling up from under the tab bar, and shade the selected row without separators around it.
+On a phone, and in any narrow window that draws a map, the Trail page SHALL draw its map filling the page and its list in a sheet over it, as Apple Maps does, which rests low with only its top showing, halfway (where it opens), or over the whole map. With the map beside the list it SHALL lay out as before.
+
+#### Scenario: Opening a trail on a phone
+- **WHEN** alice opens Ann's on her phone
+- **THEN** the map fills the page and the list is in a sheet over it, resting halfway
+
+### Requirement: Moving the Trail page's sheet
+Dragging the Trail page sheet's grabber, or its list while it is below its top, SHALL move it to the nearest of its heights; at its top the list SHALL scroll, and a pull down from the list's top SHALL move the sheet down. The grabber SHALL offer a screen reader an action that moves the sheet to its next height.
 
 #### Scenario: Pulling the list up over the map
 - **WHEN** alice drags Ann's list up on her phone while its sheet is halfway
 - **THEN** the sheet rises over the map and the list scrolls only once it is at the top
 
+### Requirement: The Trail page's map around the sheet
+The Trail page's map SHALL frame the path in the part the resting sheet leaves open, and keep its attribution above the sheet. Selecting a line on the map while the sheet rests low SHALL raise it halfway.
+
 #### Scenario: A line tapped under a low sheet
 - **WHEN** alice's sheet rests low and she taps a stretch's line on the map
 - **THEN** the sheet rises halfway with the stretch's row marked and scrolled into view
 
+### Requirement: The native iPhone Trail page runs under the bars
+The native iPhone Trail page SHALL also run the map and the sheet on under the bars, the list's last rows scrolling up from under the tab bar, and shade the selected row without separators around it.
+
+#### Scenario: Ann's on an iPhone
+- **WHEN** alice opens Ann's on the native iPhone page and selects a row
+- **THEN** the map and sheet run on under the bars, the list's last rows scroll up from under the tab bar, and the selected row is shaded without separators around it
+
 ### Requirement: The Trail page folds a section's rows together
-When at least two of the page's segment-group rows are in one of the path's sections (`segments/segment-paths`), the Trail page SHALL list them under one collapsible section row, named after the section, with the length of its longest row and the sport groups and direction wording of its rows, as a segment group's row words them. A section with only one listed row SHALL be listed as that plain row, unless the section has a photo or a description, in which case it SHALL be listed as a section row holding that one row. A row is in the section that its shown segment is in.
+When at least two of the page's segment-group rows are in one of the path's sections (`segments/segment-paths`), the Trail page SHALL list them under one collapsible section row, named after the section, with the length of its longest row and the sport groups and direction wording of its rows, as a segment group's row words them. A row is in the section that its shown segment is in.
 
 #### Scenario: Through the Trees
 - **WHEN** the Rush page lists "Rush › Through the Trees Trail" (4.16 mi), its spans to Bonneville Shoreline and Canyon Hollow, and "Rush - Through the Trees Trail" (1.07 mi), all in the Through the Trees Trail section
@@ -150,6 +167,9 @@ When at least two of the page's segment-group rows are in one of the path's sect
 #### Scenario: Rows in no section
 - **WHEN** "Rush → Bonneville Shoreline" and an athlete's own segment on Rush are in no section
 - **THEN** each is listed as a plain row among the sections, by length
+
+### Requirement: A section with one listed row
+A section with only one listed row SHALL be listed as that plain row, unless the section has a photo or a description, in which case it SHALL be listed as a section row holding that one row.
 
 #### Scenario: One row left after the sport filter
 - **WHEN** the Rush page lists only ride segments, only one Through the Trees Trail row is ridden, and that section has no media
@@ -278,7 +298,7 @@ When a trail has a description, the Trail page SHALL show it after the photo, fo
 - **THEN** the Trail page lays out as before
 
 ### Requirement: An expanded section shows its media
-When a section has a photo or a description, the Trail page SHALL show them while the section is expanded, between its section row and its first row, at its rows' indent: the photo as a small square beside the description, which is folded to 3 lines with a control to read all of it, then their credit, worded as the trail's own media's is. Tapping the photo SHALL open the photo viewer with it first. A collapsed section SHALL show neither. A photo that fails to load SHALL leave only its credit. iOS SHALL draw them natively inside the section's disclosure content.
+When a section has a photo or a description, the Trail page SHALL show them while the section is expanded, between its section row and its first row, at its rows' indent: the photo as a small square beside the description, which is folded to 3 lines with a control to read all of it, then their credit, worded as the trail's own media's is. A collapsed section SHALL show neither. iOS SHALL draw them natively inside the section's disclosure content.
 
 #### Scenario: Limelight on Rush
 - **WHEN** a viewer opens Rush Trail and its Limelight section is expanded
@@ -291,3 +311,10 @@ When a section has a photo or a description, the Trail page SHALL show them whil
 #### Scenario: Section without media
 - **WHEN** the Through the Trees Trail section has no media
 - **THEN** it lays out as before
+
+### Requirement: A section's photo
+Tapping a section's photo SHALL open the photo viewer with it first. A photo that fails to load SHALL leave only its credit.
+
+#### Scenario: Opening Limelight's photo
+- **WHEN** a viewer taps the Limelight section's photo on Rush Trail
+- **THEN** the photo viewer opens with that photo first
