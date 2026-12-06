@@ -104,6 +104,10 @@
         "source": {
           "constants": "ThresholdSource",
           "reason": "Where a threshold value came from, named for what it is."
+        },
+        "threshold": {
+          "constants": "Threshold",
+          "reason": "The thresholds, named as their fields in #training and #sportTraining."
         }
       }
     },

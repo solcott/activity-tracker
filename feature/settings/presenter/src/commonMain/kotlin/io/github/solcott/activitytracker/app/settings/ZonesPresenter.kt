@@ -25,6 +25,7 @@ import io.github.solcott.activitytracker.data.training.ZoneModels
 import io.github.solcott.activitytracker.data.training.Zones
 import io.github.solcott.activitytracker.lexicon.app.Threshold
 import io.github.solcott.activitytracker.lexicon.app.TrainingDetails
+import io.github.solcott.activitytracker.lexicon.app.defaults
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
@@ -139,7 +140,7 @@ private class Form(
             restingHeartRate = ThresholdInput.heartRate(restingHeartRate.text.toString()),
             heartRateZoneModel = heartRateModel.value.ifEmpty { null },
             powerZoneModel = powerModel.value.ifEmpty { null },
-            autoUpdate = Threshold.all.filter { it in autoUpdate.value } + autoUpdate.value.filterNot { it in Threshold.all },
+            autoUpdate = Threshold.defaults.filter { it in autoUpdate.value } + autoUpdate.value.filterNot { it in Threshold.defaults },
         )
 }
 
@@ -147,7 +148,7 @@ private class Form(
 private fun TrainingDetails.settingTimes(before: TrainingDetails, now: Instant): TrainingDetails =
     copy(
         setAt =
-            Threshold.all
+            Threshold.defaults
                 .filter { ThresholdUpdates.value(this, it) != ThresholdUpdates.value(before, it) }
                 .fold(before.setAt) { setAt, threshold -> ThresholdUpdates.markSet(setAt, threshold, now) },
     )

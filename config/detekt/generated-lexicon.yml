@@ -84,6 +84,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.SensorKey
       - io.github.solcott.activitytracker.lexicon.app.SportTraining
       - io.github.solcott.activitytracker.lexicon.app.SubjectHandoff
+      - io.github.solcott.activitytracker.lexicon.app.Threshold
       - io.github.solcott.activitytracker.lexicon.app.ThresholdEntry
       - io.github.solcott.activitytracker.lexicon.app.ThresholdSource
       - io.github.solcott.activitytracker.lexicon.app.TrainingDetails

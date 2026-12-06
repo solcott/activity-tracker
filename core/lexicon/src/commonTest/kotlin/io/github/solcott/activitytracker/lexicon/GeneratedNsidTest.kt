@@ -42,6 +42,9 @@ import io.github.solcott.activitytracker.lexicon.app.RouteTrimRecord
 import io.github.solcott.activitytracker.lexicon.app.SearchActors
 import io.github.solcott.activitytracker.lexicon.app.SearchPlaces
 import io.github.solcott.activitytracker.lexicon.app.SegmentPrefsRecord
+import io.github.solcott.activitytracker.lexicon.atgrp.InboxSpaceType
+import io.github.solcott.activitytracker.lexicon.atgrp.MembersSpaceType
+import io.github.solcott.activitytracker.lexicon.atgrp.MetaSpaceType
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
@@ -179,5 +182,13 @@ class GeneratedNsidTest {
         listOf(ClubSpaceType.KEY, ClubDiscussionSpaceType.KEY, ClubEventsSpaceType.KEY).forEach { assertEquals("literal:self", it) }
         assertEquals(Nsid.ACTOR_PRIVATE_DETAILS, AthleteSpaceType.collections.first())
         assertEquals(listOf(Nsid.CLUB_PROFILE), ClubSpaceType.collections)
+    }
+
+    @Test
+    fun atgrpSpaceTypeNsidsAreTheGeneratedOnes() {
+        assertEquals(MetaSpaceType.NSID, Nsid.ATGRP_META)
+        assertEquals(MembersSpaceType.NSID, Nsid.ATGRP_MEMBERS)
+        assertEquals(InboxSpaceType.NSID, Nsid.ATGRP_INBOX)
+        assertEquals(listOf(Nsid.ATGRP_INVITE), InboxSpaceType.collections)
     }
 }

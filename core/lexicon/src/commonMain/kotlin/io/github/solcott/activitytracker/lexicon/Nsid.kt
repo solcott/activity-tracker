@@ -42,6 +42,9 @@ import io.github.solcott.activitytracker.lexicon.app.RouteTrimRecord
 import io.github.solcott.activitytracker.lexicon.app.SearchActors
 import io.github.solcott.activitytracker.lexicon.app.SearchPlaces
 import io.github.solcott.activitytracker.lexicon.app.SegmentPrefsRecord
+import io.github.solcott.activitytracker.lexicon.atgrp.InboxSpaceType
+import io.github.solcott.activitytracker.lexicon.atgrp.MembersSpaceType
+import io.github.solcott.activitytracker.lexicon.atgrp.MetaSpaceType
 
 /**
  * Every NSID this app defines. [NAMESPACE] is a placeholder: rename it here (and the `lexicons/` directory + `id` fields) before any real
@@ -369,11 +372,11 @@ object Nsid {
     const val ATGRP_SPACE = "org.atgrp.space"
     const val ATGRP_INVITE = "org.atgrp.invite"
     /** Space type: a group's `about` and `config` (key `self`). */
-    const val ATGRP_META = "org.atgrp.meta"
+    const val ATGRP_META = MetaSpaceType.NSID
     /** Space type: a group's roles, memberships, confirmations, rules and space index (key `self`). */
-    const val ATGRP_MEMBERS = "org.atgrp.members"
+    const val ATGRP_MEMBERS = MembersSpaceType.NSID
     /** Space type: a person's invites from groups, under their own DID (key `self`). */
-    const val ATGRP_INBOX = "org.atgrp.inbox"
+    const val ATGRP_INBOX = InboxSpaceType.NSID
     const val ATGRP_REQUEST_JOIN = "org.atgrp.requestJoin"
     const val ATGRP_CANCEL_JOIN_REQUEST = "org.atgrp.cancelJoinRequest"
     const val ATGRP_LEAVE_GROUP = "org.atgrp.leaveGroup"

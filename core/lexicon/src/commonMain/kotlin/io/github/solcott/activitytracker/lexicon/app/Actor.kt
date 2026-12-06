@@ -3,8 +3,8 @@ package io.github.solcott.activitytracker.lexicon.app
 /*
  * The actor namespace (`app.activitytracker.actor.*`) is generated from `lexicons/app/activitytracker/actor/` (dev/lexicon-mirror): the
  * profile and settings records, [ProfileDetails], [TrainingDetails], the profile views, [Visibility], [FollowPolicy], [GroupMode],
- * [ThresholdSource] and the queries. What's here is how the app reads them, which the generated types can't hold: each one-record
- * collection's rkey, the limits the lexicons don't state, and the known values no lexicon field names.
+ * [Threshold], [ThresholdSource] and the queries. What's here is how the app reads them, which the generated types can't hold: each
+ * one-record collection's rkey, the limits the lexicons don't state, and the known values no lexicon field names.
  */
 
 /** [ProfileRecord]'s one record, in the athlete's repo. */
@@ -140,19 +140,13 @@ fun GroupMode.isOn(mode: String?): Boolean = mode in ON
 /** What [ActivityDefaultsRecord.resolved] reads: the [activity]'s [Visibility] value, and each [DetailCategory]'s in [details]. */
 data class DefaultVisibilities(val activity: String, val details: Map<String, String>)
 
-/** Known values of [TrainingDetails.autoUpdate] and [ThresholdEntry.threshold]: the thresholds, named as their fields. */
-object Threshold {
-    const val FUNCTIONAL_THRESHOLD_POWER = "functionalThresholdPower"
-    const val MAX_HEART_RATE = "maxHeartRate"
-    const val THRESHOLD_HEART_RATE = "thresholdHeartRate"
-    const val RESTING_HEART_RATE = "restingHeartRate"
-
-    /** Per sport only, and never read from a device, so it isn't in [all]. */
-    const val THRESHOLD_SPEED = "thresholdSpeed"
-
-    /** The thresholds the defaults have, which imports may update. */
-    val all = listOf(FUNCTIONAL_THRESHOLD_POWER, MAX_HEART_RATE, THRESHOLD_HEART_RATE, RESTING_HEART_RATE)
-}
+/**
+ * The thresholds the defaults have, which imports may update: [TrainingDetails.autoUpdate]'s known values. [Threshold.all] also holds
+ * [Threshold.THRESHOLD_SPEED], which is per sport only and never read from a device.
+ */
+val Threshold.defaults: List<String>
+    get() =
+        listOf(Threshold.FUNCTIONAL_THRESHOLD_POWER, Threshold.MAX_HEART_RATE, Threshold.THRESHOLD_HEART_RATE, Threshold.RESTING_HEART_RATE)
 
 /** Known values of [TrainingDetails.heartRateZoneModel]; the field is an open string. */
 object HeartRateZoneModel {

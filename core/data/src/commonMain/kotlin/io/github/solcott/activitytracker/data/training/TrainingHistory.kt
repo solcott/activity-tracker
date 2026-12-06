@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.lexicon.app.Threshold
 import io.github.solcott.activitytracker.lexicon.app.ThresholdEntry
 import io.github.solcott.activitytracker.lexicon.app.TrainingDetails
 import io.github.solcott.activitytracker.lexicon.app.TrainingSetAt
+import io.github.solcott.activitytracker.lexicon.app.defaults
 import kotlin.time.Instant
 
 /**
@@ -18,7 +19,7 @@ object TrainingHistory {
         get() = Key(threshold, sport)
 
     /** The thresholds the defaults have. */
-    private val defaultThresholds = Threshold.all
+    private val defaultThresholds = Threshold.defaults
 
     /** The thresholds a sport can override; resting heart rate isn't per sport. */
     private val sportThresholds =
