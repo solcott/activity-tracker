@@ -23,6 +23,13 @@ Start from what the caller names. If they name nothing, run `git status --porcel
 
 ## Checks
 
+`LexiconMirrorTest` (`./gradlew :core-lexicon:jvmTest`) already checks 1–3 and 5 below, and each query's params and bodies, for every def. If it fails, report its findings first. When it passes, spend your time on what it can't see:
+- the units (4)
+- the AppView and client layers (6 onward)
+- whether each new entry in `core/lexicon/lexicon-overrides.json` is deliberate, with a true `reason`, rather than hiding a mismatch
+
+Namespaces the overrides list as `generated` have no hand-written schema types to audit.
+
 For each record or object:
 1. Every JSON property has a Kotlin property with the same name. Types map: `integer` → `Int`/`Long`, `string` → `String` (`format: datetime` → `Instant`, `did` → `Did`, `at-uri` → `AtUri`), `ref com.atproto.repo.strongRef` → `StrongRef`, `blob` → `BlobRef`, `array` → `List`. Flag any `Float`/`Double` (lexicons have no floats).
 2. JSON `required` ⇔ Kotlin non-null without a default. Optional ⇔ nullable with `= null` (or a collection with `= emptyList()`).

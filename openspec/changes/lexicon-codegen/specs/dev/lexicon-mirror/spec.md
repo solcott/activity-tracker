@@ -1,0 +1,119 @@
+# Spec Delta
+
+## Purpose
+
+Keeps the Kotlin mirror of the lexicons true to `lexicons/**.json`, the schema source of truth: the JSON is linted, every def's Kotlin counterpart is checked against it, departures are declared in one place, and the mirror is generated from the JSON where it can be.
+
+## ADDED Requirements
+
+### Requirement: Lexicon JSON is linted
+The build's `check` SHALL lint every lexicon file under `lexicons/` with a pinned lexicon linter and fail, naming the file and the finding, on any error-level finding.
+
+#### Scenario: A malformed lexicon fails the check
+- **WHEN** a lexicon file has a def whose `type` is not a lexicon type
+- **THEN** `check` fails and names that file and finding
+
+#### Scenario: Clean lexicons pass
+- **WHEN** every lexicon file is well formed
+- **THEN** the lint step passes and `check` goes on
+
+### Requirement: Lexicon files are consistent with each other
+The drift check SHALL fail, naming the file, when a lexicon's `id` does not match its path under `lexicons/`, or when a `ref` or union member names a def that does not exist.
+
+#### Scenario: A dangling ref
+- **WHEN** a property is a `ref` to `app.activitytracker.feed.defs#gone` and that def does not exist
+- **THEN** `check` fails and names the file and the ref
+
+#### Scenario: An id that doesn't match its path
+- **WHEN** `lexicons/app/activitytracker/feed/like.json` has the id `app.activitytracker.feed.likes`
+- **THEN** `check` fails and names the file and both names
+
+### Requirement: Every lexicon def has a Kotlin counterpart
+The drift check SHALL fail, naming the def, when a record, object, query, procedure, token or string def in `lexicons/` has neither a Kotlin counterpart nor an explicit exclusion in the overrides file.
+
+#### Scenario: A new def without a Kotlin type
+- **WHEN** a lexicon gains a new object def and no Kotlin type is mapped to it
+- **THEN** the drift check fails and names `<nsid>#<def>`
+
+#### Scenario: An excluded def
+- **WHEN** a def is listed as excluded in the overrides file with a reason
+- **THEN** the drift check does not ask for its Kotlin counterpart
+
+### Requirement: Kotlin fields match the lexicon
+For each mapped object or record, the drift check SHALL fail, naming the def and field, when the serialized field names differ, a required field is nullable or has a default, an optional field is non-nullable without a default, or a field's value kind differs from the lexicon type.
+
+#### Scenario: A field the Kotlin type lacks
+- **WHEN** a lexicon object has a property `foo` and its Kotlin type serializes no field named `foo`
+- **THEN** the drift check fails and names the def and `foo`
+
+#### Scenario: Required in the lexicon, optional in Kotlin
+- **WHEN** a property is in the def's `required` list and the Kotlin field is nullable
+- **THEN** the drift check fails and names the def and field
+
+#### Scenario: A string format held as the wrong type
+- **WHEN** a property is a string with format `did` and the Kotlin field is a plain string
+- **THEN** the drift check fails and names the def, field, format and Kotlin type
+
+### Requirement: Records carry their type
+The drift check SHALL fail when a record's Kotlin type does not encode `$type` as the record's NSID by default.
+
+#### Scenario: A record missing its type
+- **WHEN** a record's Kotlin type is encoded with no `$type` set explicitly
+- **THEN** the encoded JSON's `$type` is the record's NSID, or the drift check fails naming the record
+
+### Requirement: XRPC descriptors match the lexicon
+For each query and procedure, the drift check SHALL fail when its descriptor's NSID, params, input or output differ from the lexicon, comparing them as it compares objects.
+
+#### Scenario: A query param the descriptor lacks
+- **WHEN** a query lexicon has a param `cursor` and its descriptor's params type has no `cursor`
+- **THEN** the drift check fails and names the query and `cursor`
+
+#### Scenario: A procedure with the wrong NSID
+- **WHEN** a procedure descriptor names an NSID other than its lexicon's id
+- **THEN** the drift check fails and names the lexicon's NSID as having no descriptor
+
+### Requirement: Departures from the lexicon are declared
+Every deliberate difference between a def and its Kotlin type, such as an integer held as a 64-bit number, a default the lexicon lacks, a renamed property or a hand-written serializer, SHALL be an entry in one overrides file with a reason. The drift check SHALL accept exactly those differences.
+
+#### Scenario: A declared departure passes
+- **WHEN** an override says field `distance` of `app.activitytracker.feed.activity` is held as a 64-bit integer
+- **THEN** the drift check accepts the `Long` field
+
+#### Scenario: A stale override fails
+- **WHEN** an override names a def or field that no longer exists, or a difference that is no longer there
+- **THEN** the drift check fails and names the stale override
+
+### Requirement: The mirror is generated for migrated namespaces
+For each namespace marked as generated, the build SHALL produce the Kotlin mirror from the lexicon JSON and the overrides file, with no hand-written schema types for that namespace. A lexicon change in such a namespace SHALL need no hand edit to the generated types.
+
+#### Scenario: A new optional field in a generated namespace
+- **WHEN** an optional property is added to a def in a generated namespace
+- **THEN** the next build's Kotlin type has that property as a nullable field defaulting to null, and the drift check passes with no other edit
+
+### Requirement: Generated types keep the serialized form
+Generated types SHALL serialize and deserialize exactly as the hand-written types they replace. That includes:
+- unknown open-enum values and unknown union members round-trip unchanged
+- records that keep unknown fields still keep them
+- class names, package and property names stay the same. Three things may change for dependents, and nothing else:
+  - constructor parameters follow the lexicon's order (required first), so a positional call may need named arguments
+  - helpers the hand-written types held become extensions, so their callers import them
+  - `MAX_*` limits take the generated names (`MAX_<FIELD>_GRAPHEMES`, `MAX_<FIELD>_LENGTH`, `MAX_<FIELD>`)
+
+#### Scenario: An unknown union member round-trips
+- **WHEN** a generated union decodes a member whose `$type` it does not know and encodes it again
+- **THEN** the encoded JSON equals the decoded JSON
+
+#### Scenario: An unknown open-enum value round-trips
+- **WHEN** a field with `knownValues` decodes a value not among them
+- **THEN** the value is kept and encoded unchanged
+
+#### Scenario: Unknown record fields are kept
+- **WHEN** a record marked to keep unknown fields decodes a field the lexicon does not declare and is encoded again
+- **THEN** the field is written back unchanged
+
+### Requirement: Generated signatures are exportable to Swift
+Generated types SHALL use only types Swift export can carry. In particular, no `Pair` or `Triple` and no property or parameter named `self`.
+
+#### Scenario: A lexicon property named self
+- **WHEN** a lexicon property is named `self`
+- **THEN** the generated Kotlin property has another name, and its serialized name is still `self`

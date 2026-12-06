@@ -8,7 +8,7 @@ argument-hint: <what to add or change>
 
 Task: `$ARGUMENTS`
 
-Lexicon JSON is the source of truth, and everything else is hand-mirrored. Work top-down in this order, so each layer compiles against the one above it. The `lexicons.md` and `appview.md` rules hold the conventions. This skill is the checklist.
+Lexicon JSON is the source of truth, and everything else mirrors it. The Kotlin mirror is hand-written except in the namespaces `core/lexicon/lexicon-overrides.json` lists as `generated`, which `generateLexiconModels` writes from the JSON. In a generated namespace, step 2 is only `Nsid`, plus an override where the generated name or shape needs one. Work top-down in this order, so each layer compiles against the one above it. The `lexicons.md` and `appview.md` rules hold the conventions. This skill is the checklist.
 
 ## 0. Decide the shape (confirm with the user if ambiguous)
 
@@ -30,6 +30,7 @@ Copy a sibling: `feed/like.json` (a small record), `feed/activity.json` (a rich 
 - `app/Views.kt`: view and def classes for query outputs.
 - `app/Queries.kt`: `object GetX { Params; Output; val method = XrpcQuery(Nsid.X, Params.serializer(), Output.serializer()) }`. Paginate with `limit`/`cursor` and `Paging.clamp`.
 - Test: extend `core/lexicon/src/commonTest/.../RecordSerializationTest.kt`. Assert `$type` is emitted, nulls are omitted, unknown fields are ignored, and the record round-trips.
+- Run `./gradlew :core-lexicon:jvmTest`. Its `LexiconMirrorTest` fails on every difference between the JSON and the Kotlin. Fix the Kotlin. Add an entry to `lexicon-overrides.json` only for a deliberate difference, with its `reason`; an integer that can pass 2^31 (a distance or a duration in ms) is a `long` override.
 
 ## 3. AppView: `server/appview/`
 
@@ -54,7 +55,7 @@ Test in `src/test/.../AppViewTest.kt`: commit Jetstream events through the real 
 ## 5. Verify
 
 1. Run the `lexicon-auditor` subagent or skill with the NSIDs you touched. Fix everything it reports.
-2. Verify with the `gradle-runner` agent/skill or execute directly: `./gradlew :core-lexicon:jvmTest :server-appview:test :core-data:jvmTest`, then `./gradlew format` and `./gradlew check` once those pass.
+2. Verify with the `gradle-runner` agent/skill or execute directly: `./gradlew lintLexicons :core-lexicon:jvmTest :server-appview:test :core-data:jvmTest`, then `./gradlew format` and `./gradlew check` once those pass.
 3. Optional end-to-end: the `local-stack` skill's smoke test, writing one record of the new type with `putRecord` and reading it back from the AppView.
 
 If you renamed `Nsid.NAMESPACE`, also update the `lexicons/app/activitytracker/` path, every JSON `id`, and `docker/scripts/create-account.sh`.
