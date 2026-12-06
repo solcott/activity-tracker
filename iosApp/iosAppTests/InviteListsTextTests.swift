@@ -14,8 +14,8 @@ struct InviteListsTextTests {
 
     @Test func theInboxLeadsWithWhatsWaiting() throws {
         let state = try #require(Samples.inbox["loaded"])
-        #expect(state.waiting == 4)
-        #expect(read(InboxTexts.shared.waiting(count: state.waiting)) == "4 waiting")
+        #expect(state.waiting == 7) // 2 requests, 1 invite, 1 club invite, 3 club reports
+        #expect(read(InboxTexts.shared.waiting(count: state.waiting)) == "7 waiting")
         #expect(read(InboxTexts.shared.title) == "Inbox")
         #expect(read(InboxTexts.shared.subtitle) == "Requests and invites")
         #expect(state.showsRequests && state.showsInvites && state.showsClubInvites && state.showsDeclined)
