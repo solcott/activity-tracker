@@ -124,3 +124,33 @@ struct ClubAvatar: View {
         RoundedRectangle(cornerRadius: size * 0.3, style: .continuous)
     }
 }
+
+/// A member's club folded into one row at the top of its page (clubs/club-page, design D2), as the shared `ClubIdentityRow`: the 40-point
+/// club avatar, the name in semibold over one muted line (Kotlin's `ClubPageTexts.compactLine`), and `trailing` (the Member menu) at the
+/// end, kept on one line. The avatar, name and line read as one element, `spoken`; the trailing control stays reachable on its own.
+struct ClubIdentityRow<Trailing: View>: View {
+    let club: ClubViewBasic
+    let line: (any AppText)?
+    let spoken: (any AppText)?
+    @ViewBuilder let trailing: () -> Trailing
+
+    var body: some View {
+        HStack(spacing: 12) {
+            HStack(spacing: 12) {
+                ClubAvatar(club: club)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: club.displayName).font(.body.weight(.semibold)).lineLimit(2)
+                    if let line {
+                        Text(line).font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            // The name and its line take the room first; the control stays one line at the trailing edge.
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .layoutPriority(1)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(spoken.map { Text($0) } ?? Text(verbatim: club.displayName))
+            trailing().fixedSize()
+        }
+    }
+}
