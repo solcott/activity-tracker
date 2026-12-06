@@ -103,12 +103,12 @@ fun AppStripDivider(modifier: Modifier = Modifier) {
 
 /**
  * One strip of an [AppStripCard]: anything [leading] (a report's author's avatar), [title] in `bodyLarge` over [summary], muted and at most
- * two lines, anything [trailing] (who sees it), and an [AppStripChevron]. The whole row is one control ([stripToggle]) with a highlight
- * filling the card to its edges. A [note] about the group (a warning that it changed) shows under the row whether it's open or not.
- * [onClickLabel] says what a tap does where "expand" alone wouldn't, and [rowModifier] reaches the row itself (a test tag). Open, [content]
- * grows out from under the row on [StripMotion]; with no [content], what it opens lives outside the card (the trail page's detail cards). A
- * strip that has nothing to open yet ([opens] false: a dive site with no conditions) is the title and summary alone, with no chevron and no
- * control.
+ * [summaryMaxLines] lines (two unless the whole of it matters: an author's note), anything [trailing] (who sees it), and an
+ * [AppStripChevron]. The whole row is one control ([stripToggle]) with a highlight filling the card to its edges. A [note] about the group
+ * (a warning that it changed) shows under the row whether it's open or not. [onClickLabel] says what a tap does where "expand" alone
+ * wouldn't, and [rowModifier] reaches the row itself (a test tag). Open, [content] grows out from under the row on [StripMotion]; with no
+ * [content], what it opens lives outside the card (the trail page's detail cards). A strip that has nothing to open yet ([opens] false: a
+ * dive site with no conditions) is the title and summary alone, with no chevron and no control.
  */
 @Composable
 fun AppSummaryStrip(
@@ -124,6 +124,7 @@ fun AppSummaryStrip(
     onClickLabel: String? = null,
     opens: Boolean = true,
     muted: Boolean = false,
+    summaryMaxLines: Int = 2,
     content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     Column(modifier) {
@@ -148,7 +149,7 @@ fun AppSummaryStrip(
                         it,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
+                        maxLines = summaryMaxLines,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }

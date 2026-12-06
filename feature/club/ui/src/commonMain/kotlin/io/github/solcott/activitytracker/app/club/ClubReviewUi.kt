@@ -49,6 +49,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppChoice
 import io.github.solcott.activitytracker.app.ui.adaptive.AppChoiceList
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDestructiveButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppHighlight
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
@@ -59,6 +60,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
@@ -217,9 +219,14 @@ private fun ReportCard(state: ClubReviewState, detail: ReviewDetail, modifier: M
             }
             ClubModerationTexts.historySummary(detail.history, zone)?.string()?.let { summary ->
                 AppStripDivider()
-                StripRow(summary, onClick = { state.eventSink(ClubReviewEvent.ToggleHistory) })
-                if (state.historyOpen) {
-                    Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                AppSummaryStrip(
+                    title = summary,
+                    summary = null,
+                    isOpen = state.historyOpen,
+                    onToggle = { state.eventSink(ClubReviewEvent.ToggleHistory) },
+                    modifier = Modifier.padding(horizontal = AppHighlight.CardHorizontal),
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         detail.history.forEach { entry ->
                             Text(
                                 ClubModerationTexts.historyLine(entry, zone).string(),
@@ -234,20 +241,18 @@ private fun ReportCard(state: ClubReviewState, detail: ReviewDetail, modifier: M
     }
 }
 
-/** That the author appealed the club's last answer, and when, then their note. */
+/** That the author appealed the club's last answer, and when, then the whole of their note. */
 @Composable
 private fun Appeal(appeal: ReviewAppeal) {
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp).semantics(mergeDescendants = true) {}) {
-        Text(ClubModerationTexts.appealed(appeal, LocalClock.current.now()).string(), style = MaterialTheme.typography.bodyLarge)
-        ClubModerationTexts.appealQuote(appeal)?.let { note ->
-            Text(
-                note.string(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp),
-            )
-        }
-    }
+    AppSummaryStrip(
+        title = ClubModerationTexts.appealed(appeal, LocalClock.current.now()).string(),
+        summary = ClubModerationTexts.appealQuote(appeal)?.string(),
+        isOpen = false,
+        onToggle = {},
+        modifier = Modifier.padding(horizontal = AppHighlight.CardHorizontal),
+        opens = false,
+        summaryMaxLines = Int.MAX_VALUE,
+    )
 }
 
 /** Each reason with how many reported it so, spoken as one sentence, then the rule the reporters cite. */
@@ -282,7 +287,7 @@ private fun Reasons(detail: ReviewDetail) {
     }
 }
 
-/** A row of a card that opens something: [text], the start of what it opens under it ([preview]), and a chevron. */
+/** A row of a card that opens a sheet: [text], the start of what it opens under it ([preview]), and a chevron. */
 @Composable
 private fun StripRow(text: String, onClick: () -> Unit, preview: String? = null) {
     Row(
