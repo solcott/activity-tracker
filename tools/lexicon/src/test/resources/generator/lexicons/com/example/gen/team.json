@@ -1,0 +1,1 @@
+{"lexicon": 1, "id": "com.example.gen.team", "defs": {"main": {"type": "space", "key": "any", "title": "Team data", "description": "A team's shared records.", "collections": ["com.example.gen.thing", "com.example.gen.note", "com.example.gen.alpha"]}}}

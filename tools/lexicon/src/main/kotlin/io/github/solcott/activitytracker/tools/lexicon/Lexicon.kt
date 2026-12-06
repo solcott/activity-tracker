@@ -79,7 +79,15 @@ sealed interface LexType {
         val errors: List<String> = emptyList(),
     ) : LexType
 
-    /** A def the mirror has no type for (space, permission-set, permission, subscription). */
+    /** A space type: its [key] (`any` or `literal:<key>`) and the record [collections] it declares, in order. */
+    data class Space(
+        val key: String?,
+        val collections: List<String>,
+        val title: String? = null,
+        override val description: String? = null,
+    ) : LexType
+
+    /** A def the mirror has no type for (permission-set, permission, subscription). */
     data class Other(val type: String, override val description: String? = null) : LexType
 }
 
@@ -143,6 +151,7 @@ internal object LexiconParser {
                     description,
                     errors(json),
                 )
+            "space" -> LexType.Space(json.string("key"), json.strings("collections", where).orEmpty(), json.string("title"), description)
             null -> throw LexiconParseException("$where: no type")
             else -> LexType.Other(type, description)
         }

@@ -343,4 +343,46 @@ class MirrorCheckTest {
         const val OK_BODY = """{"type": "object", "required": ["ok"], "properties": {"ok": {"type": "boolean"}}}"""
         const val FIXTURE = "io.github.solcott.activitytracker.tools.lexicon.fixture"
     }
+
+    @Test
+    fun `a space type must declare the lexicon's key and collections in order`() {
+        fun hangar(key: String, vararg collections: String) =
+            lexicon(
+                "com.example.hangar",
+                """{"main": {"type": "space", "key": "$key", "collections": ${Json.encodeToString(collections.toList())}}}""",
+            )
+
+        hangar("any", "com.example.thing", "com.example.tag")
+        assertEquals(emptyList(), findings())
+
+        hangar("literal:self", "com.example.tag", "com.example.thing")
+        assertEquals(
+            listOf(
+                "com.example.hangar: $FIXTURE.HangarSpaceType.KEY is any, not literal:self",
+                "com.example.hangar: $FIXTURE.HangarSpaceType.collections is [com.example.thing, com.example.tag], " +
+                    "not the lexicon's [com.example.tag, com.example.thing]",
+            ),
+            findings(),
+        )
+    }
+
+    @Test
+    fun `a space type without its object fails`() {
+        lexicon("com.example.dock", """{"main": {"type": "space", "key": "any", "collections": []}}""")
+
+        assertEquals(listOf("com.example.dock: no Kotlin object declares the space type (looked for DockSpaceType)"), findings())
+    }
+
+    @Test
+    fun `a default override on an optional list defaulted to empty is not stale`() {
+        lexicon(
+            "com.example.bag",
+            """{"main": {"type": "object", "properties": {"items": {"type": "array", "items": {"type": "string"}}}}}""",
+        )
+
+        assertEquals(
+            emptyList(),
+            findings(overrides("""{"com.example.bag": {"fields": {"items": {"default": true, "reason": "None."}}}}""")),
+        )
+    }
 }

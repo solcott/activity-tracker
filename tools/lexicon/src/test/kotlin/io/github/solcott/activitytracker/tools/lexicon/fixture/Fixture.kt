@@ -155,3 +155,13 @@ object PickSerializer : KSerializer<Pick> {
             is Pick.Dot -> encoder.encodeSerializableValue(Pick.Dot.serializer(), value)
         }
 }
+
+/** The `com.example.hangar` space type. */
+object HangarSpaceType {
+    const val NSID = "com.example.hangar"
+    const val KEY = "any"
+    val collections: List<String> = listOf("com.example.thing", "com.example.tag")
+}
+
+/** Reads a missing `items` as none. */
+@Serializable data class Bag(val items: List<String> = emptyList())

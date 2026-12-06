@@ -42,6 +42,7 @@ class MirrorCheck(
         covered.filter { it.type is LexType.Obj }.forEach { check(it.id) }
         covered.filter { it.type is LexType.Token }.forEach { checkToken(it.id) }
         covered.filter { (it.type as? LexType.Str)?.values != null }.forEach { checkKnownValues(it.id, it.type as LexType.Str) }
+        covered.filter { it.type is LexType.Space }.forEach { checkSpace(it.id, it.type as LexType.Space) }
         staleOverrides(covered.map { it.id }.toSet())
         return findings.toList()
     }
@@ -140,6 +141,8 @@ class MirrorCheck(
                 }
             } else if (!element.isNullable && !optional) {
                 finding(id, path, "optional in the lexicon, required in Kotlin")
+            } else if (!element.isNullable && override?.default == true) {
+                used += "$id.$path:default"
             }
             compareValue(id, path, property, element)
         }
@@ -410,6 +413,27 @@ class MirrorCheck(
         }
     }
 
+    // Space types.
+
+    /** A space def is mirrored by an object (the overrides' `kotlin`, else `<Name>SpaceType`) holding its NSID, key and collections. */
+    private fun checkSpace(id: DefId, space: LexType.Space) {
+        if (overrides.forDef(id)?.exclude == true) {
+            used += "$id:exclude"
+            return
+        }
+        val name = pascal(if (id.name == DefId.MAIN) id.nsid.substringAfterLast('.') else id.name) + "SpaceType"
+        val kotlin = mapped[id] ?: classes.find(name, overrides.packageOf(id.nsid))
+        val instance = kotlin?.let { runCatching { it.objectInstance }.getOrNull() }
+        if (instance == null) return finding(id, null, "no Kotlin object declares the space type (looked for $name)")
+        fun read(getter: String): Any? = runCatching { instance.javaClass.getMethod(getter).invoke(instance) }.getOrNull()
+        val static = classes.staticsOf(kotlin)
+        if (static["NSID"] != id.nsid) finding(id, null, "${kotlin.qualifiedName}.NSID is ${static["NSID"]}, not ${id.nsid}")
+        if (static["KEY"] != space.key) finding(id, null, "${kotlin.qualifiedName}.KEY is ${static["KEY"]}, not ${space.key}")
+        val collections = read("getCollections")
+        if (collections != space.collections)
+            finding(id, null, "${kotlin.qualifiedName}.collections is $collections, not the lexicon's ${space.collections}")
+    }
+
     private fun staleOverrides(covered: Set<DefId>) {
         for ((key, entry) in overrides.defs) {
             val id = DefId.parse(key)
@@ -508,17 +532,20 @@ class KotlinClasses(val all: List<KClass<*>>) {
         .getOrNull()
 
     /** Every String constant a class declares. */
-    fun constantsOf(type: KClass<*>): Set<String> =
+    fun constantsOf(type: KClass<*>): Set<String> = staticsOf(type).values.toSet()
+
+    /** Every String constant a class declares, by name. */
+    fun staticsOf(type: KClass<*>): Map<String, String> =
         type.java.declaredFields
             .filter { Modifier.isStatic(it.modifiers) && Modifier.isFinal(it.modifiers) && it.type == String::class.java }
-            .mapNotNull {
+            .mapNotNull { field ->
                 runCatching {
-                    it.isAccessible = true
-                    it.get(null) as? String
+                    field.isAccessible = true
+                    (field.get(null) as? String)?.let { field.name to it }
                 }
                     .getOrNull()
             }
-            .toSet()
+            .toMap()
 
     val constants: Set<String> by lazy { all.flatMap { constantsOf(it) }.toSet() }
 
