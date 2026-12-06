@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "The pace group a member chose with their community.lexicon.calendar.rsvp to a club event (clubs/club-events), in their own copy of the club's app.activitytracker.space.clubEvents space, keyed like the RSVP: with the event's own key.",
+      "description": "The pace group a member chose with their community.lexicon.calendar.rsvp to a club event (clubs/club-events), in their own copy of the club's events space, a community.lexicon.calendar.collection space, keyed like the RSVP: with the event's own key.",
       "key": "tid",
       "record": {
         "type": "object",

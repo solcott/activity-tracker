@@ -11,7 +11,6 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.CheckDiveSites
       - io.github.solcott.activitytracker.lexicon.app.CheckSegmentCandidates
       - io.github.solcott.activitytracker.lexicon.app.ClubDiscussionSpaceType
-      - io.github.solcott.activitytracker.lexicon.app.ClubEventsSpaceType
       - io.github.solcott.activitytracker.lexicon.app.ClubPrefsRecord
       - io.github.solcott.activitytracker.lexicon.app.ClubSpaceType
       - io.github.solcott.activitytracker.lexicon.app.DatasetAgreement

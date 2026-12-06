@@ -3,9 +3,9 @@
 `calendar/event.json`, `calendar/rsvp.json`, `calendar/collection.json` and `location/` are copied verbatim from
 [lexicon.community/lexicons](https://tangled.org/lexicon.community/lexicons) on Tangled, its source of truth, at commit
 `6276dfc75a248ce348b7d85bc1934c6e248d2cf0` (`main` as of 2026-12-06). The GitHub repository
-(`lexicon-community/lexicon`) is only a mirror, archived at `91c50cbd`. Club events still live in our own `app.activitytracker.space.clubEvents`:
-`calendar/collection.json`, the community's calendar space type, is copied for the planned move into it
-(club-events-calendar-collection), and nothing writes one yet. Club events (clubs/club-events) are written in these shapes so
+(`lexicon-community/lexicon`) is only a mirror, archived at `91c50cbd`. `calendar/collection.json`, the community's calendar space type, is
+the type of each club's events space (clubs/club-events). That space also holds our own collections beside the calendar's, which the
+protocol allows and the type's declaration doesn't list, so our grants for it name every collection they write. Club events (clubs/club-events) are written in these shapes so
 other atproto calendar apps can read them. Never edit or extend them here: our own fields go in `app.activitytracker.club.eventDetails`
 and `club.rsvpDetails`. They are mirrored in `core/lexicon`'s `lexicon/community` package; bump both together.
 

@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "What a club event (community.lexicon.calendar.event) needs beyond the community calendar's shape (clubs/club-events). Written as the club by an owner, admin or moderator into the club's own copy of its app.activitytracker.space.clubEvents space, keyed with the event's own key. The AppView indexes it only from the club's own copy. An event without one reads as a workout with no sport group, pace groups or cap, in UTC.",
+      "description": "What a club event (community.lexicon.calendar.event) needs beyond the community calendar's shape (clubs/club-events). Written as the club by an owner, admin or moderator into the club's own copy of its events space, a community.lexicon.calendar.collection space, keyed with the event's own key. The AppView indexes it only from the club's own copy. An event without one reads as a workout with no sport group, pace groups or cap, in UTC.",
       "key": "tid",
       "record": {
         "type": "object",
