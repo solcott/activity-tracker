@@ -146,10 +146,7 @@ class ClubModerationRepository(
      */
     @Suppress("LongParameterList") // The answer and what its label says.
     suspend fun answer(club: Did, subject: String, author: Did, answer: ReviewAnswer, rule: String? = null, reasonType: String? = null) {
-        val reason =
-            ClubLabelReason(reasonType?.ifEmpty { null }, rule?.take(ClubLabelReason.MAX_RULE)).takeIf {
-                it.reasonType != null || it.rule != null
-            }
+        val reason = ClubLabelReason.of(reasonType, rule)
         when (answer) {
             ReviewAnswer.KEEP -> Unit
             ReviewAnswer.HIDE -> label(club, subject, LabelValue.HIDE, reason)

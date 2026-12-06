@@ -1948,7 +1948,7 @@
     <string name="club_review_first_reported">First reported %1$s ago</string>
     <string name="club_review_answered_row">Answered</string>
     <string name="club_review_appealed">Appealed by its author %1$s ago</string>
-    <string name="club_review_appeal_note">“%1$s”</string>
+    <string name="club_review_quoted_note">“%1$s”</string>
     <string name="club_reason_spam">Spam</string>
     <string name="club_reason_violation">Breaks a club rule</string>
     <string name="club_reason_misleading">Misleading</string>

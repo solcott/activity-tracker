@@ -189,7 +189,7 @@ private fun LazyListScope.detail(state: ClubReviewState, detail: ReviewDetail) {
             AppCard(Modifier.padding(top = 12.dp)) {
                 StripRow(
                     ClubModerationTexts.notes(detail.notes.size).string(),
-                    preview = detail.notes.first().text,
+                    preview = ClubModerationTexts.quoted(detail.notes.first().text).string(),
                     onClick = { send(ClubReviewEvent.ShowNotes) },
                 )
             }
@@ -282,7 +282,7 @@ private fun Reasons(detail: ReviewDetail) {
     }
 }
 
-/** A row of a card that opens something: [text], the start of what it opens under it ([preview], quoted), and a chevron. */
+/** A row of a card that opens something: [text], the start of what it opens under it ([preview]), and a chevron. */
 @Composable
 private fun StripRow(text: String, onClick: () -> Unit, preview: String? = null) {
     Row(
@@ -293,7 +293,7 @@ private fun StripRow(text: String, onClick: () -> Unit, preview: String? = null)
             Text(text, style = MaterialTheme.typography.bodyLarge)
             preview?.let {
                 Text(
-                    "“$it”",
+                    it,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -404,9 +404,7 @@ private fun AnswerBar(state: ClubReviewState, endInset: Dp) {
 @Composable
 private fun Confirmation(state: ClubReviewState, confirm: ReviewConfirm) {
     val send = state.eventSink
-    val kind = state.current?.kind ?: ReviewSubjectKind.Other
-    val name = subjectName(state.shownDetail?.subject)
-    val title = ClubModerationTexts.confirmTitle(confirm, kind, name).string()
+    val title = state.confirmTitle?.string().orEmpty()
     if (confirm.answer != ReviewAnswer.TAKE_DOWN) {
         AppConfirmDialog(
             title = title,
@@ -453,14 +451,6 @@ private fun Confirmation(state: ClubReviewState, confirm: ReviewConfirm) {
         }
     }
 }
-
-private fun subjectName(subject: ReviewSubject?): String =
-    when (subject) {
-        is ReviewSubject.Member -> subject.actor?.let { it.displayName ?: it.handle.value } ?: subject.did
-        is ReviewSubject.Thread -> subject.author?.let { it.displayName ?: it.handle.value }.orEmpty()
-        is ReviewSubject.Comment -> subject.author?.let { it.displayName ?: it.handle.value }.orEmpty()
-        else -> ""
-    }
 
 /** The reporters' notes, oldest first. */
 @Composable

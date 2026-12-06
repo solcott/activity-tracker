@@ -69,16 +69,22 @@ object ClubLabels {
         thread.labels?.firstOrNull { it.src == thread.club && (it.value == LabelValue.TAKEDOWN || it.value == LabelValue.HIDE) }
 
     /** The notice [thread]'s author sees, from the club's label on it, with [appeal]; null when the club hasn't hidden or taken it down. */
-    fun notice(thread: ClubThreadView, appeal: AppealState): ModerationNotice? =
-        noticeLabel(thread)?.let { ModerationNotice(it.value, rule = it.reason?.rule, appeal = appeal, reasonType = it.reason?.reasonType) }
+    fun notice(thread: ClubThreadView, appeal: AppealState): ModerationNotice? = noticeLabel(thread)?.let { notice(it, appeal) }
+
+    /** The notice the club's [label] gives its record's author, with [appeal]. */
+    fun notice(label: LabelView, appeal: AppealState): ModerationNotice =
+        ModerationNotice(label.value, rule = label.reason?.rule, appeal = appeal, reasonType = label.reason?.reasonType)
 
     /** How [thread] shows to [viewer]: its author sees their own whole, with the notice over it. */
     fun shown(thread: ClubThreadView, viewer: String): ClubThreadShown =
         when {
             thread.author.did.value == viewer -> ClubThreadShown.Whole
-            noticeValue(thread) == LabelValue.TAKEDOWN -> ClubThreadShown.TakenDown
-            noticeValue(thread) == LabelValue.HIDE -> ClubThreadShown.Hidden
-            else -> ClubThreadShown.Whole
+            else ->
+                when (noticeValue(thread)) {
+                    LabelValue.TAKEDOWN -> ClubThreadShown.TakenDown
+                    LabelValue.HIDE -> ClubThreadShown.Hidden
+                    else -> ClubThreadShown.Whole
+                }
         }
 }
 
@@ -116,7 +122,10 @@ object ClubModerationTexts {
         AppText.named("club_review_appealed", DurationText.approximate(now - appeal.at))
 
     /** The author's appeal note, quoted, or null without one. */
-    fun appealQuote(appeal: ReviewAppeal): AppText? = appeal.note?.let { AppText.named("club_review_appeal_note", AppText.written(it)) }
+    fun appealQuote(appeal: ReviewAppeal): AppText? = appeal.note?.let(::quoted)
+
+    /** A reporter's or author's note as they wrote it, in quotation marks. */
+    fun quoted(note: String): AppText = AppText.named("club_review_quoted_note", AppText.written(note))
 
     /** A reason's label: the known reasons by name, anything else as Other. */
     fun reason(reasonType: String): AppText = ReportTexts.clubReason(reasonType)
@@ -183,9 +192,13 @@ object ClubModerationTexts {
 
     /** The confirmation's title: "Take down this thread?", "Remove Jo from the club?", "Ban Jo?". */
     fun confirmTitle(confirm: ReviewConfirm, kind: ReviewSubjectKind, name: String): AppText =
+        confirmTitle(confirm, kind, AppText.written(name))
+
+    /** [confirmTitle] with the [name] as the shared rules give it ([ClubReviewState.subjectName]). */
+    fun confirmTitle(confirm: ReviewConfirm, kind: ReviewSubjectKind, name: AppText): AppText =
         when (confirm.answer) {
-            ReviewAnswer.REMOVE -> AppText.named("club_review_confirm_remove", AppText.written(name))
-            ReviewAnswer.BAN -> AppText.named("club_review_confirm_ban", AppText.written(name))
+            ReviewAnswer.REMOVE -> AppText.named("club_review_confirm_remove", name)
+            ReviewAnswer.BAN -> AppText.named("club_review_confirm_ban", name)
             else -> AppText.named("club_review_confirm_take_down", subjectName(kind))
         }
 

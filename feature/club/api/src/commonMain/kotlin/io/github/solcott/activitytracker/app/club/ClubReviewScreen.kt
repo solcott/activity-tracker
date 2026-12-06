@@ -7,6 +7,7 @@ import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.ContentShown
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.data.clubs.ReviewAnswer
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.ClubRuleView
@@ -106,6 +107,13 @@ data class ReviewDetail(
     val citedRule: String? = null,
     /** The author's appeal, when it's why the subject is open again. */
     val appeal: ReviewAppeal? = null,
+    /**
+     * The reason a Hide or Take down writes on its label: the one most reporters gave, or, for a subject an appeal reopened with no new
+     * reports, the one the reports the club last answered gave; null when none was named.
+     */
+    val labelReasonType: String? = null,
+    /** The [OpenReport.subject] this detail was read for, so an answer never takes another report's reason. */
+    val reportSubject: String? = null,
 )
 
 /** The confirmation an answer asks for before it's sent: Take down with the rule broken, Remove member or Ban member. */
@@ -161,6 +169,24 @@ data class ClubReviewState(
     /** The current report's details, typed for Swift. */
     val shownDetail: ReviewDetail?
         get() = detail.data
+
+    /** Whose the report under review is, by name: the member's or the author's shown name, else the member's DID or the host's author. */
+    val subjectName: AppText
+        get() =
+            when (val subject = shownDetail?.subject) {
+                is ReviewSubject.Member -> subject.actor?.let(LabelText::shownName) ?: AppText.written(subject.did)
+                is ReviewSubject.Thread -> subject.author?.let(LabelText::shownName)
+                is ReviewSubject.Comment -> subject.author?.let(LabelText::shownName)
+                else -> null
+            } ?: AppText.written(current?.author.orEmpty())
+
+    /** The confirmation's title, naming [subjectName]; null with no confirmation up or no report under review. */
+    val confirmTitle: AppText?
+        get() {
+            val confirm = confirming ?: return null
+            val report = current ?: return null
+            return ClubModerationTexts.confirmTitle(confirm, report.kind, subjectName)
+        }
 
     /** Every report was answered or skipped (or there were none): the page says All reviewed. */
     val done: Boolean

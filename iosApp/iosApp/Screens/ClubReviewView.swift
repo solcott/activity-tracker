@@ -141,9 +141,8 @@ struct ClubReviewView: View {
 
     /// Remove's and Ban's question, naming the member.
     private var confirmTitle: Text {
-        guard let confirm = state.confirming, let current = state.current else { return Text(verbatim: "") }
-        return Text(
-            ClubModerationTexts.shared.confirmTitle(confirm: confirm, kind: current.kind, name: ClubReviewNames.member(state)))
+        guard let title = state.confirmTitle else { return Text(verbatim: "") }
+        return Text(title)
     }
 
     private func retry() {
@@ -152,23 +151,6 @@ struct ClubReviewView: View {
 
     private func send(_ event: any ClubReviewEvent) {
         state.eventSink(event)
-    }
-}
-
-/// Whose the report under review is, by name: the member's or the author's shown name, else their DID.
-enum ClubReviewNames {
-    static func member(_ state: ClubReviewState) -> String {
-        let subject = state.shownDetail?.subject
-        if let member = subject as? ReviewSubject.Member {
-            return member.actor.map { AppPackage.getShownName($0) } ?? member.did
-        }
-        if let thread = subject as? ReviewSubject.Thread, let author = thread.author {
-            return AppPackage.getShownName(author)
-        }
-        if let comment = subject as? ReviewSubject.Comment, let author = comment.author {
-            return AppPackage.getShownName(author)
-        }
-        return state.current?.author ?? ""
     }
 }
 
@@ -234,7 +216,7 @@ private struct ClubReviewDetailSections: View {
                 AppListRow(opens: { send(ClubReviewEvent.ShowNotes.shared) }) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(texts.notes(count: Int32(notes.count)))
-                        Text(verbatim: "\u{201C}\(first.text)\u{201D}").font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                        Text(texts.quoted(note: first.text)).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                     }
                     .accessibilityElement(children: .combine)
                 }
@@ -338,11 +320,7 @@ struct ClubReviewAnswerBar: View {
             }
         }
         .disabled(!state.canAnswer)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity)
-        .background(.bar)
-        .overlay(alignment: .top) { Divider() }
+        .bottomBar()
     }
 
     private func answer(_ answer: ReviewAnswer) {
@@ -468,8 +446,8 @@ struct ClubTakeDownSheet: View {
     }
 
     private var title: Text {
-        guard let confirm = state.confirming, let current = state.current else { return Text(verbatim: "") }
-        return Text(ClubModerationTexts.shared.confirmTitle(confirm: confirm, kind: current.kind, name: ClubReviewNames.member(state)))
+        guard let title = state.confirmTitle else { return Text(verbatim: "") }
+        return Text(title)
     }
 
     private func send(_ event: any ClubReviewEvent) {

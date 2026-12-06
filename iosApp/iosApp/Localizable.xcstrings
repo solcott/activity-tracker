@@ -4962,17 +4962,6 @@
         }
       }
     },
-    "club_review_appeal_note" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%1$@”"
-          }
-        }
-      }
-    },
     "club_review_appealed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5431,6 +5420,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ of %2$@"
+          }
+        }
+      }
+    },
+    "club_review_quoted_note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@”"
           }
         }
       }

@@ -262,7 +262,7 @@ class ClubModerationTextsTest {
     fun anAppealSaysWhenAndQuotesItsNote() {
         val appeal = ReviewAppeal(now - 5.minutes, "Not spam")
         assertEquals(AppText.named("club_review_appealed", DurationText.approximate(5.minutes)), ClubModerationTexts.appealed(appeal, now))
-        assertEquals(AppText.named("club_review_appeal_note", AppText.written("Not spam")), ClubModerationTexts.appealQuote(appeal))
+        assertEquals(AppText.named("club_review_quoted_note", AppText.written("Not spam")), ClubModerationTexts.appealQuote(appeal))
         assertNull(ClubModerationTexts.appealQuote(appeal.copy(note = null)))
     }
 

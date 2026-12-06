@@ -2750,6 +2750,8 @@ class ClubPresenterTest {
             assertEquals(ReviewAppeal(Instant.parse("2026-12-01T12:00:00Z"), "It's for members"), detail.appeal)
             assertEquals(emptyList(), detail.reasons, "no unnamed reason stands in for the appeal")
             assertEquals(1, detail.history.size)
+            assertEquals(ModReasonType.VIOLATION, detail.labelReasonType, "upholding it keeps the reason the answered reports gave")
+            assertEquals(sellThread, detail.reportSubject)
             cancelAndIgnoreRemainingEvents()
         }
     }

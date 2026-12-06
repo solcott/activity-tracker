@@ -147,20 +147,25 @@ fun ClubThreadPresenter(
         }
 
     // What the club did about the viewer's own thread, and where their appeal stands (clubs/club-moderation).
-    val clubLabel = thread?.let(ClubLabels::noticeValue)
+    val noticeLabel = thread?.let(ClubLabels::noticeLabel)
+    val clubLabel = noticeLabel?.value
     val ownThread = thread?.author?.did == profiles.did
     val appealNote = rememberTextFieldState()
     var appealing by rememberRetained { mutableStateOf(false) }
     var revealed by rememberRetained { mutableStateOf(false) }
     val appealReload = rememberReload()
-    // An appeal just sent shows as waiting at once, before the host's history is read again; a new label starts afresh.
+    // An appeal just sent shows as waiting at once, until the host's history has it; a new label starts afresh. Once read, the history
+    // alone decides, so a label the club writes again in answer (which reads as no appeal since) isn't held at Waiting.
     var appealSent by rememberRetained(clubLabel) { mutableStateOf(false) }
     val readAppeal by
         produceRetainedState(AppealState.None, clubDid, clubLabel, ownThread, appealReload.key) {
             val did = clubDid
             if (did != null && clubLabel != null && ownThread) {
                 runSuspendCatching { moderation.selfHistory(did, ClubModerationRepository.discussionSubject(did, uri)) }
-                    .onSuccess { value = ClubModerationNotices.appealState(it) }
+                    .onSuccess { history ->
+                        value = ClubModerationNotices.appealState(history)
+                        if (value != AppealState.None) appealSent = false
+                    }
             }
         }
     val appeal = if (appealSent && readAppeal == AppealState.None) AppealState.Waiting else readAppeal
@@ -296,7 +301,7 @@ fun ClubThreadPresenter(
             pinNeedsClubSignIn = pendingPin != null,
             signingInAsClub = signInFlow.signingIn,
             canReport = canInteract && !ownThread,
-            notice = thread.takeIf { ownThread }?.let { ClubLabels.notice(it, appeal) },
+            notice = noticeLabel?.takeIf { ownThread }?.let { ClubLabels.notice(it, appeal) },
             appealing = appealing,
             sendingAppeal = flights.isRunning(ClubThreadEvent.SendAppeal),
             revealed = revealed,

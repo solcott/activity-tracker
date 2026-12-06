@@ -17,4 +17,12 @@ internal object ClubModerationNotices {
         val answered = events.drop(lastAppeal + 1).any { (it.event as? ModEvent.Status)?.status == ModStatus.RESOLVED }
         return if (answered) AppealState.Upheld else AppealState.Waiting
     }
+
+    /** The last appeal among [events] (oldest first), with its note trimmed, or null when there's none. */
+    fun lastAppeal(events: List<ModEventView>): ReviewAppeal? =
+        events
+            .lastOrNull { it.event is ModEvent.Appeal }
+            ?.let { view ->
+                ReviewAppeal(view.createdAt, (view.event as ModEvent.Appeal).note?.trim()?.ifEmpty { null })
+            }
 }
