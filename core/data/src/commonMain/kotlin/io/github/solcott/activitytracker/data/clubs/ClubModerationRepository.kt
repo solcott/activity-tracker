@@ -66,6 +66,10 @@ class ClubModerationScopeMissingException(val club: Did) : Exception("Sign in as
 /** A ban in a club that has no `banned` role its moderator may assign: an owner bans first, which writes the role. */
 class ClubBanRoleMissingException(val club: Did, cause: Throwable) : Exception("$club has no banned role yet", cause)
 
+/** Whether the host refused the request as made (a 4xx other than an expired session, a timeout or a rate limit). */
+private val io.github.solcott.activitytracker.atproto.xrpc.XrpcException.refusesRequest: Boolean
+    get() = status in 400..499 && status != 401 && status != 408 && status != 429
+
 /**
  * A club's own moderation (clubs/club-moderation), never through the AppView:
  * - as the athlete, with their service auth at the club's host: reporting ([report]), appealing ([appeal]) and reading what happened to
@@ -152,7 +156,9 @@ class ClubModerationRepository(
         try {
             sessions.asClub(club) { it.putRecord(membersOf(club), Nsid.ATGRP_MEMBERSHIP, member.value, membership) }
         } catch (e: io.github.solcott.activitytracker.atproto.xrpc.XrpcException) {
-            throw ClubBanRoleMissingException(club, e)
+            // Only the host refusing the membership itself says the role is missing: an expired session, a rate limit or a server
+            // failure is no such answer, and passes through as it came.
+            if (e.refusesRequest) throw ClubBanRoleMissingException(club, e) else throw e
         }
         label(club, member.value, BANNED)
     }
