@@ -78,6 +78,13 @@ activitytracker:
   # Pair and Triple stay out of non-private signatures: a data class names what the values are, and Swift export can bridge it.
   NoPairInApi:
     active: true
+  # Calls into the generated lexicon namespaces name every argument after the first: the generator orders fields required first, so a
+  # lexicon bump can move one, and a positional value of the same type would land in the wrong field (dev/lexicon-mirror).
+  NameGeneratedLexiconArguments:
+    active: true
+    packages:
+      - io.github.solcott.activitytracker.lexicon.atgrp
+      - io.github.solcott.activitytracker.lexicon.community
   # The client writes to the athlete's PDS through the outbox (data/outbox): a direct write in core/data is allowed only where an outbox
   # operation makes its writes, and in the writes listed as immediate on purpose. An entry is a class, Class.function or a file's name.
   NoDirectPdsWrites:

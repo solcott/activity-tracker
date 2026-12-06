@@ -184,7 +184,7 @@ fun ClubSettingsPresenter(
                 clubs.saveRules(
                     did,
                     next.map { rule ->
-                        ClubRuleWrite(rule.uri.substringAfterLast('/').ifEmpty { null }, RuleRecord(rule.title, rule.text))
+                        ClubRuleWrite(rule.uri.substringAfterLast('/').ifEmpty { null }, RuleRecord(rule.title, text = rule.text))
                     },
                 )
             rules =

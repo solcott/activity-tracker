@@ -20,6 +20,7 @@ paths:
   - `generateLexiconModels` writes them from the JSON into `core/lexicon/build/generated/lexicon`, so a lexicon change there needs no Kotlin edit.
   - Their names and shapes come from the overrides (`kotlin`, `union`, `constants`, `names`, `property`, `keepUnknownFields`).
   - Helpers live as extensions in the hand-written file beside them (`community/Calendar.kt`). Never edit the generated output. The generator is `:tools-lexicon` (`tools/lexicon`).
+  - Constructors take required fields first, then optional ones, each in the lexicon's order, so a lexicon bump can move a field. A call to a generated type names every argument after the first: detekt's `NameGeneratedLexiconArguments` (packages in `config/detekt/detekt.yml`) enforces it.
 - **No floats.** Distances are integer meters, speeds integer mm/s, durations integer seconds. Document the unit in a KDoc comment on the Kotlin field (see `ActivityRecord`).
 - **`$type` on every record.** Models declare `@SerialName("\$type") val type: String = Nsid.X`. `AtJson` sets `encodeDefaults = true` so the default is written. Serialize lexicon data only with `AtJson`, never a bare `Json`.
 - **Optional lexicon fields are nullable with a `null` default.** `AtJson` drops nulls and ignores unknown keys, so old and new clients interoperate. Never make an existing optional field required: records already in repos lack it.

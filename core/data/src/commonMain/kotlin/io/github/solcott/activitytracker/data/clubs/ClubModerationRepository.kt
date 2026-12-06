@@ -161,7 +161,8 @@ class ClubModerationRepository(
      */
     suspend fun ban(club: Did, member: Did) {
         runSuspendCatching { clubs.setRole(club, ClubRole.BANNED, BANNED_ROLE) }
-        val membership = AtJson.encodeToJsonElement(MembershipRecord.serializer(), MembershipRecord(listOf(ClubRole.BANNED), clock.now()))
+        val membership =
+            AtJson.encodeToJsonElement(MembershipRecord.serializer(), MembershipRecord(listOf(ClubRole.BANNED), createdAt = clock.now()))
         try {
             sessions.asClub(club) { it.putRecord(membersOf(club), Nsid.ATGRP_MEMBERSHIP, member.value, membership) }
         } catch (e: io.github.solcott.activitytracker.atproto.xrpc.XrpcException) {
@@ -199,18 +200,29 @@ class ClubModerationRepository(
     @Suppress("LongParameterList") // The host's report, field for field.
     suspend fun report(club: Did, subject: String, reasonType: String, reason: String? = null, cid: String? = null, rule: String? = null) {
         val note = reason?.trim()?.ifEmpty { null }
-        clubs.asMember(club) { it.procedure(SubmitReport.method, SubmitReport.Input(club, subject, reasonType, cid, note, rule)) }
+        clubs.asMember(club) {
+            it.procedure(
+                SubmitReport.method,
+                SubmitReport.Input(club, subject = subject, reasonType = reasonType, cid = cid, reason = note, rule = rule),
+            )
+        }
     }
 
     /** Appeals the club's action on the athlete's own [subject], with an optional [note]. */
     suspend fun appeal(club: Did, subject: String, note: String? = null) {
-        clubs.asMember(club) { it.procedure(SubmitAppeal.method, SubmitAppeal.Input(club, subject, note?.trim()?.ifEmpty { null })) }
+        clubs.asMember(club) {
+            it.procedure(SubmitAppeal.method, SubmitAppeal.Input(club, subject = subject, note = note?.trim()?.ifEmpty { null }))
+        }
     }
 
     /** What [club] did about the athlete's own [subject], oldest first: labels, statuses and their appeals. */
     suspend fun selfHistory(club: Did, subject: String): List<ModEventView> =
         clubs.asMember(club) {
-            it.query(QuerySelfHistory.method, QuerySelfHistory.Params(club, subject, ModSort.OLDEST, QuerySelfHistory.MAX_LIMIT)).events
+            it.query(
+                    QuerySelfHistory.method,
+                    QuerySelfHistory.Params(club, subject = subject, sort = ModSort.OLDEST, limit = QuerySelfHistory.MAX_LIMIT),
+                )
+                .events
         }
 
     companion object {

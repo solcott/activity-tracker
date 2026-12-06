@@ -418,7 +418,7 @@ class ClubRepository(
 
     /** Asks [club]'s host to let the athlete in (with [invite] from their inbox, under any policy), and confirms at once if admitted. */
     suspend fun requestJoin(club: Did, invite: String? = null, message: String? = null): RequestJoin.Output {
-        val answer = asMember(club) { it.procedure(RequestJoin.method, RequestJoin.Input(club, invite, message)) }
+        val answer = asMember(club) { it.procedure(RequestJoin.method, RequestJoin.Input(club, invite = invite, message = message)) }
         if (answer.status == RequestJoin.Status.ADMITTED) confirm(club)
         marks.setRequested(club, answer.status == RequestJoin.Status.PENDING)
         notifyAppView(club)
@@ -498,7 +498,7 @@ class ClubRepository(
             Nsid.ATGRP_MEMBERSHIP,
             member.value,
             MembershipRecord.serializer(),
-            MembershipRecord(all, clock.now()),
+            MembershipRecord(all, createdAt = clock.now()),
         )
     }
 
@@ -510,7 +510,7 @@ class ClubRepository(
     suspend fun joinRequests(club: Did): List<JoinRequest> =
         sessions.call(club) { client ->
             collectPages { cursor ->
-                val page = client.query(ListJoinRequests.method, ListJoinRequests.Params(ListJoinRequests.MAX_LIMIT, cursor))
+                val page = client.query(ListJoinRequests.method, ListJoinRequests.Params(ListJoinRequests.MAX_LIMIT, cursor = cursor))
                 CursorPage(page.requests, page.cursor)
             }
         }
@@ -586,7 +586,7 @@ class ClubRepository(
     suspend fun dropSessionIfSteppedDown(club: Did, roles: List<String>) {
         if (roles.any { it in ClubRole.MANAGERS } || !sessions.has(club)) return
         // Refused, the session is dropped and revoked as the call fails ([GroupSessions.call]).
-        runSuspendCatching { sessions.call(club) { it.query(ListJoinRequests.method, ListJoinRequests.Params(1, null)) } }
+        runSuspendCatching { sessions.call(club) { it.query(ListJoinRequests.method, ListJoinRequests.Params(limit = 1)) } }
     }
 
     // Managing a club (clubs/club-page "Managing a club").
@@ -929,7 +929,7 @@ class ClubRepository(
      */
     private suspend fun <T> getAsClub(club: Did, space: SpaceUri, collection: String, serializer: KSerializer<T>): T? {
         if (!sessions.has(club)) throw GroupSessionRefusedException(club)
-        val params = ListSpaceRecords.Params(club, space, collection, ListSpaceRecords.MAX_LIMIT)
+        val params = ListSpaceRecords.Params(club, space = space, collection = collection, limit = ListSpaceRecords.MAX_LIMIT)
         val records = asMember(club) { it.query(ListSpaceRecords.method, params) }.records
         val record = records.firstOrNull { it.repo == club && SpaceRecordUri(it.uri).rkey == SELF } ?: return null
         return AtJson.decodeFromJsonElement(serializer, record.value)

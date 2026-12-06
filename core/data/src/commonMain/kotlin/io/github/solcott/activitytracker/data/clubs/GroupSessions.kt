@@ -162,7 +162,7 @@ class GroupSessions(
     private suspend fun steppedDownOr(club: Did, client: XrpcClient, e: XrpcException): Exception {
         val actsAsClub =
             try {
-                client.query(ListJoinRequests.method, ListJoinRequests.Params(1, null))
+                client.query(ListJoinRequests.method, ListJoinRequests.Params(limit = 1))
                 true
             } catch (probe: XrpcException) {
                 probe.status != FORBIDDEN

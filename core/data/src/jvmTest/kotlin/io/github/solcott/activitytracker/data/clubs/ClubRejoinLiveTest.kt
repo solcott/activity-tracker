@@ -113,7 +113,7 @@ class ClubRejoinLiveTest {
             sessions.call(did) { it.query(GetServiceAuth.method, GetServiceAuth.Params(appView.value, lxm = NotifyClub.method.nsid)).token }
 
         suspend fun admitAppView() {
-            val membership = MembershipRecord(listOf("member"), Clock.System.now())
+            val membership = MembershipRecord(listOf("member"), createdAt = Clock.System.now())
             val record = AtJson.encodeToJsonElement(MembershipRecord.serializer(), membership)
             sessions.call(did) { OwnSpaces(did, it).putRecord(members, Nsid.ATGRP_MEMBERSHIP, appView.value, record) }
         }

@@ -35,7 +35,10 @@ class AtgrpModSerializationTest {
     fun labelerRecordKeepsDefinitions() {
         val labeler =
             LabelerRecord(
-                LabelerPolicies(listOf("!hide", "off-topic"), listOf(LabelValueDefinition("off-topic", LabelSeverity.INFORM, "none"))),
+                LabelerPolicies(
+                    listOf("!hide", "off-topic"),
+                    labelValueDefinitions = listOf(LabelValueDefinition("off-topic", LabelSeverity.INFORM, "none")),
+                ),
                 reasonTypes = listOf(ModReasonType.RUDE),
             )
         val text = AtJson.encodeToString(LabelerRecord.serializer(), labeler)
@@ -56,7 +59,7 @@ class AtgrpModSerializationTest {
             """
                 .trimIndent()
         val history = AtJson.decodeFromString(QuerySubjectHistory.Output.serializer(), body)
-        assertEquals(ModEvent.Report(ModReasonType.RUDE, "mean"), history.events[0].event)
+        assertEquals(ModEvent.Report(ModReasonType.RUDE, reason = "mean"), history.events[0].event)
         assertIs<ModEvent.Status>(history.events[1].event)
         assertIs<ModEvent.Unknown>(history.events[2].event)
         val again = AtJson.encodeToString(QuerySubjectHistory.Output.serializer(), history)
@@ -72,7 +75,7 @@ class AtgrpModSerializationTest {
                     """"updatedAt":"2026-11-30T10:00:00Z","reportCount":2}]}""",
             )
         assertEquals(2, queue.subjects.single().reportCount)
-        val input = SubmitReport.Input(Did("did:plc:club"), "did:plc:bob", ModReasonType.SPAM)
+        val input = SubmitReport.Input(Did("did:plc:club"), subject = "did:plc:bob", reasonType = ModReasonType.SPAM)
         val json = AtJson.encodeToJsonElement(SubmitReport.Input.serializer(), input).jsonObject
         assertFalse("rule" in json)
         assertEquals(ModReasonType.SPAM, json["reasonType"]?.jsonPrimitive?.content)
