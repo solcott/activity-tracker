@@ -20,6 +20,10 @@ struct ClubSnapshotTests {
     nonisolated private static let feedSamples = [
         "loading", "failed", "empty", "loaded", "refreshing", "refreshFailed", "loadingMore", "pageFailed", "end",
     ]
+    /// This week at the club for a member, on Feed and on About (redesign-club-page D3).
+    nonisolated private static let weekSamples = ["midweek", "noNextRide", "eventsOff", "nothingThisWeek", "memberOnAbout", "allMembers"]
+    /// A 13-inch iPad's width, upright: wide enough for the club's side pane.
+    private let wide = CGSize(width: 1_032, height: 1_000)
     nonisolated private static let statsSamples = ["loading", "failed", "loaded", "refreshing", "refreshFailed"]
     nonisolated private static let boardSamples = [
         "loading", "failed", "empty", "loaded", "refreshing", "refreshFailed", "loadingMore", "pageFailed", "end",
@@ -65,7 +69,21 @@ struct ClubSnapshotTests {
     @Test(arguments: feedSamples)
     func clubFeed(sample: String) throws {
         let state = try #require(Samples.clubFeed[sample])
-        assertAppSnapshot(of: NavigationStack { ClubPage(state: state) }, named: sample)
+        assertAppSnapshot(of: NavigationStack { ClubPage(state: state) }.environment(\.clock, Samples.clock), named: sample)
+    }
+
+    @Test(arguments: weekSamples)
+    func clubWeek(sample: String) throws {
+        let state = try #require(Samples.clubWeek[sample])
+        assertAppSnapshot(of: NavigationStack { ClubPage(state: state) }.environment(\.clock, Samples.clock), named: sample)
+    }
+
+    /// A wide window: the header, the main action and This week in the side pane beside the view, for a member on Feed and an outsider.
+    @Test(arguments: ["loaded", "join"])
+    func clubWide(sample: String) throws {
+        let state = try #require(Samples.clubFeed[sample] ?? Samples.clubVariants[sample])
+        assertAppSnapshot(
+            of: NavigationStack { ClubPage(state: state) }.environment(\.clock, Samples.clock), size: wide, named: sample)
     }
 
     @Test(arguments: statsSamples + statsVariants)
@@ -112,6 +130,7 @@ struct ClubSnapshotTests {
         #expect(Set(Samples.club.keys) == Set(Self.clubSamples))
         #expect(Set(Samples.clubVariants.keys) == Set(Self.clubVariants))
         #expect(Set(Samples.clubFeed.keys) == Set(Self.feedSamples))
+        #expect(Set(Samples.clubWeek.keys) == Set(Self.weekSamples))
         #expect(Set(Samples.clubStats.keys) == Set(Self.statsSamples))
         #expect(Set(Samples.clubBoard.keys) == Set(Self.boardSamples))
         #expect(Set(Samples.clubStatsVariants.keys) == Set(Self.statsVariants))

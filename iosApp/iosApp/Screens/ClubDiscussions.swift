@@ -1,8 +1,9 @@
 import PhotosUI
 import SwiftUI
 
-// The club page's Discussions (clubs/club-discussions), as the shared view lays it out: New thread for members, then the threads as card
-// rows a page at a time, pinned first with the Pin icon and announcements with their neutral badge; for a club without discussions, what a
+// The club page's Discussions (clubs/club-discussions), as the shared view lays it out (redesign-club-page D5): New thread for members,
+// then "Threads (6)" over one card of thread rows split by hairlines, a page at a time, pinned first with the Pin icon and announcements
+// with their neutral badge; for a club without discussions, what a
 // member is told and an owner's or admin's Turn on discussions. New thread opens `ClubThreadSheet`. What it says is Kotlin's
 // (`ClubDiscussionTexts`, `ClubState.discussionsNote`).
 extension ClubPage {
@@ -18,7 +19,12 @@ extension ClubPage {
             PagedList(
                 // The identity row and the picker stay over a first load or failure, so the other views are always one tap away.
                 state.threads, of: ClubThreadView.self, errorKind: .LoadClubThreads, id: { $0.uri.value }, keepsTop: true,
-                sections: { threads in PagedSection.each(threads) { $0.uri.value } },
+                sections: { threads in
+                    [
+                        PagedSection(
+                            id: "threads", title: Text(ClubPageTexts.shared.threadsHeading(count: Int32(threads.count))), items: threads)
+                    ]
+                },
                 retry: { send(ClubEvent.RetryThreads.shared) }, loadMore: { send(ClubEvent.LoadMoreThreads.shared) }
             ) {
                 topRows(compact: compact)
@@ -56,11 +62,12 @@ extension ClubPage {
     }
 }
 
-/// A thread's card row (DESIGN.md "Card pages"), as the shared `ClubThreadRow`: a dot before the title when it has moved since the
-/// viewer's last visit, the Pin icon on a pinned one, the title, the Announcement badge, the start of its text, then who wrote it, when
-/// it last moved and its replies. `selected` marks the open thread in the thread page's side pane. A thread the club took down keeps its
-/// place as a dashed placeholder naming the club, with nothing of what it said; one it hid is collapsed, its Show opening it
-/// (clubs/club-moderation).
+/// A thread's row in its card of rows (redesign-club-page D5), as the shared `ClubThreadRow`: the title over two lines at most, in
+/// semibold after a 6-point ink dot when it has moved since the viewer's last visit, the Pin icon before a pinned one, the Announcement
+/// badge, then the author and the start of its text muted; the reply count and when it last moved trail as a small stat. The row reads as
+/// one element (Kotlin's `ClubPageTexts.threadSpoken`). `selected` marks the open thread in the thread page's side pane. A thread the club
+/// took down keeps its place as a dashed placeholder naming the club, with nothing of what it said; one it hid is collapsed, its Show
+/// opening it (clubs/club-moderation).
 struct ClubThreadRow: View {
     let thread: ClubThreadView
     let isNew: Bool
@@ -84,42 +91,53 @@ struct ClubThreadRow: View {
     private var whole: some View {
         let texts = ClubDiscussionTexts.shared
         return Button(action: open) {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 8) {
-                    if isNew {
-                        Circle()
-                            .fill(Color.accentColor)
-                            .frame(width: 8, height: 8)
-                            .accessibilityLabel(Text(texts.newMark))
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 6) {
+                        if isNew {
+                            Circle().fill(Color.primary).frame(width: 6, height: 6)
+                        }
+                        if thread.pin != nil {
+                            Image(.pin).imageScale(.small).foregroundStyle(.secondary)
+                        }
+                        Text(verbatim: thread.title)
+                            .font(.body.weight(isNew ? .semibold : .regular))
+                            .lineLimit(2)
                     }
-                    if thread.pin != nil {
-                        Image(.pin)
-                            .imageScale(.small)
-                            .foregroundStyle(.secondary)
-                            .accessibilityLabel(Text(texts.pinned))
+                    if let badge = texts.badge(thread: thread) {
+                        MarkBadge(text: badge)
                     }
-                    Text(verbatim: thread.title)
-                        .font(.headline.weight(isNew ? .semibold : .regular))
-                        .lineLimit(2)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(ClubPageTexts.shared.threadLine(thread: thread))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
-                if let badge = texts.badge(thread: thread) {
-                    MarkBadge(text: badge)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .trailing, spacing: 2) {
+                    HStack(spacing: 4) {
+                        Image(.comment).imageScale(.small).foregroundStyle(.secondary)
+                        Text(ClubPageTexts.shared.replyCount(thread: thread))
+                            .font(.subheadline.weight(.semibold))
+                            .monospacedDigit()
+                    }
+                    Text(verbatim: clock.string(texts.lastActivityShort(thread: thread, now: clock.now, zone: clock.kotlinZone)))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
-                if let text = thread.text {
-                    Text(verbatim: text).foregroundStyle(.secondary).lineLimit(2)
-                }
-                Text(verbatim: clock.string(texts.meta(thread: thread, now: clock.now, zone: clock.kotlinZone)))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                .fixedSize()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .listRowBackground(selected ? Color.selectedRow : nil)
-        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            Text(
+                verbatim: clock.string(
+                    ClubPageTexts.shared.threadSpoken(thread: thread, unread: isNew, now: clock.now, zone: clock.kotlinZone)))
+        )
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }
 }
 

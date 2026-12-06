@@ -15,13 +15,15 @@ import SwiftUI
 struct CommentsSection<Top: View>: View {
     let state: CommentsState
     let reporting: Reporting?
+    let heading: (any AppText)?
     @ViewBuilder let top: () -> Top
     @State private var onScreen: Set<String> = []
     @State private var confirming: Confirmation?
 
-    init(state: CommentsState, reporting: Reporting? = nil, @ViewBuilder top: @escaping () -> Top) {
+    init(state: CommentsState, reporting: Reporting? = nil, heading: (any AppText)? = nil, @ViewBuilder top: @escaping () -> Top) {
         self.state = state
         self.reporting = reporting
+        self.heading = heading
         self.top = top
     }
 
@@ -36,10 +38,10 @@ struct CommentsSection<Top: View>: View {
         let wantsMore = CommentsTexts.shared.wantsMore(shown: Array(onScreen), state: state)
         List {
             top()
-            // The screen's bar already says they're comments; the header over the threads counts them.
+            // The screen's bar already says they're comments; the header over the threads counts them, or is the page's own.
             Section {
             } header: {
-                SectionHeader(CommentsTexts.shared.count(state: state))
+                SectionHeader(heading ?? CommentsTexts.shared.count(state: state))
             }
             ForEach(CommentThreads.of(rows), id: \.key) { thread in
                 Section {

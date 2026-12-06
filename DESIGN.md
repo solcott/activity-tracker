@@ -487,6 +487,16 @@ Every list of people (search, recent searches, followers, following, the Inbox's
 - **The action:** at the trailing edge, one action for this list: Follow (an outlined pill with a violet label), Following and Requested (the same outline, the label in ink muted), with progress while it's written; Remove (a close icon) beside it on the athlete's own removable followers; Unblock / Unmute on the block lists (none on a block made on Bluesky); a recent search's remove (a close icon); a club member's ⋯ menu of role changes; Invite people's Invite (outlined) or, in its place in ink muted, why not (Invited, Member, No inbox); none on Join activity's inviter, whose row opens nothing and whose line says "Added you to this activity". Never a filled pill on every row.
 - **In a card:** rows share a card, split by hairlines, each filling it to its edges (Card rows).
 
+### Week strip
+A week of dated things at a glance (a club's This week) is a week strip (`WeekStrip` in `:app-common-ui`; `WeekStrip` in `iosApp/iosApp/Design`), over Kotlin's `WeekDay`s (`app.calendar`):
+- **Seven equal columns, Monday to Sunday:** each day's initial over a 28px mark. Today's initial is bold ink, past days' muted, the rest ink muted.
+- **Marks:** a day that holds something is ringed in ink (2px) round a dot, muted once past; any other day is a small grey dot, lighter once past and in ink for today. Never violet or amber, and never a count.
+- **What it marks:** only what the page is about and the viewer may see (a club's events). A club's strip never marks the days its members rode.
+- **One sentence, then buttons:** the strip reads as one sentence ("This week: events on Tuesday, Saturday, today is Monday"), and each marked day is a button of its own named by what it holds ("Saturday: Saturday canyon ride"), opening it; unmarked days are not focusable.
+
+### Club identity row
+A page that is already about one club, once the viewer belongs to it, names the club in a row instead of a header (`ClubIdentityRow` beside `ClubRow`, both platforms): the club row's 40px rounded-square avatar, the name in semibold (up to two lines), one muted line (where it is and how many: "Draper, Utah · 37 members"), and a trailing slot for the page's main action. It reads as one element (name, line) apart from the trailing action, and scrolls away with the page while the view row pins under the bar, which then takes the name. Non-members, and anyone on About, get the full header instead.
+
 ### Club row
 Every list of clubs (Your clubs, Discover and club search, the Inbox's club invites) draws a club one way (`ClubRow` in `:app-common-ui`; `ClubRow` in `iosApp/iosApp/Design`), over `ClubRowTexts` (`rowLine`, `rowBadge`, `rowLabel`) in `:app-common-api`:
 - **Identity:** a 40px avatar in a rounded square (12px corners), so a club never reads as a person's round avatar; its picture over the club's initial on a quiet tone picked from its DID (sage, sand, slate or clay, never violet or amber). Then the name in semibold, up to two lines.

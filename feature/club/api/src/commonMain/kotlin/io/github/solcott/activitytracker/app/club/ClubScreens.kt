@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.app.SignInAgainNotice
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.ActivityListEvent
 import io.github.solcott.activitytracker.app.boards.BoardChoice
+import io.github.solcott.activitytracker.app.calendar.WeekDay
 import io.github.solcott.activitytracker.app.moderation.Revealed
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.clubs.ClubInvite
@@ -39,6 +40,7 @@ import io.github.solcott.uistate.pagedStateOf
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.datetime.LocalDate
 
 // Clubs (clubs/club-page): the Clubs tab and a club's page. Their text is chosen in ClubTexts, for the shared and the native UI.
 
@@ -230,53 +232,6 @@ enum class ClubTab {
     About,
 }
 
-/** The club page's own text (clubs/club-feed), for the shared and the native UI. */
-object ClubPageTexts {
-    /** A rule's heading, numbered from 1 by its [index]: "1. Be kind". */
-    fun ruleHeading(index: Int, title: String): AppText =
-        AppText.named("club_rule_heading", AppText.whole(index + 1), AppText.written(title))
-
-    /** A tab's label on the control, Discussions with how many threads are new to the viewer: "Discussions · 2". */
-    fun tab(tab: ClubTab, unread: Int): AppText =
-        if (tab == ClubTab.Discussions && unread > 0) AppText.named("club_tab_discussions_unread", AppText.whole(unread)) else tab(tab)
-
-    /** A tab's label on the Feed and About control. */
-    fun tab(tab: ClubTab): AppText =
-        AppText.named(
-            when (tab) {
-                ClubTab.Feed -> "club_tab_feed"
-                ClubTab.Events -> "club_tab_events"
-                ClubTab.Discussions -> "club_tab_discussions"
-                ClubTab.Stats -> "club_tab_stats"
-                ClubTab.About -> "club_tab_about"
-            },
-        )
-
-    /** The compact identity row's line on Feed: the club's place and member count, or the count alone. */
-    fun compactLine(state: ClubState): AppText? =
-        state.membersText?.let { members ->
-            state.view?.basic?.let(ClubTexts::place)?.let { place -> AppText.dotted(place, members) } ?: members
-        }
-
-    /** What the feed says with nothing in it. */
-    val feedEmpty: AppText = AppText.named("club_feed_empty")
-
-    /** The Member menu's switch for this club's feed. */
-    val showMineHere: AppText = AppText.named("club_show_mine_here")
-
-    /** The Member menu's switch for this club's member list, offered where the club shows its members. */
-    val showMeToNonMembers: AppText = AppText.named("club_show_me_to_non_members")
-
-    /** The question asked once on joining a club that shows its members, and its answers. */
-    val listingAskTitle: AppText = AppText.named("club_listing_ask_title")
-
-    fun listingAskBody(state: ClubState): AppText =
-        AppText.named("club_listing_ask_body", AppText.written(state.view?.basic?.displayName.orEmpty()))
-
-    val listingAskShow: AppText = AppText.named("club_listing_ask_show")
-    val listingAskNotNow: AppText = AppText.named("club_listing_ask_not_now")
-}
-
 /** A club's totals for one club sport and period, as loaded (clubs/club-stats). */
 @Immutable
 data class ClubStatsContent(
@@ -390,6 +345,10 @@ data class ClubState(
     val askingListing: Boolean = false,
     /** Whether the club's rules are up before joining, with Agree and join (clubs/club-moderation). */
     val rulesOpen: Boolean = false,
+    /** This week at the club (design D3), read for members only; null until known or for anyone else. */
+    val week: ClubWeek? = null,
+    /** Whether About lists every member it may (up to a hundred) rather than the first eight. */
+    val allMembersShown: Boolean = false,
     val eventSink: (ClubEvent) -> Unit = {},
 ) : CircuitUiState {
     /** The loaded club, typed for Swift. */
@@ -660,6 +619,38 @@ data class ClubState(
     /** Whether [entry] is the viewer's own. */
     fun isOwn(entry: ClubLeaderEntry): Boolean = entry.actor.did.value == viewerDid
 
+    /**
+     * Whether the This week card shows (design D3): to a member, when it has anything to show, on every view but About; in a [wide] window
+     * it stays in the side pane on every view.
+     */
+    /** Whether the header folds into the identity row: a member, on every view but About (design D1). Wide windows never fold it. */
+    val foldsHeader: Boolean
+        get() = action == ClubAction.Member && tab != ClubTab.About
+
+    fun showsWeek(wide: Boolean): Boolean = isMember && week?.hasAnything == true && (wide || tab != ClubTab.About)
+
+    /** The week strip's days, Monday first; empty while the strip doesn't show. */
+    val weekDays: ImmutableList<WeekDay>
+        get() = week?.takeIf { it.showsStrip }?.let(ClubPageTexts::weekDays) ?: persistentListOf()
+
+    /** What tapping a ringed [day] does: open its one event, or Events when it holds several; null for a day without events. */
+    fun weekDayEvent(day: LocalDate): ClubEvent? {
+        val events = week?.eventsOn(day).orEmpty()
+        return when (events.size) {
+            0 -> null
+            1 -> ClubEvent.OpenEvent(events.single().uri.value)
+            else -> ClubEvent.SelectTab(ClubTab.Events)
+        }
+    }
+
+    /** How many members the club has, for About's "Members (37)". */
+    val memberCount: Int
+        get() = content.data?.basic?.memberCount ?: members.size
+
+    /** Whether About offers "All 37" under its first members. */
+    val offersAllMembers: Boolean
+        get() = !allMembersShown && members.size >= FIRST_MEMBERS && memberCount > members.size
+
     /** Each listed member's role label (Owner, Admin, Moderator), or null for a plain member, in [members]' order. */
     fun memberRole(member: ClubMemberView): AppText? = ClubTexts.role(member.roles)
 }
@@ -785,4 +776,10 @@ sealed interface ClubEvent {
 
     /** Loads the next page of the open series' dates. */
     data object LoadMoreSeries : ClubEvent
+
+    /** About's "All 37": lists every member the club shows, not only the first eight. */
+    data object ShowAllMembers : ClubEvent
 }
+
+/** How many members About lists before "All 37". */
+const val FIRST_MEMBERS = 8

@@ -134,7 +134,7 @@ A post with its replies, not a chat:
   - photos as the activity page's photo strip
   - the embed card
   - the like and reply counts as the shared `SocialCountsRow`
-- **Replies:** under a "Replies (n)" heading in the same card.
+- **Replies:** under a "Replies (n)" heading, as cards of their own under the post card (the comments block's: one card per reply thread), since that block's paging, confirmations and moderation come with its layout and a lazy list can't page inside one card.
   - Each comment is a row with a 32px avatar, name and time, then its text, then Reply and its like.
   - Replies indent one level under their comment.
   - No bubbles, no right-aligned own messages, no grouping by time.

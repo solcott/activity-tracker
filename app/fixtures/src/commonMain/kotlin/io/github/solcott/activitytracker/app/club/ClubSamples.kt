@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.ClubAccess
 import io.github.solcott.activitytracker.lexicon.app.ClubArea
+import io.github.solcott.activitytracker.lexicon.app.ClubEventView
 import io.github.solcott.activitytracker.lexicon.app.ClubKind
 import io.github.solcott.activitytracker.lexicon.app.ClubLeaderEntry
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberListVisibility
@@ -44,10 +45,12 @@ import io.github.solcott.dataresult.DataError
 import io.github.solcott.uistate.ContentState
 import io.github.solcott.uistate.PagedState
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.datetime.LocalDate
 
 // Clubs (clubs/club-page): Lone Peak Riders, which Alice runs, and two clubs she's in.
 
@@ -295,12 +298,73 @@ object ClubSamples {
             record = fakeActivityRecord(title = title, sport = sport, startedAt = Fixed.NOW - (daysAgo + 1).days),
         )
 
-    /** A member on Feed, with the feed in each loading state (clubs/club-feed). */
+    /** A member on Feed, with the feed in each loading state and This week over it (clubs/club-feed, clubs/club-page). */
     val feed: Map<String, ClubState>
         get() =
             pagedSamples(feedItems, Unit) {
-                ClubState(CLUB, ContentStates.loaded(club), members, feed = it, viewerDid = Fixed.ALICE.value, shownHere = true)
+                ClubState(
+                    CLUB,
+                    ContentStates.loaded(club),
+                    members,
+                    feed = it,
+                    viewerDid = Fixed.ALICE.value,
+                    shownHere = true,
+                    week = thisWeek,
+                )
             }
+
+    /** This week's events: Tuesday's night ride and Saturday's canyon ride, in Draper's zone. */
+    private val weekEvents: ImmutableList<ClubEventView>
+        get() =
+            persistentListOf(
+                fakeClubEvent(),
+                fakeClubEvent(rkey = "3kevent2", name = "Saturday canyon ride", startsAt = Instant.parse("2026-06-06T15:00:00Z")),
+            )
+
+    /** Monday, June 1, 2026 ([Fixed.NOW]'s day): Tuesday's ride is next, and 48 runs counted so far. */
+    internal val thisWeek: ClubWeek
+        get() =
+            ClubWeek(
+                today = LocalDate(2026, 6, 1),
+                next = weekEvents.first(),
+                events = weekEvents,
+                eventsKnown = true,
+                sport = ClubStatSport.RUN,
+                total = runTotal,
+            )
+
+    private fun onFeedWith(week: ClubWeek?, tab: ClubTab = ClubTab.Feed, members: ImmutableList<ClubMemberView> = this.members) =
+        ClubState(
+            CLUB,
+            ContentStates.loaded(club),
+            members,
+            chosenTab = tab,
+            feed = PagedStates.loaded(feedItems),
+            viewerDid = Fixed.ALICE.value,
+            shownHere = true,
+            week = week,
+        )
+
+    /** Eight members of the club's 37, so About offers All 37. */
+    private val firstEight: ImmutableList<ClubMemberView>
+        get() =
+            (members + (1..5).map { ClubMemberView(fakeProfileBasic(Did("did:plc:rider$it")), listOf(ClubRole.MEMBER)) }).toImmutableList()
+
+    /**
+     * This week at the club for a member (clubs/club-page, redesign-club-page D3): Thursday, with Tuesday's ride past and muted and
+     * Saturday's next, Sunday with no ride left but the week's two ringed, the club's events off so only the totals show, a week with
+     * nothing at all (no card), and About, where the card stays out of the way.
+     */
+    val week: Map<String, ClubState>
+        get() =
+            mapOf(
+                "midweek" to onFeedWith(thisWeek.copy(today = LocalDate(2026, 6, 4), next = weekEvents[1])),
+                "noNextRide" to onFeedWith(thisWeek.copy(today = LocalDate(2026, 6, 7), next = null)),
+                "eventsOff" to onFeedWith(ClubWeek(today = thisWeek.today, sport = ClubStatSport.RUN, total = runTotal)),
+                "nothingThisWeek" to onFeedWith(ClubWeek(today = thisWeek.today, eventsKnown = true)),
+                "memberOnAbout" to onFeedWith(thisWeek, ClubTab.About, firstEight),
+                "allMembers" to onFeedWith(thisWeek, ClubTab.About, firstEight).copy(allMembersShown = true),
+            )
 
     /** This week's run totals: 48 activities by 17 members. */
     private val runTotal = ClubStatsTotal(distance = 412_600, movingTime = 141_300, elevationGain = 6_840, count = 48, members = 17)
@@ -359,7 +423,8 @@ object ClubSamples {
                     onStats(stats = ContentStates.loading(null), board = PagedStates.loading<ClubLeaderEntry, ClubOwnPlace?>()),
                 SampleKind.FAILED to
                     onStats(stats = ContentStates.failed(null), board = PagedStates.loading<ClubLeaderEntry, ClubOwnPlace?>()),
-                SampleKind.LOADED to onStats(),
+                // This week stays over every member view but About (D1).
+                SampleKind.LOADED to onStats().copy(week = thisWeek),
                 SampleKind.REFRESHING to onStats(stats = ContentStates.refreshing(statsContent())),
                 SampleKind.REFRESH_FAILED to onStats(stats = ContentStates.refreshFailed(statsContent())),
             )

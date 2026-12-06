@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.club
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,6 +31,7 @@ import io.github.solcott.activitytracker.app.report.ReportingEvent
 import io.github.solcott.activitytracker.app.report.blockReported
 import io.github.solcott.activitytracker.app.report.rememberReporting
 import io.github.solcott.activitytracker.app.segment.SegmentScreen
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.uiErrorOf
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
@@ -123,6 +125,16 @@ fun ClubThreadPresenter(
         ) { cursor ->
             flow { clubDid?.let { emit(discussions.threadsPage(it, cursor)) } }
         }
+
+    // The author's role in the club for the post card's person line, asked of the members list for them alone; a member, a reader the
+    // club doesn't show its members to, or a failure shows none.
+    val authorDid = loaded?.author?.did
+    var authorRole by rememberRetained(clubDid, authorDid) { mutableStateOf<AppText?>(null) }
+    LaunchedEffect(clubDid, authorDid, reload.key) {
+        if (clubDid == null || authorDid == null) return@LaunchedEffect
+        runSuspendCatching { clubs.members(clubDid, 1, listOf(authorDid)).firstOrNull() }
+            .onSuccess { member -> authorRole = member?.let { ClubTexts.role(it.roles) } }
+    }
 
     val comments = rememberComments(uri, profiles.did, reload.key, feed)
     val actions =
@@ -317,6 +329,7 @@ fun ClubThreadPresenter(
             appealing = appealing,
             sendingAppeal = flights.isRunning(ClubThreadEvent.SendAppeal),
             revealed = revealed,
+            authorRole = authorRole,
         )
     }
     return ClubThreadState(

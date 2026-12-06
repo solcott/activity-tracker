@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.app.interactions.CommentsTexts
 import io.github.solcott.activitytracker.app.report.Reporting
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.ChoiceOption
+import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.StartText
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -33,7 +34,10 @@ import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
+import kotlinx.datetime.toLocalDateTime
 
 // Club discussions (clubs/club-discussions): the club page's Discussions, the New thread sheet and a thread's page. Their text that follows
 // a rule is chosen in ClubDiscussionTexts, for the shared and the native UI.
@@ -43,6 +47,21 @@ import kotlinx.datetime.TimeZone
 object ClubDiscussionTexts {
     /** When the thread last moved, as a comment's time reads: "5 minutes ago" today, "Yesterday at 6:12 PM" before. */
     fun lastActivity(thread: ClubThreadView, now: Instant, zone: TimeZone): AppText = CommentsTexts.posted(thread.lastActivity, now, zone)
+
+    /**
+     * A row's trailing last activity, short so a title keeps its room (design D5): "5 minutes ago" today, then "Yesterday", "May 29", and
+     * the year only before this one ("Dec 30, 2025"). The row's spoken text keeps [lastActivity].
+     */
+    fun lastActivityShort(thread: ClubThreadView, now: Instant, zone: TimeZone): AppText {
+        val day = thread.lastActivity.toLocalDateTime(zone).date
+        val today = now.toLocalDateTime(zone).date
+        return when {
+            day >= today -> CommentsTexts.posted(thread.lastActivity, now, zone)
+            day == today.minus(DatePeriod(days = 1)) -> AppText.named("start_yesterday")
+            day.year == today.year -> DateText.monthDay(day.month.ordinal + 1, day.day)
+            else -> DateText.of(day)
+        }
+    }
 
     /** A row's line under its title: the author and the thread's last activity, "Alice · 5 minutes ago". */
     fun byline(thread: ClubThreadView, now: Instant, zone: TimeZone): AppText =
@@ -424,6 +443,8 @@ data class ClubThreadPage(
     val revealed: Boolean = false,
     /** The club's name, which a taken-down thread's placeholder names. */
     val clubName: String = "",
+    /** The author's role in the club (Owner, Admin, Moderator), the post card's badge beside their name; null for a member or unknown. */
+    val authorRole: AppText? = null,
 ) {
     val isOwn: Boolean
         get() = thread.author.did == viewerDid

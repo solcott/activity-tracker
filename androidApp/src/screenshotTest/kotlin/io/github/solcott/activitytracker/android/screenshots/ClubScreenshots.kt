@@ -43,7 +43,7 @@ private fun ClubFeedStates(@PreviewParameter(ClubFeedStates::class) state: ClubS
     ScreenPreview { ClubUi(state) }
 }
 
-class ClubFeedStates : OtherSamples<ClubState>(ClubSamples.feed)
+class ClubFeedStates : OtherSamples<ClubState>(ClubSamples.feed + ClubSamples.week)
 
 /** A member on the club's Stats (clubs/club-stats): the chips, the totals card and the leaderboard, and the side pane when wide. */
 @PreviewTest

@@ -73,7 +73,7 @@ fun EventDateBlock(date: EventDateText, modifier: Modifier = Modifier, muted: Bo
  * text the date block stacks above the title instead of shrinking. iOS draws the same as `ClubEventCard`.
  */
 @Composable
-@Suppress("LongMethod", "LongParameterList") // One card's parts, in reading order; the event, its opens and where it's listed.
+@Suppress("LongParameterList") // The event, its opens and where it's listed.
 fun ClubEventCard(
     event: ClubEventView,
     onClick: () -> Unit,
@@ -82,9 +82,25 @@ fun ClubEventCard(
     club: ClubViewBasic? = null,
     onMoreDates: (() -> Unit)? = null,
 ) {
+    AppCard(onClick, modifier) { ClubEventCardBody(event, past = past, club = club, onMoreDates = onMoreDates) }
+}
+
+/**
+ * What a [ClubEventCard] holds, without the card: the date block, the name, time, place or club, series line, and the Going count with the
+ * viewer's answer, padded 16dp. The This week card draws the next ride with it inside its own card.
+ */
+@Composable
+@Suppress("LongMethod") // One card's parts, in reading order.
+fun ClubEventCardBody(
+    event: ClubEventView,
+    modifier: Modifier = Modifier,
+    past: Boolean = false,
+    club: ClubViewBasic? = null,
+    onMoreDates: (() -> Unit)? = null,
+) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val stacked = LocalDensity.current.fontScale >= LARGE_TEXT
-    AppCard(onClick, modifier) {
+    run {
         val block = @Composable { EventDateBlock(ClubEventTexts.dateBlock(event), muted = past || event.cancelled) }
         val body =
             @Composable { bodyModifier: Modifier ->
@@ -107,31 +123,7 @@ fun ClubEventCard(
                     ClubEventTexts.ownTime(event, LocalTimeZone.current)?.let {
                         Text(it.string(), style = MaterialTheme.typography.bodySmall, color = muted)
                     }
-                    if (club != null) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            ClubAvatar(club, 20.dp)
-                            Text(
-                                club.displayName,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = muted,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    } else {
-                        event.meetingPoint?.name?.let {
-                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                PlatformIcon(AppIcon.Place, null, size = 14.dp, tint = muted)
-                                Text(
-                                    it,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = muted,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                    }
+                    EventWhere(event, club, muted)
                     ClubEventTexts.seriesEvery(event)?.let { every ->
                         SeriesLine(every, ClubEventTexts.moreDates(event)?.string(), onMoreDates, muted)
                     }
@@ -157,13 +149,13 @@ fun ClubEventCard(
                 }
             }
         if (stacked) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 block()
                 body(Modifier)
                 trailing()
             }
         } else {
-            Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+            Row(modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
                 block()
                 body(Modifier.weight(1f))
                 // End-aligned whatever its width, so a card with an answer badge keeps its count at the same edge as one without.
@@ -242,3 +234,27 @@ fun ClubEventDateRow(
 
 private val DATE_BLOCK = 56.dp
 private const val LARGE_TEXT = 1.5f
+
+/** Where [event] is: the meeting place with its pin, or on Coming up the [club] with its avatar in its place. */
+@Composable
+private fun EventWhere(event: ClubEventView, club: ClubViewBasic?, muted: Color) {
+    if (club != null) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            ClubAvatar(club, 20.dp)
+            Text(
+                club.displayName,
+                style = MaterialTheme.typography.bodySmall,
+                color = muted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    } else {
+        event.meetingPoint?.name?.let {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                PlatformIcon(AppIcon.Place, null, size = 14.dp, tint = muted)
+                Text(it, style = MaterialTheme.typography.bodySmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}

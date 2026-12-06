@@ -5,6 +5,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -38,14 +39,16 @@ class ClubDiscussionsUiTest {
         val state = ClubDiscussionSamples.discussions.getValue(SampleKind.LOADED).copy(eventSink = { events += it })
         show({ ClubUi(state) }) {
             onNodeWithText("Discussions").assertExists()
-            onNodeWithText("Club kit order closes Friday").assertExists()
-            onNodeWithText("Announcement").assertExists()
-            onNodeWithContentDescription("New").assertExists()
+            // Each row reads as one element: its title, unread, its badge, who wrote it, its replies and when it last moved (design D9).
+            onNodeWithContentDescription("Club kit order closes Friday, Announcement, Alice", substring = true).assertExists()
+            onNodeWithContentDescription(", unread, ", substring = true).assertExists()
+            onNodeWithText("Threads (", substring = true).assertExists()
             onNodeWithText("New thread").performClick()
-            onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Tire pressure for the loose stuff"))
-            onNodeWithText("Tire pressure for the loose stuff").performClick()
+            val tire = hasContentDescription("Tire pressure for the loose stuff", substring = true)
+            onNode(hasScrollToIndexAction()).performScrollToNode(tire)
+            onNode(tire).performClick()
         }
-        assertEquals(ClubEvent.NewThread, events[0])
+        assertTrue(ClubEvent.NewThread in events)
         assertTrue(events.last() is ClubEvent.OpenThread)
     }
 
@@ -165,12 +168,15 @@ class ClubDiscussionsUiTest {
             onNodeWithText("I'm in. Bringing the spare light.").assertExists()
             onNodeWithText("Reply").assertDoesNotExist()
             onNodeWithContentDescription("Like comment").assertDoesNotExist()
-            onNodeWithText("Add a comment").assertDoesNotExist()
+            onNodeWithText("Reply to", substring = true).assertDoesNotExist()
         }
         show({ ClubThreadUi(ClubThreadSamples.all.getValue(SampleKind.LOADED)) }) {
+            // The author's person line carries their role in the club (design D6).
+            onNodeWithText("Owner").assertExists()
             onAllNodesWithText("Reply").onFirst().assertExists()
             onAllNodesWithContentDescription("Like comment").onFirst().assertExists()
-            onNodeWithText("Add a comment").assertExists()
+            // The field names the thread it answers (design D6).
+            onNodeWithText("'s thread", substring = true).assertExists()
         }
     }
 

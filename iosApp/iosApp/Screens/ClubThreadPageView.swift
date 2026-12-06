@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// A club thread's page (clubs/club-discussions "The thread page"), drawn from the states `ClubThreadPresenter` publishes, as the shared
-/// page lays it out: the body (the Pin icon and Announcement badge, the title, the author and when it was posted, the text, the photos),
-/// what it shares or "Unavailable" and its like, then its comments with the shared comments block (`CommentsSection`) and, for members,
-/// the field at the foot; a non-member's comments are read-only (`CommentsState.readOnly`), with no field, Reply or like. The bar's menu
+/// A club thread's page (clubs/club-discussions "The thread page", redesign-club-page D6), drawn from the states `ClubThreadPresenter`
+/// publishes, as the shared page lays it out: a post card (the author's person line with their role's badge, the Pin icon and Announcement badge, the title,
+/// the text, the photos, what it shares or "Unavailable", and its like and reply counts on the shared `SocialCountsRow`), then its replies
+/// with the shared comments block (`CommentsSection`) and, for members, the field at the foot reading "Reply to Carol's thread"; a non-member's comments are read-only (`CommentsState.readOnly`), with no field, Reply or like. The bar's menu
 /// offers Pin, Mark as announcement and Unpin to owners and admins and Delete to the author, which asks first. Once a side pane fits
 /// (`SidePane`), the club's threads stay in a 400-point pane beside it, the open one marked. A thread the AppView doesn't serve the
 /// viewer says it isn't here. Named `ClubThreadPageView`, since `ClubThreadView` is the lexicon's thread and `ClubThreadPage` Kotlin's
@@ -36,8 +36,8 @@ struct ClubThreadPageView: View {
         } action: {
             size = $0
         }
-        // The thread's title heads its body, so the bar names nothing over it.
-        .pageTitle(Text(verbatim: "")) {
+        // The bar says where the thread lives; its own title heads the post card.
+        .pageTitle(Text(.clubTabDiscussions)) {
             if let page = state.page, !state.notFound {
                 ClubThreadMenu(page: page) { state.eventSink($0) }
             }
@@ -54,11 +54,7 @@ struct ClubThreadPageView: View {
         let threads = state.threadItems
         return List {
             Section {
-            } header: {
-                SectionHeader(.clubThreadsHeading)
-            }
-            ForEach(threads, id: \.uri.value) { thread in
-                Section {
+                ForEach(threads, id: \.uri.value) { thread in
                     ClubThreadRow(
                         thread: thread, isNew: false, selected: state.isOpen(thread: thread),
                         shown: ClubLabels.shared.shown(thread: thread, viewer: state.page?.viewerDid.value ?? ""),
@@ -67,6 +63,8 @@ struct ClubThreadPageView: View {
                         state.eventSink(ClubThreadEvent.OpenThread(uri: thread.uri.value))
                     }
                 }
+            } header: {
+                SectionHeader(.clubThreadsHeading)
             }
         }
         .listStyle(.insetGrouped)
@@ -87,13 +85,12 @@ private struct ClubThreadBody: View {
     @Environment(\.clock) private var clock
 
     var body: some View {
-        let list = CommentsSection(state: page.comments, reporting: state.reporting) {
+        let list = CommentsSection(
+            state: page.comments, reporting: state.reporting, heading: ClubPageTexts.shared.repliesHeading(comments: page.comments)
+        ) {
             RefreshStatusView(state: state.content, errorKind: .LoadClubThread) { send(ClubThreadEvent.Retry.shared) }
                 .listStatusRow()
             thread
-            if page.shown == .Whole {
-                shared
-            }
         }
         .alert(
             Text(.clubThreadDeleteQuestion), isPresented: .shown(page.confirmDelete) { send(ClubThreadEvent.DismissDelete.shared) }
@@ -113,7 +110,7 @@ private struct ClubThreadBody: View {
         if page.comments.readOnly {
             list
         } else {
-            list.commentComposer(page.comments, focused: $fieldFocused)
+            list.commentComposer(page.comments, focused: $fieldFocused, hint: ClubPageTexts.shared.replyHint(thread: page.thread))
         }
     }
 
@@ -151,7 +148,8 @@ private struct ClubThreadBody: View {
         }
     }
 
-    /// The thread whole: the pin's sign-in, the Pin icon and badge, the title, author and time, the text and the photos.
+    /// The post card's content: the pin's sign-in, the author's person line (opening their profile) with the Pin icon and badge, the
+    /// title, the text, the photos, what it shares, then the like and reply counts.
     @ViewBuilder private var whole: some View {
         let texts = ClubDiscussionTexts.shared
         let thread = page.thread
@@ -165,25 +163,37 @@ private struct ClubThreadBody: View {
                     .disabled(page.signingInAsClub)
                 }
             }
-            if thread.pin != nil {
-                HStack(spacing: 8) {
-                    Image(.pin).foregroundStyle(.secondary).accessibilityLabel(Text(texts.pinned))
-                    if let badge = texts.badge(thread: thread) {
-                        MarkBadge(text: badge)
+            HStack(spacing: 12) {
+                Button {
+                    send(ClubThreadEvent.OpenProfile(did: thread.author.did.value))
+                } label: {
+                    HStack(spacing: 12) {
+                        Avatar(url: thread.author.avatar, name: AppPackage.getShownName(thread.author), size: 40)
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack(spacing: 8) {
+                                Text(verbatim: AppPackage.getShownName(thread.author)).font(.body.weight(.semibold)).lineLimit(1)
+                                if let role = page.authorRole {
+                                    MarkBadge(text: role)
+                                }
+                            }
+                            clock.text(CommentsTexts.shared.posted(at: thread.createdAt, now: clock.now, zone: clock.kotlinZone))
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
                     }
+                    .accessibilityElement(children: .combine)
+                }
+                .buttonStyle(.plain)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if thread.pin != nil {
+                    Image(.pin).foregroundStyle(.secondary).accessibilityLabel(Text(texts.pinned))
+                }
+                if let badge = texts.badge(thread: thread) {
+                    MarkBadge(text: badge)
                 }
             }
-            Text(verbatim: thread.title).font(.title2.weight(.semibold))
-            Button {
-                send(ClubThreadEvent.OpenProfile(did: thread.author.did.value))
-            } label: {
-                HStack(spacing: 8) {
-                    Avatar(url: thread.author.avatar, name: AppPackage.getShownName(thread.author), size: 28)
-                    clock.text(texts.posted(thread: thread, now: clock.now, zone: clock.kotlinZone))
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .buttonStyle(.plain)
+            Text(verbatim: thread.title).font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
             if let text = thread.text {
                 Text(verbatim: text)
             }
@@ -197,42 +207,44 @@ private struct ClubThreadBody: View {
                     .accessibilityAddTraits(.isImage)
                     .accessibilityHidden(photo.alt == nil)
             }
+            if let embed = thread.embed {
+                embedCard(embed)
+            }
+            SocialCountsRow {
+                SocialCount(
+                    icon: .like, count: AppStrings.string(ClubPageTexts.shared.likeCount(thread: thread)),
+                    label: CommentsTexts.shared.likeCount(count: thread.likeCount), filled: page.liked,
+                    iconLabel: page.offersLike ? texts.likeLabel(liked: page.liked) : nil,
+                    iconAction: page.offersLike ? { send(ClubThreadEvent.Like.shared) } : nil)
+                SocialCount(
+                    icon: .comment, count: AppStrings.string(ClubPageTexts.shared.commentCount(comments: page.comments)),
+                    label: CommentsTexts.shared.count(state: page.comments))
+            }
         }
     }
 
-    /// What the thread shares, opening it, or "Unavailable" for one the viewer may not see; then its like and count.
-    @ViewBuilder private var shared: some View {
+    /// What the thread shares as a card that opens it, or "Unavailable" for one the viewer may not see.
+    @ViewBuilder private func embedCard(_ embed: ClubThreadEmbedView) -> some View {
         let texts = ClubDiscussionTexts.shared
-        let likes = texts.likes(thread: page.thread)
-        if page.thread.embed != nil || page.offersLike || likes != nil {
-            Section {
-                if let embed = page.thread.embed {
-                    let kind = texts.embedKind(embed: embed)
-                    let label = VStack(alignment: .leading, spacing: 2) {
-                        if let kind {
-                            Text(kind).font(.footnote).foregroundStyle(.secondary)
-                        }
-                        Text(texts.embed(embed: embed)).foregroundStyle(kind == nil ? .secondary : .primary)
-                    }
-                    if kind != nil {
-                        AppListRow(opens: { send(ClubThreadEvent.OpenEmbed.shared) }) { label }
-                    } else {
-                        label
-                    }
-                }
-                if page.offersLike || likes != nil {
-                    HStack(spacing: 8) {
-                        if page.offersLike {
-                            LikeButton(liked: page.liked, label: texts.likeLabel(liked: page.liked)) {
-                                send(ClubThreadEvent.Like.shared)
-                            }
-                        }
-                        if let likes {
-                            Text(likes).foregroundStyle(.secondary)
-                        }
-                    }
-                }
+        let kind = texts.embedKind(embed: embed)
+        let label = VStack(alignment: .leading, spacing: 2) {
+            if let kind {
+                Text(kind).font(.footnote).foregroundStyle(.secondary)
             }
+            Text(texts.embed(embed: embed)).foregroundStyle(kind == nil ? .secondary : .primary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        if kind != nil {
+            Button {
+                send(ClubThreadEvent.OpenEmbed.shared)
+            } label: {
+                label.contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        } else {
+            label
         }
     }
 

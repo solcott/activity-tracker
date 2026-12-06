@@ -26,8 +26,11 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
-import io.github.solcott.activitytracker.app.ui.pagedRows
+import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.pagedFooter
+import io.github.solcott.activitytracker.app.ui.pagedRefreshStatus
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.lexicon.app.ClubLeaderEntry
 
@@ -95,20 +98,25 @@ private fun StatsHead(state: ClubState, content: ClubStatsContent) {
     }
 }
 
-/** The leaderboard under its heading, the viewer's own place pinned under it or why they aren't listed, and what counts. */
+/**
+ * The leaderboard under its heading as one card of rank rows split by hairlines (design D5), the viewer's own place pinned in a card of its
+ * own under it or why they aren't listed, and what counts.
+ */
 private fun LazyListScope.board(state: ClubState) {
     val retry = { state.eventSink(ClubEvent.RetryBoard) }
     item(key = "board-heading") { AppSectionHeader(ClubStatsTexts.leaderboard.string(), Modifier.padding(top = 16.dp)) }
-    pagedRows(
-        state.board,
-        UiError.Kind.LoadClubLeaderboard,
-        retry,
-        key = { it.actor.did.value },
-        empty = { EmptyListText(ClubStatsTexts.empty(state.statsPeriod).string(), color = MaterialTheme.colorScheme.onSurfaceVariant) },
-    ) { entry ->
-        BoardRow(state, entry)
+    pagedRefreshStatus(state.board, UiError.Kind.LoadClubLeaderboard, retry)
+    if (state.board.items.isNotEmpty()) {
+        item(key = "board", contentType = "board") {
+            AppStripCard(state.board.items, Modifier.padding(horizontal = 16.dp)) { _, entry -> BoardRow(state, entry) }
+        }
     }
-    state.pinnedOwnEntry?.let { own -> item(key = "board-own") { BoardRow(state, own, Modifier.padding(top = 8.dp)) } }
+    pagedFooter(state.board, UiError.Kind.LoadClubLeaderboard, retry) {
+        EmptyListText(ClubStatsTexts.empty(state.statsPeriod).string(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    state.pinnedOwnEntry?.let { own ->
+        item(key = "board-own") { AppStripCard(Modifier.padding(horizontal = 16.dp).padding(top = 8.dp)) { BoardRow(state, own) } }
+    }
     if (state.notListed) item(key = "board-not-listed") { NotListed(state) }
     item(key = "board-footer") { AppSectionFooter(ClubStatsTexts.footer(state.isMember).string(), Modifier.padding(vertical = 12.dp)) }
 }
@@ -124,8 +132,9 @@ private fun BoardRow(state: ClubState, entry: ClubLeaderEntry, modifier: Modifie
         detail = ClubStatsTexts.entryDetail(entry, sport, state.rankBy, units).string(),
         value = ClubStatsTexts.entryValue(entry, state.rankBy, units).string(),
         onClick = { state.eventSink(ClubEvent.OpenMember(entry.actor.did.value)) },
-        modifier = modifier.padding(horizontal = 16.dp),
+        modifier = modifier,
         own = state.isOwn(entry),
+        placement = HighlightPlacement.Fill,
     )
 }
 

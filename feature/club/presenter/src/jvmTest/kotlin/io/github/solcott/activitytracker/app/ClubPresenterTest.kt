@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import co.touchlab.kermit.Logger
 import com.slack.circuit.subcircuit.test.test
 import com.slack.circuit.test.FakeNavigator
+import io.github.solcott.activitytracker.app.calendar.WeekStrip
 import io.github.solcott.activitytracker.app.club.AppealState
 import io.github.solcott.activitytracker.app.club.ClubAction
 import io.github.solcott.activitytracker.app.club.ClubDiscoverEvent
@@ -203,7 +204,13 @@ import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atTime
+import kotlinx.datetime.plus
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.todayIn
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -297,8 +304,10 @@ class ClubPresenterTest {
                             json,
                         )
                     }
+                    path.endsWith(GetEvents.method.nsid) && failingEvents ->
+                        respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
                     path.endsWith(GetEvents.method.nsid) -> {
-                        val shown = if (request.url.parameters["when"] == "past") emptyList() else upcomingEvents
+                        val shown = if (request.url.parameters["when"] == "past") pastEvents else upcomingEvents
                         respond(AtJson.encodeToString(GetEvents.Output.serializer(), GetEvents.Output(shown)), HttpStatusCode.OK, json)
                     }
                     path.endsWith(GetThread.method.nsid) ->
@@ -408,6 +417,19 @@ class ClubPresenterTest {
                             HttpStatusCode.OK,
                             json,
                         )
+                    // Asked for some athletes alone: those of them who are members, with [memberRoles]' roles where set.
+                    path.endsWith(GetMembers.method.nsid) && request.url.parameters.getAll("actors") != null -> {
+                        val asked = request.url.parameters.getAll("actors").orEmpty()
+                        val shown = asked.mapNotNull { did ->
+                            memberRoles[did]?.let { roles ->
+                                ClubMemberView(
+                                    ProfileViewBasic(did = Did(did), handle = Handle("${did.substringAfterLast(':')}.test")),
+                                    roles,
+                                )
+                            } ?: members.firstOrNull { it.actor.did.value == did }
+                        }
+                        respond(AtJson.encodeToString(GetMembers.Output.serializer(), GetMembers.Output(shown)), HttpStatusCode.OK, json)
+                    }
                     path.endsWith(GetMembers.method.nsid) ->
                         respond(AtJson.encodeToString(GetMembers.Output.serializer(), GetMembers.Output(members)), HttpStatusCode.OK, json)
                     request.url.host == "plc.test" ->
@@ -543,7 +565,7 @@ class ClubPresenterTest {
                         respond(
                             """{"sport":"run","period":"${request.url.parameters["period"]}",""" +
                                 """"total":{"distance":42000,"movingTime":12600,""" +
-                                """"elevationGain":380,"count":5,"members":3},"sports":["run","ride"],"everCounted":true}""",
+                                """"elevationGain":380,"count":$statsCount,"members":3},"sports":["run","ride"],"everCounted":true}""",
                             HttpStatusCode.OK,
                             json,
                         )
@@ -636,6 +658,9 @@ class ClubPresenterTest {
     private val appeals = CopyOnWriteArrayList<String>()
     private val clubReports = CopyOnWriteArrayList<String>()
 
+    /** Members' roles by DID, for `getMembers` asked about particular athletes. */
+    private var memberRoles = emptyMap<String, List<String>>()
+
     /** Who `getMembers` lists as banned. */
     private var bannedDids = emptyList<String>()
 
@@ -671,8 +696,17 @@ class ClubPresenterTest {
     /** Whether `club.getEvent` fails. */
     private var failingEvent = false
 
-    /** What `club.getEvents` serves for upcoming events; past is always empty. */
+    /** What `club.getEvents` serves for upcoming events. */
     private var upcomingEvents = emptyList<ClubEventView>()
+
+    /** What `club.getEvents` serves for past events. */
+    private var pastEvents = emptyList<ClubEventView>()
+
+    /** Whether `club.getEvents` fails. */
+    private var failingEvents = false
+
+    /** How many activities `club.getClubStats` counts. */
+    private var statsCount = 5
 
     /** Every RSVP and RSVP details record written to an events space, as the `space.putRecord` body. */
     private val rsvpPuts = CopyOnWriteArrayList<String>()
@@ -1819,7 +1853,8 @@ class ClubPresenterTest {
             )
         }) {
             val loaded = awaitUntil { it.content.hasLoaded }
-            assertTrue(queries.none { GetClubStats.method.nsid in it }, "Stats aren't asked for until Stats is shown")
+            // This week's totals load beside the feed for the This week card (design D3); the board waits for Stats.
+            assertTrue(queries.none { GetClubLeaderboard.method.nsid in it }, "the board isn't asked for until Stats is shown")
             loaded.eventSink(ClubEvent.SelectTab(ClubTab.Stats))
             val shown = awaitUntil { it.statsContent != null && it.board.items.isNotEmpty() }
             assertEquals(42_000, shown.statsContent?.total?.distance)
@@ -2011,10 +2046,10 @@ class ClubPresenterTest {
         upcomingEvents = listOf(event("3ke1"), event("3ke2"))
         val repository = clubs()
         presenterTestOf({ clubPage(repository) }) {
-            awaitUntil { it.content.hasLoaded }
-            testScheduler.runCurrent()
-            assertTrue(queries.none { Nsid.CLUB_GET_EVENTS in it }, "events wait until Events is shown")
-            expectMostRecentItem().eventSink(ClubEvent.SelectTab(ClubTab.Events))
+            // The This week card reads the first pages beside the feed (design D3); the Events list waits until Events is shown.
+            val week = awaitUntil { it.week?.eventsKnown == true }
+            assertTrue(week.events.items.isEmpty(), "the Events list waits until Events is shown")
+            week.eventSink(ClubEvent.SelectTab(ClubTab.Events))
             val listed = awaitUntil { it.events.items.size == 2 }
             assertFalse(listed.offersNewEvent, "a member who isn't an organiser makes no events")
             listed.eventSink(ClubEvent.OpenSeries("tue"))
@@ -2229,6 +2264,154 @@ class ClubPresenterTest {
             dismissed.eventSink(ClubEventEditEvent.Save)
             awaitUntil { it.askingScope }.eventSink(ClubEventEditEvent.ScopeChosen(true))
             assertTrue(awaitUntil { it.needsClubSignIn }.title.text.isNotEmpty())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    // This week at the club (clubs/club-page "The club's week leads for members", design D3).
+
+    private val today: LocalDate
+        get() = Clock.System.todayIn(TimeZone.currentSystemDefault())
+
+    /** An event at noon on [day] in the device's zone, so its day is the same on any machine. */
+    private fun weekEvent(rkey: String, day: LocalDate, status: String = CalendarEventStatus.SCHEDULED, name: String = "Ride $rkey") =
+        event(rkey)
+            .copy(
+                name = name,
+                startsAt = day.atTime(12, 0).toInstant(TimeZone.currentSystemDefault()),
+                endsAt = day.atTime(14, 0).toInstant(TimeZone.currentSystemDefault()),
+                timeZone = TimeZone.currentSystemDefault().id,
+                status = status,
+                seriesId = null,
+                moreDates = null,
+            )
+
+    private fun weekDay(offset: Int): LocalDate = WeekStrip.monday(today).plus(DatePeriod(days = offset))
+
+    @Test
+    fun theWeekShowsTheNextRideAndMarksEachDayWithAnEvent() = runTest {
+        club = fakeClubView(roles = listOf("member"))
+        // A cancelled event isn't the next ride and marks no day; two on Saturday make it open Events.
+        upcomingEvents =
+            listOf(
+                weekEvent("3kc", weekDay(5), status = CalendarEventStatus.CANCELLED),
+                weekEvent("3ks1", weekDay(5)),
+                weekEvent("3ks2", weekDay(5)),
+            )
+        pastEvents = listOf(weekEvent("3kt", weekDay(1)), weekEvent("3kold", weekDay(-6)))
+        val repository = clubs()
+        presenterTestOf({ clubPage(repository) }) {
+            val shown = awaitUntil { it.week?.eventsKnown == true && it.week?.total != null }
+            val week = assertNotNull(shown.week)
+            assertEquals("3ks1", week.next?.rkey)
+            assertEquals(listOf("3kt", "3ks1", "3ks2"), week.events.map { it.rkey })
+            assertTrue(shown.showsWeek(wide = false))
+            val days = shown.weekDays
+            assertEquals(7, days.size)
+            assertEquals(listOf(1, 5), days.withIndex().filter { it.value.marked }.map { it.index })
+            assertEquals(ClubEvent.OpenEvent(week.events.first().uri.value), shown.weekDayEvent(weekDay(1)))
+            assertEquals(ClubEvent.SelectTab(ClubTab.Events), shown.weekDayEvent(weekDay(5)))
+            assertNull(shown.weekDayEvent(weekDay(2)))
+            assertEquals(5, week.total?.count)
+            // About folds nothing: the full header stands alone there, except in a wide window's side pane.
+            shown.eventSink(ClubEvent.SelectTab(ClubTab.About))
+            val about = awaitUntil { it.tab == ClubTab.About }
+            assertFalse(about.showsWeek(wide = false))
+            assertTrue(about.showsWeek(wide = true))
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun withEventsOffTheWeekShowsOnlyItsTotals() = runTest {
+        eventsSpace = false
+        club = fakeClubView(roles = listOf("member"))
+        val repository = clubs()
+        presenterTestOf({ clubPage(repository) }) {
+            val shown = awaitUntil { it.eventsOn == false && it.week?.total != null }
+            val week = assertNotNull(shown.week)
+            assertNull(week.next)
+            assertFalse(week.showsStrip)
+            assertTrue(shown.weekDays.isEmpty())
+            assertTrue(shown.showsWeek(wide = false))
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun withStatsFailingTheWeekShowsItsEventsWithoutTotals() = runTest {
+        failingStats = true
+        club = fakeClubView(roles = listOf("member"))
+        upcomingEvents = listOf(weekEvent("3ks", weekDay(6)))
+        val repository = clubs()
+        presenterTestOf({ clubPage(repository) }) {
+            val shown = awaitUntil { it.week?.eventsKnown == true }
+            val week = assertNotNull(shown.week)
+            assertNull(week.total)
+            assertFalse(week.showsTotals)
+            assertEquals("3ks", week.next?.rkey)
+            assertTrue(week.showsStrip)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aFailedEventsLoadHidesOnlyTheNextRideAndTheStrip() = runTest {
+        failingEvents = true
+        club = fakeClubView(roles = listOf("member"))
+        upcomingEvents = listOf(weekEvent("3ks", weekDay(6)))
+        val repository = clubs()
+        presenterTestOf({ clubPage(repository) }) {
+            val shown = awaitUntil { it.eventsOn == true && it.week?.total != null }
+            val week = assertNotNull(shown.week)
+            assertNull(week.next)
+            assertFalse(week.eventsKnown)
+            assertTrue(week.showsTotals)
+            assertTrue(shown.showsWeek(wide = false))
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aWeekWithNoEventsAndNothingCountedHasNoCard() = runTest {
+        statsCount = 0
+        club = fakeClubView(roles = listOf("member"))
+        pastEvents = listOf(weekEvent("3kold", weekDay(-3)))
+        val repository = clubs()
+        presenterTestOf({ clubPage(repository) }) {
+            val shown = awaitUntil { it.week?.eventsKnown == true && it.week?.total != null }
+            assertFalse(assertNotNull(shown.week).hasAnything)
+            assertFalse(shown.showsWeek(wide = false))
+            assertFalse(shown.showsWeek(wide = true))
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aNonMemberReadsNoWeek() = runTest {
+        club = fakeClubView()
+        upcomingEvents = listOf(weekEvent("3ks", weekDay(6)))
+        val repository = clubs()
+        presenterTestOf({ clubPage(repository) }) {
+            val outsider = awaitUntil { it.view != null && it.eventsOn != null }
+            assertNull(outsider.week)
+            assertFalse(outsider.showsWeek(wide = true))
+            assertTrue(queries.none { GetClubStats.method.nsid in it }, "an outsider's page reads no totals")
+            assertTrue(queries.none { Nsid.CLUB_GET_EVENTS in it }, "nor events while on About")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun allMembersListsEveryMemberTheClubShows() = runTest {
+        club = fakeClubView(roles = listOf("member"))
+        val repository = clubs()
+        presenterTestOf({ clubPage(repository) }) {
+            awaitUntil { it.content.hasLoaded }
+            awaitSettled { queries.any { GetMembers.method.nsid in it && "limit=8" in it } }
+            expectMostRecentItem().eventSink(ClubEvent.ShowAllMembers)
+            assertTrue(awaitUntil { it.allMembersShown }.allMembersShown)
+            awaitSettled { queries.any { GetMembers.method.nsid in it && "limit=100" in it } }
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -2470,6 +2653,25 @@ class ClubPresenterTest {
         presenterTestOf({ threadPage(repository, threads[0].uri.value) }) {
             val page = awaitUntil { it.page?.canPin == true }.page!!
             assertEquals(listOf(ClubThreadMenuItem.Pin, ClubThreadMenuItem.MarkAnnouncement, ClubThreadMenuItem.Report), page.menu)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun theThreadsAuthorCarriesTheirRoleInTheClub() = runTest {
+        club = fakeClubView(roles = listOf("member"))
+        threads = listOf(thread("3ka"), thread("3kmod", author = "did:plc:carol"))
+        memberRoles = mapOf("did:plc:carol" to listOf("moderator", "member"))
+        val repository = clubs()
+        presenterTestOf({ threadPage(repository, threads[1].uri.value) }) {
+            val page = awaitUntil { it.page?.authorRole != null }.page!!
+            assertEquals(AppText.named("club_role_moderator"), page.authorRole)
+            cancelAndIgnoreRemainingEvents()
+        }
+        // A plain member, Bob, has no badge.
+        presenterTestOf({ threadPage(repository, threads[0].uri.value) }) {
+            val page = awaitUntil { it.page != null }.page!!
+            assertEquals(null, page.authorRole)
             cancelAndIgnoreRemainingEvents()
         }
     }
