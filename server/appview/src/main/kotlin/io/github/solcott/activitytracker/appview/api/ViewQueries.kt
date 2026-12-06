@@ -3,7 +3,6 @@ package io.github.solcott.activitytracker.appview.api
 import io.github.solcott.activitytracker.appview.ProfileSportRules
 import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.Likes
-import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
@@ -21,7 +20,7 @@ import org.jetbrains.exposed.v1.jdbc.selectAll
 /** The DID [actor] names: a DID, or a verified handle. `handle.invalid` names no one (identity/handle-verification). */
 internal fun JdbcTransaction.resolveActor(actor: String): String? {
     val handle = actor.lowercase()
-    if (!actor.isDid() && handle == IdentityResolver.INVALID_HANDLE.value) return null
+    if (!actor.isDid() && handle == Handle.INVALID.value) return null
     val condition = if (actor.isDid()) Actors.did eq actor else Actors.handle eq handle
     return Actors.select(Actors.did).where(condition).firstOrNull()?.get(Actors.did)
 }

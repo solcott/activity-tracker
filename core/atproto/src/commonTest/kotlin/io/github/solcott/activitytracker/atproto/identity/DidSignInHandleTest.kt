@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.atproto.identity
 
 import io.github.solcott.activitytracker.atproto.MockNetwork
 import io.github.solcott.activitytracker.atproto.respondJson
+import io.github.solcott.activitytracker.lexicon.Handle
 import io.ktor.http.HttpStatusCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -42,7 +43,7 @@ class DidSignInHandleTest {
         claims("alice.example.com")
         handleResolvesTo("did:plc:bob")
         val identity = resolver.resolve(alice)
-        assertEquals(IdentityResolver.INVALID_HANDLE, identity.handle)
+        assertEquals(Handle.INVALID, identity.handle)
         assertEquals("https://pds.test", identity.pdsUrl)
     }
 
@@ -53,7 +54,7 @@ class DidSignInHandleTest {
             respondJson("""{"error":"InvalidRequest","message":"Unable to resolve handle"}""", HttpStatusCode.BadRequest)
         }
         otherLookupsFail()
-        assertEquals(IdentityResolver.INVALID_HANDLE, resolver.resolve(alice).handle)
+        assertEquals(Handle.INVALID, resolver.resolve(alice).handle)
     }
 
     @Test
@@ -61,6 +62,6 @@ class DidSignInHandleTest {
         claims("alice.example.com")
         network.on("pds.test/xrpc/com.atproto.identity.resolveHandle") { throw IOException("offline") }
         otherLookupsFail()
-        assertEquals(IdentityResolver.INVALID_HANDLE, resolver.resolve(alice).handle)
+        assertEquals(Handle.INVALID, resolver.resolve(alice).handle)
     }
 }

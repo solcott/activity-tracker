@@ -61,20 +61,20 @@ open class IdentityResolver(
         val claimed = doc.handle
         val handle =
             when {
-                input.isDid() -> claimed?.let { verifiedHandle(did, Handle(it.lowercase())) } ?: INVALID_HANDLE
+                input.isDid() -> claimed?.let { verifiedHandle(did, Handle(it.lowercase())) } ?: Handle.INVALID
                 claimed.equals(input, ignoreCase = true) -> Handle(input.lowercase())
-                else -> INVALID_HANDLE
+                else -> Handle.INVALID
             }
         val pds = doc.pdsEndpoint ?: throw IdentityException("$did has no #atproto_pds service")
         return ResolvedIdentity(did, handle, pds.trimEnd('/'), doc)
     }
 
     /**
-     * [claimed] if it resolves back to [did], else [INVALID_HANDLE], also when no lookup could be made: a DID's document can claim anyone's
+     * [claimed] if it resolves back to [did], else [Handle.INVALID], also when no lookup could be made: a DID's document can claim anyone's
      * handle, and signing in must not fail over it (identity/handle-verification).
      */
     private suspend fun verifiedHandle(did: Did, claimed: Handle): Handle =
-        runSuspendCatching { resolveHandle(claimed) }.getOrNull()?.takeIf { it == did }?.let { claimed } ?: INVALID_HANDLE
+        runSuspendCatching { resolveHandle(claimed) }.getOrNull()?.takeIf { it == did }?.let { claimed } ?: Handle.INVALID
 
     /**
      * The DID [handle] points at, from the first lookup that finds one. Throws [HandleNotFoundException] when a lookup answered that the
@@ -188,8 +188,6 @@ open class IdentityResolver(
     }
 
     companion object {
-        val INVALID_HANDLE = Handle("handle.invalid")
-
         /** `did:web:host%3Aport` → `https://host:port/.well-known/did.json` (plain http for localhost). */
         fun didWebUrl(did: Did): String {
             val host = did.value.removePrefix("did:web:").replace("%3A", ":")

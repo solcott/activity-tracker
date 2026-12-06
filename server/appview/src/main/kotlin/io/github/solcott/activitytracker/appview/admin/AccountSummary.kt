@@ -12,9 +12,9 @@ import io.github.solcott.activitytracker.appview.index.repoHoldingCollections
 import io.github.solcott.activitytracker.appview.index.repoHoldingCount
 import io.github.solcott.activitytracker.appview.index.spaceRkeyCount
 import io.github.solcott.activitytracker.appview.sync.SpaceSyncer
-import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.atproto.identity.isResolvableDid
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.GroupMode
@@ -44,7 +44,7 @@ sealed interface AccountLookup {
             return when {
                 isResolvableDid(trimmed) -> Found(Did(trimmed))
                 !isHandleSyntax(handle) -> Malformed
-                handle == IdentityResolver.INVALID_HANDLE.value -> NoMatch
+                handle == Handle.INVALID.value -> NoMatch
                 else -> byHandle(db, handle)?.let(::Found) ?: NoMatch
             }
         }
@@ -104,7 +104,7 @@ data class AccountSummary(
                 indexed = actor != null,
                 status = actor?.let { it[Actors.status] ?: "active" },
                 handle = handle,
-                handleVerified = handle != null && handle != IdentityResolver.INVALID_HANDLE.value,
+                handleVerified = handle != null && handle != Handle.INVALID.value,
                 handleCheckDueAt = actor?.get(Actors.handleCheckDueAt),
                 blocks =
                     BlockBackfillState(

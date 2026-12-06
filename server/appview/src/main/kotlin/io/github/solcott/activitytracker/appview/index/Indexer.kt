@@ -74,10 +74,10 @@ import io.github.solcott.activitytracker.appview.segments.SegmentPins
 import io.github.solcott.activitytracker.appview.segments.TrailDetailRules
 import io.github.solcott.activitytracker.appview.segments.UriLocks
 import io.github.solcott.activitytracker.atproto.commentHideRkey
-import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityDetailsRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityInviteRecord
@@ -773,7 +773,7 @@ class Indexer(
     private fun JdbcTransaction.ensureActor(did: Did, now: Long): Boolean =
         Actors.insertIgnore {
                 it[Actors.did] = did.value
-                it[handle] = IdentityResolver.INVALID_HANDLE.value
+                it[handle] = Handle.INVALID.value
                 it[handleCheckDueAt] = null
                 it[indexedAt] = now
             }

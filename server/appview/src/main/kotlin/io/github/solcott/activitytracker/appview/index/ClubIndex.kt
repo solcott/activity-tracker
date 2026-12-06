@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.appview.db.ClubSports
 import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ClubAccess
 import io.github.solcott.activitytracker.lexicon.app.ClubProfileRecord
@@ -342,7 +343,7 @@ internal fun JdbcTransaction.deleteClubRowsOf(did: Did) {
 internal fun JdbcTransaction.ensureClub(club: Did, now: Long) {
     Clubs.insertIgnore {
         it[did] = club.value
-        it[Clubs.handle] = INVALID_HANDLE
+        it[Clubs.handle] = Handle.INVALID.value
         it[handleCheckDueAt] = null
         it[createdAt] = now
         it[updatedAt] = now
@@ -380,7 +381,7 @@ object ClubSearchText {
 
 private fun JdbcTransaction.refreshSearchName(club: Did) {
     val row = Clubs.select(Clubs.displayName, Clubs.handle).where { Clubs.did eq club.value }.singleOrNull() ?: return
-    val text = listOfNotNull(row[Clubs.displayName], row[Clubs.handle].takeUnless { it == INVALID_HANDLE }).joinToString(" ")
+    val text = listOfNotNull(row[Clubs.displayName], row[Clubs.handle].takeUnless { it == Handle.INVALID.value }).joinToString(" ")
     Clubs.update({ Clubs.did eq club.value }) { it[searchName] = ClubSearchText.fold(text) }
 }
 
@@ -453,9 +454,6 @@ private fun JdbcTransaction.markJoined(club: Did, member: Did, now: Long) {
 private fun validLat(lat: Int) = lat in -MAX_LAT_E7..MAX_LAT_E7
 
 private fun validLng(lng: Int) = lng in -MAX_LNG_E7..MAX_LNG_E7
-
-/** The handle a club is served with until its own is resolved and verified. */
-internal const val INVALID_HANDLE = "handle.invalid"
 
 private val IMAGE_TYPES = setOf("image/png", "image/jpeg", "image/webp")
 /** 64 graphemes, generously in chars. */

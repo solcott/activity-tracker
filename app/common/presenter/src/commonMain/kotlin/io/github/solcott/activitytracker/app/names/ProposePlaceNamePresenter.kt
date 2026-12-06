@@ -130,7 +130,7 @@ class ProposePlaceNamePresenter(private val screen: ProposePlaceNameScreen, priv
             uri = uri,
             cid = Cid(PENDING_CID),
             name = screen.proposalName.orEmpty(),
-            proposer = ProfileViewBasic(names.self, Handle("handle.invalid")),
+            proposer = ProfileViewBasic(names.self, Handle.INVALID),
             openedAt = Clock.System.now(),
             up = 0,
             down = 0,

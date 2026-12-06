@@ -5,13 +5,11 @@ import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.AthleteDayTotals
 import io.github.solcott.activitytracker.appview.db.AthleteMonthTotals
 import io.github.solcott.activitytracker.appview.db.tx
-import io.github.solcott.activitytracker.appview.index.INVALID_HANDLE
 import io.github.solcott.activitytracker.appview.index.STAT_SPORT_REQUIRED
 import io.github.solcott.activitytracker.appview.index.Totals
 import io.github.solcott.activitytracker.appview.index.countsInStats
 import io.github.solcott.activitytracker.appview.index.monthOf
 import io.github.solcott.activitytracker.lexicon.Did
-import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.app.ClubLeaderEntry
 import io.github.solcott.activitytracker.lexicon.app.ClubOwnPlace
 import io.github.solcott.activitytracker.lexicon.app.ClubRankBy
@@ -20,7 +18,6 @@ import io.github.solcott.activitytracker.lexicon.app.ClubStatsPeriod
 import io.github.solcott.activitytracker.lexicon.app.ClubStatsTotal
 import io.github.solcott.activitytracker.lexicon.app.GetClubLeaderboard
 import io.github.solcott.activitytracker.lexicon.app.GetClubStats
-import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import java.time.LocalDate
 import java.time.ZoneOffset
 import kotlin.time.Clock
@@ -92,7 +89,7 @@ class ClubStatsViews(
         fun entryOf(index: Int, entry: Map.Entry<String, Totals>) =
             ClubLeaderEntry(
                 rank = index + 1,
-                actor = profiles[entry.key] ?: ProfileViewBasic(Did(entry.key), Handle(INVALID_HANDLE)),
+                actor = profiles[entry.key] ?: unknownProfile(entry.key),
                 distance = entry.value.distance,
                 movingTime = entry.value.movingTime,
                 elevationGain = entry.value.elevationGain,

@@ -26,7 +26,7 @@ fun interface HandleLookup {
     suspend fun handleFor(did: Did): String
 
     suspend fun check(did: Did): HandleCheck =
-        handleFor(did).let { if (it == IdentityResolver.INVALID_HANDLE.value) HandleCheck.Invalid else HandleCheck.Verified(it) }
+        handleFor(did).let { if (it == Handle.INVALID.value) HandleCheck.Invalid else HandleCheck.Verified(it) }
 }
 
 /**
@@ -34,8 +34,7 @@ fun interface HandleLookup {
  * from the AppView's cache (`CachingIdentityResolver`, up to 10 minutes old), which an `#identity` event for the account clears.
  */
 class HandleVerifier(private val resolver: IdentityResolver) : HandleLookup {
-    override suspend fun handleFor(did: Did): String =
-        (check(did) as? HandleCheck.Verified)?.handle ?: IdentityResolver.INVALID_HANDLE.value
+    override suspend fun handleFor(did: Did): String = (check(did) as? HandleCheck.Verified)?.handle ?: Handle.INVALID.value
 
     override suspend fun check(did: Did): HandleCheck {
         // A malformed DID is refused before any request, so it can never be verified.
@@ -62,7 +61,7 @@ class HandleVerifier(private val resolver: IdentityResolver) : HandleLookup {
 internal fun handleOf(check: HandleCheck): String? =
     when (check) {
         is HandleCheck.Verified -> check.handle
-        HandleCheck.Invalid -> IdentityResolver.INVALID_HANDLE.value
+        HandleCheck.Invalid -> Handle.INVALID.value
         HandleCheck.Unreachable -> null
     }
 

@@ -17,7 +17,6 @@ import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.decodeStringList
 import io.github.solcott.activitytracker.appview.index.ClubSearchText
 import io.github.solcott.activitytracker.appview.index.ClubSpaceTypes
-import io.github.solcott.activitytracker.appview.index.INVALID_HANDLE
 import io.github.solcott.activitytracker.appview.index.clubLabelDefinitions
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
@@ -39,7 +38,6 @@ import io.github.solcott.activitytracker.lexicon.app.GetClubViews
 import io.github.solcott.activitytracker.lexicon.app.GetClubs
 import io.github.solcott.activitytracker.lexicon.app.GetMembers
 import io.github.solcott.activitytracker.lexicon.app.Paging
-import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SearchClubs
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
@@ -258,7 +256,7 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
         // A member who never used this app (they joined from another Atmosphere app) has no profile here: shown by DID alone.
         val members =
             page.items.map { (did, roles) ->
-                val actor = profiles[did] ?: ProfileViewBasic(Did(did), Handle(INVALID_HANDLE))
+                val actor = profiles[did] ?: unknownProfile(did)
                 ClubMemberView(actor, roles.filter { role -> role in SHOWN_ROLES }, labels[did])
             }
         GetMembers.Output(members, page.cursor)
@@ -287,7 +285,7 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
         val labels = clubAccountLabels(club, page.items)
         val members =
             page.items.map { did ->
-                ClubMemberView(profiles[did] ?: ProfileViewBasic(Did(did), Handle(INVALID_HANDLE)), listOf(ClubRole.BANNED), labels[did])
+                ClubMemberView(profiles[did] ?: unknownProfile(did), listOf(ClubRole.BANNED), labels[did])
             }
         return GetMembers.Output(members, page.cursor)
     }
@@ -536,7 +534,7 @@ internal data class StatsScope(
  */
 private fun JdbcTransaction.clubRow(identifier: String): ResultRow? {
     val handle = identifier.takeUnless { it.startsWith("did:") }?.removePrefix("@")?.lowercase()
-    if (handle == INVALID_HANDLE) return null
+    if (handle == Handle.INVALID.value) return null
     return Clubs.selectAll()
         .where {
             val named = if (handle == null) Clubs.did eq identifier else Clubs.handle eq handle

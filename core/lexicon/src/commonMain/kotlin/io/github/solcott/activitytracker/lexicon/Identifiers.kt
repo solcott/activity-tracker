@@ -23,6 +23,11 @@ value class Did(val value: String) {
 @JvmInline
 value class Handle(val value: String) {
     override fun toString(): String = value
+
+    companion object {
+        /** What stands in for a handle that doesn't resolve back to its account's DID, or hasn't been checked yet. */
+        val INVALID: Handle = Handle("handle.invalid")
+    }
 }
 
 @Immutable

@@ -2,8 +2,8 @@ package io.github.solcott.activitytracker.appview.api
 
 import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.tx
-import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.app.Paging
 import io.github.solcott.activitytracker.lexicon.app.SearchActors
 import org.jetbrains.exposed.v1.core.Case
@@ -30,7 +30,7 @@ class ActorSearch(private val db: Database, private val avatars: AvatarUrls) {
         val offset = offsetOf(params.cursor)
         return db.tx {
             // An unresolvable account's handle is the placeholder handle.invalid, which isn't the athlete's to be found by.
-            val hasHandle = Actors.handle neq IdentityResolver.INVALID_HANDLE.value
+            val hasHandle = Actors.handle neq Handle.INVALID.value
             val name = Actors.displayName.lowerCase()
             val match = NameMatch(q)
             val rank =
