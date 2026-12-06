@@ -5,8 +5,8 @@
 See proposal.md, Why. Today one `app.activitytracker.space.clubEvents` space per club (key `self`) holds five collections: `calendar.event` and `club.eventDetails` (club's copy), `calendar.rsvp` and `club.rsvpDetails` (members' copies) and `com.atproto.label.record` (club's copy). The AppView syncs it through `ClubSpaces` with the `app` role and indexes by `ClubSpaceTypes` (`index/ClubIndex.kt`). Clients reach it through `clubEventsSpace(club)`, scope checks in `SpaceScopes`, the club's group session grant in `ClubSpacePolicies` and the member grant in `AtprotoConfig`.
 
 Three facts constrain the design:
-- **The PDS enforces a space type's collections.** A session's `space:` grant is filled in from the type's declaration at sign-in, and a write outside it is refused (`ScopeMissingError`). So a `calendar.collection` space can hold only `calendar.event` and `calendar.rsvp`.
-- **The PDS resolves the declaration by lexicon resolution.** Locally `PDS_LEXICON_AUTHORITY_DID` serves our own lexicons from `lexicons.test`. `community.lexicon.calendar.collection` would resolve through `lexicon.community`'s authority, which has to publish it as a lexicon record. Whether it does, and whether a PDS can be pointed at it locally, is unknown.
+- **The PDS enforces a session's scope, not a space type's declaration.** A write to a space is checked only against the session's `space:` grant (`ScopeMissingError`). A bare `space:<type>` grant is filled in from the type's declaration at sign-in, but a grant that names its collections is minted as asked, even when they aren't declared. Our clients always name them. So nothing in the PDS stops `club.rsvpDetails` going into a `calendar.collection` space; only the community type's declaration and README say it doesn't belong there. See Spike findings.
+- **The PDS resolves the declaration by lexicon resolution.** `lexicon.community`'s authority publishes `calendar.collection` as a lexicon record, and locally `lexicons.test` serves a copy under the same NSID. See Spike findings.
 - **The type is a draft.** It was added 2026-11-16 and its README calls it a draft for permissioned data.
 
 ## Goals / Non-Goals
@@ -65,6 +65,23 @@ If upstream says it will allow extension collections, decision 1 collapses to on
 
 Rollback before step 4: revert the client and AppView. The originals are still in the details space until each copy is indexed, and copies already indexed are plain calendar records that the reverted AppView ignores.
 
-## Open Questions
+## Spike findings (task 1.2, 2026-12-06, `@atproto/pds` 0.6.0)
 
-- Whether `lexicon.community` publishes its lexicons as records for resolution, or only on Tangled. Decided by spike 1.2. It changes only how the local stack and production PDS resolve the type, not the design.
+**Resolution in production.** `_lexicon.calendar.lexicon.community` has TXT `did=did:plc:mtr7qrqtcyseedx3jyr5o7db` (`lexicons.lexicon.community`, PDS `eurosky.social`). That repo holds `com.atproto.lexicon.schema/community.lexicon.calendar.collection`, identical to our vendored copy at `6276dfc7` (`jq -S` diff, `$type` aside), as well as `calendar.event` and `calendar.rsvp`. A PDS with no lexicon override resolves it from there.
+
+**Resolution locally.** With `PDS_LEXICON_AUTHORITY_DID` set, the PDS sends every NSID to that DID (`context.js`, `onResolveAuthority` returns `cfg.lexicon.didAuthority`), so the real authority is never asked. `docker/scripts/publish-lexicons.sh` publishes every `"type": "space"` file under `lexicons/`, so the vendored `collection.json` now goes to `lexicons.test` like ours. Checked by a pushed authorization request as a loopback client (`http://localhost?redirect_uri=…&scope=…`, no sign-in) and loading `/oauth/authorize` with browser fetch-metadata headers:
+- `space:community.lexicon.calendar.collection`: 200; the consent page lists `calendar.event` and `calendar.rsvp`. The PDS log has `Resolved lexicon DID … did:plc:7yd3kz5gfeob4apviqtbrnvn hook` (`lexicons.test`) and `Fetched lexicon`.
+- `space:app.activitytracker.space.clubEvents` (control): 200.
+- `space:community.lexicon.calendar.nonexistent` (control): 303 to the client with `error=invalid_scope`, "Unable to retrieve space declarations".
+
+Task 4.1 is therefore mostly done by vendoring: `dev.sh` publishes the declaration on every `up`.
+
+**Collections aren't enforced by the declaration.**
+- `com.atproto.space.putRecord` checks only `auth.credentials.permissions?.assertSpace(ref, {action, collection})`, the session's scope. A password session has no permissions and isn't checked.
+- The OAuth provider (`lexicon-manager.js`) fills in a declaration's collections only for a bare `space:<type>`. A grant with `collection=` is passed through as asked, and the declaration becomes optional, for the consent page only.
+- A pushed authorization request for `space:community.lexicon.calendar.collection?authority=*&collection=community.lexicon.calendar.rsvp&collection=app.activitytracker.club.rsvpDetails` was accepted (consent page 200, listing both).
+- The PDS's own `ScopePermissions` (`@atproto/oauth-scopes` 0.6.0, run in the container) with that grant allows creating `club.rsvpDetails` in `at:space/<club>/community.lexicon.calendar.collection/self`. With only the declared collection it refuses it (`ScopeMissingError`), as with today's grants.
+
+So the premise of decision 1 is false for this PDS version. Keeping details out of the calendar space is still the community type's contract (its declaration and README), and another PDS or a later release may enforce declarations. That is a choice to make before group 2, not something this spike settles; see task 1.3.
+
+**Not exercised.** A live member sign-in and RSVP write over OAuth. The consent step needs an interactive sign-in, so resolution was checked up to the consent page and the write check was run through the PDS's own permission code instead.
