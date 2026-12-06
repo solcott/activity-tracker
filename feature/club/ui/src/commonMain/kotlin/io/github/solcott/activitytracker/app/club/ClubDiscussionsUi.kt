@@ -39,7 +39,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.AddPhotosTile
 import io.github.solcott.activitytracker.app.ui.ChoiceOptions
 import io.github.solcott.activitytracker.app.ui.EmptyListText
@@ -206,7 +205,7 @@ internal fun ClubThreadRow(
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 PlatformIcon(AppIcon.Comment, null, size = 14.dp, tint = muted)
-                Text(AppText.whole(thread.replyCount).string(), style = MaterialTheme.typography.labelLarge)
+                Text(ClubPageTexts.replyCount(thread).string(), style = MaterialTheme.typography.labelLarge)
             }
             Text(ClubDiscussionTexts.lastActivity(thread, now, zone).string(), style = MaterialTheme.typography.bodySmall, color = muted)
         }

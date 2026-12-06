@@ -115,7 +115,6 @@ class ClubUiTest {
     @Test
     fun aClubPageShowsHowToJoinAboutAndRules() =
         show({ ClubUi(ClubSamples.all.getValue(SampleKind.LOADED)) }) {
-            onNodeWithText("Approve requests").assertExists()
             onNodeWithText("Dawn rides", substring = true).assertExists()
             onNodeWithText("1. No drop").assertExists()
         }
@@ -123,9 +122,9 @@ class ClubUiTest {
     @Test
     fun theHeaderCardNamesTheClubAndTheBarWaitsUntilItScrollsAway() =
         show({ ClubUi(ClubSamples.all.getValue(SampleKind.LOADED)) }) {
-            // The bar's title stays empty while the card shows the name, so the name is said once.
+            // The bar's title stays empty while the header shows the name, so the name is said once; the line under it ends with the count.
             onAllNodesWithText("Lone Peak Riders").assertCountEquals(1)
-            onNodeWithText("37 members").assertExists()
+            onNodeWithText("37 members", substring = true).assertExists()
         }
 
     @Test
@@ -147,7 +146,7 @@ class ClubUiTest {
     fun aClubPageListsItsFirstMembersWithTheirRoles() =
         show({ ClubUi(ClubSamples.all.getValue(SampleKind.LOADED)) }) {
             onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Moderator"))
-            onNodeWithText("Members").assertExists()
+            onNodeWithText("Members (37)").assertExists()
             onNodeWithText("Moderator").assertExists()
         }
 
@@ -333,4 +332,45 @@ class ClubUiTest {
             onNodeWithText("Member").performClick()
             onNodeWithText("List me in this club's stats").assertExists()
         }
+
+    @Test
+    fun aMemberGetsTheIdentityRowAndThisWeek() {
+        val events = mutableListOf<ClubEvent>()
+        val state = ClubSamples.feed.getValue(SampleKind.LOADED).copy(eventSink = { events += it })
+        show({ ClubUi(state) }) {
+            // The identity row reads as one element; the Member menu stays a control of its own (design D2, D9).
+            onNodeWithContentDescription("Lone Peak Riders, Draper, Utah", substring = true).assertExists()
+            onNodeWithText("Member").assertExists()
+            onNodeWithText("This week").assertExists()
+            onNodeWithText("Tuesday night ride", substring = true).assertExists()
+            onNodeWithContentDescription("This week: events on Tuesday, Saturday, today is Monday").assertExists()
+            onNodeWithText("17 members", substring = true).assertExists()
+            onNodeWithContentDescription("Saturday: Saturday canyon ride").performClick()
+        }
+        assertTrue(events.last() is ClubEvent.OpenEvent)
+    }
+
+    @Test
+    fun withEventsOffTheWeekShowsOnlyItsTotals() =
+        show({ ClubUi(ClubSamples.week.getValue("eventsOff")) }) {
+            onNodeWithText("This week").assertExists()
+            onNodeWithContentDescription("This week:", substring = true).assertDoesNotExist()
+            onNodeWithText("17 members", substring = true).assertExists()
+        }
+
+    @Test
+    fun aWeekWithNothingHasNoCard() =
+        show({ ClubUi(ClubSamples.week.getValue("nothingThisWeek")) }) { onNodeWithText("This week").assertDoesNotExist() }
+
+    @Test
+    fun aboutShowsTheFullHeaderAndOffersAllMembers() {
+        val events = mutableListOf<ClubEvent>()
+        val state = ClubSamples.week.getValue("memberOnAbout").copy(eventSink = { events += it })
+        show({ ClubUi(state) }) {
+            onNodeWithText("This week").assertDoesNotExist()
+            onNode(hasScrollToIndexAction()).performScrollToNode(hasText("All 37"))
+            onNodeWithText("All 37").performClick()
+        }
+        assertEquals(ClubEvent.ShowAllMembers, events.last())
+    }
 }

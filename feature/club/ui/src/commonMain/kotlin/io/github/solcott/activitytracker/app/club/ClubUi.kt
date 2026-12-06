@@ -198,7 +198,7 @@ fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
 /** The header, the main action and what the page says of a club the AppView reads only in part. */
 private fun LazyListScope.identity(state: ClubState, club: ClubView, retry: () -> Unit, leave: () -> Unit) =
     identityItems(state, retry, leave, showsAction = true) {
-        Header(club, state.mosaic, state.membersText)
+        Header(club, state.mosaic, ClubPageTexts.headerLine(state))
     }
 
 /**
@@ -371,7 +371,7 @@ private fun Muted(text: String) {
  * the page's ground, as the activity page's title block does.
  */
 @Composable
-private fun Header(club: ClubView, mosaic: ClubMosaic?, members: AppText?) {
+private fun Header(club: ClubView, mosaic: ClubMosaic?, line: AppText?) {
     val basic = club.basic
     val ground = MaterialTheme.colorScheme.background
     Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -390,17 +390,13 @@ private fun Header(club: ClubView, mosaic: ClubMosaic?, members: AppText?) {
         }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(basic.displayName, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
-            AppText.dotted(listOfNotNull(ClubTexts.summary(basic), members))?.let {
+            line?.let {
                 Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             ClubTexts.visibility(basic)?.let { MarkBadge(it.string()) }
         }
     }
 }
-
-/** Whether the page folds the header into the identity row: a member, on every view but About (design D1). */
-private val ClubState.foldsHeader: Boolean
-    get() = action == ClubAction.Member && tab != ClubTab.About
 
 /** Whether the header has scrolled up out of view, under the top bar: past it, or its bottom edge above the list's content start. */
 private fun LazyListState.headerScrolledAway(): Boolean {

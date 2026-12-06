@@ -40,7 +40,6 @@ import io.github.solcott.activitytracker.app.interactions.SocialCount
 import io.github.solcott.activitytracker.app.interactions.SocialCountsRow
 import io.github.solcott.activitytracker.app.interactions.comments
 import io.github.solcott.activitytracker.app.report.ReportingHost
-import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.ListScreen
@@ -249,13 +248,13 @@ private fun Counts(page: ClubThreadPage, send: (ClubThreadEvent) -> Unit) {
     SocialCountsRow {
         SocialCount(
             AppIcon.Like,
-            AppText.whole(thread.likeCount).string(),
+            ClubPageTexts.likeCount(thread).string(),
             CommentsTexts.likeCount(thread.likeCount).string(),
             filled = page.liked,
             iconLabel = if (page.offersLike) ClubDiscussionTexts.likeLabel(page.liked).string() else null,
             onIconClick = if (page.offersLike) ({ send(ClubThreadEvent.Like) }) else null,
         )
-        SocialCount(AppIcon.Comment, AppText.whole(page.comments.count).string(), CommentsTexts.count(page.comments).string())
+        SocialCount(AppIcon.Comment, ClubPageTexts.commentCount(page.comments).string(), CommentsTexts.count(page.comments).string())
     }
 }
 

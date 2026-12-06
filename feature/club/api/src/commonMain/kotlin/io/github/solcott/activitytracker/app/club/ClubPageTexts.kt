@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.club
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.calendar.WeekDay
 import io.github.solcott.activitytracker.app.calendar.WeekStrip
+import io.github.solcott.activitytracker.app.interactions.CommentsState
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.StatText
@@ -82,6 +83,10 @@ object ClubPageTexts {
                 ClubTab.About -> "club_tab_about"
             },
         )
+
+    /** The full header's line under the name: the club's sports and place, then its member count (design D2). */
+    fun headerLine(state: ClubState): AppText? =
+        AppText.dotted(listOfNotNull(state.view?.basic?.let(ClubTexts::summary), state.membersText))
 
     /** The identity row's line: the club's place and member count, or the count alone. */
     fun compactLine(state: ClubState): AppText? =
@@ -168,6 +173,15 @@ object ClubPageTexts {
         val author = LabelText.shownName(thread.author)
         return thread.text?.takeIf { it.isNotBlank() }?.let { AppText.dotted(author, AppText.written(it.replace('\n', ' '))) } ?: author
     }
+
+    /** The post card's like count, the number alone beside the like icon. */
+    fun likeCount(thread: ClubThreadView): AppText = AppText.whole(thread.likeCount)
+
+    /** The post card's reply count, the number alone beside the reply icon. */
+    fun commentCount(comments: CommentsState): AppText = AppText.whole(comments.count)
+
+    /** A thread row's trailing reply count, the number alone beside the reply icon. */
+    fun replyCount(thread: ClubThreadView): AppText = AppText.whole(thread.replyCount)
 
     /**
      * What a thread row reads as (design D9): its title, "unread" when it is, then its author, replies and last activity, "Saturday's
