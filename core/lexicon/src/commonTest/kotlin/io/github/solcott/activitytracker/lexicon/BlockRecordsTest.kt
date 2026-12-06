@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.lexicon.app.BskyBlockRecord
 import io.github.solcott.activitytracker.lexicon.app.GetBlocks
 import io.github.solcott.activitytracker.lexicon.app.MuteRecord
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewerState
+import io.github.solcott.activitytracker.lexicon.app.rkey
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

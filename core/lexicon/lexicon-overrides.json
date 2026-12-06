@@ -22,8 +22,9 @@
     "community.lexicon": "io.github.solcott.activitytracker.lexicon.community"
   },
   "generated": [
-    "org.atgrp",
-    "community.lexicon"
+    "app.activitytracker.graph",
+    "community.lexicon",
+    "org.atgrp"
   ],
   "defs": {
     "app.activitytracker.actor.defs#details": {
@@ -657,6 +658,16 @@
           "reason": "A duration, held as Long like the mirror's other durations, so totals summed from it can't overflow."
         }
       }
+    },
+    "app.activitytracker.graph.getBlocks#blockView": {
+      "fields": {
+        "sources[]": {
+          "constants": "BlockSource",
+          "reason": "Named for what it says: where a block is recorded."
+        }
+      },
+      "kotlin": "GetBlocks.BlockView",
+      "reason": "Nested in the query it belongs to, as the hand-written mirror had it."
     },
     "app.activitytracker.importer.defs#agreement": {
       "fields": {

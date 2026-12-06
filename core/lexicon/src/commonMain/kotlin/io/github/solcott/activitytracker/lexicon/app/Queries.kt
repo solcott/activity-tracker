@@ -348,61 +348,6 @@ object GetProfile {
     val method = XrpcQuery(Nsid.ACTOR_GET_PROFILE, Params.serializer(), ProfileView.serializer())
 }
 
-object GetFollowers {
-    @Serializable data class Params(val actor: String, val limit: Int? = null, val cursor: String? = null)
-
-    @Serializable data class Output(val subject: ProfileViewBasic, val followers: List<ProfileViewBasic>, val cursor: String? = null)
-
-    val method = XrpcQuery(Nsid.GRAPH_GET_FOLLOWERS, Params.serializer(), Output.serializer())
-}
-
-object GetFollows {
-    @Serializable data class Params(val actor: String, val limit: Int? = null, val cursor: String? = null)
-
-    @Serializable data class Output(val subject: ProfileViewBasic, val follows: List<ProfileViewBasic>, val cursor: String? = null)
-
-    val method = XrpcQuery(Nsid.GRAPH_GET_FOLLOWS, Params.serializer(), Output.serializer())
-}
-
-/** Accounts whose follows of the caller wait for approval, newest first. Includes ones the caller declined. Requires auth. */
-object GetFollowRequests {
-    @Serializable data class Params(val limit: Int? = null, val cursor: String? = null)
-
-    @Serializable data class Output(val requests: List<ProfileViewBasic>, val cursor: String? = null)
-
-    val method = XrpcQuery(Nsid.GRAPH_GET_FOLLOW_REQUESTS, Params.serializer(), Output.serializer())
-}
-
-/** Accounts the caller blocks, from either kind of block record, newest first. Requires auth. */
-object GetBlocks {
-    @Serializable data class Params(val limit: Int? = null, val cursor: String? = null)
-
-    @Serializable data class Output(val blocks: List<BlockView>, val cursor: String? = null)
-
-    /** `#blockView`: [sources] holds [BlockSource] values; only an [BlockSource.APP] block can be removed by this app. */
-    @Immutable @Serializable data class BlockView(val actor: ProfileViewBasic, val sources: List<String>, val createdAt: Instant)
-
-    val method = XrpcQuery(Nsid.GRAPH_GET_BLOCKS, Params.serializer(), Output.serializer())
-}
-
-/** Known values of [GetBlocks.BlockView.sources]. */
-object BlockSource {
-    /** An `app.activitytracker.graph.block` in the athlete's interactions space. */
-    const val APP = "app"
-
-    /** An `app.bsky.graph.block` in the athlete's repo. */
-    const val BLUESKY = "bluesky"
-}
-
-/** Accounts the caller mutes, newest first. Requires auth. */
-object GetMutes {
-    @Serializable data class Params(val limit: Int? = null, val cursor: String? = null)
-
-    @Serializable data class Output(val mutes: List<ProfileViewBasic>, val cursor: String? = null)
-
-    val method = XrpcQuery(Nsid.GRAPH_GET_MUTES, Params.serializer(), Output.serializer())
-}
-
 /** Athletes of this app matching [Params.q] by handle, display name or DID, best matches first. Requires auth. */
 object SearchActors {
     @Serializable data class Params(val q: String, val limit: Int? = null, val cursor: String? = null)

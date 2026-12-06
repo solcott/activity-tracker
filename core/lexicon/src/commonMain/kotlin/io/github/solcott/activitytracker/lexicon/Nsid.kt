@@ -1,5 +1,16 @@
 package io.github.solcott.activitytracker.lexicon
 
+import io.github.solcott.activitytracker.lexicon.app.BlockRecord
+import io.github.solcott.activitytracker.lexicon.app.FollowApprovalRecord
+import io.github.solcott.activitytracker.lexicon.app.FollowDeclineRecord
+import io.github.solcott.activitytracker.lexicon.app.FollowRecord
+import io.github.solcott.activitytracker.lexicon.app.GetBlocks
+import io.github.solcott.activitytracker.lexicon.app.GetFollowRequests
+import io.github.solcott.activitytracker.lexicon.app.GetFollowers
+import io.github.solcott.activitytracker.lexicon.app.GetFollows
+import io.github.solcott.activitytracker.lexicon.app.GetMutes
+import io.github.solcott.activitytracker.lexicon.app.MuteRecord
+
 /**
  * Every NSID this app defines. [NAMESPACE] is a placeholder: rename it here (and the `lexicons/` directory + `id` fields) before any real
  * records are written to a public PDS.
@@ -203,20 +214,21 @@ object Nsid {
     /** A named group of the athlete's gear items, kept only in their `self` tier space ([SPACE_ATHLETE]); never indexed. */
     const val GEAR_COLLECTION = "$NAMESPACE.gear.collection"
 
-    const val GRAPH_FOLLOW = "$NAMESPACE.graph.follow"
-    const val GRAPH_GET_FOLLOWERS = "$NAMESPACE.graph.getFollowers"
-    const val GRAPH_GET_FOLLOWS = "$NAMESPACE.graph.getFollows"
+    // The graph namespace is generated (dev/lexicon-mirror): its names come from the lexicon ids, through the generated types.
+    const val GRAPH_FOLLOW = FollowRecord.TYPE
+    const val GRAPH_GET_FOLLOWERS = GetFollowers.NSID
+    const val GRAPH_GET_FOLLOWS = GetFollows.NSID
     /** An athlete's public approval of one follower, keyed by the follower's DID. */
-    const val GRAPH_FOLLOW_APPROVAL = "$NAMESPACE.graph.followApproval"
+    const val GRAPH_FOLLOW_APPROVAL = FollowApprovalRecord.TYPE
     /** A record kept only in an athlete's `self` tier space ([SPACE_ATHLETE]), so it never reaches the firehose and isn't indexed. */
-    const val GRAPH_FOLLOW_DECLINE = "$NAMESPACE.graph.followDecline"
-    const val GRAPH_GET_FOLLOW_REQUESTS = "$NAMESPACE.graph.getFollowRequests"
+    const val GRAPH_FOLLOW_DECLINE = FollowDeclineRecord.TYPE
+    const val GRAPH_GET_FOLLOW_REQUESTS = GetFollowRequests.NSID
     /** An athlete's block of one account, kept only in their `interactions` space ([SPACE_ATHLETE]) and keyed by the subject's DID. */
-    const val GRAPH_BLOCK = "$NAMESPACE.graph.block"
+    const val GRAPH_BLOCK = BlockRecord.TYPE
     /** An athlete's mute of one account, kept only in their `interactions` space ([SPACE_ATHLETE]) and keyed by the subject's DID. */
-    const val GRAPH_MUTE = "$NAMESPACE.graph.mute"
-    const val GRAPH_GET_BLOCKS = "$NAMESPACE.graph.getBlocks"
-    const val GRAPH_GET_MUTES = "$NAMESPACE.graph.getMutes"
+    const val GRAPH_MUTE = MuteRecord.TYPE
+    const val GRAPH_GET_BLOCKS = GetBlocks.NSID
+    const val GRAPH_GET_MUTES = GetMutes.NSID
 
     /**
      * Bluesky's public block record. The AppView honors an athlete's Bluesky blocks as blocks here too; clients never write `app.bsky.*`
