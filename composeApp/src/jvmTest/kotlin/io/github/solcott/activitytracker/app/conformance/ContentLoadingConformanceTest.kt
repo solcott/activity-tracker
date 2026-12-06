@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.conformance
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasTestTag
@@ -240,7 +241,7 @@ class ContentLoadingConformanceTest {
         samples().mapNotNull { (kind, state) ->
             runCatching { render(state) { assertKind(kind, shows) } }
                 .exceptionOrNull()
-                ?.let { "${this.state.simpleName} $kind: ${it.message?.lines()?.first()}" }
+                ?.let { "${this.state.simpleName} $kind (shows \"$shows\"): ${it.message?.lines()?.first()}" }
         }
 
     private fun <S : Any> Entry<S>.render(state: S, checks: ComposeUiTest.() -> Unit) = runComposeUiTest {
@@ -251,7 +252,11 @@ class ContentLoadingConformanceTest {
     private fun ComposeUiTest.assertKind(kind: String, shows: String?) {
         fun tag(tag: String) = onNodeWithTag(tag, useUnmergedTree = true)
         fun content() = shows?.let {
-            onNode(hasText(it, substring = true) or hasContentDescription(it, substring = true), useUnmergedTree = true).assertExists()
+            val shown = hasText(it, substring = true) or hasContentDescription(it, substring = true)
+            scrollTo(shown)
+            // A row that reads as one sentence holds its text twice in the unmerged tree (its description and the text), as does a figure
+            // a summary line repeats (This week's totals), so any match will do.
+            onAllNodes(shown, useUnmergedTree = true).onFirst().assertExists()
         }
         when (kind) {
             SampleKind.LOADING -> tag(TestTags.LOADING).assertExists()
@@ -299,10 +304,14 @@ class ContentLoadingConformanceTest {
      * Brings a list's footer ([tag]) into view where a screen leads with something tall (the feed's batch with its month grid): a lazy list
      * composes only what's on screen.
      */
-    private fun ComposeUiTest.scrollToFooter(tag: String) {
-        val lists = onAllNodes(hasScrollToNodeAction(), useUnmergedTree = true).fetchSemanticsNodes()
-        if (lists.isNotEmpty()) {
-            runCatching { onAllNodes(hasScrollToNodeAction(), useUnmergedTree = true).onFirst().performScrollToNode(hasTestTag(tag)) }
+    private fun ComposeUiTest.scrollToFooter(tag: String) = scrollTo(hasTestTag(tag))
+
+    /** Brings what [matcher] finds into view, as [scrollToFooter] does, for content under something tall (a club's This week card). */
+    private fun ComposeUiTest.scrollTo(matcher: SemanticsMatcher) {
+        // The page's list may not be the first scrollable (a club's view row scrolls sideways inside it), so try each until one has it.
+        val lists = onAllNodes(hasScrollToNodeAction(), useUnmergedTree = true)
+        for (index in lists.fetchSemanticsNodes().indices) {
+            if (runCatching { lists[index].performScrollToNode(matcher) }.isSuccess) return
         }
     }
 
