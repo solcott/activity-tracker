@@ -1,13 +1,18 @@
 package io.github.solcott.activitytracker.lexicon
 
+import io.github.solcott.activitytracker.lexicon.app.BoardPeriod
 import io.github.solcott.activitytracker.lexicon.app.ClubPrefsRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubRankBy
 import io.github.solcott.activitytracker.lexicon.app.ClubStatSport
+import io.github.solcott.activitytracker.lexicon.app.ClubStatsPeriod
 import io.github.solcott.activitytracker.lexicon.app.GetClubLeaderboard
 import io.github.solcott.activitytracker.lexicon.app.GetClubStats
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.SubSport
+import io.github.solcott.activitytracker.lexicon.app.maxSpeedMmPerS
+import io.github.solcott.activitytracker.lexicon.app.of
+import io.github.solcott.activitytracker.lexicon.app.rankings
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -89,5 +94,11 @@ class ClubStatsRecordsTest {
         assertEquals(SegmentSportGroup.maxSpeedMmPerS(SegmentSportGroup.RIDE), ClubStatSport.maxSpeedMmPerS(ClubStatSport.E_BIKE))
         assertNull(ClubStatSport.maxSpeedMmPerS(ClubStatSport.SWIM))
         assertNull(ClubStatSport.maxSpeedMmPerS(ClubStatSport.OTHER))
+    }
+
+    @Test
+    fun clubStatsPeriodsAreTheBoardPeriods() {
+        // The AppView's period windows are the segment boards', so every club stats period must be one of them, in the same order.
+        assertEquals(BoardPeriod.all.filter { it in ClubStatsPeriod.all }, ClubStatsPeriod.all)
     }
 }

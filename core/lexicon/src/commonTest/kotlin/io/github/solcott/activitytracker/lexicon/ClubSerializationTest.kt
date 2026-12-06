@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubViewerState
 import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
 import io.github.solcott.activitytracker.lexicon.app.SearchClubs
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
+import io.github.solcott.activitytracker.lexicon.app.of
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -27,7 +28,7 @@ class ClubSerializationTest {
             sports = listOf(SegmentSportGroup.RIDE),
             createdAt = Instant.parse("2026-12-01T10:00:00Z"),
             homeLocation = ClubPlace(lat = 405200000, lng = -1118600000, name = "Draper, Utah"),
-            homeArea = ClubArea(405000000, -1119000000, 405500000, -1118000000),
+            homeArea = ClubArea(405000000, minLng = -1119000000, maxLat = 405500000, maxLng = -1118000000),
             kind = ClubKind.ORGANIZATION,
         )
 

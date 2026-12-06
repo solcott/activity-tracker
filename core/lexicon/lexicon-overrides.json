@@ -23,6 +23,7 @@
   },
   "generated": [
     "app.activitytracker.actor",
+    "app.activitytracker.club",
     "app.activitytracker.gear",
     "app.activitytracker.graph",
     "app.activitytracker.importer",
@@ -177,6 +178,78 @@
       "kotlin": "ClubArea",
       "reason": "Named for the club it bounds, as the club types are."
     },
+    "app.activitytracker.club.defs#attendeeView": {
+      "kotlin": "ClubEventAttendee",
+      "reason": "Named for the club event it belongs to.",
+      "fields": {
+        "rsvp": {
+          "constants": "io.github.solcott.activitytracker.lexicon.community.CalendarRsvpStatus",
+          "reason": "The calendar RSVP's statuses, which the view repeats."
+        }
+      }
+    },
+    "app.activitytracker.club.defs#clubView": {
+      "fields": {
+        "memberListVisibility": {
+          "constants": "ClubMemberListVisibility",
+          "reason": "Named for the club it belongs to."
+        }
+      }
+    },
+    "app.activitytracker.club.defs#clubViewBasic": {
+      "fields": {
+        "kind": {
+          "constants": "ClubKind",
+          "reason": "The kinds of club, shared with the profile record's kind."
+        },
+        "visibility": {
+          "constants": "ClubVisibility",
+          "reason": "Named for the club it belongs to."
+        },
+        "access": {
+          "constants": "ClubAccess",
+          "reason": "Named for the club it belongs to."
+        },
+        "joinPolicy": {
+          "constants": "io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy",
+          "reason": "The join policies of org.atgrp.config, which the view repeats."
+        }
+      }
+    },
+    "app.activitytracker.club.defs#eventRoute": {
+      "kotlin": "ClubEventRoute",
+      "reason": "Named for the club event it belongs to.",
+      "fields": {
+        "kind": {
+          "constants": "ClubEventRouteKind",
+          "reason": "Named for the club event it belongs to."
+        }
+      }
+    },
+    "app.activitytracker.club.defs#eventView": {
+      "kotlin": "ClubEventView",
+      "reason": "Named for the club it belongs to, as the club types are.",
+      "fields": {
+        "kind": {
+          "constants": "ClubEventKind",
+          "reason": "The kinds of club event, shared with the details record's kind."
+        },
+        "status": {
+          "constants": "io.github.solcott.activitytracker.lexicon.community.CalendarEventStatus",
+          "reason": "The calendar event's statuses, which the view repeats."
+        }
+      }
+    },
+    "app.activitytracker.club.defs#eventViewerState": {
+      "kotlin": "ClubEventViewerState",
+      "reason": "Named for the club event it belongs to.",
+      "fields": {
+        "rsvp": {
+          "constants": "io.github.solcott.activitytracker.lexicon.community.CalendarRsvpStatus",
+          "reason": "The calendar RSVP's statuses, which the view repeats."
+        }
+      }
+    },
     "app.activitytracker.club.defs#labelReason": {
       "kotlin": "ClubLabelReason",
       "reason": "Named for the club that gives it, as the club types are; the generated moderation.defs#label refers to it."
@@ -195,7 +268,29 @@
           "long": true,
           "reason": "A duration, held as Long like the mirror's other durations, so totals summed from it can't overflow."
         }
-      }
+      },
+      "kotlin": "ClubLeaderEntry",
+      "reason": "Named for the club it belongs to, as the club types are."
+    },
+    "app.activitytracker.club.defs#meetingPoint": {
+      "kotlin": "ClubEventMeetingPoint",
+      "reason": "Named for the club event it belongs to."
+    },
+    "app.activitytracker.club.defs#memberView": {
+      "kotlin": "ClubMemberView",
+      "reason": "Named for the club it belongs to, as the club types are."
+    },
+    "app.activitytracker.club.defs#ownPlace": {
+      "kotlin": "ClubOwnPlace",
+      "reason": "Named for the club it belongs to, as the club types are."
+    },
+    "app.activitytracker.club.defs#place": {
+      "kotlin": "ClubPlace",
+      "reason": "Named for the club it belongs to, as the club types are."
+    },
+    "app.activitytracker.club.defs#rule": {
+      "kotlin": "ClubRuleView",
+      "reason": "Named for the club it belongs to, as the club types are."
     },
     "app.activitytracker.club.defs#statsTotal": {
       "fields": {
@@ -211,17 +306,110 @@
           "long": true,
           "reason": "A duration, held as Long like the mirror's other durations, so totals summed from it can't overflow."
         }
-      }
+      },
+      "kotlin": "ClubStatsTotal",
+      "reason": "Named for the club it belongs to, as the club types are."
+    },
+    "app.activitytracker.club.defs#threadActivityEmbed": {
+      "kotlin": "ClubThreadEmbedView.Activity",
+      "reason": "A member of the thread view's embed union, nested in it."
+    },
+    "app.activitytracker.club.defs#threadDiveSiteEmbed": {
+      "kotlin": "ClubThreadEmbedView.DiveSite",
+      "reason": "A member of the thread view's embed union, nested in it."
+    },
+    "app.activitytracker.club.defs#threadEmbedUnavailable": {
+      "kotlin": "ClubThreadEmbedView.Unavailable",
+      "reason": "A member of the thread view's embed union, nested in it."
+    },
+    "app.activitytracker.club.defs#threadSegmentEmbed": {
+      "kotlin": "ClubThreadEmbedView.Segment",
+      "reason": "A member of the thread view's embed union, nested in it."
     },
     "app.activitytracker.club.defs#threadView": {
       "fields": {
         "likeCount": {
           "long": true,
-          "reason": "A count the AppView totals in SQL, whose counts are Long."
+          "reason": "A count the AppView totals in SQL, whose counts are Long. Read as the lexicon's default, 0, when absent, as the hand-written view had it.",
+          "default": true
         },
         "replyCount": {
           "long": true,
-          "reason": "A count the AppView totals in SQL, whose counts are Long."
+          "reason": "A count the AppView totals in SQL, whose counts are Long. Read as the lexicon's default, 0, when absent, as the hand-written view had it.",
+          "default": true
+        },
+        "pin": {
+          "constants": "ClubPinKind",
+          "reason": "The kinds of pin, shared with the pin record's kind."
+        },
+        "embed": {
+          "union": "ClubThreadEmbedView",
+          "reason": "Named for the club thread it belongs to."
+        }
+      },
+      "kotlin": "ClubThreadView",
+      "reason": "Named for the club it belongs to, as the club types are."
+    },
+    "app.activitytracker.club.defs#threadViewerState": {
+      "kotlin": "ClubThreadViewerState",
+      "reason": "Named for the club it belongs to, as the club types are."
+    },
+    "app.activitytracker.club.defs#upcomingEventView": {
+      "kotlin": "UpcomingClubEvent",
+      "reason": "Named for what it lists: a club event coming up, with its club."
+    },
+    "app.activitytracker.club.defs#viewerState": {
+      "kotlin": "ClubViewerState",
+      "reason": "Named for the club it belongs to, as the club types are."
+    },
+    "app.activitytracker.club.eventDetails": {
+      "kotlin": "ClubEventDetailsRecord",
+      "reason": "Named for the club it belongs to, as the club types are.",
+      "fields": {
+        "kind": {
+          "constants": "ClubEventKind",
+          "reason": "The kinds of club event, shared with the event view's kind."
+        }
+      }
+    },
+    "app.activitytracker.club.eventDetails#paceGroup": {
+      "kotlin": "ClubEventDetailsRecord.PaceGroup",
+      "reason": "Nested in the details record it belongs to."
+    },
+    "app.activitytracker.club.getClubLeaderboard": {
+      "fields": {
+        "params.period": {
+          "constants": "ClubStatsPeriod",
+          "reason": "The periods a club's totals cover, shared by its stats and board."
+        },
+        "params.sport": {
+          "constants": "ClubStatSport",
+          "reason": "The club sports, shared by its stats and board."
+        },
+        "params.rankBy": {
+          "constants": "ClubRankBy",
+          "reason": "Named for the club board it ranks."
+        }
+      }
+    },
+    "app.activitytracker.club.getClubStats": {
+      "fields": {
+        "params.period": {
+          "constants": "ClubStatsPeriod",
+          "reason": "The periods a club's totals cover, shared by its stats and board."
+        },
+        "params.sport": {
+          "constants": "ClubStatSport",
+          "reason": "The club sports, shared by its stats and board."
+        }
+      }
+    },
+    "app.activitytracker.club.getEvents": {
+      "fields": {
+        "params.when": {
+          "constants": "ClubEventsWhen",
+          "reason": "Named for the club events it lists.",
+          "property": "whenListed"
         }
       }
     },
@@ -232,6 +420,52 @@
           "reason": "The lexicon declares no output; the AppView answers {}, which the client reads and ignores."
         }
       }
+    },
+    "app.activitytracker.club.pin": {
+      "kotlin": "ClubPinRecord",
+      "reason": "Named for the club it belongs to, as the club types are.",
+      "fields": {
+        "kind": {
+          "constants": "ClubPinKind",
+          "reason": "The kinds of pin, shared with the thread view's pin."
+        }
+      }
+    },
+    "app.activitytracker.club.profile": {
+      "kotlin": "ClubProfileRecord",
+      "reason": "Named for the club, apart from the athlete's actor.profile.",
+      "fields": {
+        "kind": {
+          "constants": "ClubKind",
+          "reason": "The kinds of club, shared with the club view's kind."
+        }
+      }
+    },
+    "app.activitytracker.club.rsvpDetails": {
+      "kotlin": "ClubRsvpDetailsRecord",
+      "reason": "Named for the club it belongs to, as the club types are."
+    },
+    "app.activitytracker.club.thread": {
+      "kotlin": "ClubThreadRecord",
+      "reason": "Named for the club it belongs to, as the club types are.",
+      "fields": {
+        "embed": {
+          "union": "ClubThreadEmbed",
+          "reason": "Named for the club thread it belongs to."
+        }
+      }
+    },
+    "app.activitytracker.club.thread#activity": {
+      "kotlin": "ClubThreadEmbed.Activity",
+      "reason": "A member of the thread's embed union, nested in it."
+    },
+    "app.activitytracker.club.thread#diveSite": {
+      "kotlin": "ClubThreadEmbed.DiveSite",
+      "reason": "A member of the thread's embed union, nested in it."
+    },
+    "app.activitytracker.club.thread#segment": {
+      "kotlin": "ClubThreadEmbed.Segment",
+      "reason": "A member of the thread's embed union, nested in it."
     },
     "app.activitytracker.feed.activity": {
       "fields": {
@@ -528,6 +762,10 @@
           "reason": "A duration, held as Long like the mirror's other durations, so totals summed from it can't overflow."
         }
       }
+    },
+    "app.activitytracker.feed.defs#imageView": {
+      "kotlin": "ActivityMediaView.Image",
+      "reason": "A member of the activity media view union, nested in it; the generated club thread view refers to it."
     },
     "app.activitytracker.feed.defs#importCardView": {
       "fields": {

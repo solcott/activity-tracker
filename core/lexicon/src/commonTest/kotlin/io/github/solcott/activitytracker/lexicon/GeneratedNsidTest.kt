@@ -6,8 +6,14 @@ import io.github.solcott.activitytracker.lexicon.app.BlockRecord
 import io.github.solcott.activitytracker.lexicon.app.CheckDiveSites
 import io.github.solcott.activitytracker.lexicon.app.CheckSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.ClubDiscussionSpaceType
+import io.github.solcott.activitytracker.lexicon.app.ClubEventDetailsRecord
+import io.github.solcott.activitytracker.lexicon.app.ClubPinKind
+import io.github.solcott.activitytracker.lexicon.app.ClubPinRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubPrefsRecord
+import io.github.solcott.activitytracker.lexicon.app.ClubProfileRecord
+import io.github.solcott.activitytracker.lexicon.app.ClubRsvpDetailsRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubSpaceType
+import io.github.solcott.activitytracker.lexicon.app.ClubThreadRecord
 import io.github.solcott.activitytracker.lexicon.app.FinishSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.FollowApprovalRecord
 import io.github.solcott.activitytracker.lexicon.app.FollowDeclineRecord
@@ -17,33 +23,51 @@ import io.github.solcott.activitytracker.lexicon.app.GearCollectionRecord
 import io.github.solcott.activitytracker.lexicon.app.GearItemRecord
 import io.github.solcott.activitytracker.lexicon.app.GetActorGear
 import io.github.solcott.activitytracker.lexicon.app.GetBlocks
+import io.github.solcott.activitytracker.lexicon.app.GetCalendarFeed
+import io.github.solcott.activitytracker.lexicon.app.GetClub
+import io.github.solcott.activitytracker.lexicon.app.GetClubFeed
+import io.github.solcott.activitytracker.lexicon.app.GetClubLeaderboard
+import io.github.solcott.activitytracker.lexicon.app.GetClubStats
+import io.github.solcott.activitytracker.lexicon.app.GetClubViews
+import io.github.solcott.activitytracker.lexicon.app.GetClubs
+import io.github.solcott.activitytracker.lexicon.app.GetEvent
+import io.github.solcott.activitytracker.lexicon.app.GetEventActivities
+import io.github.solcott.activitytracker.lexicon.app.GetEvents
 import io.github.solcott.activitytracker.lexicon.app.GetFollowRequests
 import io.github.solcott.activitytracker.lexicon.app.GetFollowers
 import io.github.solcott.activitytracker.lexicon.app.GetFollows
 import io.github.solcott.activitytracker.lexicon.app.GetGear
 import io.github.solcott.activitytracker.lexicon.app.GetGearActivities
 import io.github.solcott.activitytracker.lexicon.app.GetHandoffs
+import io.github.solcott.activitytracker.lexicon.app.GetMembers
 import io.github.solcott.activitytracker.lexicon.app.GetModerationRole
 import io.github.solcott.activitytracker.lexicon.app.GetMutes
 import io.github.solcott.activitytracker.lexicon.app.GetProfile
 import io.github.solcott.activitytracker.lexicon.app.GetRiddenSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentLines
 import io.github.solcott.activitytracker.lexicon.app.GetSubject
+import io.github.solcott.activitytracker.lexicon.app.GetThread
+import io.github.solcott.activitytracker.lexicon.app.GetThreads
+import io.github.solcott.activitytracker.lexicon.app.GetUpcomingEvents
 import io.github.solcott.activitytracker.lexicon.app.GroupPrefsRecord
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardBracketsRecord
 import io.github.solcott.activitytracker.lexicon.app.MuteRecord
+import io.github.solcott.activitytracker.lexicon.app.NotifyClub
 import io.github.solcott.activitytracker.lexicon.app.NotifySpace
 import io.github.solcott.activitytracker.lexicon.app.PrivacyZonesRecord
 import io.github.solcott.activitytracker.lexicon.app.PrivateDetailsRecord
 import io.github.solcott.activitytracker.lexicon.app.ProfileRecord
 import io.github.solcott.activitytracker.lexicon.app.PutSegmentCandidates
+import io.github.solcott.activitytracker.lexicon.app.ResetCalendarFeed
 import io.github.solcott.activitytracker.lexicon.app.RouteTrimRecord
 import io.github.solcott.activitytracker.lexicon.app.SearchActors
+import io.github.solcott.activitytracker.lexicon.app.SearchClubs
 import io.github.solcott.activitytracker.lexicon.app.SearchPlaces
 import io.github.solcott.activitytracker.lexicon.app.SegmentPrefsRecord
 import io.github.solcott.activitytracker.lexicon.atgrp.InboxSpaceType
 import io.github.solcott.activitytracker.lexicon.atgrp.MembersSpaceType
 import io.github.solcott.activitytracker.lexicon.atgrp.MetaSpaceType
+import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.activitytracker.lexicon.community.CalendarCollectionSpaceType
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -53,9 +77,9 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * The generated namespaces' names (graph, gear, importer, moderation, place, actor and space) (dev/lexicon-mirror): each record's encoded
- * `$type` and each query's NSID is the app's named constant, under [Nsid.NAMESPACE], so the lexicon ids and the namespace the hand-written
- * names use can't part.
+ * The generated namespaces' names (graph, gear, importer, moderation, place, actor, space and club) (dev/lexicon-mirror): each record's
+ * encoded `$type` and each query's NSID is the app's named constant, under [Nsid.NAMESPACE], so the lexicon ids and the namespace the
+ * hand-written names use can't part.
  */
 class GeneratedNsidTest {
     private val bob = Did("did:plc:bob")
@@ -173,6 +197,48 @@ class GeneratedNsidTest {
             assertEquals("${Nsid.NAMESPACE}.actor", it.substringBeforeLast('.'), it)
         }
         (spaces.keys + Nsid.SPACE_NOTIFY_SPACE).forEach { assertEquals("${Nsid.NAMESPACE}.space", it.substringBeforeLast('.'), it) }
+    }
+
+    @Test
+    fun clubUsesItsNamedNsids() {
+        val records =
+            mapOf(
+                Nsid.CLUB_PROFILE to ClubProfileRecord.TYPE,
+                Nsid.CLUB_THREAD to ClubThreadRecord.TYPE,
+                Nsid.CLUB_PIN to ClubPinRecord.TYPE,
+                Nsid.CLUB_EVENT_DETAILS to ClubEventDetailsRecord.TYPE,
+                Nsid.CLUB_RSVP_DETAILS to ClubRsvpDetailsRecord.TYPE,
+            )
+        records.forEach { (name, type) -> assertEquals(name, type) }
+        val methods =
+            mapOf(
+                Nsid.CLUB_GET_CLUB to GetClub.method.nsid,
+                Nsid.CLUB_GET_CLUBS to GetClubs.method.nsid,
+                Nsid.CLUB_GET_CLUB_VIEWS to GetClubViews.method.nsid,
+                Nsid.CLUB_SEARCH_CLUBS to SearchClubs.method.nsid,
+                Nsid.CLUB_GET_MEMBERS to GetMembers.method.nsid,
+                Nsid.CLUB_GET_CLUB_FEED to GetClubFeed.method.nsid,
+                Nsid.CLUB_GET_CLUB_STATS to GetClubStats.method.nsid,
+                Nsid.CLUB_GET_CLUB_LEADERBOARD to GetClubLeaderboard.method.nsid,
+                Nsid.CLUB_NOTIFY_CLUB to NotifyClub.method.nsid,
+                Nsid.CLUB_GET_THREADS to GetThreads.method.nsid,
+                Nsid.CLUB_GET_THREAD to GetThread.method.nsid,
+                Nsid.CLUB_GET_EVENTS to GetEvents.method.nsid,
+                Nsid.CLUB_GET_EVENT to GetEvent.method.nsid,
+                Nsid.CLUB_GET_EVENT_ACTIVITIES to GetEventActivities.method.nsid,
+                Nsid.CLUB_GET_UPCOMING_EVENTS to GetUpcomingEvents.method.nsid,
+                Nsid.CLUB_GET_CALENDAR_FEED to GetCalendarFeed.method.nsid,
+                Nsid.CLUB_RESET_CALENDAR_FEED to ResetCalendarFeed.method.nsid,
+            )
+        methods.forEach { (name, nsid) -> assertEquals(name, nsid) }
+        (records.keys + methods.keys).forEach { assertEquals("${Nsid.NAMESPACE}.club", it.substringBeforeLast('.'), it) }
+        val pin =
+            ClubPinRecord(
+                subject = StrongRef(uri = AtUri("at://did:plc:club/x/y"), cid = Cid("c")),
+                kind = ClubPinKind.PIN,
+                createdAt = Instant.fromEpochSeconds(0),
+            )
+        assertEquals(Nsid.CLUB_PIN, typeOf(ClubPinRecord.serializer(), pin))
     }
 
     @Test

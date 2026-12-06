@@ -12,6 +12,11 @@ import io.github.solcott.activitytracker.lexicon.app.GetEvents
 import io.github.solcott.activitytracker.lexicon.app.GetUpcomingEvents
 import io.github.solcott.activitytracker.lexicon.app.PaceGroupView
 import io.github.solcott.activitytracker.lexicon.app.ResetCalendarFeed
+import io.github.solcott.activitytracker.lexicon.app.cancelled
+import io.github.solcott.activitytracker.lexicon.app.full
+import io.github.solcott.activitytracker.lexicon.app.of
+import io.github.solcott.activitytracker.lexicon.app.rescheduled
+import io.github.solcott.activitytracker.lexicon.app.rkey
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.activitytracker.lexicon.community.CalendarEventMode
 import io.github.solcott.activitytracker.lexicon.community.CalendarEventRecord
@@ -155,8 +160,8 @@ class ClubEventSerializationTest {
                 route = StrongRef(AtUri("at://did:plc:alice/${Nsid.FEED_SEGMENT}/3kseg"), Cid("bafyseg")),
                 paceGroups =
                     listOf(
-                        ClubEventDetailsRecord.PaceGroup("nodrop", "No-drop", pace = 6944),
-                        ClubEventDetailsRecord.PaceGroup("fast", "Fast"),
+                        ClubEventDetailsRecord.PaceGroup("nodrop", name = "No-drop", pace = 6944),
+                        ClubEventDetailsRecord.PaceGroup("fast", name = "Fast"),
                     ),
                 cap = 12,
                 seriesId = "tue-night",
@@ -190,7 +195,7 @@ class ClubEventSerializationTest {
         assertFalse(view.cancelled)
         assertTrue(view.full)
         assertEquals("3kabc", view.rkey)
-        assertEquals(listOf(PaceGroupView("fast", "Fast", 2)), view.paceGroups)
+        assertEquals(listOf(PaceGroupView("fast", name = "Fast", goingCount = 2)), view.paceGroups)
         assertEquals(2, view.viewer?.waitlistPlace)
         assertEquals(7, view.moreDates)
     }

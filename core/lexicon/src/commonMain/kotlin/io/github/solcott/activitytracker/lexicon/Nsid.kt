@@ -6,8 +6,13 @@ import io.github.solcott.activitytracker.lexicon.app.BlockRecord
 import io.github.solcott.activitytracker.lexicon.app.CheckDiveSites
 import io.github.solcott.activitytracker.lexicon.app.CheckSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.ClubDiscussionSpaceType
+import io.github.solcott.activitytracker.lexicon.app.ClubEventDetailsRecord
+import io.github.solcott.activitytracker.lexicon.app.ClubPinRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubPrefsRecord
+import io.github.solcott.activitytracker.lexicon.app.ClubProfileRecord
+import io.github.solcott.activitytracker.lexicon.app.ClubRsvpDetailsRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubSpaceType
+import io.github.solcott.activitytracker.lexicon.app.ClubThreadRecord
 import io.github.solcott.activitytracker.lexicon.app.FinishSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.FollowApprovalRecord
 import io.github.solcott.activitytracker.lexicon.app.FollowDeclineRecord
@@ -17,28 +22,45 @@ import io.github.solcott.activitytracker.lexicon.app.GearCollectionRecord
 import io.github.solcott.activitytracker.lexicon.app.GearItemRecord
 import io.github.solcott.activitytracker.lexicon.app.GetActorGear
 import io.github.solcott.activitytracker.lexicon.app.GetBlocks
+import io.github.solcott.activitytracker.lexicon.app.GetCalendarFeed
+import io.github.solcott.activitytracker.lexicon.app.GetClub
+import io.github.solcott.activitytracker.lexicon.app.GetClubFeed
+import io.github.solcott.activitytracker.lexicon.app.GetClubLeaderboard
+import io.github.solcott.activitytracker.lexicon.app.GetClubStats
+import io.github.solcott.activitytracker.lexicon.app.GetClubViews
+import io.github.solcott.activitytracker.lexicon.app.GetClubs
+import io.github.solcott.activitytracker.lexicon.app.GetEvent
+import io.github.solcott.activitytracker.lexicon.app.GetEventActivities
+import io.github.solcott.activitytracker.lexicon.app.GetEvents
 import io.github.solcott.activitytracker.lexicon.app.GetFollowRequests
 import io.github.solcott.activitytracker.lexicon.app.GetFollowers
 import io.github.solcott.activitytracker.lexicon.app.GetFollows
 import io.github.solcott.activitytracker.lexicon.app.GetGear
 import io.github.solcott.activitytracker.lexicon.app.GetGearActivities
 import io.github.solcott.activitytracker.lexicon.app.GetHandoffs
+import io.github.solcott.activitytracker.lexicon.app.GetMembers
 import io.github.solcott.activitytracker.lexicon.app.GetModerationRole
 import io.github.solcott.activitytracker.lexicon.app.GetMutes
 import io.github.solcott.activitytracker.lexicon.app.GetProfile
 import io.github.solcott.activitytracker.lexicon.app.GetRiddenSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentLines
 import io.github.solcott.activitytracker.lexicon.app.GetSubject
+import io.github.solcott.activitytracker.lexicon.app.GetThread
+import io.github.solcott.activitytracker.lexicon.app.GetThreads
+import io.github.solcott.activitytracker.lexicon.app.GetUpcomingEvents
 import io.github.solcott.activitytracker.lexicon.app.GroupPrefsRecord
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardBracketsRecord
 import io.github.solcott.activitytracker.lexicon.app.MuteRecord
+import io.github.solcott.activitytracker.lexicon.app.NotifyClub
 import io.github.solcott.activitytracker.lexicon.app.NotifySpace
 import io.github.solcott.activitytracker.lexicon.app.PrivacyZonesRecord
 import io.github.solcott.activitytracker.lexicon.app.PrivateDetailsRecord
 import io.github.solcott.activitytracker.lexicon.app.ProfileRecord
 import io.github.solcott.activitytracker.lexicon.app.PutSegmentCandidates
+import io.github.solcott.activitytracker.lexicon.app.ResetCalendarFeed
 import io.github.solcott.activitytracker.lexicon.app.RouteTrimRecord
 import io.github.solcott.activitytracker.lexicon.app.SearchActors
+import io.github.solcott.activitytracker.lexicon.app.SearchClubs
 import io.github.solcott.activitytracker.lexicon.app.SearchPlaces
 import io.github.solcott.activitytracker.lexicon.app.SegmentPrefsRecord
 import io.github.solcott.activitytracker.lexicon.atgrp.InboxSpaceType
@@ -287,18 +309,18 @@ object Nsid {
      * A club's sports, home, cover and kind (clubs/club-records), written as the club in its [SPACE_CLUB] space and indexed only from
      * there, so it isn't in [indexedCollections].
      */
-    const val CLUB_PROFILE = "$NAMESPACE.club.profile"
+    const val CLUB_PROFILE = ClubProfileRecord.TYPE
     const val PLACE_SEARCH_PLACES = SearchPlaces.NSID
-    const val CLUB_GET_CLUB = "$NAMESPACE.club.getClub"
-    const val CLUB_GET_CLUBS = "$NAMESPACE.club.getClubs"
-    const val CLUB_GET_CLUB_VIEWS = "$NAMESPACE.club.getClubViews"
-    const val CLUB_SEARCH_CLUBS = "$NAMESPACE.club.searchClubs"
-    const val CLUB_GET_MEMBERS = "$NAMESPACE.club.getMembers"
-    const val CLUB_GET_CLUB_FEED = "$NAMESPACE.club.getClubFeed"
-    const val CLUB_GET_CLUB_STATS = "$NAMESPACE.club.getClubStats"
-    const val CLUB_GET_CLUB_LEADERBOARD = "$NAMESPACE.club.getClubLeaderboard"
+    const val CLUB_GET_CLUB = GetClub.NSID
+    const val CLUB_GET_CLUBS = GetClubs.NSID
+    const val CLUB_GET_CLUB_VIEWS = GetClubViews.NSID
+    const val CLUB_SEARCH_CLUBS = SearchClubs.NSID
+    const val CLUB_GET_MEMBERS = GetMembers.NSID
+    const val CLUB_GET_CLUB_FEED = GetClubFeed.NSID
+    const val CLUB_GET_CLUB_STATS = GetClubStats.NSID
+    const val CLUB_GET_CLUB_LEADERBOARD = GetClubLeaderboard.NSID
     /** Procedure: a club exists or changed, so the AppView syncs it and asks to join it as a reader. */
-    const val CLUB_NOTIFY_CLUB = "$NAMESPACE.club.notifyClub"
+    const val CLUB_NOTIFY_CLUB = NotifyClub.NSID
     /** Space type: a club's own details beside its `org.atgrp.meta` ([CLUB_PROFILE]), key `self`. */
     const val SPACE_CLUB = ClubSpaceType.NSID
 
@@ -306,15 +328,15 @@ object Nsid {
      * A thread in a club's discussions (clubs/club-discussions), written by a member into their copy of the club's [SPACE_CLUB_DISCUSSION]
      * space and indexed only from there, so it isn't in [indexedCollections].
      */
-    const val CLUB_THREAD = "$NAMESPACE.club.thread"
+    const val CLUB_THREAD = ClubThreadRecord.TYPE
 
     /** A thread the club pinned, written as the club into its [SPACE_CLUB_DISCUSSION] space and indexed only from there. */
-    const val CLUB_PIN = "$NAMESPACE.club.pin"
+    const val CLUB_PIN = ClubPinRecord.TYPE
 
     /** Not a record or a query: the club views' definitions, named in a union member's `$type`. */
     const val CLUB_DEFS = "$NAMESPACE.club.defs"
-    const val CLUB_GET_THREADS = "$NAMESPACE.club.getThreads"
-    const val CLUB_GET_THREAD = "$NAMESPACE.club.getThread"
+    const val CLUB_GET_THREADS = GetThreads.NSID
+    const val CLUB_GET_THREAD = GetThread.NSID
 
     /**
      * Space type: a club's discussions ([CLUB_THREAD], [FEED_COMMENT], [FEED_LIKE] and [CLUB_PIN]), key `self`. Created by the club;
@@ -326,18 +348,18 @@ object Nsid {
      * What a club event needs beyond the community calendar's event (clubs/club-events), written as the club into its [SPACE_CLUB_EVENTS]
      * space with the event's key and indexed only from there, so it isn't in [indexedCollections].
      */
-    const val CLUB_EVENT_DETAILS = "$NAMESPACE.club.eventDetails"
+    const val CLUB_EVENT_DETAILS = ClubEventDetailsRecord.TYPE
 
     /**
      * A member's pace group for their [CALENDAR_RSVP], in their copy of the club's [SPACE_CLUB_EVENTS] space and indexed only from there.
      */
-    const val CLUB_RSVP_DETAILS = "$NAMESPACE.club.rsvpDetails"
-    const val CLUB_GET_EVENTS = "$NAMESPACE.club.getEvents"
-    const val CLUB_GET_EVENT = "$NAMESPACE.club.getEvent"
-    const val CLUB_GET_EVENT_ACTIVITIES = "$NAMESPACE.club.getEventActivities"
-    const val CLUB_GET_UPCOMING_EVENTS = "$NAMESPACE.club.getUpcomingEvents"
-    const val CLUB_GET_CALENDAR_FEED = "$NAMESPACE.club.getCalendarFeed"
-    const val CLUB_RESET_CALENDAR_FEED = "$NAMESPACE.club.resetCalendarFeed"
+    const val CLUB_RSVP_DETAILS = ClubRsvpDetailsRecord.TYPE
+    const val CLUB_GET_EVENTS = GetEvents.NSID
+    const val CLUB_GET_EVENT = GetEvent.NSID
+    const val CLUB_GET_EVENT_ACTIVITIES = GetEventActivities.NSID
+    const val CLUB_GET_UPCOMING_EVENTS = GetUpcomingEvents.NSID
+    const val CLUB_GET_CALENDAR_FEED = GetCalendarFeed.NSID
+    const val CLUB_RESET_CALENDAR_FEED = ResetCalendarFeed.NSID
 
     /**
      * Space type of a club's events space (clubs/club-events): the Lexicon Community's calendar space ([SPACE_CALENDAR_COLLECTION]), key
