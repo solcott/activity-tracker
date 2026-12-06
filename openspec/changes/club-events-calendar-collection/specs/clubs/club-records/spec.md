@@ -1,13 +1,9 @@
 ## MODIFIED Requirements
 
 ### Requirement: What the AppView keeps from events
-From a club's calendar space the AppView SHALL store only:
-- its events, from the club's own copy
-- members' RSVPs, from their copies
-
-From its details space it SHALL store only:
-- event details and the club's labels, from the club's own copy
-- members' pace groups, from their copies
+From a club's events space, a `community.lexicon.calendar.collection` space, the AppView SHALL store only:
+- its events, event details and the club's labels, from the club's own copy
+- members' RSVPs with their pace groups, from their copies
 
 Beside them it SHALL store:
 - the links it derives between events and attendees' activities
@@ -23,22 +19,15 @@ It SHALL drop a member's feed token when they leave the club.
 - **WHEN** a member with a private calendar feed leaves the club
 - **THEN** the AppView no longer holds their feed token
 
-#### Scenario: Event details without an event
-- **WHEN** the details space holds event details whose key names no event in the calendar space
-- **THEN** the AppView serves nothing for them
+#### Scenario: Another app's records in the space
+- **WHEN** a member's other app writes a collection into the club's events space that the AppView doesn't index
+- **THEN** the AppView ignores it
 
 ## ADDED Requirements
 
-### Requirement: The AppView reads events from both spaces during the move
-Until a club's events have moved (clubs/club-events), the AppView SHALL also read events and RSVPs from the club's details space. Where the calendar space holds a copy with the same key as an original in the details space, it SHALL serve the copy in place of the original.
-
-#### Scenario: Event in both spaces
-- **WHEN** a club's details space and calendar space both hold an event with the same key
-- **THEN** the AppView serves the calendar space's event, once
-
 ### Requirement: The AppView drops an events space it can no longer read
-When the AppView stops being able to read a club's calendar space or details space, for any reason, it SHALL keep serving that space's records for at most 24 hours, then drop them. An event whose calendar-space record is dropped SHALL be dropped with its RSVPs and links.
+When the AppView stops being able to read a club's events space, for any reason, it SHALL keep serving its events for at most 24 hours, then drop the events, RSVPs and links. A club's retired `app.activitytracker.space.clubEvents` space counts as one it can no longer read.
 
-#### Scenario: Calendar space no longer readable
-- **WHEN** the AppView can still read a club's details space but not its calendar space
-- **THEN** within 24 hours it no longer serves that club's events, their RSVPs or their activity links
+#### Scenario: Old events space after the switch
+- **WHEN** a club still has an `app.activitytracker.space.clubEvents` space from before the switch
+- **THEN** within 24 hours the AppView no longer serves the events, RSVPs or links it read from there
