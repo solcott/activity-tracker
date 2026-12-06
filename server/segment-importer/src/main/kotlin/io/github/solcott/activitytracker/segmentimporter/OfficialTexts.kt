@@ -11,7 +11,7 @@ import org.jsoup.select.NodeVisitor
 
 /**
  * A mapped dataset's description as a path's plain text (segments/path-media): HTML tags removed and entities decoded, each line break (a
- * `br`, a block element, a newline) a paragraph break, runs of spaces joined, at most [OfficialText.MAX_GRAPHEMES] graphemes.
+ * `br`, a block element, a newline) a paragraph break, runs of spaces joined, at most [OfficialText.MAX_TEXT_GRAPHEMES] graphemes.
  */
 internal object OfficialTexts {
     /** The elements that end a paragraph. */
@@ -49,7 +49,7 @@ internal object OfficialTexts {
                 .ifEmpty {
                     return null
                 }
-        return cut(text, OfficialText.MAX_GRAPHEMES)
+        return cut(text, OfficialText.MAX_TEXT_GRAPHEMES)
     }
 
     /**
@@ -62,7 +62,7 @@ internal object OfficialTexts {
         var end = 0
         repeat(max) {
             val next = characters.next()
-            if (next == BreakIterator.DONE) return text.take(OfficialText.MAX_LENGTH)
+            if (next == BreakIterator.DONE) return text.take(OfficialText.MAX_TEXT_LENGTH)
             end = next
         }
         if (characters.next() == BreakIterator.DONE) return text

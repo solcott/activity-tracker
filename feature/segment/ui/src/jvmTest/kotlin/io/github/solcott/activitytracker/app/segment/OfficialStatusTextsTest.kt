@@ -39,7 +39,15 @@ class OfficialStatusTextsTest {
             uri = AtUri.of(Did("did:plc:importer"), Nsid.FEED_SEGMENT, "osm-1"),
             cid = Cid("bafyseg"),
             creator = ProfileViewBasic(did = Did("did:plc:importer"), handle = Handle("importer.test")),
-            record = SegmentRecord("Oak Vista", "ride", "_p~iF~ps|U", "osm", "ODbL-1.0", Instant.parse("2026-01-01T00:00:00Z")),
+            record =
+                SegmentRecord(
+                    "Oak Vista",
+                    sport = "ride",
+                    line = "_p~iF~ps|U",
+                    source = "osm",
+                    license = "ODbL-1.0",
+                    createdAt = Instant.parse("2026-01-01T00:00:00Z"),
+                ),
             distanceMeters = 2400,
             conditions = conditions,
             officialStatus = official,

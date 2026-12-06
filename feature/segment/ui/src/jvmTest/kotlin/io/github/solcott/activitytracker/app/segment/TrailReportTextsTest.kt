@@ -42,7 +42,15 @@ class TrailReportTextsTest {
             uri = segmentUri,
             cid = Cid("bafyseg"),
             creator = ProfileViewBasic(did = Did("did:plc:importer"), handle = Handle("importer.test")),
-            record = SegmentRecord("Wiggly Woods", "ride", "_p~iF~ps|U", "osm", "ODbL-1.0", Instant.parse("2026-01-01T00:00:00Z")),
+            record =
+                SegmentRecord(
+                    "Wiggly Woods",
+                    sport = "ride",
+                    line = "_p~iF~ps|U",
+                    source = "osm",
+                    license = "ODbL-1.0",
+                    createdAt = Instant.parse("2026-01-01T00:00:00Z"),
+                ),
             distanceMeters = 2400,
             conditions = conditions,
             viewer = viewer,

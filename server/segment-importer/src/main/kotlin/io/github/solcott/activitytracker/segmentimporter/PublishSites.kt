@@ -45,7 +45,15 @@ private suspend fun checkSites(clients: Clients, page: List<SiteEntry>): List<Ch
 private fun siteRecord(site: SiteEntry, clock: Clock): JsonElement =
     AtJson.encodeToJsonElement(
         DiveSiteRecord.serializer(),
-        DiveSiteRecord(site.name, site.lat, site.lon, site.radius, site.source, site.license, clock.now()),
+        DiveSiteRecord(
+            site.name,
+            lat = site.lat,
+            lng = site.lon,
+            radius = site.radius,
+            source = site.source,
+            license = site.license,
+            createdAt = clock.now(),
+        ),
     )
 
 /** Publishes the sites in [file], printing what happened; throws what stopped it, after the summary. */

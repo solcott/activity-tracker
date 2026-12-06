@@ -45,6 +45,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentQualityReport
 import io.github.solcott.activitytracker.lexicon.app.SegmentRecord
 import io.github.solcott.activitytracker.lexicon.app.SubjectHandoff
+import io.github.solcott.activitytracker.lexicon.app.of
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.SegmentCells
 import io.github.solcott.activitytracker.location.SegmentGeometry
@@ -404,7 +405,7 @@ class SegmentCandidateViews(
 
     private companion object {
         /** `importer.defs#candidate.line`'s maxLength, as `feed.segment#line`'s. */
-        const val MAX_LINE_LENGTH = SegmentRecord.MAX_LINE_CHARS
+        const val MAX_LINE_LENGTH = SegmentRecord.MAX_LINE_LENGTH
 
         /** `importer.defs#qualityReport`'s array limits. */
         const val MAX_REPORT_DATASETS = 64

@@ -34,7 +34,7 @@ internal data class PathEntry(
     /** A [PathKind] value. */
     val kind: String,
     val name: String,
-    /** Its line in pieces, each encoded as a `feed.segment` line, at most [PathRecord.MAX_PIECES]. */
+    /** Its line in pieces, each encoded as a `feed.segment` line, at most [PathRecord.MAX_LINES]. */
     val lines: List<String>,
     val lengthMeters: Long,
     val source: String,
@@ -106,7 +106,7 @@ internal object PathIds {
     }
 }
 
-/** A path's line as pieces that each fit a record: split into at most [PathRecord.MAX_PIECES] stretches, each simplified. */
+/** A path's line as pieces that each fit a record: split into at most [PathRecord.MAX_LINES] stretches, each simplified. */
 internal object PathPieces {
     /** The longest stretch one piece holds before the line is split further, in meters. */
     private const val PIECE_M = 40_000.0
@@ -114,7 +114,7 @@ internal object PathPieces {
     fun of(points: List<GeoPoint>): List<String> {
         if (points.size < 2) return emptyList()
         val length = SegmentGeometry.lengthMeters(points)
-        val count = ceil(length / max(PIECE_M, length / PathRecord.MAX_PIECES)).toInt().coerceIn(1, PathRecord.MAX_PIECES)
+        val count = ceil(length / max(PIECE_M, length / PathRecord.MAX_LINES)).toInt().coerceIn(1, PathRecord.MAX_LINES)
         val target = length / count
         val pieces = mutableListOf<List<GeoPoint>>()
         var start = 0
@@ -252,7 +252,7 @@ internal object TrailPaths {
         val description = longest.firstNotNullOfOrNull { media[it.key]?.description }
         val photo = longest.firstNotNullOfOrNull { media[it.key]?.photo }
         return copy(
-            description = description?.let { OfficialText(it, attribution, rules.license) },
+            description = description?.let { OfficialText(it, attribution = attribution, license = rules.license) },
             photo = photo?.let { PhotoSource(it, attribution, rules.license) },
         )
     }
@@ -279,7 +279,7 @@ internal object TrailPaths {
             else candidate.agencyFeatures.isNotEmpty() && features.containsAll(candidate.agencyFeatures)
         val sections =
             candidates.filter(::onPath).groupBy({ requireNotNull(it.section) }, { it.id }).toSortedMap().map { (name, ids) ->
-                PathSection(name, ids.distinct().sorted())
+                PathSection(name, segments = ids.distinct().sorted())
             }
         if (sections.size > PathRecord.MAX_SECTIONS || sections.any { it.segments.size > PathSection.MAX_SEGMENTS }) {
             println("Kept only part of the sections of ${trails.first().familyKey}: more than a path record holds")
@@ -375,7 +375,7 @@ internal object TrailPaths {
         SegmentGeometry.resample(a).minOf { SegmentGeometry.distanceToLineMeters(it, b) }
 
     private fun entry(name: String, trails: List<Trail>, agencyKeys: Map<Long, String>): PathEntry? {
-        val lines = piecesOf(trails).take(PathRecord.MAX_PIECES)
+        val lines = piecesOf(trails).take(PathRecord.MAX_LINES)
         if (lines.isEmpty()) return null
         val ways = trails.flatMap { it.edgeWays.toList() }
         fun end(way: Long) = agencyKeys[way] ?: "w$way"

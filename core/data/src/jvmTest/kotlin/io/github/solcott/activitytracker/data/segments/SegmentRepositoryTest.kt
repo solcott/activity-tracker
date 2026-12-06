@@ -71,7 +71,14 @@ class SegmentRepositoryTest {
             segmentUri,
             Cid("bafyseg"),
             ProfileViewBasic(did = Did("did:plc:carol"), handle = Handle("carol.test")),
-            SegmentRecord("Hill", "run", "_p~iF~ps|U", "athlete", "CC0-1.0", Instant.parse("2026-10-01T00:00:00Z")),
+            SegmentRecord(
+                "Hill",
+                sport = "run",
+                line = "_p~iF~ps|U",
+                source = "athlete",
+                license = "CC0-1.0",
+                createdAt = Instant.parse("2026-10-01T00:00:00Z"),
+            ),
             distanceMeters = 1000,
             viewer = SegmentViewerState(effort),
         )

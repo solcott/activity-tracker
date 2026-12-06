@@ -380,8 +380,8 @@ class SegmentMatcherTest : SegmentTestBase() {
         val piece =
             SegmentTrackPiece(
                 points.map { (it.lat * 1e7).roundToInt() },
-                points.map { (it.lng * 1e7).roundToInt() },
-                samples.map { it.third },
+                lng = points.map { (it.lng * 1e7).roundToInt() },
+                t = samples.map { it.third },
             )
         putTrack("3ka", encode(SegmentTrackData(listOf(piece))))
         match()

@@ -91,7 +91,15 @@ private fun recordOf(handoff: SubjectHandoff, clock: Clock): Pair<String, JsonEl
                 Nsid.FEED_DIVE_SITE to
                     AtJson.encodeToJsonElement(
                         DiveSiteRecord.serializer(),
-                        DiveSiteRecord(handoff.name, lat, lng, radius, SegmentSource.ATHLETE, HANDOFF_LICENSE, clock.now()),
+                        DiveSiteRecord(
+                            handoff.name,
+                            lat = lat,
+                            lng = lng,
+                            radius = radius,
+                            source = SegmentSource.ATHLETE,
+                            license = HANDOFF_LICENSE,
+                            createdAt = clock.now(),
+                        ),
                     )
         }
         else -> null

@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.AspectRatio
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentLines
+import io.github.solcott.activitytracker.lexicon.app.MIME_TYPE
 import io.github.solcott.activitytracker.lexicon.app.OfficialPhoto
 import io.github.solcott.activitytracker.lexicon.app.OfficialText
 import io.github.solcott.activitytracker.lexicon.app.PathRecord
@@ -245,7 +246,13 @@ private class PathMedia(private val clients: Clients, private val failures: Muta
         val fresh = photo.fresh ?: return null
         val source = requireNotNull(photo.source)
         val blob = clients.pds.uploadBlob(fresh.bytes, OfficialPhoto.MIME_TYPE)
-        return OfficialPhoto(blob, requireNotNull(photo.alt), source.attribution, source.license, AspectRatio(fresh.width, fresh.height))
+        return OfficialPhoto(
+            blob,
+            alt = requireNotNull(photo.alt),
+            attribution = source.attribution,
+            license = source.license,
+            aspectRatio = AspectRatio(fresh.width, fresh.height),
+        )
     }
 
     private fun OfficialPhoto.credited(alt: String, source: PhotoSource) =

@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentCandidateRejection
 import io.github.solcott.activitytracker.lexicon.app.SegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.SegmentClimbs
 import io.github.solcott.activitytracker.lexicon.app.SegmentQualityReport
+import io.github.solcott.activitytracker.lexicon.app.of
 import java.io.File
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter

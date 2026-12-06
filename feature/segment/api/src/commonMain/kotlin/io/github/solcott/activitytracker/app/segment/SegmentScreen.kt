@@ -17,6 +17,7 @@ import io.github.solcott.activitytracker.lexicon.app.MayorEntry
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
+import io.github.solcott.activitytracker.lexicon.app.isRanked
 import io.github.solcott.uistate.ContentState
 import kotlin.math.abs
 import kotlinx.collections.immutable.ImmutableList

@@ -76,7 +76,15 @@ class HandoffTest {
         services(site)
         handoff(clients, clock)
         assertEquals(
-            DiveSiteRecord("Blue Hole", 274_000_000, 340_000_000, 100, "athlete", "CC0-1.0", Instant.parse("2026-11-06T12:00:00Z")),
+            DiveSiteRecord(
+                "Blue Hole",
+                lat = 274_000_000,
+                lng = 340_000_000,
+                radius = 100,
+                source = "athlete",
+                license = "CC0-1.0",
+                createdAt = Instant.parse("2026-11-06T12:00:00Z"),
+            ),
             AtJson.decodeFromJsonElement(DiveSiteRecord.serializer(), repo.getValue(Nsid.FEED_DIVE_SITE to "handoff-bb")),
         )
     }

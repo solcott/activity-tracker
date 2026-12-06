@@ -86,7 +86,14 @@ class PathPresenterTest {
             AtUri.of(carol, Nsid.FEED_SEGMENT, rkey),
             Cid("bafy$rkey"),
             ProfileViewBasic(did = carol, handle = Handle("carol.test")),
-            SegmentRecord(name, sport, line(meters, back), "osm", "ODbL-1.0", Instant.parse("2026-10-01T00:00:00Z")),
+            SegmentRecord(
+                name,
+                sport = sport,
+                line = line(meters, back),
+                source = "osm",
+                license = "ODbL-1.0",
+                createdAt = Instant.parse("2026-10-01T00:00:00Z"),
+            ),
             distanceMeters = meters.toLong(),
             group = group?.let { AtUri.of(carol, Nsid.FEED_SEGMENT, it) },
         )

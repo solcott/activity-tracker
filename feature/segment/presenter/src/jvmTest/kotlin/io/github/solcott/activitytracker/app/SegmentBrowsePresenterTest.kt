@@ -47,6 +47,7 @@ import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
 import io.github.solcott.activitytracker.lexicon.app.TrailSacScale
 import io.github.solcott.activitytracker.lexicon.app.TrailSurface
 import io.github.solcott.activitytracker.lexicon.app.TrailSurfaces
+import io.github.solcott.activitytracker.lexicon.app.snow
 import io.github.solcott.activitytracker.location.FakeLocationTracker
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.LocationSample
@@ -95,7 +96,15 @@ class SegmentBrowsePresenterTest {
             AtUri.of(carol, Nsid.FEED_SEGMENT, rkey),
             Cid("bafy$rkey"),
             ProfileViewBasic(did = carol, handle = Handle("carol.test")),
-            SegmentRecord(name, sport, line, "athlete", "CC0-1.0", Instant.parse("2026-10-01T00:00:00Z"), kind = kind),
+            SegmentRecord(
+                name,
+                sport = sport,
+                line = line,
+                source = "athlete",
+                license = "CC0-1.0",
+                createdAt = Instant.parse("2026-10-01T00:00:00Z"),
+                kind = kind,
+            ),
             distanceMeters = 1000,
         )
     }

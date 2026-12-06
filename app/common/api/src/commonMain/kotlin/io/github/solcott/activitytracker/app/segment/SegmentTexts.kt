@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.segment
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
+import io.github.solcott.activitytracker.lexicon.app.of
 
 /**
  * What a segment is, as text both UIs show (dev/shared-display-text): its sport group, its type in a list of segments and the image beside

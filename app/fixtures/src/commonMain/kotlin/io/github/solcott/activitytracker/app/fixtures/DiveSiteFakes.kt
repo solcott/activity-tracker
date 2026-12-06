@@ -4,6 +4,7 @@
 package io.github.solcott.activitytracker.app.fixtures
 
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.DEFAULT_RADIUS
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteConditions
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteMonth
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteRecord
@@ -21,7 +22,8 @@ fun fakeDiveSiteRecord(
     radius: Int = DiveSiteRecord.DEFAULT_RADIUS,
     source: String = SegmentSource.ATHLETE,
     license: String = "CC0-1.0",
-): DiveSiteRecord = DiveSiteRecord(name, lat, lng, radius, source, license, Fixed.CREATED_AT)
+): DiveSiteRecord =
+    DiveSiteRecord(name, lat = lat, lng = lng, radius = radius, source = source, license = license, createdAt = Fixed.CREATED_AT)
 
 fun fakeDiveSite(
     rkey: String = "3ksite1",

@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.segmentimporter
 
 import io.github.solcott.activitytracker.atproto.crypto.base32
+import io.github.solcott.activitytracker.lexicon.app.MAX_SIDE
 import io.github.solcott.activitytracker.lexicon.app.OfficialPhoto
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
@@ -88,8 +89,8 @@ internal class PathPhotos(
 /**
  * Re-encodes a photo for a path record (segments/path-media) with Thumbnailator: its EXIF orientation applied, scaled down to at most
  * [OfficialPhoto.MAX_SIDE] px on its long side (never up), drawn over white onto a fresh RGB image (so no EXIF, GPS or colour profile
- * survives, and transparency isn't black) and written as JPEG at the highest of [QUALITIES] that fits [OfficialPhoto.MAX_BYTES]. The same
- * bytes in always give the same bytes out.
+ * survives, and transparency isn't black) and written as JPEG at the highest of [QUALITIES] that fits [OfficialPhoto.MAX_IMAGE_SIZE]. The
+ * same bytes in always give the same bytes out.
  */
 internal object PhotoEncoder {
     private val QUALITIES = listOf(0.85f, 0.75f, 0.65f, 0.6f)
@@ -107,7 +108,7 @@ internal object PhotoEncoder {
                 .addFilter(OverWhite)
                 .asBufferedImage()
         return QUALITIES.firstNotNullOfOrNull { quality ->
-            jpeg(sized, quality).takeIf { it.size <= OfficialPhoto.MAX_BYTES }?.let { EncodedPhoto(it, sized.width, sized.height) }
+            jpeg(sized, quality).takeIf { it.size <= OfficialPhoto.MAX_IMAGE_SIZE }?.let { EncodedPhoto(it, sized.width, sized.height) }
         }
     }
 

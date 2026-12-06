@@ -31,7 +31,6 @@ import io.github.solcott.activitytracker.composeApp.resources.create_dive_site_l
 import io.github.solcott.activitytracker.composeApp.resources.create_dive_site_name
 import io.github.solcott.activitytracker.composeApp.resources.create_dive_site_title
 import io.github.solcott.activitytracker.data.di.SessionScope
-import io.github.solcott.activitytracker.lexicon.app.DiveSiteRecord
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
@@ -108,7 +107,7 @@ private fun Strips(state: CreateDiveSiteState) {
             AppSlider(
                 value = state.radius.toFloat(),
                 onValueChange = { state.eventSink(CreateDiveSiteEvent.RadiusChanged(it.roundToInt())) },
-                valueRange = DiveSiteRecord.MIN_RADIUS.toFloat()..DiveSiteRecord.MAX_RADIUS.toFloat(),
+                valueRange = state.minRadius.toFloat()..state.maxRadius.toFloat(),
                 enabled = !state.publishing,
                 modifier = Modifier.fillMaxWidth(),
             )

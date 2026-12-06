@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.segmentimporter
 
+import io.github.solcott.activitytracker.lexicon.app.MAX_PIECE_CHARS
 import io.github.solcott.activitytracker.lexicon.app.PathKind
 import io.github.solcott.activitytracker.lexicon.app.PathRecord
 import io.github.solcott.activitytracker.location.GeoPoint
@@ -63,7 +64,7 @@ class PathsTest {
     fun aLongTrailSplitsIntoPiecesThatFit() {
         val points = (0..4_400).map { GeoPoint(north(lat, it * 100.0), lng + (it % 2) * 0.0003) }
         val pieces = PathPieces.of(points)
-        assertTrue(pieces.size in 2..PathRecord.MAX_PIECES, "${pieces.size} pieces")
+        assertTrue(pieces.size in 2..PathRecord.MAX_LINES, "${pieces.size} pieces")
         assertTrue(pieces.all { it.length <= PathRecord.MAX_PIECE_CHARS })
         val length = pieces.sumOf { SegmentGeometry.lengthMeters(SegmentGeometry.decodePolyline(it)!!) }
         assertTrue(length > 440_000, "$length")

@@ -47,7 +47,15 @@ class LiveSegmentStoreTest {
             AtUri.of(Did("did:plc:carol"), Nsid.FEED_SEGMENT, rkey),
             Cid("bafy$rkey"),
             ProfileViewBasic(did = Did("did:plc:carol"), handle = Handle("carol.test")),
-            SegmentRecord("Climb $rkey", "ride", line, "athlete", "CC0-1.0", Instant.parse("2026-10-01T00:00:00Z"), kind = kind),
+            SegmentRecord(
+                "Climb $rkey",
+                sport = "ride",
+                line = line,
+                source = "athlete",
+                license = "CC0-1.0",
+                createdAt = Instant.parse("2026-10-01T00:00:00Z"),
+                kind = kind,
+            ),
             distanceMeters = 1000,
             status = status,
             viewer =

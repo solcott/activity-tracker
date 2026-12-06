@@ -49,7 +49,6 @@ private struct CreateDiveSiteForm: View {
 
     var body: some View {
         let texts = CreateDiveSiteTexts.shared
-        let limits = LexiconAppPackage.DiveSiteRecord.Companion.shared
         let duplicates = state.duplicates.elements(as: DiveSiteView.self)
         Form {
             Section {
@@ -69,7 +68,7 @@ private struct CreateDiveSiteForm: View {
                         value: Binding(
                             get: { Double(state.radius) },
                             set: { state.eventSink(CreateDiveSiteEvent.RadiusChanged(meters: Int32($0.rounded()))) }),
-                        in: Double(limits.MIN_RADIUS)...Double(limits.MAX_RADIUS)
+                        in: Double(state.minRadius)...Double(state.maxRadius)
                     ) {
                         Text(texts.radius(meters: state.radius, units: stats.units))
                     }

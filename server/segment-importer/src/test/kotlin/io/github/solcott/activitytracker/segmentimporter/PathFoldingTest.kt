@@ -139,7 +139,10 @@ class PathFoldingTest {
         assertNull(rush.description, "Limelight's description describes only its section")
         assertNull(rush.photo)
         val limelight = rush.sections.orEmpty().single { it.name == "Limelight" }
-        assertEquals(OfficialText("A downhill only trail.", "Draper City GIS Division", "CC-BY-4.0"), limelight.description)
+        assertEquals(
+            OfficialText("A downhill only trail.", attribution = "Draper City GIS Division", license = "CC-BY-4.0"),
+            limelight.description,
+        )
         assertNull(limelight.photo, "a paths file's section holds its photo's source apart")
         assertEquals(
             mapOf("Limelight" to PhotoSource("https://gis.example/Photos/Limelight%20Trail.jpg", "Draper City GIS Division", "CC-BY-4.0")),

@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentView
 import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
 import io.github.solcott.activitytracker.lexicon.app.TrailPisteDifficulty
 import io.github.solcott.activitytracker.lexicon.app.TrailSacScale
+import io.github.solcott.activitytracker.lexicon.app.of
 
 /**
  * Which difficulty scales fit a sport group (segments/trail-attributes, segments/trail-ratings): the SAC scale for runs and hikes, the MTB

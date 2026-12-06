@@ -5,6 +5,7 @@ package io.github.solcott.activitytracker.segmentimporter
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.SegmentCandidate
 import io.github.solcott.activitytracker.lexicon.app.SegmentClimbs
+import io.github.solcott.activitytracker.lexicon.app.of
 import io.github.solcott.activitytracker.location.SegmentGeometry
 import java.io.File
 import kotlinx.serialization.json.JsonElement

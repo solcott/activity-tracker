@@ -20,6 +20,7 @@ import io.github.solcott.activitytracker.appview.segments.replaceRecordFeatures
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.app.MAX_PIECE_CHARS
 import io.github.solcott.activitytracker.lexicon.app.OfficialFeatures
 import io.github.solcott.activitytracker.lexicon.app.PathKind
 import io.github.solcott.activitytracker.lexicon.app.PathRecord
@@ -48,8 +49,8 @@ private const val MAX_LNG = 180.0
 
 /**
  * A path from [author]'s repo, indexed only when [author] is the segment [importer], with a name, a known kind and 1 to
- * [PathRecord.MAX_PIECES] valid line pieces; anything else is dropped like an undecodable record. Indexing it stores its cells and works
- * out again which run segments lie on it.
+ * [PathRecord.MAX_LINES] valid line pieces; anything else is dropped like an undecodable record. Indexing it stores its cells and works out
+ * again which run segments lie on it.
  */
 @Suppress("LongParameterList") // The record, where it's from, and the queue its terrain is sampled through.
 internal fun JdbcTransaction.upsertPath(
@@ -125,9 +126,9 @@ private fun JdbcTransaction.repathAround(uri: AtUri, pieces: List<List<GeoPoint>
     repathSegments(before + segmentsIn(cells))
 }
 
-/** [lines] decoded, if they're a valid path's pieces: 1 to [PathRecord.MAX_PIECES], each bounded, of two or more positions in range. */
+/** [lines] decoded, if they're a valid path's pieces: 1 to [PathRecord.MAX_LINES], each bounded, of two or more positions in range. */
 internal fun validPieces(lines: List<String>): List<List<GeoPoint>> {
-    require(lines.size in 1..PathRecord.MAX_PIECES) { "${lines.size} line pieces" }
+    require(lines.size in 1..PathRecord.MAX_LINES) { "${lines.size} line pieces" }
     return lines.map { encoded ->
         require(encoded.length <= PathRecord.MAX_PIECE_CHARS) { "a line piece over ${PathRecord.MAX_PIECE_CHARS} characters" }
         val piece = requireNotNull(SegmentGeometry.decodePolyline(encoded)) { "a malformed line piece" }
