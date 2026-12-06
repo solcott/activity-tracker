@@ -385,4 +385,39 @@ class MirrorCheckTest {
             findings(overrides("""{"com.example.bag": {"fields": {"items": {"default": true, "reason": "None."}}}}""")),
         )
     }
+
+    @Test
+    fun `a lenient override on an array's items holds only for nullable items`() {
+        lexicon(
+            "com.example.samples",
+            """
+            {"main": {"type": "object", "required": ["values"], "properties": {
+              "values": {"type": "array", "items": {"type": "integer"}}
+            }}}
+            """,
+        )
+        val lenient = overrides("""{"com.example.samples": {"fields": {"values[]": {"lenient": true, "reason": "Gaps."}}}}""")
+
+        assertEquals(emptyList(), findings(lenient))
+        lexicon(
+            "com.example.bag",
+            """{"main": {"type": "object", "properties": {"items": {"type": "array", "items": {"type": "string"}}}}}""",
+        )
+        assertEquals(
+            listOf("com.example.bag.items[]: stale override: lenient changes nothing"),
+            findings(
+                overrides(
+                    """
+                    {
+                      "com.example.samples": {"fields": {"values[]": {"lenient": true, "reason": "Gaps."}}},
+                      "com.example.bag": {"fields": {
+                        "items": {"default": true, "reason": "None."},
+                        "items[]": {"lenient": true, "reason": "No."}
+                      }}
+                    }
+                    """,
+                ),
+            ),
+        )
+    }
 }

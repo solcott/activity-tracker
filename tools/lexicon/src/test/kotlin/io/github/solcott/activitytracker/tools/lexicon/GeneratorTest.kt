@@ -82,6 +82,20 @@ class GeneratorTest {
     }
 
     @Test
+    fun `a lenient override on an array's items makes only them nullable`() {
+        lexicon(
+            "com.example.thing",
+            """{"main": {"type": "object", "required": ["a", "b"], "properties": {
+              "a": {"type": "array", "items": {"type": "integer"}},
+              "b": {"type": "array", "items": {"type": "integer"}}
+            }}}""",
+        )
+        val code = generate("""{"com.example.thing": {"fields": {"a[]": {"lenient": true, "reason": "Gaps in a blob."}}}}""")
+        assertTrue("public val a: List<Int?>," in code, code)
+        assertTrue("public val b: List<Int>," in code, code)
+    }
+
+    @Test
     fun `a required nullable field is refused`() {
         lexicon(
             "com.example.thing",

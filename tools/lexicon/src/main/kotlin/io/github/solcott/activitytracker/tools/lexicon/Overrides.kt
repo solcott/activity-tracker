@@ -86,7 +86,10 @@ data class FieldOverride(
     val long: Boolean = false,
     /** The Kotlin property has a default the lexicon lacks (a required field, or a non-null optional one). */
     val default: Boolean = false,
-    /** The lexicon requires the field but the Kotlin property is nullable, read leniently from older or other writers. */
+    /**
+     * The lexicon requires the field but the Kotlin property is nullable, read leniently from older or other writers. On an array's items
+     * path (`x[]`) the items are nullable instead: values the lexicon allows but can't declare, such as gaps in a blob's arrays.
+     */
     val lenient: Boolean = false,
     /** The Kotlin property's name, when it can't be the lexicon's (`self`, a keyword). Its serial name stays the lexicon's. */
     val property: String? = null,
