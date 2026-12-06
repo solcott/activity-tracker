@@ -3423,6 +3423,7 @@
     <string name="club_members_heading">Members (%1$s)</string>
     <string name="club_members_all">All %1$s</string>
     <string name="club_threads_count_heading">Threads (%1$s)</string>
+    <string name="club_thread_replies_heading">Replies (%1$s)</string>
     <string name="club_thread_reply_hint">Reply to %1$s's thread</string>
     <string name="club_events_upcoming">Upcoming</string>
     <string name="club_events_past">Past</string>

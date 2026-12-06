@@ -201,6 +201,9 @@ object ClubPageTexts {
     /** What a screen reader says of an unread thread's row. */
     val unreadMark: AppText = AppText.named("club_thread_unread")
 
+    /** The heading over a thread's replies (design D6), in place of the comments block's count: "Replies (3)". */
+    fun repliesHeading(comments: CommentsState): AppText = AppText.named("club_thread_replies_heading", AppText.whole(comments.count))
+
     /** The thread page's reply field (design D6): "Reply to Carol's thread". */
     fun replyHint(thread: ClubThreadView): AppText = AppText.named("club_thread_reply_hint", LabelText.shownName(thread.author))
 }

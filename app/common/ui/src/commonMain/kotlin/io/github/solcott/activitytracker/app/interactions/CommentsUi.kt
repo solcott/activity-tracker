@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.report.Reporting
 import io.github.solcott.activitytracker.app.shownName
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.ErrorRetryRow
 import io.github.solcott.activitytracker.app.ui.ErrorText
@@ -92,10 +93,13 @@ fun LoadMoreNearTheEnd(listState: LazyListState, state: CommentsState) {
  * or when they couldn't. The field to add one is [CommentComposer], which the Comments screen keeps at its foot. A hidden comment, listed
  * only for the subject's author and its commenter, is dimmed and says so. Report on others' comments opens [reporting]'s sheet.
  */
-fun LazyListScope.comments(state: CommentsState, reporting: Reporting, horizontal: Dp = 0.dp) {
-    // The count lines up with the cards' text, inside their 16dp.
+fun LazyListScope.comments(state: CommentsState, reporting: Reporting, horizontal: Dp = 0.dp, heading: AppText? = null) {
+    // The count (or the page's own [heading]) lines up with the cards' text, inside their 16dp.
     item(key = "comments") {
-        CommentsHeader(state, Modifier.padding(start = horizontal + ROW_SIDE, end = horizontal).padding(bottom = 8.dp))
+        CommentsHeader(
+            heading ?: CommentsTexts.count(state),
+            Modifier.padding(start = horizontal + ROW_SIDE, end = horizontal).padding(bottom = 8.dp),
+        )
     }
     val card = Modifier.padding(horizontal = horizontal).padding(bottom = THREAD_GAP)
     for (thread in state.paging.items) {
@@ -140,10 +144,13 @@ private fun ThreadCard(thread: CommentThread, state: CommentsState, reporting: R
     }
 }
 
-/** The count over the threads, as a list section's heading reads (`AppListSection`); the screen's bar already says they're comments. */
+/**
+ * The heading over the threads, as a list section's heading reads (`AppListSection`): the count, since the screen's bar already says
+ * they're comments, or a page's own ("Replies (3)" on a club thread).
+ */
 @Composable
-private fun CommentsHeader(state: CommentsState, modifier: Modifier = Modifier) {
-    AppSectionHeader(CommentsTexts.count(state).string(), modifier.padding(top = 4.dp), inset = 0.dp)
+private fun CommentsHeader(heading: AppText, modifier: Modifier = Modifier) {
+    AppSectionHeader(heading.string(), modifier.padding(top = 4.dp), inset = 0.dp)
 }
 
 @Composable

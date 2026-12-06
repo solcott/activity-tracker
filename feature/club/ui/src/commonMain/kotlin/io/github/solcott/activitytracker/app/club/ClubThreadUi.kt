@@ -107,7 +107,7 @@ fun ClubThreadUi(state: ClubThreadState, modifier: Modifier = Modifier) {
         ) { loaded ->
             item(key = "refresh") { RefreshStatus(state.content, UiError.Kind.LoadClubThread, retry) }
             body(loaded, state.eventSink)
-            comments(loaded.comments, state.reporting)
+            comments(loaded.comments, state.reporting, heading = ClubPageTexts.repliesHeading(loaded.comments))
         }
     }
     ReportingHost(state.reporting)
