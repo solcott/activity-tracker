@@ -4,66 +4,70 @@
 
 See proposal.md, Why. Today one `app.activitytracker.space.clubEvents` space per club (key `self`) holds five collections: `calendar.event` and `club.eventDetails` (club's copy), `calendar.rsvp` and `club.rsvpDetails` (members' copies) and `com.atproto.label.record` (club's copy). The AppView syncs it through `ClubSpaces` with the `app` role and indexes by `ClubSpaceTypes` (`index/ClubIndex.kt`). Clients reach it through `clubEventsSpace(club)`, scope checks in `SpaceScopes`, the club's group session grant in `ClubSpacePolicies` and the member grant in `AtprotoConfig`.
 
-Three facts constrain the design:
-- **The PDS enforces a session's scope, not a space type's declaration.** A write to a space is checked only against the session's `space:` grant (`ScopeMissingError`). A bare `space:<type>` grant is filled in from the type's declaration at sign-in, but a grant that names its collections is minted as asked, even when they aren't declared. Our clients always name them. So nothing in the PDS stops `club.rsvpDetails` going into a `calendar.collection` space; only the community type's declaration and README say it doesn't belong there. See Spike findings.
-- **The PDS resolves the declaration by lexicon resolution.** `lexicon.community`'s authority publishes `calendar.collection` as a lexicon record, and locally `lexicons.test` serves a copy under the same NSID. See Spike findings.
-- **The type is a draft.** It was added 2026-11-16 and its README calls it a draft for permissioned data.
+Four facts shape the design:
+- **A space may hold any record type.** Proposal 0016 says so, and a type's declared collections are only the default for a `space:` grant that names none (Research). PDS 0.6.0 behaves that way: it checks a write against the session's grant alone, and mints a grant that names its collections as asked (Spike findings). Our clients always name them.
+- **Other calendar apps read by collection.** A calendar app looks for `calendar.event` and `calendar.rsvp` records. Records of other collections in the same space don't change what it shows.
+- **The PDS resolves the declaration by lexicon resolution.** `lexicon.community`'s authority publishes `calendar.collection`, and locally `lexicons.test` serves a copy under the same NSID, which `publish-lexicons.sh` already publishes (Spike findings).
+- **The type is a draft, and we're pre-production.** It was added 2026-11-16. Nothing deployed holds club events, so a change upstream, or this move, costs only local and test data.
 
 ## Goals / Non-Goals
 
 **Goals**
 - Other calendar apps a member uses can read their club's events and write their RSVPs.
 - Pace groups, the cap, series, routes and moderation keep working unchanged for our clients.
-- Existing clubs move without losing events or answers.
+- One space per club for events, as today, so sync, scopes and labels keep their current shape.
 
 **Non-Goals**
+- Keeping local or test clubs' existing events. They're dropped (decision 3).
 - Public events readable without the AppView. Spaces stay member-only, as today.
-- Reading events another app writes into a club's calendar space as anything but plain calendar events. They already read as workouts with no details.
-- Contributing upstream changes to the community lexicon. We ask, below, but don't depend on it.
+- Reading events another app writes into a club's space as anything but plain calendar events. They already read as workouts with no details.
+- Contributing upstream changes to the community lexicon. We ask (task 1.3), but don't depend on it.
 
 ## Decisions
 
-### 1. Two spaces, joined by key
+### 1. One space, of the community calendar type
 
-Events and RSVPs go in a `calendar.collection` space. Details, pace groups and labels stay in `space.clubEvents`, whose collections drop the two calendar ones. Each detail record keeps its event's or RSVP's key, as now, so the join is the same one the AppView and clients already make. Only the space URI in it changes.
+A club's events space becomes a `community.lexicon.calendar.collection` space, key `self`, holding the same five collections as today. `app.activitytracker.space.clubEvents` is retired: its lexicon and generated `ClubEventsSpaceType` go, and `Nsid.SPACE_CLUB_EVENTS` names the calendar type. The `club.eventDetails` and `club.rsvpDetails` records stay, keyed by their event or RSVP as now. Grants name every collection they write, so the declaration's default of events and RSVPs never narrows ours.
 
 Alternatives:
-- **Fold details into the event record as unknown fields.** The record keeps unknown fields, so this would round-trip. But the community lexicon's README forbids extending its records, other apps may drop the fields when they rewrite, and our validation would mean trusting fields on a record we don't own. Rejected.
-- **Details in the club's repo, public.** Pace groups and caps aren't secret, but RSVP details are a member's, and repo records are public. Rejected.
-- **Stay in our own type and wait.** No interoperability until upstream allows extensions. Kept as the fallback if the gate in decision 4 never opens.
+- **Two spaces, joined by key.** Events and RSVPs in the calendar space, details, pace groups and labels in `clubEvents`. This was the plan while we believed the PDS enforced declarations. It doubles sync and scope work and needs a cross-space label rule, for a boundary the protocol doesn't draw. Rejected.
+- **Fold details into the event record as unknown fields.** Other apps may drop them when they rewrite the event, and we'd be trusting fields on a record we don't own. Rejected.
+- **Details in the club's repo, public.** RSVP details are a member's, and repo records are public. Rejected.
+- **Stay in our own type.** No interoperability. Kept as the fallback if upstream objects (task 1.3).
 
-### 2. Labels live in the details space and may name calendar-space records
+### 2. Labels stay beside what they label
 
-`calendar.collection` can't hold `com.atproto.label.record`, so the club's labels about events and RSVPs go in the club's own copy of the details space. clubs/club-moderation already allows this: a label counts when the club wrote it in one of its spaces, about a subject in one of its spaces. The code is narrower. It honours a label only about a record in the same space, and that check widens for this pair of spaces only (`api/ClubLabelViews.kt`'s event and RSVP patterns, `index/ClubLabelIndex.kt`). Labels about anything else stay same-space.
+The club's `com.atproto.label.record` labels stay in the club's own copy of the events space, the same space as the events and RSVPs they're about. clubs/club-moderation and the AppView's same-space rule (`api/ClubLabelViews.kt`, `index/ClubLabelIndex.kt`) are unchanged; only the space type in the URIs differs. Other calendar apps ignore labels, as they would in any design.
 
-### 3. Migration by copy, original kept until the copy is indexed
+### 3. No migration: local clubs' events are dropped
 
-Only an account can write its own copy, so each client moves its own records: an organiser's client the club's events, each member's client their RSVPs. A copy keeps its key. The AppView reads both spaces during the move. Where an event exists in both, the calendar-space one wins. An RSVP in the details space counts for its event wherever the event is. The client deletes an original only after the AppView lists the copy, so a crash mid-move leaves both, and both read as one. The AppView's dual read is removed in a later change, once every local and test club has moved. That's a small set pre-launch.
+Nothing deployed holds club events, so there's no copy step and no dual read. After the switch, a club's old `clubEvents` space is ignored by clients and the AppView, which drops its rows after 24 hours, as for any space it can no longer read. Local stacks reset or re-create test clubs (`scripts/dev.sh --reset`, or "Turn on events" on an existing club, which creates the new space). If clubs have real members before this lands, this decision is revisited first.
 
-### 4. Gated rollout
+### 4. No gate
 
-Tasks group 1 lands first and alone: vendoring the type, mirroring it, and a spike against a PDS. The client and AppView move (groups 2 to 4) starts only when:
-- a PDS resolves `community.lexicon.calendar.collection` from its authority, and the local stack can do the same, by proxy or by publishing a copy under the same NSID on the local lexicon authority;
-- the Lexicon Community has marked the type stable, or answered that no breaking change is planned.
-
-If upstream says it will allow extension collections, decision 1 collapses to one space and this design is revised first.
+Group 1 proved resolution in production and locally. The draft's churn costs only local data while we're pre-production, and the mirror's drift check flags any change to the vendored JSON when we re-pin. Groups 2 to 4 may start now. Task 1.3 asks upstream as a courtesy and blocks nothing; an answer that objects to sibling collections sends us to the fallback in decision 1.
 
 ## Risks / Trade-offs
 
-- [Two spaces per club double sync work and failure modes] → The syncer already handles four club spaces. Each space backs off on its own, and an event missing its details reads with defaults, as it does for other apps' events today.
-- [The draft changes its key or collections] → The gate. The mirror's drift check also flags any change to the vendored JSON on the next bump.
-- [A member never opens the app after the update, so their RSVP never moves] → The AppView's dual read counts it. When the dual read is removed, it's lost. That's acceptable pre-launch, and should be revisited if clubs have real members by then.
-- [Other apps write events into the calendar space as the club] → They already can in today's space. They read as events with no details.
+- [Another calendar app a member grants read access to calendar spaces can also read our detail records in them, since read access ignores collection] → They hold caps, routes, pace groups and labels, which members can already see. Accepted.
+- [The draft changes its key or collections] → Pre-production, so we re-pin and reset. The drift check catches the change.
+- [A later PDS enforces declared collections] → Against proposal 0016 as written. If it happens, the two-space alternative is the fallback, with no data to migrate before launch.
+- [Other apps write events into the space as the club, or other collections into members' copies] → Events already read as events with no details. Collections the AppView doesn't index are ignored.
 - [Sessions without the new grant] → The existing sign-in-again path (`ScopeMissingError`, `UiError.Kind.SignInAgain`), as for every scope change.
 
 ## Migration Plan
 
-1. Land group 1. Nothing changes for users.
-2. When the gate opens, land groups 2 to 4 together. The OAuth scope gains the calendar space, so members and club sessions sign in again on their next event write.
-3. Clients copy as described in decision 3, and the AppView serves both spaces.
-4. A follow-up change removes the dual read, and `calendar.event`/`calendar.rsvp` reading from the details space.
+1. Group 1 has landed: the type is vendored and mirrored, and resolution is proven.
+2. Land groups 2 to 4 together. The OAuth scopes name the calendar type, so members and club sessions sign in again on their next event write.
+3. Reset local stacks, or turn events on again for existing test clubs.
 
-Rollback before step 4: revert the client and AppView. The originals are still in the details space until each copy is indexed, and copies already indexed are plain calendar records that the reverted AppView ignores.
+Rollback: revert the client and AppView. Records written in calendar spaces are then ignored, as old `clubEvents` spaces are after the switch.
+
+## Research (2026-12-06)
+
+- **Proposal 0016** ([bluesky-social/proposals](https://github.com/bluesky-social/proposals/blob/main/0016-permissioned-data/README.md)): a space type's `collections` are those clients "should expect"; all spaces "may contain records of any type"; a declaration may list collections "from any NSID domain"; an omitted `collection` in a `space:` scope defaults to the declaration's, and clients may request broader permissions. Apps wanting a fixed set should enumerate collections.
+- **Upstream calendar README** (tangled.org/lexicon.community/lexicons, `community/lexicon/calendar/README.md` at `6276dfc7`): describes the type as a draft holding ordinary `event` and `rsvp` records, with access up to the space's policy. It says nothing against other collections. The "never extend" rule we had cited is our own vendoring README's, about the record schemas.
+- **Nick Gerakines, "Permissioned Data Shapes: Private Events"** ([leaflet](https://ngerakines.leaflet.pub/3mqxalpvn4k2e)): the same space type for private events, in a strawman whose declaration lists `app.bsky.feed.post` beside events and RSVPs for discussion, noting the protocol doesn't constrain which collections a space holds.
 
 ## Spike findings (task 1.2, 2026-12-06, `@atproto/pds` 0.6.0)
 
@@ -82,7 +86,7 @@ Task 4.1 is therefore mostly done by vendoring: `dev.sh` publishes the declarati
 - A pushed authorization request for `space:community.lexicon.calendar.collection?authority=*&collection=community.lexicon.calendar.rsvp&collection=app.activitytracker.club.rsvpDetails` was accepted (consent page 200, listing both).
 - The PDS's own `ScopePermissions` (`@atproto/oauth-scopes` 0.6.0, run in the container) with that grant allows creating `club.rsvpDetails` in `at:space/<club>/community.lexicon.calendar.collection/self`. With only the declared collection it refuses it (`ScopeMissingError`), as with today's grants.
 
-So the premise of decision 1 is false for this PDS version. Keeping details out of the calendar space is still the community type's contract (its declaration and README), and another PDS or a later release may enforce declarations. That is a choice to make before group 2, not something this spike settles; see task 1.3.
+So nothing in the PDS keeps our collections out of a calendar space, and Research below shows that's by design. Decision 1 follows from it.
 
 **Live member sign-in (2026-12-06).** alice.test stood in for the club: `createSpace` of `community.lexicon.calendar.collection` (skey `calspike`, `memberspace` policy), with bob.test added by `putMembers` as a writer. bob.test then signed in through the PDS's own consent page from a throwaway loopback client (DPoP, PKCE, pushed authorization request) and wrote into his copy of the space with the token:
 
