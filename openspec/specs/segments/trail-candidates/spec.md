@@ -337,7 +337,7 @@ For OSM data, the features a candidate's id follows SHALL be its ways and its en
 - **THEN** the candidates that follow it get new ids
 
 ### Requirement: A candidate holds what a segment needs
-Each candidate SHALL hold its id, region, sport group, kind, name, line, length in metres, source, licence, whether it is one-way, its climb when it has one (`uphill` or `downhill`), and its trail attributes when any are known (`segments/trail-attributes`). An OSM candidate SHALL have `source` `osm`, `license` `ODbL-1.0` and the ids of the OSM ways it follows. An agency candidate SHALL have `source` `agency`, the feature ids it follows, and its dataset's licence and attribution: `CC0-1.0` and its agency's name for the Forest Service, Park Service and BLM, and its mapping's for a mapped dataset. Its line SHALL be encoded as a `feed.segment` line is, stay within 1 m of the trail, and fit a `feed.segment` record.
+Each candidate SHALL hold its id, region, sport group, kind, name, line, length in metres, source, licence, whether it is one-way, its climb when it has one (`uphill` or `downhill`), and its trail attributes when any are known (`segments/trail-attributes`). A candidate's line SHALL be encoded as a `feed.segment` line is, stay within 1 m of the trail, and fit a `feed.segment` record.
 
 #### Scenario: Candidate written
 - **WHEN** an extract gives a candidate for a 2 km ride trail
@@ -351,10 +351,6 @@ Each candidate SHALL hold its id, region, sport group, kind, name, line, length 
 - **WHEN** a trail's line within 1 m of it would not fit a `feed.segment` record
 - **THEN** its candidate's line is coarser only as far as it needs to be to fit
 
-#### Scenario: Forest Service candidate written
-- **WHEN** the Forest Service's trails give a candidate for a 3 km hiking trail
-- **THEN** its entry holds `source` `agency`, `license` `CC0-1.0`, the attribution "USDA Forest Service" and the feature ids it follows
-
 #### Scenario: Lift candidate written
 - **WHEN** an extract gives a candidate for a named chairlift
 - **THEN** its entry holds sport group `alpine`, kind `lift`, `source` `osm` and the id of the chairlift's way
@@ -366,6 +362,13 @@ Each candidate SHALL hold its id, region, sport group, kind, name, line, length 
 #### Scenario: Candidate with no attribute data
 - **WHEN** an extract gives a candidate whose ways carry none of the tags trail attributes read
 - **THEN** its entry holds no trail attributes
+
+### Requirement: A candidate names its source and licence
+An OSM candidate SHALL have `source` `osm`, `license` `ODbL-1.0` and the ids of the OSM ways it follows. An agency candidate SHALL have `source` `agency`, the feature ids it follows, and its dataset's licence and attribution: `CC0-1.0` and its agency's name for the Forest Service, Park Service and BLM, and its mapping's for a mapped dataset.
+
+#### Scenario: Forest Service candidate written
+- **WHEN** the Forest Service's trails give a candidate for a 3 km hiking trail
+- **THEN** its entry holds `source` `agency`, `license` `CC0-1.0`, the attribution "USDA Forest Service" and the feature ids it follows
 
 #### Scenario: Mapped dataset candidate written
 - **WHEN** Draper City's trails give a candidate for the Oak Vista Trail

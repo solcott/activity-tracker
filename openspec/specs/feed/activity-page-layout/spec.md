@@ -44,7 +44,14 @@ Every figure on the page and the import preview SHALL show its full label, wrapp
 - **THEN** "7.83" is drawn larger than "mi"
 
 ### Requirement: A card for each metric
-The page SHALL show one card for each metric the activity has data for and the viewer was served: heart rate, power, cycling dynamics, speed, cadence, elevation, temperature, physiology, depth, oxygen, tank pressure, respiration, running dynamics, e-bike, gears, legs, lengths, sets and laps. The cards SHALL follow the sport's order (Lead card by sport). The first chart card SHALL open at full size; every other chart card SHALL show as a strip that opens in place, and an open card SHALL close back to its strip. Laps, legs, lengths and sets SHALL always show as tables.
+The page SHALL show one card for each metric the activity has data for and the viewer was served: heart rate, power, cycling dynamics, speed, cadence, elevation, temperature, physiology, depth, oxygen, tank pressure, respiration, running dynamics, e-bike, gears, legs, lengths, sets and laps. The cards SHALL follow the sport's order (Lead card by sport).
+
+#### Scenario: No streams
+- **WHEN** a manually entered run with no streams is opened
+- **THEN** the page shows the hero and no metric cards or strips
+
+### Requirement: Chart cards open from strips
+The first chart card SHALL open at full size; every other chart card SHALL show as a strip that opens in place, and an open card SHALL close back to its strip. Laps, legs, lengths and sets SHALL always show as tables.
 
 #### Scenario: Ride with heart rate and power
 - **WHEN** a ride with heart rate, power, speed, cadence and elevation streams is opened
@@ -53,10 +60,6 @@ The page SHALL show one card for each metric the activity has data for and the v
 #### Scenario: Opening a strip
 - **WHEN** the viewer taps the heart rate strip
 - **THEN** the heart rate card opens in its place with its chart and zones, and tapping its title closes it to a strip again
-
-#### Scenario: No streams
-- **WHEN** a manually entered run with no streams is opened
-- **THEN** the page shows the hero and no metric cards or strips
 
 ### Requirement: Metric card contents
 A chart card SHALL show, in order: the metric's title; its headline figures (average and maximum, or what replaces them for the metric, such as normalized power beside power); its chart with the average marked; the metric's other figures as label and value rows; then the zones, power curve or gears the metric has.
@@ -142,7 +145,7 @@ The hero and the stats list SHALL show elevation gain only when it is recorded, 
 - **THEN** the stats list has no Elevation group
 
 ### Requirement: Layout by window width
-The page SHALL arrange the same content by its window's width, on every platform alike. Below 600dp: one column of the mosaic, the header, the hero, the likes and comments block, the training load card, the lead card, the strips, the tables, segment efforts, lifts and the All data row. From 600dp to under 840dp: the mosaic and the hero side by side, then the rest as below 600dp with the strips two to a row. From 840dp: a side pane with the mosaic, header, hero, likes, comments block, Together with, training load and the All data row, beside the lead card, the strips (two to a row once their pane is 640dp wide), tables, segment efforts and lifts, the side pane staying in view as the cards scroll.
+The page SHALL arrange the same content by its window's width, on every platform alike. Below 600dp: one column of the mosaic, the header, the hero, the likes and comments block, the training load card, the lead card, the strips, the tables, segment efforts, lifts and the All data row.
 
 #### Scenario: Phone
 - **WHEN** the page is shown on a 390dp-wide iPhone or a 412dp-wide Android phone
@@ -152,13 +155,23 @@ The page SHALL arrange the same content by its window's width, on every platform
 - **WHEN** a desktop or web window is resized to 500dp wide
 - **THEN** the page shows the same one-column layout as a phone
 
-#### Scenario: Wide desktop window
-- **WHEN** the page is shown in a 1280dp-wide desktop or web window
-- **THEN** the mosaic, hero and comments sit in a side pane, the cards beside them, and the side pane stays in view while the cards scroll
-
 #### Scenario: Comments before the cards
 - **WHEN** a ride with eight metric cards and 14 comments is shown on a phone
 - **THEN** the comments block shows right after the likes, before the training load card and the cards
+
+### Requirement: Layout from 600dp
+From 600dp to under 840dp, the page SHALL show the mosaic and the hero side by side, then the rest as below 600dp with the strips two to a row.
+
+#### Scenario: Medium window
+- **WHEN** the page is shown in a 700dp-wide window
+- **THEN** the mosaic and the hero sit side by side, and the strips below show two to a row
+
+### Requirement: Layout from 840dp
+From 840dp, the page SHALL show a side pane with the mosaic, header, hero, likes, comments block, Together with, training load and the All data row, beside the lead card, the strips (two to a row once their pane is 640dp wide), tables, segment efforts and lifts, the side pane staying in view as the cards scroll.
+
+#### Scenario: Wide desktop window
+- **WHEN** the page is shown in a 1280dp-wide desktop or web window
+- **THEN** the mosaic, hero and comments sit in a side pane, the cards beside them, and the side pane stays in view while the cards scroll
 
 ### Requirement: Avg and max table
 The All data page SHALL show a table with one row per metric that has an average or maximum the viewer was served (heart rate, power, speed or pace, cadence, temperature), and columns Avg and Max. When the viewer was served a temperature stream, the table SHALL also have a Min column between Avg and Max, giving the lowest temperature, with an empty cell for every other metric. The activity page itself SHALL NOT show the table; each card's strip and headline give its average and maximum.
@@ -508,7 +521,7 @@ stored cadence in rpm. What is stored SHALL NOT change.
 - **THEN** the file's cadence is 85, as stored
 
 ### Requirement: Media mosaic
-The page SHALL open with a mosaic of the activity's route and photos the viewer may see. With a route, the map SHALL take the large tile and up to two photos SHALL stack beside it; with more photos than tiles, the last tile SHALL say how many more ("+2"). With no route, the photos SHALL fill the mosaic, one photo alone filling it. With neither, there SHALL be no mosaic. Tapping the map SHALL open the map, and tapping a photo SHALL open the gallery at it. Photos with a warning label SHALL stay blurred until revealed, and a taken-down activity SHALL show none.
+The page SHALL open with a mosaic of the activity's route and photos the viewer may see. With a route, the map SHALL take the large tile and up to two photos SHALL stack beside it; with more photos than tiles, the last tile SHALL say how many more ("+2"). With no route, the photos SHALL fill the mosaic, one photo alone filling it. With neither, there SHALL be no mosaic.
 
 #### Scenario: Ride with four photos
 - **WHEN** a ride with a route and four photos is opened on a phone
@@ -522,12 +535,22 @@ The page SHALL open with a mosaic of the activity's route and photos the viewer 
 - **WHEN** a manual walk with no route and no photos is opened
 - **THEN** there is no mosaic and the title leads the page
 
+### Requirement: Mosaic taps and hidden photos
+Tapping the mosaic's map SHALL open the map, and tapping a photo SHALL open the gallery at it. Photos with a warning label SHALL stay blurred until revealed, and a taken-down activity SHALL show none.
+
+#### Scenario: Opening a photo
+- **WHEN** the viewer taps the second photo in a ride's mosaic
+- **THEN** the gallery opens at that photo
+
 ### Requirement: Lead card by sport
-The cards SHALL follow the sport's order: on a ride power, heart rate, speed, cadence, elevation; on foot pace, heart rate, elevation, cadence, power; in a swim pace, heart rate, cadence; on a dive depth, tank pressure, temperature, oxygen, heart rate; on a ski or snowboard day the runs, speed, elevation, heart rate; in a sport without a rate the sets, then heart rate; otherwise heart rate, speed, power, elevation, cadence. Sections the order doesn't name SHALL follow in the page's section order. The first card in that order SHALL be the lead, open when the page opens.
+The cards SHALL follow the sport's order: on a ride power, heart rate, speed, cadence, elevation; on foot pace, heart rate, elevation, cadence, power; in a swim pace, heart rate, cadence; on a dive depth, tank pressure, temperature, oxygen, heart rate. The first card in that order SHALL be the lead, open when the page opens.
 
 #### Scenario: Ride without power
 - **WHEN** a ride with heart rate, speed and elevation but no power is opened
 - **THEN** heart rate is the open card and speed and elevation are strips
+
+### Requirement: Card order for other sports
+On a ski or snowboard day the cards SHALL follow the order runs, speed, elevation, heart rate; in a sport without a rate the sets, then heart rate; otherwise heart rate, speed, power, elevation, cadence. Sections the order doesn't name SHALL follow in the page's section order.
 
 #### Scenario: Strength
 - **WHEN** a weight training session with sets and heart rate is opened

@@ -41,20 +41,21 @@ For each flagged import, the athlete SHALL choose one of three actions:
 - **Import anyway:** save it as an activity of its own.
 - **Combine:** save it and combine it with the activity it repeats.
 
-The default action SHALL depend on the duplicate:
-- **An exact copy:** Ignore.
-- **Otherwise, in a batch, a duplicate whose sport differs from the activity it repeats:** Import anyway.
-- **Otherwise:** Combine.
-
 An import isn't saved until the search of the log has finished. Each duplicate SHALL offer Compare (`feed/duplicate-compare`), and a choice made there SHALL be the duplicate's choice.
-
-#### Scenario: Default
-- **WHEN** an import is flagged as a duplicate of a logged activity of the same sport, and isn't an exact copy
-- **THEN** Combine is selected, and Ignore and Import anyway can be chosen instead
 
 #### Scenario: Ignore
 - **WHEN** an athlete ignores a flagged ride and saves the rest of the import
 - **THEN** the ride is not saved, and their log is unchanged
+
+### Requirement: Each duplicate's default action
+The default action for a flagged import SHALL depend on the duplicate:
+- **An exact copy:** Ignore.
+- **Otherwise, in a batch, a duplicate whose sport differs from the activity it repeats:** Import anyway.
+- **Otherwise:** Combine.
+
+#### Scenario: Default
+- **WHEN** an import is flagged as a duplicate of a logged activity of the same sport, and isn't an exact copy
+- **THEN** Combine is selected, and Ignore and Import anyway can be chosen instead
 
 #### Scenario: Walk during a ski day in a batch
 - **WHEN** a batch holds a ski day from 9:00 to 15:00 and a walk from 12:00 to 12:30 recorded on a phone

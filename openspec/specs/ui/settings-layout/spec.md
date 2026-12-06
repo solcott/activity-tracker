@@ -6,7 +6,7 @@ How Settings is organized and navigated: a grouped list of rows that opens a pag
 ## Requirements
 
 ### Requirement: Settings is a grouped list
-Settings SHALL open with a search field (`ui/settings-search`) over a list of titled sections, in order: Account (one card showing the athlete's avatar, display name and handle, opening the Account page), General (units), Privacy & sharing (Activity defaults, Privacy zones, Segments & groups), Training (Training zones, Gear), Safety (Blocked accounts, Muted accounts), then Moderation where offered. Sign out SHALL NOT be on the list; it is on the Account page. Each row that opens a page SHALL be drawn as a navigation row, not a button.
+Settings SHALL open with a search field (`ui/settings-search`) over a list of titled sections, in order: Account (one card showing the athlete's avatar, display name and handle, opening the Account page), General (units), Privacy & sharing (Activity defaults, Privacy zones, Segments & groups), Training (Training zones, Gear), Safety (Blocked accounts, Muted accounts), then Moderation where offered.
 
 #### Scenario: Sections in order
 - **WHEN** an athlete who isn't a moderator opens Settings
@@ -19,6 +19,13 @@ Settings SHALL open with a search field (`ui/settings-search`) over a list of ti
 #### Scenario: Account row
 - **WHEN** alice, signed in as `alice.test` with the display name Alice Rivera, opens Settings
 - **THEN** the first section is Account, with one card showing her avatar, "Alice Rivera" and `alice.test` that opens the Account page
+
+### Requirement: Settings rows navigate and leave out Sign out
+Sign out SHALL NOT be on the Settings list; it is on the Account page. Each Settings row that opens a page SHALL be drawn as a navigation row, not a button.
+
+#### Scenario: Rows are navigation rows
+- **WHEN** alice opens Settings
+- **THEN** there is no Sign out row, and each row that opens a page is drawn as a navigation row, not a button
 
 ### Requirement: Units are chosen on the list
 The units choice SHALL stay on the Settings list itself, under General, with the same immediate save and its example line.
@@ -655,7 +662,7 @@ On iOS a sport's zones form SHALL be drawn with the system's own grouped form an
 - **THEN** Run uses the default zones again and the form returns to Training zones
 
 ### Requirement: Privacy zones is native on iOS
-On iOS the Privacy zones page SHALL be drawn with the system's own grouped list, a native map and navigation bar, in the shared page's words: the map of the zones; each zone as a strip by its name with its radius in the athlete's units, opening to its radius choices and Remove; Hide start and end as a strip with Off; and the shared notes on what zones do, hiding an activity's start or end, and other apps' copies, each one line with More. The map SHALL show each zone's stored centre and radius only. Its loading SHALL follow `ui/content-loading`.
+On iOS the Privacy zones page SHALL be drawn with the system's own grouped list, a native map and navigation bar, in the shared page's words: the map of the zones; each zone as a strip by its name with its radius in the athlete's units, opening to its radius choices and Remove; Hide start and end as a strip with Off; and the shared notes on what zones do, hiding an activity's start or end, and other apps' copies, each one line with More.
 
 #### Scenario: A zone's radius
 - **WHEN** alice, whose units are metric, chooses 600 m for Home
@@ -668,6 +675,13 @@ On iOS the Privacy zones page SHALL be drawn with the system's own grouped list,
 #### Scenario: Hiding the ends
 - **WHEN** alice chooses Off under Hide start and end
 - **THEN** her routes' starts and ends are no longer hidden outside her zones
+
+### Requirement: The iOS privacy zones map shows stored zones only
+On iOS the Privacy zones map SHALL show each zone's stored centre and radius only. The page's loading SHALL follow `ui/content-loading`.
+
+#### Scenario: Home on the map
+- **WHEN** alice's Home zone is stored with a 600 m radius
+- **THEN** the iOS map draws Home's circle at its stored centre with a 600 m radius
 
 ### Requirement: Adding a privacy zone here on iOS
 On an iPhone the Privacy zones page SHALL offer an optional label and Add a zone at my location, which SHALL read "Finding your location…" while it finds it, the system asking for the location first if the app may not use it yet. The zone SHALL be added with a 400 m radius and the label.

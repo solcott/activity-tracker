@@ -97,11 +97,14 @@ At creation, the AppView SHALL ask to join the club with its own service auth, a
 - **THEN** the AppView is admitted with `app`, and the club's join policy is invite only once it is
 
 ### Requirement: Owners choose whether the app reads the club
-An owner SHALL be able to turn the AppView's access off and on again as "Show this club in Activity Tracker". The app SHALL warn, before the owner turns it off, that the club's members and private details will stop showing in the app. Turning it on SHALL admit the AppView with `app` under any join policy. Only creating the club and turning access on SHALL make the AppView ask to join a club it already knows (it may have seen the club's declaration on Jetstream first): the app SHALL send those `notifyClub`s with `join` and service auth the club's own account mints at its host, and the AppView SHALL ask to join a club it knows only when the caller is the club itself, treating anyone else's request to join again as a plain notice.
+An owner SHALL be able to turn the AppView's access off and on again as "Show this club in Activity Tracker". The app SHALL warn, before the owner turns it off, that the club's members and private details will stop showing in the app. Turning it on SHALL admit the AppView with `app` under any join policy.
 
 #### Scenario: Access turned off
 - **WHEN** an owner turns off "Show this club in Activity Tracker"
 - **THEN** the AppView's membership is deleted, and after its last sync expires the club shows as limited or unavailable
+
+### Requirement: Only the club brings the AppView back
+Only creating the club and turning access on SHALL make the AppView ask to join a club it already knows (it may have seen the club's declaration on Jetstream first): the app SHALL send those `notifyClub`s with `join` and service auth the club's own account mints at its host, and the AppView SHALL ask to join a club it knows only when the caller is the club itself, treating anyone else's request to join again as a plain notice.
 
 #### Scenario: A member can't bring the AppView back
 - **WHEN** an owner turned access off and a member sends `notifyClub` naming the club with `join`

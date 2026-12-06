@@ -112,11 +112,14 @@ Finishing a recording SHALL keep it on the device until its activity is queued f
 ### Requirement: The recording screen is native on iOS
 On iOS the recording screen SHALL be drawn natively: the map with the route and position, the elapsed time with the distance, the sport's rate and the climb in the athlete's
 units on the sheet over it, the GPS status, the activity type (outdoor types only, fixed once recording starts), any
-failed finish, a recording offered back after the app stopped, and a change not saved on the device. The title, the description, the gear and who sees it SHALL be on the native Save step, not the recording screen.
+failed finish, a recording offered back after the app stopped, and a change not saved on the device.
 
 #### Scenario: Offered back
 - **WHEN** the app stopped during alice's ride and she opens Record again
 - **THEN** the screen says the recording stopped when the app closed, with the ride's time and distance so far
+
+### Requirement: Recording details are on the iOS Save step
+On iOS the title, the description, the gear and who sees it SHALL be on the native Save step, not the recording screen.
 
 #### Scenario: Details after Finish
 - **WHEN** alice taps Finish and then Save ride on iOS

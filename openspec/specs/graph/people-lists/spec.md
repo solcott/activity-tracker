@@ -7,7 +7,7 @@ Says what every listed account shows (who they are to the viewer, their sports, 
 ## Requirements
 
 ### Requirement: Listed accounts carry their sports and relationship
-Every account a people list serves SHALL carry the athlete's listed `sports` when they have any: search (`searchActors`), the follower and following lists, follow requests, the blocked and muted lists, and an activity's inviters (`feed/activity-invites`). For a signed-in caller, it SHALL also carry `viewer`, with `following`, `followedBy` and `followRequested` as `getProfile` reports them (`graph/follow-requests`). Both SHALL be filled for a whole page in a bounded number of queries, not one per account. Other `actor.defs#profileViewBasic`s, such as an activity's or a comment's author, SHALL NOT be required to carry `viewer` or `latestActivity`.
+Every account a people list serves SHALL carry the athlete's listed `sports` when they have any: search (`searchActors`), the follower and following lists, follow requests, the blocked and muted lists, and an activity's inviters (`feed/activity-invites`). For a signed-in caller, it SHALL also carry `viewer`, with `following`, `followedBy` and `followRequested` as `getProfile` reports them (`graph/follow-requests`).
 
 #### Scenario: Relationship
 - **WHEN** alice and bob effectively follow each other, and alice opens carol's Followers, which include bob
@@ -17,8 +17,15 @@ Every account a people list serves SHALL carry the athlete's listed `sports` whe
 - **WHEN** a signed-out client opens carol's Followers, which include bob
 - **THEN** bob's entry carries his sports and no `viewer` or `latestActivity`
 
+### Requirement: Listed accounts are filled per page
+A listed account's `sports` and `viewer` SHALL be filled for a whole page in a bounded number of queries, not one per account. Other `actor.defs#profileViewBasic`s, such as an activity's or a comment's author, SHALL NOT be required to carry `viewer` or `latestActivity`.
+
+#### Scenario: A page of followers
+- **WHEN** alice opens carol's Followers
+- **THEN** the page's sports and `viewer` are filled in a bounded number of queries, not one per account
+
 ### Requirement: Listed accounts carry their latest activity the viewer may see
-`latestActivity` SHALL be the newest activity of that athlete a feed would show the caller: one they may see under `visibleTo`, not labelled `!hide` (`moderation/labels`), and not a recording or member listed under another activity. It SHALL have its URI, sport and distance. It SHALL carry the activity's start only when the caller may see that activity's Start time category. It SHALL be absent when the caller may see none of the athlete's activities, when the caller is signed out, and in `getBlocks` and `getMutes`.
+`latestActivity` SHALL be the newest activity of that athlete a feed would show the caller: one they may see under `visibleTo`, not labelled `!hide` (`moderation/labels`), and not a recording or member listed under another activity. It SHALL have its URI, sport and distance. It SHALL carry the activity's start only when the caller may see that activity's Start time category.
 
 #### Scenario: A public ride
 - **WHEN** bob's newest activity is a public 42 km ride with a public start, and alice searches for bob
@@ -31,6 +38,9 @@ Every account a people list serves SHALL carry the athlete's listed `sports` whe
 #### Scenario: Start time narrower than the activity
 - **WHEN** bob's newest activity is public with its Start time category Only me
 - **THEN** the `latestActivity` alice is served has its sport and distance and no start
+
+### Requirement: When latest activity is absent
+`latestActivity` SHALL be absent when the caller may see none of the athlete's activities, when the caller is signed out, and in `getBlocks` and `getMutes`.
 
 #### Scenario: Nothing visible
 - **WHEN** alice may see none of bob's activities
@@ -48,8 +58,6 @@ Search, Followers, Following, the Inbox's requests and invites, Join activity's 
 - its latest activity line, as sport, how long ago and distance in the viewer's units, without how long ago when the start isn't served;
 - one trailing action.
 
-The relationship SHALL be Mutual when the viewer and the account follow each other effectively, Follows you when only the account follows the viewer, You follow when only the viewer follows the account, and none otherwise. No row SHALL show the viewer's own relationship to themselves.
-
 #### Scenario: A mutual in search
 - **WHEN** alice and bob follow each other and alice searches "bo"
 - **THEN** bob's row shows his avatar, "Bob", "@bob.test", the Mutual badge, his sport icons and "Ride · 2 days ago · 42 km"
@@ -58,8 +66,15 @@ The relationship SHALL be Mutual when the viewer and the account follow each oth
 - **WHEN** bob's latest activity has no start served to alice
 - **THEN** his row reads "Ride · 42 km"
 
+### Requirement: A person row's relationship
+A person row's relationship SHALL be Mutual when the viewer and the account follow each other effectively, Follows you when only the account follows the viewer, You follow when only the viewer follows the account, and none otherwise. No row SHALL show the viewer's own relationship to themselves.
+
+#### Scenario: Only the account follows
+- **WHEN** bob follows alice, alice doesn't follow bob, and alice searches "bo"
+- **THEN** bob's row shows the Follows you badge
+
 ### Requirement: Following from a row
-In Search and the follow lists, each account other than the viewer SHALL offer Follow, Following when the viewer follows them, or Requested while the viewer's follow waits for approval, at the row's trailing edge. A tap SHALL follow, unfollow or cancel the request as the profile's button does, showing progress and unavailable while that is written. The row SHALL stay where it is until the list loads again. Following SHALL be drawn as the secondary button, and no list SHALL draw a filled button on every row.
+In Search and the follow lists, each account other than the viewer SHALL offer Follow, Following when the viewer follows them, or Requested while the viewer's follow waits for approval, at the row's trailing edge. A tap SHALL follow, unfollow or cancel the request as the profile's button does, showing progress and unavailable while that is written. The row SHALL stay where it is until the list loads again.
 
 #### Scenario: Following from search
 - **WHEN** alice taps Follow on carol's row in search
@@ -73,20 +88,30 @@ In Search and the follow lists, each account other than the viewer SHALL offer F
 - **WHEN** alice appears in a list she is viewing
 - **THEN** her row has no follow action
 
+### Requirement: A row's follow button is secondary
+Following SHALL be drawn as the secondary button, and no list SHALL draw a filled button on every row.
+
+#### Scenario: Following in a list
+- **WHEN** alice opens her Following
+- **THEN** each row's Following is drawn as the secondary button, and no row has a filled button
+
 ### Requirement: Follow lists are sectioned by relationship
-Followers SHALL list its accounts under Mutual, then Follows you. Following SHALL list them under Mutual, then You follow. On someone else's lists, accounts SHALL be sectioned by their relationship to the viewer, and accounts with none SHALL be under Others, last. Each section SHALL show the number of its accounts loaded so far, and sections with none SHALL be left out. The list's total SHALL stay under its title. Paging, the empty message and Remove (`graph/follow-requests`) SHALL work as before.
+Followers SHALL list its accounts under Mutual, then Follows you. Following SHALL list them under Mutual, then You follow. Each section SHALL show the number of its accounts loaded so far, and sections with none SHALL be left out. The list's total SHALL stay under its title. Paging, the empty message and Remove (`graph/follow-requests`) SHALL work as before.
 
 #### Scenario: Alice's followers
 - **WHEN** alice opens her Followers, and she follows bob back but not carol
 - **THEN** Mutual (1) lists bob, and Follows you (1) lists carol
 
-#### Scenario: Someone else's following
-- **WHEN** alice opens bob's Following, which has carol (who follows alice back) and dave (no relation to alice)
-- **THEN** Mutual lists carol, and Others lists dave
-
 #### Scenario: No mutuals
 - **WHEN** none of alice's followers is followed back
 - **THEN** there's no Mutual section
+
+### Requirement: Someone else's follow lists
+On someone else's lists, accounts SHALL be sectioned by their relationship to the viewer, and accounts with none SHALL be under Others, last.
+
+#### Scenario: Someone else's following
+- **WHEN** alice opens bob's Following, which has carol (who follows alice back) and dave (no relation to alice)
+- **THEN** Mutual lists carol, and Others lists dave
 
 ### Requirement: Search results are sectioned
 Search results SHALL list accounts the viewer follows (Mutual and You follow) under You follow, then everyone else under Others, each keeping the search's order inside its section, and leaving out a section with none. Blocked accounts SHALL stay out of results (`graph/blocks`).

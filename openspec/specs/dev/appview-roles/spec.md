@@ -6,11 +6,14 @@ Lets the AppView's API run as several processes, so the routes athletes' PDSes d
 ## Requirements
 
 ### Requirement: A process serves the API, the worker, or both
-The AppView SHALL read its roles from `APPVIEW_ROLES`, comma-separated `api` and `worker`, both when unset or blank, and SHALL refuse to start on an unknown role. A process with the `api` role SHALL serve every client, PDS and space host route (XRPC, the well-known documents, images). A process with the `worker` role SHALL run every background worker and mount the admin site, whose actions drive those workers. A process without the `api` role SHALL serve only the `_health` and `_ready` probes and the admin site; one without the `worker` role SHALL run no background worker and not mount the admin site.
+The AppView SHALL read its roles from `APPVIEW_ROLES`, comma-separated `api` and `worker`, both when unset or blank, and SHALL refuse to start on an unknown role. A process with the `api` role SHALL serve every client, PDS and space host route (XRPC, the well-known documents, images). A process with the `worker` role SHALL run every background worker and mount the admin site, whose actions drive those workers.
 
 #### Scenario: A replicated API
 - **WHEN** two processes run with `APPVIEW_ROLES=api` and one with `APPVIEW_ROLES=worker`, and one API process restarts
 - **THEN** the other keeps answering `checkAccess` and clients, and indexing goes on in the worker
+
+### Requirement: A process leaves out the work of a role it lacks
+A process without the `api` role SHALL serve only the `_health` and `_ready` probes and the admin site; one without the `worker` role SHALL run no background worker and not mount the admin site.
 
 #### Scenario: A worker alone
 - **WHEN** a process runs with `APPVIEW_ROLES=worker`

@@ -45,7 +45,7 @@ A Mayors board SHALL count, per athlete, every effort on the segment in the wind
 - **THEN** a follower sees a count of 7, and a viewer who doesn't follow them sees 4
 
 ### Requirement: Most efforts first, first to reach it wins
-A board SHALL hold one entry per athlete with at least one counted effort, ordered by count, most first. Among equal counts, the athlete who reached their count first SHALL be first: the one whose latest counted effort in the window started at the earlier moment. Among those still equal, the athlete whose first counted effort in the window started earlier SHALL be first, and then the order SHALL be by athlete identifier, so it is stable from page to page. Each entry SHALL give its rank, the athlete, the count and the local date of their latest counted effort in the window, as the date the count was reached. An entry SHALL NOT give a time of day, and the board SHALL use effort start times only to order its entries.
+A board SHALL hold one entry per athlete with at least one counted effort, ordered by count, most first. Among equal counts, the athlete who reached their count first SHALL be first: the one whose latest counted effort in the window started at the earlier moment. Among those still equal, the athlete whose first counted effort in the window started earlier SHALL be first, and then the order SHALL be by athlete identifier, so it is stable from page to page.
 
 #### Scenario: More efforts
 - **WHEN** athlete A has 12 counted efforts and B has 9
@@ -62,6 +62,13 @@ A board SHALL hold one entry per athlete with at least one counted effort, order
 #### Scenario: Holding the count by riding again
 - **WHEN** A, ranked 1st with 10 efforts, rides the segment again
 - **THEN** A has 11 efforts and stays 1st
+
+### Requirement: A Mayors entry gives the day its count was reached
+Each entry on a Mayors board SHALL give its rank, the athlete, the count and the local date of their latest counted effort in the window, as the date the count was reached. An entry SHALL NOT give a time of day, and the board SHALL use effort start times only to order its entries.
+
+#### Scenario: Entry for the Mayor
+- **WHEN** athlete A is ranked 1st with 12 counted efforts, the latest on 3 October
+- **THEN** A's entry gives rank 1, A, 12 and 3 October, with no time of day
 
 ### Requirement: Mayors boards cover a window
 A board SHALL cover the last 90 days by default, or, when asked, today, all time, this or last calendar year, this or last calendar month, or this or last week. An effort SHALL belong to a window by its activity's local date, compared with the AppView's current date in UTC. The last 90 days SHALL be today and the 89 days before it. Weeks SHALL start on Monday. An unknown window SHALL be refused.
@@ -232,7 +239,7 @@ Every place on a Mayors board SHALL belong to exactly one athlete: no two entrie
 - **THEN** their own entry is ranked 2nd
 
 ### Requirement: The Mayors screen crowns its Mayor
-On every platform the Mayors screen SHALL show the entry ranked 1st with a crown in place of its rank number, in the board's accent and taking the rank column's width, so the rows' names stay aligned. Assistive technology SHALL read the crown as "Mayor". That entry's line SHALL read "Mayor · Reached" with the day it reached its count. Every other entry SHALL show its rank number, unaccented as before, and SHALL NOT be crowned. When the viewer is the Mayor, their crowned row SHALL also be marked as their own.
+On every platform the Mayors screen SHALL show the entry ranked 1st with a crown in place of its rank number, in the board's accent and taking the rank column's width, so the rows' names stay aligned. Assistive technology SHALL read the crown as "Mayor". That entry's line SHALL read "Mayor · Reached" with the day it reached its count. Every other entry SHALL show its rank number, unaccented as before, and SHALL NOT be crowned.
 
 #### Scenario: Crowned first entry
 - **WHEN** a viewer opens a Mayors board where Bob has 14 efforts, reached on 3 November, Alice 14, reached on 9 November, and Cy 11
@@ -241,6 +248,9 @@ On every platform the Mayors screen SHALL show the entry ranked 1st with a crown
 #### Scenario: No efforts, no crown
 - **WHEN** no one has an effort in the chosen window
 - **THEN** the screen shows its empty message and no crown
+
+### Requirement: The viewer's crowned row is their own
+On the Mayors screen, when the viewer is the Mayor, their crowned row SHALL also be marked as their own.
 
 #### Scenario: The viewer is Mayor
 - **WHEN** the viewer is ranked 1st

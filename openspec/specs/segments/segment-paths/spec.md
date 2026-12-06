@@ -235,8 +235,6 @@ A segment in the segment importer's repo SHALL also lie on a path in that repo w
 - the path is open to the segment's sport group;
 - the segment follows the path as far as any segment must (a quarter of its length or 1 km, whichever is shorter).
 
-It SHALL lie on its other paths by the 90% rule. This SHALL be recomputed whenever the segment or the path is indexed, as path membership is.
-
 #### Scenario: Cut from a folded trail
 - **WHEN** the importer's "Rush: Gas Line (Bike Trail) ↔ Canyon Hollow" names `us-ut-draper:TC_41`, the Rush Trail path names `us-ut-draper:TC_41` among its features, and 89% of the segment lies within 5 m of Rush Trail's line
 - **THEN** the segment lies on Rush Trail
@@ -248,6 +246,9 @@ It SHALL lie on its other paths by the 90% rule. This SHALL be recomputed whenev
 #### Scenario: A rider's segment
 - **WHEN** a rider's segment follows Rush Trail for 85% of its length
 - **THEN** it lies on Rush Trail by the quarter-length rule, as before, and features don't apply to it
+
+### Requirement: An imported segment's other paths
+A segment in the segment importer's repo SHALL lie on its other paths by the 90% rule. Which paths it lies on SHALL be recomputed whenever the segment or the path is indexed, as path membership is.
 
 #### Scenario: A segment with no features
 - **WHEN** an imported OSM segment names no features and follows a path for 89% of its length

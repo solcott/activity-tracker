@@ -205,7 +205,7 @@ For a signed-in viewer, `getProfile` SHALL report the athlete's follow record of
 - **THEN** the view has no `viewer.followedBy`
 
 ### Requirement: The follow lists are native on iOS
-On iOS the Followers and Following lists SHALL be drawn with the system's own list, section headers and navigation bar, and SHALL show what the shared lists show, in the same words: the list's name as its title with the athlete's handle under it once known, the relationship sections with their counts (`graph/people-lists`), and each account as the native person row, opening its profile when tapped outside its action; the empty list's message. They SHALL load page by page following `ui/content-loading`, asking for the next page only once the last account loaded is on screen.
+On iOS the Followers and Following lists SHALL be drawn with the system's own list, section headers and navigation bar, and SHALL show what the shared lists show, in the same words: the list's name as its title with the athlete's handle under it once known, the relationship sections with their counts (`graph/people-lists`), and each account as the native person row, opening its profile when tapped outside its action; the empty list's message.
 
 #### Scenario: Alice's followers
 - **WHEN** a viewer opens alice's Followers, and bob and carol follow her, and the viewer follows neither
@@ -215,13 +215,16 @@ On iOS the Followers and Following lists SHALL be drawn with the system's own li
 - **WHEN** a viewer opens the Following list of an athlete who follows no one
 - **THEN** the page is titled "Following" and reads "Not following anyone yet."
 
-#### Scenario: Before the first page answers
-- **WHEN** a viewer opens a follow list whose first page hasn't answered
-- **THEN** the page shows its progress and no handle under the title
-
 #### Scenario: Opening an account
 - **WHEN** a viewer taps Bob's row outside its button in a follow list
 - **THEN** Bob's profile opens, as from the shared list
+
+### Requirement: The follow lists page on iOS
+On iOS the Followers and Following lists SHALL load page by page following `ui/content-loading`, asking for the next page only once the last account loaded is on screen.
+
+#### Scenario: Before the first page answers
+- **WHEN** a viewer opens a follow list whose first page hasn't answered
+- **THEN** the page shows its progress and no handle under the title
 
 ### Requirement: Removing a follower on iOS
 On iOS the athlete's own Followers list SHALL offer Remove beside each account exactly when the shared list does (policy `approve`), unavailable while that account's removal is written. A failed removal SHALL show above the accounts, which stay.

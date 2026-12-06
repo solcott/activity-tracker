@@ -14,11 +14,20 @@ A club's stats SHALL count an activity only when all of the following hold:
 - neither it nor its account is taken down
 - its average speed is within its sport's cap, where the sport has one
 
-An Only me activity SHALL never count. Whether the activity is kept off club feeds SHALL NOT change whether it counts.
-
 #### Scenario: Followers activity counts for everyone
 - **WHEN** a listed member records a Followers ride, and a club member who doesn't follow them opens the club's stats
 - **THEN** the ride is in the totals that member sees
+
+#### Scenario: Implausible speed
+- **WHEN** a member's ride averages faster than the ride cap
+- **THEN** it counts in no total and on no board
+
+#### Scenario: Combined recordings count once
+- **WHEN** a member combines two devices' recordings of one ride
+- **THEN** the ride counts once
+
+### Requirement: Only me never counts in club stats
+An Only me activity SHALL never count in a club's stats. Whether the activity is kept off club feeds SHALL NOT change whether it counts.
 
 #### Scenario: Only me never counts
 - **WHEN** a listed member records an Only me run
@@ -31,14 +40,6 @@ An Only me activity SHALL never count. Whether the activity is kept off club fee
 #### Scenario: Kept off club feeds
 - **WHEN** a listed member saves an activity with Show in club feeds off
 - **THEN** it still counts in their clubs' stats
-
-#### Scenario: Implausible speed
-- **WHEN** a member's ride averages faster than the ride cap
-- **THEN** it counts in no total and on no board
-
-#### Scenario: Combined recordings count once
-- **WHEN** a member combines two devices' recordings of one ride
-- **THEN** the ride counts once
 
 ### Requirement: Stats never reveal an activity
 Club stats SHALL serve only totals per member and per club: distance, moving time, elevation gain and an activity count, with the number of members contributing. Totals SHALL count only the members the club's leaderboard shows the viewer, so blocked and hidden members are left out of both. They SHALL never serve an activity, its URI, its start time, its place or its own figures.

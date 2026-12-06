@@ -260,7 +260,7 @@ The AppView SHALL index at most 10 new segments per creator in any 24 hours and 
 - **THEN** the AppView returns no segments and an allowance of 8
 
 ### Requirement: A segment's data source is credited where its line is drawn
-Wherever the app draws a segment's line, it SHALL credit the data the line came from, by the record's `source`: an `osm` segment SHALL show "© OpenStreetMap contributors" linking to OpenStreetMap's copyright page, with its licence; an `agency` segment SHALL credit trail data from the agency its attribution names, or public agency trail data when it names none, and SHALL also name its licence when that is `CC-BY-4.0` or `ODC-By-1.0`; an `athlete` segment SHALL show only its creator. Any other source SHALL show its licence identifier.
+Wherever the app draws a segment's line, it SHALL credit the data the line came from, by the record's `source`: an `osm` segment SHALL show "© OpenStreetMap contributors" linking to OpenStreetMap's copyright page, with its licence; an `agency` segment SHALL credit trail data from the agency its attribution names, or public agency trail data when it names none, and SHALL also name its licence when that is `CC-BY-4.0` or `ODC-By-1.0`.
 
 #### Scenario: OpenStreetMap segment
 - **WHEN** a viewer opens a segment whose record has `source` `osm` and `license` `ODbL-1.0`
@@ -274,6 +274,13 @@ Wherever the app draws a segment's line, it SHALL credit the data the line came 
 - **WHEN** a viewer opens a segment whose record has `source` `agency` and no attribution
 - **THEN** the segment screen credits public agency trail data
 
+#### Scenario: Agency segment under an attribution licence
+- **WHEN** a viewer opens a segment whose record has `source` `agency`, `license` `CC-BY-4.0` and the attribution "Draper City GIS Division"
+- **THEN** the segment screen credits trail data from Draper City GIS Division under CC BY 4.0
+
+### Requirement: Athlete and other segments are credited by creator or licence
+Wherever the app draws a segment's line, an `athlete` segment SHALL show only its creator. Any other source than `osm`, `agency` or `athlete` SHALL show its licence identifier.
+
 #### Scenario: Attribution on another source ignored
 - **WHEN** a viewer opens an athlete's segment whose record has an attribution
 - **THEN** the segment screen shows "By" and the creator's handle, and not the attribution
@@ -285,10 +292,6 @@ Wherever the app draws a segment's line, it SHALL credit the data the line came 
 #### Scenario: Unknown source
 - **WHEN** a viewer opens a segment whose record has `source` `survey` and `license` `CC-BY-4.0`
 - **THEN** the segment screen shows `CC-BY-4.0` as the data's licence
-
-#### Scenario: Agency segment under an attribution licence
-- **WHEN** a viewer opens a segment whose record has `source` `agency`, `license` `CC-BY-4.0` and the attribution "Draper City GIS Division"
-- **THEN** the segment screen credits trail data from Draper City GIS Division under CC BY 4.0
 
 ### Requirement: Seeded segments can carry an import source
 The development seed script SHALL be able to write a segment with `source` `osm` and `license` `ODbL-1.0`, or `source` `agency`, `license` `CC0-1.0` and the attribution "USDA Forest Service", instead of an athlete segment, so the credit can be tested without an importer.

@@ -9,10 +9,7 @@ Says how an activity or a post is drawn as a card wherever the app lists one: an
 ### Requirement: An activity card opens with its picture
 An activity card SHALL open with its picture, flush to the card's top and sides and clipped by its corners:
 - with a route or photos the viewer may see, the mosaic the activity's page opens with: the route the large tile and up to two photos stacked beside it, the last showing how many more there are, or the photos alone when there's no route;
-- with neither, and a chart the card previews (a run's splits, a dive's depth), that chart on a tonal tile with its title and summary at its top;
-- with none of these, no picture: the card opens with its author line.
-
-The mosaic SHALL be 200dp tall (200pt on iOS) and 280dp (280pt) once the card is at least 480dp wide. Blurred photos, their reveal and a taken-down activity's placeholders SHALL work in the picture as they do on the activity's page.
+- with neither, and a chart the card previews (a run's splits, a dive's depth), that chart on a tonal tile with its title and summary at its top.
 
 #### Scenario: Ride with photos
 - **WHEN** bob's feed shows alice's ride with a route and three photos
@@ -22,9 +19,15 @@ The mosaic SHALL be 200dp tall (200pt on iOS) and 280dp (280pt) once the card is
 - **WHEN** bob's feed shows mia's dive with no route and no photos
 - **THEN** her card opens with the dive's depth chart and "Deepest 32.4 m" at its top
 
+### Requirement: A card with nothing to picture opens with its author line
+An activity card with no route or photos the viewer may see and no chart the card previews SHALL have no picture: the card opens with its author line.
+
 #### Scenario: Strength session
 - **WHEN** a card shows a strength session with no route, photos or preview chart
 - **THEN** the card opens with the author line, with no empty picture
+
+### Requirement: An activity card's mosaic size and hidden photos
+An activity card's mosaic SHALL be 200dp tall (200pt on iOS) and 280dp (280pt) once the card is at least 480dp wide. Blurred photos, their reveal and a taken-down activity's placeholders SHALL work in the picture as they do on the activity's page.
 
 #### Scenario: Wide window
 - **WHEN** the same ride's card is drawn 720dp wide in an Expanded window
@@ -32,7 +35,7 @@ The mosaic SHALL be 200dp tall (200pt on iOS) and 280dp (280pt) once the card is
 
 ### Requirement: An activity card's words and figures follow its picture
 Under its picture an activity card SHALL show, in order:
-1. the author line: the avatar, the name, then muted, the start and whom it was done with ("Today at 7:12 AM · with Carol"), and the visibility badge when it isn't public;
+1. the author line (An activity card's author line);
 2. a moderation notice its labels call for;
 3. the sport icon and title;
 4. a dive's site;
@@ -42,8 +45,6 @@ Under its picture an activity card SHALL show, in order:
 8. the card's preview below the figures when the picture didn't take it (a run's splits with a route, a ski day's first runs);
 9. the action row.
 
-A label that hides the activity SHALL still hide it as today, and a warning notice SHALL show before the picture is revealed.
-
 #### Scenario: Order on the card
 - **WHEN** bob's feed shows alice's titled public ride with a route, done with carol
 - **THEN** her card shows the mosaic, then "Alice Moreno · Today at 7:12 AM · with Carol", the ride icon and title, then distance, time and elevation, then the action row
@@ -52,14 +53,25 @@ A label that hides the activity SHALL still hide it as today, and a warning noti
 - **WHEN** a card shows a run with a route and laps
 - **THEN** the route heads the card and its splits sparkline shows under the figures
 
+### Requirement: An activity card's author line
+An activity card's author line SHALL show the avatar, the name, then muted, the start and whom it was done with ("Today at 7:12 AM · with Carol"), and the visibility badge when it isn't public.
+
+#### Scenario: Followers ride done together
+- **WHEN** bob's feed shows alice's Followers ride, done with carol
+- **THEN** its author line reads "Alice Moreno · Today at 7:12 AM · with Carol" with the Followers badge
+
+### Requirement: Labels on an activity card
+A label that hides the activity SHALL still hide its card as today, and a warning notice SHALL show before the card's picture is revealed.
+
+#### Scenario: Warning label
+- **WHEN** bob's feed shows an activity with a warning label
+- **THEN** its card shows the warning notice, and the picture stays hidden until he reveals it
+
 ### Requirement: A card's actions are one quiet row
 A card SHALL end in one row of actions, each an icon and its count:
 - an activity card: Like (on others' activities only, filled in amber once the viewer gave one) with the like count, and the comment count;
 - a post card: Like, the comment count, Repost (filled in amber once the viewer reposted) and Quote, each with its count;
-- on either, the comment count opens the subject's Comments screen;
-- a trailing menu with what the card offers beyond these (Report on someone else's post, Delete on the viewer's own quote).
-
-A non-public activity SHALL show Like and its counts as a public one does (`feed/activity-visibility`). No action SHALL be a filled button.
+- on either, the comment count opens the subject's Comments screen.
 
 #### Scenario: Liked ride
 - **WHEN** bob's feed shows alice's ride with 5 likes, one of them his, and 2 comments
@@ -73,20 +85,37 @@ A non-public activity SHALL show Like and its counts as a public one does (`feed
 - **WHEN** alice's feed shows her own ride
 - **THEN** its row shows the like count without a Like button
 
+### Requirement: A non-public activity's card offers Like
+A non-public activity's card SHALL show Like and its counts as a public one does (`feed/activity-visibility`).
+
+#### Scenario: Followers ride
+- **WHEN** bob's feed shows alice's Followers ride with 3 likes
+- **THEN** its row shows Like with 3 and the comment count, as a public ride's does
+
+### Requirement: A card's action row ends in its menu
+A card's action row SHALL end in a trailing menu with what the card offers beyond its actions (Report on someone else's post, Delete on the viewer's own quote). No action SHALL be a filled button.
+
+#### Scenario: Someone else's post
+- **WHEN** bob's feed shows sam's post
+- **THEN** its action row ends in a menu offering Report, and none of its actions is a filled button
+
 ### Requirement: A post card nests what it carries
-A post card SHALL have no picture head. It SHALL show the author line (the name, then muted when it was written, "Today at 7:12 AM", and the visibility badge when it isn't public, as an activity card's), the post's text and what it embeds as an inset tonal tile:
-- a name proposal: the place's sport icon, "Name for segment Dog Hill", the proposed name, its status and totals, and the vote buttons (Vote for outlined, Against a text button: no action on a card is a filled button);
-- a quote: the quoted post as an inset card with its own author line, or "Post unavailable" as `feed/quote-posts` says.
+A post card SHALL have no picture head. It SHALL show the author line (the name, then muted when it was written, "Today at 7:12 AM", and the visibility badge when it isn't public, as an activity card's), the post's text and what it embeds as an inset tonal tile (A post card's embeds).
 
 A post in the timeline through a repost SHALL say "Reposted by" and the reposter in a muted line above its author line.
-
-#### Scenario: Proposal post
-- **WHEN** bob's feed shows his post proposing "Wiggly Woods" for Dog Hill, open with 4 up and 1 down
-- **THEN** its card shows his text over a tile reading "Name for segment Dog Hill", "Wiggly Woods" and "Open for votes · 4 up · 1 down", with the vote buttons
 
 #### Scenario: Repost
 - **WHEN** alice reposted sam's post and bob's feed shows it
 - **THEN** the card starts with "Reposted by Alice Moreno", then sam's author line and text
+
+### Requirement: A post card's embeds
+A post card's inset tonal tile SHALL show what the post embeds:
+- a name proposal: the place's sport icon, "Name for segment Dog Hill", the proposed name, its status and totals, and the vote buttons (Vote for outlined, Against a text button: no action on a card is a filled button);
+- a quote: the quoted post as an inset card with its own author line, or "Post unavailable" as `feed/quote-posts` says.
+
+#### Scenario: Proposal post
+- **WHEN** bob's feed shows his post proposing "Wiggly Woods" for Dog Hill, open with 4 up and 1 down
+- **THEN** its card shows his text over a tile reading "Name for segment Dog Hill", "Wiggly Woods" and "Open for votes · 4 up · 1 down", with the vote buttons
 
 ### Requirement: Day headings name each day of the feed
 The feed SHALL put a heading over the first item of each day ("Today", "Yesterday" or the date), outside the cards and above them, in the order `feed/timeline-order` gives: an item from a later day than the heading above it stays under that heading.

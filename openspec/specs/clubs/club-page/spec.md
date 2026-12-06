@@ -62,7 +62,7 @@ Create club SHALL ask for:
 - who can join: Anyone, Approve requests or Invite only, default Approve requests
 - for a Public or Unlisted club, "Show members to anyone", default off, saying that non-members then see only the members who choose to be listed
 
-Create SHALL be disabled until there is a name and a sport. A failed create SHALL keep everything entered and say what failed.
+Create SHALL be disabled until there is a name and a sport.
 
 #### Scenario: Missing sport
 - **WHEN** an athlete has entered a name and no sport
@@ -75,6 +75,13 @@ Create SHALL be disabled until there is a name and a sport. A failed create SHAL
 #### Scenario: Creator's own listing
 - **WHEN** an athlete creates a club with Show members to anyone on
 - **THEN** they are asked once, as any member joining it is, whether non-members may see them in its list
+
+### Requirement: A failed create keeps the form
+A failed create SHALL keep everything entered and say what failed.
+
+#### Scenario: Create fails
+- **WHEN** creating a club fails
+- **THEN** everything the athlete entered is kept, and the page says what failed
 
 ### Requirement: Managing a club
 An admin SHALL be able to:

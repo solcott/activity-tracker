@@ -48,11 +48,14 @@ Another host SHALL take a host's address, check it as a listed host is checked, 
 - **THEN** the page says that isn't a host's address
 
 ### Requirement: Sign-up runs OAuth with prompt=create
-Sign up SHALL start an authorization at the host's authorization server, found from the host's URL, with `prompt=create` and no `login_hint`, using PAR, PKCE and DPoP as sign-in does. On completion, the new account's DID (the token response's `sub`) SHALL be resolved, and the session SHALL be kept only when that DID's PDS names the same authorization server that issued the tokens. Otherwise, the session SHALL be discarded and the page SHALL say the sign-up couldn't be finished and to sign in with the new handle.
+Sign up SHALL start an authorization at the host's authorization server, found from the host's URL, with `prompt=create` and no `login_hint`, using PAR, PKCE and DPoP as sign-in does.
 
 #### Scenario: Signed up and back
 - **WHEN** someone signs up at a host that supports `prompt=create` and approves the app
 - **THEN** they come back signed in to their new account
+
+### Requirement: Sign-up checks the new account's server
+On completion of sign-up, the new account's DID (the token response's `sub`) SHALL be resolved, and the session SHALL be kept only when that DID's PDS names the same authorization server that issued the tokens. Otherwise, the session SHALL be discarded and the page SHALL say the sign-up couldn't be finished and to sign in with the new handle.
 
 #### Scenario: A DID from another server
 - **WHEN** the token response's `sub` resolves to a PDS whose authorization server isn't the one that issued the tokens
