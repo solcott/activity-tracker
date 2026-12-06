@@ -59,6 +59,7 @@ import io.github.solcott.activitytracker.app.club.CreateClubPresenter
 import io.github.solcott.activitytracker.app.club.CreateClubScreen
 import io.github.solcott.activitytracker.app.club.EditClubProfileScreen
 import io.github.solcott.activitytracker.app.club.HomeMode
+import io.github.solcott.activitytracker.app.club.ReviewAppeal
 import io.github.solcott.activitytracker.app.club.ReviewConfirm
 import io.github.solcott.activitytracker.app.club.ReviewReason
 import io.github.solcott.activitytracker.app.club.ReviewSubject
@@ -164,6 +165,7 @@ import io.github.solcott.activitytracker.lexicon.atgrp.QuerySubjects
 import io.github.solcott.activitytracker.lexicon.atgrp.SubmitAppeal
 import io.github.solcott.activitytracker.lexicon.atgrp.SubmitReport
 import io.github.solcott.activitytracker.lexicon.atgrp.UpdateSubject
+import io.github.solcott.activitytracker.lexicon.atproto.LabelRecord
 import io.github.solcott.activitytracker.lexicon.atproto.LabelValue
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.activitytracker.lexicon.community.CalendarEventRecord
@@ -193,6 +195,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -2674,6 +2677,8 @@ class ClubPresenterTest {
             val second = awaitUntil { it.index == 1 }
             assertEquals(1, second.answered)
             assertEquals(rudeComment, second.current?.subject)
+            assertEquals(listOf(sellThread), second.answeredSubjects, "the side pane marks it answered")
+            assertEquals(1, second.waitingCount)
             val update = AtJson.parseToJsonElement(subjectUpdates.single()).jsonObject
             assertEquals(sellThread, update.getValue("subject").jsonPrimitive.content)
             assertEquals("resolved", update.getValue("status").jsonPrimitive.content)
@@ -2717,9 +2722,34 @@ class ClubPresenterTest {
             assertEquals(1, subjectUpdates.size, "resolved once")
             val label = AtJson.parseToJsonElement(labelPuts.single()).jsonObject
             assertEquals(discussionUri, label.getValue("space").jsonPrimitive.content)
-            assertEquals(LabelValue.TAKEDOWN, label.getValue("record").jsonObject.getValue("val").jsonPrimitive.content)
+            val record = label.getValue("record").jsonObject
+            assertEquals(LabelValue.TAKEDOWN, record.getValue("val").jsonPrimitive.content)
+            val reason = record.getValue(LabelRecord.REASON_KEY).jsonObject
+            assertEquals(ModReasonType.VIOLATION, reason.getValue("reasonType").jsonPrimitive.content, "the reason most reporters gave")
+            assertEquals("No drop", reason.getValue("rule").jsonPrimitive.content, "the rule the moderator named")
             val note = AtJson.parseToJsonElement(subjectUpdates.single()).jsonObject.getValue("note").jsonPrimitive.content
             assertEquals("take_down; rule: No drop", note)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aSubjectAnAppealReopenedShowsTheAppealAndNoUnnamedReasons() = runTest {
+        club = fakeClubView(roles = listOf("moderator", "member"))
+        twoReports()
+        subjectHistories[sellThread] =
+            """{"events":[${reportEvent("1", sellThread, ModReasonType.VIOLATION, rule = "r2")},""" +
+                """{"eventId":"4","createdAt":"2026-12-01T11:00:00Z","subject":"$sellThread",""" +
+                """"event":{"${'$'}type":"org.atgrp.mod.defs#statusEvent","status":"resolved","note":"take_down; rule: No drop"}},""" +
+                """{"eventId":"5","createdAt":"2026-12-01T12:00:00Z","subject":"$sellThread",""" +
+                """"event":{"${'$'}type":"org.atgrp.mod.defs#appealEvent","note":"  It's for members  "}}]}"""
+        val repository = clubs()
+        actAsClub(OAuthClientConfig.CLUB_SCOPE)
+        presenterTestOf({ review(repository) }) {
+            val detail = awaitUntil { it.shownDetail != null }.shownDetail!!
+            assertEquals(ReviewAppeal(Instant.parse("2026-12-01T12:00:00Z"), "It's for members"), detail.appeal)
+            assertEquals(emptyList(), detail.reasons, "no unnamed reason stands in for the appeal")
+            assertEquals(1, detail.history.size)
             cancelAndIgnoreRemainingEvents()
         }
     }

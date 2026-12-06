@@ -153,7 +153,9 @@ fun ClubThreadPresenter(
     var appealing by rememberRetained { mutableStateOf(false) }
     var revealed by rememberRetained { mutableStateOf(false) }
     val appealReload = rememberReload()
-    val appeal by
+    // An appeal just sent shows as waiting at once, before the host's history is read again; a new label starts afresh.
+    var appealSent by rememberRetained(clubLabel) { mutableStateOf(false) }
+    val readAppeal by
         produceRetainedState(AppealState.None, clubDid, clubLabel, ownThread, appealReload.key) {
             val did = clubDid
             if (did != null && clubLabel != null && ownThread) {
@@ -161,6 +163,7 @@ fun ClubThreadPresenter(
                     .onSuccess { value = ClubModerationNotices.appealState(it) }
             }
         }
+    val appeal = if (appealSent && readAppeal == AppealState.None) AppealState.Waiting else readAppeal
 
     val viewer = club?.basic?.viewer
     // A thread the AppView hasn't listed yet has no CID, so no comment, like or pin may name it until it has.
@@ -252,6 +255,7 @@ fun ClubThreadPresenter(
                 clubDid?.let { did ->
                     flights.launchAction(ClubThreadEvent.SendAppeal, UiError.Kind.SendAppeal, onError = { error = it }) {
                         moderation.appeal(did, ClubModerationRepository.discussionSubject(did, uri), appealNote.text.toString())
+                        appealSent = true
                         appealing = false
                         appealNote.clearText()
                         appealReload.retry()
@@ -292,7 +296,7 @@ fun ClubThreadPresenter(
             pinNeedsClubSignIn = pendingPin != null,
             signingInAsClub = signInFlow.signingIn,
             canReport = canInteract && !ownThread,
-            notice = clubLabel?.takeIf { ownThread }?.let { ModerationNotice(it, appeal = appeal) },
+            notice = thread.takeIf { ownThread }?.let { ClubLabels.notice(it, appeal) },
             appealing = appealing,
             sendingAppeal = flights.isRunning(ClubThreadEvent.SendAppeal),
             revealed = revealed,

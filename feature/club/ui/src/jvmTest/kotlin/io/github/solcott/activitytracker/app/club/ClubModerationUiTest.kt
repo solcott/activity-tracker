@@ -21,6 +21,7 @@ import io.github.solcott.activitytracker.lexicon.atproto.LabelValue
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 
 /** The review, and what club moderation leaves in the club: the placeholder, the collapse, the notice and the rules sheet. */
@@ -125,9 +126,10 @@ class ClubModerationUiTest {
                 ReviewSubjectKind.entries.map(ClubModerationTexts::unavailable) +
                 ReviewSubjectKind.entries.map(ClubModerationTexts::kindLabel) +
                 ModReasonType.ALL.map(ClubModerationTexts::reason) +
+                appealTexts +
                 AppealState.entries.mapNotNull(ClubModerationTexts::appealState) +
                 listOf(LabelValue.TAKEDOWN, LabelValue.HIDE).flatMap {
-                    val notice = ModerationNotice(it, rule = "No selling")
+                    val notice = ModerationNotice(it, rule = "No selling", reasonType = ModReasonType.SPAM)
                     listOf(ClubModerationTexts.noticeTitle(notice), ClubModerationTexts.noticeBody(notice))
                 } +
                 listOf(
@@ -164,6 +166,17 @@ class ClubModerationUiTest {
         val missing = texts.flatMap(::names).distinct().filterNot { it in known }
         assertTrue(missing.isEmpty(), "No string for $missing")
     }
+
+    /** The review's appeal marker and the side pane's Answered line. */
+    private val appealTexts: List<AppText>
+        get() {
+            val appeal = ReviewAppeal(Instant.fromEpochSeconds(0), "Not spam")
+            return listOfNotNull(
+                ClubModerationTexts.answeredRow,
+                ClubModerationTexts.appealed(appeal, Instant.fromEpochSeconds(300)),
+                ClubModerationTexts.appealQuote(appeal),
+            )
+        }
 
     private fun names(text: AppText): List<String> =
         when (text) {

@@ -16,6 +16,11 @@
           "type": "string",
           "maxLength": 128,
           "description": "The label value, such as !takedown, !hide, !warn, porn, sexual, nudity, graphic-media, spam or impersonation."
+        },
+        "reason": {
+          "type": "ref",
+          "ref": "app.activitytracker.club.defs#labelReason",
+          "description": "Why a club labeled it, on a club's own label when the club said (clubs/club-moderation)."
         }
       }
     }

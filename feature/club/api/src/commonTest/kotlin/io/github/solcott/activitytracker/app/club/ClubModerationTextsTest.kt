@@ -2,11 +2,13 @@ package io.github.solcott.activitytracker.app.club
 
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
+import io.github.solcott.activitytracker.app.text.DurationText
 import io.github.solcott.activitytracker.data.clubs.ReviewAnswer
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
+import io.github.solcott.activitytracker.lexicon.app.ClubLabelReason
 import io.github.solcott.activitytracker.lexicon.app.ClubRuleView
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadView
 import io.github.solcott.activitytracker.lexicon.app.LabelView
@@ -184,6 +186,16 @@ class ClubModerationTextsTest {
         )
         assertEquals(AppText.named("club_notice_taken_down_effect"), ClubModerationTexts.noticeBody(takenDown.copy(rule = null)))
 
+        assertEquals(
+            AppText.named(
+                "club_notice_reason",
+                ClubModerationTexts.reason(ModReasonType.VIOLATION),
+                AppText.named("club_notice_rule", AppText.written("No selling"), AppText.named("club_notice_taken_down_effect")),
+            ),
+            ClubModerationTexts.noticeBody(takenDown.copy(reasonType = ModReasonType.VIOLATION)),
+            "the reason reporters gave leads",
+        )
+
         val hidden = ModerationNotice(LabelValue.HIDE)
         assertFalse(hidden.takenDown)
         assertEquals(AppText.named("club_notice_hidden"), ClubModerationTexts.noticeTitle(hidden))
@@ -231,6 +243,38 @@ class ClubModerationTextsTest {
         val hidden = thread(dave, LabelView(club, value = LabelValue.HIDE))
         assertEquals(ClubThreadShown.Hidden, ClubLabels.shown(hidden, "did:plc:alice"))
         assertEquals(ClubThreadShown.Whole, ClubLabels.shown(hidden, dave.value))
+    }
+
+    @Test
+    fun theNoticeReadsWhyFromTheClubsLabel() {
+        assertNull(ClubLabels.notice(thread(), AppealState.None))
+        val reason = ClubLabelReason(ModReasonType.SPAM, "No selling")
+        val notice = ClubLabels.notice(thread(dave, LabelView(club, value = LabelValue.TAKEDOWN, reason = reason)), AppealState.Waiting)
+        assertEquals(ModerationNotice(LabelValue.TAKEDOWN, "No selling", AppealState.Waiting, ModReasonType.SPAM), notice)
+        assertEquals(
+            ModerationNotice(LabelValue.HIDE),
+            ClubLabels.notice(thread(dave, LabelView(club, value = LabelValue.HIDE)), AppealState.None),
+            "a label written before reasons were carries none",
+        )
+    }
+
+    @Test
+    fun anAppealSaysWhenAndQuotesItsNote() {
+        val appeal = ReviewAppeal(now - 5.minutes, "Not spam")
+        assertEquals(AppText.named("club_review_appealed", DurationText.approximate(5.minutes)), ClubModerationTexts.appealed(appeal, now))
+        assertEquals(AppText.named("club_review_appeal_note", AppText.written("Not spam")), ClubModerationTexts.appealQuote(appeal))
+        assertNull(ClubModerationTexts.appealQuote(appeal.copy(note = null)))
+    }
+
+    @Test
+    fun theSidePaneMarksWhatThisPassAnsweredAndCountsTheRest() {
+        val state = review(1).copy(answeredSubjects = persistentListOf(reports[0].subject))
+        assertTrue(state.isAnswered(reports[0]))
+        assertFalse(state.isAnswered(reports[1]))
+        assertEquals(2, state.waitingCount)
+        assertEquals(3, review(0).waitingCount)
+        assertEquals(ClubModerationTexts.answeredRow, state.paneLine(reports[0]))
+        assertEquals(ClubModerationTexts.reportCount(2), state.paneLine(reports[1]))
     }
 
     @Test

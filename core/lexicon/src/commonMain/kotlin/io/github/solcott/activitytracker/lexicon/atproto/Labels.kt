@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.lexicon.atproto
 
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.ClubLabelReason
 import kotlin.time.Instant
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -19,10 +20,18 @@ data class LabelRecord(
     val cid: String? = null,
     /** When it stops applying; absent for never. */
     val exp: Instant? = null,
+    /**
+     * Why a club labeled it (clubs/club-moderation): our own field beside the label's, under our namespace's key, which other readers
+     * ignore.
+     */
+    @SerialName(REASON_KEY) val reason: ClubLabelReason? = null,
     @SerialName("\$type") val type: String = Nsid.LABEL_RECORD,
 ) {
     companion object {
         const val MAX_VAL = 128
+
+        /** The key [reason] is written under. */
+        const val REASON_KEY = "app.activitytracker.club.labelReason"
     }
 }
 

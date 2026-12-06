@@ -67,6 +67,7 @@ fun ClubReviewPresenter(
     var index by rememberRetained { mutableIntStateOf(0) }
     var answered by rememberRetained { mutableIntStateOf(0) }
     var skipped by rememberRetained { mutableIntStateOf(0) }
+    var answeredSubjects by rememberRetained { mutableStateOf(persistentListOf<String>()) }
     var confirming by rememberRetained { mutableStateOf<ReviewConfirm?>(null) }
     var notesOpen by rememberRetained { mutableStateOf(false) }
     var historyOpen by rememberRetained { mutableStateOf(false) }
@@ -118,10 +119,12 @@ fun ClubReviewPresenter(
         error = null
         flights.launch(ANSWERING) {
             runSuspendCatching {
-                moderation.answer(did, report.subject, authorOf(report), confirm.answer, rule)
+                val reasonType = detail.data?.reasons?.firstOrNull()?.reasonType
+                moderation.answer(did, report.subject, authorOf(report), confirm.answer, rule, reasonType)
             }
                 .onSuccess {
                     pending = null
+                    if (report.subject !in answeredSubjects) answeredSubjects = answeredSubjects.adding(report.subject)
                     next(wasAnswered = true)
                 }
                 .onFailure { e ->
@@ -153,6 +156,7 @@ fun ClubReviewPresenter(
         answering = flights.isRunning(ANSWERING),
         answered = answered,
         skipped = skipped,
+        answeredSubjects = answeredSubjects,
         canReview = canReview && pending == null,
         signingIn = signInFlow.signingIn,
         error = error,
@@ -241,14 +245,18 @@ internal object ReviewDetails {
     ): ReviewDetail {
         val events = history.events.sortedBy { it.createdAt }
         val lastResolved = events.indexOfLast { it.isResolution() }
-        val open =
+        val appeal =
             events
                 .drop(lastResolved + 1)
-                .mapNotNull { it.event as? ModEvent.Report }
-                .ifEmpty {
-                    // A host that sends no report events still says how many: one unnamed reason.
-                    List(report.reportCount) { ModEvent.Report(reasonType = "") }
+                .lastOrNull { it.event is ModEvent.Appeal }
+                ?.let { view ->
+                    ReviewAppeal(view.createdAt, (view.event as ModEvent.Appeal).note?.trim()?.ifEmpty { null })
                 }
+        val reported = events.drop(lastResolved + 1).mapNotNull { it.event as? ModEvent.Report }
+        val open = reported.ifEmpty {
+            // A host that sends no report events still says how many: one unnamed reason. An appeal reopens a subject with none.
+            if (appeal != null) emptyList() else List(report.reportCount) { ModEvent.Report(reasonType = "") }
+        }
         val reasons =
             open.groupingBy { it.reasonType }.eachCount().entries.sortedByDescending { it.value }.map { ReviewReason(it.key, it.value) }
         val notes =
@@ -271,6 +279,7 @@ internal object ReviewDetails {
             notes = notes.toImmutableList(),
             history = historyOf(events).toImmutableList(),
             citedRule = cited,
+            appeal = appeal,
         )
     }
 

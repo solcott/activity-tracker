@@ -4500,6 +4500,17 @@
         }
       }
     },
+    "club_notice_reason" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reason: %1$@. %2$@"
+          }
+        }
+      }
+    },
     "club_notice_rule" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4929,6 +4940,17 @@
         }
       }
     },
+    "club_review_answered_row" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Answered"
+          }
+        }
+      }
+    },
     "club_review_answered_skipped" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4936,6 +4958,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "club_review_appeal_note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@”"
+          }
+        }
+      }
+    },
+    "club_review_appealed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appealed by its author %1$@ ago"
           }
         }
       }

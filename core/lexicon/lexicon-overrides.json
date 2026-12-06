@@ -119,6 +119,10 @@
       "kotlin": "ClubArea",
       "reason": "Named for the club it bounds, as the club types are."
     },
+    "app.activitytracker.club.defs#labelReason": {
+      "kotlin": "ClubLabelReason",
+      "reason": "Named for the club that gives it, as the club types are; the generated moderation.defs#label refers to it."
+    },
     "app.activitytracker.club.defs#leaderEntry": {
       "fields": {
         "distance": {

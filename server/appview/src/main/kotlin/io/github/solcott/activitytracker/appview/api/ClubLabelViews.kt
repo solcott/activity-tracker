@@ -8,10 +8,12 @@ import io.github.solcott.activitytracker.appview.db.inChunks
 import io.github.solcott.activitytracker.appview.index.BANNED_LABEL
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.ClubLabelReason
 import io.github.solcott.activitytracker.lexicon.app.LabelView
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.Expression
 import org.jetbrains.exposed.v1.core.Op
+import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.exists
@@ -69,7 +71,16 @@ internal fun JdbcTransaction.clubRecordLabels(subjects: Map<String, HeldClubReco
     return subjects.keys
         .toList()
         .inChunks { chunk ->
-            ClubLabels.select(ClubLabels.clubDid, ClubLabels.subjectUri, ClubLabels.subjectSpace, ClubLabels.value, ClubLabels.cid)
+            ClubLabels.select(
+                    ClubLabels.clubDid,
+                    ClubLabels.subjectUri,
+                    ClubLabels.subjectSpace,
+                    ClubLabels.value,
+                    ClubLabels.cid,
+                    ClubLabels.cts,
+                    ClubLabels.reasonType,
+                    ClubLabels.ruleTitle,
+                )
                 .where { (ClubLabels.subjectUri inList chunk) and ClubLabels.subjectSpace.isNotNull() and unexpired() }
                 .toList()
         }
@@ -77,8 +88,13 @@ internal fun JdbcTransaction.clubRecordLabels(subjects: Map<String, HeldClubReco
             val held = subjects.getValue(row[ClubLabels.subjectUri])
             row[ClubLabels.subjectSpace] == held.space && row[ClubLabels.cid].let { it == null || it == held.cid }
         }
-        .groupBy({ it[ClubLabels.subjectUri] }, { LabelView(Did(it[ClubLabels.clubDid]), value = it[ClubLabels.value]) })
-        .mapValues { (_, labels) -> labels.distinct().sortedBy { it.value } }
+        // The newest of each value says why.
+        .sortedByDescending { it[ClubLabels.cts] }
+        .groupBy(
+            { it[ClubLabels.subjectUri] },
+            { LabelView(Did(it[ClubLabels.clubDid]), value = it[ClubLabels.value], reason = reasonOf(it)) },
+        )
+        .mapValues { (_, labels) -> labels.distinctBy { it.src to it.value }.sortedBy { it.value } }
 }
 
 /** [club]'s labels on each of [members]' accounts, written in its members space, as views; members without any are absent. */
@@ -200,3 +216,10 @@ internal fun JdbcTransaction.isBannedByLabel(club: String, member: String): Bool
         }
         .limit(1)
         .any()
+
+/** Why the club labeled it, from the label's row, when the club said. */
+private fun reasonOf(row: ResultRow): ClubLabelReason? {
+    val reasonType = row[ClubLabels.reasonType]
+    val rule = row[ClubLabels.ruleTitle]
+    return if (reasonType == null && rule == null) null else ClubLabelReason(reasonType, rule)
+}

@@ -171,6 +171,24 @@ data class ClubRuleView(
     val text: String,
 )
 
+/**
+ * `app.activitytracker.club.defs#labelReason`: why a club labeled something in its own spaces, which the record's author sees on its notice
+ * (clubs/club-moderation). Written beside the label's own fields in the club's `com.atproto.label.record` ([LabelRecord.reason]).
+ */
+@Immutable
+@Serializable
+data class ClubLabelReason(
+    /** The reason most reporters gave: a `ModReasonType` value. */
+    val reasonType: String? = null,
+    /** The title of the club's rule the moderator named, as it read then. */
+    val rule: String? = null,
+) {
+    companion object {
+        /** The rule's longest title, as `#rule` allows. */
+        const val MAX_RULE = 640
+    }
+}
+
 /** `app.activitytracker.club.defs#clubView`: a club page. */
 @Immutable
 @Serializable

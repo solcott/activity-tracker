@@ -323,6 +323,9 @@ object ClubLabels : Table("club_labels") {
     /** When it stops applying, epoch millis; null for never. */
     val exp = long("expires_at").nullable()
     val indexedAt = long("indexed_at")
+    /** Why, when the club said: the reason most reporters gave (a `ModReasonType` value) and the rule's title the moderator named. */
+    val reasonType = varchar("reason_type", 128).nullable()
+    val ruleTitle = varchar("rule_title", 640).nullable()
     override val primaryKey = PrimaryKey(spaceUri, rkey)
 }
 
