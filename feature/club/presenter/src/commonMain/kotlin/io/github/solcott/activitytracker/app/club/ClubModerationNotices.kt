@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.data.clubs.ClubModerationRepository
 import io.github.solcott.activitytracker.lexicon.atgrp.ModEvent
 import io.github.solcott.activitytracker.lexicon.atgrp.ModEventView
 import io.github.solcott.activitytracker.lexicon.atgrp.ModStatus
+import io.github.solcott.activitytracker.lexicon.atproto.LabelValue
 import kotlin.time.Instant
 
 /** How the author's own moderation history reads on their notice (clubs/club-moderation). */
@@ -42,9 +43,12 @@ internal object ClubModerationNotices {
             ?.takeIf { appealState(events) == AppealState.Reversed }
             ?.let { Reversal((it.event as ModEvent.Label).value, it.createdAt) }
 
-    /** The last label deletion in [events] after the one at [index]. */
+    /** The last deletion of a `!takedown` or `!hide` label in [events] after the one at [index]; other labels' deletions reverse nothing. */
     private fun deletedLabelAfter(events: List<ModEventView>, index: Int): ModEventView? =
-        events.drop(index + 1).lastOrNull { (it.event as? ModEvent.Label)?.deleted == true }
+        events.drop(index + 1).lastOrNull { view ->
+            val label = view.event as? ModEvent.Label
+            label?.deleted == true && (label.value == LabelValue.TAKEDOWN || label.value == LabelValue.HIDE)
+        }
 
     /** A label ([value], `!takedown` or `!hide`) the club took back [at] a time. */
     data class Reversal(val value: String, val at: Instant)

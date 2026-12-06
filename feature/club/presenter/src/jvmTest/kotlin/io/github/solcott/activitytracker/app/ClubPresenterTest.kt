@@ -200,6 +200,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
@@ -3283,10 +3284,10 @@ class ClubPresenterTest {
         }
     }
 
-    private fun selfLabel(id: String, at: Instant, deleted: Boolean = false) =
+    private fun selfLabel(id: String, at: Instant, deleted: Boolean = false, value: String = "!takedown", rkey: String = "3klab") =
         """{"eventId":"$id","createdAt":"$at","subject":"x","event":{"${'$'}type":"org.atgrp.mod.defs#labelEvent",""" +
-            """"uri":"at:space/$lonePeak/${Nsid.SPACE_CLUB_DISCUSSION}/self/$lonePeak/${Nsid.LABEL_RECORD}/3klab",""" +
-            """"val":"!takedown","deleted":$deleted}}"""
+            """"uri":"at:space/$lonePeak/${Nsid.SPACE_CLUB_DISCUSSION}/self/$lonePeak/${Nsid.LABEL_RECORD}/$rkey",""" +
+            """"val":"$value","deleted":$deleted}}"""
 
     private fun selfAppeal(id: String, at: Instant) =
         """{"eventId":"$id","createdAt":"$at","subject":"x","event":{"${'$'}type":"org.atgrp.mod.defs#appealEvent"}}"""
@@ -3338,6 +3339,21 @@ class ClubPresenterTest {
         assertEquals(AppealState.Reversed, ClubModerationNotices.appealState(reversed))
         assertEquals(ClubModerationNotices.Reversal("!takedown", now + 2.hours), ClubModerationNotices.reversal(reversed))
         assertNull(ClubModerationNotices.reversal(events(labelled, appealed, resolved)))
+    }
+
+    @Test
+    fun deletingAnotherLabelAfterAnAppealReversesNothing() {
+        val now = Instant.parse("2026-12-05T10:00:00Z")
+        fun events(vararg json: String) = json.map { AtJson.decodeFromString(ModEventView.serializer(), it) }
+        val other = selfLabel("o1", now, value = "spoiler", rkey = "3kother")
+        val takenDown = selfLabel("l1", now + 1.minutes)
+        val appealed = selfAppeal("a1", now + 1.hours)
+        val otherGone = selfLabel("o2", now + 2.hours, deleted = true, value = "spoiler", rkey = "3kother")
+        val history = events(other, takenDown, appealed, otherGone)
+        assertEquals(AppealState.Waiting, ClubModerationNotices.appealState(history), "the takedown is still live")
+        assertNull(ClubModerationNotices.reversal(history))
+        // With only a non-action label, deleting it after an appeal isn't a reversal either.
+        assertEquals(AppealState.Waiting, ClubModerationNotices.appealState(events(other, appealed, otherGone)))
     }
 
     @Test
