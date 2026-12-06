@@ -20,7 +20,15 @@ class OfficialStatusSerializationTest {
     @Test
     fun segmentFeaturesRoundTrip() {
         val record =
-            SegmentRecord("Oak Vista", "ride", "line", "osm", "ODbL-1.0", at, features = listOf("us-ut-draper:TC_5", "us-ut-draper:TC_7"))
+            SegmentRecord(
+                "Oak Vista",
+                sport = "ride",
+                line = "line",
+                source = "osm",
+                license = "ODbL-1.0",
+                createdAt = at,
+                features = listOf("us-ut-draper:TC_5", "us-ut-draper:TC_7"),
+            )
         val json = AtJson.encodeToString(SegmentRecord.serializer(), record)
         assertTrue(""""features":["us-ut-draper:TC_5","us-ut-draper:TC_7"]""" in json, json)
         assertEquals(record, AtJson.decodeFromString(SegmentRecord.serializer(), json))
@@ -30,7 +38,16 @@ class OfficialStatusSerializationTest {
 
     @Test
     fun pathAndCandidateFeaturesRoundTrip() {
-        val path = PathRecord("Oak Vista Trail", "trail", listOf("line"), "osm", "ODbL-1.0", at, features = listOf("us-ut-draper:TC_7"))
+        val path =
+            PathRecord(
+                "Oak Vista Trail",
+                kind = "trail",
+                lines = listOf("line"),
+                source = "osm",
+                license = "ODbL-1.0",
+                createdAt = at,
+                features = listOf("us-ut-draper:TC_7"),
+            )
         assertEquals(path, AtJson.decodeFromString(PathRecord.serializer(), AtJson.encodeToString(PathRecord.serializer(), path)))
         val candidate =
             SegmentCandidate(

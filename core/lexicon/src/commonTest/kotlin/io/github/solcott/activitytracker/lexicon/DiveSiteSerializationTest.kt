@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.lexicon
 
 import io.github.solcott.activitytracker.lexicon.app.CheckDiveSites
+import io.github.solcott.activitytracker.lexicon.app.DEFAULT_RADIUS
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteConditions
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteMonth
 import io.github.solcott.activitytracker.lexicon.app.DiveSitePosition

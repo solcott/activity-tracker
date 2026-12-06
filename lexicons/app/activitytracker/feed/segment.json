@@ -15,7 +15,7 @@
             "type": "string",
             "maxLength": 64,
             "knownValues": ["ride", "run", "hike", "ski", "alpine", "nordic", "paddle"],
-            "description": "The sport group whose activities can match it. A segment whose group the AppView doesn't know isn't indexed."
+            "description": "The sport group whose activities can match it: ski is backcountry skiing and splitboarding, touring off the lifts; alpine is lift-served skiing and snowboarding, its downhill runs and the lifts between them; nordic is cross-country skiing on groomed or tracked loops. A segment whose group the AppView doesn't know isn't indexed."
           },
           "kind": {
             "type": "string",

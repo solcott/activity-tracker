@@ -1,11 +1,17 @@
 package io.github.solcott.activitytracker.lexicon
 
+import io.github.solcott.activitytracker.lexicon.app.PassTolerance
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentSport
 import io.github.solcott.activitytracker.lexicon.app.SegmentSport.Grouped
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.SubSport
+import io.github.solcott.activitytracker.lexicon.app.isKnown
+import io.github.solcott.activitytracker.lexicon.app.maxSpeedMmPerS
+import io.github.solcott.activitytracker.lexicon.app.minMeters
+import io.github.solcott.activitytracker.lexicon.app.of
+import io.github.solcott.activitytracker.lexicon.app.passTolerance
 import java.lang.reflect.Modifier
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -78,8 +84,8 @@ class SegmentSportTest {
 
     @Test
     fun alpineRunsHaveAWiderPassTolerance() {
-        val wide = SegmentSportGroup.PassTolerance(startM = 40, endM = 40, corridorM = 50)
-        val usual = SegmentSportGroup.PassTolerance(startM = 25, endM = 25, corridorM = 30)
+        val wide = PassTolerance(startM = 40, endM = 40, corridorM = 50)
+        val usual = PassTolerance(startM = 25, endM = 25, corridorM = 30)
         assertEquals(wide, SegmentSportGroup.passTolerance(SegmentSportGroup.ALPINE, null))
         assertEquals(wide, SegmentSportGroup.passTolerance(SegmentSportGroup.ALPINE, SegmentKind.RUN))
         assertEquals(usual, SegmentSportGroup.passTolerance(SegmentSportGroup.ALPINE, SegmentKind.LIFT))

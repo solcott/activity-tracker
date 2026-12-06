@@ -58,6 +58,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.DetailCount
       - io.github.solcott.activitytracker.lexicon.app.DetailVisibilities
       - io.github.solcott.activitytracker.lexicon.app.DiveSitePosition
+      - io.github.solcott.activitytracker.lexicon.app.DiveSiteRecord
       - io.github.solcott.activitytracker.lexicon.app.FinishSegmentCandidates
       - io.github.solcott.activitytracker.lexicon.app.FollowApprovalRecord
       - io.github.solcott.activitytracker.lexicon.app.FollowDeclineRecord
@@ -118,7 +119,12 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.MuteRecord
       - io.github.solcott.activitytracker.lexicon.app.NotifyClub
       - io.github.solcott.activitytracker.lexicon.app.NotifySpace
+      - io.github.solcott.activitytracker.lexicon.app.OfficialPhoto
+      - io.github.solcott.activitytracker.lexicon.app.OfficialText
       - io.github.solcott.activitytracker.lexicon.app.PaceGroupView
+      - io.github.solcott.activitytracker.lexicon.app.PathKind
+      - io.github.solcott.activitytracker.lexicon.app.PathRecord
+      - io.github.solcott.activitytracker.lexicon.app.PathSection
       - io.github.solcott.activitytracker.lexicon.app.PlaceView
       - io.github.solcott.activitytracker.lexicon.app.PostEmbed
       - io.github.solcott.activitytracker.lexicon.app.PostRecord
@@ -141,12 +147,20 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.SegmentCandidate
       - io.github.solcott.activitytracker.lexicon.app.SegmentCandidateCheck
       - io.github.solcott.activitytracker.lexicon.app.SegmentCandidateRejection
+      - io.github.solcott.activitytracker.lexicon.app.SegmentClimbs
+      - io.github.solcott.activitytracker.lexicon.app.SegmentKind
       - io.github.solcott.activitytracker.lexicon.app.SegmentNameProposalRecord
       - io.github.solcott.activitytracker.lexicon.app.SegmentNameVoteDirection
       - io.github.solcott.activitytracker.lexicon.app.SegmentNameVoteRecord
       - io.github.solcott.activitytracker.lexicon.app.SegmentPrefsRecord
       - io.github.solcott.activitytracker.lexicon.app.SegmentQualityReport
+      - io.github.solcott.activitytracker.lexicon.app.SegmentRecord
+      - io.github.solcott.activitytracker.lexicon.app.SegmentSource
+      - io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
       - io.github.solcott.activitytracker.lexicon.app.SegmentStarRecord
+      - io.github.solcott.activitytracker.lexicon.app.SegmentTrackData
+      - io.github.solcott.activitytracker.lexicon.app.SegmentTrackPiece
+      - io.github.solcott.activitytracker.lexicon.app.SegmentTrackRecord
       - io.github.solcott.activitytracker.lexicon.app.SensorKey
       - io.github.solcott.activitytracker.lexicon.app.SportTraining
       - io.github.solcott.activitytracker.lexicon.app.SubjectHandoff

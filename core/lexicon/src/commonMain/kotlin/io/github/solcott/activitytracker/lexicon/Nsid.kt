@@ -17,6 +17,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubSpaceType
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadRecord
 import io.github.solcott.activitytracker.lexicon.app.CommentHideRecord
 import io.github.solcott.activitytracker.lexicon.app.CommentRecord
+import io.github.solcott.activitytracker.lexicon.app.DiveSiteRecord
 import io.github.solcott.activitytracker.lexicon.app.FinishSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.FollowApprovalRecord
 import io.github.solcott.activitytracker.lexicon.app.FollowDeclineRecord
@@ -58,6 +59,7 @@ import io.github.solcott.activitytracker.lexicon.app.LikeRecord
 import io.github.solcott.activitytracker.lexicon.app.MuteRecord
 import io.github.solcott.activitytracker.lexicon.app.NotifyClub
 import io.github.solcott.activitytracker.lexicon.app.NotifySpace
+import io.github.solcott.activitytracker.lexicon.app.PathRecord
 import io.github.solcott.activitytracker.lexicon.app.PostRecord
 import io.github.solcott.activitytracker.lexicon.app.PrivacyZonesRecord
 import io.github.solcott.activitytracker.lexicon.app.PrivateDetailsRecord
@@ -72,7 +74,9 @@ import io.github.solcott.activitytracker.lexicon.app.SearchPlaces
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameProposalRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameVoteRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentPrefsRecord
+import io.github.solcott.activitytracker.lexicon.app.SegmentRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentStarRecord
+import io.github.solcott.activitytracker.lexicon.app.SegmentTrackRecord
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailSuggestionRecord
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailVoteRecord
 import io.github.solcott.activitytracker.lexicon.app.TrailReportRecord
@@ -166,9 +170,9 @@ object Nsid {
      * An activity's track trimmed by the athlete's privacy zones, for segment matching and grouping, kept only in the athlete's `self` tier
      * space ([SPACE_ATHLETE]) while either is on. Indexed from `self` only, through the space, never from the firehose.
      */
-    const val FEED_SEGMENT_TRACK = "$NAMESPACE.feed.segmentTrack"
+    const val FEED_SEGMENT_TRACK = SegmentTrackRecord.TYPE
     /** A public segment, kept only in its creator's repo and indexed from the firehose; a copy in a space is ignored. */
-    const val FEED_SEGMENT = "$NAMESPACE.feed.segment"
+    const val FEED_SEGMENT = SegmentRecord.TYPE
     /**
      * The athlete starred a segment, kept only in their `self` tier space ([SPACE_ATHLETE]) and never indexed; keyed by the segment
      * (`segmentStarRkey` in `core/atproto`).
@@ -227,7 +231,7 @@ object Nsid {
      * A trail or road that segments lie on (segments/segment-paths), kept only in the segment importer's repo and indexed only from there;
      * a copy anywhere else is ignored.
      */
-    const val FEED_PATH = "$NAMESPACE.feed.path"
+    const val FEED_PATH = PathRecord.TYPE
     const val FEED_GET_PATH = "$NAMESPACE.feed.getPath"
     const val FEED_GET_PATHS = "$NAMESPACE.feed.getPaths"
     const val FEED_SEARCH_PATH_NAMES = "$NAMESPACE.feed.searchPathNames"
@@ -235,7 +239,7 @@ object Nsid {
      * A public dive site (dive-sites/site-records), kept only in its creator's repo and indexed from the firehose; a copy in a space is
      * ignored. Renamed through [FEED_SEGMENT_NAME_PROPOSAL] and [FEED_SEGMENT_NAME_VOTE], whose subject may be a site.
      */
-    const val FEED_DIVE_SITE = "$NAMESPACE.feed.diveSite"
+    const val FEED_DIVE_SITE = DiveSiteRecord.TYPE
     const val FEED_GET_DIVE_SITE = "$NAMESPACE.feed.getDiveSite"
     const val FEED_SEARCH_DIVE_SITES = "$NAMESPACE.feed.searchDiveSites"
     const val FEED_SEARCH_DIVE_SITE_NAMES = "$NAMESPACE.feed.searchDiveSiteNames"

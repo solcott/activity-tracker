@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.lexicon.app.LeaderboardEntry
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardGender
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardPeriod
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardScope
+import io.github.solcott.activitytracker.lexicon.app.MIME_TYPE
 import io.github.solcott.activitytracker.lexicon.app.MayorEntry
 import io.github.solcott.activitytracker.lexicon.app.MayorPeriod
 import io.github.solcott.activitytracker.lexicon.app.NotRanked
@@ -40,6 +41,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentView
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewerState
 import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.of
 import io.github.solcott.activitytracker.lexicon.atproto.BlobRef
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import kotlin.test.Test
@@ -90,6 +92,14 @@ class SegmentRecordsTest {
         val prefsJson = AtJson.encodeToJsonElement(SegmentPrefsRecord.serializer(), prefs).jsonObject
         assertEquals(Nsid.ACTOR_SEGMENT_PREFS, prefsJson["\$type"]?.jsonPrimitive?.content)
         assertEquals(prefs, AtJson.decodeFromJsonElement(SegmentPrefsRecord.serializer(), prefsJson))
+    }
+
+    @Test
+    fun aTrackPieceKeepsAMissingAltitudeSample() {
+        val text = """{"pieces":[{"lat":[1,2,3],"lng":[4,5,6],"t":[0,1,2],"alt":[100,null,120]}]}"""
+        val data = AtJson.decodeFromString(SegmentTrackData.serializer(), text)
+        assertEquals(listOf(100, null, 120), data.pieces.single().alt)
+        assertEquals(text, AtJson.encodeToString(SegmentTrackData.serializer(), data))
     }
 
     @Test
@@ -249,7 +259,15 @@ class SegmentRecordsTest {
                 uri = AtUri("at://did:plc:alice/${Nsid.FEED_SEGMENT}/3ks"),
                 cid = Cid("bafysegment"),
                 creator = ProfileViewBasic(did = Did("did:plc:alice"), handle = Handle("alice.test")),
-                record = SegmentRecord("Hill", "run", "_p~iF~ps|U", "athlete", "CC0-1.0", Instant.parse("2026-10-01T00:00:00Z")),
+                record =
+                    SegmentRecord(
+                        "Hill",
+                        sport = "run",
+                        line = "_p~iF~ps|U",
+                        source = "athlete",
+                        license = "CC0-1.0",
+                        createdAt = Instant.parse("2026-10-01T00:00:00Z"),
+                    ),
                 distanceMeters = 1_200,
             )
         val output = GetSegment.Output(view, ElevationProfile(listOf(14_240, 14_310, 15_670)))
@@ -272,7 +290,15 @@ class SegmentRecordsTest {
                 uri = uri,
                 cid = Cid("bafysegment"),
                 creator = ProfileViewBasic(did = Did("did:plc:alice"), handle = Handle("alice.test")),
-                record = SegmentRecord("Hill", "run", "_p~iF~ps|U", "athlete", "CC0-1.0", Instant.parse("2026-10-01T00:00:00Z")),
+                record =
+                    SegmentRecord(
+                        "Hill",
+                        sport = "run",
+                        line = "_p~iF~ps|U",
+                        source = "athlete",
+                        license = "CC0-1.0",
+                        createdAt = Instant.parse("2026-10-01T00:00:00Z"),
+                    ),
                 distanceMeters = 1_200,
             )
         val alone = AtJson.encodeToJsonElement(GetSegment.Output.serializer(), GetSegment.Output(view)).jsonObject
@@ -293,7 +319,14 @@ class SegmentRecordsTest {
     @Test
     fun pathRecordAndViewRoundTrip() {
         val record =
-            PathRecord("Ann's", PathKind.TRAIL, listOf("_p~iF~ps|U", "_ulLnnqC"), "osm", "ODbL-1.0", Instant.parse("2026-11-16T00:00:00Z"))
+            PathRecord(
+                "Ann's",
+                kind = PathKind.TRAIL,
+                lines = listOf("_p~iF~ps|U", "_ulLnnqC"),
+                source = "osm",
+                license = "ODbL-1.0",
+                createdAt = Instant.parse("2026-11-16T00:00:00Z"),
+            )
         val json = AtJson.encodeToJsonElement(PathRecord.serializer(), record).jsonObject
         assertEquals(Nsid.FEED_PATH, json["\$type"]!!.jsonPrimitive.content)
         assertFalse("attribution" in json, "no attribution, left out")
@@ -301,11 +334,14 @@ class SegmentRecordsTest {
         val credited = record.copy(attribution = "USDA Forest Service")
         assertEquals(credited, AtJson.decodeFromString(PathRecord.serializer(), AtJson.encodeToString(PathRecord.serializer(), credited)))
         assertFalse("sections" in json, "no sections, left out")
-        val sectioned = record.copy(sections = listOf(PathSection("Through the Trees Trail", listOf("3kbranch", "3kspan"))))
+        val sectioned = record.copy(sections = listOf(PathSection("Through the Trees Trail", segments = listOf("3kbranch", "3kspan"))))
         val sectionedJson = AtJson.encodeToJsonElement(PathRecord.serializer(), sectioned).jsonObject
         assertEquals("3kspan", sectionedJson["sections"]!!.jsonArray.single().jsonObject["segments"]!!.jsonArray[1].jsonPrimitive.content)
         assertEquals(sectioned, AtJson.decodeFromJsonElement(PathRecord.serializer(), sectionedJson))
+    }
 
+    @Test
+    fun pathViewRoundTrip() {
         val uri = AtUri("at://did:plc:importer/${Nsid.FEED_PATH}/anns")
         val view =
             PathView(
@@ -313,7 +349,7 @@ class SegmentRecordsTest {
                 Cid("bafyanns"),
                 PathKind.TRAIL,
                 "Ann's",
-                record.lines,
+                listOf("_p~iF~ps|U", "_ulLnnqC"),
                 5_400,
                 "osm",
                 "ODbL-1.0",
@@ -326,7 +362,15 @@ class SegmentRecordsTest {
                 uri = AtUri("at://did:plc:alice/${Nsid.FEED_SEGMENT}/3kb"),
                 cid = Cid("bafysegment"),
                 creator = ProfileViewBasic(did = Did("did:plc:alice"), handle = Handle("alice.test")),
-                record = SegmentRecord("Hill", "run", "_p~iF~ps|U", "athlete", "CC0-1.0", Instant.parse("2026-10-01T00:00:00Z")),
+                record =
+                    SegmentRecord(
+                        "Hill",
+                        sport = "run",
+                        line = "_p~iF~ps|U",
+                        source = "athlete",
+                        license = "CC0-1.0",
+                        createdAt = Instant.parse("2026-10-01T00:00:00Z"),
+                    ),
                 distanceMeters = 1_200,
                 paths = listOf(uri),
             )
@@ -353,11 +397,11 @@ class SegmentRecordsTest {
         val record =
             SegmentRecord(
                 "Hill climb",
-                SegmentSportGroup.RIDE,
-                "_p~iF~ps|U_ulLnnqC",
-                SegmentSource.ATHLETE,
-                "CC0-1.0",
-                Instant.parse("2026-10-15T12:00:00Z"),
+                sport = SegmentSportGroup.RIDE,
+                line = "_p~iF~ps|U_ulLnnqC",
+                source = SegmentSource.ATHLETE,
+                license = "CC0-1.0",
+                createdAt = Instant.parse("2026-10-15T12:00:00Z"),
             )
         val view =
             SegmentView(
@@ -387,11 +431,11 @@ class SegmentRecordsTest {
         val record =
             SegmentRecord(
                 "Hill climb",
-                SegmentSportGroup.RIDE,
-                "_p~iF~ps|U_ulLnnqC",
-                SegmentSource.ATHLETE,
-                "CC0-1.0",
-                Instant.parse("2026-10-15T12:00:00Z"),
+                sport = SegmentSportGroup.RIDE,
+                line = "_p~iF~ps|U_ulLnnqC",
+                source = SegmentSource.ATHLETE,
+                license = "CC0-1.0",
+                createdAt = Instant.parse("2026-10-15T12:00:00Z"),
             )
         val view =
             SegmentView(

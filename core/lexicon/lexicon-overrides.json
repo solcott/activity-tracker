@@ -28,12 +28,16 @@
     "app.activitytracker.feed.activityInviteDecline",
     "app.activitytracker.feed.comment",
     "app.activitytracker.feed.commentHide",
+    "app.activitytracker.feed.diveSite",
     "app.activitytracker.feed.like",
+    "app.activitytracker.feed.path",
     "app.activitytracker.feed.post",
     "app.activitytracker.feed.repost",
+    "app.activitytracker.feed.segment",
     "app.activitytracker.feed.segmentNameProposal",
     "app.activitytracker.feed.segmentNameVote",
     "app.activitytracker.feed.segmentStar",
+    "app.activitytracker.feed.segmentTrack",
     "app.activitytracker.feed.trailDetailSuggestion",
     "app.activitytracker.feed.trailDetailVote",
     "app.activitytracker.feed.trailReport",
@@ -880,6 +884,14 @@
         }
       }
     },
+    "app.activitytracker.feed.diveSite": {
+      "fields": {
+        "source": {
+          "constants": "SegmentSource",
+          "reason": "Where a place came from, shared by segments, paths and dive sites."
+        }
+      }
+    },
     "app.activitytracker.feed.getPath#pieceProfile": {
       "fields": {
         "lengthMeters": {
@@ -908,6 +920,34 @@
         }
       }
     },
+    "app.activitytracker.feed.path": {
+      "fields": {
+        "sports[]": {
+          "constants": "SegmentSportGroup",
+          "reason": "The sport groups, shared with segments."
+        },
+        "source": {
+          "constants": "SegmentSource",
+          "reason": "Where a place came from, shared by segments, paths and dive sites."
+        },
+        "kind": {
+          "constants": "PathKind",
+          "reason": "A path's kinds."
+        }
+      }
+    },
+    "app.activitytracker.feed.path#officialPhoto": {
+      "kotlin": "OfficialPhoto",
+      "reason": "Named for what it holds, shared by paths and their sections."
+    },
+    "app.activitytracker.feed.path#officialText": {
+      "kotlin": "OfficialText",
+      "reason": "Named for what it holds, shared by paths and their sections."
+    },
+    "app.activitytracker.feed.path#section": {
+      "kotlin": "PathSection",
+      "reason": "Named for the record it belongs to."
+    },
     "app.activitytracker.feed.post": {
       "fields": {
         "embed": {
@@ -923,6 +963,26 @@
     "app.activitytracker.feed.post#quote": {
       "kotlin": "PostEmbed.Quote",
       "reason": "Nested in the post embed union it is a member of."
+    },
+    "app.activitytracker.feed.segment": {
+      "fields": {
+        "sport": {
+          "constants": "SegmentSportGroup",
+          "reason": "The sport groups a segment can be in, with their rules beside them."
+        },
+        "kind": {
+          "constants": "SegmentKind",
+          "reason": "A segment's kinds, with the ranking rule beside them."
+        },
+        "climb": {
+          "constants": "SegmentClimbs",
+          "reason": "A segment's climbs."
+        },
+        "source": {
+          "constants": "SegmentSource",
+          "reason": "Where a place came from, shared by segments, paths and dive sites."
+        }
+      }
     },
     "app.activitytracker.feed.segmentNameVote": {
       "fields": {
@@ -945,8 +1005,14 @@
         "t[]": {
           "long": true,
           "reason": "A duration, held as Long like the mirror's other durations, so totals summed from it can't overflow."
+        },
+        "alt[]": {
+          "lenient": true,
+          "reason": "A missing altitude sample is null; the blob is never validated against the lexicon."
         }
-      }
+      },
+      "kotlin": "SegmentTrackPiece",
+      "reason": "Named for the record it belongs to."
     },
     "app.activitytracker.feed.segmentTrack#trackData": {
       "kotlin": "SegmentTrackData",

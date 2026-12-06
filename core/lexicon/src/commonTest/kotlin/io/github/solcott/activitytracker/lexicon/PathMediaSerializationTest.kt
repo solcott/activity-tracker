@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.lexicon
 import io.github.solcott.activitytracker.lexicon.app.AspectRatio
 import io.github.solcott.activitytracker.lexicon.app.GetPath
 import io.github.solcott.activitytracker.lexicon.app.GetTrailPhotos
+import io.github.solcott.activitytracker.lexicon.app.MIME_TYPE
 import io.github.solcott.activitytracker.lexicon.app.OfficialPhoto
 import io.github.solcott.activitytracker.lexicon.app.OfficialText
 import io.github.solcott.activitytracker.lexicon.app.PathRecord
@@ -26,13 +27,20 @@ class PathMediaSerializationTest {
         val path =
             PathRecord(
                 "Oak Vista Trail",
-                "trail",
-                listOf("line"),
-                "osm",
-                "ODbL-1.0",
-                at,
-                description = OfficialText("A loop above the city.", "Draper City GIS Division", "CC-BY-4.0"),
-                photo = OfficialPhoto(blob, "Oak Vista Trail", "Draper City GIS Division", "CC-BY-4.0", AspectRatio(2000, 1500)),
+                kind = "trail",
+                lines = listOf("line"),
+                source = "osm",
+                license = "ODbL-1.0",
+                createdAt = at,
+                description = OfficialText("A loop above the city.", attribution = "Draper City GIS Division", license = "CC-BY-4.0"),
+                photo =
+                    OfficialPhoto(
+                        blob,
+                        alt = "Oak Vista Trail",
+                        attribution = "Draper City GIS Division",
+                        license = "CC-BY-4.0",
+                        aspectRatio = AspectRatio(2000, 1500),
+                    ),
             )
         val json = AtJson.encodeToString(PathRecord.serializer(), path)
         assertTrue(""""image":{"${'$'}type":"blob","ref":{"${'$'}link":"bafkreiphoto"}""" in json, json)
@@ -46,11 +54,27 @@ class PathMediaSerializationTest {
         val section =
             PathSection(
                 "Limelight",
-                listOf("3klime"),
-                description = OfficialText("A downhill only trail.", "Draper City GIS Division", "CC-BY-4.0"),
-                photo = OfficialPhoto(blob, "Limelight", "Draper City GIS Division", "CC-BY-4.0", AspectRatio(2000, 1500)),
+                segments = listOf("3klime"),
+                description = OfficialText("A downhill only trail.", attribution = "Draper City GIS Division", license = "CC-BY-4.0"),
+                photo =
+                    OfficialPhoto(
+                        blob,
+                        alt = "Limelight",
+                        attribution = "Draper City GIS Division",
+                        license = "CC-BY-4.0",
+                        aspectRatio = AspectRatio(2000, 1500),
+                    ),
             )
-        val path = PathRecord("Rush Trail", "trail", listOf("line"), "osm", "ODbL-1.0", at, sections = listOf(section))
+        val path =
+            PathRecord(
+                "Rush Trail",
+                kind = "trail",
+                lines = listOf("line"),
+                source = "osm",
+                license = "ODbL-1.0",
+                createdAt = at,
+                sections = listOf(section),
+            )
         assertEquals(path, AtJson.decodeFromString(PathRecord.serializer(), AtJson.encodeToString(PathRecord.serializer(), path)))
         val plain = AtJson.encodeToString(PathSection.serializer(), section.copy(description = null, photo = null))
         assertFalse("description" in plain || "photo" in plain, "no media, no fields")

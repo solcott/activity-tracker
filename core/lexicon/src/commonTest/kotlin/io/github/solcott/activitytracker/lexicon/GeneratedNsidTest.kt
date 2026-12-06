@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubSpaceType
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadRecord
 import io.github.solcott.activitytracker.lexicon.app.CommentHideRecord
 import io.github.solcott.activitytracker.lexicon.app.CommentRecord
+import io.github.solcott.activitytracker.lexicon.app.DiveSiteRecord
 import io.github.solcott.activitytracker.lexicon.app.FinishSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.FollowApprovalRecord
 import io.github.solcott.activitytracker.lexicon.app.FollowDeclineRecord
@@ -59,6 +60,7 @@ import io.github.solcott.activitytracker.lexicon.app.LikeRecord
 import io.github.solcott.activitytracker.lexicon.app.MuteRecord
 import io.github.solcott.activitytracker.lexicon.app.NotifyClub
 import io.github.solcott.activitytracker.lexicon.app.NotifySpace
+import io.github.solcott.activitytracker.lexicon.app.PathRecord
 import io.github.solcott.activitytracker.lexicon.app.PostRecord
 import io.github.solcott.activitytracker.lexicon.app.PrivacyZonesRecord
 import io.github.solcott.activitytracker.lexicon.app.PrivateDetailsRecord
@@ -73,7 +75,9 @@ import io.github.solcott.activitytracker.lexicon.app.SearchPlaces
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameProposalRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameVoteRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentPrefsRecord
+import io.github.solcott.activitytracker.lexicon.app.SegmentRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentStarRecord
+import io.github.solcott.activitytracker.lexicon.app.SegmentTrackRecord
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailSuggestionRecord
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailVoteRecord
 import io.github.solcott.activitytracker.lexicon.app.TrailReportRecord
@@ -230,6 +234,10 @@ class GeneratedNsidTest {
                 Nsid.FEED_ACTIVITY_INVITE to ActivityInviteRecord.TYPE,
                 Nsid.FEED_ACTIVITY_INVITE_DECLINE to ActivityInviteDeclineRecord.TYPE,
                 Nsid.FEED_POST to PostRecord.TYPE,
+                Nsid.FEED_SEGMENT to SegmentRecord.TYPE,
+                Nsid.FEED_PATH to PathRecord.TYPE,
+                Nsid.FEED_DIVE_SITE to DiveSiteRecord.TYPE,
+                Nsid.FEED_SEGMENT_TRACK to SegmentTrackRecord.TYPE,
             )
         records.forEach { (name, type) -> assertEquals(name, type) }
         records.values.forEach { assertTrue(it.startsWith("${Nsid.NAMESPACE}.feed."), it) }
