@@ -629,7 +629,11 @@ private const val FILTERED_FEEDS = "feed.filteredKeys"
 private const val MAX_FILTERED_FEEDS = 10
 private val recentKeys = ListSerializer(String.serializer())
 
-private fun ActivityView.toOwnActivity() = OwnActivity(uri, cid, record, visibilityOrPublic, combinedInto)
+/**
+ * The athlete's own activity as served: its record with narrower categories' details laid over it, so a hidden start time or map still
+ * reads as stored (duplicate checks, Compare).
+ */
+private fun ActivityView.toOwnActivity() = OwnActivity(uri, cid, effectiveRecord(), visibilityOrPublic, combinedInto)
 
 /** [sources]' activities oldest first, one per URI: the first source to list one wins. */
 internal fun mergeOwn(vararg sources: List<OwnActivity>): List<OwnActivity> {

@@ -126,6 +126,15 @@ class ClubModerationRepositoryTest : ClubRepositoryFixture() {
     }
 
     @Test
+    fun aServerFailureWritingTheBannedMembershipIsNotAMissingRole() = runTest {
+        val moderation = moderation()
+        failing += "com.atproto.space.putRecord" to Nsid.ATGRP_MEMBERSHIP
+        val error = assertFailsWith<Exception> { moderation.ban(club, dave) }
+        assertFalse(error is ClubBanRoleMissingException, "a 500 says nothing about the club's roles")
+        assertEquals(emptyList(), labelPuts())
+    }
+
+    @Test
     fun openReportsAreReadOldestFirstAsTheClub() = runTest {
         hostAnswers[Nsid.ATGRP_MOD_QUERY_SUBJECTS] = """{"subjects":[${subjectView(thread, 3)},${subjectView(dave.value)}]}"""
         val open = moderation().openReports(club)

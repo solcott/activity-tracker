@@ -19,7 +19,7 @@ struct ClubReviewView: View {
                 if let position = state.position {
                     Text(position).font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
                 }
-                if state.current != nil && state.canReview && !state.done {
+                if state.offersAnswers {
                     Button {
                         send(ClubReviewEvent.Skip.shared)
                     } label: {
@@ -68,7 +68,9 @@ struct ClubReviewView: View {
             if state.done {
                 done
             } else {
-                review.safeAreaInset(edge: .bottom, spacing: 0) { ClubReviewAnswerBar(state: state) }
+                review.safeAreaInset(edge: .bottom, spacing: 0) {
+                    if state.offersAnswers { ClubReviewAnswerBar(state: state) }
+                }
             }
         }
     }

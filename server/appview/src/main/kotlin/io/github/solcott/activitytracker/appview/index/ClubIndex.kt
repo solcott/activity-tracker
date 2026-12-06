@@ -232,6 +232,8 @@ internal fun JdbcTransaction.deleteClubRecord(space: SpaceUri, collection: Strin
             ClubMembers.update({ (ClubMembers.clubDid eq club) and member }) {
                 it[roles] = null
                 it[hasMembership] = false
+                // Its `banned` role went with it; a `banned` account label still holds, read live.
+                it[banned] = false
                 it[joinedAt] = null
                 it[updatedAt] = now
             }

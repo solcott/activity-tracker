@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.data.activity.DraftSource
 import io.github.solcott.activitytracker.data.activity.OwnActivity
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
 import kotlin.time.Duration.Companion.hours
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -89,7 +90,7 @@ internal fun rememberAddingRecording(
     LaunchedEffect(uri) {
         uri ?: return@LaunchedEffect
         runSuspendCatching { feed.activity(uri) }
-            .onSuccess { target = OwnActivity(it.uri, it.cid, it.record, it.visibilityOrPublic, it.combinedInto) }
+            .onSuccess { target = OwnActivity(it.uri, it.cid, it.effectiveRecord(), it.visibilityOrPublic, it.combinedInto) }
             .onFailure { reportError(UiError.of(UiError.Kind.LoadActivity, it)) }
     }
     return remember(uri, target, file, zone) {

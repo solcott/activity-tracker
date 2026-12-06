@@ -125,9 +125,11 @@ fun ClubReviewPresenter(
                     next(wasAnswered = true)
                 }
                 .onFailure { e ->
+                    // Only a missing scope waits for a sign-in to send the answer again; any other failure lets the review go on.
+                    pending = confirm.takeIf { e is ClubModerationScopeMissingException }
                     when (e) {
                         // The session as the club predates moderation: sign in as it again, then send the same answer.
-                        is ClubModerationScopeMissingException -> pending = confirm
+                        is ClubModerationScopeMissingException -> Unit
                         is ClubBanRoleMissingException -> error = uiErrorOf(UiError.Kind.ClubBanRoleMissing, e)
                         else -> error = uiErrorOf(UiError.Kind.AnswerClubReport, e)
                     }

@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.appview.api
 
+import io.github.solcott.activitytracker.appview.db.ClubThreads
 import io.github.solcott.activitytracker.appview.db.CommentHides
 import io.github.solcott.activitytracker.appview.db.Comments
 import io.github.solcott.activitytracker.appview.db.greatest
@@ -68,6 +69,7 @@ internal fun commentsVisibleTo(viewer: Did?, subject: Subject): Op<Boolean> =
         subject.visibleTo(Comments.authorDid) and
             fromThreadSpace(subject, Comments.origin) and
             clubServed(viewer, Comments.authorDid, Comments.uri, Comments.origin, Comments.cid) and
+            clubAccountServed(viewer, ClubThreads.clubDid, Comments.authorDid) and
             recordListedTo(viewer, Comments.authorDid, Comments.uri, Comments.cid)
     } else {
         subject.visibleTo(Comments.authorDid) and

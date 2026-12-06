@@ -171,6 +171,13 @@ data class ClubReviewState(
     val position: AppText?
         get() = if (done || reports.isEmpty()) null else ClubModerationTexts.position(index + 1, reports.size)
 
+    /**
+     * Whether the page offers Skip and the answer bar: a report is shown and the athlete may review it as the club, so not while it asks
+     * them to sign in as the club first.
+     */
+    val offersAnswers: Boolean
+        get() = current != null && canReview && !done
+
     /** The answer bar can be used: a report is shown and nothing is on its way. */
     val canAnswer: Boolean
         get() = canReview && current != null && detail.data != null && !answering

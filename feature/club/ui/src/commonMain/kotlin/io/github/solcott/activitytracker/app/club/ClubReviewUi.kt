@@ -106,14 +106,14 @@ fun ClubReviewUi(state: ClubReviewState, modifier: Modifier = Modifier) {
                         modifier = Modifier.padding(end = 8.dp),
                     )
                 }
-                if (state.current != null && state.canReview && !state.done) {
+                if (state.offersAnswers) {
                     AppTextButton(onClick = { send(ClubReviewEvent.Skip) }, enabled = state.canAnswer) {
                         Text(ClubModerationTexts.skip.string())
                     }
                 }
             },
             bottomBar = {
-                if (state.current != null && state.canReview && !state.done) {
+                if (state.offersAnswers) {
                     AnswerBar(state, endInset = if (width == WindowWidth.Expanded) SIDE_PANE else 0.dp)
                 }
             },

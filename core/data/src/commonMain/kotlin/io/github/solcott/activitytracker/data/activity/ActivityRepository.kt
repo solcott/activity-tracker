@@ -460,6 +460,12 @@ class ActivityRepository(
     }
 
     /**
+     * The polyline [route] would be published with now: trimmed by the athlete's privacy zones and hidden ends, or null when they can't be
+     * read ([RouteTrim.Unknown]). Compare measures a file against a logged activity's stored route with it (feed/duplicate-compare).
+     */
+    suspend fun publishedPolylineOf(route: List<LocationSample>): SegmentedPolyline? = privacy.forPublish().trim.polylineOf(route)
+
+    /**
      * Retries anything left in the outbox (e.g. on app start or reconnect), first trimming again any route this session published without
      * reading the zones ([RouteTrimmer.trimStale]).
      */
