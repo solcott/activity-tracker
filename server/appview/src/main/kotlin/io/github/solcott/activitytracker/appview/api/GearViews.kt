@@ -21,6 +21,7 @@ import io.github.solcott.activitytracker.lexicon.app.GearYearTotals
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.ZERO
+import io.github.solcott.activitytracker.lexicon.app.plusStarting
 import kotlin.time.Instant
 import org.jetbrains.exposed.v1.core.Alias
 import org.jetbrains.exposed.v1.core.Case
@@ -265,9 +266,6 @@ private fun ResultRow.starting(): GearStarting? {
     return if (distance == null && time == null) null else GearStarting(distance, time = time)
 }
 
-private fun GearTotals.plus(starting: GearStarting?): GearTotals =
-    if (starting == null) this else copy(distance = distance + (starting.distance ?: 0), movingTime = movingTime + (starting.time ?: 0))
-
 /** The usage of [item] (a row [requireVisibleGear] returned) for [viewer]: totals with its starting usage, and both breakdowns without. */
 internal fun JdbcTransaction.gearUsage(item: ResultRow, viewer: Did?): GearUsage {
     val uri = item[GearItems.uri]
@@ -282,7 +280,12 @@ internal fun JdbcTransaction.gearUsage(item: ResultRow, viewer: Did?): GearUsage
         grouped(viewer, gear, listOf(Activities.startedYear))
             .mapNotNull { (_, row) -> row[Activities.startedYear]?.let { GearYearTotals(it, totals = row.totals()) } }
             .sortedByDescending { it.year }
-    return GearUsage(totals = totals.plus(starting), bySport = bySport, byYear = byYear, starting = starting)
+    return GearUsage(
+        totals = totals.plusStarting(starting?.distance, starting?.time),
+        bySport = bySport,
+        byYear = byYear,
+        starting = starting,
+    )
 }
 
 /** Each of [items]' totals for [viewer], with its starting usage, in one grouped query; an item nothing counts for has none counted. */
@@ -290,7 +293,10 @@ internal fun JdbcTransaction.gearTotals(items: List<ResultRow>, viewer: Did?): M
     if (items.isEmpty()) return emptyMap()
     val counted =
         items.map { it[GearItems.uri] }.let { uris -> grouped(viewer, { it inList uris }) }.associate { (uri, row) -> uri to row.totals() }
-    return items.associate { it[GearItems.uri] to (counted[it[GearItems.uri]] ?: GearTotals.ZERO).plus(it.starting()) }
+    return items.associate {
+        it[GearItems.uri] to
+            (counted[it[GearItems.uri]] ?: GearTotals.ZERO).plusStarting(it[GearItems.startingDistance], it[GearItems.startingTime])
+    }
 }
 
 /**

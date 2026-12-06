@@ -25,6 +25,7 @@ import io.github.solcott.activitytracker.lexicon.app.ZERO
 import io.github.solcott.activitytracker.lexicon.app.known
 import io.github.solcott.activitytracker.lexicon.app.knownKind
 import io.github.solcott.activitytracker.lexicon.app.mainTotal
+import io.github.solcott.activitytracker.lexicon.app.plusStarting
 import io.github.solcott.dataresult.mapData
 import io.github.solcott.uistate.circuit.produceRetainedContentState
 import kotlinx.collections.immutable.toImmutableList
@@ -100,8 +101,7 @@ internal fun listsOf(
     )
 }
 
-private fun startingOf(item: GearItem): GearTotals =
-    GearTotals.ZERO.copy(distance = item.record.startingDistance ?: 0, movingTime = item.record.startingTime ?: 0)
+private fun startingOf(item: GearItem): GearTotals = GearTotals.ZERO.plusStarting(item.record.startingDistance, item.record.startingTime)
 
 /** [item] as a list shows it, with [totals] when known. */
 internal fun rowOf(item: GearItem, totals: GearTotals? = null): GearRow {

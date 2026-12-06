@@ -14,6 +14,13 @@ val GearAutoAssignRecord.Companion.RKEY: String
 val GearTotals.Companion.ZERO: GearTotals
     get() = GearTotals(activities = 0, movingTime = 0, distance = 0, elevationGain = 0, elevationLoss = 0, days = 0)
 
+/**
+ * These totals with an item's starting usage added (its distance before it was tracked, in meters, and its time, in seconds), as an item's
+ * totals show it; its breakdowns never add it (gear/gear-usage).
+ */
+fun GearTotals.plusStarting(distance: Long?, time: Long?): GearTotals =
+    copy(distance = this.distance + (distance ?: 0), movingTime = movingTime + (time ?: 0))
+
 /** The one total the gear list shows for an item, by its [GearType] ([GearType.mainTotal]). */
 enum class GearMainTotal {
     /** [GearTotals.distance]. */
