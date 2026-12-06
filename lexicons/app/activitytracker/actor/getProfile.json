@@ -4,6 +4,7 @@
   "defs": {
     "main": {
       "type": "query",
+      "description": "An athlete's public profile, with the viewer's relationship to them.",
       "parameters": {
         "type": "params",
         "required": ["actor"],

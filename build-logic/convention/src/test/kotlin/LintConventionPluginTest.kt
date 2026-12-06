@@ -37,7 +37,16 @@ class LintConventionPluginTest {
     @Test
     fun `check runs the linters and format the formatters`() {
         val check = runner("check", "--dry-run").build().output
-        listOf(":lintShellcheck", ":lintShfmt", ":lintWorkflows", ":lintDockerfiles", ":lintToml", ":lintSwiftFormat", ":lintSwiftLint")
+        listOf(
+                ":lintShellcheck",
+                ":lintShfmt",
+                ":lintWorkflows",
+                ":lintDockerfiles",
+                ":lintToml",
+                ":lintSwiftFormat",
+                ":lintSwiftLint",
+                ":lintLexicons",
+            )
             .forEach { assertContains(check, it) }
 
         val format = runner("format", "--dry-run").build().output
@@ -75,6 +84,24 @@ class LintConventionPluginTest {
     }
 
     @Test
+    fun `a well-formed lexicon passes`() {
+        writeScript("lexicons/com/example/thing.json", LEXICON.format("object"))
+
+        assertEquals(TaskOutcome.SUCCESS, runner("lintLexicons").build().task(":lintLexicons")?.outcome)
+    }
+
+    @Test
+    fun `a malformed lexicon fails naming the file`() {
+        writeScript("lexicons/com/example/thing.json", LEXICON.format("banana"))
+
+        val result = runner("lintLexicons").buildAndFail()
+
+        assertEquals(TaskOutcome.FAILED, result.task(":lintLexicons")?.outcome)
+        assertContains(result.output, "lexicons/com/example/thing.json")
+        assertContains(result.output, "banana")
+    }
+
+    @Test
     fun `a linter with nothing to read is skipped`() {
         val result = runner("lintDockerfiles").build()
 
@@ -93,6 +120,10 @@ class LintConventionPluginTest {
 
     private fun writeScript(path: String, text: String) {
         projectDir.resolve(path).apply { parentFile.mkdirs() }.writeText(text)
+    }
+
+    private companion object {
+        const val LEXICON = """{"lexicon": 1, "id": "com.example.thing", "defs": {"main": {"type": "%s", "description": "A thing."}}}"""
     }
 
     /** The tools are cached where the real build keeps them, so each test doesn't fetch them again into TestKit's own Gradle home. */

@@ -42,8 +42,9 @@ const val LINT_NON_KOTLIN_TASK_NAME = "lintNonKotlin"
 /**
  * Linters and formatters for the repo's hand-written code that isn't Kotlin, as ktfmt and detekt are for Kotlin: the iOS app's Swift and
  * the desktop app's macOS helper (swift-format and SwiftLint), shell scripts (ShellCheck and shfmt), the GitHub workflows (actionlint,
- * which also runs ShellCheck on their `run:` steps), the Dockerfiles (Hadolint) and the TOML files, the version catalog among them (Taplo).
- * `format` rewrites what a formatter can, and `check` fails on what's left. Applied to the root project only.
+ * which also runs ShellCheck on their `run:` steps), the Dockerfiles (Hadolint), the TOML files, the version catalog among them (Taplo),
+ * and the lexicon JSON (`goat lex lint`, dev/lexicon-mirror). `format` rewrites what a formatter can, and `check` fails on what's left.
+ * Applied to the root project only.
  *
  * Every tool but swift-format, which ships with Xcode, is pinned in `gradle/lint-tools.properties` and fetched once per machine into the
  * Gradle user home ([LintTools]). The Swift tasks run only on macOS, where Xcode is; CI's iOS job runs them, and its Linux `check` the
@@ -204,10 +205,19 @@ class LintConventionPlugin : Plugin<Project> {
                     configFiles.from(file(".taplo.toml"))
                 }
 
-            val all: List<TaskProvider<*>> = listOf(lintSwift, lintShell, lintWorkflows, lintDockerfiles, lintToml)
+            // Only error-level findings fail: the warnings goat also gives (a field named `id` or `type`, a large maxLength) are about
+            // fields already on the wire, which can't be renamed.
+            val lintLexicons =
+                lint("lintLexicons", "Checks the lexicon JSON with goat lex lint.") {
+                    tool.set("goat")
+                    args.set(listOf("lex", "lint", "--lint-level", "error", "--json"))
+                    sources.from(fileTree("lexicons") { include("**/*.json") })
+                }
+
+            val all: List<TaskProvider<*>> = listOf(lintSwift, lintShell, lintWorkflows, lintDockerfiles, lintToml, lintLexicons)
             tasks.register(LINT_NON_KOTLIN_TASK_NAME) {
                 group = LifecycleBasePlugin.VERIFICATION_GROUP
-                description = "Checks the Swift, shell scripts, workflows, Dockerfiles and TOML files."
+                description = "Checks the Swift, shell scripts, workflows, Dockerfiles, TOML files and lexicons."
                 dependsOn(all)
             }
             pluginManager.withPlugin("base") { tasks.named(LifecycleBasePlugin.CHECK_TASK_NAME) { dependsOn(all) } }
