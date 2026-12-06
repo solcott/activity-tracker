@@ -491,6 +491,7 @@ class Generator(private val lexicons: LexiconSet, private val overrides: Overrid
         val id = node.id
         val builder = TypeSpec.objectBuilder(name)
         builder.addKdoc("%L", listOfNotNull("`$id`", sanitize(node.type.description)).joinToString(": "))
+        builder.addProperty(constant("NSID", id.nsid))
         val fields = overrides.forDef(id)?.fields.orEmpty()
         fun body(path: String, body: LexType.Body?, nestedName: String, none: TypeName): TypeName {
             fields[path]?.type?.let {
@@ -525,7 +526,7 @@ class Generator(private val lexicons: LexiconSet, private val overrides: Overrid
             }
         builder.addProperty(
             PropertySpec.builder("method", descriptor.parameterizedBy(first, output))
-                .initializer("%T(%S, %L, %L)", descriptor, id.nsid, serializer(first), serializer(output))
+                .initializer("%T(NSID, %L, %L)", descriptor, serializer(first), serializer(output))
                 .build(),
         )
         return builder.build()

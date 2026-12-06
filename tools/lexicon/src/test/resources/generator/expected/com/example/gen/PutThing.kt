@@ -12,10 +12,12 @@ import kotlinx.serialization.json.JsonObject
  * `com.example.gen.putThing`
  */
 public object PutThing {
+    public const val NSID: String = "com.example.gen.putThing"
+
     public const val MAX_NAME_GRAPHEMES: Int = 64
 
     public val method: XrpcProcedure<Input, JsonObject> =
-            XrpcProcedure("com.example.gen.putThing", Input.serializer(), JsonObject.serializer())
+            XrpcProcedure(NSID, Input.serializer(), JsonObject.serializer())
 
     @Immutable
     @Serializable

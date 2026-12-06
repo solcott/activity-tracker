@@ -12,12 +12,14 @@ import kotlinx.serialization.Serializable
  * `com.example.gen.getThing`: Get a thing.
  */
 public object GetThing {
+    public const val NSID: String = "com.example.gen.getThing"
+
     public const val MAX_LIMIT: Int = 100
 
     public const val THING_NOT_FOUND: String = "ThingNotFound"
 
     public val method: XrpcQuery<Params, Output> =
-            XrpcQuery("com.example.gen.getThing", Params.serializer(), Output.serializer())
+            XrpcQuery(NSID, Params.serializer(), Output.serializer())
 
     @Immutable
     @Serializable

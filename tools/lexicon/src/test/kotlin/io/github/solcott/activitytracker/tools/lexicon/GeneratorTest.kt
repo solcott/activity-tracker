@@ -92,6 +92,23 @@ class GeneratorTest {
     }
 
     @Test
+    fun `a ref into a hand-written namespace of the same package names its class`() {
+        lexicon(
+            "com.example.gen.getThings",
+            """{"main": {"type": "query", "output": {"encoding": "application/json", "schema": {"type": "object",
+              "required": ["things"], "properties": {"things": {"type": "array",
+              "items": {"type": "ref", "ref": "com.example.hand.defs#thingView"}}}}}}}""",
+        )
+        lexicon("com.example.hand.defs", """{"thingView": {"type": "object", "properties": {"name": {"type": "string"}}}}""")
+        val overrides = Overrides.parse("""{"packages": {"com.example": "com.example"}, "generated": ["com.example.gen"], "defs": {}}""")
+        val generator = Generator(LexiconSet.load(dir), overrides)
+        val code = generator.files().joinToString("\n") { it.toString() }
+        assertTrue("val things: List<ThingView>" in code, code)
+        assertTrue("class ThingView" !in code, "the hand-written def isn't generated: $code")
+        assertTrue("const val NSID: String = \"com.example.gen.getThings\"" in code && "XrpcQuery(NSID," in code, code)
+    }
+
+    @Test
     fun `constant names drop a shared first word and take overrides`() {
         assertEquals(
             mapOf("a#reasonSpam" to "SPAM", "a#reasonRude" to "RUDE"),
