@@ -125,7 +125,13 @@ class ClubDiscussionViews(
         val viewerLikes = viewerLikes(viewer, uris)
         val authors = basicProfiles(rows.map { it[ClubThreads.authorDid] }, avatars)
         val embeds = embedsOf(rows, viewer)
-        val labels = clubRecordLabels(rows.associate { it[ClubThreads.uri] to HeldClubRecord(it[ClubThreads.cid], it[ClubThreads.origin]) })
+        val labels =
+            clubRecordLabels(
+                rows.associate {
+                    it[ClubThreads.uri] to HeldClubRecord(it[ClubThreads.cid], it[ClubThreads.origin], it[ClubThreads.authorDid])
+                },
+                viewer,
+            )
         return rows.map { row ->
             val uri = row[ClubThreads.uri]
             val author = row[ClubThreads.authorDid]

@@ -59,14 +59,17 @@ internal fun clubServed(viewer: Did?, author: Column<String>, record: Column<Str
         if (viewer == null) served else (author eq stringParam(viewer.value)) or served
     }
 
-/** A club record as held: its current [cid] and the [space] it's held in, which a label must name to apply. */
-internal data class HeldClubRecord(val cid: String?, val space: String)
+/**
+ * A club record as held: its current [cid], the [space] it's held in, which a label must name to apply, and its [author], the only viewer a
+ * label's reason is served to.
+ */
+internal data class HeldClubRecord(val cid: String?, val space: String, val author: String)
 
 /**
  * The club labels on each of [subjects] (record URI to how it's held), in one query, as views from the club: subjects without any are
- * absent.
+ * absent. Why the club labeled a record ([LabelView.reason]) is for its author's notice, so only [viewer] as its author gets it.
  */
-internal fun JdbcTransaction.clubRecordLabels(subjects: Map<String, HeldClubRecord>): Map<String, List<LabelView>> {
+internal fun JdbcTransaction.clubRecordLabels(subjects: Map<String, HeldClubRecord>, viewer: Did?): Map<String, List<LabelView>> {
     if (subjects.isEmpty()) return emptyMap()
     return subjects.keys
         .toList()
@@ -88,13 +91,10 @@ internal fun JdbcTransaction.clubRecordLabels(subjects: Map<String, HeldClubReco
             val held = subjects.getValue(row[ClubLabels.subjectUri])
             row[ClubLabels.subjectSpace] == held.space && row[ClubLabels.cid].let { it == null || it == held.cid }
         }
-        // The newest of each value says why.
-        .sortedByDescending { it[ClubLabels.cts] }
-        .groupBy(
-            { it[ClubLabels.subjectUri] },
-            { LabelView(Did(it[ClubLabels.clubDid]), value = it[ClubLabels.value], reason = reasonOf(it)) },
-        )
-        .mapValues { (_, labels) -> labels.distinctBy { it.src to it.value }.sortedBy { it.value } }
+        .labelViews { row ->
+            val author = subjects.getValue(row[ClubLabels.subjectUri]).author
+            reasonOf(row).takeIf { viewer?.value == author }
+        }
 }
 
 /** [club]'s labels on each of [members]' accounts, written in its members space, as views; members without any are absent. */
@@ -103,29 +103,17 @@ internal fun JdbcTransaction.clubAccountLabels(club: String, members: Collection
     return members
         .distinct()
         .inChunks { chunk ->
-            ClubLabels.select(ClubLabels.subjectUri, ClubLabels.value)
-                .where {
-                    (ClubLabels.clubDid eq club) and
-                        (ClubLabels.subjectUri inList chunk) and
-                        ClubLabels.subjectSpace.isNull() and
-                        unexpired()
-                }
+            ClubLabels.select(ClubLabels.clubDid, ClubLabels.subjectUri, ClubLabels.value, ClubLabels.cts)
+                .where { accountLabel(stringParam(club)) and (ClubLabels.subjectUri inList chunk) }
                 .toList()
         }
-        .groupBy({ it[ClubLabels.subjectUri] }, { LabelView(Did(club), value = it[ClubLabels.value]) })
-        .mapValues { (_, labels) -> labels.distinct().sortedBy { it.value } }
+        .labelViews()
 }
 
 /** Whether [club] took down the account [member] inside the club, correlated to the outer query's [member] column. */
 internal fun clubAccountTakenDown(club: Expression<String>, member: Expression<String>): Op<Boolean> =
     exists(
-        ClubLabels.select(ClubLabels.rkey).where {
-            (ClubLabels.clubDid eq club) and
-                (ClubLabels.subjectUri eq member) and
-                ClubLabels.subjectSpace.isNull() and
-                (ClubLabels.value eq LabelValues.TAKEDOWN) and
-                unexpired()
-        },
+        ClubLabels.select(ClubLabels.rkey).where { accountLabel(club, LabelValues.TAKEDOWN) and (ClubLabels.subjectUri eq member) },
     )
 
 /**
@@ -140,9 +128,7 @@ internal fun clubAccountServed(viewer: Did?, club: Expression<String>, member: E
 /** The accounts [club] took down in its members space and hasn't let expire. */
 internal fun JdbcTransaction.takenDownAccounts(club: String): Set<String> =
     ClubLabels.select(ClubLabels.subjectUri)
-        .where {
-            (ClubLabels.clubDid eq club) and ClubLabels.subjectSpace.isNull() and (ClubLabels.value eq LabelValues.TAKEDOWN) and unexpired()
-        }
+        .where { accountLabel(stringParam(club), LabelValues.TAKEDOWN) }
         .map { it[ClubLabels.subjectUri] }
         .toSet()
 
@@ -166,7 +152,7 @@ internal fun JdbcTransaction.clubEventLabels(events: Collection<String>): Map<St
     return events
         .distinct()
         .inChunks { chunk ->
-            ClubLabels.select(ClubLabels.clubDid, ClubLabels.subjectUri, ClubLabels.value)
+            ClubLabels.select(ClubLabels.clubDid, ClubLabels.subjectUri, ClubLabels.value, ClubLabels.cts)
                 .where {
                     (ClubLabels.subjectUri inList chunk) and
                         (ClubLabels.subjectSpace like spacePattern(Nsid.SPACE_CLUB_EVENTS)) and
@@ -174,8 +160,7 @@ internal fun JdbcTransaction.clubEventLabels(events: Collection<String>): Map<St
                 }
                 .toList()
         }
-        .groupBy({ it[ClubLabels.subjectUri] }, { LabelView(Did(it[ClubLabels.clubDid]), value = it[ClubLabels.value]) })
-        .mapValues { (_, labels) -> labels.distinct().sortedBy { it.value } }
+        .labelViews()
 }
 
 /** Events the club hasn't taken down: an event's author is the club, so a taken-down one is served to no one. */
@@ -183,11 +168,7 @@ internal fun eventNotTakenDown(): Op<Boolean> = not(eventLabelled(ClubEvents.uri
 
 /** The accounts [club] labeled `banned` in its members space and hasn't let expire. */
 internal fun JdbcTransaction.bannedAccounts(club: String): List<String> =
-    ClubLabels.select(ClubLabels.subjectUri)
-        .where {
-            (ClubLabels.clubDid eq club) and ClubLabels.subjectSpace.isNull() and (ClubLabels.value eq BANNED_LABEL) and unexpired()
-        }
-        .map { it[ClubLabels.subjectUri] }
+    ClubLabels.select(ClubLabels.subjectUri).where { accountLabel(stringParam(club), BANNED_LABEL) }.map { it[ClubLabels.subjectUri] }
 
 /**
  * Whether the club in [club] labeled the account in [member] `banned` and the label hasn't expired, correlated to the outer query. Read
@@ -195,31 +176,30 @@ internal fun JdbcTransaction.bannedAccounts(club: String): List<String> =
  */
 internal fun bannedByLabel(club: Expression<String>, member: Expression<String>): Op<Boolean> =
     exists(
-        ClubLabels.select(ClubLabels.rkey).where {
-            (ClubLabels.clubDid eq club) and
-                (ClubLabels.subjectUri eq member) and
-                ClubLabels.subjectSpace.isNull() and
-                (ClubLabels.value eq BANNED_LABEL) and
-                unexpired()
-        },
+        ClubLabels.select(ClubLabels.rkey).where { accountLabel(club, BANNED_LABEL) and (ClubLabels.subjectUri eq member) },
     )
 
 /** [bannedByLabel] for one club and account, outside a query. */
 internal fun JdbcTransaction.isBannedByLabel(club: String, member: String): Boolean =
     ClubLabels.select(ClubLabels.rkey)
-        .where {
-            (ClubLabels.clubDid eq club) and
-                (ClubLabels.subjectUri eq member) and
-                ClubLabels.subjectSpace.isNull() and
-                (ClubLabels.value eq BANNED_LABEL) and
-                unexpired()
-        }
+        .where { accountLabel(stringParam(club), BANNED_LABEL) and (ClubLabels.subjectUri eq member) }
         .limit(1)
         .any()
 
+/** [club]'s unexpired account labels in its members space, of [value] when given; the caller adds which accounts. */
+private fun accountLabel(club: Expression<String>, value: String? = null): Op<Boolean> =
+    (ClubLabels.clubDid eq club) and ClubLabels.subjectSpace.isNull() and (value?.let { ClubLabels.value eq it } ?: Op.TRUE) and unexpired()
+
+/**
+ * Label rows (with club, subject, value and `cts` selected) as views per subject: one per labeler and value, the newest, whose [reason]
+ * says why when the reader serves one, sorted by value.
+ */
+private fun List<ResultRow>.labelViews(reason: (ResultRow) -> ClubLabelReason? = { null }): Map<String, List<LabelView>> =
+    sortedByDescending {
+        it[ClubLabels.cts]
+    }
+    .groupBy({ it[ClubLabels.subjectUri] }, { LabelView(Did(it[ClubLabels.clubDid]), value = it[ClubLabels.value], reason = reason(it)) })
+    .mapValues { (_, labels) -> labels.distinctBy { it.src to it.value }.sortedBy { it.value } }
+
 /** Why the club labeled it, from the label's row, when the club said. */
-private fun reasonOf(row: ResultRow): ClubLabelReason? {
-    val reasonType = row[ClubLabels.reasonType]
-    val rule = row[ClubLabels.ruleTitle]
-    return if (reasonType == null && rule == null) null else ClubLabelReason(reasonType, rule)
-}
+private fun reasonOf(row: ResultRow): ClubLabelReason? = ClubLabelReason.of(row[ClubLabels.reasonType], row[ClubLabels.ruleTitle])

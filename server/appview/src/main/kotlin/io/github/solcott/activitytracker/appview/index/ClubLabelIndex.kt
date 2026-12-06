@@ -32,8 +32,6 @@ import org.jetbrains.exposed.v1.jdbc.upsert
 /** The account label a club writes on a banned member, which outlives their membership. */
 internal const val BANNED_LABEL = "banned"
 
-private const val REASON_TYPE_CHARS = 128
-
 /**
  * Indexes the club's label [record] at [rkey] in [space]. Throws `IllegalArgumentException` for one naming a subject outside [space] (or an
  * account from any space but members), which the caller skips.
@@ -53,8 +51,9 @@ internal fun JdbcTransaction.upsertClubLabel(space: SpaceUri, rkey: String, reco
         it[cts] = label.cts.toEpochMilliseconds()
         it[exp] = label.exp?.toEpochMilliseconds()
         it[indexedAt] = now
-        it[reasonType] = label.reason?.reasonType?.take(REASON_TYPE_CHARS)
-        it[ruleTitle] = label.reason?.rule?.take(ClubLabelReason.MAX_RULE)
+        val reason = label.reason?.let { why -> ClubLabelReason.of(why.reasonType, why.rule) }
+        it[reasonType] = reason?.reasonType
+        it[ruleTitle] = reason?.rule
     }
 }
 

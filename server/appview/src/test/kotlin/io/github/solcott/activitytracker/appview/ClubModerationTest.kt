@@ -158,10 +158,17 @@ class ClubModerationTest : ClubFixture() {
         val reason = """{"reasonType":"org.atgrp.mod.defs#reasonSpam","rule":"No selling"}"""
         assertTrue(clubLabel(discussion, "3l1", inSpace(discussion, bob, Nsid.CLUB_THREAD, "3t1"), "!takedown", reason))
         assertTrue(clubLabel(discussion, "3l2", inSpace(discussion, bob, Nsid.CLUB_THREAD, "3t2"), "!hide"))
+        assertTrue(clubLabel(discussion, "3l3", inSpace(discussion, bob, Nsid.CLUB_THREAD, "3t2"), "!takedown", reason))
+
+        val toMember = client.threads(alice).threads.associateBy { it.uri.rkey }
+        assertEquals(listOf("!takedown"), toMember.getValue("3t1").labels?.map { it.value })
+        assertTrue(toMember.values.flatMap { it.labels.orEmpty() }.all { it.reason == null }, "only the author is told why")
 
         val label = client.thread(bob, threadUri(bob, "3t1")).labels?.single()
         assertEquals(ClubLabelReason("org.atgrp.mod.defs#reasonSpam", "No selling"), label?.reason)
-        assertNull(client.thread(bob, threadUri(bob, "3t2")).labels?.single()?.reason, "a label that says no reason carries none")
+        val second = client.thread(bob, threadUri(bob, "3t2")).labels.orEmpty().associateBy { it.value }
+        assertNull(second.getValue("!hide").reason, "a label that says no reason carries none")
+        assertEquals("No selling", second.getValue("!takedown").reason?.rule)
     }
 
     @Test
