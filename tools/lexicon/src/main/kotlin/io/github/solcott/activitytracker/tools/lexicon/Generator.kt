@@ -36,6 +36,7 @@ class Generator(private val lexicons: LexiconSet, private val overrides: Overrid
         problems.clear()
         nested.clear()
         extras.clear()
+        unionNames.clear()
         val defs = lexicons.defs.filter { overrides.isGenerated(it.id.nsid) && overrides.forDef(it.id)?.exclude != true }
         defs.forEach(::register)
         defs.forEach(::walk)
@@ -80,7 +81,7 @@ class Generator(private val lexicons: LexiconSet, private val overrides: Overrid
         val unions = linkedSetOf<ClassName>()
     }
 
-    private class UnionNode(val owner: DefId, val refs: List<DefId>, val closed: Boolean, val description: String?) : Node
+    private class UnionNode(val refs: List<DefId>, val closed: Boolean, val description: String?) : Node
 
     private class ConstantsNode(val what: String) : Node {
         val values = linkedSetOf<String>()
@@ -92,6 +93,9 @@ class Generator(private val lexicons: LexiconSet, private val overrides: Overrid
 
     /** Classes no def has but the overrides name, nested in or beside generated ones (a method's bodies). */
     private class BodyNode(val id: DefId, val obj: LexType.Obj, val path: String) : Node
+
+    /** The class each union field (by def and path) is held as, as [field] named it. */
+    private val unionNames = mutableMapOf<Pair<DefId, String>, ClassName>()
 
     private fun register(def: Def) {
         val id = def.id
@@ -160,7 +164,11 @@ class Generator(private val lexicons: LexiconSet, private val overrides: Overrid
     }
 
     private fun fields(id: DefId, obj: LexType.Obj, prefix: String, owner: ClassName) {
-        for ((name, property) in obj.properties) field(id, prefix + name, property, owner)
+        for ((name, property) in obj.properties) {
+            if (name in obj.required && name in obj.nullable)
+                problems += "$id.$prefix$name: required and nullable, which AtJson can't write: it leaves nulls out, and the key with them"
+            field(id, prefix + name, property, owner)
+        }
     }
 
     @Suppress("CyclomaticComplexMethod") // Each kind of field registers what it needs: a union, constants or a copy.
@@ -169,13 +177,18 @@ class Generator(private val lexicons: LexiconSet, private val overrides: Overrid
         when (type) {
             is LexType.Array -> field(id, "$path[]", type.items, owner)
             is LexType.Union -> {
+                // Named from every class it sits in (`UpdateSubject` + `Input` + `Subject`), so two methods' bodies never share a name.
                 val name =
                     override?.union?.let { resolve(it, id.nsid) }
-                        ?: ClassName(owner.packageName, owner.simpleName + pascal(path.substringAfterLast('.').removeSuffix("[]")))
+                        ?: ClassName(
+                            owner.packageName,
+                            owner.simpleNames.joinToString("") + pascal(path.substringAfterLast('.').removeSuffix("[]")),
+                        )
                 val refs = type.refs.map { DefId.of(it, id.nsid) }
                 val existing = nodes[name]
-                if (existing == null) add(name, UnionNode(id, refs, type.closed, type.description))
+                if (existing == null) add(name, UnionNode(refs, type.closed, type.description))
                 else if (existing !is UnionNode || existing.refs != refs) problems += "$id.$path: $name is already another type"
+                unionNames[id to path] = name
                 for (ref in refs) {
                     val member = memberNode(ref)
                     if (member == null) {
@@ -577,10 +590,11 @@ class Generator(private val lexicons: LexiconSet, private val overrides: Overrid
             is LexType.Unknown -> JSON_ELEMENT
             is LexType.Array -> LIST.parameterizedBy(typeOf(id, "$path[]", lex.items))
             is LexType.Union ->
-                overrides.forDef(id)?.fields?.get(path)?.union?.let { resolve(it, id.nsid) }
-                    ?: nodes.entries
-                        .first { (_, node) -> node is UnionNode && node.owner == id && node.refs == lex.refs.map { DefId.of(it, id.nsid) } }
-                        .key
+                unionNames[id to path]
+                    ?: run {
+                        problems += "$id.$path: a union no field registered"
+                        JSON_OBJECT
+                    }
             is LexType.Ref -> refType(id, path, DefId.of(lex.ref, id.nsid))
             else -> {
                 problems += "$id.$path: a ${lex::class.simpleName} can't be a field"

@@ -179,8 +179,12 @@ class BlockRepositoryTest {
         val s = pds.session()
         pds.blocks =
             listOf(
-                GetBlocks.BlockView(basic(bob), listOf(BlockSource.APP), Instant.parse("2026-10-21T09:00:00Z")),
-                GetBlocks.BlockView(basic(carol), listOf(BlockSource.APP, BlockSource.BLUESKY), Instant.parse("2026-10-20T09:00:00Z")),
+                GetBlocks.BlockView(basic(bob), sources = listOf(BlockSource.APP), createdAt = Instant.parse("2026-10-21T09:00:00Z")),
+                GetBlocks.BlockView(
+                    basic(carol),
+                    sources = listOf(BlockSource.APP, BlockSource.BLUESKY),
+                    createdAt = Instant.parse("2026-10-20T09:00:00Z"),
+                ),
             )
         pds.mutes = listOf(basic(bob))
         s.blocks.setBlocked(bob, blocked = false)

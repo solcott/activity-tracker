@@ -317,7 +317,7 @@ class ClubEventRepository(private val clients: SessionClients, private val sessi
         clients.requireClubEventsFor(Nsid.CALENDAR_RSVP)
         clients.requireClubEventsFor(Nsid.CLUB_RSVP_DETAILS)
         val space = clubEventsSpace(event.club)
-        val rsvp = CalendarRsvpRecord(StrongRef(event.uri, event.cid), answer.status)
+        val rsvp = CalendarRsvpRecord(StrongRef(event.uri, event.cid), status = answer.status)
         clients.spaces.putRecord(space, Nsid.CALENDAR_RSVP, event.rkey, AtJson.encodeToJsonElement(CalendarRsvpRecord.serializer(), rsvp))
         val group = paceGroup?.takeIf { answer != RsvpAnswer.NOT_GOING && event.paceGroups.any { g -> g.id == it } }
         if (group != null) {

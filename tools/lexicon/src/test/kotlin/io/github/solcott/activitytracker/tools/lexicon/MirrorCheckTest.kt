@@ -249,7 +249,98 @@ class MirrorCheckTest {
         assertEquals(listOf("com.example.paint.color: $FIXTURE.Colors lacks known values [blue]"), findings(overrides))
     }
 
+    @Test
+    fun `a closed enum needs constants too`() {
+        thing()
+        lexicon("com.example.colors", """{"main": {"type": "string", "enum": ["red", "green", "blue"]}}""")
+
+        assertEquals(listOf("com.example.colors: $FIXTURE.Colors lacks known values [blue]"), findings(overrides(sizeIsLong)))
+    }
+
+    @Test
+    fun `constant names the generator would give anyway are stale`() {
+        thing()
+        lexicon("com.example.colors", """{"main": {"type": "string", "knownValues": ["red", "green"]}}""")
+        fun named(name: String) =
+            overrides(
+                """{"com.example.thing": {"fields": {"size": {"long": true, "reason": "Bytes."}}},
+                "com.example.colors": {"names": {"red": "$name"}, "reason": "Named."}}""",
+            )
+
+        assertEquals(listOf("com.example.colors: stale override: names changes nothing"), findings(named("RED")))
+        assertEquals(emptyList(), findings(named("CRIMSON")))
+    }
+
+    @Test
+    fun `two methods naming one NSID fail`() {
+        lexicon(
+            "com.example.twice",
+            """{"main": {"type": "procedure",
+              "input": {"encoding": "application/json", "schema": $NAME_BODY},
+              "output": {"encoding": "application/json", "schema": $OK_BODY}}}""",
+        )
+
+        assertEquals(listOf("com.example.twice: more than one XrpcQuery or XrpcProcedure names com.example.twice"), findings())
+    }
+
+    @Test
+    fun `a query whose params can't be read still has its output checked`() {
+        lexicon(
+            "com.example.brokenParams",
+            """{"main": {"type": "query",
+              "output": {"encoding": "application/json", "schema": $OK_BODY}}}""",
+        )
+
+        assertEquals(
+            listOf(
+                "com.example.brokenParams.output.name: the Kotlin type has a field name the lexicon doesn't",
+                "com.example.brokenParams.output.ok: the Kotlin type has no field ok",
+                "com.example.brokenParams.params: Kotlin's params serializer can't be read",
+            ),
+            findings(),
+        )
+    }
+
+    @Test
+    fun `a required closed union is sampled with its first member`() {
+        lexicon(
+            "com.example.picked",
+            """
+            {
+              "main": {"type": "record", "key": "tid", "record": {"type": "object", "required": ["pick"], "properties": {
+                "pick": {"type": "union", "refs": ["#dot"], "closed": true}
+              }}},
+              "dot": {"type": "object", "required": ["size"], "properties": {"size": {"type": "integer"}}}
+            }
+            """,
+        )
+
+        assertEquals(emptyList(), findings())
+    }
+
+    @Test
+    fun `a required nullable field fails`() {
+        lexicon(
+            "com.example.paint",
+            """
+            {"main": {"type": "object", "required": ["color"], "nullable": ["color"], "properties": {
+              "color": {"type": "string"}
+            }}}
+            """,
+        )
+
+        assertEquals(
+            listOf(
+                "com.example.paint.color: required and nullable in the lexicon, which AtJson can't write: " +
+                    "it leaves nulls out, and the key with them",
+            ),
+            findings(),
+        )
+    }
+
     private companion object {
+        const val NAME_BODY = """{"type": "object", "required": ["name"], "properties": {"name": {"type": "string"}}}"""
+        const val OK_BODY = """{"type": "object", "required": ["ok"], "properties": {"ok": {"type": "boolean"}}}"""
         const val FIXTURE = "io.github.solcott.activitytracker.tools.lexicon.fixture"
     }
 }

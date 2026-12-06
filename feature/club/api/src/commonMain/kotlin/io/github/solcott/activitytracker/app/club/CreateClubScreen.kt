@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.lexicon.app.PlaceView
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.atgrp.AboutRecord
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
+import io.github.solcott.activitytracker.lexicon.graphemeCount
 import io.github.solcott.activitytracker.location.e7ToDegrees
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import kotlinx.collections.immutable.ImmutableList
@@ -99,8 +100,12 @@ data class CreateClubState(
 
     fun isChosen(sport: String): Boolean = sport in sports
 
+    /** Within the lexicon's limits, which count graphemes (an emoji is one) and UTF-16 units. */
     val nameValid: Boolean
-        get() = name.text.isNotBlank() && name.text.length <= AboutRecord.MAX_DISPLAY_NAME_GRAPHEMES
+        get() =
+            name.text.isNotBlank() &&
+                graphemeCount(name.text.toString()) <= AboutRecord.MAX_DISPLAY_NAME_GRAPHEMES &&
+                name.text.length <= AboutRecord.MAX_DISPLAY_NAME_LENGTH
 
     /** Lowercase letters, digits and inner hyphens, 3 to 30 of them, as the host's handles take. */
     val handleValid: Boolean

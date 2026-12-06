@@ -37,17 +37,17 @@ class AtgrpSerializationTest {
         roundTrips(AboutRecord.serializer(), AboutRecord("Lone Peak Riders", website = "https://lonepeak.example"), "org.atgrp.about")
         roundTrips(ConfigRecord.serializer(), ConfigRecord(JoinPolicy.APPROVAL), "org.atgrp.config")
         roundTrips(DeclarationRecord.serializer(), DeclarationRecord(), "org.atgrp.declaration")
-        roundTrips(MembershipRecord.serializer(), MembershipRecord(listOf("owner"), at), "org.atgrp.membership")
+        roundTrips(MembershipRecord.serializer(), MembershipRecord(listOf("owner"), createdAt = at), "org.atgrp.membership")
         roundTrips(ConfirmationRecord.serializer(), ConfirmationRecord(at), "org.atgrp.confirmation")
         roundTrips(
             RoleRecord.serializer(),
             RoleRecord(displayName = "Admin", permissions = listOf("include:org.atgrp.authManageBasic"), canAssign = listOf("member")),
             "org.atgrp.role",
         )
-        roundTrips(RuleRecord.serializer(), RuleRecord("Be kind", "No drops on no-drop rides.", order = 0), "org.atgrp.rule")
+        roundTrips(RuleRecord.serializer(), RuleRecord("Be kind", text = "No drops on no-drop rides.", order = 0), "org.atgrp.rule")
         roundTrips(
             SpaceIndexRecord.serializer(),
-            SpaceIndexRecord(SpaceUri.of(Did("did:plc:club"), "org.atgrp.members", "self"), at),
+            SpaceIndexRecord(SpaceUri.of(Did("did:plc:club"), "org.atgrp.members", "self"), createdAt = at),
             "org.atgrp.space",
         )
         roundTrips(InviteRecord.serializer(), InviteRecord(at, expiresAt = at, message = "Come ride"), "org.atgrp.invite")

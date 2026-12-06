@@ -526,11 +526,13 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
                                     json(AtJson.encodeToString(GetMutes.Output.serializer(), GetMutes.Output(mutes)))
                                 path == "/xrpc/${Nsid.GRAPH_GET_FOLLOWERS}" -> {
                                     val subject = ProfileViewBasic(Did(request.url.parameters["actor"]!!), Handle("subject.test"))
-                                    json(AtJson.encodeToString(GetFollowers.Output.serializer(), GetFollowers.Output(subject, followers)))
+                                    val output = GetFollowers.Output(subject, followers = followers)
+                                    json(AtJson.encodeToString(GetFollowers.Output.serializer(), output))
                                 }
                                 path == "/xrpc/${Nsid.GRAPH_GET_FOLLOWS}" -> {
                                     val subject = ProfileViewBasic(Did(request.url.parameters["actor"]!!), Handle("subject.test"))
-                                    json(AtJson.encodeToString(GetFollows.Output.serializer(), GetFollows.Output(subject, follows)))
+                                    val output = GetFollows.Output(subject, follows = follows)
+                                    json(AtJson.encodeToString(GetFollows.Output.serializer(), output))
                                 }
                                 path == "/xrpc/${Nsid.FEED_GET_ACTIVITY_INVITES}" ->
                                     json(

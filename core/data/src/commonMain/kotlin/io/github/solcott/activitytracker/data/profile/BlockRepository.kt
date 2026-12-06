@@ -63,7 +63,7 @@ class BlockRepository(
                         Nsid.GRAPH_BLOCK,
                         subject.value,
                         BlockRecord.serializer(),
-                        BlockRecord(subject, clock.now()),
+                        BlockRecord(subject, createdAt = clock.now()),
                         space = interactions,
                     )
                 } else {
@@ -88,7 +88,7 @@ class BlockRepository(
                         Nsid.GRAPH_MUTE,
                         subject.value,
                         MuteRecord.serializer(),
-                        MuteRecord(subject, clock.now()),
+                        MuteRecord(subject, createdAt = clock.now()),
                         space = interactions,
                     )
                 } else {

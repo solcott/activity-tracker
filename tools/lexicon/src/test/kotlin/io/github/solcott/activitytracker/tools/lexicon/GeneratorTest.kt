@@ -73,6 +73,16 @@ class GeneratorTest {
     }
 
     @Test
+    fun `a required nullable field is refused`() {
+        lexicon(
+            "com.example.thing",
+            """{"main": {"type": "object", "required": ["a"], "nullable": ["a"], "properties": {"a": {"type": "string"}}}}""",
+        )
+        val error = assertFailsWith<IllegalStateException> { generate() }
+        assertTrue("com.example.thing.a: required and nullable, which AtJson can't write" in error.message.orEmpty(), error.message)
+    }
+
+    @Test
     fun `two defs of one name are refused`() {
         lexicon("com.example.one", """{"thing": {"type": "object", "properties": {}}}""")
         lexicon("com.example.two", """{"thing": {"type": "object", "properties": {}}}""")
@@ -106,6 +116,18 @@ class GeneratorTest {
         assertTrue("val things: List<ThingView>" in code, code)
         assertTrue("class ThingView" !in code, "the hand-written def isn't generated: $code")
         assertTrue("const val NSID: String = \"com.example.gen.getThings\"" in code && "XrpcQuery(NSID," in code, code)
+    }
+
+    @Test
+    fun `two methods' body unions of one field name get names of their own`() {
+        val union = """{"type": "union", "refs": ["com.example.thing#a"]}"""
+        val input = """{"encoding": "application/json", "schema": {"type": "object", "properties": {"subject": $union}}}"""
+        lexicon("com.example.one", """{"main": {"type": "procedure", "input": $input}}""")
+        lexicon("com.example.two", """{"main": {"type": "procedure", "input": $input}}""")
+        lexicon("com.example.thing", """{"a": {"type": "object", "properties": {}}}""")
+        val code = generate()
+        assertTrue("sealed interface OneInputSubject" in code && "sealed interface TwoInputSubject" in code, code)
+        assertTrue("val subject: OneInputSubject?" in code && "val subject: TwoInputSubject?" in code, code)
     }
 
     @Test

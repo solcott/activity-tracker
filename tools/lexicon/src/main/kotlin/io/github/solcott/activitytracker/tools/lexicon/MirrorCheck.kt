@@ -41,7 +41,7 @@ class MirrorCheck(
         covered.filter { it.type is LexType.Query || it.type is LexType.Procedure }.forEach { checkMethod(it.id, it.type) }
         covered.filter { it.type is LexType.Obj }.forEach { check(it.id) }
         covered.filter { it.type is LexType.Token }.forEach { checkToken(it.id) }
-        covered.filter { (it.type as? LexType.Str)?.knownValues != null }.forEach { checkKnownValues(it.id, it.type as LexType.Str) }
+        covered.filter { (it.type as? LexType.Str)?.values != null }.forEach { checkKnownValues(it.id, it.type as LexType.Str) }
         staleOverrides(covered.map { it.id }.toSet())
         return findings.toList()
     }
@@ -128,7 +128,9 @@ class MirrorCheck(
             }
             val element = descriptor.getElementDescriptor(index)
             val optional = descriptor.isElementOptional(index)
-            if (name in obj.required && name !in obj.nullable) {
+            if (name in obj.required && name in obj.nullable) {
+                finding(id, path, REQUIRED_NULLABLE)
+            } else if (name in obj.required) {
                 if (element.isNullable) {
                     if (override?.lenient == true) used += "$id.$path:lenient"
                     else finding(id, path, "required in the lexicon, nullable in Kotlin")
@@ -198,7 +200,7 @@ class MirrorCheck(
         if (values.isEmpty()) return finding(id, path, "overrides name constants $name for a string with no known values")
         used += "$id.$path:constants"
         if (!held.containsAll(values)) finding(id, path, "${holder.qualifiedName} lacks known values ${(values - held).sorted()}")
-        if (names.keys.all { it in values }) used += "$id.$path:names"
+        if (names.namesSomething(values)) used += "$id.$path:names"
     }
 
     @Suppress("ReturnCount") // An external ref, a dangling one and a mismatch each stop early.
@@ -329,6 +331,7 @@ class MirrorCheck(
             finding(id, null, "no XrpcQuery or XrpcProcedure names ${id.nsid}")
             return
         }
+        if (id.nsid in classes.duplicateMethods) finding(id, null, "more than one XrpcQuery or XrpcProcedure names ${id.nsid}")
         val (parameters, input, output) =
             when (type) {
                 is LexType.Query -> Triple(type.parameters, null, type.output)
@@ -338,12 +341,14 @@ class MirrorCheck(
         if (type is LexType.Query && method.input != null) finding(id, null, "a query, but Kotlin has an XrpcProcedure")
         if (type is LexType.Procedure && method.input == null) finding(id, null, "a procedure, but Kotlin has an XrpcQuery")
         if (type is LexType.Query) {
-            val params = method.params ?: return
-            if (parameters == null || parameters.properties.isEmpty()) {
-                if (params.elementsCount != 0)
-                    finding(id, "params", "the lexicon has no params, but Kotlin's ${params.serialName} has fields")
-            } else {
-                compareObject(id, parameters, params, typed = false, prefix = "params.")
+            // Reported, not returned on: the output is still compared.
+            val params = method.params
+            when {
+                params == null -> finding(id, "params", "Kotlin's params serializer can't be read")
+                parameters == null || parameters.properties.isEmpty() ->
+                    if (params.elementsCount != 0)
+                        finding(id, "params", "the lexicon has no params, but Kotlin's ${params.serialName} has fields")
+                else -> compareObject(id, parameters, params, typed = false, prefix = "params.")
             }
         }
         if (type is LexType.Procedure) compareBody(id, "input", input, method.input ?: return)
@@ -386,8 +391,8 @@ class MirrorCheck(
             used += "$id:exclude"
             return
         }
-        val values = str.knownValues.orEmpty().toSet()
-        if (override?.names.orEmpty().keys.all { it in values }) used += "$id:names"
+        val values = str.values.orEmpty().toSet()
+        if (override?.names.orEmpty().namesSomething(values)) used += "$id:names"
         val holder =
             override?.constants?.let { name ->
                 used += "$id:constants"
@@ -440,12 +445,28 @@ class MirrorCheck(
         }
     }
 
+    /**
+     * The overrides' constant names change something: every one names a known value, and at least one differs from the name the generator
+     * would give it unasked.
+     */
+    private fun Map<String, String>.namesSomething(values: Set<String>): Boolean {
+        if (isEmpty() || !keys.all { it in values }) return false
+        val derived = Generator.constantNames(values.toList(), emptyMap())
+        return any { (value, name) -> derived[value] != name }
+    }
+
+    /** A string's known values, open or closed. */
+    private val LexType.Str.values: List<String>?
+        get() = knownValues ?: enum
+
     private fun finding(id: DefId, field: String?, message: String) {
         findings += if (field == null) "$id: $message" else "$id.$field: $message"
     }
 
     private companion object {
         const val TYPE = "\$type"
+        const val REQUIRED_NULLABLE =
+            "required and nullable in the lexicon, which AtJson can't write: it leaves nulls out, and the key with them"
         const val UNKNOWN = "Unknown"
         const val UNKNOWN_FIELDS = "unknownFields"
         const val STRING = "kotlin.String"
@@ -503,27 +524,38 @@ class KotlinClasses(val all: List<KClass<*>>) {
 
     /** Each XRPC method by NSID, from every object's properties typed `XrpcQuery` or `XrpcProcedure`. */
     val methods: Map<String, MethodDescriptor> by lazy {
-        all.mapNotNull { runCatching { it.objectInstance }.getOrNull() }
-            .flatMap { instance ->
-                instance.javaClass.methods
-                    .filter { it.parameterCount == 0 && it.returnType.simpleName in METHOD_TYPES }
-                    .map { it.invoke(instance) }
+        methodInstances.associate { method ->
+            fun serializer(name: String): SerialDescriptor? = runCatching {
+                (method.javaClass.getMethod(name).invoke(method) as KSerializer<*>).descriptor
             }
-            .associate { method ->
-                fun serializer(name: String): SerialDescriptor? = runCatching {
-                    (method.javaClass.getMethod(name).invoke(method) as KSerializer<*>).descriptor
-                }
-                    .getOrNull()
-                val nsid = method.javaClass.getMethod("getNsid").invoke(method) as String
-                nsid to
-                    MethodDescriptor(
-                        nsid,
-                        serializer("getParams"),
-                        serializer("getInput"),
-                        serializer("getOutput") ?: error("$nsid has no output serializer"),
-                    )
-            }
+                .getOrNull()
+            val nsid = nsidOf(method)
+            nsid to
+                MethodDescriptor(
+                    nsid,
+                    serializer("getParams"),
+                    serializer("getInput"),
+                    serializer("getOutput") ?: error("$nsid has no output serializer"),
+                )
+        }
     }
+
+    /** NSIDs more than one `XrpcQuery` or `XrpcProcedure` names, of which [methods] holds only one. */
+    val duplicateMethods: Set<String> by lazy { methodInstances.groupBy(::nsidOf).filterValues { it.size > 1 }.keys }
+
+    /** Every `XrpcQuery` and `XrpcProcedure` the objects' properties hold, each instance once. */
+    private val methodInstances: List<Any> by lazy {
+        val found =
+            all.mapNotNull { runCatching { it.objectInstance }.getOrNull() }
+                .flatMap { instance ->
+                    instance.javaClass.methods
+                        .filter { it.parameterCount == 0 && it.returnType.simpleName in METHOD_TYPES }
+                        .mapNotNull { it.invoke(instance) }
+                }
+        found.filterIndexed { index, method -> found.indexOfFirst { it === method } == index }
+    }
+
+    private fun nsidOf(method: Any): String = method.javaClass.getMethod("getNsid").invoke(method) as String
 
     companion object {
         private val METHOD_TYPES = setOf("XrpcQuery", "XrpcProcedure")

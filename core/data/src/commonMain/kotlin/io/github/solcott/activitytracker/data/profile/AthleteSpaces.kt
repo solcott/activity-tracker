@@ -94,7 +94,7 @@ class AthleteSpaces(
 
     /** Records, privately in the athlete's `self` space, that they declined [subject]'s follow request. */
     suspend fun putDecline(subject: Did, at: Instant) {
-        val record = AtJson.encodeToJsonElement(FollowDeclineRecord.serializer(), FollowDeclineRecord(subject, at))
+        val record = AtJson.encodeToJsonElement(FollowDeclineRecord.serializer(), FollowDeclineRecord(subject, createdAt = at))
         spaces.putRecord(ensure(AthleteSpace.SELF), DECLINES, FollowDeclineRecord.rkey(subject), record)
     }
 

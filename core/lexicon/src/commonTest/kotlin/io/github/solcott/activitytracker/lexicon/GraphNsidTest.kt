@@ -30,11 +30,11 @@ class GraphNsidTest {
 
     @Test
     fun recordsEncodeTheirNamedType() {
-        assertEquals(Nsid.GRAPH_FOLLOW, typeOf(FollowRecord.serializer(), FollowRecord(bob, at)))
-        assertEquals(Nsid.GRAPH_FOLLOW_APPROVAL, typeOf(FollowApprovalRecord.serializer(), FollowApprovalRecord(bob, at)))
-        assertEquals(Nsid.GRAPH_FOLLOW_DECLINE, typeOf(FollowDeclineRecord.serializer(), FollowDeclineRecord(bob, at)))
-        assertEquals(Nsid.GRAPH_BLOCK, typeOf(BlockRecord.serializer(), BlockRecord(bob, at)))
-        assertEquals(Nsid.GRAPH_MUTE, typeOf(MuteRecord.serializer(), MuteRecord(bob, at)))
+        assertEquals(Nsid.GRAPH_FOLLOW, typeOf(FollowRecord.serializer(), FollowRecord(bob, createdAt = at)))
+        assertEquals(Nsid.GRAPH_FOLLOW_APPROVAL, typeOf(FollowApprovalRecord.serializer(), FollowApprovalRecord(bob, createdAt = at)))
+        assertEquals(Nsid.GRAPH_FOLLOW_DECLINE, typeOf(FollowDeclineRecord.serializer(), FollowDeclineRecord(bob, createdAt = at)))
+        assertEquals(Nsid.GRAPH_BLOCK, typeOf(BlockRecord.serializer(), BlockRecord(bob, createdAt = at)))
+        assertEquals(Nsid.GRAPH_MUTE, typeOf(MuteRecord.serializer(), MuteRecord(bob, createdAt = at)))
     }
 
     @Test

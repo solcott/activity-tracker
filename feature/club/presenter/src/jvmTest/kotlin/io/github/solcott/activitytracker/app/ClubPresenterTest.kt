@@ -277,7 +277,8 @@ class ClubPresenterTest {
                                     json,
                                 )
                             } ?: respond("""{"error":"NotFound"}""", HttpStatusCode.BadRequest, json)
-                    path.endsWith(GetUpcomingEvents.method.nsid) ->
+                    path.endsWith(GetUpcomingEvents.method.nsid) -> {
+                        askedUpcoming.complete(Unit)
                         respond(
                             AtJson.encodeToString(
                                 GetUpcomingEvents.Output.serializer(),
@@ -286,6 +287,7 @@ class ClubPresenterTest {
                             HttpStatusCode.OK,
                             json,
                         )
+                    }
                     path.endsWith(GetEvents.method.nsid) -> {
                         val shown = if (request.url.parameters["when"] == "past") emptyList() else upcomingEvents
                         respond(AtJson.encodeToString(GetEvents.Output.serializer(), GetEvents.Output(shown)), HttpStatusCode.OK, json)
@@ -708,6 +710,9 @@ class ClubPresenterTest {
     /** Completes once a search for runs reaches the AppView. */
     private val searchedRun = CompletableDeferred<Unit>()
 
+    /** Completes once the upcoming events are asked for at the AppView. */
+    private val askedUpcoming = CompletableDeferred<Unit>()
+
     /** The club's own moderation at its host (clubs/club-moderation); built with [clubs]. */
     private lateinit var moderation: ClubModerationRepository
 
@@ -859,8 +864,9 @@ class ClubPresenterTest {
         val repository = clubs()
         presenterTestOf({ ClubsHomePresenter(FakeNavigator(ClubsHomeScreen), repository, eventsRepo, auth) }) {
             val shown = awaitUntil { it.clubs.isNotEmpty() }
-            // The upcoming events may answer before the clubs or after, so a state may or may not follow the one with the clubs.
-            awaitSettled { queries.any { GetUpcomingEvents.method.nsid in it } }
+            // The upcoming events may answer before the clubs or after, and an empty answer changes no state, so a state may or may not
+            // follow the one with the clubs: wait until they're asked for, then read whichever state is latest.
+            askedUpcoming.await()
             testScheduler.runCurrent()
             assertTrue(mostRecentItemOr(shown).comingUp.isEmpty())
             cancelAndIgnoreRemainingEvents()

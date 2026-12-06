@@ -546,14 +546,14 @@ class RecordSerializationTest {
     @Test
     fun followApprovalAndDeclineRoundTrip() {
         val bob = Did("did:plc:bob")
-        val approval = FollowApprovalRecord(bob, Instant.parse("2026-10-13T09:00:00Z"))
+        val approval = FollowApprovalRecord(bob, createdAt = Instant.parse("2026-10-13T09:00:00Z"))
         val approvalJson = AtJson.encodeToJsonElement(FollowApprovalRecord.serializer(), approval).jsonObject
         assertEquals(Nsid.GRAPH_FOLLOW_APPROVAL, approvalJson["\$type"]?.jsonPrimitive?.content)
         assertEquals("did:plc:bob", approvalJson["subject"]?.jsonPrimitive?.content)
         assertEquals(approval, AtJson.decodeFromJsonElement(FollowApprovalRecord.serializer(), approvalJson))
         assertEquals("did:plc:bob", FollowApprovalRecord.rkey(bob))
 
-        val decline = FollowDeclineRecord(bob, Instant.parse("2026-10-13T09:00:00Z"))
+        val decline = FollowDeclineRecord(bob, createdAt = Instant.parse("2026-10-13T09:00:00Z"))
         val declineJson = AtJson.encodeToJsonElement(FollowDeclineRecord.serializer(), decline).jsonObject
         assertEquals(Nsid.GRAPH_FOLLOW_DECLINE, declineJson["\$type"]?.jsonPrimitive?.content)
         assertEquals(decline, AtJson.decodeFromJsonElement(FollowDeclineRecord.serializer(), declineJson))
@@ -656,7 +656,7 @@ class RecordSerializationTest {
                             "did:plc:bob",
                             AtJson.encodeToJsonElement(
                                 FollowApprovalRecord.serializer(),
-                                FollowApprovalRecord(Did("did:plc:bob"), Instant.parse("2026-10-13T09:00:00Z")),
+                                FollowApprovalRecord(Did("did:plc:bob"), createdAt = Instant.parse("2026-10-13T09:00:00Z")),
                             ),
                         ),
                         ApplyWrites.delete(Nsid.GRAPH_FOLLOW_APPROVAL, "did:plc:carol"),

@@ -39,7 +39,7 @@ val CalendarLocation.Geo.lngE7: Int?
 
 /** A point at [latE7], [lngE7] (1e-7 degrees), written with 7 decimals. */
 fun CalendarLocation.Geo.Companion.of(latE7: Int, lngE7: Int, name: String? = null) =
-    CalendarLocation.Geo(degrees(latE7), degrees(lngE7), name = name)
+    CalendarLocation.Geo(latitude = degrees(latE7), longitude = degrees(lngE7), name = name)
 
 private const val MAX_LAT_DEGREES = 90.0
 private const val MAX_LNG_DEGREES = 180.0

@@ -72,7 +72,10 @@ class ClubSignInLiveTest {
                     OAuthSession(admin, Handle("admin.test"), "", "", "", null, "", null, null, "", DpopKey.generate().serialize())
                 val sessions = GroupSessions(account, store, oauth, http, Clock.System, Logger)
                 val rule =
-                    AtJson.encodeToJsonElement(RuleRecord.serializer(), RuleRecord("Signed in elsewhere", "Written by a second admin."))
+                    AtJson.encodeToJsonElement(
+                        RuleRecord.serializer(),
+                        RuleRecord("Signed in elsewhere", text = "Written by a second admin."),
+                    )
                 val written =
                     sessions.call(club) {
                         it.procedure(

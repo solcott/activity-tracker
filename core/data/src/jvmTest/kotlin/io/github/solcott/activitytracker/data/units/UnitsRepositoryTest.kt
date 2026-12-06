@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockEngineConfig
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
@@ -25,6 +26,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
@@ -50,37 +52,48 @@ class UnitsRepositoryTest {
     private var reads = 0
     private val putBodies = mutableListOf<String>()
 
-    private val http =
+    /** A mock PDS whose requests run on [dispatcher] when given (a test dispatcher keeps them on the test's scheduler), else Ktor's own. */
+    private fun http(dispatcher: CoroutineDispatcher? = null) =
         HttpClient(
-            MockEngine { request ->
-                val json = headersOf("Content-Type", "application/json")
-                when (request.url.encodedPath) {
-                    "/xrpc/com.atproto.repo.getRecord" -> {
-                        reads++
-                        if (offline) throw UnresolvedAddressException()
-                        if (refused) return@MockEngine respond("""{"error":"InvalidRequest"}""", HttpStatusCode.BadRequest, json)
-                        val record = profile
-                        if (record == null) {
-                            respond("""{"error":"RecordNotFound","message":"no record"}""", HttpStatusCode.BadRequest, json)
-                        } else {
-                            respond("""{"uri":"at://$did/app.activitytracker.actor.profile/self","value":$record}""", headers = json)
-                        }
-                    }
+            MockEngine(
+                MockEngineConfig()
+                    .apply { dispatcher?.let { this.dispatcher = it } }
+                    .apply {
+                        addHandler { request ->
+                            val json = headersOf("Content-Type", "application/json")
+                            when (request.url.encodedPath) {
+                                "/xrpc/com.atproto.repo.getRecord" -> {
+                                    reads++
+                                    if (offline) throw UnresolvedAddressException()
+                                    if (refused)
+                                        return@addHandler respond("""{"error":"InvalidRequest"}""", HttpStatusCode.BadRequest, json)
+                                    val record = profile
+                                    if (record == null) {
+                                        respond("""{"error":"RecordNotFound","message":"no record"}""", HttpStatusCode.BadRequest, json)
+                                    } else {
+                                        respond(
+                                            """{"uri":"at://$did/app.activitytracker.actor.profile/self","value":$record}""",
+                                            headers = json,
+                                        )
+                                    }
+                                }
 
-                    "/xrpc/com.atproto.repo.putRecord" -> {
-                        if (failWrites) {
-                            respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
-                        } else {
-                            putBodies += (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString()
-                            respond("""{"uri":"at://$did/x/self","cid":"bafyrec"}""", headers = json)
-                        }
-                    }
+                                "/xrpc/com.atproto.repo.putRecord" -> {
+                                    if (failWrites) {
+                                        respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
+                                    } else {
+                                        putBodies += (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString()
+                                        respond("""{"uri":"at://$did/x/self","cid":"bafyrec"}""", headers = json)
+                                    }
+                                }
 
-                    else -> {
-                        respond("", HttpStatusCode.NotFound)
-                    }
-                }
-            },
+                                else -> {
+                                    respond("", HttpStatusCode.NotFound)
+                                }
+                            }
+                        }
+                    },
+            ),
         ) {
             expectSuccess = false
         }
@@ -88,9 +101,13 @@ class UnitsRepositoryTest {
     /** The profiles the units are saved through, whose queued saves [ProfileRepository.send] sends. */
     private lateinit var profiles: ProfileRepository
 
-    /** [queryContext], when given, runs the databases' queries on it (a test dispatcher keeps them on the test's scheduler). */
-    private suspend fun repository(default: UnitSystem = UnitSystem.Metric, queryContext: CoroutineContext? = null): UnitsRepository {
-        val clients = signedInTestSession(http, did = did, logger = logger, queryContext = queryContext).clients
+    /**
+     * [dispatcher], when given, runs the databases' queries and the mock PDS's requests on it, so a test dispatcher keeps everything on the
+     * test's scheduler and no step races the test on another thread.
+     */
+    private suspend fun repository(default: UnitSystem = UnitSystem.Metric, dispatcher: CoroutineDispatcher? = null): UnitsRepository {
+        val queryContext: CoroutineContext? = dispatcher
+        val clients = signedInTestSession(http(dispatcher), did = did, logger = logger, queryContext = queryContext).clients
         profiles = TestProfiles(clients, Clock.System, queryContext = queryContext).repository
         return UnitsRepository(profiles, logger, default)
     }
@@ -202,8 +219,9 @@ class UnitsRepositoryTest {
     fun aQueuedChoiceShowsAfterAnOfflineRestart() = runTest {
         profile = """{"${'$'}type":"app.activitytracker.actor.profile","units":"imperial"}"""
         failWrites = true
-        // Room answers on the test's scheduler, so the queue read is done by runCurrent and virtual time moves only when the test lets it.
-        repository(default = UnitSystem.Imperial, queryContext = StandardTestDispatcher(testScheduler)).set(UnitSystem.Metric)
+        // Room and the PDS answer on the test's scheduler, so the queue read and the failed record read are done by runCurrent, and the
+        // retry's wait moves only when the test lets virtual time move.
+        repository(default = UnitSystem.Imperial, dispatcher = StandardTestDispatcher(testScheduler)).set(UnitSystem.Metric)
         assertEquals(1, profiles.send(), "queued until the PDS takes it")
 
         // A new session over the same queue (the app restarted) with no network.

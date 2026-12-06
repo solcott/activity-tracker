@@ -94,7 +94,7 @@ Generated types SHALL serialize and deserialize exactly as the hand-written type
 - unknown open-enum values and unknown union members round-trip unchanged
 - records that keep unknown fields still keep them
 - class names, package and property names stay the same. Three things may change for dependents, and nothing else:
-  - constructor parameters follow the lexicon's order (required first), so a positional call may need named arguments
+  - constructor parameters follow the lexicon's order (required first), so a call names every argument after the first, which detekt's `NameGeneratedLexiconArguments` enforces
   - helpers the hand-written types held become extensions, so their callers import them
   - `MAX_*` limits take the generated names (`MAX_<FIELD>_GRAPHEMES`, `MAX_<FIELD>_LENGTH`, `MAX_<FIELD>`)
 

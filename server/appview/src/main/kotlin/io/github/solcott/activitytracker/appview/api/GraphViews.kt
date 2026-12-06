@@ -34,13 +34,13 @@ class GraphViews(private val db: Database, private val avatars: AvatarUrls) {
     suspend fun followers(viewer: Did?, params: GetFollowers.Params): GetFollowers.Output = db.tx {
         val subject = resolveSubject(viewer, params.actor)
         val (accounts, cursor) = followPage(viewer, Follows.subjectDid eq subject.did.value, Follows.authorDid, params.limit, params.cursor)
-        GetFollowers.Output(subject, accounts, cursor)
+        GetFollowers.Output(subject, followers = accounts, cursor = cursor)
     }
 
     suspend fun follows(viewer: Did?, params: GetFollows.Params): GetFollows.Output = db.tx {
         val subject = resolveSubject(viewer, params.actor)
         val (accounts, cursor) = followPage(viewer, Follows.authorDid eq subject.did.value, Follows.subjectDid, params.limit, params.cursor)
-        GetFollows.Output(subject, accounts, cursor)
+        GetFollows.Output(subject, follows = accounts, cursor = cursor)
     }
 
     /**
@@ -51,7 +51,7 @@ class GraphViews(private val db: Database, private val avatars: AvatarUrls) {
         // A follow a block makes ineffective isn't a request: the requester is blocked, not waiting.
         val pending = (Follows.subjectDid eq viewer.value) and not(effectiveFollow()) and accountShownTo(viewer, Follows.authorDid)
         val (accounts, cursor) = followProfiles(viewer, pending, Follows.authorDid, params.limit, params.cursor)
-        GetFollowRequests.Output(accounts, cursor)
+        GetFollowRequests.Output(accounts, cursor = cursor)
     }
 
     /** [actor]'s profile; an athlete [viewer] may not know of ([resolveShownActor]) answers as an unknown one, as `getProfile` does. */
@@ -77,9 +77,9 @@ class GraphViews(private val db: Database, private val avatars: AvatarUrls) {
         val (page, next) = offsetPage(bySubject, params.limit, params.cursor)
         val profiles = listedProfiles(page.map { it.first }, viewer, avatars, withActivity = false)
         val views = page.mapNotNull { (did, sources, at) ->
-            profiles[did]?.let { GetBlocks.BlockView(it, sources, Instant.fromEpochMilliseconds(at)) }
+            profiles[did]?.let { GetBlocks.BlockView(it, sources = sources, createdAt = Instant.fromEpochMilliseconds(at)) }
         }
-        GetBlocks.Output(views, next)
+        GetBlocks.Output(views, cursor = next)
     }
 
     /** The accounts [viewer] mutes, newest first, paged by offset as [blocks]. */
@@ -92,7 +92,7 @@ class GraphViews(private val db: Database, private val avatars: AvatarUrls) {
                 .distinct()
         val (page, next) = offsetPage(subjects, params.limit, params.cursor)
         val profiles = listedProfiles(page, viewer, avatars, withActivity = false)
-        GetMutes.Output(page.mapNotNull { profiles[it] }, next)
+        GetMutes.Output(page.mapNotNull { profiles[it] }, cursor = next)
     }
 
     /**

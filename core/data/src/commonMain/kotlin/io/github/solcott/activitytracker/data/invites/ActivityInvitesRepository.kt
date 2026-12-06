@@ -121,7 +121,8 @@ class ActivityInvitesRepository(
     suspend fun people(activity: AtUri): People {
         val followers =
             readPages(MAX_PAGES) { cursor ->
-                val page = clients.appView.query(GetFollowers.method, GetFollowers.Params(clients.did.value, PAGE_SIZE, cursor))
+                val page =
+                    clients.appView.query(GetFollowers.method, GetFollowers.Params(clients.did.value, limit = PAGE_SIZE, cursor = cursor))
                 pageOf(page.followers, page.cursor)
             }
         return People(invitees(activity), followers.items.distinctBy { it.did })

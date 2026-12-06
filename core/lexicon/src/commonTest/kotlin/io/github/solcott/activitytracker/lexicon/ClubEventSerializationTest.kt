@@ -110,8 +110,8 @@ class ClubEventSerializationTest {
 
     @Test
     fun geoOutOfRangeHasNoPoint() {
-        assertNull(CalendarLocation.Geo("91", "0").latE7)
-        assertNull(CalendarLocation.Geo("north", "0").latE7)
+        assertNull(CalendarLocation.Geo("91", longitude = "0").latE7)
+        assertNull(CalendarLocation.Geo("north", longitude = "0").latE7)
         assertEquals(-5_000_000, CalendarLocation.Geo.of(-5_000_000, 0).latE7)
         assertEquals("-0.5000000", CalendarLocation.Geo.of(-5_000_000, 0).latitude)
     }

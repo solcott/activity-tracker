@@ -21,13 +21,13 @@ class BlockRecordsTest {
     fun blockAndMuteRoundTripKeyedBySubject() {
         val bob = Did("did:plc:bob")
         val at = Instant.parse("2026-10-21T09:00:00Z")
-        val block = BlockRecord(bob, at)
+        val block = BlockRecord(bob, createdAt = at)
         val blockJson = AtJson.encodeToJsonElement(BlockRecord.serializer(), block).jsonObject
         assertEquals(Nsid.GRAPH_BLOCK, blockJson["\$type"]?.jsonPrimitive?.content)
         assertEquals(block, AtJson.decodeFromJsonElement(BlockRecord.serializer(), blockJson))
         assertEquals("did:plc:bob", BlockRecord.rkey(bob))
 
-        val mute = MuteRecord(bob, at)
+        val mute = MuteRecord(bob, createdAt = at)
         val muteJson = AtJson.encodeToJsonElement(MuteRecord.serializer(), mute).jsonObject
         assertEquals(Nsid.GRAPH_MUTE, muteJson["\$type"]?.jsonPrimitive?.content)
         assertEquals(mute, AtJson.decodeFromJsonElement(MuteRecord.serializer(), muteJson))

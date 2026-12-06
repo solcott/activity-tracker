@@ -2,7 +2,6 @@ package io.github.solcott.activitytracker.tools.lexicon
 
 import java.io.File
 import java.net.JarURLConnection
-import java.net.URLDecoder
 
 /** The class names of one package on a class loader's classpath, read from class directories and jars alike. */
 internal object ClasspathScan {
@@ -14,18 +13,22 @@ internal object ClasspathScan {
             .flatMap { url ->
                 when (url.protocol) {
                     "file" ->
-                        File(URLDecoder.decode(url.path, Charsets.UTF_8))
+                        File(url.toURI())
                             .listFiles { file -> file.isFile && file.name.endsWith(".class") }
                             .orEmpty()
                             .map { "$pkg.${it.name.removeSuffix(".class")}" }
                     "jar" ->
-                        (url.openConnection() as JarURLConnection).jarFile.use { jar ->
-                            jar.entries()
-                                .toList()
-                                .map { it.name }
-                                .filter { it.startsWith("$path/") && it.endsWith(".class") && '/' !in it.removePrefix("$path/") }
-                                .map { it.removeSuffix(".class").replace('/', '.') }
-                        }
+                        // Uncached: closing the JDK's shared copy of the jar would break the class loader's later reads of it.
+                        (url.openConnection() as JarURLConnection)
+                            .apply { useCaches = false }
+                            .jarFile
+                            .use { jar ->
+                                jar.entries()
+                                    .toList()
+                                    .map { it.name }
+                                    .filter { it.startsWith("$path/") && it.endsWith(".class") && '/' !in it.removePrefix("$path/") }
+                                    .map { it.removeSuffix(".class").replace('/', '.') }
+                            }
                     else -> emptyList()
                 }
             }

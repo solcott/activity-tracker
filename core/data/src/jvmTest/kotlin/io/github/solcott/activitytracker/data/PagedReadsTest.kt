@@ -33,7 +33,7 @@ class PagedReadsTest {
     @Test
     fun blocksAndMutesArePages() = runTest {
         val s = pds.session()
-        val block = GetBlocks.BlockView(bob, listOf(BlockSource.APP), Instant.parse("2026-10-21T09:00:00Z"))
+        val block = GetBlocks.BlockView(bob, sources = listOf(BlockSource.APP), createdAt = Instant.parse("2026-10-21T09:00:00Z"))
         pds.blocks = listOf(block)
         pds.mutes = listOf(carol)
         assertEquals(Outcome.Data(pageOf(listOf(block), null), Origin.Network), s.blocks.blocksPage(null))

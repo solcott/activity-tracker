@@ -299,7 +299,7 @@ class ProfileRepository(
     suspend fun follow(profile: ProfileView): ProfileView {
         if (profile.viewer?.following != null) return profile
         val rkey = Tid.next(clock)
-        saves.queueFollow(rkey, FollowRecord(profile.did, clock.now()))
+        saves.queueFollow(rkey, FollowRecord(profile.did, createdAt = clock.now()))
         val requested = profile.followPolicy == FollowPolicy.APPROVE
         pendingFollows.wrote(profile.did, AtUri("at://${clients.did.value}/${Nsid.GRAPH_FOLLOW}/$rkey"), requested)
         return pendingFollows.applyTo(profile)

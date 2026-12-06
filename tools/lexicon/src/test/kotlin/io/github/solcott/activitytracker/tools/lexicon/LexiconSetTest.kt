@@ -1,10 +1,12 @@
 package io.github.solcott.activitytracker.tools.lexicon
 
 import java.io.File
+import java.net.URLClassLoader
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class LexiconSetTest {
@@ -37,6 +39,28 @@ class LexiconSetTest {
             ),
             LexiconSet.load(dir).problems(emptySet()),
         )
+    }
+
+    @Test
+    fun `a list of strings holding something else names the file`() {
+        dir.resolve("com/example/colors.json")
+            .apply { parentFile.mkdirs() }
+            .writeText("""{"lexicon": 1, "id": "com.example.colors", "defs": {"main": {"type": "string", "knownValues": ["red", 2]}}}""")
+
+        val error = assertFailsWith<LexiconParseException> { LexiconSet.load(dir) }
+        assertEquals("com/example/colors.json#main: knownValues holds 2, not a string", error.message)
+    }
+
+    @Test
+    fun `the class scan reads a folder whose path has a plus`() {
+        val pkg = "io.github.solcott.activitytracker.tools.lexicon.fixture"
+        val path = pkg.replace('.', '/') + "/Colors.class"
+        val folder = dir.resolve("a+b")
+        folder.resolve(path).apply { parentFile.mkdirs() }.writeBytes(javaClass.classLoader.getResource(path)!!.readBytes())
+
+        val names = URLClassLoader(arrayOf(folder.toURI().toURL()), null).use { ClasspathScan.classNames(pkg, it) }
+
+        assertEquals(listOf("$pkg.Colors"), names)
     }
 
     @Test

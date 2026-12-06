@@ -54,7 +54,7 @@ class FollowRequestsRepository(private val clients: SessionClients, private val 
             }
         val all =
             readPages(MAX_PAGES) { cursor ->
-                val page = clients.appView.query(GetFollowRequests.method, GetFollowRequests.Params(PAGE_SIZE, cursor))
+                val page = clients.appView.query(GetFollowRequests.method, GetFollowRequests.Params(PAGE_SIZE, cursor = cursor))
                 pageOf(page.requests, page.cursor)
             }
         val (declinedRequests, pending) = all.items.distinctBy { it.did }.partition { it.did in declined.orEmpty() }
@@ -73,7 +73,7 @@ class FollowRequestsRepository(private val clients: SessionClients, private val 
      */
     suspend fun approve(did: Did, declined: Boolean = false) {
         val rkey = FollowApprovalRecord.rkey(did)
-        writer.put(Nsid.GRAPH_FOLLOW_APPROVAL, rkey, FollowApprovalRecord.serializer(), FollowApprovalRecord(did, clock.now()))
+        writer.put(Nsid.GRAPH_FOLLOW_APPROVAL, rkey, FollowApprovalRecord.serializer(), FollowApprovalRecord(did, createdAt = clock.now()))
         if (declined && clients.canWriteToSpaces(Nsid.GRAPH_FOLLOW_DECLINE)) {
             writer.delete(Nsid.GRAPH_FOLLOW_DECLINE, FollowDeclineRecord.rkey(did), clients.selfSpace)
         }
@@ -90,7 +90,7 @@ class FollowRequestsRepository(private val clients: SessionClients, private val 
             Nsid.GRAPH_FOLLOW_DECLINE,
             rkey,
             FollowDeclineRecord.serializer(),
-            FollowDeclineRecord(did, clock.now()),
+            FollowDeclineRecord(did, createdAt = clock.now()),
             space = clients.selfSpace,
         )
     }
@@ -150,7 +150,7 @@ internal suspend fun approveCurrentFollowers(clients: SessionClients, clock: Clo
                 ApplyWrites.create(
                     Nsid.GRAPH_FOLLOW_APPROVAL,
                     FollowApprovalRecord.rkey(follower),
-                    AtJson.encodeToJsonElement(FollowApprovalRecord.serializer(), FollowApprovalRecord(follower, now)),
+                    AtJson.encodeToJsonElement(FollowApprovalRecord.serializer(), FollowApprovalRecord(follower, createdAt = now)),
                 )
             }
             clients.pds.procedure(ApplyWrites.method, ApplyWrites.Input(clients.did, writes))
