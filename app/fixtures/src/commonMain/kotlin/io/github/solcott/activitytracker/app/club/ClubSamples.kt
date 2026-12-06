@@ -314,7 +314,7 @@ object ClubSamples {
             )
 
     /** Monday, June 1, 2026 ([Fixed.NOW]'s day): Tuesday's ride is next, and 48 runs counted so far. */
-    private val thisWeek: ClubWeek
+    internal val thisWeek: ClubWeek
         get() =
             ClubWeek(
                 today = LocalDate(2026, 6, 1),
@@ -343,12 +343,14 @@ object ClubSamples {
             (members + (1..5).map { ClubMemberView(fakeProfileBasic(Did("did:plc:rider$it")), listOf(ClubRole.MEMBER)) }).toImmutableList()
 
     /**
-     * This week at the club for a member (clubs/club-page, redesign-club-page D3): Sunday with no ride left but the week's two ringed, the
-     * club's events off so only the totals show, a week with nothing at all (no card), and About, where the card stays out of the way.
+     * This week at the club for a member (clubs/club-page, redesign-club-page D3): Thursday, with Tuesday's ride past and muted and
+     * Saturday's next, Sunday with no ride left but the week's two ringed, the club's events off so only the totals show, a week with
+     * nothing at all (no card), and About, where the card stays out of the way.
      */
     val week: Map<String, ClubState>
         get() =
             mapOf(
+                "midweek" to onFeedWith(thisWeek.copy(today = LocalDate(2026, 6, 4), next = weekEvents[1])),
                 "noNextRide" to onFeedWith(thisWeek.copy(today = LocalDate(2026, 6, 7), next = null)),
                 "eventsOff" to onFeedWith(ClubWeek(today = thisWeek.today, sport = ClubStatSport.RUN, total = runTotal)),
                 "nothingThisWeek" to onFeedWith(ClubWeek(today = thisWeek.today, eventsKnown = true)),
@@ -406,7 +408,8 @@ object ClubSamples {
                     onStats(stats = ContentStates.loading(null), board = PagedStates.loading<ClubLeaderEntry, ClubOwnPlace?>()),
                 SampleKind.FAILED to
                     onStats(stats = ContentStates.failed(null), board = PagedStates.loading<ClubLeaderEntry, ClubOwnPlace?>()),
-                SampleKind.LOADED to onStats(),
+                // This week stays over every member view but About (D1).
+                SampleKind.LOADED to onStats().copy(week = thisWeek),
                 SampleKind.REFRESHING to onStats(stats = ContentStates.refreshing(statsContent())),
                 SampleKind.REFRESH_FAILED to onStats(stats = ContentStates.refreshFailed(statsContent())),
             )

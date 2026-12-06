@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.fixtures.ContentStates
 import io.github.solcott.activitytracker.app.fixtures.Fixed
 import io.github.solcott.activitytracker.app.fixtures.PagedStates
+import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.app.fixtures.contentSamples
 import io.github.solcott.activitytracker.app.fixtures.fakeActivity
 import io.github.solcott.activitytracker.app.fixtures.fakeActivityRecord
@@ -143,7 +144,12 @@ object ClubDiscussionSamples {
 
     /** A member on Discussions, with the threads in each loading state. */
     val discussions: Map<String, ClubState>
-        get() = pagedSamples(threads, Unit) { onDiscussions(threads = it) }
+        get() =
+            pagedSamples(threads, Unit) { onDiscussions(threads = it) }
+                .let { samples ->
+                    // This week stays over every member view but About (D1).
+                    samples + (SampleKind.LOADED to samples.getValue(SampleKind.LOADED).copy(week = ClubSamples.thisWeek))
+                }
 
     private val ride =
         fakeActivity(

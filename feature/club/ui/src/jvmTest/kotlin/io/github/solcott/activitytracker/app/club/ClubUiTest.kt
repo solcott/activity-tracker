@@ -294,12 +294,15 @@ class ClubUiTest {
         show({ ClubUi(ClubSamples.stats.getValue(SampleKind.LOADED)) }) {
             onNodeWithText("Stats").assertExists()
             onNodeWithText("48 activities · 17 members").assertExists()
-            onNodeWithText("413 km", substring = true).assertExists()
-            onNodeWithText("Leaderboard").performScrollTo()
-            onNodeWithText("Bob").assertExists()
+            // The totals card, and This week's line over the view row (D1).
+            onAllNodesWithText("413 km", substring = true).assertCountEquals(2)
+            // This week's card sits over the view, so the board's rows start below the first screen.
+            val list = onNode(hasScrollToIndexAction())
+            list.performScrollToNode(hasText("Leaderboard"))
+            list.performScrollToNode(hasText("Bob"))
             onNodeWithText("64.0 km", substring = true).assertExists()
-            onAllNodesWithText("Alice").onFirst().performScrollTo()
-            onNodeWithText("Only me never does", substring = true).performScrollTo()
+            list.performScrollToNode(hasText("Alice"))
+            list.performScrollToNode(hasText("Only me never does", substring = true))
         }
 
     @Test
