@@ -22,6 +22,7 @@ import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.GearType
 import io.github.solcott.activitytracker.lexicon.app.Threshold
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.kinds
 import kotlin.math.abs
 import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList

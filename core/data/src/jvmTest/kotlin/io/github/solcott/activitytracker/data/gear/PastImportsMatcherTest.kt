@@ -68,16 +68,16 @@ class PastImportsMatcherTest {
     }
 
     private fun storeAllGear() {
-        storeGear("3tarmac", GearItemRecord("Tarmac", GearType.BIKE, created))
-        storeGear("3stumpy", GearItemRecord("Stumpjumper", GearType.BIKE, created))
+        storeGear("3tarmac", GearItemRecord("Tarmac", type = GearType.BIKE, createdAt = created))
+        storeGear("3stumpy", GearItemRecord("Stumpjumper", type = GearType.BIKE, createdAt = created))
         storeGear(
             "3crank",
             GearItemRecord(
                 "SRAM Power meter",
-                GearType.COMPONENT,
-                created,
+                type = GearType.COMPONENT,
+                createdAt = created,
                 kind = "powerMeter",
-                mounts = listOf(GearMount(tarmac, created)),
+                mounts = listOf(GearMount(tarmac, from = created)),
             ),
             Visibility.SELF,
         )

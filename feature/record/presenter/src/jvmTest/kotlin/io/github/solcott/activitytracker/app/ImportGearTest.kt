@@ -46,18 +46,19 @@ class ImportGearTest {
                 AtJson.encodeToJsonElement(GearItemRecord.serializer(), record) as JsonObject
         }
         fun gearUri(rkey: String) = AtUri("at://${fixture.did.value}/${Nsid.GEAR_ITEM}/$rkey")
-        storeGear("3tarmac", GearItemRecord("Tarmac", GearType.BIKE, created))
-        storeGear("3stumpy", GearItemRecord("Stumpjumper", GearType.BIKE, created))
-        storeGear("3helmet", GearItemRecord("Helmet", GearType.HELMET, created))
+        storeGear("3tarmac", GearItemRecord("Tarmac", type = GearType.BIKE, createdAt = created))
+        storeGear("3stumpy", GearItemRecord("Stumpjumper", type = GearType.BIKE, createdAt = created))
+        storeGear("3helmet", GearItemRecord("Helmet", type = GearType.HELMET, createdAt = created))
         fixture.gearAutoAssign =
             AtJson.encodeToString(
                 GearAutoAssignRecord.serializer(),
                 GearAutoAssignRecord(
                     created,
-                    listOf(
-                        GearSportDefault(Sport.RIDE, listOf(gearUri("3tarmac"), gearUri("3helmet"))),
-                        GearSportDefault(Sport.RIDE, listOf(gearUri("3stumpy")), subSport = SubSport.MOUNTAIN),
-                    ),
+                    sports =
+                        listOf(
+                            GearSportDefault(Sport.RIDE, gear = listOf(gearUri("3tarmac"), gearUri("3helmet"))),
+                            GearSportDefault(Sport.RIDE, gear = listOf(gearUri("3stumpy")), subSport = SubSport.MOUNTAIN),
+                        ),
                 ),
             )
         val repos = fixture.repos()

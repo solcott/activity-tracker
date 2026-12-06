@@ -51,9 +51,9 @@ import kotlinx.serialization.json.JsonObject
 class GearRepositoryTest {
     private val pds = FakeAthletePds()
     private val created = Instant.parse("2026-10-20T12:00:00Z")
-    private val bike = GearItemRecord("Stumpjumper", GearType.BIKE, created, kind = "mountain")
-    private val shoes = GearItemRecord("Speedgoat 5", GearType.SHOES, created)
-    private val helmet = GearItemRecord("Helmet", GearType.HELMET, created)
+    private val bike = GearItemRecord("Stumpjumper", type = GearType.BIKE, createdAt = created, kind = "mountain")
+    private val shoes = GearItemRecord("Speedgoat 5", type = GearType.SHOES, createdAt = created)
+    private val helmet = GearItemRecord("Helmet", type = GearType.HELMET, createdAt = created)
     private val photo = NewPhoto(byteArrayOf(1, 2, 3, 4), "image/webp", 4, 3)
 
     /** The last session [gear] opened, whose outbox [send] drains. */
@@ -78,7 +78,7 @@ class GearRepositoryTest {
     fun itemsComeFromTheRepoAndEveryTier() = runTest {
         store(pds.repo, "3bike", bike)
         store(Visibility.FOLLOWERS, "3helmet", helmet)
-        store(Visibility.MUTUALS, "3skis", GearItemRecord("Skis", GearType.SKI, created))
+        store(Visibility.MUTUALS, "3skis", GearItemRecord("Skis", type = GearType.SKI, createdAt = created))
         store(Visibility.SELF, "3shoes", shoes)
 
         val items = gear().items().associateBy { it.rkey }
@@ -253,7 +253,10 @@ class GearRepositoryTest {
         send()
         val collections = session.gearCollections
         val kit =
-            collections.save(null, GearCollectionRecord("Race kit", created, items = listOf(helmetItem, shoesItem).map { it.uri(pds.did) }))
+            collections.save(
+                null,
+                GearCollectionRecord("Race kit", createdAt = created, items = listOf(helmetItem, shoesItem).map { it.uri(pds.did) }),
+            )
         send()
 
         repo.delete(shoesItem)
@@ -269,7 +272,7 @@ class GearRepositoryTest {
         val shoesItem = repo.save(null, shoes, Visibility.PUBLIC)
         send()
         val collections = session.gearCollections
-        collections.save(null, GearCollectionRecord("Race kit", created, items = listOf(shoesItem.uri(pds.did))))
+        collections.save(null, GearCollectionRecord("Race kit", createdAt = created, items = listOf(shoesItem.uri(pds.did))))
         send()
         pds.failSpacePuts = true
 
@@ -312,12 +315,12 @@ class GearRepositoryTest {
     fun usageAsksForTheItemAndParsesItsTotalsAndBreakdowns() = runTest {
         val served =
             GetGear.Output(
-                gear = GearView(tarmac, "Tarmac", GearType.BIKE),
+                gear = GearView(tarmac, name = "Tarmac", type = GearType.BIKE),
                 usage =
                     GearUsage(
                         totals = totals.copy(distance = 2_150_000),
-                        bySport = listOf(GearSportTotals(Sport.RIDE, totals)),
-                        byYear = listOf(GearYearTotals(2026, totals)),
+                        bySport = listOf(GearSportTotals(Sport.RIDE, totals = totals)),
+                        byYear = listOf(GearYearTotals(2026, totals = totals)),
                         starting = GearStarting(distance = 2_000_000),
                     ),
                 retired = false,
@@ -340,7 +343,13 @@ class GearRepositoryTest {
     @Test
     fun actorGearReadsEveryPage() = runTest {
         pds.actorGear =
-            (1..150).map { ActorGearItem(GearView(AtUri.of(pds.did, Nsid.GEAR_ITEM, "3g$it"), "Item $it", GearType.OTHER), totals, false) }
+            (1..150).map {
+                ActorGearItem(
+                    GearView(AtUri.of(pds.did, Nsid.GEAR_ITEM, "3g$it"), name = "Item $it", type = GearType.OTHER),
+                    totals = totals,
+                    retired = false,
+                )
+            }
 
         val items = gear().actorGear(pds.did.value)
 
@@ -376,7 +385,7 @@ class GearRepositoryTest {
 
     private val march = Instant.parse("2026-03-01T00:00:00Z")
     private val july = Instant.parse("2026-07-01T00:00:00Z")
-    private val chain = GearItemRecord("Chain #3", GearType.COMPONENT, created, kind = "chain")
+    private val chain = GearItemRecord("Chain #3", type = GearType.COMPONENT, createdAt = created, kind = "chain")
 
     private fun storedItem(place: String, rkey: String): GearItemRecord =
         AtJson.decodeFromJsonElement(GearItemRecord.serializer(), pds.stored.getValue(place).getValue("${Nsid.GEAR_ITEM}/$rkey"))
@@ -391,7 +400,7 @@ class GearRepositoryTest {
         repo.mount(repo.item("3chain")!!, tarmac, march)
         send()
 
-        assertEquals(listOf(GearMount(tarmac, march)), storedItem(pds.repo, "3chain").mounts)
+        assertEquals(listOf(GearMount(tarmac, from = march)), storedItem(pds.repo, "3chain").mounts)
         assertEquals(listOf("put ${pds.repo} ${Nsid.GEAR_ITEM}/3chain"), pds.writes)
     }
 
@@ -401,7 +410,7 @@ class GearRepositoryTest {
         val tarmac = GearItem.uriOf(repo.did, "3tarmac")
         store(pds.repo, "3tarmac", bike)
         store(pds.repo, "3stumpy", bike)
-        store(pds.repo, "3chain", chain.copy(mounts = listOf(GearMount(tarmac, march))))
+        store(pds.repo, "3chain", chain.copy(mounts = listOf(GearMount(tarmac, from = march))))
 
         val refused =
             assertFailsWith<GearMountException> {
@@ -428,7 +437,7 @@ class GearRepositoryTest {
         val repo = gear()
         val tarmac = GearItem.uriOf(repo.did, "3tarmac")
         store(pds.repo, "3tarmac", bike)
-        store(pds.repo, "3wheels", chain.copy(name = "Wheels", mounts = listOf(GearMount(tarmac, march))))
+        store(pds.repo, "3wheels", chain.copy(name = "Wheels", mounts = listOf(GearMount(tarmac, from = march))))
 
         val refused = assertFailsWith<GearMountException> { repo.mount(repo.item("3tarmac")!!, GearItem.uriOf(repo.did, "3wheels"), july) }
 
@@ -440,13 +449,13 @@ class GearRepositoryTest {
         val repo = gear()
         val tarmac = GearItem.uriOf(repo.did, "3tarmac")
         store(pds.repo, "3tarmac", bike)
-        store(Visibility.SELF, "3chain", chain.copy(mounts = listOf(GearMount(tarmac, march))))
+        store(Visibility.SELF, "3chain", chain.copy(mounts = listOf(GearMount(tarmac, from = march))))
         pds.created += Visibility.SELF
 
         repo.unmount(repo.item("3chain")!!, july)
         send()
 
-        assertEquals(listOf(GearMount(tarmac, march, july)), storedItem(Visibility.SELF, "3chain").mounts)
+        assertEquals(listOf(GearMount(tarmac, from = march, to = july)), storedItem(Visibility.SELF, "3chain").mounts)
     }
 
     @Test
@@ -454,15 +463,15 @@ class GearRepositoryTest {
         val repo = gear()
         val tarmac = GearItem.uriOf(repo.did, "3tarmac")
         store(pds.repo, "3tarmac", bike)
-        store(pds.repo, "3chain3", chain.copy(mounts = listOf(GearMount(tarmac, march))))
+        store(pds.repo, "3chain3", chain.copy(mounts = listOf(GearMount(tarmac, from = march))))
         store(pds.repo, "3chain4", chain.copy(name = "Chain #4"))
 
         repo.replace(repo.item("3chain3")!!, repo.item("3chain4")!!, july)
         send()
 
         assertEquals(listOf("put ${pds.repo} ${Nsid.GEAR_ITEM}/3chain3", "put ${pds.repo} ${Nsid.GEAR_ITEM}/3chain4"), pds.writes)
-        assertEquals(listOf(GearMount(tarmac, march, july)), storedItem(pds.repo, "3chain3").mounts)
-        assertEquals(listOf(GearMount(tarmac, july)), storedItem(pds.repo, "3chain4").mounts)
+        assertEquals(listOf(GearMount(tarmac, from = march, to = july)), storedItem(pds.repo, "3chain3").mounts)
+        assertEquals(listOf(GearMount(tarmac, from = july)), storedItem(pds.repo, "3chain4").mounts)
     }
 
     @Test
@@ -482,12 +491,12 @@ class GearRepositoryTest {
         val repo = gear()
         val wheels = GearItem.uriOf(repo.did, "3wheels")
         store(pds.repo, "3wheels", chain.copy(name = "Wheels"))
-        store(pds.repo, "3tire", chain.copy(name = "Tire", mounts = listOf(GearMount(wheels, march))))
+        store(pds.repo, "3tire", chain.copy(name = "Tire", mounts = listOf(GearMount(wheels, from = march))))
         val tire = repo.item("3tire")!!
 
         repo.save(tire, tire.record.copy(retiredAt = july), tire.visibility)
         send()
 
-        assertEquals(listOf(GearMount(wheels, march, july)), storedItem(pds.repo, "3tire").mounts)
+        assertEquals(listOf(GearMount(wheels, from = march, to = july)), storedItem(pds.repo, "3tire").mounts)
     }
 }

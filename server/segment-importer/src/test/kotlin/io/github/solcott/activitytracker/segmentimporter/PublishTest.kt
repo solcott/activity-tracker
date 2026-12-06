@@ -119,8 +119,8 @@ class PublishTest {
                         val own = listOfNotNull(AtUri.of(Did(FakeServices.DID), Nsid.FEED_SEGMENT, id).takeIf { id in indexed })
                         SegmentCandidateCheck(
                             id,
-                            own + if (id in liveDuplicates) listOf(athleteSegment.uri) else emptyList(),
-                            AtJson.decodeFromString(SegmentCandidate.serializer(), candidate(id)),
+                            duplicates = own + if (id in liveDuplicates) listOf(athleteSegment.uri) else emptyList(),
+                            candidate = AtJson.decodeFromString(SegmentCandidate.serializer(), candidate(id)),
                         )
                     }
             json(AtJson.encodeToString(CheckSegmentCandidates.Output.serializer(), CheckSegmentCandidates.Output(checked)))
@@ -332,7 +332,10 @@ class PublishTest {
     @Test
     fun publishingEveryCandidateTakesUnriddenOnesStillSkippingDuplicatesAndTheUnstaged() = runTest {
         appView(emptyList(), duplicates = setOf("c1"), unstaged = setOf("c3"))
-        val every = listOf("c1", "c2", "c3").map { SegmentCandidate(it, "ride", "Trail $it", "line-$it", "osm", "ODbL-1.0") }
+        val every =
+            listOf("c1", "c2", "c3").map {
+                SegmentCandidate(it, sport = "ride", name = "Trail $it", line = "line-$it", source = "osm", license = "ODbL-1.0")
+            }
         val result = publish(clients, "us-vermont", clock, every)
         assertEquals(Triple(listOf("c2"), listOf("c1"), listOf("c3")), Triple(result.published, result.duplicates, result.gone))
         assertEquals(setOf("c2"), keys)
@@ -342,7 +345,7 @@ class PublishTest {
     @Test
     fun publishingEveryCandidateWritesTheStagedCandidateNotTheFilesCopy() = runTest {
         appView(emptyList())
-        val stale = SegmentCandidate("c1", "ride", "Old name", "old-line", "osm", "ODbL-1.0")
+        val stale = SegmentCandidate("c1", sport = "ride", name = "Old name", line = "old-line", source = "osm", license = "ODbL-1.0")
         assertEquals(listOf("c1"), publish(clients, "us-vermont", clock, listOf(stale)).published)
         val record = written("c1")
         assertEquals("Trail c1" to "line-c1", record.name to record.line)
@@ -352,7 +355,9 @@ class PublishTest {
     fun everyCandidateIsCheckedAPageAtATime() = runTest {
         val ids = (1000 until 1600).map { "c$it" }
         appView(emptyList(), duplicates = ids.toSet())
-        val every = ids.map { SegmentCandidate(it, "ride", "Trail $it", "line-$it", "osm", "ODbL-1.0") }
+        val every = ids.map {
+            SegmentCandidate(it, sport = "ride", name = "Trail $it", line = "line-$it", source = "osm", license = "ODbL-1.0")
+        }
         assertEquals(ids, publish(clients, "us-vermont", clock, every).duplicates)
         assertEquals(listOf(500, 100), fake.calls(Nsid.IMPORTER_CHECK_SEGMENT_CANDIDATES).map { it.body!!.getValue("ids").jsonArray.size })
     }

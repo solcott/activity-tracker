@@ -21,12 +21,14 @@ class GearCollectionsTest {
     private val pds = FakeAthletePds()
     private val did = pds.did
     private val created = Instant.parse("2026-10-23T12:00:00Z")
-    private val tarmac = GearItem("3tarmac", GearItemRecord("Tarmac", GearType.BIKE, created), Visibility.PUBLIC)
-    private val aeroHelmet = GearItem("3helmet", GearItemRecord("Aero helmet", GearType.HELMET, created), Visibility.PUBLIC)
-    private val raceShoes = GearItem("3shoes", GearItemRecord("Race shoes", GearType.SHOES, created), Visibility.SELF)
-    private val powerMeter = GearItem("3power", GearItemRecord("Power meter", GearType.COMPONENT, created), Visibility.SELF)
+    private val tarmac = GearItem("3tarmac", GearItemRecord("Tarmac", type = GearType.BIKE, createdAt = created), Visibility.PUBLIC)
+    private val aeroHelmet =
+        GearItem("3helmet", GearItemRecord("Aero helmet", type = GearType.HELMET, createdAt = created), Visibility.PUBLIC)
+    private val raceShoes = GearItem("3shoes", GearItemRecord("Race shoes", type = GearType.SHOES, createdAt = created), Visibility.SELF)
+    private val powerMeter =
+        GearItem("3power", GearItemRecord("Power meter", type = GearType.COMPONENT, createdAt = created), Visibility.SELF)
     private val items = listOf(tarmac, aeroHelmet, raceShoes, powerMeter)
-    private val raceKit = GearCollectionRecord("Race kit", created, items = items.map { it.uri(did) })
+    private val raceKit = GearCollectionRecord("Race kit", createdAt = created, items = items.map { it.uri(did) })
 
     /** The session the last [collections] came from, whose queued changes the next one (or [sent]) sends first. */
     private var last: FakeAthletePds.Session? = null
@@ -55,7 +57,7 @@ class GearCollectionsTest {
     fun anItemCanBeInTwoCollections() = runTest {
         val repo = collections()
         val kit = repo.save(null, raceKit)
-        val winter = repo.save(null, GearCollectionRecord("Winter training", created))
+        val winter = repo.save(null, GearCollectionRecord("Winter training", createdAt = created))
 
         repo.setMembership(powerMeter.uri(did), setOf(kit.rkey, winter.rkey))
 
@@ -109,7 +111,7 @@ class GearCollectionsTest {
 
     @Test
     fun aMembershipChangeMadeOfflineShowsAtOnceAndKeepsAnotherDevicesMember() = runTest {
-        val kit = collections().save(null, GearCollectionRecord("Race kit", created, items = listOf(tarmac.uri(did))))
+        val kit = collections().save(null, GearCollectionRecord("Race kit", createdAt = created, items = listOf(tarmac.uri(did))))
         sent()
         val phone = pds.session()
         val laptop = pds.session()
@@ -136,7 +138,7 @@ class GearCollectionsTest {
         val session = pds.session()
         val repo = session.gearCollections
         pds.failPutsOf = Nsid.GEAR_COLLECTION
-        val kit = repo.save(null, GearCollectionRecord("Race kit", created))
+        val kit = repo.save(null, GearCollectionRecord("Race kit", createdAt = created))
         repo.setMembership(raceShoes.uri(did), setOf(kit.rkey))
         session.outbox.drain()
         assertEquals(2, session.rejected.changes.first().size, "the join is refused with the save it needs, not sent and dropped")

@@ -273,7 +273,7 @@ class ProfileTextsTest {
 
     @Test
     fun aHiddenAthletesActivitiesWaitUntilRevealed() {
-        val hidden = state(bob.copy(labels = listOf(LabelView(Did("did:plc:labeler"), "!hide"))))
+        val hidden = state(bob.copy(labels = listOf(LabelView(Did("did:plc:labeler"), value = "!hide"))))
         assertTrue(hidden.activitiesHidden)
         assertFalse(hidden.copy(revealed = Revealed(persistentSetOf(hidden.hiddenKey))).activitiesHidden)
         assertFalse(hidden.copy(isSelf = true).activitiesHidden)
@@ -282,7 +282,7 @@ class ProfileTextsTest {
 
     @Test
     fun aLabelledAvatarIsBlurredUntilRevealed() {
-        val labelled = state(bob.copy(labels = listOf(LabelView(Did("did:plc:labeler"), BlurReason.entries.first().value))))
+        val labelled = state(bob.copy(labels = listOf(LabelView(Did("did:plc:labeler"), value = BlurReason.entries.first().value))))
         assertEquals(BlurReason.entries.first(), labelled.avatarBlur)
         assertNull(labelled.copy(revealed = Revealed(persistentSetOf("did:plc:bob"))).avatarBlur)
         assertNull(state().avatarBlur)

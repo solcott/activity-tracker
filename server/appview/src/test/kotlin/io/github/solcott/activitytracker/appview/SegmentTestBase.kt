@@ -280,13 +280,13 @@ open class SegmentTestBase(terrainDir: File? = null) {
         sport: String = "ride",
         name: String = "Trail",
         line: String = lineOf(path),
-    ) = SegmentCandidate(id, sport, name, line, SegmentSource.OSM, "ODbL-1.0")
+    ) = SegmentCandidate(id, sport = sport, name = name, line = line, source = SegmentSource.OSM, license = "ODbL-1.0")
 
     /** Stages [candidates] for [region] in [revision] as the importer, as `putSegmentCandidates` does, and returns the rejected ids. */
     protected fun stage(vararg candidates: SegmentCandidate, region: String = "us-vermont", revision: String = "r1"): List<String> =
         runBlocking {
             SegmentCandidateViews(db, Did(importer), indexer.segmentJobs)
-                .put(Did(importer), PutSegmentCandidates.Input(region, revision, candidates.toList()))
+                .put(Did(importer), PutSegmentCandidates.Input(region, revision = revision, candidates = candidates.toList()))
                 .rejected
                 .map { it.id }
         }

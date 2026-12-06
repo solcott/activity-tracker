@@ -278,12 +278,12 @@ object ClubThreadSamples {
     private val takenDown: ClubThreadView
         get() =
             fakeClubThread("3ksell", Did("did:plc:dave"), "Selling my Stumpjumper, DM me", "Barely ridden, best offer.", replies = 2)
-                .copy(labels = listOf(LabelView(Did(CLUB), LabelValue.TAKEDOWN)))
+                .copy(labels = listOf(LabelView(Did(CLUB), value = LabelValue.TAKEDOWN)))
 
     private val hidden: ClubThreadView
         get() =
             fakeClubThread("3krant", Did("did:plc:dave"), "Who keeps leaving gates open", replies = 4)
-                .copy(labels = listOf(LabelView(Did(CLUB), LabelValue.HIDE)))
+                .copy(labels = listOf(LabelView(Did(CLUB), value = LabelValue.HIDE)))
 
     /** The moderated threads as the list shows them: a placeholder, then a collapse, among the rest. */
     val moderatedThreads: ImmutableList<ClubThreadView>

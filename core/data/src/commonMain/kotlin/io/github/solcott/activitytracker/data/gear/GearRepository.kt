@@ -181,7 +181,7 @@ class GearRepository(
     /** Every item of [actor]'s this viewer may see, each with its totals for them, in use first, then by name, a page at a time. */
     suspend fun actorGear(actor: String): List<ActorGearItem> {
         return readPages(MAX_GEAR_PAGES) { cursor ->
-                val page = clients.appView.query(GetActorGear.method, GetActorGear.Params(actor, Paging.MAX_LIMIT, cursor))
+                val page = clients.appView.query(GetActorGear.method, GetActorGear.Params(actor, limit = Paging.MAX_LIMIT, cursor = cursor))
                 pageOf(page.items, page.cursor)
             }
             .items
@@ -255,7 +255,7 @@ class GearRepository(
     suspend fun mount(component: GearItem, parent: AtUri, from: Instant): GearItem {
         val items = items()
         val current = items.firstOrNull { it.rkey == component.rkey } ?: throw GearNotFoundException()
-        val mounts = GearMounts.sorted(current.record.mounts.orEmpty() + GearMount(parent, from))
+        val mounts = GearMounts.sorted(current.record.mounts.orEmpty() + GearMount(parent, from = from))
         checkMounts(items, mapOf(current to mounts), parent)
         return save(current, current.record.copy(mounts = mounts), current.visibility)
     }
@@ -279,7 +279,7 @@ class GearRepository(
         val parent = GearMounts.open(oldItem.record.mounts)?.parent
         val oldMounts = ended(oldItem.record.mounts, at)
         if (parent == null || oldMounts == null || oldMounts == oldItem.record.mounts) throw GearMountException(MountProblem.EMPTY)
-        val newMounts = GearMounts.sorted(newItem.record.mounts.orEmpty() + GearMount(parent, at))
+        val newMounts = GearMounts.sorted(newItem.record.mounts.orEmpty() + GearMount(parent, from = at))
         checkMounts(items, mapOf(oldItem to oldMounts, newItem to newMounts), parent)
         save(oldItem, oldItem.record.copy(mounts = oldMounts), oldItem.visibility)
         return save(newItem, newItem.record.copy(mounts = newMounts), newItem.visibility)

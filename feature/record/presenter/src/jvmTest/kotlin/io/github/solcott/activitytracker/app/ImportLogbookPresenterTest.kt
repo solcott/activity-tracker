@@ -743,12 +743,13 @@ class ImportLogbookPresenterTest {
     fun everyDiveOfABatchListsTheGearPicked() = runTest {
         val created = Instant.parse("2026-09-01T12:00:00Z")
         fixture.gear.getOrPut("repo") { mutableMapOf() }["3bcd"] =
-            AtJson.encodeToJsonElement(GearItemRecord.serializer(), GearItemRecord("BCD", GearType.DIVE_GEAR, created)) as JsonObject
+            AtJson.encodeToJsonElement(GearItemRecord.serializer(), GearItemRecord("BCD", type = GearType.DIVE_GEAR, createdAt = created))
+                as JsonObject
         val bcd = AtUri("at://${fixture.did.value}/${Nsid.GEAR_ITEM}/3bcd")
         fixture.gearAutoAssign =
             AtJson.encodeToString(
                 GearAutoAssignRecord.serializer(),
-                GearAutoAssignRecord(created, listOf(GearSportDefault(Sport.DIVE, listOf(bcd)))),
+                GearAutoAssignRecord(created, sports = listOf(GearSportDefault(Sport.DIVE, gear = listOf(bcd)))),
             )
         val repos = fixture.repos()
         val navigator = FakeNavigator(ImportActivityScreen())

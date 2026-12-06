@@ -153,7 +153,12 @@ class DiveSiteQueriesTest : DiveSiteTestBase() {
         val (nearLat, nearLng) = e7(30.0, 0.0)
         val (farLat, farLng) = e7(5000.0, 0.0)
         val input =
-            CheckDiveSites.Input(listOf(DiveSitePosition("osm-node-1", nearLat, nearLng), DiveSitePosition("osm-node-2", farLat, farLng)))
+            CheckDiveSites.Input(
+                listOf(
+                    DiveSitePosition("osm-node-1", lat = nearLat, lng = nearLng),
+                    DiveSitePosition("osm-node-2", lat = farLat, lng = farLng),
+                ),
+            )
         val (_, checked) =
             client.procedure(
                 Nsid.IMPORTER_CHECK_DIVE_SITES,

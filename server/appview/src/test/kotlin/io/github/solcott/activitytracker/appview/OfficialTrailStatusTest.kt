@@ -190,7 +190,7 @@ class OfficialTrailStatusTest : SegmentTestBase() {
         stage(candidate("c-1").copy(features = listOf("$draper:TC_7", "not a feature", "$draper:TC_7")))
         val checked = runBlocking {
             SegmentCandidateViews(db, Did(importer), indexer.segmentJobs)
-                .check(Did(importer), CheckSegmentCandidates.Input("us-vermont", listOf("c-1")))
+                .check(Did(importer), CheckSegmentCandidates.Input("us-vermont", ids = listOf("c-1")))
                 .candidates
                 .single()
         }

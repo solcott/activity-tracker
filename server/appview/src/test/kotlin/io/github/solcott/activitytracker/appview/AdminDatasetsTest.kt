@@ -89,15 +89,18 @@ class AdminDatasetsTest : AdminTestBase() {
                 listOf(
                     DatasetQuality(
                         "us-ut-draper",
-                        180,
-                        completeness = listOf(DetailCount(TrailDetail.SURFACE, 171)),
+                        features = 180,
+                        completeness = listOf(DetailCount(TrailDetail.SURFACE, given = 171)),
                         lastEdited = Instant.parse("2026-10-02T00:00:00Z"),
                         sparseLines = 4,
                         spikes = 2,
                         missedJunctions = 7,
                     ),
                 ),
-            agreement = listOf(DatasetAgreement("us-ut-draper", "osm", TrailDetail.DOG, 30_000, 24_000)),
+            agreement =
+                listOf(
+                    DatasetAgreement("us-ut-draper", other = "osm", detail = TrailDetail.DOG, sharedMeters = 30_000, agreedMeters = 24_000),
+                ),
         )
 
     @Test

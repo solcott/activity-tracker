@@ -30,7 +30,10 @@ private suspend fun checkSites(clients: Clients, page: List<SiteEntry>): List<Ch
     val checks =
         clients
             .asImporter {
-                clients.appView.procedure(CheckDiveSites.method, CheckDiveSites.Input(page.map { DiveSitePosition(it.id, it.lat, it.lon) }))
+                clients.appView.procedure(
+                    CheckDiveSites.method,
+                    CheckDiveSites.Input(page.map { DiveSitePosition(it.id, lat = it.lat, lng = it.lon) }),
+                )
             }
             .sites
             .associateBy { it.id }

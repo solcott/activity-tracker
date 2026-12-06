@@ -8,6 +8,11 @@ import io.github.solcott.activitytracker.lexicon.app.SensorGear
 import io.github.solcott.activitytracker.lexicon.app.SensorKey
 import io.github.solcott.activitytracker.lexicon.app.SensorKeyStrength
 import io.github.solcott.activitytracker.lexicon.app.SensorType
+import io.github.solcott.activitytracker.lexicon.app.knownKind
+import io.github.solcott.activitytracker.lexicon.app.matches
+import io.github.solcott.activitytracker.lexicon.app.of
+import io.github.solcott.activitytracker.lexicon.app.strength
+import io.github.solcott.activitytracker.lexicon.app.weak
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

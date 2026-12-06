@@ -12,7 +12,7 @@ import kotlin.test.assertEquals
 
 /** `moderation/labels`: which treatment each label set gets, the view's own labels with its author's. */
 class ModerationDecisionTest {
-    private fun labels(vararg values: String) = values.map { LabelView(Did("did:plc:labeler"), it) }
+    private fun labels(vararg values: String) = values.map { LabelView(Did("did:plc:labeler"), value = it) }
 
     private data class Case(val own: List<String>, val author: List<String>, val isOwn: Boolean, val expected: ModerationDecision)
 

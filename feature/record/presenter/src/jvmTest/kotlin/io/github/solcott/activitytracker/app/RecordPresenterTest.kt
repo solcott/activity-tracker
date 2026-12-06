@@ -128,7 +128,7 @@ class RecordPresenterTest {
         fixture.gear.getOrPut("repo") { mutableMapOf() }["3bike"] =
             AtJson.encodeToJsonElement(
                 GearItemRecord.serializer(),
-                GearItemRecord("Tarmac", GearType.BIKE, Instant.parse("2026-10-20T12:00:00Z")),
+                GearItemRecord("Tarmac", type = GearType.BIKE, createdAt = Instant.parse("2026-10-20T12:00:00Z")),
             ) as JsonObject
         val repos = fixture.repos()
         val recorder = ActivityRecorder(tracker, Clock.System, dispatcher = StandardTestDispatcher(testScheduler))

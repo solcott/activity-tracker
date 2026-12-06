@@ -26,8 +26,8 @@ class GearAutoAssignSerializationTest {
                 updatedAt = Instant.parse("2026-10-22T12:00:00Z"),
                 sports =
                     listOf(
-                        GearSportDefault(Sport.RIDE, listOf(TARMAC, HELMET)),
-                        GearSportDefault(Sport.RIDE, listOf(STUMPJUMPER), subSport = SubSport.MOUNTAIN),
+                        GearSportDefault(Sport.RIDE, gear = listOf(TARMAC, HELMET)),
+                        GearSportDefault(Sport.RIDE, gear = listOf(STUMPJUMPER), subSport = SubSport.MOUNTAIN),
                     ),
             )
         val json = AtJson.encodeToJsonElement(GearAutoAssignRecord.serializer(), record).jsonObject
@@ -45,8 +45,8 @@ class GearAutoAssignSerializationTest {
         val record =
             GearAutoAssignRecord(
                 updatedAt = Instant.parse("2026-10-22T12:00:00Z"),
-                sensors = listOf(GearSensorLink(crank, TARMAC), GearSensorLink(strap, HELMET)),
-                profiles = listOf(GearProfileLink("MOUNTAIN", STUMPJUMPER)),
+                sensors = listOf(GearSensorLink(crank, gear = TARMAC), GearSensorLink(strap, gear = HELMET)),
+                profiles = listOf(GearProfileLink("MOUNTAIN", gear = STUMPJUMPER)),
                 ignored = listOf(edge),
             )
         val json = AtJson.encodeToJsonElement(GearAutoAssignRecord.serializer(), record).jsonObject
@@ -75,7 +75,8 @@ class GearAutoAssignSerializationTest {
 
     @Test
     fun gearViewRoundTrips() {
-        val view = GearView(TARMAC, "Tarmac", GearType.BIKE, kind = "road", brand = "Specialized", photo = "https://example.test/p")
+        val view =
+            GearView(TARMAC, name = "Tarmac", type = GearType.BIKE, kind = "road", brand = "Specialized", photo = "https://example.test/p")
         assertEquals(view, AtJson.decodeFromString(GearView.serializer(), AtJson.encodeToString(GearView.serializer(), view)))
     }
 

@@ -37,7 +37,7 @@ class SegmentCandidatesSerializationTest {
 
     @Test
     fun putRoundTrips() {
-        val input = PutSegmentCandidates.Input("us-vermont", "2026-10-21", listOf(candidate))
+        val input = PutSegmentCandidates.Input("us-vermont", revision = "2026-10-21", candidates = listOf(candidate))
         val json = AtJson.encodeToJsonElement(PutSegmentCandidates.Input.serializer(), input).jsonObject
         assertEquals(setOf("region", "revision", "candidates"), json.keys)
         assertEquals(
@@ -52,7 +52,7 @@ class SegmentCandidatesSerializationTest {
         assertEquals(setOf("id", "sport", "name", "line", "source", "license", "attribution"), agencyJson.keys)
         assertEquals(agency, AtJson.decodeFromJsonElement(SegmentCandidate.serializer(), agencyJson))
 
-        val output = PutSegmentCandidates.Output(listOf(SegmentCandidateRejection("osm-way-9", "a line of 120 m")))
+        val output = PutSegmentCandidates.Output(listOf(SegmentCandidateRejection("osm-way-9", reason = "a line of 120 m")))
         assertEquals(
             output,
             AtJson.decodeFromString(
@@ -65,7 +65,7 @@ class SegmentCandidatesSerializationTest {
 
     @Test
     fun finishAndListRoundTrip() {
-        val finish = FinishSegmentCandidates.Input("us-vermont", "2026-10-21")
+        val finish = FinishSegmentCandidates.Input("us-vermont", revision = "2026-10-21")
         assertEquals(
             finish,
             AtJson.decodeFromString(
@@ -99,16 +99,25 @@ class SegmentCandidatesSerializationTest {
                         DatasetQuality(
                             dataset = "us-ut-draper",
                             features = 180,
-                            completeness = listOf(DetailCount(TrailDetail.SURFACE, 171)),
+                            completeness = listOf(DetailCount(TrailDetail.SURFACE, given = 171)),
                             lastEdited = Instant.parse("2026-10-02T00:00:00Z"),
                             sparseLines = 1,
                             spikes = 2,
                             missedJunctions = 3,
                         ),
                     ),
-                agreement = listOf(DatasetAgreement("us-ut-draper", "osm", TrailDetail.DOG, 30_000, 24_000)),
+                agreement =
+                    listOf(
+                        DatasetAgreement(
+                            "us-ut-draper",
+                            other = "osm",
+                            detail = TrailDetail.DOG,
+                            sharedMeters = 30_000,
+                            agreedMeters = 24_000,
+                        ),
+                    ),
             )
-        val finish = FinishSegmentCandidates.Input("us-utah", "20261129T000000Z", report)
+        val finish = FinishSegmentCandidates.Input("us-utah", revision = "20261129T000000Z", quality = report)
         val json = AtJson.encodeToString(FinishSegmentCandidates.Input.serializer(), finish)
         assertEquals(finish, AtJson.decodeFromString(FinishSegmentCandidates.Input.serializer(), json))
         // An unknown edit date is left out, not written as null.
@@ -127,7 +136,7 @@ class SegmentCandidatesSerializationTest {
 
     @Test
     fun checkingCandidatesRoundTrips() {
-        val input = CheckSegmentCandidates.Input("us-vermont", listOf("osm-way-1", "osm-way-2"))
+        val input = CheckSegmentCandidates.Input("us-vermont", ids = listOf("osm-way-1", "osm-way-2"))
         assertEquals(
             """{"region":"us-vermont","ids":["osm-way-1","osm-way-2"]}""",
             AtJson.encodeToString(CheckSegmentCandidates.Input.serializer(), input),
@@ -140,8 +149,8 @@ class SegmentCandidatesSerializationTest {
             )
         assertEquals(
             listOf(
-                SegmentCandidateCheck("osm-way-1", listOf(AtUri("at://did:plc:alice/app.activitytracker.feed.segment/3ks"))),
-                SegmentCandidateCheck("osm-way-2", emptyList()),
+                SegmentCandidateCheck("osm-way-1", duplicates = listOf(AtUri("at://did:plc:alice/app.activitytracker.feed.segment/3ks"))),
+                SegmentCandidateCheck("osm-way-2", duplicates = emptyList()),
             ),
             output.candidates,
         )

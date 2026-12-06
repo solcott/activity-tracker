@@ -106,12 +106,12 @@ class DiveSiteSerializationTest {
         val regularsJson = AtJson.encodeToString(GetDiveSiteRegulars.Output.serializer(), regulars)
         assertEquals(regulars, AtJson.decodeFromString(GetDiveSiteRegulars.Output.serializer(), regularsJson))
 
-        val check = CheckDiveSites.Output(listOf(SegmentCandidateCheck("osm-node-1", listOf(siteUri))))
+        val check = CheckDiveSites.Output(listOf(SegmentCandidateCheck("osm-node-1", duplicates = listOf(siteUri))))
         assertEquals(
             check,
             AtJson.decodeFromString(CheckDiveSites.Output.serializer(), AtJson.encodeToString(CheckDiveSites.Output.serializer(), check)),
         )
-        val input = CheckDiveSites.Input(listOf(DiveSitePosition("osm-node-1", 1, 2)))
+        val input = CheckDiveSites.Input(listOf(DiveSitePosition("osm-node-1", lat = 1, lng = 2)))
         assertEquals(
             input,
             AtJson.decodeFromString(CheckDiveSites.Input.serializer(), AtJson.encodeToString(CheckDiveSites.Input.serializer(), input)),

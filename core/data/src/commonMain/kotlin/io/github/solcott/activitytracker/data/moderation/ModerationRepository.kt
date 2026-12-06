@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.NoParams
 import io.github.solcott.activitytracker.lexicon.app.GetModerationRole
 import io.github.solcott.activitytracker.lexicon.app.GetSubject
+import io.github.solcott.activitytracker.lexicon.app.MODERATOR_ROLES
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 

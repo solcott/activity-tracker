@@ -210,7 +210,7 @@ class AlpineSegmentsTest : SegmentTestBase() {
 
         // A live run along the lift's line is no duplicate of it.
         kinded("3kr", null, did = carol, name = "Lynx")
-        val checks = views.check(Did(importer), CheckSegmentCandidates.Input("us-vermont", listOf("quad", "lynx")))
+        val checks = views.check(Did(importer), CheckSegmentCandidates.Input("us-vermont", ids = listOf("quad", "lynx")))
         assertEquals(
             mapOf("quad" to emptyList(), "lynx" to listOf(AtUri(segmentUri("3kr", carol)))),
             checks.candidates.associate { it.id to it.duplicates },

@@ -56,18 +56,18 @@ internal fun readCandidates(lines: Sequence<String>): CandidatesFile {
         candidates +=
             SegmentCandidate(
                 entry.id,
-                entry.sport,
-                entry.name,
-                entry.line,
-                entry.source,
-                entry.license,
-                entry.attribution,
-                entry.kind,
-                entry.oneWay,
-                SegmentClimbs.of(entry.climb),
-                entry.trail,
-                entry.features,
-                entry.dataset,
+                sport = entry.sport,
+                name = entry.name,
+                line = entry.line,
+                source = entry.source,
+                license = entry.license,
+                attribution = entry.attribution,
+                kind = entry.kind,
+                oneWay = entry.oneWay,
+                climb = SegmentClimbs.of(entry.climb),
+                trail = entry.trail,
+                features = entry.features,
+                dataset = entry.dataset,
             )
     }
     return CandidatesFile(header.region, candidates)
@@ -84,9 +84,17 @@ internal suspend fun stage(clients: Clients, file: CandidatesFile, clock: Clock 
     val finished = clients.asImporter {
         for (batch in file.candidates.chunked(SegmentCandidates.MAX_BATCH)) {
             rejected +=
-                clients.appView.procedure(PutSegmentCandidates.method, PutSegmentCandidates.Input(file.region, revision, batch)).rejected
+                clients.appView
+                    .procedure(
+                        PutSegmentCandidates.method,
+                        PutSegmentCandidates.Input(file.region, revision = revision, candidates = batch),
+                    )
+                    .rejected
         }
-        clients.appView.procedure(FinishSegmentCandidates.method, FinishSegmentCandidates.Input(file.region, revision, file.quality))
+        clients.appView.procedure(
+            FinishSegmentCandidates.method,
+            FinishSegmentCandidates.Input(file.region, revision = revision, quality = file.quality),
+        )
     }
     return StageResult(file.region, revision, file.candidates.size - rejected.size, rejected, finished.qualityStored)
 }

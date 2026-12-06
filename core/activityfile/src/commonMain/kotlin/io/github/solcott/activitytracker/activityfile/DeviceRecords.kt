@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.lexicon.app.DeviceRole
 import io.github.solcott.activitytracker.lexicon.app.GearSuggestion
 import io.github.solcott.activitytracker.lexicon.app.SensorGear
 import io.github.solcott.activitytracker.lexicon.app.SensorKey
+import io.github.solcott.activitytracker.lexicon.app.of
 
 /**
  * The device as `feed.activityDevices` stores it. Every field comes from the file, so it's held to the lexicon's bounds here: a value the

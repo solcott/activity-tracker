@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.app.gear.LinkedSensor
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.app.GearAutoAssignRecord
 import io.github.solcott.activitytracker.lexicon.app.SensorKey
+import io.github.solcott.activitytracker.lexicon.app.id
 import io.github.solcott.uistate.hasLoaded
 import kotlin.test.Test
 import kotlin.test.assertEquals

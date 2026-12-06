@@ -68,7 +68,12 @@ class PhotonPlaceSearch(private val http: HttpClient, baseUrl: String, private v
         val point = ((feature["geometry"] as? JsonObject)?.get("coordinates") as? JsonArray)?.numbers()?.takeIf { it.size >= 2 }
         if (name == null || point == null) return null
         val label = listOfNotNull(name, text("city"), text("state")).distinct().joinToString(", ")
-        return PlaceView(label, point[1].toE7(), point[0].toE7(), (properties?.get("extent") as? JsonArray)?.let(::areaOf))
+        return PlaceView(
+            label,
+            lat = point[1].toE7(),
+            lng = point[0].toE7(),
+            area = (properties?.get("extent") as? JsonArray)?.let(::areaOf),
+        )
     }
 
     /** Photon's extent is `[west, north, east, south]`. */

@@ -164,7 +164,10 @@ class QualityReportTest {
     fun theReportListsOsmThenEachDatasetInOrder() {
         val report = report(osmTrail(), dataset(draper, draperFeature("TC_1", "One", northLine(500.0))))
         assertEquals(listOf("osm", "test-draper"), report.datasets.map { it.dataset })
-        assertEquals(DetailCount(TrailDetail.SURFACE, 1), report.datasets[1].completeness?.first { it.detail == TrailDetail.SURFACE })
+        assertEquals(
+            DetailCount(TrailDetail.SURFACE, given = 1),
+            report.datasets[1].completeness?.first { it.detail == TrailDetail.SURFACE },
+        )
     }
 
     private companion object {

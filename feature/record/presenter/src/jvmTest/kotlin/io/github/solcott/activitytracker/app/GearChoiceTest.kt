@@ -41,7 +41,8 @@ class GearChoiceTest {
     }
 
     private fun defaults(vararg entries: GearSportDefault) {
-        fixture.gearAutoAssign = AtJson.encodeToString(GearAutoAssignRecord.serializer(), GearAutoAssignRecord(created, entries.toList()))
+        fixture.gearAutoAssign =
+            AtJson.encodeToString(GearAutoAssignRecord.serializer(), GearAutoAssignRecord(created, sports = entries.toList()))
     }
 
     private data class Shown(val field: GearField, val choice: GearChoice, val type: ActivityType, val setType: (ActivityType) -> Unit) :
@@ -60,9 +61,13 @@ class GearChoiceTest {
 
     @Test
     fun itemsForTheSportComeFirstThenByName() = runTest {
-        store("repo", "3bike", GearItemRecord("Allez", GearType.BIKE, created, sports = listOf(Sport.RIDE)))
-        store(Visibility.SELF, "3trail", GearItemRecord("Speedgoat", GearType.SHOES, created, sports = listOf(Sport.RUN)))
-        store("repo", "3road", GearItemRecord("Clifton", GearType.SHOES, created, sports = listOf(Sport.RUN)))
+        store("repo", "3bike", GearItemRecord("Allez", type = GearType.BIKE, createdAt = created, sports = listOf(Sport.RIDE)))
+        store(
+            Visibility.SELF,
+            "3trail",
+            GearItemRecord("Speedgoat", type = GearType.SHOES, createdAt = created, sports = listOf(Sport.RUN)),
+        )
+        store("repo", "3road", GearItemRecord("Clifton", type = GearType.SHOES, createdAt = created, sports = listOf(Sport.RUN)))
         test(ActivityType(Sport.RUN)) {
             val field = awaitUntil { it.field.options.size == 3 }.field
             assertEquals(listOf("Clifton", "Speedgoat", "Allez"), field.options.map { it.name })
@@ -73,8 +78,8 @@ class GearChoiceTest {
 
     @Test
     fun aRetiredItemShowsOnlyWhenSelected() = runTest {
-        store("repo", "3old", GearItemRecord("Old shoes", GearType.SHOES, created, retiredAt = created))
-        store("repo", "3new", GearItemRecord("New shoes", GearType.SHOES, created))
+        store("repo", "3old", GearItemRecord("Old shoes", type = GearType.SHOES, createdAt = created, retiredAt = created))
+        store("repo", "3new", GearItemRecord("New shoes", type = GearType.SHOES, createdAt = created))
         test(ActivityType(Sport.RUN)) {
             val loaded = awaitUntil { it.field.options.isNotEmpty() }
             assertEquals(listOf("New shoes"), loaded.field.options.map { it.name })
@@ -90,11 +95,11 @@ class GearChoiceTest {
 
     @Test
     fun aTypeChangeFollowsTheDefaultsUntilTheAthletePicks() = runTest {
-        store("repo", "3road", GearItemRecord("Clifton", GearType.SHOES, created))
-        store("repo", "3trail", GearItemRecord("Speedgoat", GearType.SHOES, created))
+        store("repo", "3road", GearItemRecord("Clifton", type = GearType.SHOES, createdAt = created))
+        store("repo", "3trail", GearItemRecord("Speedgoat", type = GearType.SHOES, createdAt = created))
         defaults(
-            GearSportDefault(Sport.RUN, listOf(uri("3road"))),
-            GearSportDefault(Sport.RUN, listOf(uri("3trail")), subSport = SubSport.TRAIL),
+            GearSportDefault(Sport.RUN, gear = listOf(uri("3road"))),
+            GearSportDefault(Sport.RUN, gear = listOf(uri("3trail")), subSport = SubSport.TRAIL),
         )
         test(ActivityType(Sport.RUN)) {
             val run = awaitUntil { it.field.selected.isNotEmpty() }
@@ -114,8 +119,8 @@ class GearChoiceTest {
 
     @Test
     fun removingAllGearLeavesNone() = runTest {
-        store("repo", "3bike", GearItemRecord("Tarmac", GearType.BIKE, created))
-        defaults(GearSportDefault(Sport.RIDE, listOf(uri("3bike"))))
+        store("repo", "3bike", GearItemRecord("Tarmac", type = GearType.BIKE, createdAt = created))
+        defaults(GearSportDefault(Sport.RIDE, gear = listOf(uri("3bike"))))
         test(ActivityType(Sport.RIDE)) {
             val ride = awaitUntil { it.field.selected.isNotEmpty() }
             ride.field.eventSink(GearEvent.Clear)
@@ -126,15 +131,17 @@ class GearChoiceTest {
 
     private fun collection(rkey: String, name: String, vararg members: String) {
         fixture.gearCollections[rkey] =
-            AtJson.encodeToJsonElement(GearCollectionRecord.serializer(), GearCollectionRecord(name, created, items = members.map(::uri)))
-                as JsonObject
+            AtJson.encodeToJsonElement(
+                GearCollectionRecord.serializer(),
+                GearCollectionRecord(name, createdAt = created, items = members.map(::uri)),
+            ) as JsonObject
     }
 
     private fun raceKit() {
-        store("repo", "3tarmac", GearItemRecord("Tarmac", GearType.BIKE, created))
-        store("repo", "3helmet", GearItemRecord("Aero helmet", GearType.HELMET, created))
-        store(Visibility.SELF, "3shoes", GearItemRecord("Race shoes", GearType.SHOES, created))
-        store(Visibility.SELF, "3power", GearItemRecord("Power meter", GearType.COMPONENT, created))
+        store("repo", "3tarmac", GearItemRecord("Tarmac", type = GearType.BIKE, createdAt = created))
+        store("repo", "3helmet", GearItemRecord("Aero helmet", type = GearType.HELMET, createdAt = created))
+        store(Visibility.SELF, "3shoes", GearItemRecord("Race shoes", type = GearType.SHOES, createdAt = created))
+        store(Visibility.SELF, "3power", GearItemRecord("Power meter", type = GearType.COMPONENT, createdAt = created))
         collection("3kit", "Race kit", "3tarmac", "3helmet", "3shoes", "3power")
     }
 
@@ -171,7 +178,7 @@ class GearChoiceTest {
     @Test
     fun retiredAndDeletedMembersAreSkipped() = runTest {
         raceKit()
-        store("repo", "3oldhelmet", GearItemRecord("Old helmet", GearType.HELMET, created, retiredAt = created))
+        store("repo", "3oldhelmet", GearItemRecord("Old helmet", type = GearType.HELMET, createdAt = created, retiredAt = created))
         collection("3kit", "Race kit", "3tarmac", "3oldhelmet", "3gone", "3power")
         test(ActivityType(Sport.RIDE)) {
             val loaded = awaitUntil { it.field.collections.isNotEmpty() }
@@ -185,7 +192,7 @@ class GearChoiceTest {
     fun theLimitStopsTheRestAndSaysHowMany() = runTest {
         raceKit()
         val listed = (1..14).map { "3item$it" }
-        listed.forEach { store("repo", it, GearItemRecord(it, GearType.OTHER, created)) }
+        listed.forEach { store("repo", it, GearItemRecord(it, type = GearType.OTHER, createdAt = created)) }
         test(ActivityType(Sport.RIDE)) {
             val loaded = awaitUntil { it.field.collections.isNotEmpty() }
             loaded.choice.seed(listed.map(::uri))

@@ -41,7 +41,7 @@ object ActivityCardSamples {
     private fun photo(n: Int, width: Int = 4, height: Int = 3) =
         ActivityMediaView.Image("https://cdn.example/photo$n.webp", alt = "Photo $n", aspectRatio = AspectRatio(width, height))
 
-    private fun label(value: String) = LabelView(labeler, value)
+    private fun label(value: String) = LabelView(labeler, value = value)
 
     /** A ride whose recording stopped once part way, so its line breaks between its fourth and fifth points. */
     private val brokenRoute: String =

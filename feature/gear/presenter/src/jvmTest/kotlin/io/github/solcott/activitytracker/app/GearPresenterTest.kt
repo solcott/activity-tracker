@@ -35,6 +35,7 @@ import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SensorKey
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.id
 import io.github.solcott.uistate.hasLoaded
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -59,8 +60,8 @@ class GearPresenterTest {
         val uri = AtUri.of(author, Nsid.GEAR_ITEM, rkey)
         fixture.gearUsage[uri.value] =
             GetGear.Output(
-                gear = GearView(uri, "Tarmac", GearType.BIKE),
-                usage = GearUsage(totals, emptyList(), emptyList()),
+                gear = GearView(uri, name = "Tarmac", type = GearType.BIKE),
+                usage = GearUsage(totals, bySport = emptyList(), byYear = emptyList()),
                 retired = false,
                 visibility = Visibility.PUBLIC.takeIf { author == fixture.did },
             )
@@ -163,7 +164,7 @@ class GearPresenterTest {
         fixture.gearCollections["3kit"] =
             AtJson.encodeToJsonElement(
                 GearCollectionRecord.serializer(),
-                GearCollectionRecord("Race kit", created, items = members.map(::AtUri)),
+                GearCollectionRecord("Race kit", createdAt = created, items = members.map(::AtUri)),
             ) as JsonObject
     }
 
@@ -243,19 +244,23 @@ class GearPresenterTest {
         AtJson.decodeFromJsonElement(GearItemRecord.serializer(), fixture.gear.getValue("repo").getValue(rkey))
 
     private fun chain(name: String, vararg mounts: GearMount) =
-        GearItemRecord(name, GearType.COMPONENT, created, kind = "chain", mounts = mounts.toList().ifEmpty { null })
+        GearItemRecord(name, type = GearType.COMPONENT, createdAt = created, kind = "chain", mounts = mounts.toList().ifEmpty { null })
 
     /** The Tarmac's page, with [components] mounted on it now. */
     private fun tarmacWith(vararg components: String): AtUri {
         val tarmac = AtUri(item(fixture.did))
-        store("3tarmac", GearItemRecord("Tarmac", GearType.BIKE, created))
+        store("3tarmac", GearItemRecord("Tarmac", type = GearType.BIKE, createdAt = created))
         fixture.gearUsage[tarmac.value] =
             fixture.gearUsage
                 .getValue(tarmac.value)
                 .copy(
                     components =
                         components.map {
-                            GearComponent(GearView(AtUri.of(fixture.did, Nsid.GEAR_ITEM, it), it, GearType.COMPONENT), march, totals)
+                            GearComponent(
+                                GearView(AtUri.of(fixture.did, Nsid.GEAR_ITEM, it), name = it, type = GearType.COMPONENT),
+                                from = march,
+                                totals = totals,
+                            )
                         },
                 )
         return tarmac
@@ -280,7 +285,7 @@ class GearPresenterTest {
     fun theOwnerMountsAChainOnTheBikeFromToday() = runTest {
         val tarmac = tarmacWith()
         store("3chain", chain("Chain #3"))
-        store("3stumpy", GearItemRecord("Stumpjumper", GearType.BIKE, created))
+        store("3stumpy", GearItemRecord("Stumpjumper", type = GearType.BIKE, createdAt = created))
         val repos = fixture.repos()
         presenterTestOf({ presenter(tarmac, repos) }) {
             loaded().eventSink(GearEvent.Mount)
@@ -289,7 +294,7 @@ class GearPresenterTest {
             picking.eventSink(GearEvent.ChooseMount("3chain"))
             awaitUntil { it.picker == null && !it.mountSaving }
             assertEquals(0, repos.activities.sync(), "the queued mount is sent")
-            assertEquals(listOf(GearMount(tarmac, today)), stored("3chain").mounts)
+            assertEquals(listOf(GearMount(tarmac, from = today)), stored("3chain").mounts)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -297,7 +302,7 @@ class GearPresenterTest {
     @Test
     fun replacingAChainEndsItsMountTodayAndMountsTheNewOneFromToday() = runTest {
         val tarmac = tarmacWith("3chain3")
-        store("3chain3", chain("Chain #3", GearMount(tarmac, march)))
+        store("3chain3", chain("Chain #3", GearMount(tarmac, from = march)))
         store("3chain4", chain("Chain #4"))
         val repos = fixture.repos()
         presenterTestOf({ presenter(tarmac, repos) }) {
@@ -310,8 +315,8 @@ class GearPresenterTest {
             picking.eventSink(GearEvent.ChooseMount("3chain4"))
             awaitUntil { it.picker == null && !it.mountSaving }
             assertEquals(0, repos.activities.sync(), "the queued mounts are sent")
-            assertEquals(listOf(GearMount(tarmac, march, today)), stored("3chain3").mounts)
-            assertEquals(listOf(GearMount(tarmac, today)), stored("3chain4").mounts)
+            assertEquals(listOf(GearMount(tarmac, from = march, to = today)), stored("3chain3").mounts)
+            assertEquals(listOf(GearMount(tarmac, from = today)), stored("3chain4").mounts)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -319,7 +324,7 @@ class GearPresenterTest {
     @Test
     fun unmountingEndsTheMountOnTheChosenDay() = runTest {
         val tarmac = tarmacWith("3chain3")
-        store("3chain3", chain("Chain #3", GearMount(tarmac, march)))
+        store("3chain3", chain("Chain #3", GearMount(tarmac, from = march)))
         val repos = fixture.repos()
         presenterTestOf({ presenter(tarmac, repos) }) {
             loaded().eventSink(GearEvent.Unmount(AtUri.of(fixture.did, Nsid.GEAR_ITEM, "3chain3").value))
@@ -329,7 +334,7 @@ class GearPresenterTest {
             val saved = awaitUntil { (it.unmounting == null && !it.mountSaving) || it.error != null }
             assertNull(saved.error, "the unmount was saved")
             assertEquals(0, repos.activities.sync(), "the queued unmount is sent")
-            assertEquals(listOf(GearMount(tarmac, march, LocalDate(2026, 6, 1).atStartOfDayIn(zone))), stored("3chain3").mounts)
+            assertEquals(listOf(GearMount(tarmac, from = march, to = LocalDate(2026, 6, 1).atStartOfDayIn(zone))), stored("3chain3").mounts)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -337,8 +342,8 @@ class GearPresenterTest {
     @Test
     fun mountingAChainStillOnAnotherBikeShowsAnOverlapError() = runTest {
         val tarmac = tarmacWith()
-        store("3stumpy", GearItemRecord("Stumpjumper", GearType.BIKE, created))
-        store("3chain", chain("Chain #3", GearMount(AtUri.of(fixture.did, Nsid.GEAR_ITEM, "3stumpy"), march)))
+        store("3stumpy", GearItemRecord("Stumpjumper", type = GearType.BIKE, createdAt = created))
+        store("3chain", chain("Chain #3", GearMount(AtUri.of(fixture.did, Nsid.GEAR_ITEM, "3stumpy"), from = march)))
         val repos = fixture.repos()
         presenterTestOf({ presenter(tarmac, repos) }) {
             loaded().eventSink(GearEvent.Mount)
@@ -347,7 +352,7 @@ class GearPresenterTest {
             assertTrue(picking.picker!!.candidates.none { it.rkey == "3chain" })
             picking.eventSink(GearEvent.ChooseMount("3chain"))
             assertEquals(UiError.Kind.MountOverlap, awaitUntil { it.error != null }.error?.kind)
-            assertEquals(listOf(GearMount(AtUri.of(fixture.did, Nsid.GEAR_ITEM, "3stumpy"), march)), stored("3chain").mounts)
+            assertEquals(listOf(GearMount(AtUri.of(fixture.did, Nsid.GEAR_ITEM, "3stumpy"), from = march)), stored("3chain").mounts)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -365,11 +370,11 @@ class GearPresenterTest {
                     created,
                     sensors =
                         listOf(
-                            GearSensorLink(meter, tarmac),
-                            GearSensorLink(strap, tarmac),
-                            GearSensorLink(meter.copy(serialNumber = "9"), other),
+                            GearSensorLink(meter, gear = tarmac),
+                            GearSensorLink(strap, gear = tarmac),
+                            GearSensorLink(meter.copy(serialNumber = "9"), gear = other),
                         ),
-                    profiles = listOf(GearProfileLink("ROAD", tarmac)),
+                    profiles = listOf(GearProfileLink("ROAD", gear = tarmac)),
                 ),
             )
         val repos = fixture.repos()
@@ -388,7 +393,7 @@ class GearPresenterTest {
         assertEquals(0, repos.activities.sync(), "the queued change is sent")
         val saved = AtJson.decodeFromString(GearAutoAssignRecord.serializer(), requireNotNull(fixture.gearAutoAssign))
         assertEquals(listOf(strap, meter.copy(serialNumber = "9")), saved.sensors?.map { it.key }, "the other item's link stays")
-        assertEquals(listOf(GearProfileLink("ROAD", tarmac)), saved.profiles)
+        assertEquals(listOf(GearProfileLink("ROAD", gear = tarmac)), saved.profiles)
         assertTrue(fixture.putRecords.none { it["\$type"]?.toString()?.contains(Nsid.FEED_ACTIVITY) == true }, "no activity changes")
     }
 
@@ -398,7 +403,10 @@ class GearPresenterTest {
         fixture.gearAutoAssign =
             AtJson.encodeToString(
                 GearAutoAssignRecord.serializer(),
-                GearAutoAssignRecord(created, sensors = listOf(GearSensorLink(SensorKey(manufacturer = "SRAM", serialNumber = "1"), bob))),
+                GearAutoAssignRecord(
+                    created,
+                    sensors = listOf(GearSensorLink(SensorKey(manufacturer = "SRAM", serialNumber = "1"), gear = bob)),
+                ),
             )
         val repos = fixture.repos()
         presenterTestOf({ presenter(bob, repos) }) {

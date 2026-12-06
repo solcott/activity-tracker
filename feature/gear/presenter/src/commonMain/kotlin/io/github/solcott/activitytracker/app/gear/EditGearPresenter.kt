@@ -46,6 +46,8 @@ import io.github.solcott.activitytracker.lexicon.app.GearItemRecord
 import io.github.solcott.activitytracker.lexicon.app.GearMounts
 import io.github.solcott.activitytracker.lexicon.app.GearType
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.kinds
+import io.github.solcott.activitytracker.lexicon.app.knownKind
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
@@ -208,7 +210,7 @@ fun EditGearPresenter(
         nameMissing = false
         error = null
         flights.launch(SAVE) {
-            val base = existing?.record ?: GearItemRecord(trimmed, type, clock.now())
+            val base = existing?.record ?: GearItemRecord(trimmed, type = type, createdAt = clock.now())
             val record =
                 base.copy(
                     name = trimmed,

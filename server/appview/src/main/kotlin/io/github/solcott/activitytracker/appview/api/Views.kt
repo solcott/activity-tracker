@@ -258,9 +258,13 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
         val next = nextCursor(items, pageSize, ::actorGearCursor)
         GetActorGear.Output(
             items.map {
-                ActorGearItem(it.gearView(mediaUrls, viewer), totals.getValue(it[GearItems.uri]), it[GearItems.retiredAt] != null)
+                ActorGearItem(
+                    it.gearView(mediaUrls, viewer),
+                    totals = totals.getValue(it[GearItems.uri]),
+                    retired = it[GearItems.retiredAt] != null,
+                )
             },
-            next,
+            cursor = next,
         )
     }
 
@@ -270,7 +274,7 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
         val pageSize = Paging.clamp(params.limit)
         val rows = countedActivities(viewer, params.uri.value, params.cursor, pageSize).toList()
         val next = nextCursor(rows, pageSize) { cursorOf(it[Activities.startedAt], it[Activities.uri]) }
-        GetGearActivities.Output(hydrate(rows, viewer), next)
+        GetGearActivities.Output(hydrate(rows, viewer), cursor = next)
     }
 
     /** A dive site's visits [viewer] may see, newest first, as their dives (dive-sites/site-visits). `NotFound` for a site not served. */

@@ -13,13 +13,15 @@ import io.github.solcott.activitytracker.lexicon.app.GetActorGear
 import io.github.solcott.activitytracker.lexicon.app.GetGear
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.ZERO
+import io.github.solcott.activitytracker.lexicon.app.mainTotal
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.serialization.json.jsonObject
 
 /** `gear.defs#gearUsage` and the gear usage queries' outputs, and the main total each type shows. */
 class GearUsageSerializationTest {
-    private val bike = GearView(AtUri("at://did:plc:alice/${Nsid.GEAR_ITEM}/3tarmac"), "Tarmac", GearType.BIKE)
+    private val bike = GearView(AtUri("at://did:plc:alice/${Nsid.GEAR_ITEM}/3tarmac"), name = "Tarmac", type = GearType.BIKE)
 
     @Test
     fun getGearOutputRoundTrips() {
@@ -31,8 +33,8 @@ class GearUsageSerializationTest {
                 usage =
                     GearUsage(
                         totals = totals.copy(distance = 2_152_000),
-                        bySport = listOf(GearSportTotals(Sport.RIDE, totals, subSport = "road")),
-                        byYear = listOf(GearYearTotals(2026, totals)),
+                        bySport = listOf(GearSportTotals(Sport.RIDE, totals = totals, subSport = "road")),
+                        byYear = listOf(GearYearTotals(2026, totals = totals)),
                         starting = GearStarting(distance = 2_000_000),
                     ),
                 retired = false,
@@ -53,8 +55,8 @@ class GearUsageSerializationTest {
     fun actorGearOutputRoundTrips() {
         val output =
             GetActorGear.Output(
-                listOf(ActorGearItem(bike, GearTotals.ZERO.copy(activities = 1, dives = 1, bottomTime = 2_400), retired = true)),
-                "cursor",
+                listOf(ActorGearItem(bike, totals = GearTotals.ZERO.copy(activities = 1, dives = 1, bottomTime = 2_400), retired = true)),
+                cursor = "cursor",
             )
         val text = AtJson.encodeToString(GetActorGear.Output.serializer(), output)
         assertEquals(output, AtJson.decodeFromString(GetActorGear.Output.serializer(), text))

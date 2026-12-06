@@ -46,7 +46,7 @@ import kotlinx.serialization.json.JsonObject
 class EditGearPresenterTest {
     private val fixture = SessionTestFixture()
     private val created = Instant.parse("2026-10-20T12:00:00Z")
-    private val bike = GearItemRecord("Stumpjumper", GearType.BIKE, created, kind = "mountain", brand = "Specialized")
+    private val bike = GearItemRecord("Stumpjumper", type = GearType.BIKE, createdAt = created, kind = "mountain", brand = "Specialized")
 
     private fun store(place: String, rkey: String, record: GearItemRecord) {
         fixture.gear.getOrPut(place) { mutableMapOf() }[rkey] =
@@ -197,7 +197,7 @@ class EditGearPresenterTest {
 
     @Test
     fun aConfirmedDeleteRemovesTheItem() = runTest {
-        store(Visibility.FOLLOWERS, "3helmet", GearItemRecord("Helmet", GearType.HELMET, created))
+        store(Visibility.FOLLOWERS, "3helmet", GearItemRecord("Helmet", type = GearType.HELMET, createdAt = created))
         val navigator = FakeNavigator(EditGearScreen("3helmet"))
         test(EditGearScreen("3helmet"), navigator) {
             val form = awaitUntil { it.content.hasLoaded && it.name.text.isNotEmpty() }
@@ -231,7 +231,7 @@ class EditGearPresenterTest {
 
     @Test
     fun unretiringClearsTheDate() = runTest {
-        store(Visibility.SELF, "3shoes", GearItemRecord("Speedgoat 5", GearType.SHOES, created, retiredAt = created))
+        store(Visibility.SELF, "3shoes", GearItemRecord("Speedgoat 5", type = GearType.SHOES, createdAt = created, retiredAt = created))
         val navigator = FakeNavigator(EditGearScreen("3shoes"))
         test(EditGearScreen("3shoes"), navigator) {
             val form = awaitUntil { it.content.hasLoaded && it.retiredOn != null }
@@ -249,7 +249,7 @@ class EditGearPresenterTest {
         try {
             // 23:30 on the 21st in New York.
             val retired = Instant.parse("2026-10-22T03:30:00Z")
-            store(Visibility.SELF, "3shoes", GearItemRecord("Speedgoat 5", GearType.SHOES, created, retiredAt = retired))
+            store(Visibility.SELF, "3shoes", GearItemRecord("Speedgoat 5", type = GearType.SHOES, createdAt = created, retiredAt = retired))
             test(EditGearScreen("3shoes")) {
                 val form = awaitUntil { it.content.hasLoaded && it.retiredOn != null }
                 assertEquals(LocalDate(2026, 10, 21), form.retiredOn)
@@ -337,7 +337,7 @@ class EditGearPresenterTest {
 
     @Test
     fun anItemBecomesADefaultForTheTypesTicked() = runTest {
-        store(pdsRepo, "3tarmac", GearItemRecord("Tarmac", GearType.BIKE, created))
+        store(pdsRepo, "3tarmac", GearItemRecord("Tarmac", type = GearType.BIKE, createdAt = created))
         val navigator = FakeNavigator(EditGearScreen("3tarmac"))
         val ride = ActivityType(Sport.RIDE)
         test(EditGearScreen("3tarmac"), navigator) {
@@ -350,7 +350,7 @@ class EditGearPresenterTest {
         }
         val saved = AtJson.decodeFromString(GearAutoAssignRecord.serializer(), fixture.gearAutoAssign!!)
         val tarmac = AtUri("at://${fixture.did.value}/${Nsid.GEAR_ITEM}/3tarmac")
-        assertEquals(listOf(GearSportDefault(Sport.RIDE, listOf(tarmac))), saved.sports)
+        assertEquals(listOf(GearSportDefault(Sport.RIDE, gear = listOf(tarmac))), saved.sports)
 
         // Opened again, the form shows it.
         test(EditGearScreen("3tarmac")) {
@@ -362,7 +362,7 @@ class EditGearPresenterTest {
     @Test
     fun anOlderSessionCantSaveDefaults() = runTest {
         fixture.scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}&collection=${Nsid.GEAR_ITEM}"
-        store(pdsRepo, "3tarmac", GearItemRecord("Tarmac", GearType.BIKE, created))
+        store(pdsRepo, "3tarmac", GearItemRecord("Tarmac", type = GearType.BIKE, createdAt = created))
         test(EditGearScreen("3tarmac")) {
             val form = awaitUntil { it.content.hasLoaded }
             form.eventSink(EditGearEvent.ToggleDefault(ActivityType(Sport.RIDE)))
@@ -421,7 +421,7 @@ class EditGearPresenterTest {
         fixture.gearCollections["3kit"] =
             AtJson.encodeToJsonElement(
                 GearCollectionRecord.serializer(),
-                GearCollectionRecord("Race kit", created, items = members.map(::uri)),
+                GearCollectionRecord("Race kit", createdAt = created, items = members.map(::uri)),
             ) as JsonObject
     }
 
@@ -430,8 +430,8 @@ class EditGearPresenterTest {
 
     @Test
     fun addingTheHelmetToRaceKitListsItAtTheEnd() = runTest {
-        store(pdsRepo, "3tarmac", GearItemRecord("Tarmac", GearType.BIKE, created))
-        store(pdsRepo, "3helmet", GearItemRecord("Aero helmet", GearType.HELMET, created))
+        store(pdsRepo, "3tarmac", GearItemRecord("Tarmac", type = GearType.BIKE, createdAt = created))
+        store(pdsRepo, "3helmet", GearItemRecord("Aero helmet", type = GearType.HELMET, createdAt = created))
         raceKit("3tarmac")
         val navigator = FakeNavigator(EditGearScreen("3helmet"))
         test(EditGearScreen("3helmet"), navigator) {
@@ -447,8 +447,8 @@ class EditGearPresenterTest {
 
     @Test
     fun removingTheHelmetFromRaceKit() = runTest {
-        store(pdsRepo, "3tarmac", GearItemRecord("Tarmac", GearType.BIKE, created))
-        store(pdsRepo, "3helmet", GearItemRecord("Aero helmet", GearType.HELMET, created))
+        store(pdsRepo, "3tarmac", GearItemRecord("Tarmac", type = GearType.BIKE, createdAt = created))
+        store(pdsRepo, "3helmet", GearItemRecord("Aero helmet", type = GearType.HELMET, createdAt = created))
         raceKit("3tarmac", "3helmet")
         val navigator = FakeNavigator(EditGearScreen("3helmet"))
         test(EditGearScreen("3helmet"), navigator) {
@@ -468,7 +468,11 @@ class EditGearPresenterTest {
     fun aMountedChainShowsItsBikeAndOpensIt() = runTest {
         val tarmac = AtUri.of(fixture.did, Nsid.GEAR_ITEM, "3tarmac")
         store(pdsRepo, "3tarmac", bike.copy(name = "Tarmac"))
-        store(pdsRepo, "3chain", GearItemRecord("Chain #3", GearType.COMPONENT, created, mounts = listOf(GearMount(tarmac, march))))
+        store(
+            pdsRepo,
+            "3chain",
+            GearItemRecord("Chain #3", type = GearType.COMPONENT, createdAt = created, mounts = listOf(GearMount(tarmac, from = march))),
+        )
         val navigator = FakeNavigator(EditGearScreen("3chain"))
         test(EditGearScreen("3chain"), navigator) {
             val form = awaitUntil { it.mountedOn != null }
@@ -481,7 +485,7 @@ class EditGearPresenterTest {
 
     @Test
     fun anUnmountedItemShowsNoParent() = runTest {
-        store(pdsRepo, "3chain", GearItemRecord("Chain #3", GearType.COMPONENT, created))
+        store(pdsRepo, "3chain", GearItemRecord("Chain #3", type = GearType.COMPONENT, createdAt = created))
         test(EditGearScreen("3chain")) {
             assertNull(awaitUntil { it.content.hasLoaded && it.name.text.isNotEmpty() }.mountedOn)
             cancelAndIgnoreRemainingEvents()
@@ -492,7 +496,11 @@ class EditGearPresenterTest {
     fun aNewItemAddedToReplaceAChainIsSavedThenMountedInItsPlace() = runTest {
         val tarmac = AtUri.of(fixture.did, Nsid.GEAR_ITEM, "3tarmac")
         store(pdsRepo, "3tarmac", bike.copy(name = "Tarmac"))
-        store(pdsRepo, "3chain3", GearItemRecord("Chain #3", GearType.COMPONENT, created, mounts = listOf(GearMount(tarmac, march))))
+        store(
+            pdsRepo,
+            "3chain3",
+            GearItemRecord("Chain #3", type = GearType.COMPONENT, createdAt = created, mounts = listOf(GearMount(tarmac, from = march))),
+        )
         val screen = EditGearScreen(mountOn = tarmac.value, replacing = AtUri.of(fixture.did, Nsid.GEAR_ITEM, "3chain3").value)
         val navigator = FakeNavigator(screen)
         test(screen, navigator) {

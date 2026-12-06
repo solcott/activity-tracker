@@ -40,6 +40,7 @@
     },
     "sportDefault": {
       "type": "object",
+      "description": "The gear a new activity of a sport, or of one of its sub-sports, starts with.",
       "required": ["sport", "gear"],
       "properties": {
         "sport": { "type": "string", "maxLength": 64, "description": "An app.activitytracker.feed.activity sport value." },
@@ -54,6 +55,7 @@
     },
     "sensorLink": {
       "type": "object",
+      "description": "A sensor or recording device that stands for one of the athlete's gear items.",
       "required": ["key", "gear"],
       "properties": {
         "key": { "type": "ref", "ref": "#sensorKey" },
@@ -62,6 +64,7 @@
     },
     "profileLink": {
       "type": "object",
+      "description": "An activity profile that stands for one of the athlete's gear items.",
       "required": ["name", "gear"],
       "properties": {
         "name": {

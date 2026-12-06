@@ -502,7 +502,12 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
                                     gearQueries += request.url.encodedPathAndQuery
                                     val (items, cursor) =
                                         fakePage(actorGear, request.url.parameters["cursor"], request.url.parameters["limit"])
-                                    json(AtJson.encodeToString(GetActorGear.Output.serializer(), GetActorGear.Output(items, cursor)))
+                                    json(
+                                        AtJson.encodeToString(
+                                            GetActorGear.Output.serializer(),
+                                            GetActorGear.Output(items, cursor = cursor),
+                                        ),
+                                    )
                                 }
                                 path == "/xrpc/${Nsid.GEAR_GET_GEAR_ACTIVITIES}" -> {
                                     gearQueries += request.url.encodedPathAndQuery
@@ -512,7 +517,7 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
                                     json(
                                         AtJson.encodeToString(
                                             GetGearActivities.Output.serializer(),
-                                            GetGearActivities.Output(activities, cursor),
+                                            GetGearActivities.Output(activities, cursor = cursor),
                                         ),
                                     )
                                 }

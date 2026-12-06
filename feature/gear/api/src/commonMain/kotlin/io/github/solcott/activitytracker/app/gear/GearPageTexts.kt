@@ -8,6 +8,8 @@ import io.github.solcott.activitytracker.lexicon.app.GearComponent
 import io.github.solcott.activitytracker.lexicon.app.GearMountView
 import io.github.solcott.activitytracker.lexicon.app.GearType
 import io.github.solcott.activitytracker.lexicon.app.GearView
+import io.github.solcott.activitytracker.lexicon.app.known
+import io.github.solcott.activitytracker.lexicon.app.mainTotal
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime

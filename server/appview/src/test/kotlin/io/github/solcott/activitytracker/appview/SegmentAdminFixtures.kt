@@ -190,10 +190,17 @@ class SegmentAdminFixtures(val db: Database, val clock: Clock, val activeAthlete
     /** Stages candidates [ids] for [region] in [revision] as the importer. */
     fun stage(region: String, revision: String, vararg ids: String, east: Double = 5000.0) = runBlocking {
         val candidates = ids.mapIndexed { i, id ->
-            SegmentCandidate(id, "ride", "Trail $id", line(east + i * 3000), SegmentSource.OSM, "ODbL-1.0")
+            SegmentCandidate(
+                id,
+                sport = "ride",
+                name = "Trail $id",
+                line = line(east + i * 3000),
+                source = SegmentSource.OSM,
+                license = "ODbL-1.0",
+            )
         }
         SegmentCandidateViews(db, Did(importer), indexer.segmentJobs)
-            .put(Did(importer), PutSegmentCandidates.Input(region, revision, candidates))
+            .put(Did(importer), PutSegmentCandidates.Input(region, revision = revision, candidates = candidates))
     }
 
     fun ride(candidate: String, rider: String, ridden: Boolean = false) = runBlocking {

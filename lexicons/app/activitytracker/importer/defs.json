@@ -93,6 +93,7 @@
     },
     "detailCount": {
       "type": "object",
+      "description": "How many of a dataset's features gave one trail detail.",
       "required": ["detail", "given"],
       "properties": {
         "detail": { "type": "string", "maxLength": 64, "description": "A trail detail, as feed.defs#trailDetailInfo.detail." },

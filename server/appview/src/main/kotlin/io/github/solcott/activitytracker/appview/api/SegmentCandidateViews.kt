@@ -32,6 +32,7 @@ import io.github.solcott.activitytracker.lexicon.app.FinishSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.GetHandoffs
 import io.github.solcott.activitytracker.lexicon.app.GetRiddenSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentLines
+import io.github.solcott.activitytracker.lexicon.app.MAX_BYTES
 import io.github.solcott.activitytracker.lexicon.app.OfficialFeatures
 import io.github.solcott.activitytracker.lexicon.app.PutSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.SegmentCandidate
@@ -98,7 +99,7 @@ class SegmentCandidateViews(
             try {
                 valid[candidate.id] = validated(candidate)
             } catch (e: IllegalArgumentException) {
-                rejected += SegmentCandidateRejection(candidate.id.take(SegmentCandidates.MAX_ID_LENGTH), e.message ?: "invalid")
+                rejected += SegmentCandidateRejection(candidate.id.take(SegmentCandidates.MAX_ID_LENGTH), reason = e.message ?: "invalid")
             }
         }
         if (valid.isNotEmpty())
@@ -183,7 +184,7 @@ class SegmentCandidateViews(
                 .apply { params.cursor?.let { cursor -> andWhere { Segments.uri greater cursor } } }
                 .orderBy(Segments.uri to SortOrder.ASC)
                 .limit(limit)
-                .map { GetSegmentLines.SegmentLine(AtUri(it[Segments.uri]), it[Segments.sport], it[Segments.line]) }
+                .map { GetSegmentLines.SegmentLine(AtUri(it[Segments.uri]), sport = it[Segments.sport], line = it[Segments.line]) }
         }
         return GetSegmentLines.Output(page, cursor = nextCursor(page, limit) { it.uri.value })
     }
@@ -244,7 +245,8 @@ class SegmentCandidateViews(
                                 .mapTo(mutableSetOf()) { it[Segments.uri] }
                         }
                     val id = row[SegmentCandidateRows.id]
-                    id to SegmentCandidateCheck(id, uris.filter { it in served }.map(::AtUri), stagedCandidate(row))
+                    id to
+                        SegmentCandidateCheck(id, duplicates = uris.filter { it in served }.map(::AtUri), candidate = stagedCandidate(row))
                 }
                 .toMap()
         }

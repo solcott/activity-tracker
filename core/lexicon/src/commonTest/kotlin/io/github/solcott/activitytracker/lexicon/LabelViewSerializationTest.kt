@@ -12,7 +12,8 @@ import kotlinx.serialization.json.jsonPrimitive
 class LabelViewSerializationTest {
     @Test
     fun labelsRoundTripWithValAsTheirValue() {
-        val view = ProfileViewBasic(Did("did:plc:bob"), Handle("bob.test"), labels = listOf(LabelView(Did("did:plc:labeler"), "spam")))
+        val view =
+            ProfileViewBasic(Did("did:plc:bob"), Handle("bob.test"), labels = listOf(LabelView(Did("did:plc:labeler"), value = "spam")))
         val json = AtJson.encodeToJsonElement(ProfileViewBasic.serializer(), view).jsonObject
         val label = json.getValue("labels").jsonArray.single().jsonObject
         assertEquals("spam", label["val"]?.jsonPrimitive?.content)

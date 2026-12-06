@@ -7,7 +7,6 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import kotlin.time.Instant
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /** `app.activitytracker.actor.defs#profileViewBasic` */
@@ -148,12 +147,6 @@ data class ActivityView(
 
 /** `app.activitytracker.feed.defs#commentViewerState`: the viewer's [like] on a comment. */
 @Immutable @Serializable data class CommentViewerState(val like: AtUri? = null)
-
-/**
- * `app.activitytracker.moderation.defs#label`: a label from a labeler the AppView trusts, already checked, newest, neither negated nor
- * expired. [value] is an open set: clients ignore values they don't know.
- */
-@Immutable @Serializable data class LabelView(val src: Did, @SerialName("val") val value: String)
 
 /** `app.activitytracker.feed.defs#detailsView`: a details record and the tier ([Visibility] value) it's stored in. */
 @Immutable @Serializable data class DetailsView(val visibility: String, val record: ActivityDetailsRecord)

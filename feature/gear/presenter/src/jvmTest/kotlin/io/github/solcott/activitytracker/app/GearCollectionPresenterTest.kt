@@ -49,17 +49,19 @@ class GearCollectionPresenterTest {
 
     private fun collection(rkey: String, name: String, vararg members: String) {
         fixture.gearCollections[rkey] =
-            AtJson.encodeToJsonElement(GearCollectionRecord.serializer(), GearCollectionRecord(name, created, items = members.map(::uri)))
-                as JsonObject
+            AtJson.encodeToJsonElement(
+                GearCollectionRecord.serializer(),
+                GearCollectionRecord(name, createdAt = created, items = members.map(::uri)),
+            ) as JsonObject
     }
 
     private fun stored(rkey: String) =
         AtJson.decodeFromJsonElement(GearCollectionRecord.serializer(), fixture.gearCollections.getValue(rkey))
 
     private fun diveKit() {
-        store("repo", "3reg", GearItemRecord("Regulator", GearType.DIVE_GEAR, created))
-        store(Visibility.SELF, "3suit", GearItemRecord("Wetsuit", GearType.WETSUIT, created, retiredAt = created))
-        store("repo", "3fins", GearItemRecord("Fins", GearType.DIVE_GEAR, created))
+        store("repo", "3reg", GearItemRecord("Regulator", type = GearType.DIVE_GEAR, createdAt = created))
+        store(Visibility.SELF, "3suit", GearItemRecord("Wetsuit", type = GearType.WETSUIT, createdAt = created, retiredAt = created))
+        store("repo", "3fins", GearItemRecord("Fins", type = GearType.DIVE_GEAR, createdAt = created))
         collection("3dive", "Dive kit", "3reg", "3suit", "3gone", "3fins")
     }
 
@@ -148,9 +150,9 @@ class GearCollectionPresenterTest {
 
     @Test
     fun raceKitIsCreatedWithItsItemsInTheOrderChosen() = runTest {
-        store("repo", "3tarmac", GearItemRecord("Tarmac", GearType.BIKE, created))
-        store("repo", "3helmet", GearItemRecord("Aero helmet", GearType.HELMET, created))
-        store(Visibility.SELF, "3shoes", GearItemRecord("Race shoes", GearType.SHOES, created))
+        store("repo", "3tarmac", GearItemRecord("Tarmac", type = GearType.BIKE, createdAt = created))
+        store("repo", "3helmet", GearItemRecord("Aero helmet", type = GearType.HELMET, createdAt = created))
+        store(Visibility.SELF, "3shoes", GearItemRecord("Race shoes", type = GearType.SHOES, createdAt = created))
         val repos = fixture.repos()
         val screen = EditGearCollectionScreen()
         val navigator = FakeNavigator(screen)

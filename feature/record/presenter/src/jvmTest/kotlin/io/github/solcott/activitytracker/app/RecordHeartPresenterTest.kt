@@ -162,13 +162,14 @@ class RecordHeartPresenterTest {
     fun aStrapLinkedToGearChoosesIt() = runTest {
         val bike = AtUri("at://${fixture.did.value}/${Nsid.GEAR_ITEM}/3tarmac")
         fixture.gear.getOrPut("repo") { mutableMapOf() }["3tarmac"] =
-            AtJson.encodeToJsonElement(GearItemRecord.serializer(), GearItemRecord("Tarmac", GearType.BIKE, created)) as JsonObject
+            AtJson.encodeToJsonElement(GearItemRecord.serializer(), GearItemRecord("Tarmac", type = GearType.BIKE, createdAt = created))
+                as JsonObject
         fixture.gearAutoAssign =
             AtJson.encodeToString(
                 GearAutoAssignRecord.serializer(),
                 GearAutoAssignRecord(
                     created,
-                    sensors = listOf(GearSensorLink(SensorKey(manufacturer = "Polar Electro Oy", serialNumber = "A1B2C3D4"), bike)),
+                    sensors = listOf(GearSensorLink(SensorKey(manufacturer = "Polar Electro Oy", serialNumber = "A1B2C3D4"), gear = bike)),
                 ),
             )
         presenterTestOf(presenter(session())) {

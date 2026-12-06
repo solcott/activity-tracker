@@ -25,7 +25,7 @@ class GearLedgerTest {
     private val metric = UnitSystem.Metric
 
     private fun view(type: String, kind: String? = null) =
-        GearView(AtUri("at://did:plc:alice/app.activitytracker.gear.item/x"), "Item", type, kind = kind)
+        GearView(AtUri("at://did:plc:alice/app.activitytracker.gear.item/x"), name = "Item", type = type, kind = kind)
 
     @Suppress("LongParameterList") // Every total, named at each call.
     private fun totals(
@@ -37,7 +37,17 @@ class GearLedgerTest {
         days: Long = 0,
         dives: Long? = null,
         bottomTime: Long? = null,
-    ) = GearTotals(activities, movingTime, distance, elevationGain, elevationLoss, days, dives, bottomTime)
+    ) =
+        GearTotals(
+            activities,
+            movingTime = movingTime,
+            distance = distance,
+            elevationGain = elevationGain,
+            elevationLoss = elevationLoss,
+            days = days,
+            dives = dives,
+            bottomTime = bottomTime,
+        )
 
     private fun page(
         type: String,
@@ -45,7 +55,7 @@ class GearLedgerTest {
         byYear: List<GearYearTotals> = emptyList(),
         bySport: List<GearSportTotals> = emptyList(),
         starting: GearStarting? = null,
-    ) = GearPage(view(type), GearUsage(totals, bySport, byYear, starting), retired = false, isOwner = true)
+    ) = GearPage(view(type), GearUsage(totals, bySport = bySport, byYear = byYear, starting = starting), retired = false, isOwner = true)
 
     private fun labels(figures: List<LabeledText>) = figures.map { it.label }
 
@@ -75,13 +85,13 @@ class GearLedgerTest {
                 totals(activities = 42, movingTime = 180_000, distance = 3_200_000, elevationGain = 21_000, days = 38),
                 byYear =
                     listOf(
-                        GearYearTotals(2026, totals(activities = 30, distance = 720_000)),
-                        GearYearTotals(2025, totals(activities = 12, distance = 480_000)),
+                        GearYearTotals(2026, totals = totals(activities = 30, distance = 720_000)),
+                        GearYearTotals(2025, totals = totals(activities = 12, distance = 480_000)),
                     ),
                 bySport =
                     listOf(
-                        GearSportTotals("ride", totals(activities = 30, distance = 900_000), subSport = "gravel"),
-                        GearSportTotals("ride", totals(activities = 12, distance = 300_000), subSport = "road"),
+                        GearSportTotals("ride", totals = totals(activities = 30, distance = 900_000), subSport = "gravel"),
+                        GearSportTotals("ride", totals = totals(activities = 12, distance = 300_000), subSport = "road"),
                     ),
                 starting = GearStarting(distance = 2_000_000),
             )
@@ -128,8 +138,8 @@ class GearLedgerTest {
                 totals(activities = 3, distance = 3_200_000),
                 byYear =
                     listOf(
-                        GearYearTotals(2026, totals(activities = 1, distance = 1_720_000)),
-                        GearYearTotals(2025, totals(activities = 2, distance = 1_480_000)),
+                        GearYearTotals(2026, totals = totals(activities = 1, distance = 1_720_000)),
+                        GearYearTotals(2025, totals = totals(activities = 2, distance = 1_480_000)),
                     ),
             )
         val ledger = GearLedger.of(bike, metric)
@@ -192,8 +202,8 @@ class GearLedgerTest {
             page(
                 GearType.SHOES,
                 totals(activities = 5, distance = 50_000),
-                byYear = listOf(GearYearTotals(2026, totals(activities = 5, distance = 50_000))),
-                bySport = listOf(GearSportTotals("run", totals(activities = 5, distance = 50_000))),
+                byYear = listOf(GearYearTotals(2026, totals = totals(activities = 5, distance = 50_000))),
+                bySport = listOf(GearSportTotals("run", totals = totals(activities = 5, distance = 50_000))),
             )
         val ledger = GearLedger.of(shoes, metric)
 
@@ -205,7 +215,7 @@ class GearLedgerTest {
 
     @Test
     fun sevenYearsFoldTheEarliestIntoEarlier() {
-        val years = (2020..2026).map { GearYearTotals(it, totals(activities = 1, distance = (it - 2019) * 100_000L)) }.reversed()
+        val years = (2020..2026).map { GearYearTotals(it, totals = totals(activities = 1, distance = (it - 2019) * 100_000L)) }.reversed()
         val ledger = GearLedger.of(page(GearType.BIKE, totals(activities = 7, distance = 2_800_000), byYear = years), metric)
 
         assertEquals(GearLedger.MAX_YEARS, ledger.years.size)

@@ -77,7 +77,7 @@ internal fun JdbcTransaction.clubRecordLabels(subjects: Map<String, HeldClubReco
             val held = subjects.getValue(row[ClubLabels.subjectUri])
             row[ClubLabels.subjectSpace] == held.space && row[ClubLabels.cid].let { it == null || it == held.cid }
         }
-        .groupBy({ it[ClubLabels.subjectUri] }, { LabelView(Did(it[ClubLabels.clubDid]), it[ClubLabels.value]) })
+        .groupBy({ it[ClubLabels.subjectUri] }, { LabelView(Did(it[ClubLabels.clubDid]), value = it[ClubLabels.value]) })
         .mapValues { (_, labels) -> labels.distinct().sortedBy { it.value } }
 }
 
@@ -96,7 +96,7 @@ internal fun JdbcTransaction.clubAccountLabels(club: String, members: Collection
                 }
                 .toList()
         }
-        .groupBy({ it[ClubLabels.subjectUri] }, { LabelView(Did(club), it[ClubLabels.value]) })
+        .groupBy({ it[ClubLabels.subjectUri] }, { LabelView(Did(club), value = it[ClubLabels.value]) })
         .mapValues { (_, labels) -> labels.distinct().sortedBy { it.value } }
 }
 
@@ -158,7 +158,7 @@ internal fun JdbcTransaction.clubEventLabels(events: Collection<String>): Map<St
                 }
                 .toList()
         }
-        .groupBy({ it[ClubLabels.subjectUri] }, { LabelView(Did(it[ClubLabels.clubDid]), it[ClubLabels.value]) })
+        .groupBy({ it[ClubLabels.subjectUri] }, { LabelView(Did(it[ClubLabels.clubDid]), value = it[ClubLabels.value]) })
         .mapValues { (_, labels) -> labels.distinct().sortedBy { it.value } }
 }
 

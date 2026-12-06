@@ -140,7 +140,7 @@ internal fun JdbcTransaction.labelViews(subjects: Map<String, String?>): Map<Str
     return Labels.select(Labels.src, Labels.uri, Labels.value, Labels.cid)
         .where { (Labels.uri inList subjects.keys) and trustedLabel(sources) }
         .filter { row -> row[Labels.cid].let { it == null || it == subjects[row[Labels.uri]] } }
-        .groupBy({ it[Labels.uri] }, { LabelView(Did(it[Labels.src]), it[Labels.value]) })
+        .groupBy({ it[Labels.uri] }, { LabelView(Did(it[Labels.src]), value = it[Labels.value]) })
         .mapValues { (_, labels) -> labels.sortedWith(compareBy({ it.src.value }, { it.value })) }
 }
 

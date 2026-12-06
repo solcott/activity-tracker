@@ -45,6 +45,7 @@ import io.github.solcott.activitytracker.lexicon.app.SensorKey
 import io.github.solcott.activitytracker.lexicon.app.SensorType
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.matches
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -82,9 +83,9 @@ class ImportSensorGearTest {
     }
 
     private fun storeBikes() {
-        storeGear("3tarmac", GearItemRecord("Tarmac", GearType.BIKE, created))
-        storeGear("3stumpy", GearItemRecord("Stumpjumper", GearType.BIKE, created))
-        storeGear("3helmet", GearItemRecord("Helmet", GearType.HELMET, created))
+        storeGear("3tarmac", GearItemRecord("Tarmac", type = GearType.BIKE, createdAt = created))
+        storeGear("3stumpy", GearItemRecord("Stumpjumper", type = GearType.BIKE, createdAt = created))
+        storeGear("3helmet", GearItemRecord("Helmet", type = GearType.HELMET, createdAt = created))
     }
 
     private fun rules(vararg links: GearSensorLink, profiles: List<GearProfileLink>? = null, ignored: List<SensorKey>? = null) {
@@ -93,7 +94,7 @@ class ImportSensorGearTest {
                 GearAutoAssignRecord.serializer(),
                 GearAutoAssignRecord(
                     created,
-                    sports = listOf(GearSportDefault(Sport.RIDE, listOf(tarmac, helmet))),
+                    sports = listOf(GearSportDefault(Sport.RIDE, gear = listOf(tarmac, helmet))),
                     sensors = links.toList().ifEmpty { null },
                     profiles = profiles,
                     ignored = ignored,
@@ -149,8 +150,16 @@ class ImportSensorGearTest {
     @Test
     fun aLinkedCrankBeatsTheRideDefault() = runTest {
         storeBikes()
-        storeGear("3crank", GearItemRecord("Crank", GearType.COMPONENT, created, mounts = listOf(GearMount(stumpjumper, created))))
-        rules(GearSensorLink(meterKey, gearUri("3crank")))
+        storeGear(
+            "3crank",
+            GearItemRecord(
+                "Crank",
+                type = GearType.COMPONENT,
+                createdAt = created,
+                mounts = listOf(GearMount(stumpjumper, from = created)),
+            ),
+        )
+        rules(GearSensorLink(meterKey, gear = gearUri("3crank")))
         val repos = fixture.repos()
         presenterTestOf(presenter(repos, FakeNavigator(ImportActivityScreen()))) {
             val read = picked()
@@ -164,7 +173,7 @@ class ImportSensorGearTest {
     @Test
     fun aLinkedProfileFillsInTheBikeWhenNoSensorMatches() = runTest {
         storeBikes()
-        rules(profiles = listOf(GearProfileLink("MOUNTAIN", stumpjumper)))
+        rules(profiles = listOf(GearProfileLink("MOUNTAIN", gear = stumpjumper)))
         val repos = fixture.repos()
         presenterTestOf(presenter(repos, FakeNavigator(ImportActivityScreen()), ride(profile = "MOUNTAIN"))) {
             val read = picked()
@@ -177,8 +186,16 @@ class ImportSensorGearTest {
     @Test
     fun sensorsMatchingTwoBikesAreBothKeptAndFlagged() = runTest {
         storeBikes()
-        storeGear("3pedals", GearItemRecord("Power pedals", GearType.COMPONENT, created, mounts = listOf(GearMount(tarmac, created))))
-        rules(GearSensorLink(meterKey, gearUri("3pedals")), GearSensorLink(edgeKey, stumpjumper))
+        storeGear(
+            "3pedals",
+            GearItemRecord(
+                "Power pedals",
+                type = GearType.COMPONENT,
+                createdAt = created,
+                mounts = listOf(GearMount(tarmac, from = created)),
+            ),
+        )
+        rules(GearSensorLink(meterKey, gear = gearUri("3pedals")), GearSensorLink(edgeKey, gear = stumpjumper))
         val repos = fixture.repos()
         presenterTestOf(presenter(repos, FakeNavigator(ImportActivityScreen()))) {
             val read = awaitFrom(picked()) { it.gear?.conflicts?.isNotEmpty() == true }
@@ -223,7 +240,7 @@ class ImportSensorGearTest {
             read.newDevices.eventSink(NewDeviceEvent.LinkProfile(tarmac))
             awaitUntil { it.newDevices.profileOffer?.chosen == tarmac }.eventSink(ImportActivityEvent.Save(null))
             awaitUntil { fixture.putRecords.isNotEmpty() }
-            assertEquals(listOf(GearProfileLink("MOUNTAIN", tarmac)), savedRules.profiles)
+            assertEquals(listOf(GearProfileLink("MOUNTAIN", gear = tarmac)), savedRules.profiles)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -257,7 +274,8 @@ class ImportSensorGearTest {
         storeBikes()
         rules()
         fixture.gearCollections["3race"] =
-            AtJson.encodeToJsonElement(GearCollectionRecord.serializer(), GearCollectionRecord("Race kit", created)) as JsonObject
+            AtJson.encodeToJsonElement(GearCollectionRecord.serializer(), GearCollectionRecord("Race kit", createdAt = created))
+                as JsonObject
         val repos = fixture.repos()
         val navigator = FakeNavigator(ImportActivityScreen())
         presenterTestOf(presenter(repos, navigator)) {
@@ -279,7 +297,7 @@ class ImportSensorGearTest {
         assertEquals("SRAM Power meter", item.name)
         assertEquals(GearType.COMPONENT to "powerMeter", item.type to item.kind)
         assertEquals("SRAM", item.brand)
-        assertEquals(listOf(GearMount(tarmac, start)), item.mounts, "mounted on the Tarmac from the ride's start")
+        assertEquals(listOf(GearMount(tarmac, from = start)), item.mounts, "mounted on the Tarmac from the ride's start")
         val race = AtJson.decodeFromJsonElement(GearCollectionRecord.serializer(), fixture.gearCollections.getValue("3race"))
         assertEquals(listOf(gearUri(rkey)), race.items)
         val link = savedRules.sensors.orEmpty().single()
@@ -395,8 +413,16 @@ class ImportSensorGearTest {
     @Test
     fun anOlderSessionStillMatchesButOffersNothing() = runTest {
         storeBikes()
-        storeGear("3crank", GearItemRecord("Crank", GearType.COMPONENT, created, mounts = listOf(GearMount(stumpjumper, created))))
-        rules(GearSensorLink(meterKey, gearUri("3crank")))
+        storeGear(
+            "3crank",
+            GearItemRecord(
+                "Crank",
+                type = GearType.COMPONENT,
+                createdAt = created,
+                mounts = listOf(GearMount(stumpjumper, from = created)),
+            ),
+        )
+        rules(GearSensorLink(meterKey, gear = gearUri("3crank")))
         // Signed in before the space declaration listed gear.autoAssign: links can be read but not written.
         fixture.scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}"
         val repos = fixture.repos()
@@ -461,12 +487,12 @@ class ImportSensorGearTest {
                 fixture.gear.getOrPut("repo") { mutableMapOf() }[rkey] =
                     AtJson.encodeToJsonElement(GearItemRecord.serializer(), record) as JsonObject
             }
-            store("3tarmac", GearItemRecord("Tarmac", GearType.BIKE, created))
+            store("3tarmac", GearItemRecord("Tarmac", type = GearType.BIKE, createdAt = created))
             val tarmac = AtUri("at://${fixture.did.value}/${Nsid.GEAR_ITEM}/3tarmac")
             fixture.gearAutoAssign =
                 AtJson.encodeToString(
                     GearAutoAssignRecord.serializer(),
-                    GearAutoAssignRecord(created, sports = listOf(GearSportDefault(Sport.RIDE, listOf(tarmac)))),
+                    GearAutoAssignRecord(created, sports = listOf(GearSportDefault(Sport.RIDE, gear = listOf(tarmac)))),
                 )
             // Imported before, but ridden after the meter went on the Tarmac.
             val earlier =

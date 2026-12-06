@@ -29,10 +29,11 @@ import kotlinx.datetime.TimeZone
 class GearPageTextsTest {
     private val metric = UnitSystem.Metric
     private val totals = GearTotals(activities = 2, movingTime = 7_200, distance = 64_800, elevationGain = 820, elevationLoss = 0, days = 2)
-    private val bike = GearView(AtUri("at://did:plc:alice/app.activitytracker.gear.item/b"), "Gravel bike", GearType.BIKE, kind = "gravel")
+    private val bike =
+        GearView(AtUri("at://did:plc:alice/app.activitytracker.gear.item/b"), name = "Gravel bike", type = GearType.BIKE, kind = "gravel")
     private val chain =
-        GearView(AtUri("at://did:plc:alice/app.activitytracker.gear.item/c"), "Chain #3", GearType.COMPONENT, kind = "chain")
-    private val page = GearPage(bike, GearUsage(totals, emptyList(), emptyList()), retired = false, isOwner = true)
+        GearView(AtUri("at://did:plc:alice/app.activitytracker.gear.item/c"), name = "Chain #3", type = GearType.COMPONENT, kind = "chain")
+    private val page = GearPage(bike, GearUsage(totals, bySport = emptyList(), byYear = emptyList()), retired = false, isOwner = true)
 
     private fun joined(a: AppText, b: AppText) = AppText.dotted(a, b)
 
@@ -78,17 +79,17 @@ class GearPageTextsTest {
 
     @Test
     fun aWidePagesPaneWaitsForUsageOrParts() {
-        val unused = page.copy(usage = GearUsage(totals.copy(activities = 0), emptyList(), emptyList()))
+        val unused = page.copy(usage = GearUsage(totals.copy(activities = 0), bySport = emptyList(), byYear = emptyList()))
         assertFalse(unused.hasPaneContent)
         assertTrue(page.hasPaneContent)
-        assertTrue(unused.copy(mounts = persistentListOf(GearMountView(bike, Instant.DISTANT_PAST))).hasPaneContent)
+        assertTrue(unused.copy(mounts = persistentListOf(GearMountView(bike, from = Instant.DISTANT_PAST))).hasPaneContent)
     }
 
     @Test
     fun aComponentReadsItsKindTotalAndDates() {
         val from = Instant.parse("2025-03-01T00:00:00Z")
         val to = Instant.parse("2026-07-01T00:00:00Z")
-        val past = GearComponent(chain, from, totals, to = to)
+        val past = GearComponent(chain, from = from, totals = totals, to = to)
         assertEquals(
             joined(GearTexts.kind(GearType.COMPONENT, "chain"), GearTexts.distance(64_800, metric)),
             GearPageTexts.componentLine(past, metric),
@@ -104,7 +105,7 @@ class GearPageTextsTest {
         )
         assertEquals(
             AppText.named("gear_component_since", DateText.date(2025, 3, 1)),
-            GearPageTexts.mountDates(GearMountView(bike, from), TimeZone.UTC),
+            GearPageTexts.mountDates(GearMountView(bike, from = from), TimeZone.UTC),
         )
         assertEquals(AppText.named("gear_component_actions", AppText.written("Chain #3")), GearPageTexts.componentActions(past))
     }
@@ -112,7 +113,7 @@ class GearPageTextsTest {
     @Test
     fun thePickerIsTitledByWhatItReplaces() {
         assertEquals(AppText.named("gear_mount_pick_title"), GearPageTexts.pickerTitle(GearMountPicker(persistentListOf())))
-        val replacing = GearComponent(chain, Instant.parse("2026-07-01T00:00:00Z"), totals)
+        val replacing = GearComponent(chain, from = Instant.parse("2026-07-01T00:00:00Z"), totals = totals)
         assertEquals(
             AppText.named("gear_mount_replace_title", AppText.written("Chain #3")),
             GearPageTexts.pickerTitle(GearMountPicker(persistentListOf(), replacing)),
@@ -136,7 +137,12 @@ class GearPageTextsTest {
         assertFalse(follower.managesComponents)
         assertTrue(follower.authorClickable)
         assertTrue(
-            state(page.copy(isOwner = false, previous = persistentListOf(GearComponent(chain, Instant.DISTANT_PAST, totals))))
+            state(
+                    page.copy(
+                        isOwner = false,
+                        previous = persistentListOf(GearComponent(chain, from = Instant.DISTANT_PAST, totals = totals)),
+                    ),
+                )
                 .showsComponents,
         )
         val loading = state(null)
@@ -165,7 +171,7 @@ class GearPageTextsTest {
     fun anUnmountStartsTheDayAfterTheMountAndShowsTodayOrThatDay() {
         val zone = TimeZone.UTC
         assertNull(state(page).unmountFirstDay(zone))
-        val mounted = state(page).copy(unmounting = GearComponent(chain, Instant.parse("2026-07-01T09:00:00Z"), totals))
+        val mounted = state(page).copy(unmounting = GearComponent(chain, from = Instant.parse("2026-07-01T09:00:00Z"), totals = totals))
         assertEquals(LocalDate(2026, 7, 2), mounted.unmountFirstDay(zone))
         assertEquals(LocalDate(2026, 11, 11), mounted.unmountInitialDay(Instant.parse("2026-11-11T12:00:00Z"), zone))
         // Mounted today: the first day it can end is tomorrow, which shows.
@@ -174,8 +180,8 @@ class GearPageTextsTest {
 
     @Test
     fun thePreviousStripCountsAndNamesWhatCameOff() {
-        val three = GearComponent(chain.copy(name = "Chain #3"), Instant.parse("2025-03-01T00:00:00Z"), totals)
-        val two = GearComponent(chain.copy(name = "Chain #2"), Instant.parse("2024-03-01T00:00:00Z"), totals)
+        val three = GearComponent(chain.copy(name = "Chain #3"), from = Instant.parse("2025-03-01T00:00:00Z"), totals = totals)
+        val two = GearComponent(chain.copy(name = "Chain #2"), from = Instant.parse("2024-03-01T00:00:00Z"), totals = totals)
         assertEquals(
             joined(
                 AppText.Plural("gear_previous_count", 2, persistentListOf(AppText.whole(2))),

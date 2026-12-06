@@ -223,21 +223,21 @@ class ClubModerationTextsTest {
         assertEquals(ClubThreadShown.Whole, ClubLabels.shown(thread(), "did:plc:alice"))
         assertNull(ClubLabels.noticeValue(thread()))
 
-        val takenDown = thread(dave, LabelView(club, LabelValue.TAKEDOWN))
+        val takenDown = thread(dave, LabelView(club, value = LabelValue.TAKEDOWN))
         assertEquals(ClubThreadShown.TakenDown, ClubLabels.shown(takenDown, "did:plc:alice"))
         assertEquals(ClubThreadShown.Whole, ClubLabels.shown(takenDown, dave.value), "its author sees it whole")
         assertEquals(LabelValue.TAKEDOWN, ClubLabels.noticeValue(takenDown))
 
-        val hidden = thread(dave, LabelView(club, LabelValue.HIDE))
+        val hidden = thread(dave, LabelView(club, value = LabelValue.HIDE))
         assertEquals(ClubThreadShown.Hidden, ClubLabels.shown(hidden, "did:plc:alice"))
         assertEquals(ClubThreadShown.Whole, ClubLabels.shown(hidden, dave.value))
     }
 
     @Test
     fun onlyTheClubsOwnTakedownOrHideCounts() {
-        val elsewhere = thread(dave, LabelView(Did("did:plc:otherclub"), LabelValue.TAKEDOWN))
+        val elsewhere = thread(dave, LabelView(Did("did:plc:otherclub"), value = LabelValue.TAKEDOWN))
         assertEquals(ClubThreadShown.Whole, ClubLabels.shown(elsewhere, "did:plc:alice"))
-        val custom = thread(dave, LabelView(club, "spoiler"))
+        val custom = thread(dave, LabelView(club, value = "spoiler"))
         assertNull(ClubLabels.noticeValue(custom))
         assertEquals(ClubThreadShown.Whole, ClubLabels.shown(custom, "did:plc:alice"))
     }

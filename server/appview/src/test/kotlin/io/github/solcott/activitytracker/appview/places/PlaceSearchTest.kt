@@ -83,12 +83,15 @@ class PlaceSearchTest {
     @Test
     fun withNoGeocoderOrADownOneSearchIsUnavailable() = runTest {
         assertEquals(
-            SearchPlaces.UNAVAILABLE,
+            SearchPlaces.PLACE_SEARCH_UNAVAILABLE,
             assertFailsWith<XrpcError> { PlaceSearchViews(null).places(alice, SearchPlaces.Params("draper")) }.error,
         )
         down = true
         val views = PlaceSearchViews(PhotonPlaceSearch(photon, "http://photon.test", "us"))
-        assertEquals(SearchPlaces.UNAVAILABLE, assertFailsWith<XrpcError> { views.places(alice, SearchPlaces.Params("draper")) }.error)
+        assertEquals(
+            SearchPlaces.PLACE_SEARCH_UNAVAILABLE,
+            assertFailsWith<XrpcError> { views.places(alice, SearchPlaces.Params("draper")) }.error,
+        )
     }
 
     @Test

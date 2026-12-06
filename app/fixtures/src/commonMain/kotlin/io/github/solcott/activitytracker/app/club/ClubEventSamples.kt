@@ -356,8 +356,8 @@ object ClubEventSamples {
                             placeQuery = textFieldStateOf("corner can"),
                             places =
                                 persistentListOf(
-                                    PlaceView("Corner Canyon trailhead, Draper, Utah", 404_950_000, -1_118_300_000),
-                                    PlaceView("Corner Canyon Road, Draper, Utah", 404_900_000, -1_118_200_000),
+                                    PlaceView("Corner Canyon trailhead, Draper, Utah", lat = 404_950_000, lng = -1_118_300_000),
+                                    PlaceView("Corner Canyon Road, Draper, Utah", lat = 404_900_000, lng = -1_118_200_000),
                                 ),
                             placeAttribution = "© OpenStreetMap contributors",
                         ),

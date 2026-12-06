@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteRecord
 import io.github.solcott.activitytracker.lexicon.app.GetHandoffs
+import io.github.solcott.activitytracker.lexicon.app.HandoffKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentRecord
 import io.github.solcott.activitytracker.lexicon.app.SubjectHandoff
 import kotlin.test.Test
@@ -29,13 +30,14 @@ class HandoffTest {
     private val segment =
         SubjectHandoff(
             "handoff-aa",
-            SubjectHandoff.SEGMENT,
-            "Hogback Climb",
+            kind = HandoffKind.SEGMENT,
+            name = "Hogback Climb",
             sport = "ride",
             segmentKind = "run",
             line = "_p~iF~ps|U_ulLnnqC",
         )
-    private val site = SubjectHandoff("handoff-bb", SubjectHandoff.SITE, "Blue Hole", lat = 274_000_000, lng = 340_000_000, radius = 100)
+    private val site =
+        SubjectHandoff("handoff-bb", kind = HandoffKind.SITE, name = "Blue Hole", lat = 274_000_000, lng = 340_000_000, radius = 100)
 
     private fun services(vararg pending: SubjectHandoff) {
         fake.on(Nsid.IMPORTER_GET_HANDOFFS) {
@@ -93,7 +95,7 @@ class HandoffTest {
 
     @Test
     fun anUnknownKindIsSkipped() = runTest {
-        services(SubjectHandoff("handoff-cc", "route", "Mystery"))
+        services(SubjectHandoff("handoff-cc", kind = "route", name = "Mystery"))
         assertEquals(listOf("handoff-cc"), handoff(clients, clock).skipped)
         assertEquals(emptyList(), fake.calls(FakeServices.APPLY_WRITES))
     }

@@ -43,7 +43,7 @@ private fun riddenPages(clients: Clients, region: String): Flow<List<SegmentCand
         val page = clients.asImporter {
             clients.appView.query(
                 GetRiddenSegmentCandidates.method,
-                GetRiddenSegmentCandidates.Params(region, SegmentCandidates.MAX_BATCH, cursor),
+                GetRiddenSegmentCandidates.Params(region, limit = SegmentCandidates.MAX_BATCH, cursor = cursor),
             )
         }
         emit(page.candidates)
@@ -60,7 +60,7 @@ private suspend fun check(clients: Clients, region: String, page: List<SegmentCa
     val checks =
         clients
             .asImporter {
-                clients.appView.procedure(CheckSegmentCandidates.method, CheckSegmentCandidates.Input(region, page.map { it.id }))
+                clients.appView.procedure(CheckSegmentCandidates.method, CheckSegmentCandidates.Input(region, ids = page.map { it.id }))
             }
             .candidates
             .associateBy { it.id }

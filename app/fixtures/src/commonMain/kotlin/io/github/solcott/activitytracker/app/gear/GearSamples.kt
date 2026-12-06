@@ -22,6 +22,8 @@ import io.github.solcott.activitytracker.lexicon.app.GearView
 import io.github.solcott.activitytracker.lexicon.app.GearYearTotals
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.ZERO
+import io.github.solcott.activitytracker.lexicon.app.kinds
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import io.github.solcott.dataresult.DataError
 import io.github.solcott.uistate.ContentState
@@ -34,7 +36,7 @@ import kotlinx.datetime.LocalDate
 
 object GearListSamples {
     private fun totals(distance: Long = 0, movingTime: Long = 0, days: Long = 0, vertical: Long = 0, activities: Long = 1) =
-        GearTotals(activities, movingTime, distance, elevationGain = 0, elevationLoss = vertical, days = days)
+        GearTotals(activities, movingTime = movingTime, distance = distance, elevationGain = 0, elevationLoss = vertical, days = days)
 
     /** The spec's mixed list: a bike with 3,200 km, skis with 14 days and 41,000 m of vertical, a helmet with 120 hours, new shoes. */
     private val lists =
@@ -218,8 +220,10 @@ object EditGearSamples {
 
 object GearSamples {
     val uri = Fixed.uri(Fixed.ALICE, Nsid.GEAR_ITEM, "3kgear1")
-    private val chain3 = GearView(Fixed.uri(Fixed.ALICE, Nsid.GEAR_ITEM, "3kchain3"), "Chain #3", GearType.COMPONENT, kind = "chain")
-    private val chain4 = GearView(Fixed.uri(Fixed.ALICE, Nsid.GEAR_ITEM, "3kchain4"), "Chain #4", GearType.COMPONENT, kind = "chain")
+    private val chain3 =
+        GearView(Fixed.uri(Fixed.ALICE, Nsid.GEAR_ITEM, "3kchain3"), name = "Chain #3", type = GearType.COMPONENT, kind = "chain")
+    private val chain4 =
+        GearView(Fixed.uri(Fixed.ALICE, Nsid.GEAR_ITEM, "3kchain4"), name = "Chain #4", type = GearType.COMPONENT, kind = "chain")
 
     private val totals =
         GearTotals(activities = 42, movingTime = 180_000, distance = 1_200_000, elevationGain = 14_200, elevationLoss = 13_900, days = 38)
@@ -240,20 +244,20 @@ object GearSamples {
      */
     val page =
         GearPage(
-            gear = GearView(uri, "Gravel bike", GearType.BIKE, kind = "gravel", brand = "Rivendell", model = "Appaloosa"),
+            gear = GearView(uri, name = "Gravel bike", type = GearType.BIKE, kind = "gravel", brand = "Rivendell", model = "Appaloosa"),
             usage =
                 GearUsage(
                     totals = totals.copy(distance = totals.distance + 2_000_000),
                     bySport =
                         listOf(
-                            GearSportTotals(Sport.RIDE, share(activities = 30, km = 840, days = 28), subSport = "gravel"),
-                            GearSportTotals(Sport.RIDE, share(activities = 12, km = 360, days = 10), subSport = "road"),
+                            GearSportTotals(Sport.RIDE, totals = share(activities = 30, km = 840, days = 28), subSport = "gravel"),
+                            GearSportTotals(Sport.RIDE, totals = share(activities = 12, km = 360, days = 10), subSport = "road"),
                         ),
                     byYear =
                         listOf(
-                            GearYearTotals(2026, share(activities = 15, km = 440, days = 14)),
-                            GearYearTotals(2025, share(activities = 17, km = 480, days = 15)),
-                            GearYearTotals(2024, share(activities = 10, km = 280, days = 9)),
+                            GearYearTotals(2026, totals = share(activities = 15, km = 440, days = 14)),
+                            GearYearTotals(2025, totals = share(activities = 17, km = 480, days = 15)),
+                            GearYearTotals(2024, totals = share(activities = 10, km = 280, days = 9)),
                         ),
                     starting = GearStarting(distance = 2_000_000),
                 ),
@@ -268,14 +272,18 @@ object GearSamples {
             page.copy(
                 components =
                     persistentListOf(
-                        GearComponent(chain4, Instant.parse("2026-07-01T00:00:00Z"), share(activities = 8, km = 220, days = 8)),
+                        GearComponent(
+                            chain4,
+                            from = Instant.parse("2026-07-01T00:00:00Z"),
+                            totals = share(activities = 8, km = 220, days = 8),
+                        ),
                     ),
                 previous =
                     persistentListOf(
                         GearComponent(
                             chain3,
-                            Instant.parse("2025-03-01T00:00:00Z"),
-                            share(activities = 24, km = 700, days = 22),
+                            from = Instant.parse("2025-03-01T00:00:00Z"),
+                            totals = share(activities = 24, km = 700, days = 22),
                             to = Instant.parse("2026-07-01T00:00:00Z"),
                         ),
                     ),
@@ -286,12 +294,12 @@ object GearSamples {
         get() =
             page.copy(
                 gear = chain3,
-                usage = GearUsage(share(activities = 24, km = 700, days = 22), emptyList(), emptyList()),
+                usage = GearUsage(share(activities = 24, km = 700, days = 22), bySport = emptyList(), byYear = emptyList()),
                 components = persistentListOf(),
                 previous = persistentListOf(),
                 mounts =
                     persistentListOf(
-                        GearMountView(page.gear, Instant.parse("2025-03-01T00:00:00Z"), Instant.parse("2026-07-01T00:00:00Z")),
+                        GearMountView(page.gear, from = Instant.parse("2025-03-01T00:00:00Z"), to = Instant.parse("2026-07-01T00:00:00Z")),
                     ),
             )
 
@@ -300,8 +308,8 @@ object GearSamples {
         get() =
             page.copy(
                 gear = chain4,
-                usage = GearUsage(share(activities = 8, km = 220, days = 8), emptyList(), emptyList()),
-                mounts = persistentListOf(GearMountView(page.gear, Instant.parse("2026-07-01T00:00:00Z"))),
+                usage = GearUsage(share(activities = 8, km = 220, days = 8), bySport = emptyList(), byYear = emptyList()),
+                mounts = persistentListOf(GearMountView(page.gear, from = Instant.parse("2026-07-01T00:00:00Z"))),
             )
 
     /** Powder skis: 41,000 m of vertical over 14 days in two seasons, which the ledger leads with. */
@@ -317,12 +325,18 @@ object GearSamples {
                     days = n,
                 )
             return GearPage(
-                gear = GearView(Fixed.uri(Fixed.ALICE, Nsid.GEAR_ITEM, "3kgear4"), "Powder skis", GearType.SKI, brand = "Black Crows"),
+                gear =
+                    GearView(
+                        Fixed.uri(Fixed.ALICE, Nsid.GEAR_ITEM, "3kgear4"),
+                        name = "Powder skis",
+                        type = GearType.SKI,
+                        brand = "Black Crows",
+                    ),
                 usage =
                     GearUsage(
                         totals = days(14).copy(elevationLoss = 41_000),
-                        bySport = listOf(GearSportTotals(Sport.SKI, days(14).copy(elevationLoss = 41_000))),
-                        byYear = listOf(GearYearTotals(2026, days(9)), GearYearTotals(2025, days(5))),
+                        bySport = listOf(GearSportTotals(Sport.SKI, totals = days(14).copy(elevationLoss = 41_000))),
+                        byYear = listOf(GearYearTotals(2026, totals = days(9)), GearYearTotals(2025, totals = days(5))),
                     ),
                 retired = false,
                 isOwner = true,
@@ -336,8 +350,19 @@ object GearSamples {
             val runs =
                 GearTotals(activities = 9, movingTime = 32_400, distance = 86_000, elevationGain = 1_900, elevationLoss = 1_900, days = 9)
             return GearPage(
-                gear = GearView(Fixed.uri(Fixed.ALICE, Nsid.GEAR_ITEM, "3kgear2"), "Trail shoes", GearType.SHOES, kind = "trail"),
-                usage = GearUsage(runs, listOf(GearSportTotals(Sport.RUN, runs)), listOf(GearYearTotals(2026, runs))),
+                gear =
+                    GearView(
+                        Fixed.uri(Fixed.ALICE, Nsid.GEAR_ITEM, "3kgear2"),
+                        name = "Trail shoes",
+                        type = GearType.SHOES,
+                        kind = "trail",
+                    ),
+                usage =
+                    GearUsage(
+                        runs,
+                        bySport = listOf(GearSportTotals(Sport.RUN, totals = runs)),
+                        byYear = listOf(GearYearTotals(2026, totals = runs)),
+                    ),
                 retired = false,
                 isOwner = true,
                 visibility = Visibility.SELF,
@@ -378,7 +403,7 @@ object GearSamples {
             } +
                 (SampleKind.EMPTY to
                     state(
-                        ContentStates.loaded(page.copy(usage = GearUsage(GearTotals.ZERO, emptyList(), emptyList()))),
+                        ContentStates.loaded(page.copy(usage = GearUsage(GearTotals.ZERO, bySport = emptyList(), byYear = emptyList()))),
                         PagedStates.end(emptyList(), Unit),
                     )) +
                 ("linked" to linked)

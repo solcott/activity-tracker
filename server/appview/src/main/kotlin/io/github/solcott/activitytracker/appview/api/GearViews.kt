@@ -20,6 +20,7 @@ import io.github.solcott.activitytracker.lexicon.app.GearView
 import io.github.solcott.activitytracker.lexicon.app.GearYearTotals
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.ZERO
 import kotlin.time.Instant
 import org.jetbrains.exposed.v1.core.Alias
 import org.jetbrains.exposed.v1.core.Case
@@ -261,7 +262,7 @@ private fun JdbcTransaction.grouped(
 private fun ResultRow.starting(): GearStarting? {
     val distance = this[GearItems.startingDistance]
     val time = this[GearItems.startingTime]
-    return if (distance == null && time == null) null else GearStarting(distance, time)
+    return if (distance == null && time == null) null else GearStarting(distance, time = time)
 }
 
 private fun GearTotals.plus(starting: GearStarting?): GearTotals =
@@ -275,11 +276,11 @@ internal fun JdbcTransaction.gearUsage(item: ResultRow, viewer: Did?): GearUsage
     val totals = grouped(viewer, gear).singleOrNull()?.second?.totals() ?: GearTotals.ZERO
     val bySport =
         grouped(viewer, gear, listOf(Activities.sport, Activities.subSport))
-            .map { (_, it) -> GearSportTotals(it[Activities.sport], it.totals(), it[Activities.subSport]) }
+            .map { (_, it) -> GearSportTotals(it[Activities.sport], totals = it.totals(), subSport = it[Activities.subSport]) }
             .sortedWith(compareByDescending<GearSportTotals> { it.totals.activities }.thenBy { it.sport }.thenBy { it.subSport.orEmpty() })
     val byYear =
         grouped(viewer, gear, listOf(Activities.startedYear))
-            .mapNotNull { (_, row) -> row[Activities.startedYear]?.let { GearYearTotals(it, row.totals()) } }
+            .mapNotNull { (_, row) -> row[Activities.startedYear]?.let { GearYearTotals(it, totals = row.totals()) } }
             .sortedByDescending { it.year }
     return GearUsage(totals = totals.plus(starting), bySport = bySport, byYear = byYear, starting = starting)
 }

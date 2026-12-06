@@ -395,31 +395,6 @@ object NotifyClub {
     val method = XrpcProcedure(Nsid.CLUB_NOTIFY_CLUB, Input.serializer(), JsonObject.serializer())
 }
 
-/** `app.activitytracker.place.searchPlaces#placeView`: a place a geocoder found. */
-@Immutable
-@Serializable
-data class PlaceView(
-    /** Such as "Draper, Utah". */
-    val name: String,
-    /** 1e-7 degrees. */
-    val lat: Int,
-    /** 1e-7 degrees. */
-    val lng: Int,
-    val area: ClubArea? = null,
-)
-
-/** Places by name, for a club's home (design D10): asked of the AppView's geocoder, never of one directly. */
-object SearchPlaces {
-    const val MIN_QUERY_LENGTH = 2
-    const val MAX_QUERY_LENGTH = 100
-    const val MAX_LIMIT = 10
-
-    /** No geocoder is configured, or it didn't answer. */
-    const val UNAVAILABLE = "PlaceSearchUnavailable"
-
-    @Serializable data class Params(val q: String, val limit: Int? = null)
-
-    @Serializable data class Output(val places: List<PlaceView>, val attribution: String)
-
-    val method = XrpcQuery(Nsid.PLACE_SEARCH_PLACES, Params.serializer(), Output.serializer())
-}
+/** The lexicon's `minLength` for [SearchPlaces.Params.q]; [SearchPlaces] is generated (dev/lexicon-mirror). */
+val SearchPlaces.MIN_QUERY_LENGTH: Int
+    get() = 2

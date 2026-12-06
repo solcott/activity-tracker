@@ -180,12 +180,12 @@ object ProfileSamples {
                         ContentStates.loaded(
                             profile.copy(
                                 avatar = "https://example.test/alice.jpg",
-                                labels = listOf(LabelView(labeler, "porn")),
+                                labels = listOf(LabelView(labeler, value = "porn")),
                             ),
                         ),
                     ),
-                "warned" to state(ContentStates.loaded(profile.copy(labels = listOf(LabelView(labeler, "!warn"))))),
-                "hidden" to state(ContentStates.loaded(profile.copy(labels = listOf(LabelView(labeler, "!hide"))))),
+                "warned" to state(ContentStates.loaded(profile.copy(labels = listOf(LabelView(labeler, value = "!warn"))))),
+                "hidden" to state(ContentStates.loaded(profile.copy(labels = listOf(LabelView(labeler, value = "!hide"))))),
                 "actionFailed" to loaded.copy(error = UiError(UiError.Kind.UpdateFollow, DataError.Network)),
             )
         }

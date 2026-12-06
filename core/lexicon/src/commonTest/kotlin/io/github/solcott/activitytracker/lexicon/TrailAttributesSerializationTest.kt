@@ -65,7 +65,15 @@ class TrailAttributesSerializationTest {
             )
         assertEquals(path, AtJson.decodeFromString(PathRecord.serializer(), AtJson.encodeToString(PathRecord.serializer(), path)))
         val candidate =
-            SegmentCandidate("osm-1", "ride", "Hogback Trail", "_p~iF~ps|U_ulLnnqC", SegmentSource.OSM, "ODbL-1.0", trail = trail)
+            SegmentCandidate(
+                "osm-1",
+                sport = "ride",
+                name = "Hogback Trail",
+                line = "_p~iF~ps|U_ulLnnqC",
+                source = SegmentSource.OSM,
+                license = "ODbL-1.0",
+                trail = trail,
+            )
         val text = AtJson.encodeToString(SegmentCandidate.serializer(), candidate)
         assertEquals(candidate, AtJson.decodeFromString(SegmentCandidate.serializer(), text))
     }

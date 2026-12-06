@@ -99,7 +99,7 @@ fun EditGearCollectionPresenter(
         flights.launch(EditGearCollectionEvent.Save) {
             val existing = seed?.collection
             val record =
-                (existing?.record ?: GearCollectionRecord(trimmed, clock.now())).copy(
+                (existing?.record ?: GearCollectionRecord(trimmed, createdAt = clock.now())).copy(
                     name = trimmed,
                     notes = notes.text.trim().toString().ifEmpty { null },
                     items = members.map { AtUri.of(gear.did, Nsid.GEAR_ITEM, it) }.ifEmpty { null },

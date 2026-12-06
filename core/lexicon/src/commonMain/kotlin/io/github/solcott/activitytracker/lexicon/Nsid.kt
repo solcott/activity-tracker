@@ -1,15 +1,31 @@
 package io.github.solcott.activitytracker.lexicon
 
 import io.github.solcott.activitytracker.lexicon.app.BlockRecord
+import io.github.solcott.activitytracker.lexicon.app.CheckDiveSites
+import io.github.solcott.activitytracker.lexicon.app.CheckSegmentCandidates
+import io.github.solcott.activitytracker.lexicon.app.FinishSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.FollowApprovalRecord
 import io.github.solcott.activitytracker.lexicon.app.FollowDeclineRecord
 import io.github.solcott.activitytracker.lexicon.app.FollowRecord
+import io.github.solcott.activitytracker.lexicon.app.GearAutoAssignRecord
+import io.github.solcott.activitytracker.lexicon.app.GearCollectionRecord
+import io.github.solcott.activitytracker.lexicon.app.GearItemRecord
+import io.github.solcott.activitytracker.lexicon.app.GetActorGear
 import io.github.solcott.activitytracker.lexicon.app.GetBlocks
 import io.github.solcott.activitytracker.lexicon.app.GetFollowRequests
 import io.github.solcott.activitytracker.lexicon.app.GetFollowers
 import io.github.solcott.activitytracker.lexicon.app.GetFollows
+import io.github.solcott.activitytracker.lexicon.app.GetGear
+import io.github.solcott.activitytracker.lexicon.app.GetGearActivities
+import io.github.solcott.activitytracker.lexicon.app.GetHandoffs
+import io.github.solcott.activitytracker.lexicon.app.GetModerationRole
 import io.github.solcott.activitytracker.lexicon.app.GetMutes
+import io.github.solcott.activitytracker.lexicon.app.GetRiddenSegmentCandidates
+import io.github.solcott.activitytracker.lexicon.app.GetSegmentLines
+import io.github.solcott.activitytracker.lexicon.app.GetSubject
 import io.github.solcott.activitytracker.lexicon.app.MuteRecord
+import io.github.solcott.activitytracker.lexicon.app.PutSegmentCandidates
+import io.github.solcott.activitytracker.lexicon.app.SearchPlaces
 
 /**
  * Every NSID this app defines. [NAMESPACE] is a placeholder: rename it here (and the `lexicons/` directory + `id` fields) before any real
@@ -183,38 +199,39 @@ object Nsid {
     /** Not a record or a query: the views' definitions, named in a union member's `$type`. */
     const val FEED_DEFS = "$NAMESPACE.feed.defs"
     const val FEED_GET_ACTIVITY_STREAMS = "$NAMESPACE.feed.getActivityStreams"
-    const val MODERATION_GET_SUBJECT = "$NAMESPACE.moderation.getSubject"
-    const val MODERATION_GET_ROLE = "$NAMESPACE.moderation.getRole"
+    const val MODERATION_GET_SUBJECT = GetSubject.NSID
+    const val MODERATION_GET_ROLE = GetModerationRole.NSID
 
     /** Procedure: the segment importer stages candidate segments in the AppView. Not a record; only the configured importer may call it. */
-    const val IMPORTER_PUT_SEGMENT_CANDIDATES = "$NAMESPACE.importer.putSegmentCandidates"
+    const val IMPORTER_PUT_SEGMENT_CANDIDATES = PutSegmentCandidates.NSID
     /** Procedure: the segment importer ends an import run, removing the region's candidates it didn't stage. */
-    const val IMPORTER_FINISH_SEGMENT_CANDIDATES = "$NAMESPACE.importer.finishSegmentCandidates"
+    const val IMPORTER_FINISH_SEGMENT_CANDIDATES = FinishSegmentCandidates.NSID
     /** Query: the segment importer lists a region's ridden candidates. */
-    const val IMPORTER_GET_RIDDEN_SEGMENT_CANDIDATES = "$NAMESPACE.importer.getRiddenSegmentCandidates"
+    const val IMPORTER_GET_RIDDEN_SEGMENT_CANDIDATES = GetRiddenSegmentCandidates.NSID
     /** Procedure: the segment importer checks staged candidates for duplicates of live segments, writing nothing. */
-    const val IMPORTER_CHECK_SEGMENT_CANDIDATES = "$NAMESPACE.importer.checkSegmentCandidates"
+    const val IMPORTER_CHECK_SEGMENT_CANDIDATES = CheckSegmentCandidates.NSID
     /** Procedure: checks extracted dive sites for duplicates of live ones before the segment importer publishes them. */
-    const val IMPORTER_CHECK_DIVE_SITES = "$NAMESPACE.importer.checkDiveSites"
+    const val IMPORTER_CHECK_DIVE_SITES = CheckDiveSites.NSID
     /** Query: the segment importer lists removed active segments and dive sites to republish (segments/segment-handoffs). */
-    const val IMPORTER_GET_HANDOFFS = "$NAMESPACE.importer.getHandoffs"
+    const val IMPORTER_GET_HANDOFFS = GetHandoffs.NSID
     /** Query: the segment importer lists the live segments in a box with their lines, to publish the paths they lie on. */
-    const val IMPORTER_GET_SEGMENT_LINES = "$NAMESPACE.importer.getSegmentLines"
+    const val IMPORTER_GET_SEGMENT_LINES = GetSegmentLines.NSID
 
     /** One piece of an athlete's gear: in their repo when Public, else in their tier space for its visibility ([SPACE_ATHLETE]). */
-    const val GEAR_ITEM = "$NAMESPACE.gear.item"
+    const val GEAR_ITEM = GearItemRecord.TYPE
     /** The gear each activity type starts with, kept only in an athlete's `self` tier space ([SPACE_ATHLETE]); never indexed. */
-    const val GEAR_AUTO_ASSIGN = "$NAMESPACE.gear.autoAssign"
+    const val GEAR_AUTO_ASSIGN = GearAutoAssignRecord.TYPE
     /** Query: one gear item and its usage for the viewer. */
-    const val GEAR_GET_GEAR = "$NAMESPACE.gear.getGear"
+    const val GEAR_GET_GEAR = GetGear.NSID
     /** Query: an athlete's gear items the viewer may see, each with its totals. */
-    const val GEAR_GET_ACTOR_GEAR = "$NAMESPACE.gear.getActorGear"
+    const val GEAR_GET_ACTOR_GEAR = GetActorGear.NSID
     /** Query: the activities counted in an item's usage for the viewer, newest first. */
-    const val GEAR_GET_GEAR_ACTIVITIES = "$NAMESPACE.gear.getGearActivities"
+    const val GEAR_GET_GEAR_ACTIVITIES = GetGearActivities.NSID
     /** A named group of the athlete's gear items, kept only in their `self` tier space ([SPACE_ATHLETE]); never indexed. */
-    const val GEAR_COLLECTION = "$NAMESPACE.gear.collection"
+    const val GEAR_COLLECTION = GearCollectionRecord.TYPE
 
-    // The graph namespace is generated (dev/lexicon-mirror): its names come from the lexicon ids, through the generated types.
+    // The generated namespaces' names (graph, gear, importer, moderation, place; dev/lexicon-mirror) come from the lexicon ids, through
+    // the generated types.
     const val GRAPH_FOLLOW = FollowRecord.TYPE
     const val GRAPH_GET_FOLLOWERS = GetFollowers.NSID
     const val GRAPH_GET_FOLLOWS = GetFollows.NSID
@@ -252,7 +269,7 @@ object Nsid {
      * there, so it isn't in [indexedCollections].
      */
     const val CLUB_PROFILE = "$NAMESPACE.club.profile"
-    const val PLACE_SEARCH_PLACES = "$NAMESPACE.place.searchPlaces"
+    const val PLACE_SEARCH_PLACES = SearchPlaces.NSID
     const val CLUB_GET_CLUB = "$NAMESPACE.club.getClub"
     const val CLUB_GET_CLUBS = "$NAMESPACE.club.getClubs"
     const val CLUB_GET_CLUB_VIEWS = "$NAMESPACE.club.getClubViews"

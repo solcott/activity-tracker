@@ -59,6 +59,7 @@
     },
     "placeView": {
       "type": "object",
+      "description": "A place the geocoder found.",
       "required": [
         "name",
         "lat",

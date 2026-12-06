@@ -95,14 +95,14 @@ class SegmentCandidatesTest : SegmentTestBase() {
     private suspend fun HttpClient.finish(region: String, revision: String, caller: String? = importer) =
         call(
             Nsid.IMPORTER_FINISH_SEGMENT_CANDIDATES,
-            AtJson.encodeToString(FinishSegmentCandidates.Input.serializer(), FinishSegmentCandidates.Input(region, revision)),
+            AtJson.encodeToString(FinishSegmentCandidates.Input.serializer(), FinishSegmentCandidates.Input(region, revision = revision)),
             caller,
         )
 
     private suspend fun HttpClient.check(ids: List<String>, region: String = "us-vermont", caller: String? = importer) =
         call(
             Nsid.IMPORTER_CHECK_SEGMENT_CANDIDATES,
-            AtJson.encodeToString(CheckSegmentCandidates.Input.serializer(), CheckSegmentCandidates.Input(region, ids)),
+            AtJson.encodeToString(CheckSegmentCandidates.Input.serializer(), CheckSegmentCandidates.Input(region, ids = ids)),
             caller,
         )
 
@@ -149,7 +149,7 @@ class SegmentCandidatesTest : SegmentTestBase() {
         fun staged(vararg candidates: SegmentCandidate): Int {
             statements = 0
             runBlocking {
-                val input = PutSegmentCandidates.Input("us-vermont", "r1", candidates.toList())
+                val input = PutSegmentCandidates.Input("us-vermont", revision = "r1", candidates = candidates.toList())
                 assertEquals(
                     emptyList(),
                     SegmentCandidateViews(counted, Did(importer), indexer.segmentJobs).put(Did(importer), input).rejected,
@@ -240,7 +240,7 @@ class SegmentCandidatesTest : SegmentTestBase() {
     @Test
     fun onlyTheImporterMayCall() = testApplication {
         start()
-        val input = PutSegmentCandidates.Input("us-vermont", "r1", listOf(candidate("c-1")))
+        val input = PutSegmentCandidates.Input("us-vermont", revision = "r1", candidates = listOf(candidate("c-1")))
         val accepted = client.put(input)
         assertEquals(HttpStatusCode.OK, accepted.status, accepted.bodyAsText())
         assertEquals(emptyList(), AtJson.decodeFromString(PutSegmentCandidates.Output.serializer(), accepted.bodyAsText()).rejected)
@@ -258,7 +258,7 @@ class SegmentCandidatesTest : SegmentTestBase() {
     @Test
     fun withNoImporterConfiguredEveryoneIsRefused() = testApplication {
         start(config)
-        val input = PutSegmentCandidates.Input("us-vermont", "r1", listOf(candidate("c-1")))
+        val input = PutSegmentCandidates.Input("us-vermont", revision = "r1", candidates = listOf(candidate("c-1")))
         assertEquals("NotImporter", client.put(input).error(HttpStatusCode.Forbidden))
         assertEquals("NotImporter", client.finish("us-vermont", "r1").error(HttpStatusCode.Forbidden))
         assertEquals(
@@ -311,11 +311,11 @@ class SegmentCandidatesTest : SegmentTestBase() {
     @Test
     fun badBatchesAreRefused() = testApplication {
         start()
-        val tooMany = PutSegmentCandidates.Input("us-vermont", "r1", (1..501).map { candidate("c-$it") })
+        val tooMany = PutSegmentCandidates.Input("us-vermont", revision = "r1", candidates = (1..501).map { candidate("c-$it") })
         assertEquals("InvalidRequest", client.put(tooMany).error(HttpStatusCode.BadRequest))
-        val badRegion = PutSegmentCandidates.Input("US Vermont", "r1", listOf(candidate("c-1")))
+        val badRegion = PutSegmentCandidates.Input("US Vermont", revision = "r1", candidates = listOf(candidate("c-1")))
         assertEquals("InvalidRequest", client.put(badRegion).error(HttpStatusCode.BadRequest))
-        val badRevision = PutSegmentCandidates.Input("us-vermont", "r".repeat(65), listOf(candidate("c-1")))
+        val badRevision = PutSegmentCandidates.Input("us-vermont", revision = "r".repeat(65), candidates = listOf(candidate("c-1")))
         assertEquals("InvalidRequest", client.put(badRevision).error(HttpStatusCode.BadRequest))
         assertEquals(emptyList(), stagedIds())
     }

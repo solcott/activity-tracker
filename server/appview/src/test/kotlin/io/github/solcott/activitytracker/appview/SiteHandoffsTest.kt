@@ -16,8 +16,8 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.GetDiveSite
 import io.github.solcott.activitytracker.lexicon.app.GetHandoffs
+import io.github.solcott.activitytracker.lexicon.app.HandoffKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
-import io.github.solcott.activitytracker.lexicon.app.SubjectHandoff
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -71,9 +71,9 @@ class SiteHandoffsTest : DiveSiteTestBase() {
             )
         }
         val handoff = handoffs().single()
-        assertEquals(SubjectHandoff.SITE, handoff[SubjectHandoffs.kind])
+        assertEquals(HandoffKind.SITE, handoff[SubjectHandoffs.kind])
         assertEquals(100, handoff[SubjectHandoffs.radiusM])
-        assertEquals(listOf(SubjectHandoff.SITE), pending().map { it.kind })
+        assertEquals(listOf(HandoffKind.SITE), pending().map { it.kind })
     }
 
     @Test

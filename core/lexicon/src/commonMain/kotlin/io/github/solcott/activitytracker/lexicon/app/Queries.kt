@@ -3,7 +3,6 @@ package io.github.solcott.activitytracker.lexicon.app
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
-import io.github.solcott.activitytracker.lexicon.NoParamsSerializer
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.XrpcProcedure
 import io.github.solcott.activitytracker.lexicon.XrpcQuery
@@ -138,47 +137,6 @@ object GetAuthorActivitiesByStart {
     val method = XrpcQuery(Nsid.FEED_GET_AUTHOR_ACTIVITIES_BY_START, Params.serializer(), Output.serializer())
 }
 
-/**
- * One gear item and its usage for the viewer: the author's counts all of their activities that list it, anyone else's only the activities
- * whose gear they may see. `NotFound` when the item isn't indexed or the viewer may not see it.
- */
-object GetGear {
-    @Serializable data class Params(val uri: AtUri)
-
-    @Serializable
-    data class Output(
-        val gear: GearView,
-        val usage: GearUsage,
-        val retired: Boolean,
-        /** A [Visibility] value; only for the item's author. */
-        val visibility: String? = null,
-        /** Items mounted on it the viewer may see: those mounted now first, then those mounted before. */
-        val components: List<GearComponent>? = null,
-        /** The periods it was mounted on a parent the viewer may see, oldest first. */
-        val mounts: List<GearMountView>? = null,
-    )
-
-    val method = XrpcQuery(Nsid.GEAR_GET_GEAR, Params.serializer(), Output.serializer())
-}
-
-/** An athlete's gear items the viewer may see, each with its totals for the viewer: items in use first, then by name. */
-object GetActorGear {
-    @Serializable data class Params(val actor: String, val limit: Int? = null, val cursor: String? = null)
-
-    @Serializable data class Output(val items: List<ActorGearItem>, val cursor: String? = null)
-
-    val method = XrpcQuery(Nsid.GEAR_GET_ACTOR_GEAR, Params.serializer(), Output.serializer())
-}
-
-/** The activities counted in an item's usage for the viewer, newest first by start. `NotFound` as for [GetGear]. */
-object GetGearActivities {
-    @Serializable data class Params(val uri: AtUri, val limit: Int? = null, val cursor: String? = null)
-
-    @Serializable data class Output(val activities: List<ActivityView>, val cursor: String? = null)
-
-    val method = XrpcQuery(Nsid.GEAR_GET_GEAR_ACTIVITIES, Params.serializer(), Output.serializer())
-}
-
 /** A single activity. Its comments come from [GetComments]. */
 object GetActivity {
     @Serializable data class Params(val uri: AtUri)
@@ -193,33 +151,9 @@ object GetActivity {
     val method = XrpcQuery(Nsid.FEED_GET_ACTIVITY, Params.serializer(), Output.serializer())
 }
 
-/**
- * `app.activitytracker.moderation.getSubject`: for moderators, a reported activity or comment at any visibility, with photo links signed
- * for them; one that isn't Public only while it's under review.
- */
-object GetSubject {
-    @Serializable data class Params(val uri: AtUri)
-
-    @Serializable
-    data class Output(
-        /** A [Visibility] value. */
-        val visibility: String,
-        val activity: ActivityView? = null,
-        val comment: CommentView? = null,
-    )
-
-    val method = XrpcQuery(Nsid.MODERATION_GET_SUBJECT, Params.serializer(), Output.serializer())
-}
-
-/** `app.activitytracker.moderation.getRole`: the caller's role on the app's labeler team; null when they're not on it. */
-object GetModerationRole {
-    /** The roles that may open subjects. */
-    val MODERATOR_ROLES = setOf("admin", "moderator")
-
-    @Serializable data class Output(val role: String? = null)
-
-    val method = XrpcQuery(Nsid.MODERATION_GET_ROLE, NoParamsSerializer, Output.serializer())
-}
+/** The roles that may open subjects ([GetSubject]); [GetModerationRole] is generated (dev/lexicon-mirror). */
+val GetModerationRole.MODERATOR_ROLES: Set<String>
+    get() = setOf("admin", "moderator")
 
 /** An activity's streams, if the viewer may see them; zones only if the viewer may also see its [ActivityZonesRecord] where it's stored. */
 object GetActivityStreams {
@@ -827,88 +761,11 @@ object NotifySpace {
 }
 
 // The segment importer's calls (`app.activitytracker.importer.*`), which only the AppView's configured importer account may make.
+// They and their types are generated (dev/lexicon-mirror); the limits the lexicons don't state are here.
 
-/**
- * `app.activitytracker.importer.defs#candidate`: a candidate segment staged in the AppView before it's published, validated as a
- * [SegmentRecord] is. Never served by any feed query.
- */
-@Serializable
-data class SegmentCandidate(
-    /** The importer's stable id: [SegmentCandidates.ID_PATTERN]. */
-    val id: String,
-    /** A [SegmentSportGroup] value. */
-    val sport: String,
-    val name: String,
-    /** The line as an encoded polyline at precision 6, as [SegmentRecord.line]. */
-    val line: String,
-    /** A [SegmentSource] value. */
-    val source: String,
-    /** An SPDX identifier, as [SegmentRecord.license]. */
-    val license: String,
-    /** Who to credit for the line's data, as [SegmentRecord.attribution]. */
-    val attribution: String? = null,
-    /** A [SegmentKind] value, as [SegmentRecord.kind]; null means [SegmentKind.RUN]. A lift must be [SegmentSportGroup.ALPINE]. */
-    val kind: String? = null,
-    /** As [SegmentRecord.oneWay]: its sport group may travel the line only this way; null means false. */
-    val oneWay: Boolean? = null,
-    /** As [SegmentRecord.climb]: a [SegmentClimbs] value, or null for none. */
-    val climb: String? = null,
-    /** As [SegmentRecord.trail]: what the line's source data says about its trail, or null for nothing. */
-    val trail: TrailAttributes? = null,
-    /** As [SegmentRecord.features]: the mapped features the line lies along, or null for none. */
-    val features: List<String>? = null,
-    /**
-     * The dataset the line came from (segments/trail-data-quality): `osm`, `usfs`, `nps`, `blm` or a mapped dataset's id, matching
-     * [SegmentCandidates.ID_PATTERN]; null from older importers.
-     */
-    val dataset: String? = null,
-)
-
-/**
- * `app.activitytracker.importer.defs#qualityReport`: an import run's quality report (segments/trail-data-quality), aggregates of public
- * source data for operators, never served to athletes.
- */
-@Serializable
-data class SegmentQualityReport(val datasets: List<DatasetQuality>, val agreement: List<DatasetAgreement>? = null) {
-    companion object {
-        /** The largest report, encoded, the AppView stores. */
-        const val MAX_BYTES = 256 * 1024
-    }
-}
-
-/** `app.activitytracker.importer.defs#datasetQuality`: one dataset's measures in an import run. */
-@Serializable
-data class DatasetQuality(
-    /** As [SegmentCandidate.dataset]. */
-    val dataset: String,
-    /** How many trail features (OSM ways, or the dataset's features) the run read. */
-    val features: Int,
-    /** For each trail detail the dataset gives, how many of its features gave a value. */
-    val completeness: List<DetailCount>? = null,
-    /** The source layer's last edit, when its service gives one. */
-    val lastEdited: Instant? = null,
-    /** The median last edit of its features: OSM ways' timestamps, or a mapping's edit date field. */
-    val medianEdited: Instant? = null,
-    /** Lines over 500 m with fewer than 10 points per km. */
-    val sparseLines: Int,
-    /** Lines turning back by more than 150 degrees between points under 20 m apart. */
-    val spikes: Int,
-    /** Line ends within 10 m of another line of the run that they don't join. */
-    val missedJunctions: Int,
-)
-
-/** `app.activitytracker.importer.defs#detailCount`: how many of a dataset's features gave a [TrailDetail]. */
-@Serializable data class DetailCount(val detail: String, val given: Int)
-
-/**
- * `app.activitytracker.importer.defs#agreement`: where [dataset]'s lines share tread with [other]'s and both give [detail], the metres of
- * that ([sharedMeters]) and of those where their values are equal ([agreedMeters]).
- */
-@Serializable
-data class DatasetAgreement(val dataset: String, val other: String, val detail: String, val sharedMeters: Long, val agreedMeters: Long)
-
-/** `app.activitytracker.importer.defs#rejection`: a staged candidate the AppView refused, and why. */
-@Serializable data class SegmentCandidateRejection(val id: String, val reason: String)
+/** The largest report, encoded, the AppView stores. */
+val SegmentQualityReport.Companion.MAX_BYTES: Int
+    get() = 256 * 1024
 
 /** Limits shared by the candidate calls. */
 object SegmentCandidates {
@@ -926,120 +783,6 @@ object SegmentCandidates {
 
     /** The error a caller other than the configured importer gets. */
     const val NOT_IMPORTER = "NotImporter"
-}
-
-/**
- * `app.activitytracker.importer.putSegmentCandidates`: stages up to [SegmentCandidates.MAX_BATCH] of a region's candidates for one import
- * run, storing or replacing each by its id; returns those that failed validation.
- */
-object PutSegmentCandidates {
-    @Serializable data class Input(val region: String, val revision: String, val candidates: List<SegmentCandidate>)
-
-    @Serializable data class Output(val rejected: List<SegmentCandidateRejection>)
-
-    val method = XrpcProcedure(Nsid.IMPORTER_PUT_SEGMENT_CANDIDATES, Input.serializer(), Output.serializer())
-}
-
-/**
- * `app.activitytracker.importer.finishSegmentCandidates`: removes the region's candidates not staged in [Input.revision], and stores the
- * run's quality report when given.
- */
-object FinishSegmentCandidates {
-    /** [quality] replaces the region's earlier report; null leaves it in place. */
-    @Serializable data class Input(val region: String, val revision: String, val quality: SegmentQualityReport? = null)
-
-    /**
-     * [qualityStored] says whether a given report was stored (one over [SegmentQualityReport.MAX_BYTES] isn't); null when none was given.
-     */
-    @Serializable data class Output(val removed: Int, val qualityStored: Boolean? = null)
-
-    val method = XrpcProcedure(Nsid.IMPORTER_FINISH_SEGMENT_CANDIDATES, Input.serializer(), Output.serializer())
-}
-
-/** `app.activitytracker.importer.getRiddenSegmentCandidates`: a region's ridden candidates by id, with no counts, athletes or dates. */
-object GetRiddenSegmentCandidates {
-    @Serializable data class Params(val region: String, val limit: Int? = null, val cursor: String? = null)
-
-    @Serializable data class Output(val candidates: List<SegmentCandidate>, val cursor: String? = null)
-
-    val method = XrpcQuery(Nsid.IMPORTER_GET_RIDDEN_SEGMENT_CANDIDATES, Params.serializer(), Output.serializer())
-}
-
-/**
- * The live run segments crossing a box of at most [SearchSegments.MAX_SPAN_E7], each with its line and sport group, for the segment
- * importer only (segments/segment-paths).
- */
-object GetSegmentLines {
-    @Serializable
-    data class Params(
-        val minLat: Int,
-        val minLng: Int,
-        val maxLat: Int,
-        val maxLng: Int,
-        val limit: Int? = null,
-        val cursor: String? = null,
-    )
-
-    /** `#segmentLine`: a [SegmentSportGroup] value as [sport]. */
-    @Serializable data class SegmentLine(val uri: AtUri, val sport: String, val line: String)
-
-    @Serializable data class Output(val segments: List<SegmentLine>, val cursor: String? = null)
-
-    /** The lexicon's `maximum` for [Params.limit]. */
-    const val MAX_LIMIT = 500
-
-    val method = XrpcQuery(Nsid.IMPORTER_GET_SEGMENT_LINES, Params.serializer(), Output.serializer())
-}
-
-/**
- * `app.activitytracker.importer.defs#duplicateCheck`: a staged candidate, the live segments it duplicates (none when it's new), and the
- * [candidate] as staged, which the importer publishes rather than any copy of its own.
- */
-@Serializable data class SegmentCandidateCheck(val id: String, val duplicates: List<AtUri>, val candidate: SegmentCandidate? = null)
-
-/**
- * `app.activitytracker.importer.checkSegmentCandidates`: checks up to [SegmentCandidates.MAX_BATCH] of a region's staged candidates, by id,
- * for duplicates of live segments, writing nothing. An id not staged in the region is left out of [Output.candidates].
- */
-object CheckSegmentCandidates {
-    @Serializable data class Input(val region: String, val ids: List<String>)
-
-    @Serializable data class Output(val candidates: List<SegmentCandidateCheck>)
-
-    val method = XrpcProcedure(Nsid.IMPORTER_CHECK_SEGMENT_CANDIDATES, Input.serializer(), Output.serializer())
-}
-
-/**
- * `app.activitytracker.importer.defs#handoff`: a removed active segment or dive site to republish under [id] (segments/segment-handoffs): a
- * segment's [sport], [segmentKind] and [line], or a site's centre ([lat], [lng], in 1e-7 degrees) and [radius] (metres), and its original
- * [name].
- */
-@Serializable
-data class SubjectHandoff(
-    val id: String,
-    /** [SEGMENT] or [SITE]. */
-    val kind: String,
-    val name: String,
-    val sport: String? = null,
-    val segmentKind: String? = null,
-    val line: String? = null,
-    val lat: Int? = null,
-    val lng: Int? = null,
-    val radius: Int? = null,
-) {
-    companion object {
-        const val SEGMENT = "segment"
-        const val SITE = "site"
-    }
-}
-
-/** `app.activitytracker.importer.getHandoffs`: pending handoffs by id, with nothing about riders, divers or the old creator. */
-object GetHandoffs {
-    @Serializable data class Params(val limit: Int? = null, val cursor: String? = null)
-
-    @Serializable data class Output(val handoffs: List<SubjectHandoff>, val cursor: String? = null)
-
-    val method = XrpcQuery(Nsid.IMPORTER_GET_HANDOFFS, Params.serializer(), Output.serializer())
 }
 
 /** A dive site, whatever its status (dive-sites/site-records). `NotFound` when it isn't indexed or served. */
@@ -1170,21 +913,6 @@ object RegularsPeriod {
     const val LAST_YEAR = MayorPeriod.LAST_YEAR
 
     val all = listOf(ALL_TIME, THIS_YEAR, LAST_YEAR)
-}
-
-/** `app.activitytracker.importer.defs#sitePosition`: an extracted dive site's id (its rkey) and centre, in 1e-7 degrees. */
-@Serializable data class DiveSitePosition(val id: String, val lat: Int, val lng: Int)
-
-/**
- * `app.activitytracker.importer.checkDiveSites`: checks up to [SegmentCandidates.MAX_BATCH] extracted sites for duplicates of live ones,
- * writing nothing, in the order given. Only the segment importer may call it.
- */
-object CheckDiveSites {
-    @Serializable data class Input(val sites: List<DiveSitePosition>)
-
-    @Serializable data class Output(val sites: List<SegmentCandidateCheck>)
-
-    val method = XrpcProcedure(Nsid.IMPORTER_CHECK_DIVE_SITES, Input.serializer(), Output.serializer())
 }
 
 /**

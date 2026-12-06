@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.GearMainTotal
 import io.github.solcott.activitytracker.lexicon.app.GearTotals
 import io.github.solcott.activitytracker.lexicon.app.GearType
+import io.github.solcott.activitytracker.lexicon.app.mainTotal
 import io.github.solcott.uistate.ContentState
 import kotlin.math.roundToLong
 import kotlinx.collections.immutable.ImmutableList

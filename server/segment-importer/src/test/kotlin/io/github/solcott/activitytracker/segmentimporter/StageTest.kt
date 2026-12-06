@@ -71,7 +71,7 @@ class StageTest {
     fun theQualityReportIsSentWithTheFinish() = runTest {
         accept()
         fake.on(Nsid.IMPORTER_FINISH_SEGMENT_CANDIDATES) { json("""{"removed":0,"qualityStored":true}""") }
-        val report = SegmentQualityReport(listOf(DatasetQuality("osm", 3, sparseLines = 0, spikes = 0, missedJunctions = 1)))
+        val report = SegmentQualityReport(listOf(DatasetQuality("osm", features = 3, sparseLines = 0, spikes = 0, missedJunctions = 1)))
         val result = stage(clients, file(3).copy(quality = report), clock)
         val finish = fake.calls(Nsid.IMPORTER_FINISH_SEGMENT_CANDIDATES).single()
         assertEquals(
@@ -104,7 +104,7 @@ class StageTest {
         val candidates = File(dir, "us-utah.ndjson")
         assertEquals(File(dir, "us-utah-quality.json"), QualityReport.fileFor(candidates))
         assertNull(QualityReport.read(QualityReport.fileFor(candidates)))
-        val report = SegmentQualityReport(listOf(DatasetQuality("osm", 3, sparseLines = 0, spikes = 0, missedJunctions = 1)))
+        val report = SegmentQualityReport(listOf(DatasetQuality("osm", features = 3, sparseLines = 0, spikes = 0, missedJunctions = 1)))
         QualityReport.write(QualityReport.fileFor(candidates), report)
         assertEquals(report, QualityReport.read(QualityReport.fileFor(candidates)))
     }

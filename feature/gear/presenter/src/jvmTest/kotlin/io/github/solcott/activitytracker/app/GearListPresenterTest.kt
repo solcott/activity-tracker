@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.lexicon.app.GearTotals
 import io.github.solcott.activitytracker.lexicon.app.GearType
 import io.github.solcott.activitytracker.lexicon.app.GearView
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.ZERO
 import io.github.solcott.uistate.hasLoaded
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,11 +36,11 @@ class GearListPresenterTest {
 
     @Test
     fun listsItemsFromEveryTierGroupedByTypeWithRetiredLast() = runTest {
-        store("repo", "3bike", GearItemRecord("Stumpjumper", GearType.BIKE, created, kind = "mountain"))
-        store(Visibility.FOLLOWERS, "3helmet", GearItemRecord("Helmet", GearType.HELMET, created))
-        store(Visibility.MUTUALS, "3skis", GearItemRecord("Skis", GearType.SKI, created))
-        store(Visibility.SELF, "3shoes", GearItemRecord("Speedgoat 5", GearType.SHOES, created))
-        store(Visibility.SELF, "3old", GearItemRecord("Old trainers", GearType.SHOES, created, retiredAt = created))
+        store("repo", "3bike", GearItemRecord("Stumpjumper", type = GearType.BIKE, createdAt = created, kind = "mountain"))
+        store(Visibility.FOLLOWERS, "3helmet", GearItemRecord("Helmet", type = GearType.HELMET, createdAt = created))
+        store(Visibility.MUTUALS, "3skis", GearItemRecord("Skis", type = GearType.SKI, createdAt = created))
+        store(Visibility.SELF, "3shoes", GearItemRecord("Speedgoat 5", type = GearType.SHOES, createdAt = created))
+        store(Visibility.SELF, "3old", GearItemRecord("Old trainers", type = GearType.SHOES, createdAt = created, retiredAt = created))
         val repos = fixture.repos()
         presenterTestOf({ GearListPresenter(FakeNavigator(GearListScreen), repos.gear, repos.gearCollections, repos.gearDefaults) }) {
             val lists = awaitUntil { it.content.hasLoaded && !it.content.data.isEmpty }.content.data
@@ -75,7 +76,7 @@ class GearListPresenterTest {
 
     @Test
     fun anUnknownTypeIsListedUnderOther() = runTest {
-        store(Visibility.SELF, "3uni", GearItemRecord("Unicycle", "unicycle", created, kind = "muni"))
+        store(Visibility.SELF, "3uni", GearItemRecord("Unicycle", type = "unicycle", createdAt = created, kind = "muni"))
         val repos = fixture.repos()
         presenterTestOf({ GearListPresenter(FakeNavigator(GearListScreen), repos.gear, repos.gearCollections, repos.gearDefaults) }) {
             val lists = awaitUntil { it.content.hasLoaded && !it.content.data.isEmpty }.content.data
@@ -88,13 +89,13 @@ class GearListPresenterTest {
     }
 
     private fun served(rkey: String, name: String, type: String, totals: GearTotals) =
-        ActorGearItem(GearView(AtUri.of(fixture.did, Nsid.GEAR_ITEM, rkey), name, type), totals, retired = false)
+        ActorGearItem(GearView(AtUri.of(fixture.did, Nsid.GEAR_ITEM, rkey), name = name, type = type), totals = totals, retired = false)
 
     @Test
     fun rowsCarryTheAppViewsTotalsForTheMixedList() = runTest {
-        store("repo", "3bike", GearItemRecord("Tarmac", GearType.BIKE, created))
-        store("repo", "3skis", GearItemRecord("Skis", GearType.SKI, created))
-        store("repo", "3helmet", GearItemRecord("Helmet", GearType.HELMET, created))
+        store("repo", "3bike", GearItemRecord("Tarmac", type = GearType.BIKE, createdAt = created))
+        store("repo", "3skis", GearItemRecord("Skis", type = GearType.SKI, createdAt = created))
+        store("repo", "3helmet", GearItemRecord("Helmet", type = GearType.HELMET, createdAt = created))
         val bike = GearTotals.ZERO.copy(activities = 80, distance = 3_200_000)
         val skis = GearTotals.ZERO.copy(activities = 14, days = 14, elevationLoss = 41_000)
         val helmet = GearTotals.ZERO.copy(activities = 60, movingTime = 432_000)
@@ -123,7 +124,7 @@ class GearListPresenterTest {
 
     @Test
     fun aNewItemTheAppViewDoesntListYetShowsAtOnceWithNothingCountedButItsStartingUsage() = runTest {
-        store("repo", "3new", GearItemRecord("New bike", GearType.BIKE, created, startingDistance = 2_000_000))
+        store("repo", "3new", GearItemRecord("New bike", type = GearType.BIKE, createdAt = created, startingDistance = 2_000_000))
         fixture.actorGear = emptyList()
         val repos = fixture.repos()
         presenterTestOf({ GearListPresenter(FakeNavigator(GearListScreen), repos.gear, repos.gearCollections, repos.gearDefaults) }) {
@@ -143,7 +144,7 @@ class GearListPresenterTest {
 
     @Test
     fun aFailedTotalsReadStillListsTheItemsWithoutTotals() = runTest {
-        store("repo", "3bike", GearItemRecord("Tarmac", GearType.BIKE, created))
+        store("repo", "3bike", GearItemRecord("Tarmac", type = GearType.BIKE, createdAt = created))
         fixture.actorGear = null
         val repos = fixture.repos()
         presenterTestOf({ GearListPresenter(FakeNavigator(GearListScreen), repos.gear, repos.gearCollections, repos.gearDefaults) }) {
@@ -155,7 +156,7 @@ class GearListPresenterTest {
 
     @Test
     fun openingARowShowsItsGearPage() = runTest {
-        store("repo", "3bike", GearItemRecord("Tarmac", GearType.BIKE, created))
+        store("repo", "3bike", GearItemRecord("Tarmac", type = GearType.BIKE, createdAt = created))
         val repos = fixture.repos()
         val navigator = FakeNavigator(GearListScreen)
         presenterTestOf({ GearListPresenter(navigator, repos.gear, repos.gearCollections, repos.gearDefaults) }) {

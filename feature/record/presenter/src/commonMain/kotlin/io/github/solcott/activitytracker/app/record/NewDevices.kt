@@ -31,6 +31,9 @@ import io.github.solcott.activitytracker.lexicon.app.GearType
 import io.github.solcott.activitytracker.lexicon.app.SensorGear
 import io.github.solcott.activitytracker.lexicon.app.SensorKey
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.id
+import io.github.solcott.activitytracker.lexicon.app.kinds
+import io.github.solcott.activitytracker.lexicon.app.weak
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import kotlin.time.Clock
@@ -191,9 +194,10 @@ internal constructor(
         val profile = sources().firstNotNullOfOrNull { it.profile }
         val edit =
             GearLinkEdit(
-                link = added.map { (key, item) -> GearSensorLink(key, item.uri(repository.did)) },
+                link = added.map { (key, item) -> GearSensorLink(key, gear = item.uri(repository.did)) },
                 ignore = answered.filter { it.second.decision == NewDeviceDecision.NotGear }.map { it.first.key },
-                linkProfiles = listOfNotNull(profileOffer()?.chosen?.let { gearUri -> profile?.let { GearProfileLink(it, gearUri) } }),
+                linkProfiles =
+                    listOfNotNull(profileOffer()?.chosen?.let { gearUri -> profile?.let { GearProfileLink(it, gear = gearUri) } }),
             )
         val saved = if (edit.isEmpty) null else runSuspendCatching { defaults.editLinks(edit) }.getOrNull()
         val linksFailed = !edit.isEmpty && saved == null
@@ -234,12 +238,12 @@ internal constructor(
     private fun recordOf(device: UnlinkedDevice, edit: CardEdit): GearItemRecord {
         val typed = names[idOf(device.key)]?.text?.toString()?.trim().orEmpty()
         return GearItemRecord(
-            name = typed.ifEmpty { defaultName(device) }.take(GearItemRecord.MAX_NAME),
+            name = typed.ifEmpty { defaultName(device) }.take(GearItemRecord.MAX_NAME_GRAPHEMES),
             type = edit.type,
             createdAt = clock.now(),
             kind = edit.kind,
-            brand = device.device.manufacturer?.take(GearItemRecord.MAX_BRAND),
-            model = device.device.model?.take(GearItemRecord.MAX_BRAND),
+            brand = device.device.manufacturer?.take(GearItemRecord.MAX_BRAND_GRAPHEMES),
+            model = device.device.model?.take(GearItemRecord.MAX_MODEL_GRAPHEMES),
         )
     }
 

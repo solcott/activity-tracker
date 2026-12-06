@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.lexicon.app.GearStarting
 import io.github.solcott.activitytracker.lexicon.app.GearTotals
 import io.github.solcott.activitytracker.lexicon.app.GearType
 import io.github.solcott.activitytracker.lexicon.app.GearYearTotals
+import io.github.solcott.activitytracker.lexicon.app.mainTotal
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList

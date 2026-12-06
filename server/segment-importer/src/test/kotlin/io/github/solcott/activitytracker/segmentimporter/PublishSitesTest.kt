@@ -55,7 +55,7 @@ class PublishSitesTest {
             val checked =
                 input.sites.map { site ->
                     val own = listOfNotNull(AtUri.of(Did(FakeServices.DID), Nsid.FEED_DIVE_SITE, site.id).takeIf { site.id in indexed })
-                    SegmentCandidateCheck(site.id, own + listOfNotNull(athleteSite.takeIf { site.id in nearAthleteSite }))
+                    SegmentCandidateCheck(site.id, duplicates = own + listOfNotNull(athleteSite.takeIf { site.id in nearAthleteSite }))
                 }
             json(AtJson.encodeToString(CheckDiveSites.Output.serializer(), CheckDiveSites.Output(checked)))
         }
@@ -131,7 +131,7 @@ class PublishSitesTest {
         fake.on(Nsid.IMPORTER_CHECK_DIVE_SITES) { call ->
             if (++checks == 2) return@on error(HttpStatusCode.InternalServerError, "InternalServerError")
             val input = AtJson.decodeFromJsonElement(CheckDiveSites.Input.serializer(), call.body!!)
-            val checked = input.sites.map { SegmentCandidateCheck(it.id, emptyList()) }
+            val checked = input.sites.map { SegmentCandidateCheck(it.id, duplicates = emptyList()) }
             json(AtJson.encodeToString(CheckDiveSites.Output.serializer(), CheckDiveSites.Output(checked)))
         }
         val result = publishSites(clients, (1..501).map { site("osm-node-$it") }, clock)

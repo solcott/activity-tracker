@@ -346,7 +346,14 @@ internal fun tilesOf(paths: List<PathEntry>): List<GetSegmentLines.Params> {
     return buildList {
         for (south in minLat..maxLat step TILE_E7) {
             for (west in minLng..maxLng step TILE_E7) {
-                add(GetSegmentLines.Params(south, west, minOf(south + TILE_E7, maxLat), minOf(west + TILE_E7, maxLng)))
+                add(
+                    GetSegmentLines.Params(
+                        south,
+                        minLng = west,
+                        maxLat = minOf(south + TILE_E7, maxLat),
+                        maxLng = minOf(west + TILE_E7, maxLng),
+                    ),
+                )
             }
         }
     }

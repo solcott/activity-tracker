@@ -514,7 +514,7 @@ class ClubPresenterTest {
                     request.url.host == "host.test" ->
                         respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
                     path.endsWith(SearchPlaces.method.nsid) && !geocoder ->
-                        respond("""{"error":"${SearchPlaces.UNAVAILABLE}"}""", HttpStatusCode.ServiceUnavailable, json)
+                        respond("""{"error":"${SearchPlaces.PLACE_SEARCH_UNAVAILABLE}"}""", HttpStatusCode.ServiceUnavailable, json)
                     path.endsWith(SearchPlaces.method.nsid) ->
                         respond(
                             """{"attribution":"© OpenStreetMap contributors",""" +
@@ -2890,7 +2890,7 @@ class ClubPresenterTest {
         }
     }
 
-    private fun labelled(thread: ClubThreadView, value: String) = thread.copy(labels = listOf(LabelView(Did(lonePeak), value)))
+    private fun labelled(thread: ClubThreadView, value: String) = thread.copy(labels = listOf(LabelView(Did(lonePeak), value = value)))
 
     @Test
     fun theAuthorSeesTheClubsTakedownAndAppealsIt() = runTest {

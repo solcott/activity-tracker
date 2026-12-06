@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.GearCollectionRecord
 import io.github.solcott.activitytracker.lexicon.app.GearItemRecord
 import io.github.solcott.activitytracker.lexicon.app.GearType
+import io.github.solcott.activitytracker.lexicon.app.knownKind
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.LocalDate
@@ -144,11 +145,11 @@ object EditGearTexts {
 
 /** The longest each field of the gear and collection forms takes, in characters, as both UIs limit typing. */
 object EditGearLimits {
-    val name: Int = GearItemRecord.MAX_NAME
+    val name: Int = GearItemRecord.MAX_NAME_GRAPHEMES
 
     /** The brand's and the model's. */
-    val brand: Int = GearItemRecord.MAX_BRAND
-    val notes: Int = GearItemRecord.MAX_NOTES
+    val brand: Int = GearItemRecord.MAX_BRAND_GRAPHEMES
+    val notes: Int = GearItemRecord.MAX_NOTES_GRAPHEMES
 
     /** Whole grams, as digits only. */
     val weightDigits: Int
@@ -158,8 +159,8 @@ object EditGearLimits {
     val starting: Int
         get() = STARTING_CHARS
 
-    val collectionName: Int = GearCollectionRecord.MAX_NAME
-    val collectionNotes: Int = GearCollectionRecord.MAX_NOTES
+    val collectionName: Int = GearCollectionRecord.MAX_NAME_GRAPHEMES
+    val collectionNotes: Int = GearCollectionRecord.MAX_NOTES_GRAPHEMES
 }
 
 private const val WEIGHT_DIGITS = 7

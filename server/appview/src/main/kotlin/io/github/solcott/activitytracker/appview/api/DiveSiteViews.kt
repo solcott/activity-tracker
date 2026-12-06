@@ -190,7 +190,7 @@ class DiveSiteViews(
                 input.sites.map { site ->
                     val uris = diveSiteDuplicatesOf(pointE7(site.lat, site.lng))
                     val served = servedSites(caller, uris).keys
-                    SegmentCandidateCheck(site.id, uris.filter { it in served }.map(::AtUri))
+                    SegmentCandidateCheck(site.id, duplicates = uris.filter { it in served }.map(::AtUri))
                 },
             )
         }

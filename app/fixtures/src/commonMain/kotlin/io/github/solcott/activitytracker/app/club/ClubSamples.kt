@@ -550,7 +550,7 @@ object ClubPieceSamples {
 }
 
 object CreateClubSamples {
-    private val draper = PlaceView("Draper, Utah", 405_246_000, -1_118_638_000, fakeClubArea)
+    private val draper = PlaceView("Draper, Utah", lat = 405_246_000, lng = -1_118_638_000, area = fakeClubArea)
 
     private fun form(name: String = "", handle: String = "") =
         CreateClubState(
@@ -570,7 +570,7 @@ object CreateClubSamples {
                     sports = persistentListOf(SegmentSportGroup.RIDE, SegmentSportGroup.RUN),
                     home = draper,
                     placeQuery = textFieldStateOf("draper"),
-                    places = persistentListOf(draper, PlaceView("Draper, Virginia", 371_540_000, -807_340_000)),
+                    places = persistentListOf(draper, PlaceView("Draper, Virginia", lat = 371_540_000, lng = -807_340_000)),
                     placeAttribution = "© OpenStreetMap contributors",
                 )
 

@@ -27,6 +27,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubKind
 import io.github.solcott.activitytracker.lexicon.app.ClubPlace
 import io.github.solcott.activitytracker.lexicon.app.ClubProfileRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
+import io.github.solcott.activitytracker.lexicon.app.MIN_QUERY_LENGTH
 import io.github.solcott.activitytracker.lexicon.app.PlaceView
 import io.github.solcott.activitytracker.lexicon.app.SearchPlaces
 import io.github.solcott.activitytracker.lexicon.atgrp.AboutRecord
@@ -126,7 +127,7 @@ private fun clubForm(navigator: Navigator, clubs: ClubRepository, editing: Did?)
             }
             .onFailure { e ->
                 places = emptyList()
-                if (e is XrpcException && e.error == SearchPlaces.UNAVAILABLE) {
+                if (e is XrpcException && e.error == SearchPlaces.PLACE_SEARCH_UNAVAILABLE) {
                     placeSearchUnavailable = true
                     homeMode = HomeMode.Pin
                 } else {
@@ -152,7 +153,10 @@ private fun clubForm(navigator: Navigator, clubs: ClubRepository, editing: Did?)
                 name.setTextAndPlaceCursorAtEnd(read.about.displayName)
                 about.setTextAndPlaceCursorAtEnd(read.about.description.orEmpty())
                 sports = read.profile?.sports.orEmpty()
-                home = read.profile?.let { profile -> profile.homeLocation?.let { PlaceView(it.name, it.lat, it.lng, profile.homeArea) } }
+                home =
+                    read.profile?.let { profile ->
+                        profile.homeLocation?.let { PlaceView(it.name, lat = it.lat, lng = it.lng, area = profile.homeArea) }
+                    }
                 keptAvatar = read.about.avatar != null
                 keptCover = read.profile?.cover != null
                 edited = read
@@ -205,7 +209,8 @@ private fun clubForm(navigator: Navigator, clubs: ClubRepository, editing: Did?)
             is CreateClubEvent.PlaceChosen -> places.getOrNull(event.index)?.let { home = it }
             is CreateClubEvent.PinMoved -> pin = event.lat to event.lng
             CreateClubEvent.UsePin ->
-                pin?.takeIf { state.canUsePin }?.let { (lat, lng) -> home = PlaceView(pinName.text.trim().toString(), lat, lng) }
+                pin?.takeIf { state.canUsePin }
+                    ?.let { (lat, lng) -> home = PlaceView(pinName.text.trim().toString(), lat = lat, lng = lng) }
             CreateClubEvent.ClearHome -> home = null
             is CreateClubEvent.VisibilityChanged -> visibility = event.visibility
             is CreateClubEvent.JoinPolicyChanged -> joinPolicy = event.joinPolicy

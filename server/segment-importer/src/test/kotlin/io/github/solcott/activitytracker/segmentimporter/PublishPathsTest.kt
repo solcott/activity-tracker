@@ -78,7 +78,11 @@ class PublishPathsTest {
     }
 
     private fun segment(rkey: String, east: Double, sport: String = "ride") =
-        GetSegmentLines.SegmentLine(AtUri("at://did:plc:alice/${Nsid.FEED_SEGMENT}/$rkey"), sport, line(east, 1_000.0, 2_500.0))
+        GetSegmentLines.SegmentLine(
+            AtUri("at://did:plc:alice/${Nsid.FEED_SEGMENT}/$rkey"),
+            sport = sport,
+            line = line(east, 1_000.0, 2_500.0),
+        )
 
     @Test
     fun onlyPathsUnderSegmentsArePublished() = runTest {
@@ -256,7 +260,11 @@ class PublishPathsTest {
         )
 
     private fun importerSegment(rkey: String) =
-        GetSegmentLines.SegmentLine(AtUri("at://${FakeServices.DID}/${Nsid.FEED_SEGMENT}/$rkey"), "ride", line(0.0, 1_000.0, 2_500.0))
+        GetSegmentLines.SegmentLine(
+            AtUri("at://${FakeServices.DID}/${Nsid.FEED_SEGMENT}/$rkey"),
+            sport = "ride",
+            line = line(0.0, 1_000.0, 2_500.0),
+        )
 
     @Test
     fun aSectionIsPublishedWithItsMedia() = runTest {
@@ -381,8 +389,17 @@ class PublishPathsTest {
         services()
         repo[Nsid.FEED_PATH to "anns"] = pathRecord(anns, clock, listOf(VT))
         segments +=
-            GetSegmentLines.SegmentLine(AtUri("at://${FakeServices.DID}/${Nsid.FEED_SEGMENT}/branch"), "ride", line(0.0, 1_000.0, 2_500.0))
-        segments += GetSegmentLines.SegmentLine(AtUri("at://did:plc:alice/${Nsid.FEED_SEGMENT}/span"), "ride", line(0.0, 1_000.0, 2_500.0))
+            GetSegmentLines.SegmentLine(
+                AtUri("at://${FakeServices.DID}/${Nsid.FEED_SEGMENT}/branch"),
+                sport = "ride",
+                line = line(0.0, 1_000.0, 2_500.0),
+            )
+        segments +=
+            GetSegmentLines.SegmentLine(
+                AtUri("at://did:plc:alice/${Nsid.FEED_SEGMENT}/span"),
+                sport = "ride",
+                line = line(0.0, 1_000.0, 2_500.0),
+            )
         val sectioned =
             anns.copy(
                 sections =
@@ -466,7 +483,11 @@ class PublishPathsTest {
     fun theImportersOwnSegmentNeedsAPathItMostlyFollows() = runTest {
         services()
         segments +=
-            GetSegmentLines.SegmentLine(AtUri("at://${FakeServices.DID}/${Nsid.FEED_SEGMENT}/3ki"), "ride", line(0.0, 1_000.0, 2_500.0))
+            GetSegmentLines.SegmentLine(
+                AtUri("at://${FakeServices.DID}/${Nsid.FEED_SEGMENT}/3ki"),
+                sport = "ride",
+                line = line(0.0, 1_000.0, 2_500.0),
+            )
         val result = publishPaths(clients, listOf(stub), VT, clock)
         assertEquals(emptyList(), result.published, "a third of an imported segment isn't enough")
         assertEquals(1, result.unpathed)

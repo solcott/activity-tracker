@@ -28,7 +28,7 @@ class GearAutoAssignTest {
     private fun day(date: String) = Instant.parse("${date}T08:00:00Z")
 
     private fun item(rkey: String, name: String, type: String, kind: String? = null, mounts: List<GearMount>? = null) =
-        GearItem(rkey, GearItemRecord(name, type, created, kind = kind, mounts = mounts), Visibility.SELF)
+        GearItem(rkey, GearItemRecord(name, type = type, createdAt = created, kind = kind, mounts = mounts), Visibility.SELF)
 
     private fun uri(item: GearItem): AtUri = item.uri(did)
 
@@ -44,12 +44,17 @@ class GearAutoAssignTest {
             "SRAM Power meter",
             GearType.COMPONENT,
             "powerMeter",
-            listOf(GearMount(uri(tarmac), day("2026-03-01"), day("2026-06-01")), GearMount(uri(stumpjumper), day("2026-06-01"))),
+            listOf(
+                GearMount(uri(tarmac), from = day("2026-03-01"), to = day("2026-06-01")),
+                GearMount(uri(stumpjumper), from = day("2026-06-01")),
+            ),
         )
     private val stumpyCrank =
-        item("3scrank", "Stumpy crank", GearType.COMPONENT, "powerMeter", listOf(GearMount(uri(stumpjumper), day("2026-01-01"))))
-    private val pedals = item("3pedals", "Power pedals", GearType.COMPONENT, "pedals", listOf(GearMount(uri(tarmac), day("2026-01-01"))))
-    private val speed = item("3speed", "Speed sensor", GearType.SENSOR, "speed", listOf(GearMount(uri(stumpjumper), day("2026-01-01"))))
+        item("3scrank", "Stumpy crank", GearType.COMPONENT, "powerMeter", listOf(GearMount(uri(stumpjumper), from = day("2026-01-01"))))
+    private val pedals =
+        item("3pedals", "Power pedals", GearType.COMPONENT, "pedals", listOf(GearMount(uri(tarmac), from = day("2026-01-01"))))
+    private val speed =
+        item("3speed", "Speed sensor", GearType.SENSOR, "speed", listOf(GearMount(uri(stumpjumper), from = day("2026-01-01"))))
     private val items = listOf(tarmac, stumpjumper, helmet, strap, crank, stumpyCrank, pedals, speed)
 
     private val meterKey = SensorKey(manufacturer = "SRAM", serialNumber = "3236233426")
@@ -68,7 +73,7 @@ class GearAutoAssignTest {
         ActivityDevice(role = DeviceRole.SENSOR, kind = SensorType.SPEED, manufacturer = "Garmin", model = "Speed 2", serialNumber = "77")
 
     private val ride = ActivityType(Sport.RIDE)
-    private val rideDefaults = GearSportDefault(Sport.RIDE, listOf(uri(tarmac), uri(helmet)))
+    private val rideDefaults = GearSportDefault(Sport.RIDE, gear = listOf(uri(tarmac), uri(helmet)))
 
     private fun record(vararg links: GearSensorLink, profiles: List<GearProfileLink>? = null, ignored: List<SensorKey>? = null) =
         GearAutoAssignRecord(created, sports = listOf(rideDefaults), sensors = links.toList(), profiles = profiles, ignored = ignored)
@@ -85,27 +90,28 @@ class GearAutoAssignTest {
 
     @Test
     fun aLinkedCrankBeatsTheSportDefault() {
-        val resolved = resolve(record(GearSensorLink(meterKey, uri(stumpyCrank))), listOf(edge, meter))
+        val resolved = resolve(record(GearSensorLink(meterKey, gear = uri(stumpyCrank))), listOf(edge, meter))
         assertEquals(listOf(uri(stumpjumper), uri(helmet)), resolved.gear, "the Stumpjumper, not the Tarmac, and the default helmet")
         assertEquals(emptyMap(), resolved.conflicts)
     }
 
     @Test
     fun aProfileFillsInWhenNoSensorMatches() {
-        val links = record(profiles = listOf(GearProfileLink("MOUNTAIN", uri(stumpjumper))))
+        val links = record(profiles = listOf(GearProfileLink("MOUNTAIN", gear = uri(stumpjumper))))
         assertEquals(listOf(uri(stumpjumper), uri(helmet)), resolve(links, listOf(edge, meter), profile = "MOUNTAIN").gear)
         assertEquals(listOf(uri(tarmac), uri(helmet)), resolve(links, listOf(edge), profile = "ROAD").gear, "another profile")
     }
 
     @Test
     fun aSensorBeatsTheProfileForItsGearType() {
-        val links = record(GearSensorLink(meterKey, uri(stumpyCrank)), profiles = listOf(GearProfileLink("ROAD", uri(tarmac))))
+        val links =
+            record(GearSensorLink(meterKey, gear = uri(stumpyCrank)), profiles = listOf(GearProfileLink("ROAD", gear = uri(tarmac))))
         assertEquals(listOf(uri(stumpjumper), uri(helmet)), resolve(links, listOf(meter), profile = "ROAD").gear)
     }
 
     @Test
     fun aMountedCrankBringsTheBikeItWasOnThen() {
-        val links = record(GearSensorLink(meterKey, uri(crank)))
+        val links = record(GearSensorLink(meterKey, gear = uri(crank)))
         assertEquals(uri(tarmac), resolve(links, listOf(meter), at = day("2026-04-15")).gear.first(), "on the Tarmac since March")
         assertEquals(uri(tarmac), resolve(links, listOf(meter), at = day("2026-05-20")).gear.first(), "moved only in June")
         assertEquals(uri(stumpjumper), resolve(links, listOf(meter), at = day("2026-07-01")).gear.first())
@@ -115,15 +121,15 @@ class GearAutoAssignTest {
     @Test
     fun anUnmountedStrapIsAddedItself() {
         val run = ActivityType(Sport.RUN)
-        assertEquals(listOf(uri(strap)), resolve(record(GearSensorLink(strapKey, uri(strap))), listOf(hrm), type = run).gear)
+        assertEquals(listOf(uri(strap)), resolve(record(GearSensorLink(strapKey, gear = uri(strap))), listOf(hrm), type = run).gear)
     }
 
     @Test
     fun sensorsPointingAtTwoBikesAreBothKeptAndFlagged() {
         val links =
             record(
-                GearSensorLink(meterKey, uri(pedals)),
-                GearSensorLink(SensorKey(manufacturer = "Garmin", serialNumber = "77"), uri(speed)),
+                GearSensorLink(meterKey, gear = uri(pedals)),
+                GearSensorLink(SensorKey(manufacturer = "Garmin", serialNumber = "77"), gear = uri(speed)),
             )
         val resolved = resolve(links, listOf(meter, speedDevice))
         assertEquals(listOf(uri(tarmac), uri(stumpjumper), uri(helmet)), resolved.gear)
@@ -134,20 +140,23 @@ class GearAutoAssignTest {
     fun retiredItemsAreSkipped() {
         val retiredStumpy = stumpjumper.copy(record = stumpjumper.record.copy(retiredAt = created))
         val gear = items - stumpjumper + retiredStumpy
-        val links = record(GearSensorLink(meterKey, uri(stumpyCrank)))
+        val links = record(GearSensorLink(meterKey, gear = uri(stumpyCrank)))
         assertEquals(listOf(uri(tarmac), uri(helmet)), resolve(links, listOf(meter), gear = gear).gear, "falls back to the default")
     }
 
     @Test
     fun aDeletedLinkedItemIsSkipped() {
-        val links = record(GearSensorLink(meterKey, AtUri("at://${did.value}/app.activitytracker.gear.item/3gone")))
+        val links = record(GearSensorLink(meterKey, gear = AtUri("at://${did.value}/app.activitytracker.gear.item/3gone")))
         assertEquals(listOf(uri(tarmac), uri(helmet)), resolve(links, listOf(meter)).gear)
     }
 
     @Test
     fun unlinkedDevicesSkipLinkedIgnoredAndUnidentifiedOnes() {
         val links =
-            record(GearSensorLink(meterKey, uri(crank)), ignored = listOf(SensorKey(manufacturer = "garmin", serialNumber = "3510682071")))
+            record(
+                GearSensorLink(meterKey, gear = uri(crank)),
+                ignored = listOf(SensorKey(manufacturer = "garmin", serialNumber = "3510682071")),
+            )
         val bare = ActivityDevice(role = DeviceRole.SENSOR, kind = SensorType.CADENCE)
         val unlinked = GearAutoAssign.unlinked(listOf(edge, meter, hrm, hrm, bare), links)
         assertEquals(listOf(strapKey), unlinked.map { it.key }, "the HRM once; the Edge is ignored and the bare sensor has no key")

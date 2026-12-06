@@ -304,8 +304,9 @@ class ActivityDetailPresenterTest : ActivityDetailTestBase() {
     @Test
     fun theDeviceSectionListsTheGearTheViewerMaySee() {
         val created = Instant.parse("2026-10-05T08:00:00Z")
-        val bike = GearView(AtUri("at://did:plc:alice/${Nsid.GEAR_ITEM}/3bike"), "Stumpjumper", GearType.BIKE, kind = "mountain")
-        val helmet = GearView(AtUri("at://did:plc:alice/${Nsid.GEAR_ITEM}/3helmet"), "Helmet", GearType.HELMET)
+        val bike =
+            GearView(AtUri("at://did:plc:alice/${Nsid.GEAR_ITEM}/3bike"), name = "Stumpjumper", type = GearType.BIKE, kind = "mountain")
+        val helmet = GearView(AtUri("at://did:plc:alice/${Nsid.GEAR_ITEM}/3helmet"), name = "Helmet", type = GearType.HELMET)
         val view =
             ActivityView(
                 uri = AtUri("at://did:plc:alice/${Nsid.FEED_ACTIVITY}/3kride"),

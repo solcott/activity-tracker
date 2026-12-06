@@ -34,6 +34,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.Tid
 import io.github.solcott.activitytracker.lexicon.app.ClubEventKind
 import io.github.solcott.activitytracker.lexicon.app.ClubEventView
+import io.github.solcott.activitytracker.lexicon.app.MIN_QUERY_LENGTH
 import io.github.solcott.activitytracker.lexicon.app.PlaceView
 import io.github.solcott.activitytracker.lexicon.app.SearchPlaces
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
@@ -157,7 +158,7 @@ fun ClubEventEditPresenter(
             .onFailure { e ->
                 places = emptyList()
                 // As on Create club: with no place search on this AppView the pin is the way; any other failure is said.
-                if (e is XrpcException && e.error == SearchPlaces.UNAVAILABLE) {
+                if (e is XrpcException && e.error == SearchPlaces.PLACE_SEARCH_UNAVAILABLE) {
                     placeSearchUnavailable = true
                 } else {
                     error = uiErrorOf(UiError.Kind.SearchPlaces, e)

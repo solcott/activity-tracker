@@ -73,9 +73,15 @@ internal object QualityReport {
             }
         val agreement =
             tread.agreement.map { (key, meters) ->
-                DatasetAgreement(key.dataset, DATASET_OSM, key.detail, meters[0].roundToLong(), meters[1].roundToLong())
+                DatasetAgreement(
+                    key.dataset,
+                    other = DATASET_OSM,
+                    detail = key.detail,
+                    sharedMeters = meters[0].roundToLong(),
+                    agreedMeters = meters[1].roundToLong(),
+                )
             }
-        return SegmentQualityReport(datasets, agreement.ifEmpty { null })
+        return SegmentQualityReport(datasets, agreement = agreement.ifEmpty { null })
     }
 
     /** One log line summarising [quality]. */
@@ -116,7 +122,7 @@ internal object QualityReport {
             for (detail in detailValues(way.rules.facts(way.tags, group)).keys) given.merge(detail, 1, Int::plus)
         }
         val mapped = (rules as? MappedRules)?.mapping?.attributes?.keys.orEmpty()
-        return TrailDetail.all.filter { it in given || it in mapped }.map { DetailCount(it, given[it] ?: 0) }
+        return TrailDetail.all.filter { it in given || it in mapped }.map { DetailCount(it, given = given[it] ?: 0) }
     }
 
     private fun groupOf(way: OsmWay): String? =

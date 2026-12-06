@@ -8,6 +8,9 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.GearAutoAssignRecord
 import io.github.solcott.activitytracker.lexicon.app.GearMounts
 import io.github.solcott.activitytracker.lexicon.app.SensorKey
+import io.github.solcott.activitytracker.lexicon.app.matches
+import io.github.solcott.activitytracker.lexicon.app.normalized
+import io.github.solcott.activitytracker.lexicon.app.of
 import kotlin.time.Instant
 
 /**

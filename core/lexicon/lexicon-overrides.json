@@ -22,7 +22,11 @@
     "community.lexicon": "io.github.solcott.activitytracker.lexicon.community"
   },
   "generated": [
+    "app.activitytracker.gear",
     "app.activitytracker.graph",
+    "app.activitytracker.importer",
+    "app.activitytracker.moderation",
+    "app.activitytracker.place",
     "community.lexicon",
     "org.atgrp"
   ],
@@ -110,6 +114,10 @@
           "reason": "A training value, held as Long like the rest of the athlete's training figures."
         }
       }
+    },
+    "app.activitytracker.club.defs#area": {
+      "kotlin": "ClubArea",
+      "reason": "Named for the club it bounds, as the club types are."
     },
     "app.activitytracker.club.defs#leaderEntry": {
       "fields": {
@@ -310,6 +318,10 @@
           "reason": "A dive measurement, held as Long like the rest of the dive figures."
         }
       }
+    },
+    "app.activitytracker.feed.activity#image": {
+      "kotlin": "ActivityMedia.Image",
+      "reason": "Nested in the activity media union it is a member of."
     },
     "app.activitytracker.feed.activity#skiRun": {
       "fields": {
@@ -599,6 +611,26 @@
       "kotlin": "SegmentTrackData",
       "reason": "Named for the record it belongs to."
     },
+    "app.activitytracker.gear.autoAssign": {
+      "kotlin": "GearAutoAssignRecord",
+      "reason": "Named for the gear it holds, as every gear type is."
+    },
+    "app.activitytracker.gear.autoAssign#profileLink": {
+      "kotlin": "GearProfileLink",
+      "reason": "Named for the gear it holds, as every gear type is."
+    },
+    "app.activitytracker.gear.autoAssign#sensorLink": {
+      "kotlin": "GearSensorLink",
+      "reason": "Named for the gear it holds, as every gear type is."
+    },
+    "app.activitytracker.gear.autoAssign#sportDefault": {
+      "kotlin": "GearSportDefault",
+      "reason": "Named for the gear it holds, as every gear type is."
+    },
+    "app.activitytracker.gear.collection": {
+      "kotlin": "GearCollectionRecord",
+      "reason": "Named for the gear it holds, as every gear type is."
+    },
     "app.activitytracker.gear.defs#gearStarting": {
       "fields": {
         "distance": {
@@ -649,6 +681,10 @@
     },
     "app.activitytracker.gear.item": {
       "fields": {
+        "$type": {
+          "property": "recordType",
+          "reason": "type is the gear's own field."
+        },
         "startingDistance": {
           "long": true,
           "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
@@ -656,8 +692,18 @@
         "startingTime": {
           "long": true,
           "reason": "A duration, held as Long like the mirror's other durations, so totals summed from it can't overflow."
+        },
+        "type": {
+          "constants": "GearType",
+          "reason": "Named for what the values are, gear types."
         }
-      }
+      },
+      "kotlin": "GearItemRecord",
+      "reason": "Named for the gear it holds, as every gear type is."
+    },
+    "app.activitytracker.gear.item#mount": {
+      "kotlin": "GearMount",
+      "reason": "Named for the gear it holds, as every gear type is."
     },
     "app.activitytracker.graph.getBlocks#blockView": {
       "fields": {
@@ -679,7 +725,57 @@
           "long": true,
           "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
         }
-      }
+      },
+      "kotlin": "DatasetAgreement",
+      "reason": "Named for what agrees, two datasets."
+    },
+    "app.activitytracker.importer.defs#candidate": {
+      "kotlin": "SegmentCandidate",
+      "reason": "Named for what it is, a candidate segment, beside the segment types."
+    },
+    "app.activitytracker.importer.defs#duplicateCheck": {
+      "kotlin": "SegmentCandidateCheck",
+      "reason": "Named for what it checks, a candidate segment."
+    },
+    "app.activitytracker.importer.defs#handoff": {
+      "fields": {
+        "kind": {
+          "constants": "HandoffKind",
+          "reason": "Named for what the values are, the kinds of subject handed off."
+        }
+      },
+      "kotlin": "SubjectHandoff",
+      "reason": "Named for what it hands off, a segment or dive site."
+    },
+    "app.activitytracker.importer.defs#qualityReport": {
+      "kotlin": "SegmentQualityReport",
+      "reason": "Named for what it reports on, an import run's segments."
+    },
+    "app.activitytracker.importer.defs#rejection": {
+      "kotlin": "SegmentCandidateRejection",
+      "reason": "Named for what it rejects, a candidate segment."
+    },
+    "app.activitytracker.importer.defs#sitePosition": {
+      "kotlin": "DiveSitePosition",
+      "reason": "Named for what it places, a dive site."
+    },
+    "app.activitytracker.importer.getSegmentLines#segmentLine": {
+      "kotlin": "GetSegmentLines.SegmentLine",
+      "reason": "Nested in the query it belongs to, as the hand-written mirror had it."
+    },
+    "app.activitytracker.moderation.defs#label": {
+      "fields": {
+        "val": {
+          "property": "value",
+          "reason": "val is a Kotlin keyword."
+        }
+      },
+      "kotlin": "LabelView",
+      "reason": "A view of a label, beside the other views; not atproto's label."
+    },
+    "app.activitytracker.moderation.getRole": {
+      "kotlin": "GetModerationRole",
+      "reason": "Named for whose role it reads, a moderator's."
     },
     "app.activitytracker.space.notifySpace": {
       "fields": {

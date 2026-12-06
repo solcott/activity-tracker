@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.lexicon.app.GearProfileLink
 import io.github.solcott.activitytracker.lexicon.app.GearSensorLink
 import io.github.solcott.activitytracker.lexicon.app.GearSportDefault
 import io.github.solcott.activitytracker.lexicon.app.GearType
+import io.github.solcott.activitytracker.lexicon.app.RKEY
 import io.github.solcott.activitytracker.lexicon.app.SensorKey
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.SubSport
@@ -29,9 +30,10 @@ class GearDefaultsTest {
     private val pds = FakeAthletePds()
     private val did = pds.did
     private val created = Instant.parse("2026-10-20T12:00:00Z")
-    private val tarmac = GearItem("3tarmac", GearItemRecord("Tarmac", GearType.BIKE, created), Visibility.PUBLIC)
-    private val stumpjumper = GearItem("3stumpy", GearItemRecord("Stumpjumper", GearType.BIKE, created), Visibility.PUBLIC)
-    private val helmet = GearItem("3helmet", GearItemRecord("Helmet", GearType.HELMET, created), Visibility.SELF)
+    private val tarmac = GearItem("3tarmac", GearItemRecord("Tarmac", type = GearType.BIKE, createdAt = created), Visibility.PUBLIC)
+    private val stumpjumper =
+        GearItem("3stumpy", GearItemRecord("Stumpjumper", type = GearType.BIKE, createdAt = created), Visibility.PUBLIC)
+    private val helmet = GearItem("3helmet", GearItemRecord("Helmet", type = GearType.HELMET, createdAt = created), Visibility.SELF)
     private val items = listOf(tarmac, stumpjumper, helmet)
 
     private fun uri(item: GearItem): AtUri = item.uri(did)
@@ -44,8 +46,8 @@ class GearDefaultsTest {
             updatedAt = created,
             sports =
                 listOf(
-                    GearSportDefault(Sport.RIDE, listOf(uri(tarmac), uri(helmet))),
-                    GearSportDefault(Sport.RIDE, listOf(uri(stumpjumper)), subSport = SubSport.MOUNTAIN),
+                    GearSportDefault(Sport.RIDE, gear = listOf(uri(tarmac), uri(helmet))),
+                    GearSportDefault(Sport.RIDE, gear = listOf(uri(stumpjumper)), subSport = SubSport.MOUNTAIN),
                 ),
         )
 
@@ -124,7 +126,9 @@ class GearDefaultsTest {
         repo.editLinks(GearLinkEdit(ignore = listOf(edge)))
         val after =
             repo.editLinks(
-                GearLinkEdit(link = listOf(GearSensorLink(SensorKey(manufacturer = "garmin", serialNumber = "3510682071"), uri(tarmac)))),
+                GearLinkEdit(
+                    link = listOf(GearSensorLink(SensorKey(manufacturer = "garmin", serialNumber = "3510682071"), gear = uri(tarmac))),
+                ),
             )
         assertEquals(null, after.ignored)
         assertEquals(listOf(uri(tarmac)), after.sensors?.map { it.gear })
@@ -135,7 +139,7 @@ class GearDefaultsTest {
     @Test
     fun ignoringADeviceRemovesItsLink() = runTest {
         val repo = defaults()
-        repo.editLinks(GearLinkEdit(link = listOf(GearSensorLink(meter, uri(tarmac)))))
+        repo.editLinks(GearLinkEdit(link = listOf(GearSensorLink(meter, gear = uri(tarmac)))))
         val after = repo.editLinks(GearLinkEdit(ignore = listOf(meter)))
         assertEquals(null, after.sensors)
         assertEquals(listOf(meter), after.ignored)
@@ -145,8 +149,8 @@ class GearDefaultsTest {
     fun aKeyLinksToOneItemAndUnlinkingLeavesTheRest() = runTest {
         val repo = defaults()
         repo.setTypes(uri(tarmac), listOf(ride))
-        repo.editLinks(GearLinkEdit(link = listOf(GearSensorLink(meter, uri(tarmac)), GearSensorLink(edge, uri(tarmac)))))
-        val relinked = repo.editLinks(GearLinkEdit(link = listOf(GearSensorLink(meter, uri(stumpjumper)))))
+        repo.editLinks(GearLinkEdit(link = listOf(GearSensorLink(meter, gear = uri(tarmac)), GearSensorLink(edge, gear = uri(tarmac)))))
+        val relinked = repo.editLinks(GearLinkEdit(link = listOf(GearSensorLink(meter, gear = uri(stumpjumper)))))
         assertEquals(listOf(edge to uri(tarmac), meter to uri(stumpjumper)), relinked.sensors?.map { it.key to it.gear })
         val after = repo.editLinks(GearLinkEdit(unlink = listOf(meter)))
         assertEquals(listOf(edge), after.sensors?.map { it.key })
@@ -156,9 +160,9 @@ class GearDefaultsTest {
     @Test
     fun aProfileLinksToOneItem() = runTest {
         val repo = defaults()
-        repo.editLinks(GearLinkEdit(linkProfiles = listOf(GearProfileLink("MOUNTAIN", uri(tarmac)))))
-        val after = repo.editLinks(GearLinkEdit(linkProfiles = listOf(GearProfileLink("MOUNTAIN", uri(stumpjumper)))))
-        assertEquals(listOf(GearProfileLink("MOUNTAIN", uri(stumpjumper))), after.profiles)
+        repo.editLinks(GearLinkEdit(linkProfiles = listOf(GearProfileLink("MOUNTAIN", gear = uri(tarmac)))))
+        val after = repo.editLinks(GearLinkEdit(linkProfiles = listOf(GearProfileLink("MOUNTAIN", gear = uri(stumpjumper)))))
+        assertEquals(listOf(GearProfileLink("MOUNTAIN", gear = uri(stumpjumper))), after.profiles)
         assertEquals(null, repo.editLinks(GearLinkEdit(unlinkProfiles = setOf("MOUNTAIN"))).profiles)
     }
 
@@ -191,8 +195,8 @@ class GearDefaultsTest {
             )
         assertEquals(
             setOf(
-                GearSportDefault(Sport.RIDE, listOf(uri(tarmac))),
-                GearSportDefault(Sport.RIDE, listOf(uri(stumpjumper)), SubSport.MOUNTAIN),
+                GearSportDefault(Sport.RIDE, gear = listOf(uri(tarmac))),
+                GearSportDefault(Sport.RIDE, gear = listOf(uri(stumpjumper)), subSport = SubSport.MOUNTAIN),
             ),
             stored.sports.orEmpty().toSet(),
             "both devices' defaults are kept",

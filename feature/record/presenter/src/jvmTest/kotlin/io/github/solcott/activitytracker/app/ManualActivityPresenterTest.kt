@@ -502,12 +502,13 @@ class ManualActivityPresenterTest {
     fun aManualRideStartsWithItsDefaultBikeAndSavesIt() = runTest {
         val created = Instant.parse("2026-10-20T12:00:00Z")
         fixture.gear.getOrPut("repo") { mutableMapOf() }["3tarmac"] =
-            AtJson.encodeToJsonElement(GearItemRecord.serializer(), GearItemRecord("Tarmac", GearType.BIKE, created)) as JsonObject
+            AtJson.encodeToJsonElement(GearItemRecord.serializer(), GearItemRecord("Tarmac", type = GearType.BIKE, createdAt = created))
+                as JsonObject
         val tarmac = AtUri("at://${fixture.did.value}/${Nsid.GEAR_ITEM}/3tarmac")
         fixture.gearAutoAssign =
             AtJson.encodeToString(
                 GearAutoAssignRecord.serializer(),
-                GearAutoAssignRecord(created, listOf(GearSportDefault(Sport.RIDE, listOf(tarmac)))),
+                GearAutoAssignRecord(created, sports = listOf(GearSportDefault(Sport.RIDE, gear = listOf(tarmac)))),
             )
         val repos = fixture.repos()
         val navigator = FakeNavigator(ManualActivityScreen)

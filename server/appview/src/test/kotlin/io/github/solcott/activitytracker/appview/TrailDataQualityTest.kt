@@ -216,7 +216,7 @@ class TrailDataQualityTest : SegmentTestBase() {
         stage(draper("draper-1"), region = "us-utah", revision = "r1")
         importerSegment("draper-1")
         stage(osm("osm-1"), region = "us-utah", revision = "r2")
-        runBlocking { candidates().finish(Did(importer), FinishSegmentCandidates.Input("us-utah", "r2")) }
+        runBlocking { candidates().finish(Did(importer), FinishSegmentCandidates.Input("us-utah", revision = "r2")) }
         assertEquals(
             "us-ut-draper",
             runBlocking {
@@ -257,29 +257,48 @@ class TrailDataQualityTest : SegmentTestBase() {
 
     @Test
     fun finishingStoresTheRunsQualityReport() {
-        val report = SegmentQualityReport(listOf(DatasetQuality("us-ut-draper", 180, sparseLines = 0, spikes = 1, missedJunctions = 2)))
+        val report =
+            SegmentQualityReport(listOf(DatasetQuality("us-ut-draper", features = 180, sparseLines = 0, spikes = 1, missedJunctions = 2)))
         stage(draper("draper-1"), region = "us-utah", revision = "r1")
-        val stored = runBlocking { candidates().finish(Did(importer), FinishSegmentCandidates.Input("us-utah", "r1", report)) }
+        val stored = runBlocking {
+            candidates().finish(Did(importer), FinishSegmentCandidates.Input("us-utah", revision = "r1", quality = report))
+        }
         assertEquals(true, stored.qualityStored)
         assertEquals(report, storedReport("us-utah"))
 
         // A later run without a report leaves it in place.
         stage(draper("draper-1"), region = "us-utah", revision = "r2")
-        val none = runBlocking { candidates().finish(Did(importer), FinishSegmentCandidates.Input("us-utah", "r2")) }
+        val none = runBlocking { candidates().finish(Did(importer), FinishSegmentCandidates.Input("us-utah", revision = "r2")) }
         assertNull(none.qualityStored)
         assertEquals(report, storedReport("us-utah"))
 
         // One too large isn't stored, and the run still finishes.
-        val big = report.copy(agreement = List(2048) { DatasetAgreement("a".repeat(64), "b".repeat(64), "c".repeat(64), 1, 1) })
+        val big =
+            report.copy(
+                agreement =
+                    List(2048) {
+                        DatasetAgreement(
+                            "a".repeat(64),
+                            other = "b".repeat(64),
+                            detail = "c".repeat(64),
+                            sharedMeters = 1,
+                            agreedMeters = 1,
+                        )
+                    },
+            )
         stage(draper("draper-1"), region = "us-utah", revision = "r3")
-        val refused = runBlocking { candidates().finish(Did(importer), FinishSegmentCandidates.Input("us-utah", "r3", big)) }
+        val refused = runBlocking {
+            candidates().finish(Did(importer), FinishSegmentCandidates.Input("us-utah", revision = "r3", quality = big))
+        }
         assertEquals(false, refused.qualityStored)
         assertEquals(report, storedReport("us-utah"))
 
         // One outside the lexicon's limits isn't stored either.
         val invalid = report.copy(datasets = listOf(report.datasets.single().copy(dataset = "Not An Id")))
         stage(draper("draper-1"), region = "us-utah", revision = "r4")
-        val bad = runBlocking { candidates().finish(Did(importer), FinishSegmentCandidates.Input("us-utah", "r4", invalid)) }
+        val bad = runBlocking {
+            candidates().finish(Did(importer), FinishSegmentCandidates.Input("us-utah", revision = "r4", quality = invalid))
+        }
         assertEquals(false, bad.qualityStored)
         assertEquals(report, storedReport("us-utah"))
     }
@@ -298,16 +317,24 @@ class TrailDataQualityTest : SegmentTestBase() {
     private fun draper(id: String, east: Double = 0.0) =
         SegmentCandidate(
             id,
-            "ride",
-            "Trail",
-            lineOf(listOf(east to 0.0, east to 1000.0)),
-            SegmentSource.AGENCY,
-            "CC0-1.0",
+            sport = "ride",
+            name = "Trail",
+            line = lineOf(listOf(east to 0.0, east to 1000.0)),
+            source = SegmentSource.AGENCY,
+            license = "CC0-1.0",
             dataset = "us-ut-draper",
         )
 
     private fun osm(id: String, east: Double = 0.0) =
-        SegmentCandidate(id, "ride", "Trail", lineOf(listOf(east to 0.0, east to 1000.0)), SegmentSource.OSM, "ODbL-1.0", dataset = "osm")
+        SegmentCandidate(
+            id,
+            sport = "ride",
+            name = "Trail",
+            line = lineOf(listOf(east to 0.0, east to 1000.0)),
+            source = SegmentSource.OSM,
+            license = "ODbL-1.0",
+            dataset = "osm",
+        )
 
     /** Sets [rkey]'s adopted community value for its detail, as the adoption pass does. */
     private fun adopt(rkey: String, value: TrailAttributes) = runBlocking {

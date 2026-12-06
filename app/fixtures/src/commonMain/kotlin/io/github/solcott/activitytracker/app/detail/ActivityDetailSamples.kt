@@ -585,7 +585,7 @@ object ActivityDetailSamples {
                                 ),
                         ),
                     ),
-                "hidden" to state(page.copy(activity = activity.copy(labels = listOf(LabelView(Did("did:plc:labeler"), "!hide"))))),
+                "hidden" to state(page.copy(activity = activity.copy(labels = listOf(LabelView(Did("did:plc:labeler"), value = "!hide"))))),
                 "segments" to state(page.copy(segments = nestedSegments, lifts = liftRides)),
                 "moreCharts" to state(page.copy(page = moreChartsPage, partners = persistentListOf())),
                 "dive" to state(page.copy(page = divePage, partners = persistentListOf())),

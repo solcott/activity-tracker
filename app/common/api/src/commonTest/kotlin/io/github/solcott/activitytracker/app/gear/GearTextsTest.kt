@@ -13,7 +13,7 @@ import kotlinx.collections.immutable.persistentListOf
 /** What gear is called and how its usage reads (dev/shared-display-text, gear/gear-usage). Numbers as the machine's locale writes them. */
 class GearTextsTest {
     private fun totals(distance: Long = 0, movingTime: Long = 0, days: Long = 0, vertical: Long = 0) =
-        GearTotals(activities = 1, movingTime, distance, elevationGain = 0, elevationLoss = vertical, days = days)
+        GearTotals(activities = 1, movingTime = movingTime, distance = distance, elevationGain = 0, elevationLoss = vertical, days = days)
 
     private fun written(n: Long) = AppText.written(formatWhole(n))
 

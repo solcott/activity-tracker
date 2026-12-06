@@ -41,6 +41,8 @@ import io.github.solcott.activitytracker.lexicon.app.GearMounts
 import io.github.solcott.activitytracker.lexicon.app.GetGear
 import io.github.solcott.activitytracker.lexicon.app.MountGraph
 import io.github.solcott.activitytracker.lexicon.app.MountProblem
+import io.github.solcott.activitytracker.lexicon.app.id
+import io.github.solcott.activitytracker.lexicon.app.weak
 import io.github.solcott.dataresult.mapData
 import io.github.solcott.uistate.circuit.produceRetainedContentState
 import io.github.solcott.uistate.circuit.rememberRetainedPaging
@@ -241,7 +243,7 @@ private fun candidatesFor(parent: AtUri, did: Did, items: List<GearItem>, at: In
             item.uri(did) != parent &&
                 item.record.retiredAt == null &&
                 GearMounts.open(mounts) == null &&
-                GearMounts.problem(item.uri(did), mounts + GearMount(parent, at), graph) == null
+                GearMounts.problem(item.uri(did), mounts + GearMount(parent, from = at), graph) == null
         }
         .sortedBy { it.record.name.lowercase() }
         .map { GearMountCandidate(it.rkey, it.record.name, it.record.type, it.record.kind) }

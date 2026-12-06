@@ -73,7 +73,7 @@ class RefineTest {
             .jsonObject
 
     private fun candidate(id: String, line: String = fine, name: String = "Rush") =
-        SegmentCandidate(id, "ride", name, line, "osm", "ODbL-1.0")
+        SegmentCandidate(id, sport = "ride", name = name, line = line, source = "osm", license = "ODbL-1.0")
 
     private fun file(vararg candidates: SegmentCandidate) = CandidatesFile("us-utah", candidates.toList())
 

@@ -6,6 +6,9 @@ import io.github.solcott.activitytracker.lexicon.app.GearItemRecord
 import io.github.solcott.activitytracker.lexicon.app.GearMount
 import io.github.solcott.activitytracker.lexicon.app.GearType
 import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.kinds
+import io.github.solcott.activitytracker.lexicon.app.known
+import io.github.solcott.activitytracker.lexicon.app.knownKind
 import io.github.solcott.activitytracker.lexicon.atproto.BlobRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -58,8 +61,8 @@ class GearItemSerializationTest {
                 kind = "chain",
                 mounts =
                     listOf(
-                        GearMount(bike, Instant.parse("2026-03-01T00:00:00Z"), Instant.parse("2026-07-01T00:00:00Z")),
-                        GearMount(bike, Instant.parse("2026-08-01T00:00:00Z")),
+                        GearMount(bike, from = Instant.parse("2026-03-01T00:00:00Z"), to = Instant.parse("2026-07-01T00:00:00Z")),
+                        GearMount(bike, from = Instant.parse("2026-08-01T00:00:00Z")),
                     ),
             )
         val json = AtJson.encodeToJsonElement(GearItemRecord.serializer(), chain).jsonObject
@@ -71,7 +74,7 @@ class GearItemSerializationTest {
 
     @Test
     fun nameOnlyItemWritesNoOptionalFields() {
-        val shoes = GearItemRecord("Old trainers", GearType.SHOES, Instant.parse("2026-10-20T12:00:00Z"))
+        val shoes = GearItemRecord("Old trainers", type = GearType.SHOES, createdAt = Instant.parse("2026-10-20T12:00:00Z"))
         val json = AtJson.encodeToJsonElement(GearItemRecord.serializer(), shoes).jsonObject
         assertEquals(setOf("\$type", "name", "type", "createdAt"), json.keys)
         assertEquals(shoes, AtJson.decodeFromJsonElement(GearItemRecord.serializer(), json))

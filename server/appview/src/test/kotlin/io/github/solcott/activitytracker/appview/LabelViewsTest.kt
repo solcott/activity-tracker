@@ -13,7 +13,7 @@ import kotlin.test.assertEquals
 
 /** `Labels in views` (`moderation/labels`): each view carries the labels that apply to it, and its author's on `author`. */
 class LabelViewsTest : ModerationTestBase() {
-    private fun labels(vararg values: String) = values.map { LabelView(Did(labeler), it) }
+    private fun labels(vararg values: String) = values.map { LabelView(Did(labeler), value = it) }
 
     @Test
     fun anActivityViewCarriesItsLabelsAndItsAuthorsOnAuthor() = testApplication {

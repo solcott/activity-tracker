@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteRecord
 import io.github.solcott.activitytracker.lexicon.app.GetHandoffs
+import io.github.solcott.activitytracker.lexicon.app.HandoffKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.SegmentRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentSource
@@ -40,7 +41,7 @@ internal suspend fun handoff(clients: Clients, clock: Clock = Clock.System): Han
         var cursor: String? = null
         do {
             val page = clients.asImporter {
-                clients.appView.query(GetHandoffs.method, GetHandoffs.Params(SegmentCandidates.MAX_BATCH, cursor))
+                clients.appView.query(GetHandoffs.method, GetHandoffs.Params(SegmentCandidates.MAX_BATCH, cursor = cursor))
             }
             val drafts =
                 page.handoffs.mapNotNull { handoff ->
@@ -62,7 +63,7 @@ internal suspend fun handoff(clients: Clients, clock: Clock = Clock.System): Han
 /** [handoff]'s collection and record, or null when it is of an unknown kind or lacks what its kind needs. */
 private fun recordOf(handoff: SubjectHandoff, clock: Clock): Pair<String, JsonElement>? =
     when (handoff.kind) {
-        SubjectHandoff.SEGMENT -> {
+        HandoffKind.SEGMENT -> {
             val sport = handoff.sport
             val line = handoff.line
             if (sport == null || line == null) null
@@ -81,7 +82,7 @@ private fun recordOf(handoff: SubjectHandoff, clock: Clock): Pair<String, JsonEl
                         ),
                     )
         }
-        SubjectHandoff.SITE -> {
+        HandoffKind.SITE -> {
             val lat = handoff.lat
             val lng = handoff.lng
             val radius = handoff.radius

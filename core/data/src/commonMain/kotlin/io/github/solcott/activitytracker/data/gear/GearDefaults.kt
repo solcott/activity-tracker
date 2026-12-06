@@ -25,8 +25,11 @@ import io.github.solcott.activitytracker.lexicon.app.GearAutoAssignRecord
 import io.github.solcott.activitytracker.lexicon.app.GearProfileLink
 import io.github.solcott.activitytracker.lexicon.app.GearSensorLink
 import io.github.solcott.activitytracker.lexicon.app.GearSportDefault
+import io.github.solcott.activitytracker.lexicon.app.RKEY
 import io.github.solcott.activitytracker.lexicon.app.SensorKey
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.matches
+import io.github.solcott.activitytracker.lexicon.app.normalized
 import io.github.solcott.dataresult.Outcome
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.Flow
@@ -195,7 +198,7 @@ private fun withTypes(before: GearAutoAssignRecord, item: AtUri, types: Collecti
             else entry.copy(gear = entry.gear - item)
         }
     val listed = kept.map { ActivityType(it.sport, it.subSport) }.toSet()
-    val added = wanted.filter { it !in listed }.map { GearSportDefault(it.sport, listOf(item), it.subSport) }
+    val added = wanted.filter { it !in listed }.map { GearSportDefault(it.sport, gear = listOf(item), subSport = it.subSport) }
     return before.copy(sports = (kept + added).filter { it.gear.isNotEmpty() }.take(GearAutoAssignRecord.MAX_SPORTS).ifEmpty { null })
 }
 

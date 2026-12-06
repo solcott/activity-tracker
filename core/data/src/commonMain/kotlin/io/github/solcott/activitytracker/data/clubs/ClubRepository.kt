@@ -387,7 +387,7 @@ class ClubRepository(
 
     /** Places matching [query] in the AppView's region (design D10); throws with `PlaceSearchUnavailable` when it has no geocoder. */
     suspend fun searchPlaces(query: String): SearchPlaces.Output =
-        clients.appView.query(SearchPlaces.method, SearchPlaces.Params(query.trim().take(SearchPlaces.MAX_QUERY_LENGTH)))
+        clients.appView.query(SearchPlaces.method, SearchPlaces.Params(query.trim().take(SearchPlaces.MAX_Q_LENGTH)))
 
     /**
      * Creates a club at [hostUrl] (design D2): provisions it with this app's session, writes the owner tier, its club space, its discussion
