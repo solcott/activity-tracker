@@ -424,6 +424,8 @@ data class ClubThreadPage(
     val revealed: Boolean = false,
     /** The club's name, which a taken-down thread's placeholder names. */
     val clubName: String = "",
+    /** The author's role in the club (Owner, Admin, Moderator), the post card's badge beside their name; null for a member or unknown. */
+    val authorRole: AppText? = null,
 ) {
     val isOwn: Boolean
         get() = thread.author.did == viewerDid

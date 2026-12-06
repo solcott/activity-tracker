@@ -17,6 +17,7 @@ import io.github.solcott.activitytracker.app.fixtures.pagedSamples
 import io.github.solcott.activitytracker.app.interactions.CommentThread
 import io.github.solcott.activitytracker.app.interactions.CommentsPaging
 import io.github.solcott.activitytracker.app.interactions.CommentsState
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityMediaView
@@ -260,6 +261,8 @@ object ClubThreadSamples {
         confirmDelete: Boolean = false,
         error: UiError? = null,
         pinNeedsClubSignIn: Boolean = false,
+        // The thread's author runs the club, so the post card's person line carries Owner.
+        authorRole: AppText? = AppText.named("club_role_owner"),
     ): ClubThreadPage =
         ClubThreadPage(
             thread = thread,
@@ -271,6 +274,7 @@ object ClubThreadSamples {
             confirmDelete = confirmDelete,
             error = error,
             pinNeedsClubSignIn = pinNeedsClubSignIn,
+            authorRole = authorRole,
         )
 
     private val sidePane = PagedStates.loaded(ClubDiscussionSamples.threads, Unit)

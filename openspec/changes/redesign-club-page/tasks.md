@@ -15,15 +15,15 @@ Lands after `add-club-events` (its `AppViewRow`, `EventDateBlock` and `club.getE
 
 ## 3. The club page on Compose
 
-- [ ] 3.1 Redraw `ClubUi`'s header: the identity row for members on every view but About, the full header (mosaic, overlapping avatar, name, details line, visibility badge) with the main action at full width for non-members and on About; drop the header card (D1, D2).
-- [ ] 3.2 Place the This week card between the identity row and the view row, with the next ride as the Events card body, the strip and the week line (D3).
-- [ ] 3.3 Keep the view row pinning under the bar and the bar taking the name once the header has gone; make the identity row and the card scroll away (D1, D4).
-- [ ] 3.4 Restyle Discussions (thread rows in one card, New thread pill, unread mark), Stats (menu chips, `StatBlock` totals, board card with the "you" tint) and About (cards of rules and members, first 8 then All) (D5).
-- [ ] 3.5 Wide windows: the side pane holds the full header, main action and This week card, the content pane the view row and view (D7).
+- [x] 3.1 Redraw `ClubUi`'s header: the identity row for members on every view but About, the full header (mosaic, overlapping avatar, name, details line, visibility badge) with the main action at full width for non-members and on About; drop the header card (D1, D2).
+- [x] 3.2 Place the This week card between the identity row and the view row, with the next ride as the Events card body, the strip and the week line (D3).
+- [x] 3.3 Keep the view row pinning under the bar and the bar taking the name once the header has gone; make the identity row and the card scroll away (D1, D4).
+- [x] 3.4 Restyle Discussions (thread rows in one card, New thread pill, unread mark), Stats (menu chips, `StatBlock` totals, board card with the "you" tint) and About (cards of rules and members, first 8 then All) (D5).
+- [x] 3.5 Wide windows: the side pane holds the full header, main action and This week card, the content pane the view row and view (D7).
 
 ## 4. The thread page on Compose
 
-- [ ] 4.1 Redraw `ClubThreadUi` as a post card (person line with role badge, title, text, photos, embed, `SocialCountsRow`) with Replies under it as rows, replies indented one level, and the comment field pinned at the bottom (D6).
+- [x] 4.1 Redraw `ClubThreadUi` as a post card (person line with role badge, title, text, photos, embed, `SocialCountsRow`) with Replies under it as rows, replies indented one level, and the comment field pinned at the bottom (D6). The author's role comes from `club.getMembers` asked for the author alone (its existing `actors` filter), so no query changes.
 
 ## 5. iOS
 

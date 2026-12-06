@@ -171,6 +171,8 @@ class ClubDiscussionsUiTest {
             onNodeWithText("Reply to", substring = true).assertDoesNotExist()
         }
         show({ ClubThreadUi(ClubThreadSamples.all.getValue(SampleKind.LOADED)) }) {
+            // The author's person line carries their role in the club (design D6).
+            onNodeWithText("Owner").assertExists()
             onAllNodesWithText("Reply").onFirst().assertExists()
             onAllNodesWithContentDescription("Like comment").onFirst().assertExists()
             // The field names the thread it answers (design D6).

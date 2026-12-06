@@ -146,9 +146,9 @@ private fun ThreadMenu(page: ClubThreadPage, send: (ClubThreadEvent) -> Unit) {
 }
 
 /**
- * The thread as a post card (design D6): the author's person line (avatar, name, when), the pin and announcement marks, the title in
- * title-large, the text, its photos, what it shares, and its like and reply counts on the shared [SocialCountsRow]. A thread the club took
- * down or hid keeps its place as the moderation parts draw it, with the author's notice and Appeal over it.
+ * The thread as a post card (design D6): the author's person line (avatar, name with their role's badge, when), the pin and announcement
+ * marks, the title in title-large, the text, its photos, what it shares, and its like and reply counts on the shared [SocialCountsRow]. A
+ * thread the club took down or hid keeps its place as the moderation parts draw it, with the author's notice and Appeal over it.
  */
 private fun LazyListScope.body(page: ClubThreadPage, send: (ClubThreadEvent) -> Unit) {
     item(key = "thread") {
@@ -175,13 +175,17 @@ private fun LazyListScope.body(page: ClubThreadPage, send: (ClubThreadEvent) -> 
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Avatar(thread.author.avatar, shownNameLabel(thread.author), AUTHOR_AVATAR, Modifier.clearAndSetSemantics {})
                         Column(Modifier.weight(1f)) {
-                            Text(
-                                shownNameLabel(thread.author),
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    shownNameLabel(thread.author),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                )
+                                page.authorRole?.let { MarkBadge(it.string()) }
+                            }
                             Text(
                                 CommentsTexts.posted(thread.createdAt, now, zone).string(),
                                 style = MaterialTheme.typography.bodySmall,

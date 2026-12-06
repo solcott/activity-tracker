@@ -415,6 +415,19 @@ class ClubPresenterTest {
                             HttpStatusCode.OK,
                             json,
                         )
+                    // Asked for some athletes alone: those of them who are members, with [memberRoles]' roles where set.
+                    path.endsWith(GetMembers.method.nsid) && request.url.parameters.getAll("actors") != null -> {
+                        val asked = request.url.parameters.getAll("actors").orEmpty()
+                        val shown = asked.mapNotNull { did ->
+                            memberRoles[did]?.let { roles ->
+                                ClubMemberView(
+                                    ProfileViewBasic(did = Did(did), handle = Handle("${did.substringAfterLast(':')}.test")),
+                                    roles,
+                                )
+                            } ?: members.firstOrNull { it.actor.did.value == did }
+                        }
+                        respond(AtJson.encodeToString(GetMembers.Output.serializer(), GetMembers.Output(shown)), HttpStatusCode.OK, json)
+                    }
                     path.endsWith(GetMembers.method.nsid) ->
                         respond(AtJson.encodeToString(GetMembers.Output.serializer(), GetMembers.Output(members)), HttpStatusCode.OK, json)
                     request.url.host == "plc.test" ->
@@ -642,6 +655,9 @@ class ClubPresenterTest {
     /** Every `submitAppeal` and `submitReport` body. */
     private val appeals = CopyOnWriteArrayList<String>()
     private val clubReports = CopyOnWriteArrayList<String>()
+
+    /** Members' roles by DID, for `getMembers` asked about particular athletes. */
+    private var memberRoles = emptyMap<String, List<String>>()
 
     /** Who `getMembers` lists as banned. */
     private var bannedDids = emptyList<String>()
@@ -2621,6 +2637,25 @@ class ClubPresenterTest {
         presenterTestOf({ threadPage(repository, threads[0].uri.value) }) {
             val page = awaitUntil { it.page?.canPin == true }.page!!
             assertEquals(listOf(ClubThreadMenuItem.Pin, ClubThreadMenuItem.MarkAnnouncement, ClubThreadMenuItem.Report), page.menu)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun theThreadsAuthorCarriesTheirRoleInTheClub() = runTest {
+        club = fakeClubView(roles = listOf("member"))
+        threads = listOf(thread("3ka"), thread("3kmod", author = "did:plc:carol"))
+        memberRoles = mapOf("did:plc:carol" to listOf("moderator", "member"))
+        val repository = clubs()
+        presenterTestOf({ threadPage(repository, threads[1].uri.value) }) {
+            val page = awaitUntil { it.page?.authorRole != null }.page!!
+            assertEquals(AppText.named("club_role_moderator"), page.authorRole)
+            cancelAndIgnoreRemainingEvents()
+        }
+        // A plain member, Bob, has no badge.
+        presenterTestOf({ threadPage(repository, threads[0].uri.value) }) {
+            val page = awaitUntil { it.page != null }.page!!
+            assertEquals(null, page.authorRole)
             cancelAndIgnoreRemainingEvents()
         }
     }
