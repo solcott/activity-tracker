@@ -85,7 +85,7 @@ internal fun SessionClients.requireInteractionsFor(collection: String, scopeMess
  * [club]'s discussion space (clubs/club-discussions), key `self`: a thread, and a comment or like on one, goes into the athlete's own copy
  * of it, never their repo or `interactions` space.
  */
-fun clubDiscussionSpace(club: Did): SpaceUri = SpaceUri.of(club, Nsid.SPACE_CLUB_DISCUSSION, CLUB_DISCUSSION_KEY)
+fun clubDiscussionSpace(club: Did): SpaceUri = SpaceUri.of(club, Nsid.SPACE_CLUB_DISCUSSION, CLUB_SPACE_KEY)
 
 /**
  * Refuses a write of [collection] to a club's discussion space for a session whose `space:` grant doesn't cover it
@@ -99,7 +99,7 @@ internal fun SessionClients.requireClubDiscussionsFor(collection: String) {
  * [club]'s events space (clubs/club-events), a `community.lexicon.calendar.collection` space, key `self`: the club's events, their details
  * and its labels in its own copy, and each member's RSVPs and RSVP details in their own copy of it.
  */
-fun clubEventsSpace(club: Did): SpaceUri = SpaceUri.of(club, Nsid.SPACE_CLUB_EVENTS, CLUB_DISCUSSION_KEY)
+fun clubEventsSpace(club: Did): SpaceUri = SpaceUri.of(club, Nsid.SPACE_CLUB_EVENTS, CLUB_SPACE_KEY)
 
 /**
  * Refuses a write of [collection] to a club's events space for a session whose `space:` grant doesn't cover it
@@ -179,5 +179,6 @@ internal suspend fun SessionClients.listOwn(collection: String, place: SpaceUri?
 }
 
 private const val LIST_PAGE = 100
-private const val CLUB_DISCUSSION_KEY = "self"
+/** The key of every space a club makes itself: its discussion and events spaces. */
+private const val CLUB_SPACE_KEY = "self"
 private const val SCOPE_MISSING_STATUS = 403
