@@ -4005,6 +4005,17 @@
         }
       }
     },
+    "club_identity_spoken" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
     "club_invite_accept" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4441,6 +4452,28 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "club_members_all" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All %1$@"
+          }
+        }
+      }
+    },
+    "club_members_heading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Members (%1$@)"
           }
         }
       }
@@ -6524,6 +6557,17 @@
         }
       }
     },
+    "club_spoken_pair" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
     "club_stat_sport_alpine" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7206,6 +7250,28 @@
         }
       }
     },
+    "club_thread_replies_heading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replies (%1$@)"
+          }
+        }
+      }
+    },
+    "club_thread_reply_hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reply to %1$@'s thread"
+          }
+        }
+      }
+    },
     "club_thread_share" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7257,6 +7323,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unpin"
+          }
+        }
+      }
+    },
+    "club_thread_unread" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "unread"
+          }
+        }
+      }
+    },
+    "club_threads_count_heading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Threads (%1$@)"
           }
         }
       }
@@ -7323,6 +7411,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Waiting for approval"
+          }
+        }
+      }
+    },
+    "club_week_heading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This week"
+          }
+        }
+      }
+    },
+    "club_week_spoken" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This week: events on %1$@, today is %2$@"
+          }
+        }
+      }
+    },
+    "club_week_spoken_none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This week: no events, today is %1$@"
           }
         }
       }
@@ -41390,6 +41511,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Salt"
+          }
+        }
+      }
+    },
+    "week_strip_day" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@"
           }
         }
       }

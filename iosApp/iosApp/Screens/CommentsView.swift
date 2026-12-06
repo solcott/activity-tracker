@@ -36,9 +36,9 @@ struct CommentsView: View {
 extension View {
     /// A list of comments (`CommentsSection`) with the field to add one at its foot (`CommentComposer`), in the page's bottom bar, which
     /// takes the focus whenever Reply is chosen: the Comments screen and a club thread's page, for a member, both place it.
-    func commentComposer(_ state: CommentsState, focused: FocusState<Bool>.Binding) -> some View {
+    func commentComposer(_ state: CommentsState, focused: FocusState<Bool>.Binding, hint: (any AppText)? = nil) -> some View {
         pageBar(edge: .bottom) {
-            CommentComposer(state: state, focused: focused)
+            CommentComposer(state: state, focused: focused, hint: hint)
         }
         .onChange(of: state.replyingTo?.uri.value) { _, replying in
             if replying != nil { focused.wrappedValue = true }
@@ -47,15 +47,18 @@ extension View {
 }
 
 /// The field to add a comment, at the Comments screen's foot over the bar material: which comment it answers with a way back to a
-/// top-level one, the field and Send, and why the last send, delete, hide or block failed (feed/comments).
+/// top-level one, the field and Send, and why the last send, delete, hide or block failed (feed/comments). `hint` replaces the field's
+/// "Add a comment" (a club thread's "Reply to Carol's thread").
 struct CommentComposer: View {
     let state: CommentsState
     let focused: FocusState<Bool>.Binding
+    let hint: (any AppText)?
     @State private var draft: TextFieldModel
 
-    init(state: CommentsState, focused: FocusState<Bool>.Binding) {
+    init(state: CommentsState, focused: FocusState<Bool>.Binding, hint: (any AppText)? = nil) {
         self.state = state
         self.focused = focused
+        self.hint = hint
         _draft = State(initialValue: TextFieldModel(state.draft))
     }
 
@@ -70,8 +73,8 @@ struct CommentComposer: View {
             }
             HStack(spacing: 4) {
                 AppTextField(
-                    label: CommentsTexts.shared.placeholder, model: draft, state: state.draft, layout: .bare,
-                    hint: Text(CommentsTexts.shared.placeholder), onSubmit: { send(CommentEvent.Send.shared) }
+                    label: hint ?? CommentsTexts.shared.placeholder, model: draft, state: state.draft, layout: .bare,
+                    hint: Text(hint ?? CommentsTexts.shared.placeholder), onSubmit: { send(CommentEvent.Send.shared) }
                 )
                 .focused(focused)
                 AppIconButton(.send, label: CommentsTexts.shared.send) { send(CommentEvent.Send.shared) }
