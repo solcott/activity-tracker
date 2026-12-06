@@ -34,6 +34,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetRiddenSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentLines
 import io.github.solcott.activitytracker.lexicon.app.MAX_BYTES
 import io.github.solcott.activitytracker.lexicon.app.OfficialFeatures
+import io.github.solcott.activitytracker.lexicon.app.Paging
 import io.github.solcott.activitytracker.lexicon.app.PutSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.SegmentCandidate
 import io.github.solcott.activitytracker.lexicon.app.SegmentCandidateCheck
@@ -153,7 +154,7 @@ class SegmentCandidateViews(
         requireImporter(caller)
         requireRegion(params.region)
         val published = publishedCandidateUri(caller)
-        val limit = (params.limit ?: SegmentCandidates.MAX_BATCH).coerceIn(1, SegmentCandidates.MAX_BATCH)
+        val limit = Paging.clamp(params.limit, max = SegmentCandidates.MAX_BATCH)
         val page = db.tx {
             SegmentCandidateRows.selectAll()
                 .where {
@@ -177,7 +178,7 @@ class SegmentCandidateViews(
         requireImporter(caller)
         requireSearchBox(params.minLat, params.minLng, params.maxLat, params.maxLng)
         val box = SearchBox(params.minLat, params.minLng, params.maxLat, params.maxLng)
-        val limit = (params.limit ?: GetSegmentLines.MAX_LIMIT).coerceIn(1, GetSegmentLines.MAX_LIMIT)
+        val limit = Paging.clamp(params.limit, max = GetSegmentLines.MAX_LIMIT)
         val page = db.tx {
             Segments.select(Segments.uri, Segments.sport, Segments.line)
                 .where { (Segments.status inList LIVE_STATUSES) and (Segments.kind eq SegmentKind.RUN) and segmentsNear(box) }
@@ -195,7 +196,7 @@ class SegmentCandidateViews(
      */
     suspend fun handoffs(caller: Did, params: GetHandoffs.Params): GetHandoffs.Output {
         requireImporter(caller)
-        val limit = (params.limit ?: SegmentCandidates.MAX_BATCH).coerceIn(1, SegmentCandidates.MAX_BATCH)
+        val limit = Paging.clamp(params.limit, max = SegmentCandidates.MAX_BATCH)
         val page = db.tx {
             linkCoveredHandoffs()
             SubjectHandoffs.selectAll()

@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.appview.api.invalidRequest
 import io.github.solcott.activitytracker.appview.boundedCache
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.MIN_QUERY_LENGTH
+import io.github.solcott.activitytracker.lexicon.app.Paging
 import io.github.solcott.activitytracker.lexicon.app.SearchPlaces
 import io.ktor.client.HttpClient
 import io.ktor.http.HttpStatusCode
@@ -36,7 +37,7 @@ class PlaceSearchViews(
         if (query.length !in SearchPlaces.MIN_QUERY_LENGTH..SearchPlaces.MAX_Q_LENGTH) {
             invalidRequest("q must be ${SearchPlaces.MIN_QUERY_LENGTH} to ${SearchPlaces.MAX_Q_LENGTH} characters")
         }
-        val limit = (params.limit ?: DEFAULT_LIMIT).coerceIn(1, SearchPlaces.MAX_LIMIT)
+        val limit = Paging.clamp(params.limit, max = SearchPlaces.MAX_LIMIT, default = DEFAULT_LIMIT)
         countSearch(caller)
         val key = "${query.lowercase()}|$limit"
         answers.getIfPresent(key)?.let {

@@ -154,7 +154,7 @@ class ClubEventViews(
 
     /** [GetUpcomingEvents]: the next uncancelled events across the clubs the viewer is a confirmed member of, soonest first. */
     suspend fun upcoming(viewer: Did, params: GetUpcomingEvents.Params): GetUpcomingEvents.Output = db.tx {
-        val limit = (params.limit ?: GetUpcomingEvents.MAX_LIMIT).coerceIn(1, GetUpcomingEvents.MAX_LIMIT)
+        val limit = Paging.clamp(params.limit, max = GetUpcomingEvents.MAX_LIMIT)
         val now = clock.now().toEpochMilliseconds()
         val clubRows =
             ClubMembers.select(ClubMembers.clubDid)

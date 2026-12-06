@@ -743,7 +743,10 @@ object Paging {
     const val DEFAULT_LIMIT = 30
     const val MAX_LIMIT = 100
 
-    fun clamp(limit: Int?): Int = (limit ?: DEFAULT_LIMIT).coerceIn(1, MAX_LIMIT)
+    fun clamp(limit: Int?): Int = clamp(limit, max = MAX_LIMIT, default = DEFAULT_LIMIT)
+
+    /** [limit] held between 1 and [max], or [default] when the caller gave none, for a query with limits of its own. */
+    fun clamp(limit: Int?, max: Int, default: Int = max): Int = (limit ?: default).coerceIn(1, max)
 }
 
 /**
