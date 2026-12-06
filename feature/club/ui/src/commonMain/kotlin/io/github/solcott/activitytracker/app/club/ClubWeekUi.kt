@@ -17,7 +17,6 @@ import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.WeekStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
-import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.string
 
@@ -53,26 +52,28 @@ private fun WeekCard(state: ClubState) {
     val line = ClubPageTexts.weekLine(week.total, week.sport, LocalUnitSystem.current)?.string()
     ClubSection(ClubPageTexts.weekHeading.string()) {
         AppCard(Modifier.fillMaxWidth()) {
-            week.next?.let { next ->
-                ClubEventCardBody(
-                    next,
-                    Modifier.fillMaxWidth().highlight(placement = HighlightPlacement.Fill).clickable {
-                        state.eventSink(ClubEvent.OpenEvent(next.uri.value))
-                    },
-                )
-            }
-            if (week.next != null && (week.showsStrip || line != null)) AppStripDivider(Modifier.padding(horizontal = 16.dp))
-            if (week.showsStrip || line != null) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (week.showsStrip) {
-                        WeekStrip(
-                            state.weekDays,
-                            spoken = ClubPageTexts.weekSpoken(week).string(),
-                            onDay = { day -> state.weekDayEvent(day.date)?.let(state.eventSink) },
-                        )
-                    }
-                    line?.let {
-                        Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Column {
+                week.next?.let { next ->
+                    ClubEventCardBody(
+                        next,
+                        Modifier.fillMaxWidth().highlight().clickable {
+                            state.eventSink(ClubEvent.OpenEvent(next.uri.value))
+                        },
+                    )
+                }
+                if (week.next != null && (week.showsStrip || line != null)) AppStripDivider(Modifier.padding(horizontal = 16.dp))
+                if (week.showsStrip || line != null) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        if (week.showsStrip) {
+                            WeekStrip(
+                                state.weekDays,
+                                spoken = ClubPageTexts.weekSpoken(week).string(),
+                                onDay = { day -> state.weekDayEvent(day.date)?.let(state.eventSink) },
+                            )
+                        }
+                        line?.let {
+                            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 }
             }
