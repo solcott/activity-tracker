@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.appview.places
 
 import io.github.solcott.activitytracker.appview.AppViewConfig
 import io.github.solcott.activitytracker.appview.api.XrpcError
+import io.github.solcott.activitytracker.appview.api.invalidRequest
 import io.github.solcott.activitytracker.appview.boundedCache
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.MIN_QUERY_LENGTH
@@ -33,7 +34,7 @@ class PlaceSearchViews(
         val geocoder = search ?: unavailable()
         val query = params.q.trim().replace(SPACES, " ")
         if (query.length !in SearchPlaces.MIN_QUERY_LENGTH..SearchPlaces.MAX_Q_LENGTH) {
-            throw XrpcError(HttpStatusCode.BadRequest.value, "InvalidRequest", "q must be 2 to 100 characters")
+            invalidRequest("q must be ${SearchPlaces.MIN_QUERY_LENGTH} to ${SearchPlaces.MAX_Q_LENGTH} characters")
         }
         val limit = (params.limit ?: DEFAULT_LIMIT).coerceIn(1, SearchPlaces.MAX_LIMIT)
         countSearch(caller)
@@ -58,7 +59,11 @@ class PlaceSearchViews(
         synchronized(recent) {
             while (recent.firstOrNull()?.let { now - it >= window } == true) recent.removeFirst()
             if (recent.size >= perCaller) {
-                throw XrpcError(HttpStatusCode.TooManyRequests.value, "RateLimitExceeded", "Too many place searches; try again later")
+                throw XrpcError(
+                    HttpStatusCode.TooManyRequests.value,
+                    SearchPlaces.RATE_LIMIT_EXCEEDED,
+                    "Too many place searches; try again later",
+                )
             }
             recent.addLast(now)
         }
