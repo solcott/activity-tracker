@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ProfileRecord
+import io.github.solcott.activitytracker.lexicon.app.RKEY
 import io.github.solcott.activitytracker.lexicon.atproto.CreateRecord
 import kotlin.time.Clock
 

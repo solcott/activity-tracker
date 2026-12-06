@@ -739,12 +739,12 @@ class ProfileRepositoryTest {
                 setAt = TrainingSetAt(functionalThresholdPower = start),
                 history =
                     listOf(
-                        ThresholdEntry(Threshold.MAX_HEART_RATE, 190),
-                        ThresholdEntry(Threshold.FUNCTIONAL_THRESHOLD_POWER, 231, setOn),
+                        ThresholdEntry(threshold = Threshold.MAX_HEART_RATE, value = 190),
+                        ThresholdEntry(threshold = Threshold.FUNCTIONAL_THRESHOLD_POWER, value = 231, setAt = setOn),
                         ThresholdEntry(
-                            Threshold.FUNCTIONAL_THRESHOLD_POWER,
-                            240,
-                            start,
+                            threshold = Threshold.FUNCTIONAL_THRESHOLD_POWER,
+                            value = 240,
+                            setAt = start,
                             source = ThresholdSource.DEVICE,
                             device = "Edge 840",
                         ),
@@ -786,7 +786,14 @@ class ProfileRepositoryTest {
     @Test
     fun anEditorThatRebuildsTheTrainingKeepsTheHistory() = runTest {
         val rideSet = Instant.parse("2026-09-15T07:00:00Z")
-        val ride = ThresholdEntry(Threshold.FUNCTIONAL_THRESHOLD_POWER, 245, rideSet, Sport.RIDE, ThresholdSource.MANUAL)
+        val ride =
+            ThresholdEntry(
+                threshold = Threshold.FUNCTIONAL_THRESHOLD_POWER,
+                value = 245,
+                setAt = rideSet,
+                sport = Sport.RIDE,
+                source = ThresholdSource.MANUAL,
+            )
         val olderRide = ride.copy(value = 240, setAt = Instant.parse("2026-09-01T07:00:00Z"))
         // FTP 234 was saved before set times were kept, so it has no date.
         val training =
@@ -809,10 +816,10 @@ class ProfileRepositoryTest {
 
         assertEquals(
             listOf(
-                ThresholdEntry(Threshold.FUNCTIONAL_THRESHOLD_POWER, 234),
+                ThresholdEntry(threshold = Threshold.FUNCTIONAL_THRESHOLD_POWER, value = 234),
                 olderRide,
                 ride,
-                ThresholdEntry(Threshold.FUNCTIONAL_THRESHOLD_POWER, 231, now, source = ThresholdSource.MANUAL),
+                ThresholdEntry(threshold = Threshold.FUNCTIONAL_THRESHOLD_POWER, value = 231, setAt = now, source = ThresholdSource.MANUAL),
             ),
             hidden.details.training?.history,
         )

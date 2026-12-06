@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.FollowDeclineRecord
 import io.github.solcott.activitytracker.lexicon.app.PrivateDetailsRecord
 import io.github.solcott.activitytracker.lexicon.app.ProfileDetails
+import io.github.solcott.activitytracker.lexicon.app.RKEY
 import io.github.solcott.activitytracker.lexicon.app.rkey
 import io.github.solcott.activitytracker.lexicon.atproto.SpacePolicy
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
@@ -155,6 +156,6 @@ class AthleteSpaces(
         private const val COLLECTION = Nsid.ACTOR_PRIVATE_DETAILS
         private const val DECLINES = Nsid.GRAPH_FOLLOW_DECLINE
         private const val PAGE_SIZE = 100
-        private const val RKEY = PrivateDetailsRecord.RKEY
+        private val RKEY = PrivateDetailsRecord.RKEY
     }
 }

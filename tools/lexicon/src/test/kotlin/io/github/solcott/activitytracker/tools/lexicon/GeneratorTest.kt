@@ -200,4 +200,21 @@ class GeneratorTest {
         )
         assertEquals(mapOf("fsq_place_id" to "FSQ_PLACE_ID"), Generator.constantNames(listOf("fsq_place_id"), emptyMap()))
     }
+
+    @Test
+    fun `a space type with no key is refused`() {
+        lexicon("com.example.box", """{"main": {"type": "space", "collections": ["com.example.thing"]}}""")
+        val error = assertFailsWith<IllegalStateException> { generate() }
+        assertTrue("com.example.box: a space type with no key" in error.message.orEmpty(), error.message)
+    }
+
+    @Test
+    fun `a defaulted array is empty, not null`() {
+        lexicon(
+            "com.example.thing",
+            """{"main": {"type": "object", "properties": {"tags": {"type": "array", "items": {"type": "string"}}}}}""",
+        )
+        val code = generate("""{"com.example.thing": {"fields": {"tags": {"default": true, "reason": "Read as none."}}}}""")
+        assertTrue("public val tags: List<String> = emptyList()" in code, code)
+    }
 }

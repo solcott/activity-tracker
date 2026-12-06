@@ -31,6 +31,7 @@ import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.GetActivity
 import io.github.solcott.activitytracker.lexicon.app.GroupMode
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.isOn
 import io.github.solcott.activitytracker.lexicon.atproto.ManagedSpace.CheckAccess
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.ktor.http.encodeURLParameter

@@ -175,7 +175,7 @@ class ClubDiscussionRepository(
                 uri = uri,
                 cid = Cid(PENDING_CID),
                 club = club,
-                author = ProfileViewBasic(clients.did, clients.handle),
+                author = ProfileViewBasic(did = clients.did, handle = clients.handle),
                 title = trimmedTitle,
                 createdAt = now,
                 indexedAt = now,

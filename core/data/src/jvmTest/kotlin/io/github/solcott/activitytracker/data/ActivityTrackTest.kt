@@ -53,7 +53,7 @@ class ActivityTrackTest {
         ActivityView(
             uri = uri,
             cid = Cid("bafyrec"),
-            author = ProfileViewBasic(did, Handle("alice.test")),
+            author = ProfileViewBasic(did = did, handle = Handle("alice.test")),
             record = ActivityRecord(sport = Sport.RUN, startedAt = start, elapsedTime = 1800, createdAt = Clock.System.now()),
             likeCount = 0,
             commentCount = 0,

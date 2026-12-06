@@ -49,7 +49,7 @@ class TimelinePostsTest {
         ActivityView(
             uri = AtUri.of(bob, Nsid.FEED_ACTIVITY, rkey),
             cid = Cid("bafy$rkey"),
-            author = ProfileViewBasic(bob, Handle("b.test")),
+            author = ProfileViewBasic(did = bob, handle = Handle("b.test")),
             record = ActivityRecord("ride", Instant.parse("2026-03-05T08:00:00Z"), 1800, Instant.parse("2026-03-05T09:00:00Z")),
             likeCount = 0,
             commentCount = 0,
@@ -60,7 +60,7 @@ class TimelinePostsTest {
         PostView(
             uri = AtUri.of(author, Nsid.FEED_POST, rkey),
             cid = Cid("bafyp$rkey"),
-            author = ProfileViewBasic(author, Handle("${author.value.last()}.test")),
+            author = ProfileViewBasic(did = author, handle = Handle("${author.value.last()}.test")),
             embed =
                 PostEmbedView.Proposal(
                     proposal = StrongRef(AtUri.of(author, Nsid.FEED_SEGMENT_NAME_PROPOSAL, rkey), Cid("bafyq")),

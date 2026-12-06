@@ -72,7 +72,7 @@ class ActivityCombineTest {
         ActivityView(
             uri = uri,
             cid = Cid("bafyrec"),
-            author = ProfileViewBasic(did, Handle("alice.test")),
+            author = ProfileViewBasic(did = did, handle = Handle("alice.test")),
             record = AtJson.decodeFromJsonElement(ActivityRecord.serializer(), requireNotNull(record(uri, visibility))),
             likeCount = 0,
             commentCount = 0,

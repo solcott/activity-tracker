@@ -73,7 +73,8 @@ private fun rememberAthletesList(
     val needMe = show && !loading && error == null && viewerGave && !viewerListed && me == null
     LaunchedEffect(needMe) {
         if (needMe) {
-            runSuspendCatching { profiles.profile(viewer.value) }.onSuccess { me = ProfileViewBasic(it.did, it.handle, it.displayName) }
+            runSuspendCatching { profiles.profile(viewer.value) }
+                .onSuccess { me = ProfileViewBasic(did = it.did, handle = it.handle, displayName = it.displayName) }
         }
     }
 

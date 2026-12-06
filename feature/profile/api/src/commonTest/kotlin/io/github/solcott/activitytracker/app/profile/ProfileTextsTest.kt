@@ -55,7 +55,7 @@ class ProfileTextsTest {
 
     private fun AppText.read(): String = resolve(source)
 
-    private val bob = ProfileView(Did("did:plc:bob"), Handle("bob.test"), displayName = "Bob")
+    private val bob = ProfileView(did = Did("did:plc:bob"), handle = Handle("bob.test"), displayName = "Bob")
     private val follow = AtUri("at://did:plc:alice/app.activitytracker.graph.follow/1")
 
     private fun state(profile: ProfileView? = bob, isSelf: Boolean = false, blocking: Boolean = false, onBluesky: Boolean = false) =

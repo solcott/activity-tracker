@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.appview.db
 
 import io.github.solcott.activitytracker.lexicon.app.GroupMode
+import io.github.solcott.activitytracker.lexicon.app.ON
 import org.jetbrains.exposed.v1.core.Expression
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.Op

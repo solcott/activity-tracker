@@ -35,7 +35,7 @@ class DiveSiteBrowseReadsTest {
         DiveSiteView(
             AtUri.of(Did("did:plc:carol"), Nsid.FEED_DIVE_SITE, rkey),
             Cid("bafy$rkey"),
-            ProfileViewBasic(Did("did:plc:carol"), Handle("carol.test")),
+            ProfileViewBasic(did = Did("did:plc:carol"), handle = Handle("carol.test")),
             DiveSiteRecord("Reef $rkey", 275_500_000, 338_500_000, 150, "osm", "ODbL-1.0", Instant.parse("2026-10-01T00:00:00Z")),
         )
 

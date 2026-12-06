@@ -53,7 +53,7 @@ class OwnActivitySearchTest {
         ActivityView(
             uri = AtUri.of(did, Nsid.FEED_ACTIVITY, rkey),
             cid = Cid("bafy$rkey"),
-            author = ProfileViewBasic(did, Handle("alice.test")),
+            author = ProfileViewBasic(did = did, handle = Handle("alice.test")),
             record = record(start),
             likeCount = 0,
             commentCount = 0,
@@ -204,7 +204,10 @@ class OwnActivitySearchTest {
         val bobDid = Did("did:plc:bob")
         val bob =
             view("3kg", start)
-                .copy(uri = AtUri.of(bobDid, Nsid.FEED_ACTIVITY, "3kg"), author = ProfileViewBasic(bobDid, Handle("bob.test")))
+                .copy(
+                    uri = AtUri.of(bobDid, Nsid.FEED_ACTIVITY, "3kg"),
+                    author = ProfileViewBasic(did = bobDid, handle = Handle("bob.test")),
+                )
         db.feed().upsert(listOf(cached(bob)))
 
         val search = FeedRepository(db, clients, LocalLikes(), Logger).ownActivitiesAround(listOf(span(start)))

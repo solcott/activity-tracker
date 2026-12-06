@@ -191,8 +191,8 @@ class SessionClients(
 
     /**
      * Whether this session's sign-in grants everything the app asks for now: the athlete-space scope covering every collection the space
-     * type declares (`AthleteSpaceDeclaration`), on a PDS not known to lack Spaces (auth/account-page). Follows [spacesSupport], so read it
-     * again when that changes.
+     * type declares (`AthleteSpaceType`), on a PDS not known to lack Spaces (auth/account-page). Follows [spacesSupport], so read it again
+     * when that changes.
      */
     val grantStatus: GrantStatus
         get() =

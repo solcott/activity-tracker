@@ -74,7 +74,7 @@ class ProfileFollowTest {
             handle = Handle("bob.test"),
             followersCount = indexedFollowers,
             followPolicy = bobPolicy,
-            viewer = ProfileViewerState(indexedFollow, indexedRequested, indexedFollowedBy),
+            viewer = ProfileViewerState(following = indexedFollow, followRequested = indexedRequested, followedBy = indexedFollowedBy),
         )
 
     private suspend fun repository() = TestProfiles(signedInTestSession(http, did = alice).clients, Clock.System).repository

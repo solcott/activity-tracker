@@ -76,7 +76,7 @@ class ImportLogbookPresenterTest {
         ActivityView(
             uri = AtUri.of(fixture.did, Nsid.FEED_ACTIVITY, "3klogged"),
             cid = Cid("bafylogged"),
-            author = ProfileViewBasic(fixture.did, Handle("alice.test")),
+            author = ProfileViewBasic(did = fixture.did, handle = Handle("alice.test")),
             record =
                 ActivityRecord(
                     Sport.DIVE,

@@ -1,8 +1,8 @@
 package io.github.solcott.activitytracker.data.auth
 
 import androidx.compose.runtime.Immutable
-import io.github.solcott.activitytracker.lexicon.AthleteSpaceDeclaration
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.AthleteSpaceType
 
 /** Whether the session's sign-in grants everything the app asks for now (auth/account-page). */
 @Immutable
@@ -108,7 +108,7 @@ internal fun grantStatusOf(
         !hasSpacesScope -> GrantStatus.Outdated(GrantFeature.all)
         else -> {
             val missing =
-                GrantFeature.of(AthleteSpaceDeclaration.collections.filterNot(canWrite)) +
+                GrantFeature.of(AthleteSpaceType.collections.filterNot(canWrite)) +
                     if (canDeleteSpaces) emptySet() else setOf(GrantFeature.Leaving)
             if (missing.isEmpty()) GrantStatus.Current else GrantStatus.Outdated(missing)
         }

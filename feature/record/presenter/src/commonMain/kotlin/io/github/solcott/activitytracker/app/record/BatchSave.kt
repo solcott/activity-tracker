@@ -33,6 +33,7 @@ import io.github.solcott.activitytracker.data.importsave.decodePath
 import io.github.solcott.activitytracker.data.importsave.encodePath
 import io.github.solcott.activitytracker.lexicon.Tid
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.narrower
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.flow
 import kotlinx.datetime.TimeZone

@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ClubPrefsRecord
 import io.github.solcott.activitytracker.lexicon.app.GroupPrefsRecord
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardBracketsRecord
+import io.github.solcott.activitytracker.lexicon.app.RKEY
 import io.github.solcott.activitytracker.lexicon.app.SegmentPrefsRecord
 import kotlinx.serialization.json.JsonObject
 import org.jetbrains.exposed.v1.core.Column

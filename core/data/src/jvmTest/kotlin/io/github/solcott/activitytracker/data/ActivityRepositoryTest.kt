@@ -261,7 +261,7 @@ class ActivityRepositoryTest {
         ActivityView(
             uri = AtUri.of(author, Nsid.FEED_ACTIVITY, "3kact1"),
             cid = Cid("bafyact"),
-            author = ProfileViewBasic(author, Handle("someone.test")),
+            author = ProfileViewBasic(did = author, handle = Handle("someone.test")),
             record =
                 ActivityRecord(
                     sport = "run",

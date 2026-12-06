@@ -44,7 +44,7 @@ class ClubThreadInteractionsTest {
             uri = AtUri.of(bob, Nsid.CLUB_THREAD, "3kthread"),
             cid = Cid("bafythread"),
             club = club,
-            author = ProfileViewBasic(bob, Handle("bob.test")),
+            author = ProfileViewBasic(did = bob, handle = Handle("bob.test")),
             title = "Saturday dawn patrol?",
             createdAt = at,
             indexedAt = at,
@@ -52,7 +52,13 @@ class ClubThreadInteractionsTest {
         )
 
     private val bobsComment =
-        CommentView(AtUri.of(bob, Nsid.FEED_COMMENT, "3kbobc"), Cid("bafybobc"), ProfileViewBasic(bob, Handle("bob.test")), "I'm in", at)
+        CommentView(
+            AtUri.of(bob, Nsid.FEED_COMMENT, "3kbobc"),
+            Cid("bafybobc"),
+            ProfileViewBasic(did = bob, handle = Handle("bob.test")),
+            "I'm in",
+            at,
+        )
 
     @Test
     fun aCommentOnAThreadGoesIntoTheDiscussionSpaceWithNoAudienceAndCountsAtOnce() = runTest {
@@ -115,7 +121,11 @@ class ClubThreadInteractionsTest {
     @Test
     fun theThreadsAuthorCantHideCommentsOnIt() = runTest {
         val s = pds.session()
-        val own = thread.copy(uri = AtUri.of(pds.did, Nsid.CLUB_THREAD, "3kmine"), author = ProfileViewBasic(pds.did, Handle("alice.test")))
+        val own =
+            thread.copy(
+                uri = AtUri.of(pds.did, Nsid.CLUB_THREAD, "3kmine"),
+                author = ProfileViewBasic(did = pds.did, handle = Handle("alice.test")),
+            )
         assertFalse(s.activities.setCommentHidden(own.asSubject(), bobsComment, hidden = true))
         assertEquals(emptyList(), writes)
     }

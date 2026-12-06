@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ProfileRecord
+import io.github.solcott.activitytracker.lexicon.app.RKEY
 
 /**
  * Runs as a queued profile save ([ProfileSaves]) is about to store the athlete's training at a narrower visibility: whatever reveals it

@@ -16,14 +16,14 @@ class ProfileViewBasicSerializationTest {
     fun personRowFieldsRoundTrip() {
         val view =
             ProfileViewBasic(
-                Did("did:plc:bob"),
-                Handle("bob.test"),
+                did = Did("did:plc:bob"),
+                handle = Handle("bob.test"),
                 sports = listOf("ride", "run"),
                 viewer = ProfileViewerState(following = AtUri("at://did:plc:alice/app.activitytracker.graph.follow/3k")),
                 latestActivity =
                     LatestActivity(
-                        AtUri("at://did:plc:bob/app.activitytracker.feed.activity/3l"),
-                        "ride",
+                        uri = AtUri("at://did:plc:bob/app.activitytracker.feed.activity/3l"),
+                        sport = "ride",
                         distance = 42_000,
                         startedAt = Instant.parse("2026-11-29T08:00:00Z"),
                     ),
@@ -37,7 +37,11 @@ class ProfileViewBasicSerializationTest {
 
     @Test
     fun unsetFieldsAreAbsent() {
-        val json = AtJson.encodeToJsonElement(ProfileViewBasic.serializer(), ProfileViewBasic(Did("did:plc:bob"), Handle("bob.test")))
+        val json =
+            AtJson.encodeToJsonElement(
+                ProfileViewBasic.serializer(),
+                ProfileViewBasic(did = Did("did:plc:bob"), handle = Handle("bob.test")),
+            )
         assertFalse("sports" in json.jsonObject)
         assertFalse("viewer" in json.jsonObject)
         assertFalse("latestActivity" in json.jsonObject)
@@ -45,7 +49,7 @@ class ProfileViewBasicSerializationTest {
 
     @Test
     fun latestActivityWithoutStartOmitsIt() {
-        val latest = LatestActivity(AtUri("at://did:plc:bob/app.activitytracker.feed.activity/3l"), "run")
+        val latest = LatestActivity(uri = AtUri("at://did:plc:bob/app.activitytracker.feed.activity/3l"), sport = "run")
         val json = AtJson.encodeToJsonElement(LatestActivity.serializer(), latest).jsonObject
         assertFalse("startedAt" in json)
         assertFalse("distance" in json)

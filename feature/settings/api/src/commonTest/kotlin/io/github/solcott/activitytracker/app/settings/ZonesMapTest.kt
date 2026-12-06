@@ -13,8 +13,8 @@ import kotlin.test.assertTrue
 
 /** Privacy zones' map (profile/privacy-zones): the stored circles, labelled, fitted to every zone. */
 class ZonesMapTest {
-    private val home = PrivacyZone(400_150_000, -1_052_700_000, 400, label = "Home")
-    private val work = PrivacyZone(400_250_000, -1_052_800_000, 250, label = "Work")
+    private val home = PrivacyZone(latitudeE7 = 400_150_000, longitudeE7 = -1_052_700_000, radiusMeters = 400, label = "Home")
+    private val work = PrivacyZone(latitudeE7 = 400_250_000, longitudeE7 = -1_052_800_000, radiusMeters = 250, label = "Work")
 
     @Test
     fun noZonesLeaveTheMapOut() {

@@ -55,7 +55,7 @@ class InboxPresenterTest {
         InviteView(
             uri = AtUri.of(Did(DAN), Nsid.FEED_ACTIVITY_INVITE, ActivityInviteRecord.rkey("3kdride000001", fixture.did)),
             activity = AtUri.of(Did(DAN), Nsid.FEED_ACTIVITY, "3kdride000001"),
-            inviter = ProfileViewBasic(Did(DAN), Handle("dan.test"), displayName = "Dan"),
+            inviter = ProfileViewBasic(did = Did(DAN), handle = Handle("dan.test"), displayName = "Dan"),
             record = ActivityRecord(sport = Sport.RIDE, startedAt = start, elapsedTime = 3600, createdAt = start, title = "Gravel loop"),
             createdAt = start,
         )

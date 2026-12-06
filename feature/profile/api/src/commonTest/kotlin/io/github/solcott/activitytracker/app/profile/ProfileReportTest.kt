@@ -13,7 +13,7 @@ import kotlin.test.assertNull
 
 /** Report on a profile (moderation/reports, "Report entry points"), as both UIs' menus ask it. */
 class ProfileReportTest {
-    private val bob = ProfileView(Did("did:plc:bob"), Handle("bob.test"), displayName = "Bob")
+    private val bob = ProfileView(did = Did("did:plc:bob"), handle = Handle("bob.test"), displayName = "Bob")
     private val offered = Reporting(available = true)
 
     private fun state(profile: ProfileView? = bob, isSelf: Boolean = false, blocking: Boolean = false, reporting: Reporting = offered) =

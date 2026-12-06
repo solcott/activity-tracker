@@ -142,8 +142,12 @@ class SettingsPresenterTest {
             AtJson.encodeToString(
                 PrivacyZonesRecord.serializer(),
                 PrivacyZonesRecord(
-                    "3l2aaaaaaaa22",
-                    listOf(PrivacyZone(400_150_000, -1_052_700_000, 400), PrivacyZone(400_250_000, -1_052_800_000, 400)),
+                    revision = "3l2aaaaaaaa22",
+                    zones =
+                        listOf(
+                            PrivacyZone(latitudeE7 = 400_150_000, longitudeE7 = -1_052_700_000, radiusMeters = 400),
+                            PrivacyZone(latitudeE7 = 400_250_000, longitudeE7 = -1_052_800_000, radiusMeters = 400),
+                        ),
                     hideEndsMeters = 200,
                 ),
             )

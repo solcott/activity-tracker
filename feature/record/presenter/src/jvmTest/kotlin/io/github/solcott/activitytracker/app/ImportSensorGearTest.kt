@@ -22,7 +22,6 @@ import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.data.activity.trim.TrimDrafts
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
-import io.github.solcott.activitytracker.lexicon.AthleteSpaceDeclaration
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -31,6 +30,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityDevice
 import io.github.solcott.activitytracker.lexicon.app.ActivityDevicesRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.AthleteSpaceType
 import io.github.solcott.activitytracker.lexicon.app.DeviceRole
 import io.github.solcott.activitytracker.lexicon.app.GearAutoAssignRecord
 import io.github.solcott.activitytracker.lexicon.app.GearCollectionRecord
@@ -339,7 +339,7 @@ class ImportSensorGearTest {
         // would come later, from the outbox, and leave the import published.
         fixture.scope =
             OAuthClientConfig.DEFAULT_SCOPE +
-                AthleteSpaceDeclaration.collections.filter { it != Nsid.GEAR_ITEM }.joinToString("") { "&collection=$it" }
+                AthleteSpaceType.collections.filter { it != Nsid.GEAR_ITEM }.joinToString("") { "&collection=$it" }
         val repos = fixture.repos()
         presenterTestOf(presenter(repos, FakeNavigator(ImportActivityScreen()))) {
             val read = awaitFrom(picked()) { it.newDevices.cards.size == 3 }
@@ -515,7 +515,15 @@ class ImportSensorGearTest {
                 val rkey = "3earlier$i"
                 val uri = AtUri.of(fixture.did, Nsid.FEED_ACTIVITY, rkey)
                 fixture.servedActivities[uri.value] =
-                    ActivityView(uri, Cid("bafyrec"), ProfileViewBasic(fixture.did, Handle("alice.test")), earlier, 0, 0, created)
+                    ActivityView(
+                        uri,
+                        Cid("bafyrec"),
+                        ProfileViewBasic(did = fixture.did, handle = Handle("alice.test")),
+                        earlier,
+                        0,
+                        0,
+                        created,
+                    )
                 fixture.activityDevices[rkey] =
                     AtJson.encodeToJsonElement(
                         ActivityDevicesRecord.serializer(),

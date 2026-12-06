@@ -33,13 +33,18 @@ class ProfileTextNamesTest {
                     TrainingDetails(functionalThresholdPower = 250, maxHeartRate = 188, thresholdHeartRate = 170, restingHeartRate = 48),
             )
         val profile =
-            ProfileView(Did("did:plc:bob"), Handle("bob.test"), details = details, createdAt = Instant.parse("2025-03-01T00:00:00Z"))
+            ProfileView(
+                did = Did("did:plc:bob"),
+                handle = Handle("bob.test"),
+                details = details,
+                createdAt = Instant.parse("2025-03-01T00:00:00Z"),
+            )
         val marks = DetailsVisibility(Visibility.FOLLOWERS, Visibility.MUTUALS, Visibility.SELF, Visibility.PUBLIC, Visibility.SELF)
         val own = ProfileState(isSelf = true, activityInviteCount = 2, followRequestCount = 3)
         val texts =
             listOf(
                 ProfileTexts.title(null),
-                ProfileTexts.title(ProfileView(Did("did:plc:bob"), Handle("bob.test"))),
+                ProfileTexts.title(ProfileView(did = Did("did:plc:bob"), handle = Handle("bob.test"))),
                 ProfileTexts.activities(1),
                 ProfileTexts.followers(1),
                 ProfileTexts.following(1),

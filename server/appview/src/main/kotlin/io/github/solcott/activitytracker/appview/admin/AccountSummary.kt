@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.GroupMode
+import io.github.solcott.activitytracker.lexicon.app.isOn
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.eq

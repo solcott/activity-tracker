@@ -3,85 +3,9 @@ package io.github.solcott.activitytracker.lexicon.app
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
-import io.github.solcott.activitytracker.lexicon.Did
-import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import kotlin.time.Instant
 import kotlinx.serialization.Serializable
-
-/** `app.activitytracker.actor.defs#profileViewBasic` */
-@Immutable
-@Serializable
-data class ProfileViewBasic(
-    val did: Did,
-    val handle: Handle,
-    val displayName: String? = null,
-    /** URL of the athlete's profile picture. */
-    val avatar: String? = null,
-    /** Labels on the athlete's account; null when there are none. */
-    val labels: List<LabelView>? = null,
-    /** The sports the athlete lists, as `Sport` tokens; null when none. Public. */
-    val sports: List<String>? = null,
-    /** The signed-in caller's relationship to the athlete; null signed out, and in views that don't list people. */
-    val viewer: ProfileViewerState? = null,
-    /** The athlete's newest activity the caller may see; served only in lists of people, never on block or mute lists. */
-    val latestActivity: LatestActivity? = null,
-)
-
-/** `app.activitytracker.actor.defs#latestActivity`: a listed athlete's newest activity the caller may see, in brief. */
-@Immutable
-@Serializable
-data class LatestActivity(
-    val uri: AtUri,
-    /** A `Sport` token. */
-    val sport: String,
-    /** Meters; null when the activity has none. */
-    val distance: Long? = null,
-    /** When it started, only when the caller may see the activity's Start time category. */
-    val startedAt: Instant? = null,
-)
-
-/** `app.activitytracker.actor.defs#profileView` */
-@Immutable
-@Serializable
-data class ProfileView(
-    val did: Did,
-    val handle: Handle,
-    val displayName: String? = null,
-    val description: String? = null,
-    /** URL of the athlete's profile picture. */
-    val avatar: String? = null,
-    /** Only the details this viewer may see. */
-    val details: ProfileDetails? = null,
-    val units: String? = null,
-    /** A [FollowPolicy] value. */
-    val followPolicy: String? = null,
-    /** The sports the athlete lists, as `Sport` tokens; null when none. Public. */
-    val sports: List<String>? = null,
-    /** When the athlete's profile record says it was created. */
-    val createdAt: Instant? = null,
-    val activitiesCount: Long? = null,
-    val followersCount: Long? = null,
-    val followsCount: Long? = null,
-    val viewer: ProfileViewerState? = null,
-    /** Labels on the athlete's account and their profile record; null when there are none. */
-    val labels: List<LabelView>? = null,
-)
-
-@Immutable
-@Serializable
-data class ProfileViewerState(
-    /** The viewer's follow record, whether it counts yet or not. */
-    val following: AtUri? = null,
-    /** True while [following] waits for the athlete's approval. */
-    val followRequested: Boolean? = null,
-    /** The athlete's follow of the viewer, only once it counts (not while it waits for the viewer's approval). */
-    val followedBy: AtUri? = null,
-    /** The viewer's own block of the athlete. Never set for the athlete's block of the viewer. */
-    val blocking: AtUri? = null,
-    /** The viewer's own mute of the athlete. */
-    val muting: AtUri? = null,
-)
 
 /** `app.activitytracker.feed.defs#activityView` */
 @Immutable

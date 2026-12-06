@@ -65,7 +65,7 @@ class DiveSiteBrowsePresenterTest {
         return DiveSiteView(
             AtUri.of(carol, Nsid.FEED_DIVE_SITE, rkey),
             Cid("bafy$rkey"),
-            ProfileViewBasic(carol, Handle("carol.test")),
+            ProfileViewBasic(did = carol, handle = Handle("carol.test")),
             DiveSiteRecord(name, e7(centre.lat), e7(lng), 150, "osm", "ODbL-1.0", Instant.parse("2026-10-01T00:00:00Z")),
         )
     }

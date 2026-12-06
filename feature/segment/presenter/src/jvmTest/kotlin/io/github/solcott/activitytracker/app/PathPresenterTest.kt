@@ -85,7 +85,7 @@ class PathPresenterTest {
         SegmentView(
             AtUri.of(carol, Nsid.FEED_SEGMENT, rkey),
             Cid("bafy$rkey"),
-            ProfileViewBasic(carol, Handle("carol.test")),
+            ProfileViewBasic(did = carol, handle = Handle("carol.test")),
             SegmentRecord(name, sport, line(meters, back), "osm", "ODbL-1.0", Instant.parse("2026-10-01T00:00:00Z")),
             distanceMeters = meters.toLong(),
             group = group?.let { AtUri.of(carol, Nsid.FEED_SEGMENT, it) },
@@ -489,7 +489,7 @@ class PathPresenterTest {
         fun entry(rank: Int, elapsed: Long) =
             LeaderboardEntry(
                 rank,
-                ProfileViewBasic(carol, Handle("carol.test")),
+                ProfileViewBasic(did = carol, handle = Handle("carol.test")),
                 EffortView(SegmentViewBasic(stretch.uri, "Stretch", "ride", 2_100), stretch.uri, 0, elapsed, "2026-10-06"),
             )
         val leader = GetPath.SegmentLeader(stretch.uri, "ride", entry(1, 768), viewer = entry(12, 842))

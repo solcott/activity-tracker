@@ -74,7 +74,7 @@ class ActivityExporterTest {
         ActivityView(
             uri = uri,
             cid = Cid("bafyrec"),
-            author = ProfileViewBasic(pds.did, Handle("alice.test")),
+            author = ProfileViewBasic(did = pds.did, handle = Handle("alice.test")),
             record =
                 ActivityRecord(
                     sport = sport,

@@ -35,8 +35,14 @@ class TrainingHistoryTest {
         // FTP takes its set time; the new run pace has none, so takes now. Clearing max heart rate adds nothing.
         assertEquals(
             listOf(
-                ThresholdEntry(ftp, 260, day2, source = ThresholdSource.MANUAL),
-                ThresholdEntry(Threshold.THRESHOLD_SPEED, 3271, day3, Sport.RUN, ThresholdSource.MANUAL),
+                ThresholdEntry(threshold = ftp, value = 260, setAt = day2, source = ThresholdSource.MANUAL),
+                ThresholdEntry(
+                    threshold = Threshold.THRESHOLD_SPEED,
+                    value = 3271,
+                    setAt = day3,
+                    sport = Sport.RUN,
+                    source = ThresholdSource.MANUAL,
+                ),
             ),
             recorded.history,
         )
@@ -45,7 +51,7 @@ class TrainingHistoryTest {
 
     @Test
     fun recordKeepsTheNewestEntriesWithinTheLimit() {
-        val old = List(TrainingDetails.MAX_HISTORY) { ThresholdEntry(ftp, 200L + it % 50, day1) }
+        val old = List(TrainingDetails.MAX_HISTORY) { ThresholdEntry(threshold = ftp, value = 200L + it % 50, setAt = day1) }
         val before = TrainingDetails(functionalThresholdPower = 249, history = old)
 
         val recorded =
@@ -58,7 +64,10 @@ class TrainingHistoryTest {
             )
 
         assertEquals(TrainingDetails.MAX_HISTORY, recorded.history.size)
-        assertEquals(ThresholdEntry(ftp, 300, day2, source = ThresholdSource.DEVICE, device = "Edge 840"), recorded.history.last())
+        assertEquals(
+            ThresholdEntry(threshold = ftp, value = 300, setAt = day2, source = ThresholdSource.DEVICE, device = "Edge 840"),
+            recorded.history.last(),
+        )
     }
 
     @Test
@@ -75,22 +84,30 @@ class TrainingHistoryTest {
             )
 
         // Max heart rate has no set time, so its entry is undated, and oldest.
-        val maxHeartRate = ThresholdEntry(Threshold.MAX_HEART_RATE, 190)
+        val maxHeartRate = ThresholdEntry(threshold = Threshold.MAX_HEART_RATE, value = 190)
         assertEquals(
-            listOf(maxHeartRate, ThresholdEntry(ftp, 250, day1), ThresholdEntry(ftp, 270, day2, Sport.RIDE)),
+            listOf(
+                maxHeartRate,
+                ThresholdEntry(threshold = ftp, value = 250, setAt = day1),
+                ThresholdEntry(threshold = ftp, value = 270, setAt = day2, sport = Sport.RIDE),
+            ),
             TrainingHistory.backfilled(training).history,
         )
-        val withHistory = training.copy(history = listOf(ThresholdEntry(ftp, 240, day1)))
+        val withHistory = training.copy(history = listOf(ThresholdEntry(threshold = ftp, value = 240, setAt = day1)))
         assertEquals(
-            listOf(maxHeartRate, ThresholdEntry(ftp, 240, day1), ThresholdEntry(ftp, 270, day2, Sport.RIDE)),
+            listOf(
+                maxHeartRate,
+                ThresholdEntry(threshold = ftp, value = 240, setAt = day1),
+                ThresholdEntry(threshold = ftp, value = 270, setAt = day2, sport = Sport.RIDE),
+            ),
             TrainingHistory.backfilled(withHistory).history,
         )
     }
 
     @Test
     fun removingTheCurrentValueGoesBackToThePreviousOne() {
-        val first = ThresholdEntry(ftp, 250, day1, source = ThresholdSource.MANUAL)
-        val second = ThresholdEntry(ftp, 260, day2, source = ThresholdSource.TRAINER_ROAD)
+        val first = ThresholdEntry(threshold = ftp, value = 250, setAt = day1, source = ThresholdSource.MANUAL)
+        val second = ThresholdEntry(threshold = ftp, value = 260, setAt = day2, source = ThresholdSource.TRAINER_ROAD)
         val training =
             TrainingDetails(
                 functionalThresholdPower = 260,
@@ -111,8 +128,8 @@ class TrainingHistoryTest {
 
     @Test
     fun removingAnOlderValueKeepsTheCurrentOne() {
-        val first = ThresholdEntry(ftp, 250, day1)
-        val second = ThresholdEntry(ftp, 260, day2)
+        val first = ThresholdEntry(threshold = ftp, value = 250, setAt = day1)
+        val second = ThresholdEntry(threshold = ftp, value = 260, setAt = day2)
         val training = TrainingDetails(functionalThresholdPower = 260, history = listOf(first, second))
 
         assertEquals(training.copy(history = listOf(second)), TrainingHistory.remove(training, first))
@@ -123,8 +140,8 @@ class TrainingHistoryTest {
 
     @Test
     fun removingASportsCurrentPaceGoesBackToItsPreviousPace() {
-        val first = ThresholdEntry(Threshold.THRESHOLD_SPEED, 3200, day1, Sport.RUN)
-        val second = ThresholdEntry(Threshold.THRESHOLD_SPEED, 3300, day3, Sport.RUN)
+        val first = ThresholdEntry(threshold = Threshold.THRESHOLD_SPEED, value = 3200, setAt = day1, sport = Sport.RUN)
+        val second = ThresholdEntry(threshold = Threshold.THRESHOLD_SPEED, value = 3300, setAt = day3, sport = Sport.RUN)
         val run = SportTraining(Sport.RUN, thresholdSpeed = 3300, setAt = TrainingSetAt(thresholdSpeed = day3))
         val training = TrainingDetails(sports = listOf(run), history = listOf(second, first))
 

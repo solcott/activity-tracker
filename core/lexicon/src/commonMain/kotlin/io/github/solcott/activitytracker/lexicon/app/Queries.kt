@@ -6,10 +6,8 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.XrpcProcedure
 import io.github.solcott.activitytracker.lexicon.XrpcQuery
-import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import kotlin.time.Instant
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonObject
 
 /** The optional feed filters shared by [GetTimeline] and [GetAuthorActivities]. */
 object FeedFilterParams {
@@ -274,24 +272,6 @@ object GetComments {
     )
 
     val method = XrpcQuery(Nsid.FEED_GET_COMMENTS, Params.serializer(), Output.serializer())
-}
-
-object GetProfile {
-    @Serializable data class Params(val actor: String)
-
-    val method = XrpcQuery(Nsid.ACTOR_GET_PROFILE, Params.serializer(), ProfileView.serializer())
-}
-
-/** Athletes of this app matching [Params.q] by handle, display name or DID, best matches first. Requires auth. */
-object SearchActors {
-    @Serializable data class Params(val q: String, val limit: Int? = null, val cursor: String? = null)
-
-    @Serializable data class Output(val actors: List<ProfileViewBasic>, val cursor: String? = null)
-
-    /** The lexicon's `maxLength` for [Params.q]. */
-    const val MAX_QUERY_LENGTH = 100
-
-    val method = XrpcQuery(Nsid.ACTOR_SEARCH_ACTORS, Params.serializer(), Output.serializer())
 }
 
 /** A segment, with the signed-in viewer's own fastest effort on it. `NotFound` when it isn't indexed. */
@@ -747,20 +727,6 @@ object Paging {
 
     /** [limit] held between 1 and [max], or [default] when the caller gave none, for a query with limits of its own. */
     fun clamp(limit: Int?, max: Int, default: Int = max): Int = (limit ?: default).coerceIn(1, max)
-}
-
-/**
- * `app.activitytracker.space.notifySpace`: the caller's [AthleteSpace] tier or interactions space at [Input.space] exists, so the AppView
- * syncs it.
- */
-object NotifySpace {
-    @Serializable data class Input(val space: SpaceUri)
-
-    /** Errors the AppView answers with. */
-    const val NOT_SPACE_AUTHORITY = "NotSpaceAuthority"
-    const val UNSUPPORTED_SPACE = "UnsupportedSpace"
-
-    val method = XrpcProcedure(Nsid.SPACE_NOTIFY_SPACE, Input.serializer(), JsonObject.serializer())
 }
 
 // The segment importer's calls (`app.activitytracker.importer.*`), which only the AppView's configured importer account may make.

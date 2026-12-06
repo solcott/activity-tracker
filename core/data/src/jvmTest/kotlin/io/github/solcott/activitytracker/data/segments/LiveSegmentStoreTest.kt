@@ -46,7 +46,7 @@ class LiveSegmentStoreTest {
         SegmentView(
             AtUri.of(Did("did:plc:carol"), Nsid.FEED_SEGMENT, rkey),
             Cid("bafy$rkey"),
-            ProfileViewBasic(Did("did:plc:carol"), Handle("carol.test")),
+            ProfileViewBasic(did = Did("did:plc:carol"), handle = Handle("carol.test")),
             SegmentRecord("Climb $rkey", "ride", line, "athlete", "CC0-1.0", Instant.parse("2026-10-01T00:00:00Z"), kind = kind),
             distanceMeters = 1000,
             status = status,
@@ -72,7 +72,10 @@ class LiveSegmentStoreTest {
 
     private fun matching(on: Boolean) {
         pds.stored.getOrPut(AthleteSpace.SELF) { mutableMapOf() }["${Nsid.ACTOR_SEGMENT_PREFS}/self"] =
-            AtJson.encodeToJsonElement(SegmentPrefsRecord.serializer(), SegmentPrefsRecord(on, Instant.parse("2026-11-01T00:00:00Z")))
+            AtJson.encodeToJsonElement(
+                    SegmentPrefsRecord.serializer(),
+                    SegmentPrefsRecord(matching = on, updatedAt = Instant.parse("2026-11-01T00:00:00Z")),
+                )
                 .jsonObject
     }
 

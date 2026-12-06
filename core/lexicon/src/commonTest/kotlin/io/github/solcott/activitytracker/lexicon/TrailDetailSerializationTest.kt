@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.lexicon
 
+import io.github.solcott.activitytracker.lexicon.app.AthleteSpaceType
 import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
 import io.github.solcott.activitytracker.lexicon.app.TrailDetail
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailInfo
@@ -66,7 +67,7 @@ class TrailDetailSerializationTest {
     fun onlySuggestionsComeFromTheFirehose() {
         assertTrue(Nsid.FEED_TRAIL_DETAIL_SUGGESTION in Nsid.indexedCollections)
         assertFalse(Nsid.FEED_TRAIL_DETAIL_VOTE in Nsid.indexedCollections)
-        assertTrue(Nsid.FEED_TRAIL_DETAIL_VOTE in AthleteSpaceDeclaration.collections)
+        assertTrue(Nsid.FEED_TRAIL_DETAIL_VOTE in AthleteSpaceType.collections)
     }
 
     @Test

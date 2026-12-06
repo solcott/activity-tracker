@@ -26,10 +26,10 @@ object People {
 
     private fun latest(of: Did, sport: String, agoHours: Int, meters: Long?, withStart: Boolean = true) =
         LatestActivity(
-            Fixed.uri(of, Nsid.FEED_ACTIVITY, "3klatest"),
-            sport,
-            meters,
-            (Fixed.NOW - agoHours.hours).takeIf { withStart },
+            uri = Fixed.uri(of, Nsid.FEED_ACTIVITY, "3klatest"),
+            sport = sport,
+            distance = meters,
+            startedAt = (Fixed.NOW - agoHours.hours).takeIf { withStart },
         )
 
     /** Bob: they follow each other; rode 42 km two days ago. */

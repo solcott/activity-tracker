@@ -31,7 +31,9 @@ class ThresholdHistoryTextsTest {
             paceUnit = unit,
             rows =
                 values
-                    .mapIndexed { i, v -> ThresholdHistoryRow(ThresholdEntry(threshold, v), HistoryDate(2026, 5, 1 + i), i == 0) }
+                    .mapIndexed { i, v ->
+                        ThresholdHistoryRow(ThresholdEntry(threshold = threshold, value = v), HistoryDate(2026, 5, 1 + i), i == 0)
+                    }
                     .toImmutableList(),
             showingAll = false,
             chart = chart,
@@ -107,7 +109,7 @@ class ThresholdHistoryTextsTest {
     fun aDeviceSourceNamesTheDevice() {
         val row =
             ThresholdHistoryRow(
-                ThresholdEntry(Threshold.MAX_HEART_RATE, 190, source = ThresholdSource.DEVICE, device = "Edge 840"),
+                ThresholdEntry(threshold = Threshold.MAX_HEART_RATE, value = 190, source = ThresholdSource.DEVICE, device = "Edge 840"),
                 null,
                 true,
             )

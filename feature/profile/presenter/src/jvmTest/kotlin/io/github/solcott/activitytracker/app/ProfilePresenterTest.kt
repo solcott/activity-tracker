@@ -336,7 +336,7 @@ class ProfilePresenterTest {
         return PostView(
             uri = if (quote) AtUri.of(author, Nsid.FEED_POST, "3kquote") else bobsPost,
             cid = Cid("bafypost"),
-            author = ProfileViewBasic(author, Handle("someone.test")),
+            author = ProfileViewBasic(did = author, handle = Handle("someone.test")),
             embed =
                 if (quote) PostEmbedView.Quote(QuotedPost.Unavailable(bobsPost))
                 else
@@ -785,7 +785,7 @@ class ProfilePresenterTest {
         ActivityView(
             uri = AtUri.of(Did("did:plc:bob"), Nsid.FEED_ACTIVITY, "3kride"),
             cid = Cid("bafy3kride"),
-            author = ProfileViewBasic(Did("did:plc:bob"), Handle("bob.test")),
+            author = ProfileViewBasic(did = Did("did:plc:bob"), handle = Handle("bob.test")),
             record = ActivityRecord("ride", Instant.parse("2026-03-05T08:00:00Z"), 1800, Instant.parse("2026-03-05T09:00:00Z")),
             likeCount = 0,
             commentCount = 0,

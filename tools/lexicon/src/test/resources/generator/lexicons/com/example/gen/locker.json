@@ -1,0 +1,1 @@
+{"lexicon": 1, "id": "com.example.gen.locker", "defs": {"main": {"type": "space", "key": "literal:self", "collections": ["com.example.gen.note"]}}}

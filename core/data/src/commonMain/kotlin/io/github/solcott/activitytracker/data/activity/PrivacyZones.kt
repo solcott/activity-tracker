@@ -11,8 +11,11 @@ import io.github.solcott.activitytracker.data.outcomeOf
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.Tid
+import io.github.solcott.activitytracker.lexicon.app.MAX_METERS
+import io.github.solcott.activitytracker.lexicon.app.MIN_RADIUS_METERS
 import io.github.solcott.activitytracker.lexicon.app.PrivacyZone
 import io.github.solcott.activitytracker.lexicon.app.PrivacyZonesRecord
+import io.github.solcott.activitytracker.lexicon.app.RKEY
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.location.LocationSample
 import io.github.solcott.activitytracker.location.PrivacyCircle
@@ -262,14 +265,20 @@ class PrivacyZones(private val clients: SessionClients, private val clock: Clock
         if (now.settings.zones.size >= PrivacyZonesRecord.MAX_ZONES) throw TooManyZonesException()
         val radius = PrivacySettings.clampRadius(radiusMeters)
         val (lat, lon) = PrivacyCircle.offsetCenter(latitude, longitude, radius.toDouble(), random)
-        val zone = PrivacyZone(lat.toE7(), lon.toE7(), radius, label?.trim()?.ifEmpty { null })
+        val zone =
+            PrivacyZone(latitudeE7 = lat.toE7(), longitudeE7 = lon.toE7(), radiusMeters = radius, label = label?.trim()?.ifEmpty { null })
         write(now.settings.copy(zones = now.settings.zones + zone).clamped())
     }
 
     private suspend fun write(settings: PrivacySettings): PrivacySettings {
         clients.requireSpacesFor(Visibility.SELF, Nsid.ACTOR_PRIVACY_ZONES)
         val revision = Tid.next(clock)
-        val record = PrivacyZonesRecord(revision, settings.zones.ifEmpty { null }, settings.hideEndsMeters.takeIf { it > 0 })
+        val record =
+            PrivacyZonesRecord(
+                revision = revision,
+                zones = settings.zones.ifEmpty { null },
+                hideEndsMeters = settings.hideEndsMeters.takeIf { it > 0 },
+            )
         clients.writeSelfRecord(Nsid.ACTOR_PRIVACY_ZONES, RKEY, PrivacyZonesRecord.serializer(), record)
         remember(RouteTrim.Known(settings, revision))
         saved.value = revision
@@ -317,7 +326,7 @@ class PrivacyZones(private val clients: SessionClients, private val clock: Clock
     }
 
     private companion object {
-        const val RKEY = PrivacyZonesRecord.RKEY
+        val RKEY = PrivacyZonesRecord.RKEY
     }
 }
 

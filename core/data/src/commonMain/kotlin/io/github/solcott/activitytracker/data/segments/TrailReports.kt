@@ -99,7 +99,7 @@ class TrailReports(
                 uri = uri,
                 cid = Cid(PENDING_CID),
                 segment = segment.uri,
-                author = ProfileViewBasic(clients.did, clients.handle),
+                author = ProfileViewBasic(did = clients.did, handle = clients.handle),
                 conditions = known,
                 note = text,
                 images = images.map { ActivityMediaView.Image(HeldPhotos.url(it.image.ref.link), it.alt, it.aspectRatio) },

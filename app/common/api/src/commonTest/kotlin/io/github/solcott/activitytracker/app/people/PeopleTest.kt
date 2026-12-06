@@ -23,14 +23,14 @@ class PeopleTest {
     private val back = AtUri("at://did:plc:x/app.activitytracker.graph.follow/3k")
 
     private fun account(name: String, state: ProfileViewerState? = null, latest: LatestActivity? = null) =
-        ProfileViewBasic(Did("did:plc:$name"), Handle("$name.test"), viewer = state, latestActivity = latest)
+        ProfileViewBasic(did = Did("did:plc:$name"), handle = Handle("$name.test"), viewer = state, latestActivity = latest)
 
     private val mutual = account("bob", ProfileViewerState(following = follow, followedBy = back))
     private val follower = account("carol", ProfileViewerState(followedBy = back))
     private val followed = account("dave", ProfileViewerState(following = follow))
     private val requested = account("erin", ProfileViewerState(following = follow, followRequested = true))
     private val stranger = account("fay", ProfileViewerState())
-    private val own = ProfileViewBasic(alice, Handle("alice.test"))
+    private val own = ProfileViewBasic(did = alice, handle = Handle("alice.test"))
 
     @Test
     fun relationshipsComeFromTheViewerState() {
@@ -97,7 +97,13 @@ class PeopleTest {
     @Test
     fun theActivityLineHasSportAgoAndDistance() {
         val now = Instant.parse("2026-12-01T08:00:00Z")
-        val latest = LatestActivity(AtUri("at://did:plc:bob/app.activitytracker.feed.activity/3k"), "ride", 42_000, now - 2.days)
+        val latest =
+            LatestActivity(
+                uri = AtUri("at://did:plc:bob/app.activitytracker.feed.activity/3k"),
+                sport = "ride",
+                distance = 42_000,
+                startedAt = now - 2.days,
+            )
         val line = PeopleTexts.latestActivity(latest, now, UnitSystem.Metric)
         val ride = AppText.Named("sport_ride", fallback = AppText.written("Ride"))
         val ago = AppText.named("people_ago", AppText.count("duration_days", 2))
@@ -113,7 +119,7 @@ class PeopleTest {
 
     @Test
     fun aMissingStartDropsWhen() {
-        val latest = LatestActivity(AtUri("at://did:plc:bob/app.activitytracker.feed.activity/3k"), "ride", 42_000)
+        val latest = LatestActivity(uri = AtUri("at://did:plc:bob/app.activitytracker.feed.activity/3k"), sport = "ride", distance = 42_000)
         val line = PeopleTexts.latestActivity(latest, Instant.parse("2026-12-01T08:00:00Z"), UnitSystem.Metric)
         val ride = AppText.Named("sport_ride", fallback = AppText.written("Ride"))
         assertEquals(AppText.named("people_dot_pair", ride, AppText.named("people_distance_km", AppText.written("42"))), line)

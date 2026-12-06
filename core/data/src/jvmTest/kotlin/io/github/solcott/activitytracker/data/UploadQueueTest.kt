@@ -70,7 +70,7 @@ class UploadQueueTest {
         ActivityView(
             uri = AtUri("at://did:plc:bob/${Nsid.FEED_ACTIVITY}/3kbob$n"),
             cid = Cid("bafyrec"),
-            author = ProfileViewBasic(Did("did:plc:bob"), Handle("bob.test")),
+            author = ProfileViewBasic(did = Did("did:plc:bob"), handle = Handle("bob.test")),
             record = ActivityRecord(Sport.RIDE, start, 3600, start),
             likeCount = 0,
             commentCount = 0,
@@ -116,7 +116,7 @@ class UploadQueueTest {
             ActivityView(
                 uri = uri,
                 cid = Cid("bafyrec"),
-                author = ProfileViewBasic(s.clients.did, Handle("alice.test")),
+                author = ProfileViewBasic(did = s.clients.did, handle = Handle("alice.test")),
                 record = ActivityRecord(Sport.RIDE, start, 3600, start, title = "Morning ride"),
                 likeCount = 0,
                 commentCount = 0,

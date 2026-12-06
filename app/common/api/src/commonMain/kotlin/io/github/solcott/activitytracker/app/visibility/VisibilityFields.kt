@@ -2,6 +2,9 @@ package io.github.solcott.activitytracker.app.visibility
 
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.atMost
+import io.github.solcott.activitytracker.lexicon.app.capped
+import io.github.solcott.activitytracker.lexicon.app.known
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList

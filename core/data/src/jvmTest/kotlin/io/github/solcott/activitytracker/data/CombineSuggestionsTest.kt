@@ -76,7 +76,7 @@ class CombineSuggestionsTest {
         ActivityView(
             uri = uri(rkey),
             cid = Cid("bafy$rkey"),
-            author = ProfileViewBasic(did, Handle("alice.test")),
+            author = ProfileViewBasic(did = did, handle = Handle("alice.test")),
             record = record,
             likeCount = 0,
             commentCount = 0,

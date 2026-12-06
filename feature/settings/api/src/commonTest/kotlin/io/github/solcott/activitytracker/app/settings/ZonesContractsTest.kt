@@ -84,7 +84,10 @@ class ZonesContractsTest {
 
     @Test
     fun theShownRowsAreACopyEvenWhenAllShow() {
-        val rows = (1..5).map { ThresholdHistoryRow(ThresholdEntry(Threshold.FUNCTIONAL_THRESHOLD_POWER, 200L + it), null, it == 1) }
+        val rows =
+            (1..5).map {
+                ThresholdHistoryRow(ThresholdEntry(threshold = Threshold.FUNCTIONAL_THRESHOLD_POWER, value = 200L + it), null, it == 1)
+            }
         val all = section(rows.toImmutableList(), showingAll = true)
         assertEquals(rows, all.shownRows)
         assertNotSame<List<ThresholdHistoryRow>>(all.rows, all.shownRows)

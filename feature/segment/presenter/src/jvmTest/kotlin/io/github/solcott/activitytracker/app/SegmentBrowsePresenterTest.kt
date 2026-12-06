@@ -94,7 +94,7 @@ class SegmentBrowsePresenterTest {
         return SegmentView(
             AtUri.of(carol, Nsid.FEED_SEGMENT, rkey),
             Cid("bafy$rkey"),
-            ProfileViewBasic(carol, Handle("carol.test")),
+            ProfileViewBasic(did = carol, handle = Handle("carol.test")),
             SegmentRecord(name, sport, line, "athlete", "CC0-1.0", Instant.parse("2026-10-01T00:00:00Z"), kind = kind),
             distanceMeters = 1000,
         )
@@ -433,7 +433,7 @@ class SegmentBrowsePresenterTest {
             ActivityView(
                 uri = AtUri.of(alice, Nsid.FEED_ACTIVITY, "3ka"),
                 cid = Cid("bafy3ka"),
-                author = ProfileViewBasic(alice, Handle("alice.test")),
+                author = ProfileViewBasic(did = alice, handle = Handle("alice.test")),
                 record =
                     ActivityRecord(
                         Sport.RUN,

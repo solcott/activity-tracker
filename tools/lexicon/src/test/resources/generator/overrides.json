@@ -28,6 +28,7 @@
       },
       "reason": "Other apps add fields."
     },
+    "com.example.gen.locker": {"kotlin": "Locker", "reason": "Named without the suffix."},
     "com.example.gen.putThing": {
       "fields": {"output": {"type": "kotlinx.serialization.json.JsonObject", "reason": "The server answers {}."}}
     }

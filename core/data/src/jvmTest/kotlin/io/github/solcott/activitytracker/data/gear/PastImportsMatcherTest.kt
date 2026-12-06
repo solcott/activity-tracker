@@ -106,7 +106,7 @@ class PastImportsMatcherTest {
             ActivityView(
                 uri = uri,
                 cid = Cid("bafyrec"),
-                author = ProfileViewBasic(did, Handle("alice.test")),
+                author = ProfileViewBasic(did = did, handle = Handle("alice.test")),
                 record = record,
                 likeCount = 0,
                 commentCount = 0,

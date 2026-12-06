@@ -18,7 +18,13 @@ class ReportingTest {
         val carol = Did("did:plc:carol")
         val uri = AtUri("at://did:plc:carol/app.activitytracker.feed.comment/3kc1")
         val comment =
-            CommentView(uri, Cid("bafyc1"), ProfileViewBasic(carol, Handle("carol.test")), "Nice", Instant.parse("2026-11-05T10:00:00Z"))
+            CommentView(
+                uri,
+                Cid("bafyc1"),
+                ProfileViewBasic(did = carol, handle = Handle("carol.test")),
+                "Nice",
+                Instant.parse("2026-11-05T10:00:00Z"),
+            )
         assertEquals(
             ReportingEvent.Open(ReportTarget.Comment(uri, Cid("bafyc1"), carol), "@carol.test", offerBlock = true),
             Reporting(available = true).reportComment(comment, "@carol.test"),

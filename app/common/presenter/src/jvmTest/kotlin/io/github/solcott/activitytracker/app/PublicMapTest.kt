@@ -25,7 +25,7 @@ class PublicMapTest {
         ActivityView(
             uri = uri,
             cid = Cid("bafyride"),
-            author = ProfileViewBasic(Did("did:plc:alice"), Handle("alice.test")),
+            author = ProfileViewBasic(did = Did("did:plc:alice"), handle = Handle("alice.test")),
             record = ActivityRecord(sport = Sport.RIDE, startedAt = at, elapsedTime = 3600, createdAt = at, polyline = polyline),
             likeCount = 0,
             commentCount = 0,

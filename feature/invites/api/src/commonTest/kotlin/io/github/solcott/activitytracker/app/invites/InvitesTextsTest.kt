@@ -33,7 +33,12 @@ class InvitesTextsTest {
     private val at = Instant.fromEpochSeconds(1_750_000_000)
 
     private fun account(name: String) =
-        ProfileViewBasic(Did("did:plc:$name"), Handle("$name.test"), name.replaceFirstChar { it.uppercase() }, null)
+        ProfileViewBasic(
+            did = Did("did:plc:$name"),
+            handle = Handle("$name.test"),
+            displayName = name.replaceFirstChar { it.uppercase() },
+            avatar = null,
+        )
 
     private val bob = account("bob")
     private val carol = account("carol")

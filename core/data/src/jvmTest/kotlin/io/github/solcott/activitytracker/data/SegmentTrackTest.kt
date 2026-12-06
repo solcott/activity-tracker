@@ -20,6 +20,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.PrivacyZone
 import io.github.solcott.activitytracker.lexicon.app.PrivacyZonesRecord
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
+import io.github.solcott.activitytracker.lexicon.app.RKEY
 import io.github.solcott.activitytracker.lexicon.app.SegmentPrefsRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentTrackData
 import io.github.solcott.activitytracker.lexicon.app.SegmentTrackRecord
@@ -100,7 +101,7 @@ class SegmentTrackTest {
         ActivityView(
             uri = uri,
             cid = Cid("bafyrec"),
-            author = ProfileViewBasic(pds.did, Handle("alice.test")),
+            author = ProfileViewBasic(did = pds.did, handle = Handle("alice.test")),
             record = ActivityRecord(sport = Sport.RUN, startedAt = start, elapsedTime = 1200, createdAt = Clock.System.now()),
             likeCount = 0,
             commentCount = 0,

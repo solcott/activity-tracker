@@ -87,7 +87,7 @@ class ActivityVisibilityTest {
         ActivityView(
             uri = uri,
             cid = Cid("bafyrec"),
-            author = ProfileViewBasic(did, Handle("alice.test")),
+            author = ProfileViewBasic(did = did, handle = Handle("alice.test")),
             record =
                 ActivityRecord(
                     sport = Sport.RUN,
@@ -470,7 +470,12 @@ class ActivityVisibilityTest {
     private suspend fun Session.bobs(visibility: String, rkey: String = "3kbob"): ActivityView {
         val view =
             view(AtUri.of(bob, Nsid.FEED_ACTIVITY, rkey), visibility)
-                .copy(author = ProfileViewBasic(bob, Handle("bob.test")), likeCount = 0, commentCount = 0, viewer = ActivityViewerState())
+                .copy(
+                    author = ProfileViewBasic(did = bob, handle = Handle("bob.test")),
+                    likeCount = 0,
+                    commentCount = 0,
+                    viewer = ActivityViewerState(),
+                )
         db.feed().upsert(listOf(FeedItemEntity("timeline", view.uri.value, 0, AtJson.encodeToString(ActivityView.serializer(), view))))
         return view
     }
@@ -717,7 +722,7 @@ class ActivityVisibilityTest {
         CommentView(
             AtUri.of(author, Nsid.FEED_COMMENT, rkey),
             Cid("bafy$rkey"),
-            ProfileViewBasic(author, Handle("${author.value.substringAfterLast(':')}.test")),
+            ProfileViewBasic(did = author, handle = Handle("${author.value.substringAfterLast(':')}.test")),
             "Nice",
             Instant.parse("2026-10-14T08:00:00Z"),
         )

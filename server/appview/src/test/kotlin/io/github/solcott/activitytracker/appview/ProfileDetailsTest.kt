@@ -236,7 +236,9 @@ class ProfileDetailsTest {
                 """{"threshold":"maxHeartRate","value":99999,"setAt":"2026-10-02T07:00:00Z"}]"""
         commit(alice, Nsid.ACTOR_PROFILE, "self", """{"details":{"training":{"history":$history}}}""")
         assertEquals(
-            TrainingDetails(history = listOf(ThresholdEntry(Threshold.MAX_HEART_RATE, 190, at, device = device.take(640)))),
+            TrainingDetails(
+                history = listOf(ThresholdEntry(threshold = Threshold.MAX_HEART_RATE, value = 190, setAt = at, device = device.take(640))),
+            ),
             client.profile(viewer = null).details?.training,
         )
     }

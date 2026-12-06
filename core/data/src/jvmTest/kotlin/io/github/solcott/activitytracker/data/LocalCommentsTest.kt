@@ -29,7 +29,7 @@ class LocalCommentsTest {
         CommentView(
             AtUri.of(author, Nsid.FEED_COMMENT, rkey),
             Cid("bafy$rkey"),
-            ProfileViewBasic(author, Handle("${author.value.substringAfterLast(':')}.test")),
+            ProfileViewBasic(did = author, handle = Handle("${author.value.substringAfterLast(':')}.test")),
             "Hi",
             Instant.parse("2026-10-14T08:00:00Z"),
             hidden,
@@ -41,7 +41,7 @@ class LocalCommentsTest {
     private fun sent(rkey: String) =
         SentComment(
             AtUri.of(alice, Nsid.FEED_COMMENT, rkey),
-            ProfileViewBasic(alice, Handle("alice.test")),
+            ProfileViewBasic(did = alice, handle = Handle("alice.test")),
             "Mine",
             Instant.parse("2026-10-14T09:00:00Z"),
         )

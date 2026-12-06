@@ -22,7 +22,7 @@ class CombinePickerTextNamesTest {
         ActivityView(
             uri = AtUri("at://did:plc:a/app.activitytracker.feed.activity/$start"),
             cid = Cid("bafy"),
-            author = ProfileViewBasic(Did("did:plc:a"), Handle("alice.test")),
+            author = ProfileViewBasic(did = Did("did:plc:a"), handle = Handle("alice.test")),
             record =
                 ActivityRecord(Sport.RIDE, Instant.parse("2026-10-03T${start}:00Z"), minutes * 60, Instant.parse("2026-10-03T12:00:00Z")),
             likeCount = 0,

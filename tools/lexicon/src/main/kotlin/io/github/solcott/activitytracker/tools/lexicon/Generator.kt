@@ -111,6 +111,8 @@ class Generator(private val lexicons: LexiconSet, private val overrides: Overrid
 
     private class MethodNode(val id: DefId, val type: LexType) : Node
 
+    private class SpaceNode(val id: DefId, val space: LexType.Space) : Node
+
     /** Classes no def has but the overrides name, nested in or beside generated ones (a method's bodies). */
     private class BodyNode(val id: DefId, val obj: LexType.Obj, val path: String) : Node
 
@@ -125,6 +127,7 @@ class Generator(private val lexicons: LexiconSet, private val overrides: Overrid
             is LexType.Obj -> add(className(id, type), DataNode(id, type, type.description))
             is LexType.Query,
             is LexType.Procedure -> add(className(id, type), MethodNode(id, type))
+            is LexType.Space -> add(className(id, type), SpaceNode(id, type))
             is LexType.Str ->
                 (type.knownValues ?: type.enum)?.let { values ->
                     constants(resolve(override?.constants ?: pascal(id.defName), id.nsid), id.toString(), values, override?.names.orEmpty())
@@ -266,13 +269,22 @@ class Generator(private val lexicons: LexiconSet, private val overrides: Overrid
 
     // Names.
 
-    /** The class a def is generated as: the overrides' `kotlin`, else a record `<Name>Record` and anything else `<Name>`. */
+    /**
+     * The class a def is generated as: the overrides' `kotlin`, else a record `<Name>Record`, a space type `<Name>SpaceType` and anything
+     * else `<Name>`.
+     */
     private fun className(id: DefId, type: LexType): ClassName {
         overrides.forDef(id)?.kotlin?.let {
             return resolve(it, id.nsid)
         }
         val base = pascal(id.defName)
-        return ClassName(packageOf(id.nsid), if (type is LexType.Record) base + "Record" else base)
+        val suffix =
+            when (type) {
+                is LexType.Record -> "Record"
+                is LexType.Space -> "SpaceType"
+                else -> ""
+            }
+        return ClassName(packageOf(id.nsid), base + suffix)
     }
 
     private fun packageOf(nsid: String): String = overrides.packageOf(nsid) ?: error("$nsid has no package in the overrides")
@@ -326,6 +338,7 @@ class Generator(private val lexicons: LexiconSet, private val overrides: Overrid
             is UnionNode -> union(name, node)
             is ConstantsNode -> constantsObject(name, node)
             is MethodNode -> method(name, node)
+            is SpaceNode -> spaceType(name, node.id, node.space, problems)
         }
 
     /** `@Serializable`, through a serializer that keeps unknown fields when [keepUnknown]. */
@@ -604,14 +617,6 @@ class Generator(private val lexicons: LexiconSet, private val overrides: Overrid
             }
         }
 
-    private fun constant(name: String, value: String): PropertySpec =
-        PropertySpec.builder(name, STRING).addModifiers(KModifier.CONST).initializer("%S", value).build()
-
-    private fun constant(name: String, value: Long): PropertySpec =
-        if (value in Int.MIN_VALUE..Int.MAX_VALUE)
-            PropertySpec.builder(name, INT).addModifiers(KModifier.CONST).initializer("%L", value).build()
-        else PropertySpec.builder(name, LONG).addModifiers(KModifier.CONST).initializer("%LL", value).build()
-
     // Types and defaults.
 
     private fun typeOf(id: DefId, path: String, lex: LexType): TypeName {
@@ -663,11 +668,13 @@ class Generator(private val lexicons: LexiconSet, private val overrides: Overrid
 
     private fun format(format: String?): ClassName = format?.let { overrides.formats[it] }?.let(ClassName::bestGuess) ?: STRING
 
-    /** A field's lexicon default as Kotlin, through the field's or its def's constants when one holds it. */
+    /** A field's lexicon default as Kotlin, through the field's or its def's constants when one holds it; an array's is empty. */
     @Suppress("CyclomaticComplexMethod", "ReturnCount") // A default from the field or its def, through constants when one holds it.
     private fun defaultOf(id: DefId, path: String, lex: LexType): CodeBlock? {
         val target = (lex as? LexType.Ref)?.let { DefId.of(it.ref, id.nsid) }
         val resolved = target?.let { lexicons[it] } ?: lex
+        // Lexicon arrays have no default; a defaulted one is empty, so callers read no items rather than null.
+        if (resolved is LexType.Array) return CodeBlock.of("emptyList()")
         val value: Any? =
             when (resolved) {
                 is LexType.Str -> resolved.default
@@ -698,8 +705,6 @@ class Generator(private val lexicons: LexiconSet, private val overrides: Overrid
 
     private fun kdoc(head: String?, description: String?): String? =
         listOfNotNull(head, sanitize(description)).takeIf { it.isNotEmpty() }?.joinToString(": ")
-
-    private fun sanitize(text: String?): String? = text?.replace("*/", "*&#47;")?.trim()?.takeIf { it.isNotEmpty() }
 
     companion object {
         private const val TYPE_FIELD = "\$type"

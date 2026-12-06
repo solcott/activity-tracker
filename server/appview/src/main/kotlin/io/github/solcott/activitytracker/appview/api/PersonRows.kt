@@ -120,7 +120,12 @@ internal fun JdbcTransaction.latestActivities(viewer: Did, authors: Collection<S
                 else -> held.shown
             }
         row[ranked[Activities.authorDid]] to
-            LatestActivity(AtUri(uri), row[ranked[Activities.sport]], row[ranked[Activities.distance]], start)
+            LatestActivity(
+                uri = AtUri(uri),
+                sport = row[ranked[Activities.sport]],
+                distance = row[ranked[Activities.distance]],
+                startedAt = start,
+            )
     }
 }
 

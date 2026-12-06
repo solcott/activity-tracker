@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.lexicon.app.Threshold
 import io.github.solcott.activitytracker.lexicon.app.ThresholdEntry
 import io.github.solcott.activitytracker.lexicon.app.TrainingDetails
 import io.github.solcott.activitytracker.lexicon.app.TrainingSetAt
+import io.github.solcott.activitytracker.lexicon.app.defaults
 import kotlin.time.Instant
 
 /**
@@ -18,7 +19,7 @@ object TrainingHistory {
         get() = Key(threshold, sport)
 
     /** The thresholds the defaults have. */
-    private val defaultThresholds = Threshold.all
+    private val defaultThresholds = Threshold.defaults
 
     /** The thresholds a sport can override; resting heart rate isn't per sport. */
     private val sportThresholds =
@@ -37,7 +38,11 @@ object TrainingHistory {
         val missing =
             keys(training)
                 .filterNot { it in known }
-                .mapNotNull { key -> value(training, key)?.let { ThresholdEntry(key.threshold, it, setAt(training, key), key.sport) } }
+                .mapNotNull { key ->
+                    value(training, key)?.let {
+                        ThresholdEntry(threshold = key.threshold, value = it, setAt = setAt(training, key), sport = key.sport)
+                    }
+                }
         return if (missing.isEmpty()) training else training.copy(history = capped(training.history + missing))
     }
 
@@ -55,7 +60,14 @@ object TrainingHistory {
         val added =
             keys(after).mapNotNull { key ->
                 val value = value(after, key)?.takeIf { it != value(before, key) } ?: return@mapNotNull null
-                ThresholdEntry(key.threshold, value, setAt(after, key) ?: now, key.sport, source, device)
+                ThresholdEntry(
+                    threshold = key.threshold,
+                    value = value,
+                    setAt = setAt(after, key) ?: now,
+                    sport = key.sport,
+                    source = source,
+                    device = device,
+                )
             }
         return if (added.isEmpty()) after else after.copy(history = capped(after.history + added))
     }

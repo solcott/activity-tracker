@@ -30,7 +30,7 @@ class ActivityOutcomeTest {
         ActivityView(
             uri = AtUri.of(bob, Nsid.FEED_ACTIVITY, "3kbob"),
             cid = Cid("bafyrec"),
-            author = ProfileViewBasic(bob, Handle("bob.test")),
+            author = ProfileViewBasic(did = bob, handle = Handle("bob.test")),
             record =
                 ActivityRecord(
                     sport = Sport.RUN,

@@ -40,6 +40,7 @@ import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.ReplyRef
 import io.github.solcott.activitytracker.lexicon.app.RepostRecord
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.known
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.activitytracker.location.LocationSample
 import io.github.solcott.dataresult.Outcome
@@ -368,7 +369,8 @@ class ActivityRepository(
                 audience = audience.takeIf { it != Visibility.PUBLIC },
                 reply = reply,
             )
-        val sent = SentComment(uri, ProfileViewBasic(clients.did, clients.handle), record.text, createdAt, root = reply?.root?.uri)
+        val sent =
+            SentComment(uri, ProfileViewBasic(did = clients.did, handle = clients.handle), record.text, createdAt, root = reply?.root?.uri)
         feed.localComments.send(subject.uri, sent)
         undoingOnFailure({ feed.localComments.restore(uri, null) }) {
             writer.put(Nsid.FEED_COMMENT, rkey, CommentRecord.serializer(), record, space = place)

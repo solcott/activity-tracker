@@ -77,7 +77,7 @@ open class ClubRepositoryFixture {
     /** The host asks provisionGroup for a DPoP nonce first, while set. */
     protected var provisionNeedsNonce = false
 
-    protected val bob = ProfileViewBasic(Did("did:plc:bob"), Handle("bob.test"), "Bob")
+    protected val bob = ProfileViewBasic(did = Did("did:plc:bob"), handle = Handle("bob.test"), displayName = "Bob")
     protected var joinAnswer =
         """{"status":"admitted","membership":{"uri":"at:space/did:plc:club/org.atgrp.members/self/did:plc:club/org.atgrp.membership/did:plc:alice","cid":"bafy"}}"""
     protected var joinRequests = """{"requests":[{"member":"$appView","createdAt":"2026-12-01T10:00:00Z"}]}"""

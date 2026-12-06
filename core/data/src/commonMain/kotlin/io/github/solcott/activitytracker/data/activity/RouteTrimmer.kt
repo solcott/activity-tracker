@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityDetailsRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
+import io.github.solcott.activitytracker.lexicon.app.RKEY
 import io.github.solcott.activitytracker.lexicon.app.RouteTrimRecord
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
@@ -108,7 +109,7 @@ class RouteTrimmer(
             }
         }
         if (drainActivities() == 0 && complete) {
-            val record = RouteTrimRecord(revision, clock.now(), SegmentedPolyline.LINE_VERSION)
+            val record = RouteTrimRecord(revision = revision, updatedAt = clock.now(), lineVersion = SegmentedPolyline.LINE_VERSION)
             clients.spaces.putRecord(
                 clients.tiers.ensure(AthleteSpace.SELF),
                 Nsid.ACTOR_ROUTE_TRIM,

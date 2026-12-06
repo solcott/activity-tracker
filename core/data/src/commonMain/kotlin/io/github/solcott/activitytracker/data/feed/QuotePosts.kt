@@ -21,6 +21,7 @@ import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.QuotedPost
 import io.github.solcott.activitytracker.lexicon.app.QuotedPostEmbed
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.atMost
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import kotlin.time.Clock
 import kotlinx.coroutines.sync.Mutex
@@ -71,7 +72,7 @@ class QuotePosts(
             PostView(
                 uri = uri,
                 cid = Cid(PENDING_POST_CID),
-                author = ProfileViewBasic(clients.did, clients.handle),
+                author = ProfileViewBasic(did = clients.did, handle = clients.handle),
                 embed = PostEmbedView.Quote(post.asQuoted()),
                 createdAt = now,
                 indexedAt = now,

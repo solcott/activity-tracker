@@ -68,6 +68,15 @@
                             "ref": "community.lexicon.calendar.event#uri"
                         }
                     },
+                    "media": {
+                        "type": "array",
+                        "maxLength": 16,
+                        "description": "Images associated with the event, with roles indicating their intended use.",
+                        "items": {
+                            "type": "ref",
+                            "ref": "community.lexicon.calendar.event#media"
+                        }
+                    },
                     "rsvpExpected": {
                         "type": "boolean",
                         "description": "Whether a response is requested from attendees."
@@ -128,6 +137,64 @@
         "postponed": {
             "type": "token",
             "description": "The event has been postponed and a new start date has not been set."
+        },
+        "media": {
+            "type": "object",
+            "description": "An image associated with the event. Multiple images may have the same role.",
+            "required": [
+                "content",
+                "role"
+            ],
+            "properties": {
+                "content": {
+                    "type": "blob",
+                    "description": "The image file.",
+                    "maxSize": 10000000,
+                    "accept": [
+                        "image/*"
+                    ]
+                },
+                "role": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "description": "The intended use of the image. Suggested roles are thumbnail (a preview image, preferably square), flyer (a portrait promotional image), and header (a wide image displayed above the event). Other roles are allowed. Roles are display hints, not aspect ratio constraints; consumers should use aspect_ratio when available.",
+                    "knownValues": [
+                        "thumbnail",
+                        "flyer",
+                        "header"
+                    ]
+                },
+                "alt": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "maxGraphemes": 2000,
+                    "description": "Alternative text describing the image for accessibility. Optional but producers should provide meaningful alternative text."
+                },
+                "aspect_ratio": {
+                    "type": "ref",
+                    "ref": "community.lexicon.calendar.event#aspectRatio",
+                    "description": "The image's width-to-height ratio. Producers should provide this when known."
+                }
+            }
+        },
+        "aspectRatio": {
+            "type": "object",
+            "description": "The image's width-to-height ratio. Values may be pixel dimensions or proportional dimensions.",
+            "required": [
+                "width",
+                "height"
+            ],
+            "properties": {
+                "width": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "height": {
+                    "type": "integer",
+                    "minimum": 1
+                }
+            }
         },
         "uri": {
             "type": "object",

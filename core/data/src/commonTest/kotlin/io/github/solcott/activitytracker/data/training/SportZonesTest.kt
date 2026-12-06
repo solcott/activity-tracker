@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.data.training
 
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.HeartRateZoneModel
+import io.github.solcott.activitytracker.lexicon.app.MIN_THRESHOLD_SPEED
 import io.github.solcott.activitytracker.lexicon.app.PowerZoneModel
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.SportTraining

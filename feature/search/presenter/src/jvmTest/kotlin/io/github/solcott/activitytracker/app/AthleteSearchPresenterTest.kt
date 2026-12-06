@@ -317,8 +317,8 @@ class AthleteSearchPresenterTest {
     @Test
     fun removeAndClearEmptyRecent() = runTest {
         val repo = athletes()
-        repo.recent.record(ProfileViewBasic(Did("did:plc:bob"), Handle("bob.test")))
-        repo.recent.record(ProfileViewBasic(Did("did:plc:carol"), Handle("carol.test")))
+        repo.recent.record(ProfileViewBasic(did = Did("did:plc:bob"), handle = Handle("bob.test")))
+        repo.recent.record(ProfileViewBasic(did = Did("did:plc:carol"), handle = Handle("carol.test")))
         presenterTestOf({ present(FakeNavigator(AthleteSearchScreen), repo) }) {
             val both = awaitUntil { it.recent.size == 2 }
             assertEquals(listOf("carol.test", "bob.test"), both.recent.map { it.handle.value })
@@ -350,8 +350,8 @@ class AthleteSearchPresenterTest {
     fun aBlockedAccountLeavesRecent() = runTest {
         val repo = athletes()
         val dave = Did("did:plc:dave")
-        repo.recent.record(ProfileViewBasic(dave, Handle("dave.test")))
-        repo.recent.record(ProfileViewBasic(Did("did:plc:bob"), Handle("bob.test")))
+        repo.recent.record(ProfileViewBasic(did = dave, handle = Handle("dave.test")))
+        repo.recent.record(ProfileViewBasic(did = Did("did:plc:bob"), handle = Handle("bob.test")))
         presenterTestOf({ present(FakeNavigator(AthleteSearchScreen), repo) }) {
             awaitUntil { it.recent.size == 2 }
             repo.feed.localBlocks.block(dave, AtUri("at://did:plc:alice/${Nsid.GRAPH_BLOCK}/${dave.value}"))

@@ -23,8 +23,11 @@ import io.github.solcott.activitytracker.data.activity.PrivacyZones
 import io.github.solcott.activitytracker.data.activity.TooManyZonesException
 import io.github.solcott.activitytracker.data.activity.ZonesUnreadableException
 import io.github.solcott.activitytracker.data.activity.zonesOutcome
+import io.github.solcott.activitytracker.lexicon.app.MAX_METERS
+import io.github.solcott.activitytracker.lexicon.app.MIN_RADIUS_METERS
 import io.github.solcott.activitytracker.lexicon.app.PrivacyZone
 import io.github.solcott.activitytracker.lexicon.app.PrivacyZonesRecord
+import io.github.solcott.activitytracker.lexicon.app.STEP_METERS
 import io.github.solcott.uistate.ContentState
 import io.github.solcott.uistate.circuit.produceRetainedContentState
 import kotlinx.collections.immutable.ImmutableList

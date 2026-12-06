@@ -60,7 +60,7 @@ class ActivityInvitesTest {
         InviteView(
             uri = uri,
             activity = carolsRide,
-            inviter = ProfileViewBasic(carol, Handle("carol.test")),
+            inviter = ProfileViewBasic(did = carol, handle = Handle("carol.test")),
             record =
                 ActivityRecord(
                     sport = Sport.RIDE,
@@ -93,7 +93,7 @@ class ActivityInvitesTest {
     fun addingPutsAnInviteInSelfUnderItsKeyAndCancellingDeletesIt() = runTest {
         val s = pds.session()
         val invites = repository(s)
-        invites.add(ride, ProfileViewBasic(bob, Handle("bob.test")))
+        invites.add(ride, ProfileViewBasic(did = bob, handle = Handle("bob.test")))
         assertEquals(0, s.drain())
         val key = "${Nsid.FEED_ACTIVITY_INVITE}/${ActivityInviteRecord.rkey("3l2abcdefgh22", bob)}"
         val record = pds.stored.getValue(Visibility.SELF).getValue(key)
@@ -110,7 +110,7 @@ class ActivityInvitesTest {
         val s = pds.session()
         val invites = repository(s)
         pds.offline = true
-        val added = invites.add(ride, ProfileViewBasic(bob, Handle("bob.test")))
+        val added = invites.add(ride, ProfileViewBasic(did = bob, handle = Handle("bob.test")))
         assertEquals(1, s.drain(), "queued until the PDS answers")
         pds.offline = false
         // The AppView hasn't indexed it, and it isn't sent yet, but the owner's list shows it, pending.
@@ -124,7 +124,7 @@ class ActivityInvitesTest {
     fun aCancelLeavesTheOwnersListAtOnce() = runTest {
         val s = pds.session()
         val invites = repository(s)
-        val added = invites.add(ride, ProfileViewBasic(bob, Handle("bob.test")))
+        val added = invites.add(ride, ProfileViewBasic(did = bob, handle = Handle("bob.test")))
         assertEquals(0, s.drain())
         pds.inviteesServed = listOf(added)
         invites.cancel(added.uri)
@@ -137,7 +137,7 @@ class ActivityInvitesTest {
         val scope = "atproto transition:generic space:${Nsid.SPACE_ATHLETE}?collection=${Nsid.FEED_ACTIVITY}"
         val s = pds.session(scope = scope)
         val invites = repository(s)
-        assertTrue(runCatching { invites.add(ride, ProfileViewBasic(bob, Handle("bob.test"))) }.isFailure)
+        assertTrue(runCatching { invites.add(ride, ProfileViewBasic(did = bob, handle = Handle("bob.test"))) }.isFailure)
         assertTrue(runCatching { invites.decline(carolsInvite) }.isFailure)
         assertTrue(s.db.outbox().pending(pds.did.value).isEmpty())
     }
@@ -295,7 +295,7 @@ class ActivityInvitesTest {
             ActivityView(
                 uri = uri,
                 cid = Cid("bafyrec"),
-                author = ProfileViewBasic(pds.did, Handle("alice.test")),
+                author = ProfileViewBasic(did = pds.did, handle = Handle("alice.test")),
                 record = ActivityRecord(sport = Sport.RIDE, startedAt = start, elapsedTime = 3600, createdAt = start, copyOf = carolsRide),
                 likeCount = 0,
                 commentCount = 0,

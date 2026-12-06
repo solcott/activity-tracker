@@ -1,8 +1,14 @@
 package io.github.solcott.activitytracker.lexicon
 
+import io.github.solcott.activitytracker.lexicon.app.ActivityDefaultsRecord
+import io.github.solcott.activitytracker.lexicon.app.AthleteSpaceType
 import io.github.solcott.activitytracker.lexicon.app.BlockRecord
 import io.github.solcott.activitytracker.lexicon.app.CheckDiveSites
 import io.github.solcott.activitytracker.lexicon.app.CheckSegmentCandidates
+import io.github.solcott.activitytracker.lexicon.app.ClubDiscussionSpaceType
+import io.github.solcott.activitytracker.lexicon.app.ClubEventsSpaceType
+import io.github.solcott.activitytracker.lexicon.app.ClubPrefsRecord
+import io.github.solcott.activitytracker.lexicon.app.ClubSpaceType
 import io.github.solcott.activitytracker.lexicon.app.FinishSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.FollowApprovalRecord
 import io.github.solcott.activitytracker.lexicon.app.FollowDeclineRecord
@@ -20,12 +26,25 @@ import io.github.solcott.activitytracker.lexicon.app.GetGearActivities
 import io.github.solcott.activitytracker.lexicon.app.GetHandoffs
 import io.github.solcott.activitytracker.lexicon.app.GetModerationRole
 import io.github.solcott.activitytracker.lexicon.app.GetMutes
+import io.github.solcott.activitytracker.lexicon.app.GetProfile
 import io.github.solcott.activitytracker.lexicon.app.GetRiddenSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentLines
 import io.github.solcott.activitytracker.lexicon.app.GetSubject
+import io.github.solcott.activitytracker.lexicon.app.GroupPrefsRecord
+import io.github.solcott.activitytracker.lexicon.app.LeaderboardBracketsRecord
 import io.github.solcott.activitytracker.lexicon.app.MuteRecord
+import io.github.solcott.activitytracker.lexicon.app.NotifySpace
+import io.github.solcott.activitytracker.lexicon.app.PrivacyZonesRecord
+import io.github.solcott.activitytracker.lexicon.app.PrivateDetailsRecord
+import io.github.solcott.activitytracker.lexicon.app.ProfileRecord
 import io.github.solcott.activitytracker.lexicon.app.PutSegmentCandidates
+import io.github.solcott.activitytracker.lexicon.app.RouteTrimRecord
+import io.github.solcott.activitytracker.lexicon.app.SearchActors
 import io.github.solcott.activitytracker.lexicon.app.SearchPlaces
+import io.github.solcott.activitytracker.lexicon.app.SegmentPrefsRecord
+import io.github.solcott.activitytracker.lexicon.atgrp.InboxSpaceType
+import io.github.solcott.activitytracker.lexicon.atgrp.MembersSpaceType
+import io.github.solcott.activitytracker.lexicon.atgrp.MetaSpaceType
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
@@ -34,9 +53,9 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * The generated namespaces' names (graph, gear, importer, moderation and place) (dev/lexicon-mirror): each record's encoded `$type` and
- * each query's NSID is the app's named constant, under [Nsid.NAMESPACE], so the lexicon ids and the namespace the hand-written names use
- * can't part.
+ * The generated namespaces' names (graph, gear, importer, moderation, place, actor and space) (dev/lexicon-mirror): each record's encoded
+ * `$type` and each query's NSID is the app's named constant, under [Nsid.NAMESPACE], so the lexicon ids and the namespace the hand-written
+ * names use can't part.
  */
 class GeneratedNsidTest {
     private val bob = Did("did:plc:bob")
@@ -122,5 +141,54 @@ class GeneratedNsidTest {
         byNamespace.forEach { (namespace, names) ->
             names.forEach { assertEquals("${Nsid.NAMESPACE}.$namespace", it.substringBeforeLast('.'), it) }
         }
+    }
+
+    @Test
+    fun actorAndSpaceUseTheirNamedNsids() {
+        val records =
+            mapOf(
+                Nsid.ACTOR_PROFILE to ProfileRecord.TYPE,
+                Nsid.ACTOR_PRIVATE_DETAILS to PrivateDetailsRecord.TYPE,
+                Nsid.ACTOR_ACTIVITY_DEFAULTS to ActivityDefaultsRecord.TYPE,
+                Nsid.ACTOR_PRIVACY_ZONES to PrivacyZonesRecord.TYPE,
+                Nsid.ACTOR_ROUTE_TRIM to RouteTrimRecord.TYPE,
+                Nsid.ACTOR_SEGMENT_PREFS to SegmentPrefsRecord.TYPE,
+                Nsid.ACTOR_LEADERBOARD_BRACKETS to LeaderboardBracketsRecord.TYPE,
+                Nsid.ACTOR_GROUP_PREFS to GroupPrefsRecord.TYPE,
+                Nsid.ACTOR_CLUB_PREFS to ClubPrefsRecord.TYPE,
+            )
+        records.forEach { (name, type) -> assertEquals(name, type) }
+        assertEquals(Nsid.ACTOR_PROFILE, typeOf(ProfileRecord.serializer(), ProfileRecord()))
+        assertEquals(Nsid.ACTOR_GET_PROFILE, GetProfile.method.nsid)
+        assertEquals(Nsid.ACTOR_SEARCH_ACTORS, SearchActors.method.nsid)
+        assertEquals(Nsid.SPACE_NOTIFY_SPACE, NotifySpace.method.nsid)
+        val spaces =
+            mapOf(
+                Nsid.SPACE_ATHLETE to AthleteSpaceType.NSID,
+                Nsid.SPACE_CLUB to ClubSpaceType.NSID,
+                Nsid.SPACE_CLUB_DISCUSSION to ClubDiscussionSpaceType.NSID,
+                Nsid.SPACE_CLUB_EVENTS to ClubEventsSpaceType.NSID,
+            )
+        spaces.forEach { (name, type) -> assertEquals(name, type) }
+        (records.keys + Nsid.ACTOR_GET_PROFILE + Nsid.ACTOR_SEARCH_ACTORS).forEach {
+            assertEquals("${Nsid.NAMESPACE}.actor", it.substringBeforeLast('.'), it)
+        }
+        (spaces.keys + Nsid.SPACE_NOTIFY_SPACE).forEach { assertEquals("${Nsid.NAMESPACE}.space", it.substringBeforeLast('.'), it) }
+    }
+
+    @Test
+    fun spaceTypesHoldTheirKeysAndCollections() {
+        assertEquals("any", AthleteSpaceType.KEY)
+        listOf(ClubSpaceType.KEY, ClubDiscussionSpaceType.KEY, ClubEventsSpaceType.KEY).forEach { assertEquals("literal:self", it) }
+        assertEquals(Nsid.ACTOR_PRIVATE_DETAILS, AthleteSpaceType.collections.first())
+        assertEquals(listOf(Nsid.CLUB_PROFILE), ClubSpaceType.collections)
+    }
+
+    @Test
+    fun atgrpSpaceTypeNsidsAreTheGeneratedOnes() {
+        assertEquals(MetaSpaceType.NSID, Nsid.ATGRP_META)
+        assertEquals(MembersSpaceType.NSID, Nsid.ATGRP_MEMBERS)
+        assertEquals(InboxSpaceType.NSID, Nsid.ATGRP_INBOX)
+        assertEquals(listOf(Nsid.ATGRP_INVITE), InboxSpaceType.collections)
     }
 }

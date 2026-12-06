@@ -46,6 +46,9 @@ import io.github.solcott.activitytracker.lexicon.app.TrainingDetails
 import io.github.solcott.activitytracker.lexicon.app.TrainingSetAt
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.WaterType
+import io.github.solcott.activitytracker.lexicon.app.atMost
+import io.github.solcott.activitytracker.lexicon.app.narrower
+import io.github.solcott.activitytracker.lexicon.app.rank
 import io.github.solcott.activitytracker.lexicon.app.rkey
 import io.github.solcott.activitytracker.lexicon.atproto.ApplyWrites
 import io.github.solcott.activitytracker.lexicon.atproto.BlobRef
@@ -500,7 +503,7 @@ class RecordSerializationTest {
 
     @Test
     fun commentViewHiddenIsOptional() {
-        val author = ProfileViewBasic(Did("did:plc:bob"), Handle("bob.test"))
+        val author = ProfileViewBasic(did = Did("did:plc:bob"), handle = Handle("bob.test"))
         val shown =
             CommentView(
                 AtUri("at://did:plc:bob/${Nsid.FEED_COMMENT}/3kcom"),
@@ -520,7 +523,7 @@ class RecordSerializationTest {
 
     @Test
     fun threadViewWithoutRootIsAPlaceholder() {
-        val author = ProfileViewBasic(Did("did:plc:carol"), Handle("carol.test"))
+        val author = ProfileViewBasic(did = Did("did:plc:carol"), handle = Handle("carol.test"))
         val root = StrongRef(AtUri("at://did:plc:bob/${Nsid.FEED_COMMENT}/3kroot"), Cid("bafy3kroot"))
         val reply =
             CommentView(
@@ -599,7 +602,7 @@ class RecordSerializationTest {
             ActivityView(
                 uri = AtUri("at://did:plc:alice/${Nsid.FEED_ACTIVITY}/3k"),
                 cid = Cid("bafyrei"),
-                author = ProfileViewBasic(Did("did:plc:alice"), Handle("alice.test")),
+                author = ProfileViewBasic(did = Did("did:plc:alice"), handle = Handle("alice.test")),
                 record = record,
                 likeCount = 0,
                 commentCount = 12,

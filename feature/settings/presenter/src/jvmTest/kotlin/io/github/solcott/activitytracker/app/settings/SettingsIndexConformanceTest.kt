@@ -28,7 +28,11 @@ class SettingsIndexConformanceTest {
             privacyZones =
                 AtJson.encodeToString(
                     PrivacyZonesRecord.serializer(),
-                    PrivacyZonesRecord("3l2aaaaaaaa22", listOf(PrivacyZone(400_150_000, -1_052_700_000, 400, label = "Home"))),
+                    PrivacyZonesRecord(
+                        revision = "3l2aaaaaaaa22",
+                        zones =
+                            listOf(PrivacyZone(latitudeE7 = 400_150_000, longitudeE7 = -1_052_700_000, radiusMeters = 400, label = "Home")),
+                    ),
                 )
         }
 

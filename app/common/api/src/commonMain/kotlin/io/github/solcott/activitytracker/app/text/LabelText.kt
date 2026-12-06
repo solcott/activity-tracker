@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.lexicon.app.Gender
 import io.github.solcott.activitytracker.lexicon.app.ProfileView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.known
 
 /**
  * The names of things the app shows by a token or a kind. Several come from open sets (a sport another client added, a sensor kind the app
