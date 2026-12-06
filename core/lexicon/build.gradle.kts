@@ -45,14 +45,17 @@ val generateLexiconModels by
 // committed copy differs.
 val committedDetektTypes = isolated.rootProject.projectDirectory.file("config/detekt/generated-lexicon.yml")
 
-val generateLexiconDetektTypes by
-    tasks.registering(Copy::class) {
-        group = "build"
-        description = "Rewrites config/detekt/generated-lexicon.yml, the types NameGeneratedLexiconArguments checks, from the generator."
-        dependsOn(generateLexiconModels)
-        from(generatedDetektTypes)
-        into(committedDetektTypes.asFile.parentFile)
-    }
+// Writes the one file, never declaring config/detekt as its output: detekt reads detekt.yml beside it.
+val generateLexiconDetektTypes by tasks.registering {
+    group = "build"
+    description = "Rewrites config/detekt/generated-lexicon.yml, the types NameGeneratedLexiconArguments checks, from the generator."
+    dependsOn(generateLexiconModels)
+    val generated = generatedDetektTypes
+    val committed = committedDetektTypes.asFile
+    inputs.file(generated).withPathSensitivity(PathSensitivity.NONE).withPropertyName("generated")
+    outputs.file(committed).withPropertyName("committed")
+    doLast { generated.get().asFile.copyTo(committed, overwrite = true) }
+}
 
 val checkGeneratedLexiconTypes by tasks.registering {
     group = "verification"
@@ -65,7 +68,9 @@ val checkGeneratedLexiconTypes by tasks.registering {
     val marker = layout.buildDirectory.file("checkGeneratedLexiconTypes/ok")
     outputs.file(marker).withPropertyName("marker")
     doLast {
-        if (!committed.isFile || committed.readText() != generated.get().asFile.readText()) {
+        // Line endings aside, so a checkout that writes CRLF passes.
+        fun text(file: File) = file.readText().replace("\r\n", "\n")
+        if (!committed.isFile || text(committed) != text(generated.get().asFile)) {
             throw GradleException(
                 "config/detekt/generated-lexicon.yml differs from the generated lexicon types. Run ./gradlew :core-lexicon:generateLexiconDetektTypes.",
             )
