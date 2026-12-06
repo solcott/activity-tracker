@@ -5,7 +5,6 @@ package io.github.solcott.activitytracker.segmentimporter
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.SegmentCandidate
 import io.github.solcott.activitytracker.lexicon.app.SegmentClimbs
-import io.github.solcott.activitytracker.lexicon.atproto.ListRecords
 import io.github.solcott.activitytracker.location.SegmentGeometry
 import java.io.File
 import kotlinx.serialization.json.JsonElement
@@ -56,9 +55,6 @@ private const val CLIMB = "climb"
 /** `feed.segment#sport`. */
 private const val SPORT = "sport"
 
-/** A page of the repo's segments; listRecords allows up to 100. */
-private const val PAGE = 100
-
 /**
  * Gives the service account's published segments [file]'s finer lines and names (segments/segment-import): each `feed.segment` in its repo
  * whose rkey is a candidate id in [file] gets the candidate's line when the lines differ and lie within [REFINE_MAX_M] of each other
@@ -82,13 +78,11 @@ internal suspend fun refine(clients: Clients, file: CandidatesFile): RefineResul
     val sport = mutableListOf<String>()
     val stoppedBy = stopOnError {
         val repo = clients.session.did()
-        var cursor: String? = null
-        do {
-            val page = clients.pds.query(ListRecords.method, ListRecords.Params(repo.value, Nsid.FEED_SEGMENT, PAGE, cursor))
+        listedRecords(clients, repo.value, Nsid.FEED_SEGMENT).collect { records ->
             // A page's rewrites go out together, so its records count only once they have.
             val rewrites = mutableListOf<Draft>()
             val outcomes = mutableListOf<() -> Unit>()
-            for (record in page.records) {
+            for (record in records) {
                 val rkey = record.uri.rkey ?: continue
                 val (line, changes) = candidates[rkey]?.let { refinementOf(record.value, it) } ?: (null to emptyMap())
                 // A JsonNull change removes the field: a segment that is no longer one-way drops its flag rather than storing false.
@@ -112,8 +106,7 @@ internal suspend fun refine(clients: Clients, file: CandidatesFile): RefineResul
             }
             clients.writer.update(repo, rewrites)
             outcomes.forEach { it() }
-            cursor = page.cursor?.takeIf { page.records.isNotEmpty() }
-        } while (cursor != null)
+        }
     }
     return RefineResult(refined, unchanged, moved, missing, renamed, oneWay, climb, trail, features, sport, stoppedBy)
 }

@@ -13,7 +13,6 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asFlow
-import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.json.JsonElement
 
 /**
@@ -37,18 +36,14 @@ internal suspend fun publish(
 }
 
 /** [region]'s ridden candidates the importer hasn't published yet, a page at a time. */
-private fun riddenPages(clients: Clients, region: String): Flow<List<SegmentCandidate>> = flow {
-    var cursor: String? = null
-    do {
-        val page = clients.asImporter {
-            clients.appView.query(
-                GetRiddenSegmentCandidates.method,
-                GetRiddenSegmentCandidates.Params(region, limit = SegmentCandidates.MAX_BATCH, cursor = cursor),
-            )
-        }
-        emit(page.candidates)
-        cursor = page.cursor
-    } while (cursor != null)
+private fun riddenPages(clients: Clients, region: String): Flow<List<SegmentCandidate>> = cursorPages { cursor ->
+    val page = clients.asImporter {
+        clients.appView.query(
+            GetRiddenSegmentCandidates.method,
+            GetRiddenSegmentCandidates.Params(region, limit = SegmentCandidates.MAX_BATCH, cursor = cursor),
+        )
+    }
+    CursorPage(page.candidates, page.cursor)
 }
 
 /**

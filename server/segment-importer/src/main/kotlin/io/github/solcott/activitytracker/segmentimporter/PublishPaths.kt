@@ -13,7 +13,6 @@ import io.github.solcott.activitytracker.lexicon.app.PathRecord
 import io.github.solcott.activitytracker.lexicon.app.PathSection
 import io.github.solcott.activitytracker.lexicon.app.SearchSegments
 import io.github.solcott.activitytracker.lexicon.atproto.BlobRef
-import io.github.solcott.activitytracker.lexicon.atproto.ListRecords
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.PathCandidate
 import io.github.solcott.activitytracker.location.PathOverlap
@@ -46,9 +45,6 @@ internal data class PublishPathsResult(
     /** Each path whose photo couldn't be fetched or read, as "<name>: <reason>" (segments/path-media). */
     val photoFailures: List<String> = emptyList(),
 )
-
-/** A page of the repo's paths; listRecords allows up to 100. */
-private const val PAGE = 100
 
 /** A tile a little under the AppView's 1 degree limit, in 1e-7 degrees. */
 private const val TILE_E7 = SearchSegments.MAX_SPAN_E7 - 1_000
@@ -171,17 +167,18 @@ private suspend fun pathsNeeded(clients: Clients, paths: List<PathEntry>, repo: 
     // Tiles share their edges, so a segment crossing one comes back from each tile it touches: each is tested once.
     val seen = mutableSetOf<String>()
     for (tile in tilesOf(paths)) {
-        var cursor: String? = null
-        do {
+        val pages = cursorPages { cursor ->
             val page = clients.asImporter { clients.appView.query(GetSegmentLines.method, tile.copy(cursor = cursor)) }
-            for (segment in page.segments.filter { seen.add(it.uri.value) }) {
+            CursorPage(page.segments, page.cursor)
+        }
+        pages.collect { segments ->
+            for (segment in segments.filter { seen.add(it.uri.value) }) {
                 if (segment.uri.authority == repo) segment.uri.rkey?.let(importerKeys::add)
                 val line = SegmentGeometry.decodePolyline(segment.line) ?: continue
                 val on = index.pathsUnder(line, segment.sport, imported = segment.uri.authority == repo)
                 if (on.isEmpty()) unpathed++ else needed += on
             }
-            cursor = page.cursor?.takeIf { page.segments.isNotEmpty() }
-        } while (cursor != null)
+        }
     }
     return PathNeeds(needed, unpathed, importerKeys)
 }
@@ -290,10 +287,8 @@ private data class HeldPath(
 /** The service account's published paths, by key. */
 private suspend fun heldPaths(clients: Clients, repo: String): Map<String, HeldPath> {
     val held = mutableMapOf<String, HeldPath>()
-    var cursor: String? = null
-    do {
-        val page = clients.pds.query(ListRecords.method, ListRecords.Params(repo, Nsid.FEED_PATH, PAGE, cursor))
-        for (record in page.records) {
+    listedRecords(clients, repo, Nsid.FEED_PATH).collect { records ->
+        for (record in records) {
             val rkey = record.uri.rkey ?: continue
             val name = (record.value["name"] as? JsonPrimitive)?.content
             fun strings(key: String) = runCatching { record.value.getValue(key).jsonArray.map { it.jsonPrimitive.content } }.getOrNull()
@@ -301,8 +296,7 @@ private suspend fun heldPaths(clients: Clients, repo: String): Map<String, HeldP
                 record.value["sections"]?.let { runCatching { AtJson.decodeFromJsonElement(SECTIONS, it) }.getOrNull() }?.ifEmpty { null }
             held[rkey] = HeldPath(name, strings("lines").orEmpty(), strings("sports"), strings(REGIONS), sections, record.value)
         }
-        cursor = page.cursor?.takeIf { page.records.isNotEmpty() }
-    } while (cursor != null)
+    }
     return held
 }
 

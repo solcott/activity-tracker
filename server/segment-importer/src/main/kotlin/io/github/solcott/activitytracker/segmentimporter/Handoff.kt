@@ -38,24 +38,24 @@ internal suspend fun handoff(clients: Clients, clock: Clock = Clock.System): Han
     val skipped = mutableListOf<String>()
     val stoppedBy = stopOnError {
         val repo = clients.session.did()
-        var cursor: String? = null
-        do {
+        val pages = cursorPages { cursor ->
             val page = clients.asImporter {
                 clients.appView.query(GetHandoffs.method, GetHandoffs.Params(SegmentCandidates.MAX_BATCH, cursor = cursor))
             }
-            val drafts =
-                page.handoffs.mapNotNull { handoff ->
-                    val (collection, record) =
-                        recordOf(handoff, clock)
-                            ?: run {
-                                skipped += handoff.id
-                                return@mapNotNull null
-                            }
-                    Draft(collection, handoff.id, record)
-                }
+            CursorPage(page.handoffs, page.cursor)
+        }
+        pages.collect { handoffs ->
+            val drafts = handoffs.mapNotNull { handoff ->
+                val (collection, record) =
+                    recordOf(handoff, clock)
+                        ?: run {
+                            skipped += handoff.id
+                            return@mapNotNull null
+                        }
+                Draft(collection, handoff.id, record)
+            }
             clients.writer.create(repo, drafts) { draft, created -> if (created) published += draft.rkey else present += draft.rkey }
-            cursor = page.cursor
-        } while (cursor != null)
+        }
     }
     return HandoffResult(published, present, skipped, stoppedBy)
 }
