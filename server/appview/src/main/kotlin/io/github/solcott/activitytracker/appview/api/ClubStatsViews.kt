@@ -233,7 +233,8 @@ class ClubStatsViews(
     /** [period]'s days, against the viewer's [today] when it is within a day of the AppView's date in UTC, else that date. */
     private fun windowOf(period: String, today: String? = null): DayWindow {
         val utc = LocalDate.ofInstant(java.time.Instant.ofEpochMilli(clock.now().toEpochMilliseconds()), ZoneOffset.UTC)
-        val viewers = today?.let { runCatching { LocalDate.parse(it) }.getOrNull() }?.takeIf { abs(it.toEpochDay() - utc.toEpochDay()) <= 1 }
+        val viewers =
+            today?.let { runCatching { LocalDate.parse(it) }.getOrNull() }?.takeIf { abs(it.toEpochDay() - utc.toEpochDay()) <= 1 }
         val window = boardWindow(period, viewers ?: utc)
         val since = window.since?.let { LocalDate.parse(it).toEpochDay() }
         val until = window.until?.let { LocalDate.parse(it).toEpochDay() }
