@@ -74,7 +74,6 @@ import io.github.solcott.activitytracker.data.clubs.ReviewAnswer
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
@@ -366,32 +365,42 @@ private fun AnswerBar(state: ClubReviewState, endInset: Dp) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Keep and Hide share what Take down, kept on one line, leaves of the bar's width.
-        val share = if (state.offersLabels) Modifier.weight(1f) else Modifier
-        AppSecondaryButton(onClick = { send(ClubReviewEvent.Answer(ReviewAnswer.KEEP)) }, share, enabled = enabled) {
-            Text(ClubModerationTexts.answer(ReviewAnswer.KEEP).string())
-        }
-        if (state.offersLabels) {
-            AppSecondaryButton(onClick = { send(ClubReviewEvent.Answer(ReviewAnswer.HIDE)) }, Modifier.weight(1f), enabled = enabled) {
-                Text(ClubModerationTexts.answer(ReviewAnswer.HIDE).string())
+        if (state.offersReverse) {
+            // On an appeal: Reverse, then Keep naming what it keeps; the other label waits in the ⋯ menu.
+            AppSecondaryButton(onClick = { send(ClubReviewEvent.Answer(ReviewAnswer.REVERSE)) }, Modifier.weight(1f), enabled = enabled) {
+                Text(ClubModerationTexts.answer(ReviewAnswer.REVERSE).string())
             }
-            AppDestructiveButton(
-                onClick = { send(ClubReviewEvent.Answer(ReviewAnswer.TAKE_DOWN)) },
-                enabled = enabled,
-            ) {
-                Text(ClubModerationTexts.answer(ReviewAnswer.TAKE_DOWN).string(), maxLines = 1, softWrap = false)
+            AppSecondaryButton(onClick = { send(ClubReviewEvent.Answer(ReviewAnswer.KEEP)) }, Modifier.weight(1.4f), enabled = enabled) {
+                Text(state.keepText.string(), maxLines = 1, softWrap = false)
+            }
+        } else {
+            // Keep and Hide share what Take down, kept on one line, leaves of the bar's width.
+            val share = if (state.offersLabels) Modifier.weight(1f) else Modifier
+            AppSecondaryButton(onClick = { send(ClubReviewEvent.Answer(ReviewAnswer.KEEP)) }, share, enabled = enabled) {
+                Text(state.keepText.string())
+            }
+            if (state.offersLabels) {
+                AppSecondaryButton(onClick = { send(ClubReviewEvent.Answer(ReviewAnswer.HIDE)) }, Modifier.weight(1f), enabled = enabled) {
+                    Text(ClubModerationTexts.answer(ReviewAnswer.HIDE).string())
+                }
+                AppDestructiveButton(
+                    onClick = { send(ClubReviewEvent.Answer(ReviewAnswer.TAKE_DOWN)) },
+                    enabled = enabled,
+                ) {
+                    Text(ClubModerationTexts.answer(ReviewAnswer.TAKE_DOWN).string(), maxLines = 1, softWrap = false)
+                }
             }
         }
-        if (state.offersMemberActions) {
+        if (state.offersMenu) {
             val items: ImmutableList<AppMenuItem> =
-                persistentListOf(
-                    AppMenuItem(ClubModerationTexts.answer(ReviewAnswer.REMOVE).string(), destructive = true) {
-                        send(ClubReviewEvent.Answer(ReviewAnswer.REMOVE))
-                    },
-                    AppMenuItem(ClubModerationTexts.answer(ReviewAnswer.BAN).string(), destructive = true) {
-                        send(ClubReviewEvent.Answer(ReviewAnswer.BAN))
-                    },
-                )
+                ReviewAnswer.entries
+                    .filter(state::inMenu)
+                    .map { answer ->
+                        AppMenuItem(ClubModerationTexts.answer(answer).string(), destructive = answer != ReviewAnswer.HIDE) {
+                            send(ClubReviewEvent.Answer(answer))
+                        }
+                    }
+                    .toImmutableList()
             Box {
                 AppIconButton(AppIcon.More, ClubModerationTexts.more.string(), onClick = { menuOpen = true }, enabled = enabled)
                 AppMenu(expanded = menuOpen, onDismiss = { menuOpen = false }, items = items)
@@ -400,7 +409,7 @@ private fun AnswerBar(state: ClubReviewState, endInset: Dp) {
     }
 }
 
-/** Take down asks which rule was broken; Remove and Ban ask to be sure. */
+/** Take down asks which rule was broken; Reverse, Remove and Ban ask to be sure. */
 @Composable
 private fun Confirmation(state: ClubReviewState, confirm: ReviewConfirm) {
     val send = state.eventSink
@@ -412,7 +421,7 @@ private fun Confirmation(state: ClubReviewState, confirm: ReviewConfirm) {
             title = title,
             message = ClubModerationTexts.confirmMessage(confirm, null).string(),
             confirmLabel = ClubModerationTexts.confirmButton(confirm.answer).string(),
-            destructive = true,
+            destructive = confirm.destructive,
             onConfirm = { send(ClubReviewEvent.Confirm) },
             onDismiss = { send(ClubReviewEvent.CancelConfirm) },
         )

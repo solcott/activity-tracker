@@ -101,6 +101,7 @@ class ClubModerationTextsTest {
                 ReviewOutcome.TakenDown to "club_review_outcome_taken_down",
                 ReviewOutcome.Removed to "club_review_outcome_removed",
                 ReviewOutcome.Banned to "club_review_outcome_banned",
+                ReviewOutcome.Reversed to "club_review_outcome_reversed",
                 ReviewOutcome.Resolved to "club_review_outcome_resolved",
             )
         outcomes.forEach { (outcome, name) ->
@@ -200,6 +201,29 @@ class ClubModerationTextsTest {
         assertFalse(hidden.takenDown)
         assertEquals(AppText.named("club_notice_hidden"), ClubModerationTexts.noticeTitle(hidden))
         assertEquals(AppText.named("club_notice_hidden_effect"), ClubModerationTexts.noticeBody(hidden))
+    }
+
+    @Test
+    fun aReversedNoticeSaysTheThreadIsBack() {
+        val reversed = ModerationNotice(LabelValue.TAKEDOWN, rule = "No selling", appeal = AppealState.Reversed)
+        assertEquals(AppText.named("club_notice_reversed"), ClubModerationTexts.noticeTitle(reversed))
+        assertEquals(AppText.named("club_notice_reversed_effect"), ClubModerationTexts.noticeBody(reversed))
+    }
+
+    @Test
+    fun keepNamesWhatItKeepsOnAnAppealAndReverseConfirmsWithoutRed() {
+        assertEquals(AppText.named("club_review_keep"), ClubModerationTexts.keep(null))
+        assertEquals(AppText.named("club_review_keep_takedown"), ClubModerationTexts.keep(LabelValue.TAKEDOWN))
+        assertEquals(AppText.named("club_review_keep_hidden"), ClubModerationTexts.keep(LabelValue.HIDE))
+        assertEquals(AppText.named("club_review_reverse"), ClubModerationTexts.answer(ReviewAnswer.REVERSE))
+        val reverse = ReviewConfirm(ReviewAnswer.REVERSE)
+        assertFalse(reverse.destructive)
+        assertTrue(ReviewConfirm(ReviewAnswer.BAN).destructive)
+        assertEquals(
+            AppText.named("club_review_confirm_reverse", AppText.named("club_review_this_thread")),
+            ClubModerationTexts.confirmTitle(reverse, ReviewSubjectKind.Thread, "Dave"),
+        )
+        assertEquals(AppText.named("club_review_confirm_reverse_message"), ClubModerationTexts.confirmMessage(reverse, null))
     }
 
     @Test

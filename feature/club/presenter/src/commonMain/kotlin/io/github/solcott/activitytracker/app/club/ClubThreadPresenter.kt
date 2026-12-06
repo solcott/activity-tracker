@@ -54,11 +54,14 @@ import io.github.solcott.activitytracker.lexicon.app.ClubThreadEmbedView
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadView
 import io.github.solcott.activitytracker.lexicon.app.ClubView
 import io.github.solcott.activitytracker.lexicon.app.CommentView
+import io.github.solcott.activitytracker.lexicon.atgrp.ModEventView
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.activitytracker.textfield.clearText
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import io.github.solcott.uistate.circuit.produceRetainedContentState
 import io.github.solcott.uistate.circuit.rememberRetainedPaging
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 import kotlinx.coroutines.flow.flow
 
 /**
@@ -82,6 +85,7 @@ fun ClubThreadPresenter(
     reports: ReportRepository,
     moderation: ClubModerationRepository,
     signIn: ClubSignIn,
+    clock: Clock,
 ): ClubThreadState {
     val uri = AtUri(screen.thread)
     val reload = rememberReload()
@@ -155,15 +159,19 @@ fun ClubThreadPresenter(
     val appealReload = rememberReload()
     // An appeal just sent shows as waiting at once, before the host's history is read again; a new label starts afresh.
     var appealSent by rememberRetained(clubLabel) { mutableStateOf(false) }
-    val readAppeal by
-        produceRetainedState(AppealState.None, clubDid, clubLabel, ownThread, appealReload.key) {
+    // Read for the author's own thread even with no label on it, so a label the club took back on appeal still says so for a while.
+    val selfHistory by
+        produceRetainedState<List<ModEventView>?>(null, clubDid, clubLabel, ownThread, appealReload.key) {
             val did = clubDid
-            if (did != null && clubLabel != null && ownThread) {
+            if (did != null && ownThread) {
                 runSuspendCatching { moderation.selfHistory(did, ClubModerationRepository.discussionSubject(did, uri)) }
-                    .onSuccess { value = ClubModerationNotices.appealState(it) }
+                    .onSuccess { value = it }
             }
         }
+    val readAppeal = selfHistory?.takeIf { clubLabel != null }?.let(ClubModerationNotices::appealState) ?: AppealState.None
     val appeal = if (appealSent && readAppeal == AppealState.None) AppealState.Waiting else readAppeal
+    val reversal =
+        selfHistory?.takeIf { clubLabel == null }?.let(ClubModerationNotices::reversal)?.takeIf { clock.now() - it.at < REVERSAL_SHOWN }
 
     val viewer = club?.basic?.viewer
     // A thread the AppView hasn't listed yet has no CID, so no comment, like or pin may name it until it has.
@@ -296,7 +304,12 @@ fun ClubThreadPresenter(
             pinNeedsClubSignIn = pendingPin != null,
             signingInAsClub = signInFlow.signingIn,
             canReport = canInteract && !ownThread,
-            notice = thread.takeIf { ownThread }?.let { ClubLabels.notice(it, appeal) },
+            notice =
+                thread
+                    .takeIf { ownThread }
+                    ?.let {
+                        ClubLabels.notice(it, appeal) ?: reversal?.let { r -> ModerationNotice(r.value, appeal = AppealState.Reversed) }
+                    },
             appealing = appealing,
             sendingAppeal = flights.isRunning(ClubThreadEvent.SendAppeal),
             revealed = revealed,
@@ -329,3 +342,6 @@ private fun CommentEvent.isReading(): Boolean =
 
 /** A pin, unpin or delete in flight. */
 private object ACTING
+
+/** How long the author's notice says the club took its label back on their appeal, once the label is gone. */
+private val REVERSAL_SHOWN = 7.days

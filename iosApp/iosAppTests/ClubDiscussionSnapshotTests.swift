@@ -23,7 +23,7 @@ struct ClubDiscussionSnapshotTests {
     nonisolated private static let threadSamples = ["loading", "failed", "loaded", "refreshing", "refreshFailed"]
     nonisolated private static let threadVariants = [
         "own", "announcement", "reader", "unavailable", "confirmDelete", "pinSignIn", "notFound", "takenDownOwn", "appealSheet", "appealed",
-        "hiddenOwn", "hidden", "hiddenShown", "takenDown",
+        "reversedOwn", "hiddenOwn", "hidden", "hiddenShown", "takenDown",
     ]
     /// Tall enough for the thread's body and its comments.
     private static let tall = CGSize(width: 393, height: 1_400)

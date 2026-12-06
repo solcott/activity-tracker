@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.data.clubs.ReviewAnswer
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.ClubRuleView
 import io.github.solcott.activitytracker.lexicon.atgrp.ModReasonType
+import io.github.solcott.activitytracker.lexicon.atproto.LabelValue
 import io.github.solcott.dataresult.DataError
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
@@ -59,6 +60,13 @@ object ClubReviewSamples {
             persistentListOf(
                 ClubRuleView("at:space/$CLUB/org.atgrp.members/self/r1", "No drop", "We regroup at every junction."),
                 ClubRuleView("at:space/$CLUB/org.atgrp.members/self/r2", "No selling", "Classifieds go in the swap thread."),
+            )
+
+    /** The thread reopened by Dave's appeal of its takedown. */
+    private val appealedDetail: ReviewDetail
+        get() =
+            threadDetail.copy(
+                appeal = ReviewAppeal(Fixed.NOW - 5.minutes, "It's a club member selling to members, not spam.", LabelValue.TAKEDOWN),
             )
 
     private val threadDetail: ReviewDetail
@@ -159,11 +167,8 @@ object ClubReviewSamples {
                 "answerFailed" to at(0).copy(error = UiError(UiError.Kind.AnswerClubReport, DataError.Network)),
                 "answering" to at(0).copy(answering = true),
                 "signIn" to at(0).copy(canReview = false),
-                "appealed" to
-                    at(
-                        0,
-                        threadDetail.copy(appeal = ReviewAppeal(Fixed.NOW - 5.minutes, "It's a club member selling to members, not spam.")),
-                    ),
+                "appealed" to at(0, appealedDetail),
+                "confirmReverse" to at(0, appealedDetail).copy(confirming = ReviewConfirm(ReviewAnswer.REVERSE)),
                 "answeredPane" to at(2).copy(answered = 2, answeredSubjects = reports.take(2).map { it.subject }.toImmutableList()),
                 "single" to at(0).copy(queue = ContentStates.loaded(reports.take(1).toImmutableList())),
             )
