@@ -117,7 +117,7 @@ class SegmentStarsTest {
     @Test
     fun strayRecordsAreLeftOut() = runTest {
         val hill = segment("3kh")
-        val record = SegmentStarRecord(hill, now)
+        val record = SegmentStarRecord(hill, createdAt = now)
         val self = pds.stored.getOrPut(AthleteSpace.SELF) { mutableMapOf() }
         self["${Nsid.FEED_SEGMENT_STAR}/elsewhere"] = AtJson.encodeToJsonElement(SegmentStarRecord.serializer(), record).jsonObject
         self["${Nsid.FEED_SEGMENT_STAR}/${segmentStarRkey(segment("3kx").uri)}"] = AtJson.parseToJsonElement("""{"subject":1}""").jsonObject

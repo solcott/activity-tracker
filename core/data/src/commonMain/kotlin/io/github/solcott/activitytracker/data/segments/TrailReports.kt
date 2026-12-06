@@ -38,6 +38,8 @@ import io.github.solcott.activitytracker.lexicon.app.TrailPhotoView
 import io.github.solcott.activitytracker.lexicon.app.TrailReportRecord
 import io.github.solcott.activitytracker.lexicon.app.TrailReportView
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.known
+import io.github.solcott.activitytracker.lexicon.app.surface
 import io.github.solcott.activitytracker.lexicon.atproto.GetRecord
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.dataresult.Outcome
@@ -93,7 +95,7 @@ class TrailReports(
         val uri = AtUri.of(clients.did, Nsid.FEED_TRAIL_REPORT, rkey)
         val now = clock.now()
         val text = note?.trim()?.let { ActivityRecord.clampText(it, TrailReportRecord.MAX_NOTE_GRAPHEMES) }?.ifEmpty { null }
-        val record = TrailReportRecord(segment, known, text, images, now)
+        val record = TrailReportRecord(segment, conditions = known, note = text, images = images, createdAt = now)
         val view =
             TrailReportView(
                 uri = uri,

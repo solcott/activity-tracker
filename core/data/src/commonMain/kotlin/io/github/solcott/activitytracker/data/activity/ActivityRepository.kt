@@ -272,7 +272,7 @@ class ActivityRepository(
                     Nsid.FEED_LIKE,
                     rkey,
                     LikeRecord.serializer(),
-                    LikeRecord(StrongRef(subject.uri, subject.cid), clock.now()),
+                    LikeRecord(StrongRef(subject.uri, subject.cid), createdAt = clock.now()),
                     space = place,
                 )
                 localLikes.set(subject.uri, like)
@@ -318,7 +318,7 @@ class ActivityRepository(
                     Nsid.FEED_REPOST,
                     rkey,
                     RepostRecord.serializer(),
-                    RepostRecord(StrongRef(post.uri, post.cid), clock.now()),
+                    RepostRecord(StrongRef(post.uri, post.cid), createdAt = clock.now()),
                     space = place,
                 )
                 reposts.set(post.uri, repost)
@@ -364,8 +364,8 @@ class ActivityRepository(
         val record =
             CommentRecord(
                 StrongRef(subject.uri, subject.cid),
-                text.trim(),
-                createdAt,
+                text = text.trim(),
+                createdAt = createdAt,
                 audience = audience.takeIf { it != Visibility.PUBLIC },
                 reply = reply,
             )
@@ -439,7 +439,7 @@ class ActivityRepository(
             val previous = local.change(subject.uri, comment.uri, LocalComments.Want.Present(hidden), listedHidden = comment.hidden == true)
             undoingOnFailure({ local.restore(comment.uri, previous) }) {
                 if (hidden) {
-                    val record = CommentHideRecord(comment.uri, clock.now())
+                    val record = CommentHideRecord(comment.uri, createdAt = clock.now())
                     writer.put(
                         Nsid.FEED_COMMENT_HIDE,
                         rkey,

@@ -122,7 +122,7 @@ class SegmentStars(
                 val rkey = segmentStarRkey(segment.uri)
                 val self = clients.selfSpace
                 if (star != null) {
-                    val record = SegmentStarRecord(segment, star.starredAt)
+                    val record = SegmentStarRecord(segment, createdAt = star.starredAt)
                     writer.put(Nsid.FEED_SEGMENT_STAR, rkey, SegmentStarRecord.serializer(), record, space = self)
                 } else {
                     writer.delete(Nsid.FEED_SEGMENT_STAR, rkey, self)
@@ -149,7 +149,7 @@ class SegmentStars(
                     Nsid.FEED_SEGMENT_STAR,
                     segmentStarRkey(successor.uri),
                     SegmentStarRecord.serializer(),
-                    SegmentStarRecord(successor, star.starredAt),
+                    SegmentStarRecord(successor, createdAt = star.starredAt),
                     space = self,
                 )
                 writer.delete(Nsid.FEED_SEGMENT_STAR, segmentStarRkey(star.segment.uri), self)

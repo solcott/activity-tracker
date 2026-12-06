@@ -91,7 +91,7 @@ class TrailContributions(
                 Nsid.FEED_TRAIL_DETAIL_SUGGESTION,
                 rkey,
                 TrailDetailSuggestionRecord.serializer(),
-                TrailDetailSuggestionRecord(segment, detail, value, now),
+                TrailDetailSuggestionRecord(segment, detail = detail, value = value, createdAt = now),
             )
         }
         return uri
@@ -106,7 +106,7 @@ class TrailContributions(
         val uri = current?.uri ?: voteUri(trailVoteRkey(suggestion.uri))
         write(segment, { it.copy(votes = it.votes + (suggestion.uri.value to DirectionChange(uri, direction))) }) {
             queueVote(uri, direction) { dir ->
-                TrailDetailVoteRecord(dir, clock.now(), subject = StrongRef(suggestion.uri, suggestion.cid))
+                TrailDetailVoteRecord(dir, createdAt = clock.now(), subject = StrongRef(suggestion.uri, suggestion.cid))
             }
         }
     }
@@ -120,7 +120,9 @@ class TrailContributions(
         val shown = requireNotNull(TrailDetail.valueOf(value, detail)) { "No $detail to confirm" }
         val uri = current?.uri ?: voteUri(trailConfirmationRkey(segment, detail))
         write(segment, { it.copy(confirmations = it.confirmations + (detail to DirectionChange(uri, direction, shown))) }) {
-            queueVote(uri, direction) { dir -> TrailDetailVoteRecord(dir, clock.now(), segment = segment, detail = detail, value = shown) }
+            queueVote(uri, direction) { dir ->
+                TrailDetailVoteRecord(dir, createdAt = clock.now(), segment = segment, detail = detail, value = shown)
+            }
         }
     }
 

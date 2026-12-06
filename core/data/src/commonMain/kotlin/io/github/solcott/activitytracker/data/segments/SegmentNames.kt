@@ -134,7 +134,7 @@ class SegmentNames(
                 Nsid.FEED_SEGMENT_NAME_PROPOSAL,
                 rkey,
                 SegmentNameProposalRecord.serializer(),
-                SegmentNameProposalRecord(segment, name, now),
+                SegmentNameProposalRecord(segment, name = name, createdAt = now),
             )
             if (share != null) queueShare(rkey, uri, share.copy(createdAt = now), before = null)
         }
@@ -171,7 +171,7 @@ class SegmentNames(
                 Nsid.FEED_SEGMENT_NAME_PROPOSAL,
                 requireNotNull(proposal.rkey),
                 SegmentNameProposalRecord.serializer(),
-                SegmentNameProposalRecord(segment, name, now),
+                SegmentNameProposalRecord(segment, name = name, createdAt = now),
             )
         }
     }
@@ -203,7 +203,7 @@ class SegmentNames(
                     Nsid.FEED_SEGMENT_NAME_VOTE,
                     rkey,
                     SegmentNameVoteRecord.serializer(),
-                    SegmentNameVoteRecord(StrongRef(proposal.uri, proposal.cid), direction, clock.now()),
+                    SegmentNameVoteRecord(StrongRef(proposal.uri, proposal.cid), direction = direction, createdAt = clock.now()),
                     space = interactions,
                 )
             }
@@ -312,7 +312,11 @@ class SegmentNames(
             Nsid.FEED_POST,
             rkey,
             PostRecord.serializer(),
-            PostRecord(PostEmbed.Proposal(proposal), requireNotNull(share.createdAt), share.text?.trim()?.ifEmpty { null }),
+            PostRecord(
+                PostEmbed.Proposal(proposal),
+                createdAt = requireNotNull(share.createdAt),
+                text = share.text?.trim()?.ifEmpty { null },
+            ),
             space = place,
         )
         // A brand-new post is nowhere else yet.

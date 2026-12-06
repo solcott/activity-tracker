@@ -38,7 +38,7 @@ internal fun JdbcTransaction.upsertPost(author: Did, uri: AtUri, cid: String, js
     val text = record.text?.trim()?.takeIf { it.isNotEmpty() }
     require(
         text == null ||
-            (text.encodeToByteArray().size <= PostRecord.MAX_TEXT_BYTES && graphemeCount(text) <= PostRecord.MAX_TEXT_GRAPHEMES),
+            (text.encodeToByteArray().size <= PostRecord.MAX_TEXT_LENGTH && graphemeCount(text) <= PostRecord.MAX_TEXT_GRAPHEMES),
     ) {
         "post text over its limit"
     }

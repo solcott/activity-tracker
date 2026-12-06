@@ -654,7 +654,7 @@ class ActivityVisibilityTest {
         assertEquals(listOf("put ${AthleteSpace.INTERACTIONS} ${Nsid.FEED_COMMENT}"), writes.map { it.substringBeforeLast('/') })
         val record = AtJson.decodeFromJsonElement(CommentRecord.serializer(), storedComment(AthleteSpace.INTERACTIONS))
         assertEquals(Visibility.FOLLOWERS, record.audience, "capped by its parent's audience")
-        assertEquals(ReplyRef(parent.ref, parent.ref), record.reply)
+        assertEquals(ReplyRef(parent.ref, parent = parent.ref), record.reply)
     }
 
     @Test
@@ -665,7 +665,7 @@ class ActivityVisibilityTest {
         assertEquals(listOf("put repo ${Nsid.FEED_COMMENT}"), writes.map { it.substringBeforeLast('/') })
         val record = AtJson.decodeFromJsonElement(CommentRecord.serializer(), storedComment(repo))
         assertNull(record.audience)
-        assertEquals(ReplyRef(parent.ref, parent.ref), record.reply)
+        assertEquals(ReplyRef(parent.ref, parent = parent.ref), record.reply)
     }
 
     @Test

@@ -92,7 +92,7 @@ class QuotePosts(
                     Nsid.FEED_POST,
                     rkey,
                     PostRecord.serializer(),
-                    PostRecord(PostEmbed.Quote(StrongRef(post.uri, post.cid)), now, trimmed),
+                    PostRecord(PostEmbed.Quote(StrongRef(post.uri, post.cid)), createdAt = now, text = trimmed),
                     space = clients.placeOf(visibility),
                 )
             }

@@ -99,7 +99,7 @@ class TrailPhotosPresenterTest {
 
     /** Alice's report as her PDS holds it: tagged, so removing a photo rewrites it rather than deleting it. */
     private val alicesRecord =
-        TrailReportRecord(StrongRef(segment, Cid("bafyanns")), listOf(TrailCondition.MUDDY), createdAt = now - 1.hours)
+        TrailReportRecord(StrongRef(segment, Cid("bafyanns")), conditions = listOf(TrailCondition.MUDDY), createdAt = now - 1.hours)
 
     private val http =
         HttpClient(

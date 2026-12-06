@@ -23,6 +23,8 @@ import io.github.solcott.activitytracker.lexicon.app.TrailConditionTag
 import io.github.solcott.activitytracker.lexicon.app.TrailConditions
 import io.github.solcott.activitytracker.lexicon.app.TrailPhotoView
 import io.github.solcott.activitytracker.lexicon.app.TrailReportView
+import io.github.solcott.activitytracker.lexicon.app.onTrail
+import io.github.solcott.activitytracker.lexicon.app.surface
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
