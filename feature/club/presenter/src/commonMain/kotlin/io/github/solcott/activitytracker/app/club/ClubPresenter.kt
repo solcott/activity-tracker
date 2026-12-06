@@ -41,6 +41,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.ClubStatSport
 import io.github.solcott.activitytracker.lexicon.app.ClubStatsPeriod
 import io.github.solcott.activitytracker.lexicon.app.ClubView
+import io.github.solcott.activitytracker.lexicon.app.rankings
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 import io.github.solcott.activitytracker.lexicon.atgrp.RequestJoin
 import io.github.solcott.dataresult.mapData

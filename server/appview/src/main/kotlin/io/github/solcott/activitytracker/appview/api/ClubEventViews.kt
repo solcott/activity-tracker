@@ -42,6 +42,8 @@ import io.github.solcott.activitytracker.lexicon.app.GetUpcomingEvents
 import io.github.solcott.activitytracker.lexicon.app.PaceGroupView
 import io.github.solcott.activitytracker.lexicon.app.Paging
 import io.github.solcott.activitytracker.lexicon.app.UpcomingClubEvent
+import io.github.solcott.activitytracker.lexicon.app.of
+import io.github.solcott.activitytracker.lexicon.app.rkey
 import io.github.solcott.activitytracker.lexicon.community.CalendarEventStatus
 import io.github.solcott.activitytracker.lexicon.community.CalendarRsvpStatus
 import io.github.solcott.activitytracker.lexicon.community.of
@@ -131,7 +133,7 @@ class ClubEventViews(
                 .toList()
         val more = if (!past && params.series == null) moreDatesOf(club, rows, now) else emptyMap()
         val events = eventViews(rows, viewer, audience, confirmedRolesOf(club, viewer)).map { it.copy(moreDates = more[it.rkey]) }
-        GetEvents.Output(events, nextCursor(rows, pageSize) { cursorOf(it[ClubEvents.startsAt], it[ClubEvents.rkey]) })
+        GetEvents.Output(events, cursor = nextCursor(rows, pageSize) { cursorOf(it[ClubEvents.startsAt], it[ClubEvents.rkey]) })
     }
 
     /** [GetEvent]: one event, with its attendees for a member; `NotFound` to anyone it isn't shown to and for one that's gone. */
@@ -141,7 +143,7 @@ class ClubEventViews(
         val view = eventViews(listOf(event), viewer, audience, confirmedRolesOf(club, viewer)).single()
         val attendees =
             if (audience == EventAudience.MEMBERS) attendeesOf(club, event[ClubEvents.rkey], event[ClubEvents.cap], viewer) else null
-        GetEvent.Output(view, with(clubs) { basic(row, viewer) }, clubs.coverOf(row), attendees)
+        GetEvent.Output(view, club = with(clubs) { basic(row, viewer) }, clubCover = clubs.coverOf(row), attendees = attendees)
     }
 
     /** [GetEventActivities]: who went, for members: the linked activities the viewer may see ([eventLinksShownTo]). */
@@ -180,7 +182,7 @@ class ClubEventViews(
         val events = rows.map { event ->
             val row = clubRows.getValue(event[ClubEvents.clubDid])
             val view = eventViews(listOf(event), viewer, EventAudience.MEMBERS, confirmedRolesOf(row[Clubs.did], viewer)).single()
-            UpcomingClubEvent(view, with(clubs) { basic(row, viewer) })
+            UpcomingClubEvent(view, club = with(clubs) { basic(row, viewer) })
         }
         GetUpcomingEvents.Output(events)
     }
@@ -380,7 +382,7 @@ class ClubEventViews(
             val own = all.firstOrNull { it.author == viewer.value }
             val point =
                 row[ClubEvents.meetingLat]?.let { lat ->
-                    row[ClubEvents.meetingLng]?.let { lng -> ClubEventMeetingPoint(lat, lng, row[ClubEvents.meetingName]) }
+                    row[ClubEvents.meetingLng]?.let { lng -> ClubEventMeetingPoint(lat, lng = lng, name = row[ClubEvents.meetingName]) }
                 }
             ClubEventView(
                 uri = AtUri(row[ClubEvents.uri]),
@@ -392,7 +394,10 @@ class ClubEventViews(
                 status = status,
                 kind = ClubEventKind.of(row[ClubEvents.kind]),
                 timeZone = row[ClubEvents.timeZone] ?: UTC,
-                paceGroups = groups.map { g -> PaceGroupView(g.id, g.name, shownGoing.count { it.paceGroup == g.id }, g.pace) },
+                paceGroups =
+                    groups.map { g ->
+                        PaceGroupView(g.id, name = g.name, goingCount = shownGoing.count { it.paceGroup == g.id }, pace = g.pace)
+                    },
                 goingCount = shownGoing.size,
                 canRsvp = member && status != CalendarEventStatus.CANCELLED,
                 canEdit = roles.any { it in ClubRole.MANAGERS },
@@ -429,7 +434,9 @@ class ClubEventViews(
             (going.map { it to false } + maybe.map { it to false } + waiting.map { it to true }).filter { it.first.author !in blocking }
         val profiles = basicProfiles(shown.map { it.first.author }, avatars)
         return shown.mapNotNull { (answer, waitlisted) ->
-            profiles[answer.author]?.let { ClubEventAttendee(it, answer.status, waitlisted, answer.paceGroup) }
+            profiles[answer.author]?.let {
+                ClubEventAttendee(it, rsvp = answer.status, waitlisted = waitlisted, paceGroup = answer.paceGroup)
+            }
         }
     }
 
@@ -451,8 +458,15 @@ class ClubEventViews(
             .distinct()
             .mapNotNull { uri ->
                 when (runCatching { AtUri(uri).collection }.getOrNull()) {
-                    Nsid.FEED_SEGMENT -> ClubEventRoute(AtUri(uri), ClubEventRouteKind.SEGMENT, segments[uri]?.first, segments[uri]?.second)
-                    Nsid.FEED_PATH -> ClubEventRoute(AtUri(uri), ClubEventRouteKind.PATH, paths[uri]?.first, paths[uri]?.second)
+                    Nsid.FEED_SEGMENT ->
+                        ClubEventRoute(
+                            AtUri(uri),
+                            kind = ClubEventRouteKind.SEGMENT,
+                            name = segments[uri]?.first,
+                            line = segments[uri]?.second,
+                        )
+                    Nsid.FEED_PATH ->
+                        ClubEventRoute(AtUri(uri), kind = ClubEventRouteKind.PATH, name = paths[uri]?.first, line = paths[uri]?.second)
                     else -> null
                 }?.let { uri to it }
             }

@@ -199,7 +199,7 @@ class ClubRepository(
         try {
             getClub(club)
         } catch (e: XrpcException) {
-            if (e.error != GetClub.NOT_FOUND) throw e
+            if (e.error != GetClub.CLUB_NOT_FOUND) throw e
             null
         }
 
@@ -209,7 +209,7 @@ class ClubRepository(
      */
     suspend fun members(club: Did, limit: Int, actors: List<Did>? = null): List<ClubMemberView> =
         try {
-            clients.appView.query(GetMembers.method, GetMembers.Params(club, limit, actors = actors)).members
+            clients.appView.query(GetMembers.method, GetMembers.Params(club, limit = limit, actors = actors)).members
         } catch (e: XrpcException) {
             if (e.error != NOT_ALLOWED) throw e
             emptyList()
@@ -218,7 +218,9 @@ class ClubRepository(
     /** The DIDs [club] banned, for its owners, admins and moderators (clubs/club-moderation); none for anyone else. */
     suspend fun bannedMembers(club: Did): Set<Did> =
         try {
-            clients.appView.query(GetMembers.method, GetMembers.Params(club, BANNED_LISTED, banned = true)).members.mapTo(mutableSetOf()) {
+            clients.appView.query(GetMembers.method, GetMembers.Params(club, limit = BANNED_LISTED, banned = true)).members.mapTo(
+                mutableSetOf(),
+            ) {
                 it.actor.did
             }
         } catch (e: XrpcException) {
@@ -267,7 +269,7 @@ class ClubRepository(
         outcomeOf {
             val params =
                 SearchClubs.Params(
-                    q = query.trim().take(SearchClubs.MAX_QUERY_LENGTH).ifEmpty { null },
+                    q = query.trim().take(SearchClubs.MAX_Q_LENGTH).ifEmpty { null },
                     sports = sport?.let(::listOf),
                     lat = near?.lat?.toE7(),
                     lng = near?.lng?.toE7(),

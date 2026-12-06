@@ -98,7 +98,7 @@ class ClubDiscussionViews(
             lastKnown += unpinned
         }
         val next = nextCursor(page, pageSize) { it.second }
-        GetThreads.Output(threadViews(page.map { it.first }, viewer, pins, whole = false, lastKnown), next)
+        GetThreads.Output(threadViews(page.map { it.first }, viewer, pins, whole = false, lastKnown), cursor = next)
     }
 
     /** One thread with its whole text; `NotFound` to a viewer who may not read its club's discussions, as if it didn't exist. */

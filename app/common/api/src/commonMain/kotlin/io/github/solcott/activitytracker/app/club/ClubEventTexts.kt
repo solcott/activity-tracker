@@ -10,6 +10,10 @@ import io.github.solcott.activitytracker.lexicon.app.ClubEventKind
 import io.github.solcott.activitytracker.lexicon.app.ClubEventView
 import io.github.solcott.activitytracker.lexicon.app.PaceGroupView
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
+import io.github.solcott.activitytracker.lexicon.app.cancelled
+import io.github.solcott.activitytracker.lexicon.app.full
+import io.github.solcott.activitytracker.lexicon.app.of
+import io.github.solcott.activitytracker.lexicon.app.rescheduled
 import io.github.solcott.activitytracker.lexicon.community.CalendarRsvpStatus
 import io.github.solcott.activitytracker.lexicon.community.of
 import kotlin.time.Instant
@@ -29,6 +33,9 @@ import kotlinx.datetime.toLocalDateTime
  */
 @Suppress("TooManyFunctions") // One per line an event card, its page or the Events tab shows, which both UIs ask by name.
 object ClubEventTexts {
+    /** Whether [event] was cancelled: the lexicon type's extension, which Swift can't read as a member of the event. */
+    fun cancelled(event: ClubEventView): Boolean = event.cancelled
+
     /** The zone [event] is written in, UTC when it names none the device knows. */
     fun zone(event: ClubEventView): TimeZone = ClubEventRepository.zoneOf(event.timeZone)
 

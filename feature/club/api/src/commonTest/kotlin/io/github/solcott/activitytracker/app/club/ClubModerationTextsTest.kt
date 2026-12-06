@@ -272,7 +272,7 @@ class ClubModerationTextsTest {
     @Test
     fun theNoticeReadsWhyFromTheClubsLabel() {
         assertNull(ClubLabels.notice(thread(), AppealState.None))
-        val reason = ClubLabelReason(ModReasonType.SPAM, "No selling")
+        val reason = ClubLabelReason(ModReasonType.SPAM, rule = "No selling")
         val notice = ClubLabels.notice(thread(dave, LabelView(club, value = LabelValue.TAKEDOWN, reason = reason)), AppealState.Waiting)
         assertEquals(ModerationNotice(LabelValue.TAKEDOWN, "No selling", AppealState.Waiting, ModReasonType.SPAM), notice)
         assertEquals(
@@ -368,7 +368,7 @@ class ClubModerationTextsTest {
 
     @Test
     fun theChosenRuleAndTheCurrentReportAreAskedOneByOne() {
-        val rule = ClubRuleView("at:space/x/r2", "No selling", "")
+        val rule = ClubRuleView("at:space/x/r2", title = "No selling", text = "")
         val state = review(0).copy(confirming = ReviewConfirm(ReviewAnswer.TAKE_DOWN, rule.uri))
         assertTrue(state.isChosenRule(rule))
         assertFalse(state.isChosenRule(rule.copy(uri = "at:space/x/r1")))

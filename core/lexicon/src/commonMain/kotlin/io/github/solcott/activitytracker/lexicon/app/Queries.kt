@@ -2,7 +2,6 @@ package io.github.solcott.activitytracker.lexicon.app
 
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.lexicon.AtUri
-import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.XrpcProcedure
 import io.github.solcott.activitytracker.lexicon.XrpcQuery
@@ -882,32 +881,4 @@ object RegularsPeriod {
     const val LAST_YEAR = MayorPeriod.LAST_YEAR
 
     val all = listOf(ALL_TIME, THIS_YEAR, LAST_YEAR)
-}
-
-/**
- * A club's discussion threads (clubs/club-discussions): pinned ones first, newest pin first, then the rest by last activity, each with only
- * the start of its text. `NotAllowed` to a viewer who may not read the club's feed, as [GetClubFeed].
- */
-object GetThreads {
-    @Serializable data class Params(val club: Did, val limit: Int? = null, val cursor: String? = null)
-
-    @Serializable data class Output(val threads: List<ClubThreadView>, val cursor: String? = null)
-
-    val method = XrpcQuery(Nsid.CLUB_GET_THREADS, Params.serializer(), Output.serializer())
-}
-
-/**
- * One club discussion thread with its whole text, to a viewer who may read its club's feed; `NotFound` otherwise. Its comments come from
- * [GetComments] naming the thread.
- */
-object GetThread {
-    @Serializable
-    data class Params(
-        /** The `club.thread`. */
-        val uri: AtUri,
-    )
-
-    @Serializable data class Output(val thread: ClubThreadView)
-
-    val method = XrpcQuery(Nsid.CLUB_GET_THREAD, Params.serializer(), Output.serializer())
 }

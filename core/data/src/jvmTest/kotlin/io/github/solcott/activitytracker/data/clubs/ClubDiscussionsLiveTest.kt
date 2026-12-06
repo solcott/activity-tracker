@@ -377,7 +377,7 @@ class ClubDiscussionsLiveTest {
         const val HOST = "http://localhost:2600"
         const val REDIRECT = "http://127.0.0.1:8766/callback"
 
-        fun profile() = ClubProfileRecord(listOf(SegmentSportGroup.RIDE), Instant.parse("2026-12-04T10:00:00Z"))
+        fun profile() = ClubProfileRecord(listOf(SegmentSportGroup.RIDE), createdAt = Instant.parse("2026-12-04T10:00:00Z"))
 
         fun draft(handle: String) =
             ClubDraft(

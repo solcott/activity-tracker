@@ -210,7 +210,7 @@ class ClubRepositoryTest : ClubRepositoryFixture() {
         val repository = repository()
         repository.create("https://host.test", draft)
         calls.clear()
-        repository.handOver(club, ClubMemberView(bob, listOf(ClubRole.MEMBER)), stayAdmin = true, owners = 1)
+        repository.handOver(club, ClubMemberView(bob, roles = listOf(ClubRole.MEMBER)), stayAdmin = true, owners = 1)
         val memberships = puts("host.test").filter { it.first == Nsid.ATGRP_MEMBERSHIP }.map { it.second }
         assertEquals(listOf("did:plc:bob", alice.value), memberships, "Bob is owner before Alice steps down")
         val alices = calls.last { it.second == "com.atproto.space.putRecord" && alice.value in it.third }.third
@@ -225,7 +225,7 @@ class ClubRepositoryTest : ClubRepositoryFixture() {
         calls.clear()
         failing += "com.atproto.space.putRecord" to Nsid.ATGRP_MEMBERSHIP
         assertFailsWith<XrpcException> {
-            repository.handOver(club, ClubMemberView(bob, listOf(ClubRole.MEMBER)), stayAdmin = false, owners = 1)
+            repository.handOver(club, ClubMemberView(bob, roles = listOf(ClubRole.MEMBER)), stayAdmin = false, owners = 1)
         }
         assertTrue(calls.none { it.second == "com.atproto.space.deleteRecord" }, "Alice wasn't removed")
         assertTrue(sessions.has(club), "and keeps her session")
@@ -237,7 +237,7 @@ class ClubRepositoryTest : ClubRepositoryFixture() {
         repository.create("https://host.test", draft)
         calls.clear()
         assertFailsWith<ClubHandOverRefusedException> {
-            repository.handOver(club, ClubMemberView(bob, listOf(ClubRole.MEMBER)), stayAdmin = true, owners = 3)
+            repository.handOver(club, ClubMemberView(bob, roles = listOf(ClubRole.MEMBER)), stayAdmin = true, owners = 3)
         }
         assertTrue(puts("host.test").isEmpty(), "nothing written")
     }

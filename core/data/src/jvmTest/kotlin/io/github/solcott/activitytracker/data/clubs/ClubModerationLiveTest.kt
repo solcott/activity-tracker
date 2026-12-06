@@ -259,7 +259,7 @@ class ClubModerationLiveTest {
                 about = AboutRecord("Moderated Riders", description = "Gravel on Sundays"),
                 joinPolicy = JoinPolicy.APPROVAL,
                 metaPublic = true,
-                profile = ClubProfileRecord(listOf(SegmentSportGroup.RIDE), Instant.parse("2026-12-06T10:00:00Z")),
+                profile = ClubProfileRecord(listOf(SegmentSportGroup.RIDE), createdAt = Instant.parse("2026-12-06T10:00:00Z")),
             )
 
         fun ClubThreadView.takenDown() = labels.orEmpty().any { it.value == LabelValue.TAKEDOWN }

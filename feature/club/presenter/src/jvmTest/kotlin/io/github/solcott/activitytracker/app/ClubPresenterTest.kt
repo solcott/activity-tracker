@@ -280,7 +280,7 @@ class ClubPresenterTest {
                                 respond(
                                     AtJson.encodeToString(
                                         GetEvent.Output.serializer(),
-                                        GetEvent.Output(it, fakeClub().copy(viewer = club.basic.viewer), attendees = emptyList()),
+                                        GetEvent.Output(it, club = fakeClub().copy(viewer = club.basic.viewer), attendees = emptyList()),
                                     ),
                                     HttpStatusCode.OK,
                                     json,
@@ -291,7 +291,7 @@ class ClubPresenterTest {
                         respond(
                             AtJson.encodeToString(
                                 GetUpcomingEvents.Output.serializer(),
-                                GetUpcomingEvents.Output(upcomingEvents.map { UpcomingClubEvent(it, fakeClub()) }),
+                                GetUpcomingEvents.Output(upcomingEvents.map { UpcomingClubEvent(it, club = fakeClub()) }),
                             ),
                             HttpStatusCode.OK,
                             json,
@@ -400,7 +400,7 @@ class ClubPresenterTest {
                                     bannedDids.map {
                                         ClubMemberView(
                                             ProfileViewBasic(did = Did(it), handle = Handle("${it.substringAfterLast(':')}.test")),
-                                            emptyList(),
+                                            roles = emptyList(),
                                         )
                                     },
                                 ),
@@ -1780,15 +1780,19 @@ class ClubPresenterTest {
             listOf(
                 ClubMemberView(
                     ProfileViewBasic(did = Did("did:plc:bob"), handle = Handle("bob.test"), displayName = "Bob"),
-                    listOf("member"),
+                    roles = listOf("member"),
                 ),
             )
 
         fun fakeClubView(policy: String = "approval", roles: List<String>? = null, showsMembers: Boolean = false) =
             ClubView(
                 fakeClub().copy(joinPolicy = policy, viewer = roles?.let { ClubViewerState(member = true, roles = it) }),
-                if (showsMembers) ClubMemberListVisibility.ANYONE else ClubMemberListVisibility.MEMBERS,
-                listOf(ClubRuleView("r1", "No drop", "We regroup."), ClubRuleView("r2", "Lights after dusk", "Front and rear.")),
+                memberListVisibility = if (showsMembers) ClubMemberListVisibility.ANYONE else ClubMemberListVisibility.MEMBERS,
+                rules =
+                    listOf(
+                        ClubRuleView("r1", title = "No drop", text = "We regroup."),
+                        ClubRuleView("r2", title = "Lights after dusk", text = "Front and rear."),
+                    ),
             )
     }
 
@@ -2054,7 +2058,17 @@ class ClubPresenterTest {
     @Test
     fun anEventWithGroupsAsksForOneBeforeGoingAndWritesIt() = runTest {
         club = fakeClubView(roles = listOf("member"))
-        upcomingEvents = listOf(event("3ke1").copy(paceGroups = listOf(PaceGroupView("fast", "Fast", 0), PaceGroupView("easy", "Easy", 0))))
+        upcomingEvents =
+            listOf(
+                event("3ke1")
+                    .copy(
+                        paceGroups =
+                            listOf(
+                                PaceGroupView("fast", name = "Fast", goingCount = 0),
+                                PaceGroupView("easy", name = "Easy", goingCount = 0),
+                            ),
+                    ),
+            )
         val repository = clubs()
         presenterTestOf({ eventPage(repository, "3ke1") }) {
             awaitUntil { it.event != null }.eventSink(ClubEventEvent.Answer(RsvpAnswer.GOING))

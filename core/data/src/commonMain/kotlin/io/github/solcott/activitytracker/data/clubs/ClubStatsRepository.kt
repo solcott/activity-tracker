@@ -34,7 +34,7 @@ data class ClubStats(
 class ClubStatsRepository(private val clients: SessionClients) {
     /** [club]'s totals in [sport] (null: the AppView's choice) over [period], a `ClubStatsPeriod` value. */
     fun clubStats(club: Did, sport: String?, period: String): Flow<Outcome<ClubStats>> = outcomeFlow {
-        val output = clients.appView.query(GetClubStats.method, GetClubStats.Params(club, sport, period))
+        val output = clients.appView.query(GetClubStats.method, GetClubStats.Params(club, sport = sport, period = period))
         ClubStats(output.sport, output.period, output.total, output.sports, output.everCounted ?: output.sports.isNotEmpty())
     }
 
@@ -50,7 +50,10 @@ class ClubStatsRepository(private val clients: SessionClients) {
         cursor: String? = null,
     ): Outcome<Page<ClubLeaderEntry, ClubOwnPlace?>> = outcomeOf {
         val output =
-            clients.appView.query(GetClubLeaderboard.method, GetClubLeaderboard.Params(club, sport, period, rankBy, cursor = cursor))
+            clients.appView.query(
+                GetClubLeaderboard.method,
+                GetClubLeaderboard.Params(club, sport = sport, period = period, rankBy = rankBy, cursor = cursor),
+            )
         Page(output.entries, output.own, output.cursor)
     }
 }

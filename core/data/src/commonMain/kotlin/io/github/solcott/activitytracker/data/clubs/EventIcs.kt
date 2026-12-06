@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.data.clubs
 
 import io.github.solcott.activitytracker.lexicon.app.ClubEventView
+import io.github.solcott.activitytracker.lexicon.app.cancelled
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone

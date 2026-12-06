@@ -39,6 +39,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetClubs
 import io.github.solcott.activitytracker.lexicon.app.GetMembers
 import io.github.solcott.activitytracker.lexicon.app.Paging
 import io.github.solcott.activitytracker.lexicon.app.SearchClubs
+import io.github.solcott.activitytracker.lexicon.app.of
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.github.solcott.activitytracker.location.TrackMath
@@ -93,7 +94,7 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
                 .offset(offset.toLong())
                 .map { it[ClubMembers.clubDid] }
         pageOf(dids.withIndex().toList(), limit, { (offset + it.index + 1).toString() }) { page, cursor ->
-            GetClubs.Output(rowsOf(page.map { it.value }).map { basic(it, viewer) }, cursor)
+            GetClubs.Output(rowsOf(page.map { it.value }).map { basic(it, viewer) }, cursor = cursor)
         }
     }
 
@@ -111,7 +112,7 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
     suspend fun search(viewer: Did?, params: SearchClubs.Params): SearchClubs.Output = db.tx {
         val offset = offsetOf(params.cursor)
         val limit = Paging.clamp(params.limit)
-        val query = params.q?.trim()?.removePrefix("@")?.take(SearchClubs.MAX_QUERY_LENGTH)?.takeIf { it.isNotEmpty() }
+        val query = params.q?.trim()?.removePrefix("@")?.take(SearchClubs.MAX_Q_LENGTH)?.takeIf { it.isNotEmpty() }
         val sports = params.sports.orEmpty().take(MAX_SPORT_FILTERS)
         var condition = (Clubs.metaPublic eq true) and (Clubs.unlisted eq false) and (Clubs.access eq ClubAccess.FULL) and notTakenDown()
         if (query != null) condition = condition and (Clubs.searchName like likeContains(ClubSearchText.fold(query)))
@@ -140,7 +141,7 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
             }
         val page = offsetPageAt(ranked, offset, limit)
         val views = page.items.map { (row, distance) -> basic(row, viewer, counts[row[Clubs.did]] ?: 0).copy(distance = distance) }
-        SearchClubs.Output(views, page.cursor)
+        SearchClubs.Output(views, cursor = page.cursor)
     }
 
     /**
@@ -257,9 +258,9 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
         val members =
             page.items.map { (did, roles) ->
                 val actor = profiles[did] ?: unknownProfile(did)
-                ClubMemberView(actor, roles.filter { role -> role in SHOWN_ROLES }, labels[did])
+                ClubMemberView(actor, roles = roles.filter { role -> role in SHOWN_ROLES }, labels = labels[did])
             }
-        GetMembers.Output(members, page.cursor)
+        GetMembers.Output(members, cursor = page.cursor)
     }
 
     /**
@@ -285,9 +286,9 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
         val labels = clubAccountLabels(club, page.items)
         val members =
             page.items.map { did ->
-                ClubMemberView(profiles[did] ?: unknownProfile(did), listOf(ClubRole.BANNED), labels[did])
+                ClubMemberView(profiles[did] ?: unknownProfile(did), roles = listOf(ClubRole.BANNED), labels = labels[did])
             }
-        return GetMembers.Output(members, page.cursor)
+        return GetMembers.Output(members, cursor = page.cursor)
     }
 
     /** [club]'s confirmed people: both halves of a membership, less the AppView's own; callers leave app halves out ([isAppReader]). */
@@ -305,7 +306,7 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
     private fun JdbcTransaction.clubView(row: ResultRow, viewer: Did?): ClubView {
         val basic = basic(row, viewer)
         // A Private club shows a non-member nothing it holds, not even who may see its members.
-        if (!seesClub(row, viewer)) return ClubView(basic, ClubMemberListVisibility.MEMBERS, emptyList())
+        if (!seesClub(row, viewer)) return ClubView(basic, memberListVisibility = ClubMemberListVisibility.MEMBERS, rules = emptyList())
         // The rules are agreed to before joining: any signed-in viewer who may see the club reads them (clubs/club-records).
         val rules =
             if (viewer != null) {
@@ -317,8 +318,8 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
                             SpaceUri.of(Did(row[Clubs.did]), Nsid.ATGRP_MEMBERS, ClubSpaceTypes.SKEY)
                                 .record(Did(row[Clubs.did]), Nsid.ATGRP_RULE, it[ClubRules.rkey])
                                 .value,
-                            it[ClubRules.title],
-                            it[ClubRules.body],
+                            title = it[ClubRules.title],
+                            text = it[ClubRules.body],
                         )
                     }
             } else {
@@ -482,7 +483,7 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
         fun placeOf(row: ResultRow): ClubPlace? {
             val lat = row[Clubs.homeLat]
             val lng = row[Clubs.homeLng]
-            return if (lat == null || lng == null) null else ClubPlace(lat, lng, row[Clubs.homeName].orEmpty())
+            return if (lat == null || lng == null) null else ClubPlace(lat, lng = lng, name = row[Clubs.homeName].orEmpty())
         }
 
         fun areaOf(row: ResultRow): ClubArea? {
@@ -491,7 +492,7 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
             val maxLat = row[Clubs.areaMaxLat]
             val maxLng = row[Clubs.areaMaxLng]
             val whole = minLat != null && minLng != null && maxLat != null && maxLng != null
-            return if (whole) ClubArea(minLat, minLng, maxLat, maxLng) else null
+            return if (whole) ClubArea(minLat, minLng = minLng, maxLat = maxLat, maxLng = maxLng) else null
         }
 
         /** Meters from [point] to the club's home; null for a club with no home. */

@@ -19,7 +19,9 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ClubEventDetailsRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubEventKind
 import io.github.solcott.activitytracker.lexicon.app.ClubRsvpDetailsRecord
+import io.github.solcott.activitytracker.lexicon.app.MIN_CAP
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
+import io.github.solcott.activitytracker.lexicon.app.of
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.github.solcott.activitytracker.lexicon.community.CalendarEventRecord
 import io.github.solcott.activitytracker.lexicon.community.CalendarRsvpRecord
@@ -112,7 +114,7 @@ internal fun JdbcTransaction.upsertClubEventDetails(club: Did, rkey: String, rec
             groups.all(::validPaceGroup) &&
             (cap == null || cap in ClubEventDetailsRecord.MIN_CAP..ClubEventDetailsRecord.MAX_CAP) &&
             (details.sportGroup == null || details.sportGroup in SegmentSportGroup.all) &&
-            (details.seriesId?.length ?: 0) <= ClubEventDetailsRecord.MAX_ID_LENGTH
+            (details.seriesId?.length ?: 0) <= ClubEventDetailsRecord.PaceGroup.MAX_ID_LENGTH
     if (!valid) {
         deleteClubEventDetails(club, rkey, jobs, now)
         return
@@ -199,7 +201,7 @@ internal fun JdbcTransaction.deleteClubRsvp(club: Did, author: Did, rkey: String
 internal fun JdbcTransaction.upsertClubRsvpDetails(space: SpaceUri, author: Did, rkey: String, record: JsonObject, now: Long) {
     val details = AtJson.decodeFromJsonElement(ClubRsvpDetailsRecord.serializer(), record)
     val club = space.authority
-    if (details.paceGroup.length > ClubEventDetailsRecord.MAX_ID_LENGTH || !hasMemberRow(club.value, author.value)) {
+    if (details.paceGroup.length > ClubEventDetailsRecord.PaceGroup.MAX_ID_LENGTH || !hasMemberRow(club.value, author.value)) {
         deleteClubRsvpDetails(club, author, rkey)
         return
     }
@@ -344,10 +346,10 @@ private fun eventDescriptionValid(description: String?): Boolean =
 
 private fun validPaceGroup(group: ClubEventDetailsRecord.PaceGroup): Boolean =
     group.id.isNotEmpty() &&
-        group.id.length <= ClubEventDetailsRecord.MAX_ID_LENGTH &&
+        group.id.length <= ClubEventDetailsRecord.PaceGroup.MAX_ID_LENGTH &&
         group.name.isNotBlank() &&
-        group.name.encodeToByteArray().size <= ClubEventDetailsRecord.MAX_PACE_GROUP_NAME_LENGTH &&
-        graphemeCount(group.name) <= ClubEventDetailsRecord.MAX_PACE_GROUP_NAME_GRAPHEMES &&
+        group.name.encodeToByteArray().size <= ClubEventDetailsRecord.PaceGroup.MAX_NAME_LENGTH &&
+        graphemeCount(group.name) <= ClubEventDetailsRecord.PaceGroup.MAX_NAME_GRAPHEMES &&
         (group.pace?.let { it > 0 } ?: true)
 
 /** [zone] if it's an IANA zone this JVM knows, else UTC. */

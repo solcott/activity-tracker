@@ -35,7 +35,7 @@ class ClubRowTextsTest {
             visibility = ClubVisibility.PUBLIC,
             memberCount = 37,
             access = ClubAccess.FULL,
-            homeLocation = place?.let { ClubPlace(405_000_000, -1_118_000_000, it) },
+            homeLocation = place?.let { ClubPlace(405_000_000, lng = -1_118_000_000, name = it) },
             distance = distance,
             viewer = roles?.let { ClubViewerState(member = true, roles = it) },
         )

@@ -40,6 +40,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubThreadViewerState
 import io.github.solcott.activitytracker.lexicon.app.GetThread
 import io.github.solcott.activitytracker.lexicon.app.GetThreads
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
+import io.github.solcott.activitytracker.lexicon.app.of
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.activitytracker.lexicon.decodeOrNull
 import io.github.solcott.activitytracker.lexicon.graphemeCount
@@ -169,7 +170,7 @@ class ClubDiscussionRepository(
         val rkey = Tid.next(clock)
         val uri = AtUri.of(clients.did, Nsid.CLUB_THREAD, rkey)
         val now = clock.now()
-        val record = ClubThreadRecord(trimmedTitle, now, trimmedText, images = images.ifEmpty { null }, embed = embed)
+        val record = ClubThreadRecord(trimmedTitle, createdAt = now, text = trimmedText, images = images.ifEmpty { null }, embed = embed)
         val view =
             ClubThreadView(
                 uri = uri,
@@ -222,7 +223,11 @@ class ClubDiscussionRepository(
         requirePinScope(club)
         val older = pinsOf(club, thread.uri)
         val rkey = Tid.next(clock)
-        val record = AtJson.encodeToJsonElement(ClubPinRecord.serializer(), ClubPinRecord(thread, ClubPinKind.of(kind), clock.now()))
+        val record =
+            AtJson.encodeToJsonElement(
+                ClubPinRecord.serializer(),
+                ClubPinRecord(thread, kind = ClubPinKind.of(kind), createdAt = clock.now()),
+            )
         sessions.asClub(club) { it.putRecord(clubDiscussionSpace(club), Nsid.CLUB_PIN, rkey, record) }
         older.forEach { old -> sessions.asClub(club) { it.deleteRecord(clubDiscussionSpace(club), Nsid.CLUB_PIN, old) } }
         changeClub(club) { c -> c.copy(pins = c.pins + (thread.uri.value to ClubPinKind.of(kind))) }

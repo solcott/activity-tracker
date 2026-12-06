@@ -27,6 +27,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubView
 import io.github.solcott.activitytracker.lexicon.app.PaceGroupView
 import io.github.solcott.activitytracker.lexicon.app.PlaceView
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
+import io.github.solcott.activitytracker.lexicon.app.rkey
 import io.github.solcott.activitytracker.lexicon.community.CalendarEventStatus
 import io.github.solcott.activitytracker.lexicon.community.CalendarRsvpStatus
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
@@ -55,9 +56,9 @@ val fakeMeetingPoint = ClubEventMeetingPoint(lat = 404_950_000, lng = -1_118_300
 /** The Tuesday ride's three groups. */
 val fakePaceGroups =
     listOf(
-        PaceGroupView("fast", "Fast", goingCount = 4, pace = 7_500),
-        PaceGroupView("steady", "Steady", goingCount = 6, pace = 6_100),
-        PaceGroupView("chatty", "Chatty", goingCount = 2, pace = 4_700),
+        PaceGroupView("fast", name = "Fast", goingCount = 4, pace = 7_500),
+        PaceGroupView("steady", name = "Steady", goingCount = 6, pace = 6_100),
+        PaceGroupView("chatty", name = "Chatty", goingCount = 2, pace = 4_700),
     )
 
 /** A Lone Peak Riders event as `club.getEvents` lists it, starting [startsAt] and lasting [length]. */
@@ -75,7 +76,7 @@ fun fakeClubEvent(
     paceGroups: List<PaceGroupView> = fakePaceGroups,
     seriesId: String? = null,
     moreDates: Int? = null,
-    viewer: ClubEventViewerState? = ClubEventViewerState(CalendarRsvpStatus.GOING, "steady"),
+    viewer: ClubEventViewerState? = ClubEventViewerState(CalendarRsvpStatus.GOING, paceGroup = "steady"),
     description: String? = "Two laps of the Corner Canyon loop. Lights after 8:30.",
     timeZone: String = "America/Denver",
     meetingPoint: ClubEventMeetingPoint? = fakeMeetingPoint,
@@ -125,9 +126,9 @@ object ClubEventSamples {
             route =
                 ClubEventRoute(
                     AtUri("at://did:plc:alice/${Nsid.FEED_SEGMENT}/3kseg"),
-                    ClubEventRouteKind.SEGMENT,
-                    "Ghost Falls",
-                    Fixed.POLYLINE,
+                    kind = ClubEventRouteKind.SEGMENT,
+                    name = "Ghost Falls",
+                    line = Fixed.POLYLINE,
                 ),
         )
 
@@ -249,8 +250,8 @@ object ClubEventSamples {
                 Triple(People.ERIN, null, CalendarRsvpStatus.GOING),
                 Triple(People.FAY, "fast", CalendarRsvpStatus.GOING),
             )
-            .map { (who, group, rsvp) -> ClubEventAttendee(fakeProfileBasic(who), rsvp, waitlisted = false, paceGroup = group) }
-            .plus(ClubEventAttendee(fakeProfileBasic(People.GUS), CalendarRsvpStatus.GOING, waitlisted = true))
+            .map { (who, group, rsvp) -> ClubEventAttendee(fakeProfileBasic(who), rsvp = rsvp, waitlisted = false, paceGroup = group) }
+            .plus(ClubEventAttendee(fakeProfileBasic(People.GUS), rsvp = CalendarRsvpStatus.GOING, waitlisted = true))
             .toImmutableList()
 
     private fun page(event: ClubEventView = tuesday, member: Boolean = true) =

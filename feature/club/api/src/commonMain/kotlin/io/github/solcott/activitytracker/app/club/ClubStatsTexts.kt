@@ -13,6 +13,8 @@ import io.github.solcott.activitytracker.lexicon.app.ClubRankBy
 import io.github.solcott.activitytracker.lexicon.app.ClubStatSport
 import io.github.solcott.activitytracker.lexicon.app.ClubStatsPeriod
 import io.github.solcott.activitytracker.lexicon.app.ClubStatsTotal
+import io.github.solcott.activitytracker.lexicon.app.hasDistance
+import io.github.solcott.activitytracker.lexicon.app.rankings
 import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf

@@ -534,7 +534,8 @@ class ClubEventsLiveTest {
         const val MEET_LAT_E7 = 400_150_000
         const val MEET_LNG_E7 = -1_052_705_000
 
-        fun profile(sport: String = SegmentSportGroup.RIDE) = ClubProfileRecord(listOf(sport), Instant.parse("2026-12-05T10:00:00Z"))
+        fun profile(sport: String = SegmentSportGroup.RIDE) =
+            ClubProfileRecord(listOf(sport), createdAt = Instant.parse("2026-12-05T10:00:00Z"))
 
         fun draft(handle: String, public: Boolean) =
             ClubDraft(

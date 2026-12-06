@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubEventViewerState
 import io.github.solcott.activitytracker.lexicon.app.ClubRsvpDetailsRecord
 import io.github.solcott.activitytracker.lexicon.app.GetEvents
 import io.github.solcott.activitytracker.lexicon.app.PaceGroupView
+import io.github.solcott.activitytracker.lexicon.app.rkey
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
 import io.github.solcott.activitytracker.lexicon.community.CalendarEventRecord
 import io.github.solcott.activitytracker.lexicon.community.CalendarEventStatus
@@ -116,7 +117,8 @@ class ClubEventRepositoryTest : ClubRepositoryFixture() {
             status = CalendarEventStatus.SCHEDULED,
             kind = ClubEventKind.WORKOUT,
             timeZone = "America/Denver",
-            paceGroups = listOf(PaceGroupView("nodrop", "No-drop", 0), PaceGroupView("fast", "Fast", 0)),
+            paceGroups =
+                listOf(PaceGroupView("nodrop", name = "No-drop", goingCount = 0), PaceGroupView("fast", name = "Fast", goingCount = 0)),
             goingCount = 0,
             viewer = viewer,
             canRsvp = true,
@@ -244,7 +246,7 @@ class ClubEventRepositoryTest : ClubRepositoryFixture() {
         assertEquals("fast", AtJson.decodeFromJsonElement(ClubRsvpDetailsRecord.serializer(), puts[1].getValue("record")).paceGroup)
 
         calls.clear()
-        events.rsvp(view(viewer = ClubEventViewerState(CalendarRsvpStatus.GOING, "fast")), RsvpAnswer.NOT_GOING, "fast")
+        events.rsvp(view(viewer = ClubEventViewerState(CalendarRsvpStatus.GOING, paceGroup = "fast")), RsvpAnswer.NOT_GOING, "fast")
         assertEquals(listOf(Nsid.CALENDAR_RSVP), bodies("pds.test", "com.atproto.space.putRecord").map { it.str("collection") })
         assertEquals(
             listOf(Nsid.CLUB_RSVP_DETAILS to "3kevent"),

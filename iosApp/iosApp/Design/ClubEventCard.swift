@@ -60,14 +60,14 @@ struct ClubEventCardView: View {
     private var texts: ClubEventTexts { ClubEventTexts.shared }
 
     private var block: some View {
-        EventDateBlock(date: texts.dateBlock(event: event), muted: past || event.cancelled)
+        EventDateBlock(date: texts.dateBlock(event: event), muted: past || texts.cancelled(event: event))
     }
 
     private var details: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(verbatim: event.name)
                 .font(.headline)
-                .foregroundStyle(event.cancelled ? Color.secondary : Color.primary)
+                .foregroundStyle(texts.cancelled(event: event) ? Color.secondary : Color.primary)
                 .lineLimit(2)
             let badges = texts.badges(event: event)
             if !badges.isEmpty {
@@ -125,7 +125,7 @@ struct ClubEventCardView: View {
 
     @ViewBuilder
     private func trailingItems(alignment: HorizontalAlignment) -> some View {
-        if !event.cancelled {
+        if !texts.cancelled(event: event) {
             StatBlock(value: Text(texts.goingCount(event: event)), label: Text(texts.going), alignment: alignment, font: .title3)
         }
         if let answer = texts.answerBadge(event: event) {
@@ -145,7 +145,7 @@ struct ClubEventDateRow: View {
         let texts = ClubEventTexts.shared
         Button(action: open) {
             HStack(spacing: 12) {
-                EventDateBlock(date: texts.dateBlock(event: event), muted: event.cancelled, size: 44)
+                EventDateBlock(date: texts.dateBlock(event: event), muted: texts.cancelled(event: event), size: 44)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: clock.string(texts.timeSpan(event: event)))
                     let badges = texts.badges(event: event)
@@ -160,7 +160,7 @@ struct ClubEventDateRow: View {
                 if let answer = texts.answerBadge(event: event) {
                     MarkBadge(text: answer)
                 }
-                if !event.cancelled {
+                if !texts.cancelled(event: event) {
                     StatBlock(value: Text(texts.goingCount(event: event)), label: Text(texts.going), alignment: .trailing, font: .headline)
                 }
             }

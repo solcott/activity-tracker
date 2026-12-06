@@ -58,8 +58,8 @@ object ClubReviewSamples {
     val rules: ImmutableList<ClubRuleView>
         get() =
             persistentListOf(
-                ClubRuleView("at:space/$CLUB/org.atgrp.members/self/r1", "No drop", "We regroup at every junction."),
-                ClubRuleView("at:space/$CLUB/org.atgrp.members/self/r2", "No selling", "Classifieds go in the swap thread."),
+                ClubRuleView("at:space/$CLUB/org.atgrp.members/self/r1", title = "No drop", text = "We regroup at every junction."),
+                ClubRuleView("at:space/$CLUB/org.atgrp.members/self/r2", title = "No selling", text = "Classifieds go in the swap thread."),
             )
 
     /** The thread reopened by Dave's appeal of its takedown. */
