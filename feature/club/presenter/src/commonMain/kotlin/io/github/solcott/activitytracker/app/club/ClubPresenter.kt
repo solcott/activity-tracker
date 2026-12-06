@@ -101,16 +101,17 @@ fun ClubPresenter(
     val nonMembersSetting = rememberOptimisticSetting<Boolean>(flights, NonMembersSave)
     var askingListing by rememberRetained { mutableStateOf(false) }
     var rulesOpen by rememberRetained { mutableStateOf(false) }
+    var allMembersShown by rememberRetained { mutableStateOf(false) }
     val statsReload = rememberReload()
 
     // What the AppView doesn't serve: the first members, this account's request, and an invite the viewer holds. None holds the page up.
-    LaunchedEffect(club?.basic?.did, reload.key) {
+    LaunchedEffect(club?.basic?.did, reload.key, allMembersShown) {
         val basic = club?.basic ?: return@LaunchedEffect
         val viewer = basic.viewer
         if (viewer?.member == false && viewer.unconfirmed == true) runSuspendCatching { clubs.confirm(basic.did) }
         // Holding no role that acts as the club any more (changed elsewhere), this device forgets its session as it.
         runSuspendCatching { clubs.dropSessionIfSteppedDown(basic.did, viewer?.roles.orEmpty()) }
-        runSuspendCatching { clubs.members(basic.did, MEMBERS_SHOWN) }.onSuccess { members = it }
+        runSuspendCatching { clubs.members(basic.did, if (allMembersShown) ALL_MEMBERS else FIRST_MEMBERS) }.onSuccess { members = it }
         if (viewer?.member != true && viewer?.unconfirmed != true) {
             requested = runSuspendCatching { clubs.hasRequested(basic.did) }.getOrDefault(false)
             if (basic.joinPolicy != JoinPolicy.OPEN) invite = runSuspendCatching { clubs.inviteFrom(basic.did) }.getOrNull()
@@ -194,6 +195,7 @@ fun ClubPresenter(
         ) {
             error = it
         }
+    val week = rememberClubWeek(club?.basic?.did?.takeIf { shell.isMember }, events.eventsOn, reload.key, eventsRepo, statsRepo, clock)
     // The pages aren't cached, so a like is laid over the listed activity once it's queued.
     val activityEvents = rememberActivityListEventSink(navigator, activities, onLike = { page.showLocalLike(feed, it) }) { error = it }
     LaunchedEffect(shell.isMember) { if (shell.isMember && prefs.canUse) prefs.load() }
@@ -282,6 +284,8 @@ fun ClubPresenter(
         eventsNeedClubSignIn = events.needsClubSignIn,
         openSeries = events.openSeries,
         seriesDates = events.seriesDates,
+        week = week,
+        allMembersShown = allMembersShown,
     ) { event ->
         if (discussions.on(event)) return@ClubState
         if (events.on(event)) return@ClubState
@@ -333,6 +337,7 @@ fun ClubPresenter(
             ClubEvent.Manage -> club?.let { navigator.goTo(ClubSettingsScreen(it.basic.did.value)) }
             is ClubEvent.OpenMember -> navigator.goTo(ProfileScreen(event.did))
             ClubEvent.DismissError -> error = null
+            ClubEvent.ShowAllMembers -> allMembersShown = true
             ClubEvent.SignInAgain -> flights.launch(ClubEvent.SignInAgain) { auth.signInAgain() }
             is ClubEvent.SelectTab -> chosenTab = event.tab
             ClubEvent.LoadMoreFeed -> page.loadMore()
@@ -393,8 +398,8 @@ fun ClubPresenter(
     }
 }
 
-/** How many members the page lists. */
-private const val MEMBERS_SHOWN = 8
+/** How many members About lists once the viewer asks for all of them: as many as one read gives. */
+private const val ALL_MEMBERS = 100
 
 /** The one membership action in flight. */
 private object ACT

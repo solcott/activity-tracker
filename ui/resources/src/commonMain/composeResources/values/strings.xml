@@ -3413,6 +3413,15 @@
     <string name="weekday_long_6">Saturday</string>
     <string name="weekday_long_7">Sunday</string>
     <string name="club_tab_events">Events</string>
+    <string name="club_week_heading">This week</string>
+    <string name="club_week_spoken">This week: events on %1$s, today is %2$s</string>
+    <string name="club_week_spoken_none">This week: no events, today is %1$s</string>
+    <string name="week_strip_day">%1$s: %2$s</string>
+    <string name="club_identity_spoken">%1$s, %2$s</string>
+    <string name="club_members_heading">Members (%1$s)</string>
+    <string name="club_members_all">All %1$s</string>
+    <string name="club_threads_count_heading">Threads (%1$s)</string>
+    <string name="club_thread_reply_hint">Reply to %1$s's thread</string>
     <string name="club_events_upcoming">Upcoming</string>
     <string name="club_events_past">Past</string>
     <string name="club_events_new">New event</string>

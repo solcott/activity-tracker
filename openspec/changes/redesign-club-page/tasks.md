@@ -4,9 +4,9 @@ Lands after `add-club-events` (its `AppViewRow`, `EventDateBlock` and `club.getE
 
 ## 1. Contracts and texts
 
-- [ ] 1.1 Add `ClubPageTexts` in `feature/club/api`: the week line from a `statsTotal` ("9 members · 14 activities · 412 km"), the week strip's day labels and its accessibility text, and the reply field's hint, as `AppText`. Unit-test each, including a week with no events and a total of zero (design D3, D6, D8).
-- [ ] 1.2 Add the This week content to `ClubState`: the next upcoming uncancelled event, this week's event days (from the first upcoming and past pages of `club.getEvents`, limited to Monday to Sunday) and this week's totals for the club's default sport (`club.getClubStats`), each loaded beside the feed for members only, with a failure hiding that part (D3). Add a getter for whether the card shows, for both UIs to ask.
-- [ ] 1.3 Cover the card's content in `ClubPresenterTest`: next ride, several events in a day, events off, stats off, nothing this week, a non-member (no loads), and a failed load hiding only its part.
+- [x] 1.1 Add `ClubPageTexts` in `feature/club/api`: the week line from a `statsTotal` ("9 members · 14 activities · 412 km"), the week strip's day labels and its accessibility text, and the reply field's hint, as `AppText`. Unit-test each, including a week with no events and a total of zero (design D3, D6, D8).
+- [x] 1.2 Add the This week content to `ClubState`: the next upcoming uncancelled event, this week's event days (from the first upcoming and past pages of `club.getEvents`, limited to Monday to Sunday) and this week's totals for the club's default sport (`club.getClubStats`), each loaded beside the feed for members only, with a failure hiding that part (D3). Add a getter for whether the card shows, for both UIs to ask.
+- [x] 1.3 Cover the card's content in `ClubPresenterTest`: next ride, several events in a day, events off, stats off, nothing this week, a non-member (no loads), and a failed load hiding only its part.
 
 ## 2. Shared pieces
 
