@@ -18,6 +18,8 @@ import io.github.solcott.activitytracker.lexicon.app.ClubStatsPeriod
 import io.github.solcott.activitytracker.lexicon.app.ClubStatsTotal
 import io.github.solcott.activitytracker.lexicon.app.GetClubLeaderboard
 import io.github.solcott.activitytracker.lexicon.app.GetClubStats
+import io.github.solcott.activitytracker.lexicon.app.of
+import io.github.solcott.activitytracker.lexicon.app.rankings
 import java.time.LocalDate
 import java.time.ZoneOffset
 import kotlin.time.Clock
@@ -65,7 +67,14 @@ class ClubStatsViews(
         GetClubStats.Output(
             sport = sport,
             period = period,
-            total = ClubStatsTotal(total.distance, total.movingTime, total.elevationGain, total.count, members.size),
+            total =
+                ClubStatsTotal(
+                    total.distance,
+                    movingTime = total.movingTime,
+                    elevationGain = total.elevationGain,
+                    count = total.count,
+                    members = members.size,
+                ),
             sports = sports,
             everCounted = sports.isNotEmpty() || everCounted(shown),
         )
@@ -102,7 +111,7 @@ class ClubStatsViews(
                 !scope.viewerListed -> ClubOwnPlace(listed = false)
                 else -> ClubOwnPlace(listed = true, entry = ownIndex.takeIf { it >= 0 }?.let { entryOf(it, ranked[it]) })
             }
-        GetClubLeaderboard.Output(page.items.mapIndexed { i, entry -> entryOf(offset + i, entry) }, page.cursor, own)
+        GetClubLeaderboard.Output(page.items.mapIndexed { i, entry -> entryOf(offset + i, entry) }, cursor = page.cursor, own = own)
     }
 
     /** [members] the board may show [viewer]: in no block with them either way, and without `!hide` (the viewer always sees themselves). */

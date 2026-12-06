@@ -37,6 +37,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubEventView
 import io.github.solcott.activitytracker.lexicon.app.MIN_QUERY_LENGTH
 import io.github.solcott.activitytracker.lexicon.app.PlaceView
 import io.github.solcott.activitytracker.lexicon.app.SearchPlaces
+import io.github.solcott.activitytracker.lexicon.app.of
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd

@@ -229,7 +229,7 @@ open class ClubRepositoryFixture {
             method == "org.atgrp.listJoinRequests" -> json(joinRequests)
             method == "org.atgrp.requestJoin" -> json(joinAnswer)
             method == Nsid.CLUB_GET_CLUB ->
-                if (clubIndexed && request.url.parameters["club"] == club.value) json(clubView) else refused(GetClub.NOT_FOUND)
+                if (clubIndexed && request.url.parameters["club"] == club.value) json(clubView) else refused(GetClub.CLUB_NOT_FOUND)
             method == Nsid.CLUB_NOTIFY_CLUB -> {
                 clubIndexed = notifyIndexes
                 json("{}")
@@ -334,7 +334,7 @@ open class ClubRepositoryFixture {
             about = AboutRecord("Lone Peak Riders", description = "Dawn rides"),
             joinPolicy = JoinPolicy.INVITE,
             metaPublic = true,
-            profile = ClubProfileRecord(listOf(SegmentSportGroup.RIDE), Instant.parse("2026-12-01T10:00:00Z")),
+            profile = ClubProfileRecord(listOf(SegmentSportGroup.RIDE), createdAt = Instant.parse("2026-12-01T10:00:00Z")),
         )
 
     /** The records written at [host], in order, as (collection, rkey). */

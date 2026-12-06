@@ -289,7 +289,7 @@ fun ClubSettingsPresenter(
                 save(event.did, UiError.Kind.AnswerJoinRequest, ClubSettingsArea.Requests) { did ->
                     clubs.approve(did, request.requester.did)
                     requests = requests - request
-                    members = members + ClubMemberView(request.requester, listOf(ClubRole.MEMBER))
+                    members = members + ClubMemberView(request.requester, roles = listOf(ClubRole.MEMBER))
                     unconfirmed = unconfirmed + request.requester.did.value
                 }
             }
@@ -330,7 +330,8 @@ fun ClubSettingsPresenter(
             }
             ClubSettingsEvent.SaveRule -> {
                 if (ruleTitle.text.isBlank() || ruleText.text.isBlank()) return@ClubSettingsState
-                val typed = ClubRuleView(editingRule.orEmpty(), ruleTitle.text.toString().trim(), ruleText.text.toString().trim())
+                val typed =
+                    ClubRuleView(editingRule.orEmpty(), title = ruleTitle.text.toString().trim(), text = ruleText.text.toString().trim())
                 val editing = editingRule?.let { uri -> shownRules.indexOfFirst { it.uri == uri } }?.takeIf { it >= 0 }
                 closeRuleSheet()
                 // An edited rule keeps its place and rkey; a new one goes last.

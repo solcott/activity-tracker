@@ -25,8 +25,11 @@ import io.github.solcott.activitytracker.lexicon.app.GetEvent
 import io.github.solcott.activitytracker.lexicon.app.GetEventActivities
 import io.github.solcott.activitytracker.lexicon.app.GetEvents
 import io.github.solcott.activitytracker.lexicon.app.GetUpcomingEvents
+import io.github.solcott.activitytracker.lexicon.app.MIN_CAP
 import io.github.solcott.activitytracker.lexicon.app.ResetCalendarFeed
 import io.github.solcott.activitytracker.lexicon.app.UpcomingClubEvent
+import io.github.solcott.activitytracker.lexicon.app.cancelled
+import io.github.solcott.activitytracker.lexicon.app.rkey
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.activitytracker.lexicon.community.CalendarEventMode
 import io.github.solcott.activitytracker.lexicon.community.CalendarEventRecord
@@ -96,7 +99,7 @@ data class ClubEventDraft(
                 duration.isPositive() &&
                 paceGroups.size <= ClubEventDetailsRecord.MAX_PACE_GROUPS &&
                 paceGroups.all {
-                    it.name.isNotBlank() && graphemeCount(it.name.trim()) <= ClubEventDetailsRecord.MAX_PACE_GROUP_NAME_GRAPHEMES
+                    it.name.isNotBlank() && graphemeCount(it.name.trim()) <= ClubEventDetailsRecord.PaceGroup.MAX_NAME_GRAPHEMES
                 } &&
                 (cap == null || cap in ClubEventDetailsRecord.MIN_CAP..ClubEventDetailsRecord.MAX_CAP)
         }
@@ -321,7 +324,7 @@ class ClubEventRepository(private val clients: SessionClients, private val sessi
         clients.spaces.putRecord(space, Nsid.CALENDAR_RSVP, event.rkey, AtJson.encodeToJsonElement(CalendarRsvpRecord.serializer(), rsvp))
         val group = paceGroup?.takeIf { answer != RsvpAnswer.NOT_GOING && event.paceGroups.any { g -> g.id == it } }
         if (group != null) {
-            val details = ClubRsvpDetailsRecord(group, clock.now())
+            val details = ClubRsvpDetailsRecord(group, createdAt = clock.now())
             clients.spaces.putRecord(
                 space,
                 Nsid.CLUB_RSVP_DETAILS,
@@ -337,7 +340,8 @@ class ClubEventRepository(private val clients: SessionClients, private val sessi
     suspend fun calendarFeed(club: Did): String = clients.appView.procedure(GetCalendarFeed.method, GetCalendarFeed.Input(club)).url
 
     /** A new private calendar feed URL for [club]; the old one stops answering. */
-    suspend fun resetCalendarFeed(club: Did): String = clients.appView.procedure(ResetCalendarFeed.method, GetCalendarFeed.Input(club)).url
+    suspend fun resetCalendarFeed(club: Did): String =
+        clients.appView.procedure(ResetCalendarFeed.method, ResetCalendarFeed.Input(club)).url
 
     private suspend fun requireOrganiser(club: Did) {
         if (!canOrganise(club)) throw ClubEventsScopeMissingException(club)
@@ -439,7 +443,8 @@ class ClubEventRepository(private val clients: SessionClients, private val sessi
             createdAt = now,
             sportGroup = draft.sportGroup,
             route = draft.route,
-            paceGroups = draft.paceGroups.map { ClubEventDetailsRecord.PaceGroup(it.id, it.name.trim(), it.pace) }.ifEmpty { null },
+            paceGroups =
+                draft.paceGroups.map { ClubEventDetailsRecord.PaceGroup(it.id, name = it.name.trim(), pace = it.pace) }.ifEmpty { null },
             cap = draft.cap,
             seriesId = seriesId,
         )

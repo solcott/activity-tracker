@@ -183,7 +183,7 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
     suspend fun clubFeed(viewer: Did, params: GetClubFeed.Params, members: JdbcTransaction.() -> Op<Boolean>): GetClubFeed.Output = db.tx {
         val filter = members() and (Activities.clubsHidden eq false) and notMuted(viewer, Activities.authorDid)
         val (views, cursor) = activityPage(filter, params.limit, params.cursor, viewer, Activities.startedAt)
-        GetClubFeed.Output(views, cursor)
+        GetClubFeed.Output(views, cursor = cursor)
     }
 
     /**
@@ -196,7 +196,7 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
         linked: JdbcTransaction.() -> Op<Boolean>,
     ): GetEventActivities.Output = db.tx {
         val (views, cursor) = activityPage(linked(), params.limit, params.cursor, viewer, Activities.startedAt)
-        GetEventActivities.Output(views, cursor)
+        GetEventActivities.Output(views, cursor = cursor)
     }
 
     /** [GetImportBatch]: an athlete's activities from one batch the viewer may see, newest started first (feed/import-cards). */

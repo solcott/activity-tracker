@@ -74,7 +74,7 @@ fun fakeClub(
         visibility = visibility,
         memberCount = members,
         access = access,
-        homeLocation = place?.let { ClubPlace(fakeClubArea.minLat + AREA_HALF, fakeClubArea.minLng + AREA_HALF, it) },
+        homeLocation = place?.let { ClubPlace(fakeClubArea.minLat + AREA_HALF, lng = fakeClubArea.minLng + AREA_HALF, name = it) },
         viewer = roles?.let { ClubViewerState(member = true, roles = it) },
     )
 
@@ -96,8 +96,16 @@ fun fakeClubView(
         rules =
             if (rules) {
                 listOf(
-                    ClubRuleView("at:space/${basic.did.value}/org.atgrp.members/self/r1", "No drop", "We regroup at every junction."),
-                    ClubRuleView("at:space/${basic.did.value}/org.atgrp.members/self/r2", "Lights after dusk", "Front and rear."),
+                    ClubRuleView(
+                        "at:space/${basic.did.value}/org.atgrp.members/self/r1",
+                        title = "No drop",
+                        text = "We regroup at every junction.",
+                    ),
+                    ClubRuleView(
+                        "at:space/${basic.did.value}/org.atgrp.members/self/r2",
+                        title = "Lights after dusk",
+                        text = "Front and rear.",
+                    ),
                 )
             } else {
                 emptyList()
@@ -188,9 +196,9 @@ object ClubsHomeSamples {
     val comingUp: ImmutableList<UpcomingClubEvent>
         get() =
             persistentListOf(
-                UpcomingClubEvent(ClubEventSamples.tuesday, fakeClub()),
-                UpcomingClubEvent(ClubEventSamples.dawnPatrol, dirt),
-                UpcomingClubEvent(ClubEventSamples.workday, nordic),
+                UpcomingClubEvent(ClubEventSamples.tuesday, club = fakeClub()),
+                UpcomingClubEvent(ClubEventSamples.dawnPatrol, club = dirt),
+                UpcomingClubEvent(ClubEventSamples.workday, club = nordic),
             )
 
     /**
@@ -256,9 +264,9 @@ object ClubSamples {
     val members: ImmutableList<ClubMemberView>
         get() =
             persistentListOf(
-                ClubMemberView(fakeProfileBasic(Fixed.ALICE), listOf(ClubRole.OWNER, ClubRole.MEMBER)),
-                ClubMemberView(fakeProfileBasic(Fixed.BOB), listOf(ClubRole.MODERATOR, ClubRole.MEMBER)),
-                ClubMemberView(fakeProfileBasic(Fixed.CAROL), listOf(ClubRole.MEMBER)),
+                ClubMemberView(fakeProfileBasic(Fixed.ALICE), roles = listOf(ClubRole.OWNER, ClubRole.MEMBER)),
+                ClubMemberView(fakeProfileBasic(Fixed.BOB), roles = listOf(ClubRole.MODERATOR, ClubRole.MEMBER)),
+                ClubMemberView(fakeProfileBasic(Fixed.CAROL), roles = listOf(ClubRole.MEMBER)),
             )
 
     /** The club loading, on About: what the page shows of the club itself (clubs/club-page). */
@@ -302,7 +310,14 @@ object ClubSamples {
 
     @Suppress("LongParameterList") // A board row's figures, as the lexicon lists them.
     private fun leader(rank: Int, who: Did, km: Long, minutes: Long, climb: Long, count: Int) =
-        ClubLeaderEntry(rank, fakeProfileBasic(who), km * METERS_PER_KM, minutes * SECONDS_PER_MINUTE, climb, count)
+        ClubLeaderEntry(
+            rank,
+            actor = fakeProfileBasic(who),
+            distance = km * METERS_PER_KM,
+            movingTime = minutes * SECONDS_PER_MINUTE,
+            elevationGain = climb,
+            count = count,
+        )
 
     /** The week's run board: Bob, Carol and Erin on the podium, then Dave. */
     private val leaders: ImmutableList<ClubLeaderEntry> =
@@ -367,12 +382,21 @@ object ClubSamples {
                     ),
                 "emptyWeek" to
                     onStats(
-                        stats = ContentStates.loaded(statsContent(total = ClubStatsTotal(0, 0, 0, 0, 0))),
+                        stats =
+                            ContentStates.loaded(
+                                statsContent(total = ClubStatsTotal(0, movingTime = 0, elevationGain = 0, count = 0, members = 0)),
+                            ),
                         board = PagedStates.loaded(emptyList(), ClubOwnPlace(listed = true)),
                     ),
                 "never" to
                     onStats(
-                        stats = ContentStates.loaded(statsContent(total = ClubStatsTotal(0, 0, 0, 0, 0), everCounted = false)),
+                        stats =
+                            ContentStates.loaded(
+                                statsContent(
+                                    total = ClubStatsTotal(0, movingTime = 0, elevationGain = 0, count = 0, members = 0),
+                                    everCounted = false,
+                                ),
+                            ),
                         board = PagedStates.loading(),
                     ),
                 "notListed" to onStats(board = PagedStates.loaded(leaders, ClubOwnPlace(listed = false)), listedHere = false),
@@ -674,7 +698,10 @@ object ClubSettingsSamples {
         get() =
             (ClubSamples.members +
                     (1..MANY).map {
-                        ClubMemberView(fakeProfileBasic(Did("did:plc:rider$it"), displayName = "Rider $it"), listOf(ClubRole.MEMBER))
+                        ClubMemberView(
+                            fakeProfileBasic(Did("did:plc:rider$it"), displayName = "Rider $it"),
+                            roles = listOf(ClubRole.MEMBER),
+                        )
                     })
                 .toImmutableList()
 

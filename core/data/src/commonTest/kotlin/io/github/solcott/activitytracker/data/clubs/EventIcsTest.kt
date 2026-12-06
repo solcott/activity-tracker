@@ -26,7 +26,7 @@ class EventIcsTest {
             startsAt = Instant.parse("2026-12-06T13:30:00Z"),
             endsAt = Instant.parse("2026-12-06T15:30:00Z"),
             status = CalendarEventStatus.SCHEDULED,
-            meetingPoint = ClubEventMeetingPoint(405_123_456, -1_118_765_432, "Corner Canyon trailhead"),
+            meetingPoint = ClubEventMeetingPoint(405_123_456, lng = -1_118_765_432, name = "Corner Canyon trailhead"),
             kind = ClubEventKind.WORKOUT,
             timeZone = "America/Denver",
             paceGroups = emptyList(),

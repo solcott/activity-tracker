@@ -188,7 +188,9 @@ fun Route.clubRoutes(
     xrpcViewerQuery(GetEventActivities.method, verifier) { params, viewer -> events.eventActivities(viewer, params) }
     xrpcViewerQuery(GetUpcomingEvents.method, verifier) { params, viewer -> events.upcoming(viewer, params) }
     xrpcProcedure(GetCalendarFeed.method, verifier) { input, caller -> events.calendarFeed(caller, input, reset = false) }
-    xrpcProcedure(ResetCalendarFeed.method, verifier) { input, caller -> events.calendarFeed(caller, input, reset = true) }
+    xrpcProcedure(ResetCalendarFeed.method, verifier) { input, caller ->
+        ResetCalendarFeed.Output(url = events.calendarFeed(caller, GetCalendarFeed.Input(input.club), reset = true).url)
+    }
     // A club's calendar feed (clubs/club-events): calendar apps send no service auth, so a Public club's is open and a member's carries
     // their token; anything else is a plain 404, so a feed can't be told from a club that has none.
     get("/club/{did}/events.ics") {

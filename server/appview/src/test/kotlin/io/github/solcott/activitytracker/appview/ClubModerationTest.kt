@@ -17,6 +17,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetEvents
 import io.github.solcott.activitytracker.lexicon.app.GetMembers
 import io.github.solcott.activitytracker.lexicon.app.GetThread
 import io.github.solcott.activitytracker.lexicon.app.GetThreads
+import io.github.solcott.activitytracker.lexicon.app.rkey
 import io.github.solcott.activitytracker.lexicon.atproto.LabelRecord
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.ktor.client.HttpClient
@@ -165,7 +166,7 @@ class ClubModerationTest : ClubFixture() {
         assertTrue(toMember.values.flatMap { it.labels.orEmpty() }.all { it.reason == null }, "only the author is told why")
 
         val label = client.thread(bob, threadUri(bob, "3t1")).labels?.single()
-        assertEquals(ClubLabelReason("org.atgrp.mod.defs#reasonSpam", "No selling"), label?.reason)
+        assertEquals(ClubLabelReason("org.atgrp.mod.defs#reasonSpam", rule = "No selling"), label?.reason)
         val second = client.thread(bob, threadUri(bob, "3t2")).labels.orEmpty().associateBy { it.value }
         assertNull(second.getValue("!hide").reason, "a label that says no reason carries none")
         assertEquals("No selling", second.getValue("!takedown").reason?.rule)

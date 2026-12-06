@@ -95,7 +95,7 @@ class LocalStackClubListingSmoke {
                     about = AboutRecord("Listing Smoke Riders", description = "public-club-members 5.1"),
                     joinPolicy = JoinPolicy.APPROVAL,
                     metaPublic = true,
-                    profile = ClubProfileRecord(listOf(SegmentSportGroup.RIDE), now, membersShown = true),
+                    profile = ClubProfileRecord(listOf(SegmentSportGroup.RIDE), createdAt = now, membersShown = true),
                 ),
             )
         println("created $club")

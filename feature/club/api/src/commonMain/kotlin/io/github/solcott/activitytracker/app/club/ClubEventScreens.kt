@@ -28,9 +28,12 @@ import io.github.solcott.activitytracker.lexicon.app.ClubEventDetailsRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubEventKind
 import io.github.solcott.activitytracker.lexicon.app.ClubEventView
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
+import io.github.solcott.activitytracker.lexicon.app.MIN_CAP
 import io.github.solcott.activitytracker.lexicon.app.PaceGroupView
 import io.github.solcott.activitytracker.lexicon.app.PlaceView
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
+import io.github.solcott.activitytracker.lexicon.app.cancelled
+import io.github.solcott.activitytracker.lexicon.app.full
 import io.github.solcott.activitytracker.lexicon.community.CalendarEventRecord
 import io.github.solcott.activitytracker.lexicon.community.CalendarRsvpStatus
 import io.github.solcott.activitytracker.lexicon.community.MAX_DESCRIPTION_GRAPHEMES
@@ -454,7 +457,7 @@ data class ClubEventEditState(
             paceGroups.size <= ClubEventDetailsRecord.MAX_PACE_GROUPS &&
                 paceGroups.all {
                     val name = it.name.text.toString().trim()
-                    name.isNotEmpty() && graphemeCount(name) <= ClubEventDetailsRecord.MAX_PACE_GROUP_NAME_GRAPHEMES
+                    name.isNotEmpty() && graphemeCount(name) <= ClubEventDetailsRecord.PaceGroup.MAX_NAME_GRAPHEMES
                 }
 
     /** Whether the form offers another pace group. */
@@ -569,7 +572,8 @@ data class ClubEventEditState(
 
     /** A pace of [mmPerSecond] as the sport shows it, or "No pace" for null. */
     fun paceLabel(mmPerSecond: Int?, units: UnitSystem): AppText =
-        mmPerSecond?.let { ClubEventTexts.pace(PaceGroupView("", "", 0, it), sportGroup, units) } ?: AppText.named("club_event_pace_none")
+        mmPerSecond?.let { ClubEventTexts.pace(PaceGroupView("", name = "", goingCount = 0, pace = it), sportGroup, units) }
+            ?: AppText.named("club_event_pace_none")
 
     /**
      * The zone line under the meeting point, muted: "Time zone Mountain Standard Time", named as the device names the zone on the event's

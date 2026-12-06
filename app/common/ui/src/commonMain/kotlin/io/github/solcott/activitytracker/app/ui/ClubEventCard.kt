@@ -38,6 +38,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.lexicon.app.ClubEventView
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
+import io.github.solcott.activitytracker.lexicon.app.cancelled
 
 /**
  * An event's date (clubs/club-events, DESIGN.md "Event date block"): weekday over the day number over the month, the number largest, on a

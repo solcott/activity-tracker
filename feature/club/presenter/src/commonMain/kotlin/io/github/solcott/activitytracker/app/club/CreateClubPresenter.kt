@@ -270,7 +270,7 @@ private fun editedRecords(state: CreateClubState, read: ClubProfileEdit): Pair<A
             avatar = read.about.avatar.takeIf { state.keptAvatar },
         )
     val profile =
-        (read.profile ?: ClubProfileRecord(state.sports, Clock.System.now(), kind = ClubKind.CLUB)).copy(
+        (read.profile ?: ClubProfileRecord(state.sports, createdAt = Clock.System.now(), kind = ClubKind.CLUB)).copy(
             sports = state.sports,
             homeLocation = placeOf(state.home),
             homeArea = state.home?.area,
@@ -281,7 +281,7 @@ private fun editedRecords(state: CreateClubState, read: ClubProfileEdit): Pair<A
 
 /** [home] as a club's profile keeps it, rounded to 0.01 degrees. */
 private fun placeOf(home: PlaceView?): ClubPlace? = home?.let {
-    ClubPlace(it.lat.rounded(), it.lng.rounded(), it.name.take(ClubProfileRecord.MAX_PLACE_NAME))
+    ClubPlace(it.lat.rounded(), lng = it.lng.rounded(), name = it.name.take(ClubPlace.MAX_NAME_GRAPHEMES))
 }
 
 /** What [state] makes, its home rounded to 0.01 degrees as a club's profile keeps it. */

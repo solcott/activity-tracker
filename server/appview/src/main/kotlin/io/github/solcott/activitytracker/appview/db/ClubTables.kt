@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.appview.db
 
 import io.github.solcott.activitytracker.lexicon.app.ClubLabelReason
+import io.github.solcott.activitytracker.lexicon.app.MAX_REASON_TYPE
 import org.jetbrains.exposed.v1.core.Table
 
 // Clubs (clubs/club-records, V85): what the AppView reads of Atmosphere groups with its app role, from their meta, members and club
@@ -326,7 +327,7 @@ object ClubLabels : Table("club_labels") {
     val indexedAt = long("indexed_at")
     /** Why, when the club said: the reason most reporters gave (a `ModReasonType` value) and the rule's title the moderator named. */
     val reasonType = varchar("reason_type", ClubLabelReason.MAX_REASON_TYPE).nullable()
-    val ruleTitle = varchar("rule_title", ClubLabelReason.MAX_RULE).nullable()
+    val ruleTitle = varchar("rule_title", ClubLabelReason.MAX_RULE_LENGTH).nullable()
     override val primaryKey = PrimaryKey(spaceUri, rkey)
 }
 
