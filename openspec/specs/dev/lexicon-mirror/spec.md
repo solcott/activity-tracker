@@ -104,6 +104,17 @@ A single lexicon file SHALL be markable as generated while the rest of its names
 - **WHEN** a generated record's field refers to a def in a lexicon of the same namespace that is still hand-written
 - **THEN** the generated field holds the existing hand-written type, and its serialized form is unchanged
 
+### Requirement: Array items may be declared nullable
+An override SHALL be able to make an array field's items nullable in the generated Kotlin type, for a value the lexicon allows but can't declare, such as a missing sample inside a blob whose contents aren't validated. Items SHALL stay non-null unless such an override names the field's items.
+
+#### Scenario: A blob's array holds a missing sample
+- **WHEN** a generated def's integer array field has an override declaring its items nullable, and a document holds `null` among its items
+- **THEN** the document decodes with that item as null and encodes back unchanged
+
+#### Scenario: Items without the override
+- **WHEN** an array field has no such override
+- **THEN** the generated items are non-null, and a document holding `null` among them fails to decode
+
 ### Requirement: NSID names in generated namespaces come from the lexicon
 For each record, query and procedure in a generated namespace, the app's named NSID constant SHALL take its value from the generated code, which takes it from the lexicon `id`. A lexicon `id` SHALL be the only place such an NSID is written by hand.
 
