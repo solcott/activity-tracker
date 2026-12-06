@@ -114,7 +114,7 @@ internal fun JdbcTransaction.upsertClubEventDetails(club: Did, rkey: String, rec
             groups.all(::validPaceGroup) &&
             (cap == null || cap in ClubEventDetailsRecord.MIN_CAP..ClubEventDetailsRecord.MAX_CAP) &&
             (details.sportGroup == null || details.sportGroup in SegmentSportGroup.all) &&
-            (details.seriesId?.length ?: 0) <= ClubEventDetailsRecord.PaceGroup.MAX_ID_LENGTH
+            (details.seriesId?.length ?: 0) <= ClubEventDetailsRecord.MAX_SERIES_ID_LENGTH
     if (!valid) {
         deleteClubEventDetails(club, rkey, jobs, now)
         return
