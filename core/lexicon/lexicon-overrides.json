@@ -862,6 +862,14 @@
       "keepUnknownFields": true,
       "reason": "Named for the calendar; keeps the fields another calendar app adds, so rewriting its event drops nothing."
     },
+    "community.lexicon.calendar.event#aspectRatio": {
+      "kotlin": "CalendarEventMedia.AspectRatio",
+      "reason": "The media's own aspect ratio, nested in it."
+    },
+    "community.lexicon.calendar.event#media": {
+      "kotlin": "CalendarEventMedia",
+      "reason": "Named for the event it belongs to, like the calendar's other types."
+    },
     "community.lexicon.calendar.event#mode": {
       "constants": "CalendarEventMode",
       "reason": "Named for the event it belongs to.",

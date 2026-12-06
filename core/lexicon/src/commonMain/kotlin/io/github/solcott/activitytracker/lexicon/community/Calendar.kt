@@ -5,7 +5,7 @@ import kotlin.math.round
 
 /*
  * The Lexicon Community calendar (`community.lexicon.calendar.*`) and the locations it names (`community.lexicon.location.*`), generated
- * from `lexicons/community/lexicon/` (dev/lexicon-mirror): copied from lexicon-community/lexicon at 91c50cbd (2026-05-18), MIT. Not
+ * from `lexicons/community/lexicon/` (dev/lexicon-mirror): copied from lexicon.community/lexicons on Tangled at 6276dfc7, MIT. Not
  * ours: they keep their own names, and our fields go in `app.activitytracker.club.eventDetails` and `club.rsvpDetails` instead
  * (clubs/club-events). The records keep fields this mirror doesn't know, so rewriting another calendar app's event never drops what it
  * added. What's here is how we read them, which the generated types can't hold.

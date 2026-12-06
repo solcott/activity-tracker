@@ -124,6 +124,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.atgrp.SubmitAppeal
       - io.github.solcott.activitytracker.lexicon.atgrp.SubmitReport
       - io.github.solcott.activitytracker.lexicon.atgrp.UpdateSubject
+      - io.github.solcott.activitytracker.lexicon.community.CalendarEventMedia
       - io.github.solcott.activitytracker.lexicon.community.CalendarEventMode
       - io.github.solcott.activitytracker.lexicon.community.CalendarEventRecord
       - io.github.solcott.activitytracker.lexicon.community.CalendarEventStatus

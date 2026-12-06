@@ -1,8 +1,10 @@
 # Lexicon Community lexicons
 
-`calendar/` and `location/` are copied verbatim from [lexicon-community/lexicon](https://github.com/lexicon-community/lexicon) at
-commit `91c50cbd84a9da8014332a6e37812c276889c8ac` (2026-05-18, "calendar.event: add rsvpExpected property"). That repository is
-archived; development moved to Tangled (`lexicon.community/lexicons`). Club events (clubs/club-events) are written in these shapes so
+`calendar/event.json`, `calendar/rsvp.json` and `location/` are copied verbatim from
+[lexicon.community/lexicons](https://tangled.org/lexicon.community/lexicons) on Tangled, its source of truth, at commit
+`6276dfc75a248ce348b7d85bc1934c6e248d2cf0` (`main` as of 2026-12-06). The GitHub repository
+(`lexicon-community/lexicon`) is only a mirror, archived at `91c50cbd`. Its `calendar/collection.json` space type isn't copied: club
+events live in our own `app.activitytracker.space.clubEvents`. Club events (clubs/club-events) are written in these shapes so
 other atproto calendar apps can read them. Never edit or extend them here: our own fields go in `app.activitytracker.club.eventDetails`
 and `club.rsvpDetails`. They are mirrored in `core/lexicon`'s `lexicon/community` package; bump both together.
 
