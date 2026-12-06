@@ -129,7 +129,7 @@ class ClubPageTextsTest {
                 uri = AtUri.of(Did("did:plc:carol"), Nsid.CLUB_THREAD, "3kt"),
                 cid = Cid("bafyreit"),
                 club = Did("did:plc:lonepeak"),
-                author = ProfileViewBasic(Did("did:plc:carol"), Handle("carol.test"), displayName = "Carol"),
+                author = ProfileViewBasic(Did("did:plc:carol"), handle = Handle("carol.test"), displayName = "Carol"),
                 title = "Saturday's route",
                 createdAt = Instant.parse("2026-12-04T15:00:00Z"),
                 indexedAt = Instant.parse("2026-12-04T15:00:00Z"),

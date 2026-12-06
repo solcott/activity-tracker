@@ -63,6 +63,7 @@ data class ClubWeek(
 }
 
 /** The club page's own text (clubs/club-feed, clubs/club-page), for the shared and the native UI. */
+@Suppress("TooManyFunctions") // One per line the page, its This week card and its thread rows say, so both UIs ask the same.
 object ClubPageTexts {
     /** A rule's heading, numbered from 1 by its [index]: "1. Be kind". */
     fun ruleHeading(index: Int, title: String): AppText =
@@ -95,11 +96,10 @@ object ClubPageTexts {
         }
 
     /** What the identity row reads as (design D9): "Lone Peak Riders, Draper, Utah, 37 members". */
-    fun identitySpoken(state: ClubState): AppText? {
-        val name = state.view?.basic?.displayName ?: return null
-        val line = compactLine(state) ?: return AppText.written(name)
-        return AppText.named("club_identity_spoken", AppText.written(name), line)
-    }
+    fun identitySpoken(state: ClubState): AppText? =
+        state.view?.basic?.displayName?.let { name ->
+            compactLine(state)?.let { AppText.named("club_identity_spoken", AppText.written(name), it) } ?: AppText.written(name)
+        }
 
     /** What the feed says with nothing in it. */
     val feedEmpty: AppText = AppText.named("club_feed_empty")

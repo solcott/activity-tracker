@@ -122,31 +122,7 @@ fun ClubEventCardBody(
                     ClubEventTexts.ownTime(event, LocalTimeZone.current)?.let {
                         Text(it.string(), style = MaterialTheme.typography.bodySmall, color = muted)
                     }
-                    if (club != null) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            ClubAvatar(club, 20.dp)
-                            Text(
-                                club.displayName,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = muted,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    } else {
-                        event.meetingPoint?.name?.let {
-                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                PlatformIcon(AppIcon.Place, null, size = 14.dp, tint = muted)
-                                Text(
-                                    it,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = muted,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                    }
+                    EventWhere(event, club, muted)
                     ClubEventTexts.seriesEvery(event)?.let { every ->
                         SeriesLine(every, ClubEventTexts.moreDates(event)?.string(), onMoreDates, muted)
                     }
@@ -257,3 +233,27 @@ fun ClubEventDateRow(
 
 private val DATE_BLOCK = 56.dp
 private const val LARGE_TEXT = 1.5f
+
+/** Where [event] is: the meeting place with its pin, or on Coming up the [club] with its avatar in its place. */
+@Composable
+private fun EventWhere(event: ClubEventView, club: ClubViewBasic?, muted: Color) {
+    if (club != null) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            ClubAvatar(club, 20.dp)
+            Text(
+                club.displayName,
+                style = MaterialTheme.typography.bodySmall,
+                color = muted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    } else {
+        event.meetingPoint?.name?.let {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                PlatformIcon(AppIcon.Place, null, size = 14.dp, tint = muted)
+                Text(it, style = MaterialTheme.typography.bodySmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}

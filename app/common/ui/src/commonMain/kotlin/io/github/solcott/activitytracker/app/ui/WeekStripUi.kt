@@ -40,7 +40,7 @@ fun WeekStrip(days: ImmutableList<WeekDay>, spoken: String, onDay: (WeekDay) -> 
 }
 
 @Composable
-private fun Day(day: WeekDay, onDay: (WeekDay) -> Unit, modifier: Modifier) {
+private fun Day(day: WeekDay, onDay: (WeekDay) -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val ink = if (day.past) colors.onSurfaceVariant else colors.onSurface
     val name = day.spoken?.string()
