@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.appview.db.ClubThreads
 import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.Comments
 import io.github.solcott.activitytracker.appview.db.Likes
+import io.github.solcott.activitytracker.appview.db.width
 import io.github.solcott.activitytracker.appview.utcDate
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -71,7 +72,7 @@ internal fun JdbcTransaction.upsertClubThread(space: SpaceUri, author: Did, rkey
     val embed = thread.embed
     ClubThreads.upsert {
         it[ClubThreads.uri] = uri
-        it[ClubThreads.cid] = cid.take(CID_CHARS)
+        it[ClubThreads.cid] = cid.take(ClubThreads.cid.width)
         it[clubDid] = club
         it[authorDid] = author.value
         it[ClubThreads.rkey] = rkey
@@ -185,7 +186,7 @@ internal fun JdbcTransaction.setDiscussionWriterRev(club: Did, writer: Did, rev:
     ClubDiscussionWriters.upsert {
         it[clubDid] = club.value
         it[writerDid] = writer.value
-        it[ClubDiscussionWriters.rev] = rev.take(REV_CHARS)
+        it[ClubDiscussionWriters.rev] = rev.take(ClubDiscussionWriters.rev.width)
     }
 }
 
@@ -220,5 +221,3 @@ internal val FACETS = ListSerializer(RichTextFacet.serializer())
 internal val IMAGES = ListSerializer(ActivityMedia.Image.serializer())
 
 private const val MAX_FACETS = 100
-private const val CID_CHARS = 255
-private const val REV_CHARS = 32

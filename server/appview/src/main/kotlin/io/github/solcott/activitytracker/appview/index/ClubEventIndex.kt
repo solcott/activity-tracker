@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.appview.db.ClubEvents
 import io.github.solcott.activitytracker.appview.db.ClubMembers
 import io.github.solcott.activitytracker.appview.db.ClubRsvps
 import io.github.solcott.activitytracker.appview.db.Clubs
+import io.github.solcott.activitytracker.appview.db.width
 import io.github.solcott.activitytracker.appview.segments.EventLinker
 import io.github.solcott.activitytracker.appview.segments.SegmentJobs
 import io.github.solcott.activitytracker.lexicon.AtJson
@@ -75,7 +76,7 @@ internal fun JdbcTransaction.upsertClubEvent(club: Did, rkey: String, cid: Strin
     }
     val point = event.meetingPoint?.takeIf { it.latE7 != null && it.lngE7 != null }
     ClubEvents.update({ row }) {
-        it[ClubEvents.cid] = cid.take(CID_CHARS)
+        it[ClubEvents.cid] = cid.take(ClubEvents.cid.width)
         it[name] = event.name
         it[description] = event.description?.ifBlank { null }
         it[startsAt] = start.toEpochMilliseconds()
@@ -239,7 +240,7 @@ internal fun JdbcTransaction.setEventWriterRev(club: Did, writer: Did, rev: Stri
     ClubEventWriters.upsert {
         it[clubDid] = club.value
         it[writerDid] = writer.value
-        it[ClubEventWriters.rev] = rev.take(REV_CHARS)
+        it[ClubEventWriters.rev] = rev.take(ClubEventWriters.rev.width)
     }
 }
 
@@ -360,8 +361,6 @@ private fun zoneOrUtc(zone: String): String =
 internal const val UTC = "UTC"
 internal val PACE_GROUPS = ListSerializer(ClubEventDetailsRecord.PaceGroup.serializer())
 
-private const val CID_CHARS = 255
-private const val REV_CHARS = 32
 private const val STATUS_CHARS = 128
 private const val MAX_ZONE_CHARS = 64
 /** 120 graphemes, generously in chars. */

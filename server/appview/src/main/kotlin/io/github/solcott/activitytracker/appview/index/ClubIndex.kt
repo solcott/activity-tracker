@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.appview.db.ClubRoles
 import io.github.solcott.activitytracker.appview.db.ClubRules
 import io.github.solcott.activitytracker.appview.db.ClubSports
 import io.github.solcott.activitytracker.appview.db.Clubs
+import io.github.solcott.activitytracker.appview.db.width
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
@@ -161,7 +162,7 @@ private fun JdbcTransaction.upsertAbout(club: Did, about: AboutRecord, now: Long
     Clubs.update({ Clubs.did eq club.value }) {
         it[displayName] = about.displayName.take(MAX_NAME_CHARS)
         it[description] = about.description?.take(MAX_TEXT_CHARS)
-        it[avatarCid] = avatar?.ref?.link?.take(CID_CHARS)
+        it[avatarCid] = avatar?.ref?.link?.take(avatarCid.width)
         it[avatarMime] = avatar?.mimeType
         it[website] = about.website?.takeIf { url -> url.startsWith("https://") || url.startsWith("http://") }?.take(URL_CHARS)
         it[updatedAt] = now
@@ -283,7 +284,7 @@ internal fun JdbcTransaction.setConfirmation(club: Did, member: Did, rev: String
     }
     ClubMembers.update({ row }) {
         it[confirmed] = present
-        it[confirmationRev] = rev?.take(REV_CHARS)
+        it[confirmationRev] = rev?.take(confirmationRev.width)
         if (!present) it[joinedAt] = null
         it[updatedAt] = now
     }
@@ -404,7 +405,7 @@ private fun JdbcTransaction.upsertProfile(club: Did, profile: ClubProfileRecord,
         it[areaMinLng] = area?.minLng
         it[areaMaxLat] = area?.maxLat
         it[areaMaxLng] = area?.maxLng
-        it[coverCid] = cover?.ref?.link?.take(CID_CHARS)
+        it[coverCid] = cover?.ref?.link?.take(coverCid.width)
         it[coverMime] = cover?.mimeType
         it[kind] = profile.kind?.take(POLICY_CHARS)
         it[unlisted] = profile.unlisted == true
@@ -460,11 +461,9 @@ private val IMAGE_TYPES = setOf("image/png", "image/jpeg", "image/webp")
 private const val MAX_NAME_CHARS = 640
 /** 2000 graphemes. */
 private const val MAX_TEXT_CHARS = 20_000
-private const val CID_CHARS = 255
 private const val URL_CHARS = 2_000
 private const val HANDLE_CHARS = 255
 private const val POLICY_CHARS = 32
 private const val SPORT_CHARS = 64
 private const val ROLE_CHARS = 512
 private const val MAX_ROLES = 100
-private const val REV_CHARS = 32

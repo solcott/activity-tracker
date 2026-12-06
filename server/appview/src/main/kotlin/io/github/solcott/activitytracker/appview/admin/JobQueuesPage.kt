@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.appview.admin
 
 import io.github.solcott.activitytracker.appview.db.SegmentMatchJobs
+import io.github.solcott.activitytracker.appview.db.width
 import io.github.solcott.activitytracker.appview.segments.Box
 import io.github.solcott.activitytracker.appview.segments.FailedJob
 import io.github.solcott.activitytracker.appview.segments.KindSummary
@@ -36,7 +37,6 @@ import kotlinx.html.span
 import kotlinx.html.td
 import kotlinx.html.textInput
 import kotlinx.html.tr
-import org.jetbrains.exposed.v1.core.VarCharColumnType
 
 /**
  * The segment job queue (admin/job-queues): each kind's depth, the retrying jobs and the ones that gave up, and for operators the actions
@@ -439,7 +439,7 @@ class JobQueuesPage(private val queue: SegmentQueue, private val clock: Clock = 
         private const val UNKNOWN_KIND = "Unknown job kind."
 
         /** A job subject's column width. */
-        private val MAX_SUBJECT = (SegmentMatchJobs.subjectUri.columnType as VarCharColumnType).colLength
+        private val MAX_SUBJECT = SegmentMatchJobs.subjectUri.width
 
         private val SPORT = Regex("[A-Za-z]{1,64}")
 

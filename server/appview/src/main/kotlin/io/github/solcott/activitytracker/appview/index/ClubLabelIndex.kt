@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.appview.index
 import io.github.solcott.activitytracker.appview.db.ClubLabelers
 import io.github.solcott.activitytracker.appview.db.ClubLabels
 import io.github.solcott.activitytracker.appview.db.ClubMembers
+import io.github.solcott.activitytracker.appview.db.width
 import io.github.solcott.activitytracker.appview.decodeStringList
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -42,12 +43,12 @@ internal fun JdbcTransaction.upsertClubLabel(space: SpaceUri, rkey: String, reco
     val (subject, subjectSpace) = labelSubject(space, label.uri) ?: throw IllegalArgumentException("label outside ${space.type}")
     ClubLabels.upsert {
         it[spaceUri] = space.value
-        it[ClubLabels.rkey] = rkey.take(RKEY_CHARS)
+        it[ClubLabels.rkey] = rkey.take(ClubLabels.rkey.width)
         it[clubDid] = club.value
-        it[subjectUri] = subject.take(URI_CHARS)
+        it[subjectUri] = subject.take(subjectUri.width)
         it[ClubLabels.subjectSpace] = subjectSpace?.value
         it[value] = label.value.take(LabelRecord.MAX_VAL)
-        it[cid] = label.cid?.take(CID_CHARS)
+        it[cid] = label.cid?.take(cid.width)
         it[cts] = label.cts.toEpochMilliseconds()
         it[exp] = label.exp?.toEpochMilliseconds()
         it[indexedAt] = now
@@ -117,6 +118,3 @@ private fun labelSubject(space: SpaceUri, uri: String): Pair<String, SpaceUri?>?
 
 private val DEFINITIONS = ListSerializer(LabelValueDefinition.serializer())
 private const val MAX_DEFINITIONS = 100
-private const val RKEY_CHARS = 512
-private const val URI_CHARS = 512
-private const val CID_CHARS = 255
