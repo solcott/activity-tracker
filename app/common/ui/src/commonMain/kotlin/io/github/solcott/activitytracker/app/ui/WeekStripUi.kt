@@ -72,7 +72,8 @@ private fun Day(day: WeekDay, onDay: (WeekDay) -> Unit, modifier: Modifier) {
                         when {
                             day.marked -> ink
                             day.today -> colors.onSurface
-                            else -> colors.outlineVariant
+                            day.past -> colors.outlineVariant
+                            else -> colors.outline
                         },
                         CircleShape,
                     ),
