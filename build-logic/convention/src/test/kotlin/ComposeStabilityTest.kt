@@ -94,12 +94,11 @@ class ComposeStabilityCheckTest {
                 .writeText(
                     """
                     [libraries]
-                    compose-rules-detekt = { module = "io.nlopez.compose.rules:detekt", version = "$COMPOSE_RULES_VERSION" }
+                    compose-rules-detekt = { module = "io.nlopez.compose.rules:detekt", version = "$composeRulesVersion" }
                     """
                         .trimIndent(),
                 )
-            resolve("config/detekt").mkdirs()
-            resolve("config/detekt/detekt.yml").writeText("")
+            addDetektConfig()
             resolve("config/compose").mkdirs()
             resolve("config/compose/stability.conf").writeText("")
             resolve("build.gradle.kts")
@@ -231,7 +230,6 @@ class ComposeStabilityCheckTest {
         GradleRunner.create().withProjectDir(projectDir).withPluginClasspath().withArguments(*tasks, "--configuration-cache")
 
     private companion object {
-        const val COMPOSE_RULES_VERSION = "0.6.10"
         const val COMPOSE_VERSION = "1.12.1"
         const val IMMUTABLE_VERSION = "0.5.2"
         const val TASK = COMPOSE_STABILITY_CHECK_TASK_NAME

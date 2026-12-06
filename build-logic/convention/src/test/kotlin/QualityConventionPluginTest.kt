@@ -24,12 +24,11 @@ class QualityConventionPluginTest {
                 .writeText(
                     """
                     [libraries]
-                    compose-rules-detekt = { module = "io.nlopez.compose.rules:detekt", version = "$COMPOSE_RULES_VERSION" }
+                    compose-rules-detekt = { module = "io.nlopez.compose.rules:detekt", version = "$composeRulesVersion" }
                     """
                         .trimIndent(),
                 )
-            resolve("config/detekt").mkdirs()
-            resolve("config/detekt/detekt.yml").writeText("")
+            addDetektConfig()
             addDetektRulesStub()
             // A generated dir registered as a source root, the way KSP adds its output to each source set.
             resolve("build.gradle.kts")
@@ -129,7 +128,6 @@ class QualityConventionPluginTest {
         GradleRunner.create().withProjectDir(projectDir).withPluginClasspath().withArguments(*tasks, "--configuration-cache")
 
     private companion object {
-        const val COMPOSE_RULES_VERSION = "0.6.10"
         const val TASK = "detektMainSourceSet"
     }
 }

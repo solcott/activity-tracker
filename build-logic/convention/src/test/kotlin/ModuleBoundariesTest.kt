@@ -103,12 +103,11 @@ class ModuleBoundariesTest {
                 .writeText(
                     """
                     [libraries]
-                    compose-rules-detekt = { module = "io.nlopez.compose.rules:detekt", version = "0.5.6" }
+                    compose-rules-detekt = { module = "io.nlopez.compose.rules:detekt", version = "$composeRulesVersion" }
                     """
                         .trimIndent(),
                 )
-            resolve("config/detekt").mkdirs()
-            resolve("config/detekt/detekt.yml").writeText("")
+            addDetektConfig()
             addDetektRulesStub()
             module("feature-x-api", dependsOn = emptyList())
             module("feature-x-ui", dependsOn = listOf(":feature-x-api"))
