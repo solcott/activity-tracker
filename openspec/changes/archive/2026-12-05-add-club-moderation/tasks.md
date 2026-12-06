@@ -48,5 +48,5 @@
 
 ## 9. Finish
 
-- [ ] 9.1 `./gradlew check` and the iOS build and tests pass; a live test against the local stack: report, review, take down, appeal
+- [x] 9.1 `./gradlew check` and the iOS build and tests pass; a live test against the local stack: report, review, take down, appeal
 - [x] 9.2 Finish review against `mod-triage.html` and the surface brief; fix what it finds; record the verdict in the brief and DESIGN.md
