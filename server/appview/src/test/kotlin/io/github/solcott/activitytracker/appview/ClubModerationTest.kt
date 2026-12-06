@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.appview.index.upsertClubRecord
 import io.github.solcott.activitytracker.appview.index.upsertClubThread
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.ClubLabelReason
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.GetClub
 import io.github.solcott.activitytracker.lexicon.app.GetComments
@@ -16,6 +17,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetEvents
 import io.github.solcott.activitytracker.lexicon.app.GetMembers
 import io.github.solcott.activitytracker.lexicon.app.GetThread
 import io.github.solcott.activitytracker.lexicon.app.GetThreads
+import io.github.solcott.activitytracker.lexicon.atproto.LabelRecord
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.ktor.client.HttpClient
 import io.ktor.client.statement.bodyAsText
@@ -90,13 +92,14 @@ class ClubModerationTest : ClubFixture() {
     }
 
     /** The club's label [value] at [rkey] in [space] about [subject]; false when the AppView refused it as outside the club. */
-    private fun clubLabel(space: SpaceUri, rkey: String, subject: String, value: String): Boolean = runCatching {
+    private fun clubLabel(space: SpaceUri, rkey: String, subject: String, value: String, reason: String? = null): Boolean = runCatching {
+        val why = reason?.let { ""","${LabelRecord.REASON_KEY}":$it""" }.orEmpty()
         transaction(db) {
             upsertClubRecord(
                 space,
                 Nsid.LABEL_RECORD,
                 rkey,
-                json("""{"${'$'}type":"${Nsid.LABEL_RECORD}","uri":"$subject","val":"$value","cts":"2026-10-14T09:00:00Z"}"""),
+                json("""{"${'$'}type":"${Nsid.LABEL_RECORD}","uri":"$subject","val":"$value","cts":"2026-10-14T09:00:00Z"$why}"""),
                 now,
             )
         }
@@ -144,6 +147,21 @@ class ClubModerationTest : ClubFixture() {
         // Deleting the label serves it whole again.
         transaction(db) { deleteClubRecord(discussion, Nsid.LABEL_RECORD, "3l1", now) }
         assertEquals("Thread 3t1", client.thread(alice, threadUri(bob, "3t1")).title)
+    }
+
+    @Test
+    fun theReasonAndRuleTheClubWroteOnItsLabelAreServedWithIt() = testApplication {
+        application { appView(config, db, verifier) }
+        riders()
+        thread(bob, "3t1")
+        thread(bob, "3t2")
+        val reason = """{"reasonType":"org.atgrp.mod.defs#reasonSpam","rule":"No selling"}"""
+        assertTrue(clubLabel(discussion, "3l1", inSpace(discussion, bob, Nsid.CLUB_THREAD, "3t1"), "!takedown", reason))
+        assertTrue(clubLabel(discussion, "3l2", inSpace(discussion, bob, Nsid.CLUB_THREAD, "3t2"), "!hide"))
+
+        val label = client.thread(bob, threadUri(bob, "3t1")).labels?.single()
+        assertEquals(ClubLabelReason("org.atgrp.mod.defs#reasonSpam", "No selling"), label?.reason)
+        assertNull(client.thread(bob, threadUri(bob, "3t2")).labels?.single()?.reason, "a label that says no reason carries none")
     }
 
     @Test

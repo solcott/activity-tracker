@@ -127,7 +127,7 @@ class ClubModerationUiTest {
                 ModReasonType.ALL.map(ClubModerationTexts::reason) +
                 AppealState.entries.mapNotNull(ClubModerationTexts::appealState) +
                 listOf(LabelValue.TAKEDOWN, LabelValue.HIDE).flatMap {
-                    val notice = ModerationNotice(it, rule = "No selling")
+                    val notice = ModerationNotice(it, rule = "No selling", reasonType = ModReasonType.SPAM)
                     listOf(ClubModerationTexts.noticeTitle(notice), ClubModerationTexts.noticeBody(notice))
                 } +
                 listOf(

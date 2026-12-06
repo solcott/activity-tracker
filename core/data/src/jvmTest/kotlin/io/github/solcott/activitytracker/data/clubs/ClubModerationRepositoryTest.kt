@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.atgrp.ALL
 import io.github.solcott.activitytracker.lexicon.atgrp.ModReasonType
+import io.github.solcott.activitytracker.lexicon.atproto.LabelRecord
 import io.github.solcott.activitytracker.lexicon.atproto.LabelValue
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -80,6 +81,20 @@ class ClubModerationRepositoryTest : ClubRepositoryFixture() {
         moderation().answer(club, thread, dave, ReviewAnswer.TAKE_DOWN, rule = "No selling")
         assertEquals(LabelValue.TAKEDOWN, labelPuts().single().getValue("record").jsonObject.str("val"))
         assertEquals("take_down; rule: No selling", resolved().str("note"))
+    }
+
+    @Test
+    fun theLabelCarriesTheReasonAndRuleForTheAuthorsNotice() = runTest {
+        moderation().answer(club, thread, dave, ReviewAnswer.TAKE_DOWN, rule = "No selling", reasonType = ModReasonType.SPAM)
+        val reason = labelPuts().single().getValue("record").jsonObject.getValue(LabelRecord.REASON_KEY).jsonObject
+        assertEquals(ModReasonType.SPAM, reason.str("reasonType"))
+        assertEquals("No selling", reason.str("rule"))
+    }
+
+    @Test
+    fun aLabelWithNeitherReasonNorRuleCarriesNoReason() = runTest {
+        moderation().answer(club, thread, dave, ReviewAnswer.HIDE)
+        assertTrue(LabelRecord.REASON_KEY !in labelPuts().single().getValue("record").jsonObject)
     }
 
     @Test

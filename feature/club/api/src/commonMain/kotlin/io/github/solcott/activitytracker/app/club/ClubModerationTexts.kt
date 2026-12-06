@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.DurationText
 import io.github.solcott.activitytracker.data.clubs.ReviewAnswer
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadView
+import io.github.solcott.activitytracker.lexicon.app.LabelView
 import io.github.solcott.activitytracker.lexicon.atproto.LabelValue
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
@@ -29,13 +30,15 @@ enum class AppealState {
 
 /**
  * What the author of something the club hid or took down sees on it (clubs/club-moderation): which [value] (`!takedown` or `!hide`), the
- * rule it named, and where an appeal stands.
+ * reason the reporters gave ([reasonType], a `ModReasonType` value) and the rule the moderator named, as the club's label says them, and
+ * where an appeal stands.
  */
 @Immutable
 data class ModerationNotice(
     val value: String,
     val rule: String? = null,
     val appeal: AppealState = AppealState.None,
+    val reasonType: String? = null,
 ) {
     val takenDown: Boolean
         get() = value == LabelValue.TAKEDOWN
@@ -59,8 +62,15 @@ enum class ClubThreadShown {
 /** The club's own labels on what's said inside it, read the one way both UIs and the presenters do. */
 object ClubLabels {
     /** The club's `!takedown` or `!hide` on [thread], whichever it wrote, or null. */
-    fun noticeValue(thread: ClubThreadView): String? =
-        thread.labels?.firstOrNull { it.src == thread.club && (it.value == LabelValue.TAKEDOWN || it.value == LabelValue.HIDE) }?.value
+    fun noticeValue(thread: ClubThreadView): String? = noticeLabel(thread)?.value
+
+    /** The club's `!takedown` or `!hide` label on [thread], with why when the club said, or null. */
+    fun noticeLabel(thread: ClubThreadView): LabelView? =
+        thread.labels?.firstOrNull { it.src == thread.club && (it.value == LabelValue.TAKEDOWN || it.value == LabelValue.HIDE) }
+
+    /** The notice [thread]'s author sees, from the club's label on it, with [appeal]; null when the club hasn't hidden or taken it down. */
+    fun notice(thread: ClubThreadView, appeal: AppealState): ModerationNotice? =
+        noticeLabel(thread)?.let { ModerationNotice(it.value, rule = it.reason?.rule, appeal = appeal, reasonType = it.reason?.reasonType) }
 
     /** How [thread] shows to [viewer]: its author sees their own whole, with the notice over it. */
     fun shown(thread: ClubThreadView, viewer: String): ClubThreadShown =
@@ -244,10 +254,14 @@ object ClubModerationTexts {
     fun noticeTitle(notice: ModerationNotice): AppText =
         AppText.named(if (notice.takenDown) "club_notice_taken_down" else "club_notice_hidden")
 
-    /** What the notice says: the rule, and that only they still see it (taken down) or that members see it collapsed (hidden). */
+    /**
+     * What the notice says: the reason reporters gave and the rule the moderator named, when the club's label says them, then that only
+     * they still see it (taken down) or that members see it collapsed (hidden).
+     */
     fun noticeBody(notice: ModerationNotice): AppText {
         val effect = AppText.named(if (notice.takenDown) "club_notice_taken_down_effect" else "club_notice_hidden_effect")
-        return notice.rule?.let { AppText.named("club_notice_rule", AppText.written(it), effect) } ?: effect
+        val ruled = notice.rule?.let { AppText.named("club_notice_rule", AppText.written(it), effect) } ?: effect
+        return notice.reasonType?.let { AppText.named("club_notice_reason", ReportTexts.clubReason(it), ruled) } ?: ruled
     }
 
     /** Where the appeal stands, or null before one is sent. */

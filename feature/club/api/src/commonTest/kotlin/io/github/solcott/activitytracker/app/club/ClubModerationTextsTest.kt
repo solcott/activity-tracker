@@ -186,6 +186,16 @@ class ClubModerationTextsTest {
 
         val hidden = ModerationNotice(LabelValue.HIDE)
         assertFalse(hidden.takenDown)
+        assertEquals(
+            AppText.named(
+                "club_notice_reason",
+                ClubModerationTexts.reason(ModReasonType.VIOLATION),
+                AppText.named("club_notice_rule", AppText.written("No selling"), AppText.named("club_notice_taken_down_effect")),
+            ),
+            ClubModerationTexts.noticeBody(takenDown.copy(reasonType = ModReasonType.VIOLATION)),
+            "the reason reporters gave leads",
+        )
+
         assertEquals(AppText.named("club_notice_hidden"), ClubModerationTexts.noticeTitle(hidden))
         assertEquals(AppText.named("club_notice_hidden_effect"), ClubModerationTexts.noticeBody(hidden))
     }

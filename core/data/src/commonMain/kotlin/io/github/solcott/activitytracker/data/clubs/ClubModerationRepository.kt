@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.Tid
+import io.github.solcott.activitytracker.lexicon.app.ClubLabelReason
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.activitytracker.lexicon.atgrp.ALL
@@ -140,13 +141,19 @@ class ClubModerationRepository(
 
     /**
      * Answers the report on [subject] in [club] with [answer], citing [rule] (a rule's title) for a takedown, and resolves it at the host.
-     * Hide and Take down label the subject; Remove and Ban act on [author], the subject's author or the reported account.
+     * Hide and Take down label the subject, with [reasonType] (the reason most reporters gave) and [rule] on the label for its author's
+     * notice; Remove and Ban act on [author], the subject's author or the reported account.
      */
-    suspend fun answer(club: Did, subject: String, author: Did, answer: ReviewAnswer, rule: String? = null) {
+    @Suppress("LongParameterList") // The answer and what its label says.
+    suspend fun answer(club: Did, subject: String, author: Did, answer: ReviewAnswer, rule: String? = null, reasonType: String? = null) {
+        val reason =
+            ClubLabelReason(reasonType?.ifEmpty { null }, rule?.take(ClubLabelReason.MAX_RULE)).takeIf {
+                it.reasonType != null || it.rule != null
+            }
         when (answer) {
             ReviewAnswer.KEEP -> Unit
-            ReviewAnswer.HIDE -> label(club, subject, LabelValue.HIDE)
-            ReviewAnswer.TAKE_DOWN -> label(club, subject, LabelValue.TAKEDOWN)
+            ReviewAnswer.HIDE -> label(club, subject, LabelValue.HIDE, reason)
+            ReviewAnswer.TAKE_DOWN -> label(club, subject, LabelValue.TAKEDOWN, reason)
             ReviewAnswer.REMOVE -> clubs.removeMember(club, author)
             ReviewAnswer.BAN -> ban(club, author)
         }
@@ -173,15 +180,18 @@ class ClubModerationRepository(
         label(club, member.value, BANNED)
     }
 
-    /** Writes [club]'s label [value] on [subject] as the club, in the space the subject is held in (the members space for an account). */
-    private suspend fun label(club: Did, subject: String, value: String) {
+    /**
+     * Writes [club]'s label [value] on [subject] as the club, in the space the subject is held in (the members space for an account),
+     * saying why when [reason] does.
+     */
+    private suspend fun label(club: Did, subject: String, value: String, reason: ClubLabelReason? = null) {
         val space = spaceOfSubject(club, subject)
         if (space.type != Nsid.ATGRP_MEMBERS) {
             val scope = sessions.scope(club)
             if (scope == null || !SpaceScopes.canWrite(scope, space.type, Nsid.LABEL_RECORD))
                 throw ClubModerationScopeMissingException(club)
         }
-        val record = AtJson.encodeToJsonElement(LabelRecord.serializer(), LabelRecord(subject, value, clock.now()))
+        val record = AtJson.encodeToJsonElement(LabelRecord.serializer(), LabelRecord(subject, value, clock.now(), reason = reason))
         sessions.asClub(club) { it.putRecord(space, Nsid.LABEL_RECORD, Tid.next(clock), record) }
     }
 

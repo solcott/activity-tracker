@@ -165,6 +165,7 @@ import io.github.solcott.activitytracker.lexicon.atgrp.SubmitAppeal
 import io.github.solcott.activitytracker.lexicon.atgrp.SubmitReport
 import io.github.solcott.activitytracker.lexicon.atgrp.UpdateSubject
 import io.github.solcott.activitytracker.lexicon.atproto.LabelValue
+import io.github.solcott.activitytracker.lexicon.atproto.LabelRecord
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.activitytracker.lexicon.community.CalendarEventRecord
 import io.github.solcott.activitytracker.lexicon.community.CalendarEventStatus
@@ -2717,7 +2718,11 @@ class ClubPresenterTest {
             assertEquals(1, subjectUpdates.size, "resolved once")
             val label = AtJson.parseToJsonElement(labelPuts.single()).jsonObject
             assertEquals(discussionUri, label.getValue("space").jsonPrimitive.content)
-            assertEquals(LabelValue.TAKEDOWN, label.getValue("record").jsonObject.getValue("val").jsonPrimitive.content)
+            val record = label.getValue("record").jsonObject
+            assertEquals(LabelValue.TAKEDOWN, record.getValue("val").jsonPrimitive.content)
+            val reason = record.getValue(LabelRecord.REASON_KEY).jsonObject
+            assertEquals(ModReasonType.VIOLATION, reason.getValue("reasonType").jsonPrimitive.content, "the reason most reporters gave")
+            assertEquals("No drop", reason.getValue("rule").jsonPrimitive.content, "the rule the moderator named")
             val note = AtJson.parseToJsonElement(subjectUpdates.single()).jsonObject.getValue("note").jsonPrimitive.content
             assertEquals("take_down; rule: No drop", note)
             cancelAndIgnoreRemainingEvents()

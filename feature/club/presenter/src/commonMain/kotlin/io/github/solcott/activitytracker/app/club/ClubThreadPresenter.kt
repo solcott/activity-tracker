@@ -292,7 +292,7 @@ fun ClubThreadPresenter(
             pinNeedsClubSignIn = pendingPin != null,
             signingInAsClub = signInFlow.signingIn,
             canReport = canInteract && !ownThread,
-            notice = clubLabel?.takeIf { ownThread }?.let { ModerationNotice(it, appeal = appeal) },
+            notice = thread.takeIf { ownThread }?.let { ClubLabels.notice(it, appeal) },
             appealing = appealing,
             sendingAppeal = flights.isRunning(ClubThreadEvent.SendAppeal),
             revealed = revealed,

@@ -118,7 +118,8 @@ fun ClubReviewPresenter(
         error = null
         flights.launch(ANSWERING) {
             runSuspendCatching {
-                moderation.answer(did, report.subject, authorOf(report), confirm.answer, rule)
+                val reasonType = detail.data?.reasons?.firstOrNull()?.reasonType
+                moderation.answer(did, report.subject, authorOf(report), confirm.answer, rule, reasonType)
             }
                 .onSuccess {
                     pending = null

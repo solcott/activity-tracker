@@ -151,9 +151,10 @@ data class ActivityView(
 
 /**
  * `app.activitytracker.moderation.defs#label`: a label from a labeler the AppView trusts, already checked, newest, neither negated nor
- * expired. [value] is an open set: clients ignore values they don't know.
+ * expired. [value] is an open set: clients ignore values they don't know. [reason] is why a club labeled it, on a club's own label when the
+ * club said (clubs/club-moderation).
  */
-@Immutable @Serializable data class LabelView(val src: Did, @SerialName("val") val value: String)
+@Immutable @Serializable data class LabelView(val src: Did, @SerialName("val") val value: String, val reason: ClubLabelReason? = null)
 
 /** `app.activitytracker.feed.defs#detailsView`: a details record and the tier ([Visibility] value) it's stored in. */
 @Immutable @Serializable data class DetailsView(val visibility: String, val record: ActivityDetailsRecord)

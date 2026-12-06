@@ -4500,6 +4500,17 @@
         }
       }
     },
+    "club_notice_reason" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reason: %1$@. %2$@"
+          }
+        }
+      }
+    },
     "club_notice_rule" : {
       "extractionState" : "manual",
       "localizations" : {

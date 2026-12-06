@@ -2041,6 +2041,7 @@
     <string name="club_appeal_waiting">Your appeal is waiting for the club's moderators.</string>
     <string name="club_appeal_upheld">The club looked again and kept its decision.</string>
     <string name="club_appeal_reversed">The club took its decision back.</string>
+    <string name="club_notice_reason">Reason: %1$s. %2$s</string>
     <string name="club_appeal">Appeal</string>
     <string name="club_appeal_title">Appeal</string>
     <string name="club_appeal_note">Why should the club look again? (optional)</string>

@@ -68,6 +68,14 @@
         "text": { "type": "string", "maxLength": 20000, "maxGraphemes": 2000 }
       }
     },
+    "labelReason": {
+      "type": "object",
+      "description": "Why a club labeled something in its own spaces (clubs/club-moderation), which the labeled record's author sees on its notice. Written beside the label's own fields in the club's com.atproto.label.record, under the key app.activitytracker.club.labelReason.",
+      "properties": {
+        "reasonType": { "type": "ref", "ref": "org.atgrp.mod.defs#reasonType", "description": "The reason most reporters gave." },
+        "rule": { "type": "string", "maxLength": 640, "maxGraphemes": 64, "description": "The title of the club's rule the moderator named, as it read then." }
+      }
+    },
     "viewerState": {
       "type": "object",
       "description": "The signed-in viewer's standing in the club, as far as the AppView has synced it. A pending join request is the host's, not here.",
