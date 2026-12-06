@@ -31,7 +31,7 @@ data class LabelRecord(
         const val MAX_VAL = 128
 
         /** The key [reason] is written under. */
-        const val REASON_KEY = "app.activitytracker.club.labelReason"
+        const val REASON_KEY = "${Nsid.NAMESPACE}.club.labelReason"
     }
 }
 

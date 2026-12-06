@@ -186,6 +186,19 @@ data class ClubLabelReason(
     companion object {
         /** The rule's longest title, as `#rule` allows. */
         const val MAX_RULE = 640
+
+        /** The reason type's longest value, as the AppView stores it. */
+        const val MAX_REASON_TYPE = 128
+
+        /**
+         * The reason from [reasonType] and [rule], blanks dropped and each cut to its limit, or null when neither says anything: how a club
+         * writes one and how a reader takes one in.
+         */
+        fun of(reasonType: String?, rule: String?): ClubLabelReason? {
+            val type = reasonType?.trim()?.ifEmpty { null }?.take(MAX_REASON_TYPE)
+            val title = rule?.trim()?.ifEmpty { null }?.take(MAX_RULE)
+            return if (type == null && title == null) null else ClubLabelReason(type, rule = title)
+        }
     }
 }
 
@@ -412,7 +425,3 @@ object NotifyClub {
 
     val method = XrpcProcedure(Nsid.CLUB_NOTIFY_CLUB, Input.serializer(), JsonObject.serializer())
 }
-
-/** The lexicon's `minLength` for [SearchPlaces.Params.q]; [SearchPlaces] is generated (dev/lexicon-mirror). */
-val SearchPlaces.MIN_QUERY_LENGTH: Int
-    get() = 2
