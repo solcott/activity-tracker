@@ -336,7 +336,8 @@ fun ImportActivityPresenter(
                 otherTitle = own.record.title,
                 otherDefaultTitle = null,
                 key = listOf(single, fileZone, own.uri),
-                readFile = { single.compareSide(CompareWhere.File, zone) },
+                // Measured against the logged route as it was stored: trimmed by the privacy zones.
+                readFile = { FileSide(single.compareSide(CompareWhere.File, zone), activities.publishedPolylineOf(single.samples)) },
                 readOther = { ownSide(own, fileZone) },
             )
         } else {
@@ -354,7 +355,12 @@ fun ImportActivityPresenter(
                 otherTitle = earlier?.title ?: own?.record?.title,
                 otherDefaultTitle = earlier?.defaultTitle,
                 key = listOf(index, scan, fileZones, earlier?.index, own?.uri),
-                readFile = { readItem(index).compareSide(CompareWhere.File, fileZone) },
+                readFile = {
+                    val read = readItem(index)
+                    val side = read.compareSide(CompareWhere.File, fileZone)
+                    // An earlier row is read untrimmed too; a logged activity's route was stored trimmed by the privacy zones.
+                    if (earlier != null) FileSide(side) else FileSide(side, activities.publishedPolylineOf(read.samples))
+                },
                 readOther = {
                     when {
                         earlier != null -> {
