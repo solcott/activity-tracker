@@ -58,17 +58,14 @@ struct ModerationNoticeView: View {
 
     var body: some View {
         let texts = ClubModerationTexts.shared
-        VStack(alignment: .leading, spacing: 6) {
-            Text(texts.noticeTitle(notice: notice)).font(.headline).accessibilityAddTraits(.isHeader)
-            Text(texts.noticeBody(notice: notice)).fixedSize(horizontal: false, vertical: true)
-            if let state = texts.appealState(state: notice.appeal) {
-                Text(state).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            }
+        let body = Text(texts.noticeBody(notice: notice))
+        // Where an appeal stands goes on the notice's line, as the shared card puts it.
+        let line = texts.appealState(state: notice.appeal).map { body + Text(verbatim: "\n") + Text($0) } ?? body
+        NoticeCard(title: Text(texts.noticeTitle(notice: notice)), line: line, framed: false) {
             if notice.offersAppeal {
-                AppSecondaryButton(texts.appeal, small: true, action: appeal).padding(.top, 4)
+                AppSecondaryButton(texts.appeal, small: true, action: appeal)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

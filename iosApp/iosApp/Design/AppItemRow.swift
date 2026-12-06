@@ -139,3 +139,10 @@ extension AppItemRow where Trailing == EmptyView {
         trailing = EmptyView()
     }
 }
+
+extension AppItemRow where Leading == EmptyView, Trailing == EmptyView {
+    /// A row with no picture: one that opens something when tapped, with the disclosure mark, or one that only shows when `opens` is nil.
+    init(_ title: Text, lines: [Text] = [], summary: Text? = nil, opens: (() -> Void)? = nil) {
+        self.init(title, lines: lines, summary: summary, opens: opens) { EmptyView() }
+    }
+}

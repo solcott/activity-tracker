@@ -171,13 +171,10 @@ private struct ClubReviewDetailSections: View {
         Section {
             ClubReviewSubjectCard(subject: detail.subject)
             if let appeal = detail.appeal {
-                VStack(alignment: .leading, spacing: 4) {
-                    clock.text(texts.appealed(appeal: appeal, now: clock.now))
-                    if let note = texts.appealQuote(appeal: appeal) {
-                        Text(note).font(.subheadline).foregroundStyle(.secondary)
-                    }
-                }
-                .accessibilityElement(children: .combine)
+                AppItemRow(
+                    clock.text(texts.appealed(appeal: appeal, now: clock.now)),
+                    lines: texts.appealQuote(appeal: appeal).map { [Text($0)] } ?? []
+                )
                 .padding(.vertical, 4)
             }
             if !reasons.isEmpty || detail.citedRule != nil {
@@ -292,7 +289,7 @@ struct ClubReviewAnswerBar: View {
         HStack(spacing: 8) {
             if state.offersLabels {
                 // The answers share the bar's width, Take down a little wider for its longer name.
-                WeightedRow(weights: [1, 1, 1.2], spacing: 8) {
+                EqualColumns(spacing: 8, weights: [1, 1, 1.2]) {
                     AppSecondaryButton(texts.answer(answer: .KEEP), small: true, wide: true) { answer(.KEEP) }
                     AppSecondaryButton(texts.answer(answer: .HIDE), small: true, wide: true) { answer(.HIDE) }
                     AppDestructiveButton(texts.answer(answer: .TAKE_DOWN), small: true, wide: true) { answer(.TAKE_DOWN) }
@@ -325,34 +322,6 @@ struct ClubReviewAnswerBar: View {
 
     private func answer(_ answer: ReviewAnswer) {
         state.eventSink(ClubReviewEvent.Answer(answer: answer))
-    }
-}
-
-/// Views side by side sharing the width they're given by `weights`, as the shared UI's weighted rows do.
-private struct WeightedRow: Layout {
-    let weights: [CGFloat]
-    var spacing: CGFloat
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let widths = columnWidths(proposal.width ?? subviews.map { $0.sizeThatFits(.unspecified).width }.reduce(0, +), subviews)
-        let height = zip(subviews, widths).map { $0.sizeThatFits(ProposedViewSize(width: $1, height: nil)).height }.max() ?? 0
-        return CGSize(width: widths.reduce(0, +) + spacing * CGFloat(max(subviews.count - 1, 0)), height: height)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        var x = bounds.minX
-        for (subview, width) in zip(subviews, columnWidths(bounds.width, subviews)) {
-            subview.place(
-                at: CGPoint(x: x, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(width: width, height: bounds.height))
-            x += width + spacing
-        }
-    }
-
-    private func columnWidths(_ width: CGFloat, _ subviews: Subviews) -> [CGFloat] {
-        let shares = subviews.indices.map { $0 < weights.count ? weights[$0] : 1 }
-        let total = shares.reduce(0, +)
-        let room = max(width - spacing * CGFloat(max(subviews.count - 1, 0)), 0)
-        return shares.map { room * $0 / total }
     }
 }
 
