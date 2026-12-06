@@ -347,7 +347,7 @@ data class ClubState(
     val rulesOpen: Boolean = false,
     /** This week at the club (design D3), read for members only; null until known or for anyone else. */
     val week: ClubWeek? = null,
-    /** Whether About lists every member it may (up to a hundred) rather than the first eight. */
+    /** Whether About lists every member the club shows the viewer rather than the first eight. */
     val allMembersShown: Boolean = false,
     val eventSink: (ClubEvent) -> Unit = {},
 ) : CircuitUiState {

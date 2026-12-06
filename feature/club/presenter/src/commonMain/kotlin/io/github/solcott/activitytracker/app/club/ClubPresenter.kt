@@ -105,18 +105,22 @@ fun ClubPresenter(
     var allMembersShown by rememberRetained { mutableStateOf(false) }
     val statsReload = rememberReload()
 
-    // What the AppView doesn't serve: the first members, this account's request, and an invite the viewer holds. None holds the page up.
-    LaunchedEffect(club?.basic?.did, reload.key, allMembersShown) {
+    // What the AppView doesn't serve: this account's request, and an invite the viewer holds. None holds the page up.
+    LaunchedEffect(club?.basic?.did, reload.key) {
         val basic = club?.basic ?: return@LaunchedEffect
         val viewer = basic.viewer
         if (viewer?.member == false && viewer.unconfirmed == true) runSuspendCatching { clubs.confirm(basic.did) }
         // Holding no role that acts as the club any more (changed elsewhere), this device forgets its session as it.
         runSuspendCatching { clubs.dropSessionIfSteppedDown(basic.did, viewer?.roles.orEmpty()) }
-        runSuspendCatching { clubs.members(basic.did, if (allMembersShown) ALL_MEMBERS else FIRST_MEMBERS) }.onSuccess { members = it }
         if (viewer?.member != true && viewer?.unconfirmed != true) {
             requested = runSuspendCatching { clubs.hasRequested(basic.did) }.getOrDefault(false)
             if (basic.joinPolicy != JoinPolicy.OPEN) invite = runSuspendCatching { clubs.inviteFrom(basic.did) }.getOrNull()
         }
+    }
+    // About's members: the first eight, or once asked for, every one the club shows the viewer.
+    LaunchedEffect(club?.basic?.did, reload.key, allMembersShown) {
+        val did = club?.basic?.did ?: return@LaunchedEffect
+        runSuspendCatching { if (allMembersShown) clubs.allMembers(did) else clubs.members(did, FIRST_MEMBERS) }.onSuccess { members = it }
     }
 
     val shell =
@@ -398,9 +402,6 @@ fun ClubPresenter(
         }
     }
 }
-
-/** How many members About lists once the viewer asks for all of them: as many as one read gives. */
-private const val ALL_MEMBERS = 100
 
 /** The one membership action in flight. */
 private object ACT

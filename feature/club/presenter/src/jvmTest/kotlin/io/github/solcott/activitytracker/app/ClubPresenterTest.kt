@@ -430,8 +430,13 @@ class ClubPresenterTest {
                         }
                         respond(AtJson.encodeToString(GetMembers.Output.serializer(), GetMembers.Output(shown)), HttpStatusCode.OK, json)
                     }
-                    path.endsWith(GetMembers.method.nsid) ->
-                        respond(AtJson.encodeToString(GetMembers.Output.serializer(), GetMembers.Output(members)), HttpStatusCode.OK, json)
+                    path.endsWith(GetMembers.method.nsid) && request.url.parameters["cursor"] == SECOND_MEMBERS_PAGE ->
+                        respond(AtJson.encodeToString(GetMembers.Output.serializer(), GetMembers.Output(laterMembers)), HttpStatusCode.OK, json)
+                    path.endsWith(GetMembers.method.nsid) -> {
+                        val more = SECOND_MEMBERS_PAGE.takeIf { laterMembers.isNotEmpty() && request.url.parameters["limit"] == "100" }
+                        val output = GetMembers.Output(members, cursor = more)
+                        respond(AtJson.encodeToString(GetMembers.Output.serializer(), output), HttpStatusCode.OK, json)
+                    }
                     request.url.host == "plc.test" ->
                         respond(
                             """{"id":"${path.removePrefix("/")}","service":[{"id":"#atproto_pds",""" +
@@ -663,6 +668,9 @@ class ClubPresenterTest {
 
     /** Who `getMembers` lists as banned. */
     private var bannedDids = emptyList<String>()
+
+    /** Members on a second page of `getMembers`, offered to a read of a hundred; none means one page. */
+    private var laterMembers = emptyList<ClubMemberView>()
 
     /** Holds a session as the club, so writes as it reach the fake host; [scope] is what the host granted it. */
     private suspend fun actAsClub(scope: String = "atproto") {
@@ -1782,6 +1790,9 @@ class ClubPresenterTest {
     }
 
     private companion object {
+        /** The cursor of the fake's second `getMembers` page. */
+        const val SECOND_MEMBERS_PAGE = "p2"
+
         val json = headersOf(HttpHeaders.ContentType, "application/json")
 
         /** A line starting in the classic polyline example's first point. */
@@ -2412,6 +2423,28 @@ class ClubPresenterTest {
             expectMostRecentItem().eventSink(ClubEvent.ShowAllMembers)
             assertTrue(awaitUntil { it.allMembersShown }.allMembersShown)
             awaitSettled { queries.any { GetMembers.method.nsid in it && "limit=100" in it } }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun allMembersReadsEveryPage() = runTest {
+        club = fakeClubView(roles = listOf("member"))
+        laterMembers =
+            listOf(
+                ClubMemberView(
+                    ProfileViewBasic(did = Did("did:plc:cara"), handle = Handle("cara.test"), displayName = "Cara"),
+                    roles = listOf("member"),
+                ),
+            )
+        val repository = clubs()
+        presenterTestOf({ clubPage(repository) }) {
+            awaitUntil { it.content.hasLoaded }
+            awaitSettled { queries.any { GetMembers.method.nsid in it && "limit=8" in it } }
+            expectMostRecentItem().eventSink(ClubEvent.ShowAllMembers)
+            val all = awaitUntil { state -> state.members.any { it.actor.did.value == "did:plc:cara" } }
+            assertEquals(listOf("did:plc:bob", "did:plc:cara"), all.members.map { it.actor.did.value })
+            assertFalse(all.offersAllMembers)
             cancelAndIgnoreRemainingEvents()
         }
     }

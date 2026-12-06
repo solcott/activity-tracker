@@ -215,6 +215,26 @@ class ClubRepository(
             emptyList()
         }
 
+    /**
+     * Every confirmed member of [club] the athlete may see, owners and admins first, read a page at a time up to [MAX_MEMBER_PAGES] pages;
+     * none when the club doesn't show its members to the athlete (clubs/club-membership).
+     */
+    suspend fun allMembers(club: Did): List<ClubMemberView> =
+        try {
+            buildList {
+                var cursor: String? = null
+                var pages = 0
+                do {
+                    val page = clients.appView.query(GetMembers.method, GetMembers.Params(club, limit = MEMBERS_PAGE, cursor = cursor))
+                    addAll(page.members)
+                    cursor = page.cursor?.takeIf { page.members.isNotEmpty() }
+                } while (cursor != null && ++pages < MAX_MEMBER_PAGES)
+            }
+        } catch (e: XrpcException) {
+            if (e.error != NOT_ALLOWED) throw e
+            emptyList()
+        }
+
     /** The DIDs [club] banned, for its owners, admins and moderators (clubs/club-moderation); none for anyone else. */
     suspend fun bannedMembers(club: Did): Set<Did> =
         try {
@@ -977,6 +997,12 @@ class ClubRepository(
 
         /** How many banned members Manage club reads, to mark their join requests: the lexicon's page size. */
         private const val BANNED_LISTED = 100
+
+        /** How many members one [allMembers] page asks for: the lexicon's page size. */
+        private const val MEMBERS_PAGE = 100
+
+        /** The most pages [allMembers] reads, so a cursor that never ends can't keep it reading. */
+        private const val MAX_MEMBER_PAGES = 50
 
         /** The host's refusal of a members-space policy that opens it to anyone or takes `member`'s reads or writes. */
         const val MEMBERS_SPACE_FIXED = "MembersSpaceFixed"
