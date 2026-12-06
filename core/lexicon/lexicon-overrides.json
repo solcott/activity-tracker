@@ -847,6 +847,10 @@
         }
       }
     },
+    "community.lexicon.calendar.collection": {
+      "kotlin": "CalendarCollectionSpaceType",
+      "reason": "Named for the calendar, like its records."
+    },
     "community.lexicon.calendar.event": {
       "fields": {
         "uris[]": {

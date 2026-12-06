@@ -45,6 +45,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentPrefsRecord
 import io.github.solcott.activitytracker.lexicon.atgrp.InboxSpaceType
 import io.github.solcott.activitytracker.lexicon.atgrp.MembersSpaceType
 import io.github.solcott.activitytracker.lexicon.atgrp.MetaSpaceType
+import io.github.solcott.activitytracker.lexicon.community.CalendarCollectionSpaceType
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
@@ -190,5 +191,13 @@ class GeneratedNsidTest {
         assertEquals(MembersSpaceType.NSID, Nsid.ATGRP_MEMBERS)
         assertEquals(InboxSpaceType.NSID, Nsid.ATGRP_INBOX)
         assertEquals(listOf(Nsid.ATGRP_INVITE), InboxSpaceType.collections)
+    }
+
+    @Test
+    fun calendarCollectionSpaceTypeIsTheCommunityOne() {
+        assertEquals("community.lexicon.calendar.collection", Nsid.SPACE_CALENDAR_COLLECTION)
+        assertEquals(CalendarCollectionSpaceType.NSID, Nsid.SPACE_CALENDAR_COLLECTION)
+        assertEquals("any", CalendarCollectionSpaceType.KEY)
+        assertEquals(listOf(Nsid.CALENDAR_EVENT, Nsid.CALENDAR_RSVP), CalendarCollectionSpaceType.collections)
     }
 }

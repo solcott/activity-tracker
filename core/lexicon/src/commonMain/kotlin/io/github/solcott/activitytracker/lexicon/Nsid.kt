@@ -45,6 +45,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentPrefsRecord
 import io.github.solcott.activitytracker.lexicon.atgrp.InboxSpaceType
 import io.github.solcott.activitytracker.lexicon.atgrp.MembersSpaceType
 import io.github.solcott.activitytracker.lexicon.atgrp.MetaSpaceType
+import io.github.solcott.activitytracker.lexicon.community.CalendarCollectionSpaceType
 
 /**
  * Every NSID this app defines. [NAMESPACE] is a placeholder: rename it here (and the `lexicons/` directory + `id` fields) before any real
@@ -351,6 +352,12 @@ object Nsid {
      */
     const val CALENDAR_EVENT = "community.lexicon.calendar.event"
     const val CALENDAR_RSVP = "community.lexicon.calendar.rsvp"
+
+    /**
+     * Space type: the Lexicon Community's calendar space ([CALENDAR_EVENT] and [CALENDAR_RSVP] only), key `any`. Vendored for
+     * club-events-calendar-collection; nothing writes one yet.
+     */
+    const val SPACE_CALENDAR_COLLECTION = CalendarCollectionSpaceType.NSID
     const val LOCATION_ADDRESS = "community.lexicon.location.address"
     const val LOCATION_FSQ = "community.lexicon.location.fsq"
     const val LOCATION_GEO = "community.lexicon.location.geo"
