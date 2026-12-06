@@ -43,7 +43,9 @@ internal object ClubModerationNotices {
             ?.takeIf { appealState(events) == AppealState.Reversed }
             ?.let { Reversal((it.event as ModEvent.Label).value, it.createdAt) }
 
-    /** The last deletion of a `!takedown` or `!hide` label in [events] after the one at [index]; other labels' deletions reverse nothing. */
+    /**
+     * The last deletion of a `!takedown` or `!hide` label in [events] after the one at [index]; other labels' deletions reverse nothing.
+     */
     private fun deletedLabelAfter(events: List<ModEventView>, index: Int): ModEventView? =
         events.drop(index + 1).lastOrNull { view ->
             val label = view.event as? ModEvent.Label

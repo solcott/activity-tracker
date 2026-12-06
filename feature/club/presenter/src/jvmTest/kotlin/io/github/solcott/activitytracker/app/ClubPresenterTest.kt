@@ -433,7 +433,11 @@ class ClubPresenterTest {
                         respond(AtJson.encodeToString(GetMembers.Output.serializer(), GetMembers.Output(shown)), HttpStatusCode.OK, json)
                     }
                     path.endsWith(GetMembers.method.nsid) && request.url.parameters["cursor"] == SECOND_MEMBERS_PAGE ->
-                        respond(AtJson.encodeToString(GetMembers.Output.serializer(), GetMembers.Output(laterMembers)), HttpStatusCode.OK, json)
+                        respond(
+                            AtJson.encodeToString(GetMembers.Output.serializer(), GetMembers.Output(laterMembers)),
+                            HttpStatusCode.OK,
+                            json,
+                        )
                     path.endsWith(GetMembers.method.nsid) -> {
                         val more = SECOND_MEMBERS_PAGE.takeIf { laterMembers.isNotEmpty() && request.url.parameters["limit"] == "100" }
                         val output = GetMembers.Output(members, cursor = more)

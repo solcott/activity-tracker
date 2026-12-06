@@ -49,15 +49,16 @@ internal fun rememberClubWeek(
     // The viewer's day, moved on at midnight so a page left open past it shows the new day, and the new week from Monday. A clock that
     // doesn't move (tests, previews) ends it, rather than waking for a midnight that never comes.
     val zone = TimeZone.currentSystemDefault()
-    val today by produceState(clock.todayIn(zone), clock, zone) {
-        while (true) {
-            val before = clock.now()
-            val next = value.plus(DatePeriod(days = 1)).atStartOfDayIn(zone)
-            delay((next - before).coerceAtLeast(Duration.ZERO) + MIDNIGHT_SLACK)
-            if (clock.now() == before) break
-            value = clock.todayIn(zone)
+    val today by
+        produceState(clock.todayIn(zone), clock, zone) {
+            while (true) {
+                val before = clock.now()
+                val next = value.plus(DatePeriod(days = 1)).atStartOfDayIn(zone)
+                delay((next - before).coerceAtLeast(Duration.ZERO) + MIDNIGHT_SLACK)
+                if (clock.now() == before) break
+                value = clock.todayIn(zone)
+            }
         }
-    }
     LaunchedEffect(club, eventsOn, reloadKey, today) {
         val did = club ?: return@LaunchedEffect
         coroutineScope {
