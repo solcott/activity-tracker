@@ -20,12 +20,7 @@ struct SaveBar: View {
         if inPane {
             AppCard { content }
         } else {
-            content
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
-                .frame(maxWidth: .infinity)
-                .background(.bar)
-                .overlay(alignment: .top) { Divider() }
+            content.bottomBar()
         }
     }
 
@@ -80,5 +75,17 @@ struct FormWithSaveBar<Content: View, Bar: View>: View {
         } else {
             form()
         }
+    }
+}
+
+extension View {
+    /// A page's bottom bar, as `SaveBar` and the review's answers sit in a `safeAreaInset`: padded, full width, on the bar material with
+    /// a hairline above.
+    func bottomBar() -> some View {
+        padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity)
+            .background(.bar)
+            .overlay(alignment: .top) { Divider() }
     }
 }
