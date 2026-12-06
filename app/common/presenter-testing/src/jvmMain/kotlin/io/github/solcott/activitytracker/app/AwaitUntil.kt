@@ -23,9 +23,12 @@ suspend fun <T> ReceiveTurbine<T>.awaitUntil(predicate: (T) -> Boolean): T {
 @OptIn(ExperimentalCoroutinesApi::class) // isEmpty: nothing to take means nothing changed.
 fun <T> ReceiveTurbine<T>.mostRecentItemOr(current: T): T = if (asChannel().isEmpty) current else expectMostRecentItem()
 
-/** Waits in real time until [condition] holds, then a little longer: for work no state shows, like a reload a loaded form ignores. */
+/**
+ * Waits in real time until [condition] holds, then a little longer: for work no state shows, like a reload a loaded form ignores or the
+ * write behind an optimistic state.
+ */
 @Suppress("InjectDispatcher") // Real time, off the test scheduler, is the point.
-suspend fun awaitSettled(condition: () -> Boolean) =
+suspend fun awaitSettled(condition: suspend () -> Boolean) =
     withContext(Dispatchers.Default) {
         withTimeout(5.seconds) { while (!condition()) delay(10.milliseconds) }
         delay(100.milliseconds)
