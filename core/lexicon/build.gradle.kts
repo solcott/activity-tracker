@@ -57,27 +57,16 @@ val generateLexiconDetektTypes by tasks.registering {
     doLast { generated.get().asFile.copyTo(committed, overwrite = true) }
 }
 
-val checkGeneratedLexiconTypes by tasks.registering {
-    group = "verification"
-    description = "Fails when config/detekt/generated-lexicon.yml differs from the types the lexicon generator now writes."
-    dependsOn(generateLexiconModels)
-    val generated = generatedDetektTypes
-    val committed = committedDetektTypes.asFile
-    inputs.file(generated).withPathSensitivity(PathSensitivity.NONE).withPropertyName("generated")
-    inputs.file(committed).withPathSensitivity(PathSensitivity.NONE).withPropertyName("committed")
-    val marker = layout.buildDirectory.file("checkGeneratedLexiconTypes/ok")
-    outputs.file(marker).withPropertyName("marker")
-    doLast {
-        // Line endings aside, so a checkout that writes CRLF passes.
-        fun text(file: File) = file.readText().replace("\r\n", "\n")
-        if (!committed.isFile || text(committed) != text(generated.get().asFile)) {
-            throw GradleException(
-                "config/detekt/generated-lexicon.yml differs from the generated lexicon types. Run ./gradlew :core-lexicon:generateLexiconDetektTypes.",
-            )
-        }
-        marker.get().asFile.writeText("ok")
+val checkGeneratedLexiconTypes by
+    tasks.registering(CheckCommittedCopy::class) {
+        group = "verification"
+        description = "Fails when config/detekt/generated-lexicon.yml differs from the types the lexicon generator now writes."
+        dependsOn(generateLexiconModels)
+        generated.set(generatedDetektTypes)
+        committed.from(committedDetektTypes)
+        fix.set("./gradlew :core-lexicon:generateLexiconDetektTypes")
+        marker.set(layout.buildDirectory.file("checkGeneratedLexiconTypes/ok"))
     }
-}
 
 tasks.named("check") { dependsOn(checkGeneratedLexiconTypes) }
 

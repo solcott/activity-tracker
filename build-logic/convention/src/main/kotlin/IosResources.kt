@@ -384,7 +384,7 @@ abstract class CheckIosResources : IosResourcesTask() {
     fun check() {
         val files = generated()
         val root = catalog.get().asFile.parentFile
-        val differing = files.filter { (file, text) -> !file.exists() || file.readText() != text }.keys + stale(files.keys)
+        val differing = differingCopies(files) + stale(files.keys)
         if (differing.isNotEmpty()) {
             throw GradleException(
                 "The iOS app's generated resources differ from the shared UI's sources (dev/ios-native-resources). " +
