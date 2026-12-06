@@ -160,6 +160,7 @@ import io.github.solcott.activitytracker.lexicon.app.SearchClubs
 import io.github.solcott.activitytracker.lexicon.app.SearchPlaces
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.UpcomingClubEvent
+import io.github.solcott.activitytracker.lexicon.app.rkey
 import io.github.solcott.activitytracker.lexicon.atgrp.CheckAddress
 import io.github.solcott.activitytracker.lexicon.atgrp.ListJoinRequests
 import io.github.solcott.activitytracker.lexicon.atgrp.ModEventView
@@ -425,7 +426,7 @@ class ClubPresenterTest {
                             memberRoles[did]?.let { roles ->
                                 ClubMemberView(
                                     ProfileViewBasic(did = Did(did), handle = Handle("${did.substringAfterLast(':')}.test")),
-                                    roles,
+                                    roles = roles,
                                 )
                             } ?: members.firstOrNull { it.actor.did.value == did }
                         }

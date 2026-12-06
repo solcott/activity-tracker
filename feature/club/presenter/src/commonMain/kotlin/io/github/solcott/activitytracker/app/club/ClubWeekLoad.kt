@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.ClubEventView
 import io.github.solcott.activitytracker.lexicon.app.ClubEventsWhen
 import io.github.solcott.activitytracker.lexicon.app.ClubStatsPeriod
+import io.github.solcott.activitytracker.lexicon.app.cancelled
 import io.github.solcott.dataresult.Outcome
 import io.github.solcott.dataresult.dataOrNull
 import kotlin.time.Clock
