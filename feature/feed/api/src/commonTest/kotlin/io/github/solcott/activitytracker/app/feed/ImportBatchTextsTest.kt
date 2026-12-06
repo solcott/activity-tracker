@@ -19,7 +19,7 @@ class ImportBatchTextsTest {
         ActivityView(
             uri = AtUri("at://did:plc:bob/app.activitytracker.feed.activity/$rkey"),
             cid = Cid("bafyrei$rkey"),
-            author = ProfileViewBasic(Did("did:plc:bob"), Handle("bob.test")),
+            author = ProfileViewBasic(did = Did("did:plc:bob"), handle = Handle("bob.test")),
             record =
                 ActivityRecord(
                     sport = "ride",

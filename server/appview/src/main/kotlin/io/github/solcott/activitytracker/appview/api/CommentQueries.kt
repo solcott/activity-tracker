@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.lexicon.app.Paging
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.ThreadView
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.narrower
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import kotlin.time.Instant
 import org.jetbrains.exposed.v1.core.Case
@@ -178,7 +179,7 @@ internal fun JdbcTransaction.commentViews(
 internal const val UNKNOWN_HANDLE = "handle.invalid"
 
 /** The view of [did] when there's no profile to show: its DID with [UNKNOWN_HANDLE]. */
-internal fun unknownProfile(did: String) = ProfileViewBasic(Did(did), Handle(UNKNOWN_HANDLE))
+internal fun unknownProfile(did: String) = ProfileViewBasic(did = Did(did), handle = Handle(UNKNOWN_HANDLE))
 
 /** A comment row's place in a keyset on (created_at, uri). */
 internal fun commentCursor(row: ResultRow): String = cursorOf(row[Comments.createdAt], row[Comments.uri])

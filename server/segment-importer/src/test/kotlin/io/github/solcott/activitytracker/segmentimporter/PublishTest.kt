@@ -59,7 +59,7 @@ class PublishTest {
         SegmentView(
             uri = AtUri("at://did:plc:alice/${Nsid.FEED_SEGMENT}/3kx"),
             cid = Cid("bafyseg"),
-            creator = ProfileViewBasic(Did("did:plc:alice"), Handle("alice.test")),
+            creator = ProfileViewBasic(did = Did("did:plc:alice"), handle = Handle("alice.test")),
             record = SegmentRecord("Climb", "ride", "line", "athlete", "CC0-1.0", Instant.parse("2026-10-01T00:00:00Z")),
             distanceMeters = 1000,
             status = SegmentStatus.ACTIVE,

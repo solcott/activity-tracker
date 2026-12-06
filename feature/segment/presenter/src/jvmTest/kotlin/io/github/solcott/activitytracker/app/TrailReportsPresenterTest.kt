@@ -62,7 +62,7 @@ class TrailReportsPresenterTest {
             uri = AtUri.of(author, Nsid.FEED_TRAIL_REPORT, rkey),
             cid = Cid("bafy$rkey"),
             segment = segment,
-            author = ProfileViewBasic(author, Handle("${author.value.substringAfterLast(':')}.test")),
+            author = ProfileViewBasic(did = author, handle = Handle("${author.value.substringAfterLast(':')}.test")),
             conditions = tags,
             images = (1..photos).map { ActivityMediaView.Image("https://cdn.test/$rkey/$it.webp") },
             indexedAt = now - age,

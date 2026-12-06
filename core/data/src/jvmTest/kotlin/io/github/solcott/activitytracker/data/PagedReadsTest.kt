@@ -24,7 +24,7 @@ class PagedReadsTest {
     private val bob = basic(Did("did:plc:bob"))
     private val carol = basic(Did("did:plc:carol"))
 
-    private fun basic(of: Did) = ProfileViewBasic(of, Handle("${of.value.substringAfterLast(':')}.test"))
+    private fun basic(of: Did) = ProfileViewBasic(did = of, handle = Handle("${of.value.substringAfterLast(':')}.test"))
 
     private fun profiles(s: FakeAthletePds.Session) = TestProfiles(s.clients, Clock.System).repository
 
@@ -45,7 +45,7 @@ class PagedReadsTest {
         val s = pds.session()
         pds.followers = listOf(bob)
         pds.follows = listOf(carol)
-        val subject = ProfileViewBasic(Did("did:plc:dave"), Handle("subject.test"))
+        val subject = ProfileViewBasic(did = Did("did:plc:dave"), handle = Handle("subject.test"))
         assertEquals(Outcome.Data(Page(listOf(bob), subject, null), Origin.Network), profiles(s).followersPage("did:plc:dave", null))
         assertEquals(Outcome.Data(Page(listOf(carol), subject, null), Origin.Network), profiles(s).followsPage("did:plc:dave", null))
     }

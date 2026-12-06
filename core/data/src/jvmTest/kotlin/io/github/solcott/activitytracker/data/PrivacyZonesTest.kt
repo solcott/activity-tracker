@@ -122,7 +122,7 @@ class PrivacyZonesTest {
         ActivityView(
             uri = uri,
             cid = Cid("bafyrec"),
-            author = ProfileViewBasic(pds.did, Handle("alice.test")),
+            author = ProfileViewBasic(did = pds.did, handle = Handle("alice.test")),
             record = ActivityRecord(sport = Sport.RUN, startedAt = start, elapsedTime = 1200, createdAt = Clock.System.now()),
             likeCount = 0,
             commentCount = 0,
@@ -222,7 +222,7 @@ class PrivacyZonesTest {
         pds.stored.getOrPut(Visibility.SELF) { mutableMapOf() }["${Nsid.ACTOR_PRIVACY_ZONES}/self"] =
             AtJson.encodeToJsonElement(
                 PrivacyZonesRecord.serializer(),
-                PrivacyZonesRecord("3l2aaaaaaaa22", listOf(home.copy(radiusMeters = 5))),
+                PrivacyZonesRecord(revision = "3l2aaaaaaaa22", zones = listOf(home.copy(radiusMeters = 5))),
             ) as JsonObject
 
         val zones = assertIs<RouteTrim.Known>(pds.session().privacy.forPublish().trim).settings.zones
@@ -670,14 +670,21 @@ class PrivacyZonesTest {
         s.activities.repairRoutes()
         val trimmed = stored(uri.rkey!!).polyline
         val revision = zonesRecord()!!.revision
-        asBuiltByAnOlderApp(uri.rkey!!, TrackMath.simplify(wiggly, 5.0), RouteTrimRecord(revision, Clock.System.now()))
+        asBuiltByAnOlderApp(
+            uri.rkey!!,
+            TrackMath.simplify(wiggly, 5.0),
+            RouteTrimRecord(revision = revision, updatedAt = Clock.System.now()),
+        )
         val segmentTrackWrites = pds.writes.count { Nsid.FEED_SEGMENT_TRACK in it }
 
         pds.session().activities.repairRoutes()
 
         assertEquals(trimmed, stored(uri.rkey!!).polyline, "rebuilt from the track, trimmed by the same zones")
         assertTrue(startOf(stored(uri.rkey!!).polyline) >= 199)
-        assertEquals(RouteTrimRecord(revision, markerRecord()!!.updatedAt, SegmentedPolyline.LINE_VERSION), markerRecord())
+        assertEquals(
+            RouteTrimRecord(revision = revision, updatedAt = markerRecord()!!.updatedAt, lineVersion = SegmentedPolyline.LINE_VERSION),
+            markerRecord(),
+        )
         assertEquals(segmentTrackWrites, pds.writes.count { Nsid.FEED_SEGMENT_TRACK in it }, "segment tracks are left alone")
 
         val writes = pds.writes.size
@@ -709,7 +716,11 @@ class PrivacyZonesTest {
         s.activities.repairRoutes()
         val trimmed = stored(uri.rkey!!).polyline
         // The other device finished a re-trim and wrote its marker without the detail.
-        asBuiltByAnOlderApp(uri.rkey!!, TrackMath.simplify(wiggly, 5.0), RouteTrimRecord(zonesRecord()!!.revision, Clock.System.now()))
+        asBuiltByAnOlderApp(
+            uri.rkey!!,
+            TrackMath.simplify(wiggly, 5.0),
+            RouteTrimRecord(revision = zonesRecord()!!.revision, updatedAt = Clock.System.now()),
+        )
 
         pds.session().activities.repairRoutes()
 

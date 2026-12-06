@@ -116,8 +116,8 @@ class ProfileRepository(
     /** The athlete's own [ProfileView] with their queued saves laid over it: a picture not yet uploaded shows the old one until it is. */
     private fun ProfileView.withQueued(queued: List<ProfileSavePayload>): ProfileView {
         val shownRecord =
-            ProfileRecord(displayName, description, sports = sports.orEmpty(), followPolicy = followPolicy).withQueued(queued, clock)
-                ?: return this
+            ProfileRecord(displayName = displayName, description = description, sports = sports.orEmpty(), followPolicy = followPolicy)
+                .withQueued(queued, clock) ?: return this
         val details = OwnDetails(details ?: ProfileDetails(), DetailsVisibility()).withQueued(queued).details
         // The last save that touches the picture decides: a removal hides it, a new one shows the old until it's uploaded.
         val lastPicture = queued.lastOrNull { it.avatar != null || it.changes.any { change -> change.path == AVATAR } }

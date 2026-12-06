@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.lexicon
 import io.github.solcott.activitytracker.lexicon.app.GroupMode
 import io.github.solcott.activitytracker.lexicon.app.GroupPrefsRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentTrackRecord
+import io.github.solcott.activitytracker.lexicon.app.isOn
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

@@ -42,7 +42,7 @@ class BlockRepositoryTest {
     private val writes = pds.writes
     private val stored = pds.stored
 
-    private fun basic(of: Did) = ProfileViewBasic(of, Handle("${of.value.substringAfterLast(':')}.test"))
+    private fun basic(of: Did) = ProfileViewBasic(did = of, handle = Handle("${of.value.substringAfterLast(':')}.test"))
 
     private fun activity(author: Did, rkey: String, comments: Long = 0) =
         ActivityView(
@@ -72,7 +72,8 @@ class BlockRepositoryTest {
             Instant.parse("2026-10-14T08:00:00Z"),
         )
 
-    private fun profile(of: Did, viewer: ProfileViewerState = ProfileViewerState()) = ProfileView(of, basic(of).handle, viewer = viewer)
+    private fun profile(of: Did, viewer: ProfileViewerState = ProfileViewerState()) =
+        ProfileView(did = of, handle = basic(of).handle, viewer = viewer)
 
     private suspend fun Session.timeline() = feed.timeline().first().map { it.author.did }
 

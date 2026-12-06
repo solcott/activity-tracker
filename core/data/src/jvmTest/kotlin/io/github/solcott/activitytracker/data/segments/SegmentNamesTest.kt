@@ -62,7 +62,7 @@ class SegmentNamesTest {
             uri = AtUri.of(bob, Nsid.FEED_SEGMENT_NAME_PROPOSAL, "3kbob"),
             cid = Cid("bafybob"),
             name = "Rooty Run",
-            proposer = ProfileViewBasic(bob, Handle("bob.test")),
+            proposer = ProfileViewBasic(did = bob, handle = Handle("bob.test")),
             openedAt = Instant.parse("2026-10-20T00:00:00Z"),
             up = 3,
             down = 1,
@@ -72,14 +72,14 @@ class SegmentNamesTest {
             uri = AtUri.of(alice, Nsid.FEED_SEGMENT_NAME_PROPOSAL, "3kali"),
             cid = Cid("bafyali"),
             name = "Wiggly Woods",
-            proposer = ProfileViewBasic(alice, Handle("alice.test")),
+            proposer = ProfileViewBasic(did = alice, handle = Handle("alice.test")),
         )
 
     private val view =
         SegmentView(
             uri = segment,
             cid = Cid("bafyseg"),
-            creator = ProfileViewBasic(Did("did:plc:importer"), Handle("importer.test")),
+            creator = ProfileViewBasic(did = Did("did:plc:importer"), handle = Handle("importer.test")),
             record = SegmentRecord("Trail 214", "ride", "_p~iF~ps|U", "osm", "ODbL-1.0", Instant.parse("2026-01-01T00:00:00Z")),
             distanceMeters = 1200,
             name = "Wiggly Woods",

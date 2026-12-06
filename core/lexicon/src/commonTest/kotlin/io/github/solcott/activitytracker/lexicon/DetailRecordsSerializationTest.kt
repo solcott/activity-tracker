@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.lexicon.app.DetailVisibilities
 import io.github.solcott.activitytracker.lexicon.app.SkiRun
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.resolved
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

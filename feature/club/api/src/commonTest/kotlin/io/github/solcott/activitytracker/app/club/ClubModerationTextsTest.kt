@@ -222,7 +222,7 @@ class ClubModerationTextsTest {
             uri = AtUri.of(author, "app.activitytracker.club.thread", "3ksell"),
             cid = Cid("bafythread"),
             club = club,
-            author = ProfileViewBasic(author, Handle("dave.test"), "Dave"),
+            author = ProfileViewBasic(did = author, handle = Handle("dave.test"), displayName = "Dave"),
             title = "Selling my Stumpjumper",
             createdAt = now,
             indexedAt = now,

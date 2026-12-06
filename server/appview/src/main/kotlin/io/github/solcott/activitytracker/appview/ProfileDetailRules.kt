@@ -2,6 +2,11 @@ package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.app.Location
+import io.github.solcott.activitytracker.lexicon.app.MAX_HEART_RATE
+import io.github.solcott.activitytracker.lexicon.app.MAX_MODEL_LENGTH
+import io.github.solcott.activitytracker.lexicon.app.MAX_THRESHOLD_SPEED
+import io.github.solcott.activitytracker.lexicon.app.MIN_HEART_RATE
+import io.github.solcott.activitytracker.lexicon.app.MIN_THRESHOLD_SPEED
 import io.github.solcott.activitytracker.lexicon.app.ProfileDetails
 import io.github.solcott.activitytracker.lexicon.app.SportTraining
 import io.github.solcott.activitytracker.lexicon.app.Threshold
@@ -44,8 +49,8 @@ internal object ProfileDetailRules {
                 location = location,
                 birthDate = details.birthDate?.takeIf(::isDate),
                 gender = details.gender?.take(MAX_TEXT_LENGTH),
-                weight = details.weight?.takeIf { it in 1..ProfileDetails.MAX_WEIGHT_GRAMS },
-                height = details.height?.takeIf { it in 1..ProfileDetails.MAX_HEIGHT_MM },
+                weight = details.weight?.takeIf { it in 1..ProfileDetails.MAX_WEIGHT },
+                height = details.height?.takeIf { it in 1..ProfileDetails.MAX_HEIGHT },
                 training = sanitize(details.training),
             )
             .takeUnless { it == ProfileDetails() }
@@ -55,7 +60,8 @@ internal object ProfileDetailRules {
         training ?: return null
         val heartRate = TrainingDetails.MIN_HEART_RATE..TrainingDetails.MAX_HEART_RATE
         return TrainingDetails(
-                functionalThresholdPower = training.functionalThresholdPower?.takeIf { it in 1..TrainingDetails.MAX_FTP },
+                functionalThresholdPower =
+                    training.functionalThresholdPower?.takeIf { it in 1..TrainingDetails.MAX_FUNCTIONAL_THRESHOLD_POWER },
                 maxHeartRate = training.maxHeartRate?.takeIf { it in heartRate },
                 thresholdHeartRate = training.thresholdHeartRate?.takeIf { it in heartRate },
                 restingHeartRate = training.restingHeartRate?.takeIf { it in heartRate },
@@ -100,7 +106,7 @@ internal object ProfileDetailRules {
         fun String?.model() = this?.takeIf { it.length <= TrainingDetails.MAX_MODEL_LENGTH }
         return SportTraining(
             sport = sport.sport,
-            functionalThresholdPower = sport.functionalThresholdPower?.takeIf { it in 1..TrainingDetails.MAX_FTP },
+            functionalThresholdPower = sport.functionalThresholdPower?.takeIf { it in 1..TrainingDetails.MAX_FUNCTIONAL_THRESHOLD_POWER },
             maxHeartRate = sport.maxHeartRate?.takeIf { it in heartRate },
             thresholdHeartRate = sport.thresholdHeartRate?.takeIf { it in heartRate },
             thresholdSpeed =
@@ -139,12 +145,12 @@ internal object ProfileDetailRules {
 /** The values a threshold's own field allows; the lexicon's wider range for one this AppView doesn't know. */
 private fun thresholdRange(threshold: String): LongRange =
     when (threshold) {
-        Threshold.FUNCTIONAL_THRESHOLD_POWER -> 1..TrainingDetails.MAX_FTP
+        Threshold.FUNCTIONAL_THRESHOLD_POWER -> 1L..TrainingDetails.MAX_FUNCTIONAL_THRESHOLD_POWER.toLong()
         Threshold.MAX_HEART_RATE,
         Threshold.THRESHOLD_HEART_RATE,
-        Threshold.RESTING_HEART_RATE -> TrainingDetails.MIN_HEART_RATE..TrainingDetails.MAX_HEART_RATE
-        Threshold.THRESHOLD_SPEED -> TrainingDetails.MIN_THRESHOLD_SPEED..TrainingDetails.MAX_THRESHOLD_SPEED
-        else -> 1..ThresholdEntry.MAX_VALUE
+        Threshold.RESTING_HEART_RATE -> TrainingDetails.MIN_HEART_RATE.toLong()..TrainingDetails.MAX_HEART_RATE.toLong()
+        Threshold.THRESHOLD_SPEED -> TrainingDetails.MIN_THRESHOLD_SPEED.toLong()..TrainingDetails.MAX_THRESHOLD_SPEED.toLong()
+        else -> 1L..ThresholdEntry.MAX_VALUE.toLong()
     }
 
 /** The `actor.profile#sports` constraints, which the indexer applies before storing them: records are untrusted. */

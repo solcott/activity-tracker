@@ -47,5 +47,5 @@ object HeightConversions {
     fun isValidFeetInchesText(feet: String, inches: String): Boolean =
         (feet.isBlank() && inches.isBlank()) || fromFeetInchesText(feet, inches) != null
 
-    private fun inRange(mm: Long): Boolean = mm in 1..ProfileDetails.MAX_HEIGHT_MM
+    private fun inRange(mm: Long): Boolean = mm in 1..ProfileDetails.MAX_HEIGHT
 }

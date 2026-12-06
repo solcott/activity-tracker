@@ -13,6 +13,10 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityDefaultsRecord
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.DetailVisibilities
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.capped
+import io.github.solcott.activitytracker.lexicon.app.known
+import io.github.solcott.activitytracker.lexicon.app.of
+import io.github.solcott.activitytracker.lexicon.app.resolved
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

@@ -28,7 +28,7 @@ class LocalLikesTest {
         ActivityView(
             uri = AtUri.of(bob, Nsid.FEED_ACTIVITY, "3kact1"),
             cid = Cid("bafyact"),
-            author = ProfileViewBasic(bob, Handle("bob.test")),
+            author = ProfileViewBasic(did = bob, handle = Handle("bob.test")),
             record =
                 ActivityRecord(
                     sport = "run",
@@ -84,7 +84,7 @@ class LocalLikesTest {
         CommentView(
             uri = AtUri.of(bob, Nsid.FEED_COMMENT, "3kc1"),
             cid = Cid("bafyc1"),
-            author = ProfileViewBasic(bob, Handle("bob.test")),
+            author = ProfileViewBasic(did = bob, handle = Handle("bob.test")),
             text = "Nice",
             createdAt = Instant.parse("2026-09-30T08:00:00Z"),
             audience = audience,

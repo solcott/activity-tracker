@@ -61,7 +61,7 @@ class UploadCancelTest {
         ActivityView(
             uri = uri,
             cid = Cid("bafyrec"),
-            author = ProfileViewBasic(pds.did, Handle("alice.test")),
+            author = ProfileViewBasic(did = pds.did, handle = Handle("alice.test")),
             record = ActivityRecord(Sport.RIDE, start, 3600, start, title = title),
             likeCount = 0,
             commentCount = 0,

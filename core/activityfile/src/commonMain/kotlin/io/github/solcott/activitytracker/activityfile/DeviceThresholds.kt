@@ -1,5 +1,7 @@
 package io.github.solcott.activitytracker.activityfile
 
+import io.github.solcott.activitytracker.lexicon.app.MAX_HEART_RATE
+import io.github.solcott.activitytracker.lexicon.app.MIN_HEART_RATE
 import io.github.solcott.activitytracker.lexicon.app.TrainingDetails
 
 /** The athlete's thresholds as the recording device had them set when it recorded the activity. Each is null when unset. */
@@ -21,7 +23,7 @@ data class DeviceThresholds(
         fun interpret(athlete: DecodedAthleteSettings?, sessions: List<DecodedSummary>): DeviceThresholds? {
             val heartRate = TrainingDetails.MIN_HEART_RATE..TrainingDetails.MAX_HEART_RATE
             fun Int?.bpm() = this?.takeIf { it.toLong() in heartRate }
-            fun Int?.watts() = this?.takeIf { it.toLong() in 1..TrainingDetails.MAX_FTP }
+            fun Int?.watts() = this?.takeIf { it.toLong() in 1..TrainingDetails.MAX_FUNCTIONAL_THRESHOLD_POWER }
             return DeviceThresholds(
                     maxHeartRate = athlete?.maxHeartRate.bpm(),
                     thresholdHeartRate = athlete?.thresholdHeartRate.bpm(),

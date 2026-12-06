@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.GroupPrefsRecord
 import io.github.solcott.activitytracker.lexicon.app.PrivacyZone
 import io.github.solcott.activitytracker.lexicon.app.PrivacyZonesRecord
+import io.github.solcott.activitytracker.lexicon.app.RKEY
 import io.github.solcott.activitytracker.lexicon.app.SegmentTrackRecord
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.Visibility

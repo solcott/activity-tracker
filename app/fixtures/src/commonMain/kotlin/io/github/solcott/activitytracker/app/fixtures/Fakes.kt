@@ -32,7 +32,15 @@ fun fakeProfileBasic(
     viewer: ProfileViewerState? = null,
     latestActivity: LatestActivity? = null,
 ): ProfileViewBasic =
-    ProfileViewBasic(did, Handle(handle), displayName, avatar, sports = sports, viewer = viewer, latestActivity = latestActivity)
+    ProfileViewBasic(
+        did = did,
+        handle = Handle(handle),
+        displayName = displayName,
+        avatar = avatar,
+        sports = sports,
+        viewer = viewer,
+        latestActivity = latestActivity,
+    )
 
 fun fakeProfile(
     did: Did = Fixed.ALICE,

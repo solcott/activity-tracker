@@ -47,11 +47,11 @@ internal fun JdbcTransaction.basicProfiles(dids: Collection<String>, avatars: Av
         .associate {
             it[Actors.did] to
                 ProfileViewBasic(
-                    Did(it[Actors.did]),
-                    Handle(it[Actors.handle]),
-                    it[Actors.displayName],
-                    avatars.url(it[Actors.did], it[Actors.avatarCid]),
-                    labels[it[Actors.did]],
+                    did = Did(it[Actors.did]),
+                    handle = Handle(it[Actors.handle]),
+                    displayName = it[Actors.displayName],
+                    avatar = avatars.url(it[Actors.did], it[Actors.avatarCid]),
+                    labels = labels[it[Actors.did]],
                     sports = ProfileSportRules.decodeSports(it[Actors.sports]),
                 )
         }

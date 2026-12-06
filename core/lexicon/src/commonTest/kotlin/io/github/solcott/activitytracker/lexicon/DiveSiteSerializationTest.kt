@@ -101,7 +101,12 @@ class DiveSiteSerializationTest {
         assertNull(AtJson.decodeFromString(GetDiveSiteConditions.Output.serializer(), "{}").conditions)
 
         val entry =
-            DiveSiteRegularEntry(rank = 1, athlete = ProfileViewBasic(alice, Handle("alice.test")), visits = 6, reachedOn = "2026-10-01")
+            DiveSiteRegularEntry(
+                rank = 1,
+                athlete = ProfileViewBasic(did = alice, handle = Handle("alice.test")),
+                visits = 6,
+                reachedOn = "2026-10-01",
+            )
         val regulars = GetDiveSiteRegulars.Output(entries = listOf(entry), viewer = entry)
         val regularsJson = AtJson.encodeToString(GetDiveSiteRegulars.Output.serializer(), regulars)
         assertEquals(regulars, AtJson.decodeFromString(GetDiveSiteRegulars.Output.serializer(), regularsJson))

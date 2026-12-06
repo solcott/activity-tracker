@@ -33,7 +33,8 @@ class PrivacyZonesPresenterTest {
     private val home = PrivacyZone(latitudeE7 = 515_000_000, longitudeE7 = -1_200_000, radiusMeters = 400, label = "Home")
 
     private fun withZones(vararg zones: PrivacyZone) {
-        fixture.privacyZones = AtJson.encodeToString(PrivacyZonesRecord.serializer(), PrivacyZonesRecord("3l2aaaaaaaa22", zones.toList()))
+        fixture.privacyZones =
+            AtJson.encodeToString(PrivacyZonesRecord.serializer(), PrivacyZonesRecord(revision = "3l2aaaaaaaa22", zones = zones.toList()))
     }
 
     private fun savedZones(): PrivacyZonesRecord? =

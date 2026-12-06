@@ -92,7 +92,7 @@ class ClubStatsViews(
         fun entryOf(index: Int, entry: Map.Entry<String, Totals>) =
             ClubLeaderEntry(
                 rank = index + 1,
-                actor = profiles[entry.key] ?: ProfileViewBasic(Did(entry.key), Handle(INVALID_HANDLE)),
+                actor = profiles[entry.key] ?: ProfileViewBasic(did = Did(entry.key), handle = Handle(INVALID_HANDLE)),
                 distance = entry.value.distance,
                 movingTime = entry.value.movingTime,
                 elevationGain = entry.value.elevationGain,

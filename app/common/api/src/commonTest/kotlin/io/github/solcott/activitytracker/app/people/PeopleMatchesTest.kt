@@ -8,10 +8,10 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class PeopleMatchesTest {
-    private val erin = ProfileViewBasic(Did("did:plc:erin"), Handle("erin.test"), displayName = "Erin Park")
-    private val carol = ProfileViewBasic(Did("did:plc:carol"), Handle("cvance.test"), displayName = "Carol Vance")
-    private val zoe = ProfileViewBasic(Did("did:plc:zoe"), Handle("zoe.test"), displayName = "Zoë Ångström")
-    private val bare = ProfileViewBasic(Did("did:plc:bare"), Handle("trailrunner.bsky.social"))
+    private val erin = ProfileViewBasic(did = Did("did:plc:erin"), handle = Handle("erin.test"), displayName = "Erin Park")
+    private val carol = ProfileViewBasic(did = Did("did:plc:carol"), handle = Handle("cvance.test"), displayName = "Carol Vance")
+    private val zoe = ProfileViewBasic(did = Did("did:plc:zoe"), handle = Handle("zoe.test"), displayName = "Zoë Ångström")
+    private val bare = ProfileViewBasic(did = Did("did:plc:bare"), handle = Handle("trailrunner.bsky.social"))
 
     @Test
     fun aWordStartMatches() {

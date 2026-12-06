@@ -257,7 +257,7 @@ class DetailCategoryTest {
             ActivityView(
                 uri = URI,
                 cid = Cid("bafyrei"),
-                author = ProfileViewBasic(Did("did:plc:alice"), Handle("alice.test")),
+                author = ProfileViewBasic(did = Did("did:plc:alice"), handle = Handle("alice.test")),
                 record = RIDE,
                 likeCount = 0,
                 commentCount = 0,
@@ -301,7 +301,7 @@ class DetailCategoryTest {
             ActivityView(
                 uri = URI,
                 cid = Cid("bafyrei"),
-                author = ProfileViewBasic(Did("did:plc:alice"), Handle("alice.test")),
+                author = ProfileViewBasic(did = Did("did:plc:alice"), handle = Handle("alice.test")),
                 record = stored,
                 likeCount = 0,
                 commentCount = 0,

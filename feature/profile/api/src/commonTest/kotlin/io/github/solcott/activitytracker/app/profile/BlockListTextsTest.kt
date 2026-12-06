@@ -16,7 +16,11 @@ import kotlinx.collections.immutable.toPersistentSet
 /** What the blocked and muted lists say and when an account's change is in flight (ui/settings-layout, dev/shared-display-text). */
 class BlockListTextsTest {
     private fun account(name: String, removable: Boolean = true, onBluesky: Boolean = false) =
-        BlockListAccount(ProfileViewBasic(Did("did:plc:$name"), Handle("$name.test"), null, null), removable, onBluesky)
+        BlockListAccount(
+            ProfileViewBasic(did = Did("did:plc:$name"), handle = Handle("$name.test"), displayName = null, avatar = null),
+            removable,
+            onBluesky,
+        )
 
     private fun state(kind: BlockListKind, removing: Set<Did> = emptySet()) =
         BlockListState(kind, pagedStateOf(), removing = removing.toPersistentSet(), eventSink = {})

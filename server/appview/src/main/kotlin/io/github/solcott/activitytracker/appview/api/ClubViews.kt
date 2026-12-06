@@ -258,7 +258,7 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
         // A member who never used this app (they joined from another Atmosphere app) has no profile here: shown by DID alone.
         val members =
             page.items.map { (did, roles) ->
-                val actor = profiles[did] ?: ProfileViewBasic(Did(did), Handle(INVALID_HANDLE))
+                val actor = profiles[did] ?: ProfileViewBasic(did = Did(did), handle = Handle(INVALID_HANDLE))
                 ClubMemberView(actor, roles.filter { role -> role in SHOWN_ROLES }, labels[did])
             }
         GetMembers.Output(members, page.cursor)
@@ -287,7 +287,11 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
         val labels = clubAccountLabels(club, page.items)
         val members =
             page.items.map { did ->
-                ClubMemberView(profiles[did] ?: ProfileViewBasic(Did(did), Handle(INVALID_HANDLE)), listOf(ClubRole.BANNED), labels[did])
+                ClubMemberView(
+                    profiles[did] ?: ProfileViewBasic(did = Did(did), handle = Handle(INVALID_HANDLE)),
+                    listOf(ClubRole.BANNED),
+                    labels[did],
+                )
             }
         return GetMembers.Output(members, page.cursor)
     }

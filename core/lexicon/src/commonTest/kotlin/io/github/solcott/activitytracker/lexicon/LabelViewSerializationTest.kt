@@ -13,7 +13,11 @@ class LabelViewSerializationTest {
     @Test
     fun labelsRoundTripWithValAsTheirValue() {
         val view =
-            ProfileViewBasic(Did("did:plc:bob"), Handle("bob.test"), labels = listOf(LabelView(Did("did:plc:labeler"), value = "spam")))
+            ProfileViewBasic(
+                did = Did("did:plc:bob"),
+                handle = Handle("bob.test"),
+                labels = listOf(LabelView(Did("did:plc:labeler"), value = "spam")),
+            )
         val json = AtJson.encodeToJsonElement(ProfileViewBasic.serializer(), view).jsonObject
         val label = json.getValue("labels").jsonArray.single().jsonObject
         assertEquals("spam", label["val"]?.jsonPrimitive?.content)
@@ -23,7 +27,11 @@ class LabelViewSerializationTest {
 
     @Test
     fun noLabelsIsNoField() {
-        val json = AtJson.encodeToJsonElement(ProfileViewBasic.serializer(), ProfileViewBasic(Did("did:plc:bob"), Handle("bob.test")))
+        val json =
+            AtJson.encodeToJsonElement(
+                ProfileViewBasic.serializer(),
+                ProfileViewBasic(did = Did("did:plc:bob"), handle = Handle("bob.test")),
+            )
         assertEquals(null, json.jsonObject["labels"])
     }
 }

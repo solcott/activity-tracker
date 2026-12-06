@@ -36,7 +36,7 @@ class PostSerializationTest {
         PostView(
             uri = AtUri("at://did:plc:alice/${Nsid.FEED_POST}/3kabc"),
             cid = Cid("bafyreiq"),
-            author = ProfileViewBasic(Did("did:plc:alice"), Handle("alice.test")),
+            author = ProfileViewBasic(did = Did("did:plc:alice"), handle = Handle("alice.test")),
             embed =
                 PostEmbedView.Proposal(
                     proposal = proposal,
@@ -144,7 +144,7 @@ class PostSerializationTest {
                 post = view,
                 reason =
                     ReasonRepost(
-                        ProfileViewBasic(Did("did:plc:bob"), Handle("bob.test")),
+                        ProfileViewBasic(did = Did("did:plc:bob"), handle = Handle("bob.test")),
                         Instant.parse("2026-11-07T09:00:00Z"),
                         others = 2,
                     ),

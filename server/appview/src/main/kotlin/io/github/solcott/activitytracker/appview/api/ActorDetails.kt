@@ -31,7 +31,10 @@ import org.jetbrains.exposed.v1.jdbc.select
  */
 internal fun publicDetails(actor: ResultRow): ProfileDetails? =
     ProfileDetails(
-            location = Location(actor[Actors.locality], actor[Actors.region], actor[Actors.country]).takeUnless { it == Location() },
+            location =
+                Location(locality = actor[Actors.locality], region = actor[Actors.region], country = actor[Actors.country]).takeUnless {
+                    it == Location()
+                },
             birthDate = actor[Actors.birthDate],
             gender = actor[Actors.gender],
             weight = actor[Actors.weightGrams],

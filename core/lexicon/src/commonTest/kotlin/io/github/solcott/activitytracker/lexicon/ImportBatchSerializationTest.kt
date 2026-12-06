@@ -27,7 +27,7 @@ class ImportBatchSerializationTest {
             elapsedTime = 3600,
             createdAt = Instant.parse("2026-11-01T12:00:00Z"),
         )
-    private val author = ProfileViewBasic(Did("did:plc:alice"), Handle("alice.test"))
+    private val author = ProfileViewBasic(did = Did("did:plc:alice"), handle = Handle("alice.test"))
     private val view =
         ActivityView(
             uri = AtUri("at://did:plc:alice/${Nsid.FEED_ACTIVITY}/3kabc"),

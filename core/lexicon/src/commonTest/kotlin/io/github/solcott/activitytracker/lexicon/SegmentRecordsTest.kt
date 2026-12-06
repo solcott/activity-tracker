@@ -228,7 +228,7 @@ class SegmentRecordsTest {
             SegmentView(
                 uri = uri,
                 cid = Cid("bafysegment"),
-                creator = ProfileViewBasic(alice, Handle("alice.test")),
+                creator = ProfileViewBasic(did = alice, handle = Handle("alice.test")),
                 record = record,
                 distanceMeters = 1_200,
                 viewer = SegmentViewerState(best = effort),
@@ -248,7 +248,7 @@ class SegmentRecordsTest {
             SegmentView(
                 uri = AtUri("at://did:plc:alice/${Nsid.FEED_SEGMENT}/3ks"),
                 cid = Cid("bafysegment"),
-                creator = ProfileViewBasic(Did("did:plc:alice"), Handle("alice.test")),
+                creator = ProfileViewBasic(did = Did("did:plc:alice"), handle = Handle("alice.test")),
                 record = SegmentRecord("Hill", "run", "_p~iF~ps|U", "athlete", "CC0-1.0", Instant.parse("2026-10-01T00:00:00Z")),
                 distanceMeters = 1_200,
             )
@@ -271,7 +271,7 @@ class SegmentRecordsTest {
             SegmentView(
                 uri = uri,
                 cid = Cid("bafysegment"),
-                creator = ProfileViewBasic(Did("did:plc:alice"), Handle("alice.test")),
+                creator = ProfileViewBasic(did = Did("did:plc:alice"), handle = Handle("alice.test")),
                 record = SegmentRecord("Hill", "run", "_p~iF~ps|U", "athlete", "CC0-1.0", Instant.parse("2026-10-01T00:00:00Z")),
                 distanceMeters = 1_200,
             )
@@ -325,7 +325,7 @@ class SegmentRecordsTest {
             SegmentView(
                 uri = AtUri("at://did:plc:alice/${Nsid.FEED_SEGMENT}/3kb"),
                 cid = Cid("bafysegment"),
-                creator = ProfileViewBasic(Did("did:plc:alice"), Handle("alice.test")),
+                creator = ProfileViewBasic(did = Did("did:plc:alice"), handle = Handle("alice.test")),
                 record = SegmentRecord("Hill", "run", "_p~iF~ps|U", "athlete", "CC0-1.0", Instant.parse("2026-10-01T00:00:00Z")),
                 distanceMeters = 1_200,
                 paths = listOf(uri),
@@ -363,7 +363,7 @@ class SegmentRecordsTest {
             SegmentView(
                 AtUri.of(alice, Nsid.FEED_SEGMENT, "3l2abcdefgh44"),
                 Cid("bafysegment"),
-                ProfileViewBasic(alice, Handle("alice.test")),
+                ProfileViewBasic(did = alice, handle = Handle("alice.test")),
                 record,
                 1_200,
             )
@@ -393,7 +393,14 @@ class SegmentRecordsTest {
                 "CC0-1.0",
                 Instant.parse("2026-10-15T12:00:00Z"),
             )
-        val view = SegmentView(uri, Cid("bafysegment"), ProfileViewBasic(alice, Handle("alice.test")), record, distanceMeters = 1_200)
+        val view =
+            SegmentView(
+                uri,
+                Cid("bafysegment"),
+                ProfileViewBasic(did = alice, handle = Handle("alice.test")),
+                record,
+                distanceMeters = 1_200,
+            )
         val effort =
             EffortView(
                 SegmentViewBasic(uri, record.name, record.sport, 1_200),
@@ -470,7 +477,7 @@ class SegmentRecordsTest {
                 best = true,
                 rank = 3,
             )
-        val entry = LeaderboardEntry(rank = 3, athlete = ProfileViewBasic(alice, Handle("alice.test")), effort = effort)
+        val entry = LeaderboardEntry(rank = 3, athlete = ProfileViewBasic(did = alice, handle = Handle("alice.test")), effort = effort)
         val output = GetSegmentLeaderboard.Output(entries = listOf(entry), viewer = entry, cursor = "611::did:plc:alice")
         val outputJson = AtJson.encodeToJsonElement(GetSegmentLeaderboard.Output.serializer(), output).jsonObject
         assertEquals(output, AtJson.decodeFromJsonElement(GetSegmentLeaderboard.Output.serializer(), outputJson))
@@ -555,7 +562,13 @@ class SegmentRecordsTest {
         assertEquals(params, XrpcParams.decode(GetSegmentMayors.Params.serializer(), encoded.groupBy({ it.name }, { it.value })))
 
         val alice = Did("did:plc:alice")
-        val entry = MayorEntry(rank = 1, athlete = ProfileViewBasic(alice, Handle("alice.test")), efforts = 14, reachedOn = "2026-10-18")
+        val entry =
+            MayorEntry(
+                rank = 1,
+                athlete = ProfileViewBasic(did = alice, handle = Handle("alice.test")),
+                efforts = 14,
+                reachedOn = "2026-10-18",
+            )
         val output =
             GetSegmentMayors.Output(
                 entries = listOf(entry),

@@ -70,7 +70,7 @@ class SegmentRepositoryTest {
         SegmentView(
             segmentUri,
             Cid("bafyseg"),
-            ProfileViewBasic(Did("did:plc:carol"), Handle("carol.test")),
+            ProfileViewBasic(did = Did("did:plc:carol"), handle = Handle("carol.test")),
             SegmentRecord("Hill", "run", "_p~iF~ps|U", "athlete", "CC0-1.0", Instant.parse("2026-10-01T00:00:00Z")),
             distanceMeters = 1000,
             viewer = SegmentViewerState(effort),
@@ -78,8 +78,8 @@ class SegmentRepositoryTest {
 
     private val profile = ElevationProfile(listOf(14_240, 14_500, 15_670))
 
-    private val entry = LeaderboardEntry(1, ProfileViewBasic(did, Handle("alice.test")), effort)
-    private val mayor = MayorEntry(1, ProfileViewBasic(did, Handle("alice.test")), efforts = 14, reachedOn = "2026-10-18")
+    private val entry = LeaderboardEntry(1, ProfileViewBasic(did = did, handle = Handle("alice.test")), effort)
+    private val mayor = MayorEntry(1, ProfileViewBasic(did = did, handle = Handle("alice.test")), efforts = 14, reachedOn = "2026-10-18")
     private val goneUri = AtUri.of(Did("did:plc:carol"), Nsid.FEED_SEGMENT, "3kgone")
     private val brokenUri = AtUri.of(Did("did:plc:carol"), Nsid.FEED_SEGMENT, "3kbroken")
 

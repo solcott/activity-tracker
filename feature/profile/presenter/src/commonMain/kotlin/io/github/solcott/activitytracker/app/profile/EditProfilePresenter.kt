@@ -240,9 +240,9 @@ private class Form(
         ProfileDetails(
             location =
                 Location(
-                        locality.text.trim().ifEmpty { null }?.toString(),
-                        region.text.trim().ifEmpty { null }?.toString(),
-                        country.value.ifEmpty { null },
+                        locality = locality.text.trim().ifEmpty { null }?.toString(),
+                        region = region.text.trim().ifEmpty { null }?.toString(),
+                        country = country.value.ifEmpty { null },
                     )
                     .takeUnless { it == Location() },
             birthDate = birthDate.value.ifEmpty { null },

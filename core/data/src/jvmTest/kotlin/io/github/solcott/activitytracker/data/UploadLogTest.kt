@@ -71,7 +71,7 @@ class UploadLogTest {
         ActivityView(
             uri = uri,
             cid = Cid("bafyrec"),
-            author = ProfileViewBasic(author, Handle("alice.test")),
+            author = ProfileViewBasic(did = author, handle = Handle("alice.test")),
             record = ActivityRecord(Sport.RIDE, start, 3600, start, title = "Morning ride"),
             likeCount = 0,
             commentCount = 0,

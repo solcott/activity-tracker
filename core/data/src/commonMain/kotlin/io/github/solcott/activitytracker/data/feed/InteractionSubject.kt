@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubThreadView
 import io.github.solcott.activitytracker.lexicon.app.CommentView
 import io.github.solcott.activitytracker.lexicon.app.PostView
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.narrower
 
 /**
  * What a like, comment or hide is on: an activity, or a post (feed/posts), or for a like a comment on either (feed/comment-likes). Writes

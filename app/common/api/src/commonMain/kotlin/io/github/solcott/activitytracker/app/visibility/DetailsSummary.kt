@@ -4,6 +4,9 @@ import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.atMost
+import io.github.solcott.activitytracker.lexicon.app.known
+import io.github.solcott.activitytracker.lexicon.app.rank
 
 /** What a folded detail list says on an activity form, chosen here for the shared and the native UI (dev/shared-display-text). */
 object DetailsSummary {

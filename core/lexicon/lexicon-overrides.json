@@ -22,15 +22,21 @@
     "community.lexicon": "io.github.solcott.activitytracker.lexicon.community"
   },
   "generated": [
+    "app.activitytracker.actor",
     "app.activitytracker.gear",
     "app.activitytracker.graph",
     "app.activitytracker.importer",
     "app.activitytracker.moderation",
     "app.activitytracker.place",
+    "app.activitytracker.space",
     "community.lexicon",
     "org.atgrp"
   ],
   "defs": {
+    "app.activitytracker.actor.activityDefaults#details": {
+      "kotlin": "DetailVisibilities",
+      "reason": "Named for what it holds; the convention's Details is defs#details' too."
+    },
     "app.activitytracker.actor.defs#details": {
       "fields": {
         "height": {
@@ -41,7 +47,9 @@
           "long": true,
           "reason": "Held as Long like the profile's other measures."
         }
-      }
+      },
+      "kotlin": "ProfileDetails",
+      "reason": "Named for what it holds; the convention's Details is activityDefaults#details' too."
     },
     "app.activitytracker.actor.defs#latestActivity": {
       "fields": {
@@ -92,6 +100,10 @@
         "value": {
           "long": true,
           "reason": "A training value, held as Long like the rest of the athlete's training figures."
+        },
+        "source": {
+          "constants": "ThresholdSource",
+          "reason": "Where a threshold value came from, named for what it is."
         }
       }
     },
@@ -112,6 +124,48 @@
         "thresholdHeartRate": {
           "long": true,
           "reason": "A training value, held as Long like the rest of the athlete's training figures."
+        },
+        "autoUpdate": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        },
+        "sports": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        },
+        "history": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        }
+      },
+      "kotlin": "TrainingDetails",
+      "reason": "Named for what it holds beside ProfileDetails; the convention's Training is too general."
+    },
+    "app.activitytracker.actor.defs#viewerState": {
+      "kotlin": "ProfileViewerState",
+      "reason": "Named for whose viewer state it is; other namespaces have viewer states too."
+    },
+    "app.activitytracker.actor.groupPrefs": {
+      "fields": {
+        "mode": {
+          "constants": "GroupMode",
+          "reason": "The grouping modes, named for what they are."
+        }
+      }
+    },
+    "app.activitytracker.actor.privacyZones#zone": {
+      "kotlin": "PrivacyZone",
+      "reason": "Named for what it is; the convention's Zone is too general for the app package."
+    },
+    "app.activitytracker.actor.profile": {
+      "fields": {
+        "sports": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        },
+        "followPolicy": {
+          "constants": "FollowPolicy",
+          "reason": "The policy's known values, named for what they are."
         }
       }
     },

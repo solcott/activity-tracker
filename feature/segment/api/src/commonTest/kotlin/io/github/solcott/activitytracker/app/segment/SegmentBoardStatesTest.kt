@@ -81,7 +81,7 @@ class SegmentBoardStatesTest {
     private fun <E> loaded(items: List<E>, viewer: E?): PagedState<E, BoardMeta<E>> =
         pagedStateOf(Outcome.Data(Page(items, BoardMeta(viewer), next = null), Origin.Network)) { it }
 
-    private fun athlete(did: Did) = ProfileViewBasic(did, Handle("${did.value.substringAfterLast(':')}.test"))
+    private fun athlete(did: Did) = ProfileViewBasic(did = did, handle = Handle("${did.value.substringAfterLast(':')}.test"))
 
     private fun time(rank: Int, did: Did, elapsed: Long) =
         LeaderboardEntry(

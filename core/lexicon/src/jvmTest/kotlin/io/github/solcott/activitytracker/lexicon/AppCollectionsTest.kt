@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.lexicon
 
+import io.github.solcott.activitytracker.lexicon.app.AthleteSpaceType
 import io.github.solcott.activitytracker.tools.lexicon.DefId
 import io.github.solcott.activitytracker.tools.lexicon.LexType
 import io.github.solcott.activitytracker.tools.lexicon.LexiconSet
@@ -23,6 +24,6 @@ class AppCollectionsTest {
 
     @Test
     fun coversEverySpaceCollection() {
-        assertTrue(AppCollections.records.containsAll(AthleteSpaceDeclaration.collections))
+        assertTrue(AppCollections.records.containsAll(AthleteSpaceType.collections))
     }
 }

@@ -49,7 +49,7 @@ class PostInteractionsTest {
             PostView(
                 uri = AtUri.of(author, Nsid.FEED_POST, rkey),
                 cid = Cid("bafy$rkey"),
-                author = ProfileViewBasic(author, Handle("${author.value.last()}.test")),
+                author = ProfileViewBasic(did = author, handle = Handle("${author.value.last()}.test")),
                 embed =
                     PostEmbedView.Proposal(
                         proposal = StrongRef(AtUri.of(author, Nsid.FEED_SEGMENT_NAME_PROPOSAL, rkey), Cid("bafyq")),
@@ -137,7 +137,7 @@ class PostInteractionsTest {
             CommentView(
                 uri = AtUri.of(carol, Nsid.FEED_COMMENT, "3kc"),
                 cid = Cid("bafyc"),
-                author = ProfileViewBasic(carol, Handle("c.test")),
+                author = ProfileViewBasic(did = carol, handle = Handle("c.test")),
                 text = "No",
                 createdAt = at,
                 audience = Visibility.FOLLOWERS,

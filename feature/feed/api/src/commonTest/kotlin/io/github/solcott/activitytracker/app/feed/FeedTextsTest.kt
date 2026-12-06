@@ -122,7 +122,7 @@ class FeedTextsTest {
 
     private val card =
         ImportCardView(
-            author = ProfileViewBasic(Did("did:plc:bob"), Handle("bob.test")),
+            author = ProfileViewBasic(did = Did("did:plc:bob"), handle = Handle("bob.test")),
             batch = "b1",
             count = 1312,
             earliestStartedAt = Instant.parse("2019-11-05T12:00:00Z"),

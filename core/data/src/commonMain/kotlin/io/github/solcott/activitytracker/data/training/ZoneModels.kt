@@ -2,6 +2,10 @@ package io.github.solcott.activitytracker.data.training
 
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.lexicon.app.HeartRateZoneModel
+import io.github.solcott.activitytracker.lexicon.app.MAX_HEART_RATE
+import io.github.solcott.activitytracker.lexicon.app.MAX_THRESHOLD_SPEED
+import io.github.solcott.activitytracker.lexicon.app.MIN_HEART_RATE
+import io.github.solcott.activitytracker.lexicon.app.MIN_THRESHOLD_SPEED
 import io.github.solcott.activitytracker.lexicon.app.PowerZoneModel
 import io.github.solcott.activitytracker.lexicon.app.SpeedZoneModel
 import io.github.solcott.activitytracker.lexicon.app.Sport
@@ -233,7 +237,7 @@ object ThresholdInput {
         text.trim().toLongOrNull()?.takeIf { it in TrainingDetails.MIN_HEART_RATE..TrainingDetails.MAX_HEART_RATE }
 
     /** Entered power text in watts; null when blank or outside the lexicon's range. */
-    fun power(text: String): Long? = text.trim().toLongOrNull()?.takeIf { it in 1..TrainingDetails.MAX_FTP }
+    fun power(text: String): Long? = text.trim().toLongOrNull()?.takeIf { it in 1..TrainingDetails.MAX_FUNCTIONAL_THRESHOLD_POWER }
 
     fun isValidHeartRate(text: String): Boolean = text.isBlank() || heartRate(text) != null
 

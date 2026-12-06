@@ -60,7 +60,8 @@ class RecentSearches(
 
     suspend fun clear() = dao.clear(account)
 
-    private fun RecentSearchEntity.toView() = ProfileViewBasic(Did(did), Handle(handle), displayName, avatar)
+    private fun RecentSearchEntity.toView() =
+        ProfileViewBasic(did = Did(did), handle = Handle(handle), displayName = displayName, avatar = avatar)
 
     companion object {
         /** Deletes [did]'s recent searches, as signing out does. */

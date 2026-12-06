@@ -21,6 +21,7 @@ import io.github.solcott.activitytracker.lexicon.app.GearYearTotals
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.ZERO
+import io.github.solcott.activitytracker.lexicon.app.narrowestBy
 import kotlin.time.Instant
 import org.jetbrains.exposed.v1.core.Alias
 import org.jetbrains.exposed.v1.core.Case

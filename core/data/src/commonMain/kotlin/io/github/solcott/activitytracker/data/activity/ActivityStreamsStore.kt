@@ -17,6 +17,7 @@ import io.github.solcott.activitytracker.lexicon.app.TrainingLoad
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.ZoneSnapshot
 import io.github.solcott.activitytracker.lexicon.app.mergeStreams
+import io.github.solcott.activitytracker.lexicon.app.narrower
 import kotlin.time.Clock
 
 /**

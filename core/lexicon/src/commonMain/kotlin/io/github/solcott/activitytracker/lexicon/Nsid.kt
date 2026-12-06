@@ -1,8 +1,14 @@
 package io.github.solcott.activitytracker.lexicon
 
+import io.github.solcott.activitytracker.lexicon.app.ActivityDefaultsRecord
+import io.github.solcott.activitytracker.lexicon.app.AthleteSpaceType
 import io.github.solcott.activitytracker.lexicon.app.BlockRecord
 import io.github.solcott.activitytracker.lexicon.app.CheckDiveSites
 import io.github.solcott.activitytracker.lexicon.app.CheckSegmentCandidates
+import io.github.solcott.activitytracker.lexicon.app.ClubDiscussionSpaceType
+import io.github.solcott.activitytracker.lexicon.app.ClubEventsSpaceType
+import io.github.solcott.activitytracker.lexicon.app.ClubPrefsRecord
+import io.github.solcott.activitytracker.lexicon.app.ClubSpaceType
 import io.github.solcott.activitytracker.lexicon.app.FinishSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.FollowApprovalRecord
 import io.github.solcott.activitytracker.lexicon.app.FollowDeclineRecord
@@ -20,12 +26,22 @@ import io.github.solcott.activitytracker.lexicon.app.GetGearActivities
 import io.github.solcott.activitytracker.lexicon.app.GetHandoffs
 import io.github.solcott.activitytracker.lexicon.app.GetModerationRole
 import io.github.solcott.activitytracker.lexicon.app.GetMutes
+import io.github.solcott.activitytracker.lexicon.app.GetProfile
 import io.github.solcott.activitytracker.lexicon.app.GetRiddenSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentLines
 import io.github.solcott.activitytracker.lexicon.app.GetSubject
+import io.github.solcott.activitytracker.lexicon.app.GroupPrefsRecord
+import io.github.solcott.activitytracker.lexicon.app.LeaderboardBracketsRecord
 import io.github.solcott.activitytracker.lexicon.app.MuteRecord
+import io.github.solcott.activitytracker.lexicon.app.NotifySpace
+import io.github.solcott.activitytracker.lexicon.app.PrivacyZonesRecord
+import io.github.solcott.activitytracker.lexicon.app.PrivateDetailsRecord
+import io.github.solcott.activitytracker.lexicon.app.ProfileRecord
 import io.github.solcott.activitytracker.lexicon.app.PutSegmentCandidates
+import io.github.solcott.activitytracker.lexicon.app.RouteTrimRecord
+import io.github.solcott.activitytracker.lexicon.app.SearchActors
 import io.github.solcott.activitytracker.lexicon.app.SearchPlaces
+import io.github.solcott.activitytracker.lexicon.app.SegmentPrefsRecord
 
 /**
  * Every NSID this app defines. [NAMESPACE] is a placeholder: rename it here (and the `lexicons/` directory + `id` fields) before any real
@@ -34,42 +50,42 @@ import io.github.solcott.activitytracker.lexicon.app.SearchPlaces
 object Nsid {
     const val NAMESPACE = "app.activitytracker"
 
-    const val ACTOR_PROFILE = "$NAMESPACE.actor.profile"
+    const val ACTOR_PROFILE = ProfileRecord.TYPE
     /** A record kept only in an athlete's tier space ([SPACE_ATHLETE]), so it never reaches the firehose and isn't indexed. */
-    const val ACTOR_PRIVATE_DETAILS = "$NAMESPACE.actor.privateDetails"
+    const val ACTOR_PRIVATE_DETAILS = PrivateDetailsRecord.TYPE
     /**
      * A record kept only in an athlete's `self` tier space ([SPACE_ATHLETE]): the visibilities new activities start with. Never indexed.
      */
-    const val ACTOR_ACTIVITY_DEFAULTS = "$NAMESPACE.actor.activityDefaults"
+    const val ACTOR_ACTIVITY_DEFAULTS = ActivityDefaultsRecord.TYPE
     /** A record kept only in an athlete's `self` tier space ([SPACE_ATHLETE]): the places hidden from their routes. Never indexed. */
-    const val ACTOR_PRIVACY_ZONES = "$NAMESPACE.actor.privacyZones"
+    const val ACTOR_PRIVACY_ZONES = PrivacyZonesRecord.TYPE
     /**
      * A record kept only in an athlete's `self` tier space ([SPACE_ATHLETE]): which [ACTOR_PRIVACY_ZONES] save their polylines were trimmed
      * by. Never indexed.
      */
-    const val ACTOR_ROUTE_TRIM = "$NAMESPACE.actor.routeTrim"
+    const val ACTOR_ROUTE_TRIM = RouteTrimRecord.TYPE
     /**
      * A record kept only in an athlete's `self` tier space ([SPACE_ATHLETE]): whether segment matching is on. Indexed from `self` only,
      * through the space, never from the firehose.
      */
-    const val ACTOR_SEGMENT_PREFS = "$NAMESPACE.actor.segmentPrefs"
+    const val ACTOR_SEGMENT_PREFS = SegmentPrefsRecord.TYPE
     /**
      * A record kept only in an athlete's `self` tier space ([SPACE_ATHLETE]), only while they've chosen age, weight and gender
      * leaderboards: their brackets. Indexed from `self` only, through the space, never from the firehose.
      */
-    const val ACTOR_LEADERBOARD_BRACKETS = "$NAMESPACE.actor.leaderboardBrackets"
+    const val ACTOR_LEADERBOARD_BRACKETS = LeaderboardBracketsRecord.TYPE
     /**
      * A record kept only in an athlete's `self` tier space ([SPACE_ATHLETE]): whether and with whom their activities may be grouped with
      * other athletes'. Indexed from `self` only, through the space, never from the firehose.
      */
-    const val ACTOR_GROUP_PREFS = "$NAMESPACE.actor.groupPrefs"
+    const val ACTOR_GROUP_PREFS = GroupPrefsRecord.TYPE
     /**
      * A record kept only in an athlete's `self` tier space ([SPACE_ATHLETE]): whether club feeds show their activities by default, and the
      * clubs whose feeds leave them out. Indexed from `self` only, through the space, never from the firehose.
      */
-    const val ACTOR_CLUB_PREFS = "$NAMESPACE.actor.clubPrefs"
-    const val ACTOR_GET_PROFILE = "$NAMESPACE.actor.getProfile"
-    const val ACTOR_SEARCH_ACTORS = "$NAMESPACE.actor.searchActors"
+    const val ACTOR_CLUB_PREFS = ClubPrefsRecord.TYPE
+    const val ACTOR_GET_PROFILE = GetProfile.NSID
+    const val ACTOR_SEARCH_ACTORS = SearchActors.NSID
 
     const val FEED_ACTIVITY = "$NAMESPACE.feed.activity"
     const val FEED_LIKE = "$NAMESPACE.feed.like"
@@ -260,9 +276,9 @@ object Nsid {
      * The space type holding an athlete's permissioned data (`lexicons/.../space/athlete.json`). Not a record collection, so it's never
      * indexed; the local PDS resolves its declaration from the lexicon authority account (`docker/scripts/publish-lexicons.sh`).
      */
-    const val SPACE_ATHLETE = "$NAMESPACE.space.athlete"
+    const val SPACE_ATHLETE = AthleteSpaceType.NSID
     /** Procedure: an athlete tells the AppView one of their [SPACE_ATHLETE] spaces exists, so it syncs it. */
-    const val SPACE_NOTIFY_SPACE = "$NAMESPACE.space.notifySpace"
+    const val SPACE_NOTIFY_SPACE = NotifySpace.NSID
 
     /**
      * A club's sports, home, cover and kind (clubs/club-records), written as the club in its [SPACE_CLUB] space and indexed only from
@@ -281,7 +297,7 @@ object Nsid {
     /** Procedure: a club exists or changed, so the AppView syncs it and asks to join it as a reader. */
     const val CLUB_NOTIFY_CLUB = "$NAMESPACE.club.notifyClub"
     /** Space type: a club's own details beside its `org.atgrp.meta` ([CLUB_PROFILE]), key `self`. */
-    const val SPACE_CLUB = "$NAMESPACE.space.club"
+    const val SPACE_CLUB = ClubSpaceType.NSID
 
     /**
      * A thread in a club's discussions (clubs/club-discussions), written by a member into their copy of the club's [SPACE_CLUB_DISCUSSION]
@@ -301,7 +317,7 @@ object Nsid {
      * Space type: a club's discussions ([CLUB_THREAD], [FEED_COMMENT], [FEED_LIKE] and [CLUB_PIN]), key `self`. Created by the club;
      * members write into their own copies of it.
      */
-    const val SPACE_CLUB_DISCUSSION = "$NAMESPACE.space.clubDiscussion"
+    const val SPACE_CLUB_DISCUSSION = ClubDiscussionSpaceType.NSID
 
     /**
      * What a club event needs beyond the community calendar's event (clubs/club-events), written as the club into its [SPACE_CLUB_EVENTS]
@@ -324,7 +340,7 @@ object Nsid {
      * Space type: a club's events ([CALENDAR_EVENT] and [CLUB_EVENT_DETAILS], written as the club; members' [CALENDAR_RSVP] and
      * [CLUB_RSVP_DETAILS] in their own copies), key `self`. Created by the club; never publicly readable.
      */
-    const val SPACE_CLUB_EVENTS = "$NAMESPACE.space.clubEvents"
+    const val SPACE_CLUB_EVENTS = ClubEventsSpaceType.NSID
 
     /*
      * The Lexicon Community calendar (`community.lexicon.*`, mirrored in `lexicon/community`), which club events are written in. Not ours:

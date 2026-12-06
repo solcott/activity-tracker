@@ -54,7 +54,7 @@ class QuotePostsTest {
             PostView(
                 uri = AtUri.of(bob, Nsid.FEED_POST, "3kpost"),
                 cid = Cid("bafypost"),
-                author = ProfileViewBasic(bob, Handle("bob.test")),
+                author = ProfileViewBasic(did = bob, handle = Handle("bob.test")),
                 embed =
                     PostEmbedView.Proposal(
                         proposal = StrongRef(AtUri.of(bob, Nsid.FEED_SEGMENT_NAME_PROPOSAL, "3kpost"), Cid("bafyq")),

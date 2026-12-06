@@ -44,7 +44,7 @@ class PostRepostsTest {
             PostView(
                 uri = AtUri.of(author, Nsid.FEED_POST, rkey),
                 cid = Cid("bafy$rkey"),
-                author = ProfileViewBasic(author, Handle("${author.value.last()}.test")),
+                author = ProfileViewBasic(did = author, handle = Handle("${author.value.last()}.test")),
                 embed =
                     PostEmbedView.Proposal(
                         proposal = StrongRef(AtUri.of(author, Nsid.FEED_SEGMENT_NAME_PROPOSAL, rkey), Cid("bafyq")),

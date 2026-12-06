@@ -47,7 +47,7 @@ class ClubDiscussionRepositoryTest : ClubRepositoryFixture() {
             uri = AtUri.of(author, Nsid.CLUB_THREAD, rkey),
             cid = Cid("bafy$rkey"),
             club = club,
-            author = ProfileViewBasic(author, Handle("${author.value.substringAfterLast(':')}.test")),
+            author = ProfileViewBasic(did = author, handle = Handle("${author.value.substringAfterLast(':')}.test")),
             title = "Thread $rkey",
             createdAt = at,
             indexedAt = at,

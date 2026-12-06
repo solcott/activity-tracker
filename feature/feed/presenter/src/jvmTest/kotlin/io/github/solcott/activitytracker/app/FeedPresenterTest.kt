@@ -258,7 +258,7 @@ class FeedPresenterTest {
         ActivityView(
             uri = AtUri.of(Did("did:plc:bob"), Nsid.FEED_ACTIVITY, "3kbob"),
             cid = Cid("bafy3kbob"),
-            author = ProfileViewBasic(Did("did:plc:bob"), Handle("bob.test")),
+            author = ProfileViewBasic(did = Did("did:plc:bob"), handle = Handle("bob.test")),
             record = ActivityRecord("run", Instant.parse("2026-03-05T08:00:00Z"), 1800, Instant.parse("2026-03-05T09:00:00Z")),
             likeCount = 0,
             commentCount = 0,
@@ -271,7 +271,7 @@ class FeedPresenterTest {
         ActivityView(
             uri = AtUri.of(Did("did:plc:alice"), Nsid.FEED_ACTIVITY, "3kride"),
             cid = Cid("bafy3kride"),
-            author = ProfileViewBasic(Did("did:plc:alice"), Handle("alice.test")),
+            author = ProfileViewBasic(did = Did("did:plc:alice"), handle = Handle("alice.test")),
             record = ActivityRecord("ride", Instant.parse("2026-03-05T08:00:00Z"), 1800, Instant.parse("2026-03-05T09:00:00Z")),
             likeCount = 0,
             commentCount = 0,
@@ -356,7 +356,7 @@ class FeedPresenterTest {
         PostView(
             uri = AtUri.of(Did("did:plc:bob"), Nsid.FEED_POST, "3kpost"),
             cid = Cid("bafypost"),
-            author = ProfileViewBasic(Did("did:plc:bob"), Handle("bob.test")),
+            author = ProfileViewBasic(did = Did("did:plc:bob"), handle = Handle("bob.test")),
             embed =
                 PostEmbedView.Proposal(
                     proposal = StrongRef(AtUri.of(Did("did:plc:bob"), Nsid.FEED_SEGMENT_NAME_PROPOSAL, "3kpost"), Cid("bafyq")),
@@ -687,7 +687,7 @@ class FeedPresenterTest {
         val navigator = FakeNavigator(FeedScreen)
         val card =
             ImportCardView(
-                author = ProfileViewBasic(Did("did:plc:bob"), Handle("bob.test"), displayName = "Bob"),
+                author = ProfileViewBasic(did = Did("did:plc:bob"), handle = Handle("bob.test"), displayName = "Bob"),
                 batch = "3m5abcdefghij",
                 count = 40,
                 earliestStartedAt = Instant.parse("2019-03-02T08:00:00Z"),

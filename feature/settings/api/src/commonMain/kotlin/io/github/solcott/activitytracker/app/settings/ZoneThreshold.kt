@@ -3,6 +3,8 @@ package io.github.solcott.activitytracker.app.settings
 import io.github.solcott.activitytracker.data.training.PaceText
 import io.github.solcott.activitytracker.data.training.PaceUnit
 import io.github.solcott.activitytracker.data.training.ThresholdInput
+import io.github.solcott.activitytracker.lexicon.app.MAX_HEART_RATE
+import io.github.solcott.activitytracker.lexicon.app.MIN_THRESHOLD_SPEED
 import io.github.solcott.activitytracker.lexicon.app.Threshold
 import io.github.solcott.activitytracker.lexicon.app.TrainingDetails
 
@@ -10,7 +12,7 @@ import io.github.solcott.activitytracker.lexicon.app.TrainingDetails
 private val HEART_RATE_DIGITS = TrainingDetails.MAX_HEART_RATE.toString().length
 
 /** The most digits a threshold power takes: the lexicon's highest, 2,500 W. */
-private val POWER_DIGITS = TrainingDetails.MAX_FTP.toString().length
+private val POWER_DIGITS = TrainingDetails.MAX_FUNCTIONAL_THRESHOLD_POWER.toString().length
 
 /** The longest pace [PaceText] writes: the lexicon's slowest threshold speed, in the unit that makes it longest. */
 private val PACE_CHARS = PaceUnit.entries.maxOf { PaceText.format(TrainingDetails.MIN_THRESHOLD_SPEED, it).length }

@@ -101,7 +101,7 @@ class ImportCombinePresenterTest {
         ActivityView(
             uri = AtUri.of(fixture.did, Nsid.FEED_ACTIVITY, rkey),
             cid = Cid("bafy$rkey"),
-            author = ProfileViewBasic(fixture.did, Handle("alice.test")),
+            author = ProfileViewBasic(did = fixture.did, handle = Handle("alice.test")),
             record =
                 ActivityRecord(
                     sport,

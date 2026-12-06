@@ -41,7 +41,7 @@ class TimelineRepostsTest {
     private val carol = Did("did:plc:carol")
     private val at = Instant.parse("2026-11-07T09:00:00Z")
 
-    private fun profile(of: Did) = ProfileViewBasic(of, Handle("${of.value.last()}.test"))
+    private fun profile(of: Did) = ProfileViewBasic(did = of, handle = Handle("${of.value.last()}.test"))
 
     private val post =
         PostView(

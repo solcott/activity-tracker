@@ -53,7 +53,7 @@ class TrailContributionsTest {
             cid = Cid("bafybob"),
             detail = TrailDetail.DOG,
             value = TrailAttributes(dog = "no"),
-            author = ProfileViewBasic(bob, Handle("bob.test")),
+            author = ProfileViewBasic(did = bob, handle = Handle("bob.test")),
             openedAt = Instant.parse("2026-11-10T00:00:00Z"),
             up = 2,
             down = 1,
@@ -63,7 +63,7 @@ class TrailContributionsTest {
         SegmentView(
             uri = segment,
             cid = Cid("bafyseg"),
-            creator = ProfileViewBasic(Did("did:plc:importer"), Handle("importer.test")),
+            creator = ProfileViewBasic(did = Did("did:plc:importer"), handle = Handle("importer.test")),
             record = SegmentRecord("Trail 214", "ride", "_p~iF~ps|U", "osm", "ODbL-1.0", Instant.parse("2026-01-01T00:00:00Z")),
             distanceMeters = 1200,
             trail = TrailAttributes(dog = "leashed"),

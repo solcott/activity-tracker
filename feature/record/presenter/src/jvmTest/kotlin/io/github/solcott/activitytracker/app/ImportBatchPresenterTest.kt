@@ -376,7 +376,7 @@ class ImportBatchPresenterTest {
             ActivityView(
                 uri = AtUri.of(fixture.did, Nsid.FEED_ACTIVITY, "3kride"),
                 cid = Cid("bafy3kride"),
-                author = ProfileViewBasic(fixture.did, Handle("alice.test")),
+                author = ProfileViewBasic(did = fixture.did, handle = Handle("alice.test")),
                 record =
                     ActivityRecord(Sport.RIDE, Instant.parse("2026-09-01T08:58:00Z"), 123 * 60L, Instant.parse("2026-09-02T00:00:00Z")),
                 likeCount = 0,
@@ -444,7 +444,7 @@ class ImportBatchPresenterTest {
             ActivityView(
                 uri = AtUri.of(fixture.did, Nsid.FEED_ACTIVITY, "3kride"),
                 cid = Cid("bafy3kride"),
-                author = ProfileViewBasic(fixture.did, Handle("alice.test")),
+                author = ProfileViewBasic(did = fixture.did, handle = Handle("alice.test")),
                 record =
                     ActivityRecord(Sport.RIDE, Instant.parse("2026-09-01T08:58:00Z"), 123 * 60L, Instant.parse("2026-09-02T00:00:00Z")),
                 likeCount = 0,

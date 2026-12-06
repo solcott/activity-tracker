@@ -24,7 +24,7 @@ class CombineRulesTest {
         ActivityView(
             uri = uri("3kride"),
             cid = Cid("bafyride"),
-            author = ProfileViewBasic(did, Handle("alice.test")),
+            author = ProfileViewBasic(did = did, handle = Handle("alice.test")),
             record =
                 ActivityRecord(
                     Sport.RIDE,

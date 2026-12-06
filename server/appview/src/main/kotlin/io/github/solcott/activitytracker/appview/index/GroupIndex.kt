@@ -11,6 +11,8 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.GroupMode
 import io.github.solcott.activitytracker.lexicon.app.GroupPrefsRecord
+import io.github.solcott.activitytracker.lexicon.app.RKEY
+import io.github.solcott.activitytracker.lexicon.app.isOn
 import kotlin.time.Duration.Companion.days
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.and

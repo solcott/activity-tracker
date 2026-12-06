@@ -66,7 +66,7 @@ class TrailPhotosPresenterTest {
             cid = Cid("bafy$rkey"),
             position = position,
             segment = segment,
-            author = ProfileViewBasic(author, Handle("${author.value.substringAfterLast(':')}.test")),
+            author = ProfileViewBasic(did = author, handle = Handle("${author.value.substringAfterLast(':')}.test")),
             conditions = listOf(TrailCondition.MUDDY),
             indexedAt = now - position.hours,
         )

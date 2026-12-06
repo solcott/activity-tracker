@@ -6,6 +6,8 @@ import io.github.solcott.activitytracker.app.text.ExplanationText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.isNoWiderThan
+import io.github.solcott.activitytracker.lexicon.app.known
 
 /**
  * What the visibility choices say that follows a rule (`VisibilityFields`), chosen here for the shared and the native UI

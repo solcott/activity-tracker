@@ -17,7 +17,7 @@ import kotlinx.collections.immutable.persistentListOf
 
 /** What a dive site's Regulars board offers and says (dive-sites/site-regulars, dev/shared-display-text). */
 class DiveSiteRegularsTextsTest {
-    private val bob = ProfileViewBasic(Did("did:plc:bob"), Handle("bob.test"), null, null)
+    private val bob = ProfileViewBasic(did = Did("did:plc:bob"), handle = Handle("bob.test"), displayName = null, avatar = null)
 
     private fun entry(rank: Int, visits: Int = 3) = DiveSiteRegularEntry(rank, bob, visits, "2026-10-26")
 
@@ -50,7 +50,7 @@ class DiveSiteRegularsTextsTest {
 
     @Test
     fun thePinnedViewersRowIsTheirs() {
-        val alice = DiveSiteRegularEntry(9, ProfileViewBasic(Did("did:plc:alice"), Handle("alice.test")), 2, "2026-10-20")
+        val alice = DiveSiteRegularEntry(9, ProfileViewBasic(did = Did("did:plc:alice"), handle = Handle("alice.test")), 2, "2026-10-20")
         val state = DiveSiteRegularsState("Blue Hole", viewerEntry = alice)
         assertTrue(state.isOwn(alice))
         assertFalse(state.isOwn(entry(1)))

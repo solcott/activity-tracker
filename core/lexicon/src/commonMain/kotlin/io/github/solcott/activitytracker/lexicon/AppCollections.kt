@@ -1,10 +1,12 @@
 package io.github.solcott.activitytracker.lexicon
 
+import io.github.solcott.activitytracker.lexicon.app.AthleteSpaceType
+
 /**
  * Every `app.activitytracker` record collection (each `"type": "record"` lexicon under `lexicons/app/activitytracker/`), whether it lives
  * in repos, spaces or both. A data export walks these in the athlete's repo (auth/data-export); the space side walks
- * [AthleteSpaceDeclaration.collections]. `AppCollectionsTest` checks this list against the lexicon files, so a new record type can't be
- * left out of an export.
+ * [AthleteSpaceType.collections]. `AppCollectionsTest` checks this list against the lexicon files, so a new record type can't be left out
+ * of an export.
  */
 object AppCollections {
     /** Sorted by NSID. */

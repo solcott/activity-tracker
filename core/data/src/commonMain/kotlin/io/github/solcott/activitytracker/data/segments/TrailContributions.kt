@@ -81,7 +81,7 @@ class TrailContributions(
                 cid = Cid(PENDING_CID),
                 detail = detail,
                 value = value,
-                author = ProfileViewBasic(clients.did, clients.handle),
+                author = ProfileViewBasic(did = clients.did, handle = clients.handle),
                 openedAt = now,
                 up = 0,
                 down = 0,

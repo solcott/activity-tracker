@@ -34,14 +34,14 @@ import kotlinx.datetime.TimeZone
 class TrailReportTextsTest {
     private val now = Instant.parse("2026-11-23T18:00:00Z")
     private val zone = TimeZone.UTC
-    private val maya = ProfileViewBasic(Did("did:plc:maya"), Handle("maya.test"), displayName = "Maya Chen")
+    private val maya = ProfileViewBasic(did = Did("did:plc:maya"), handle = Handle("maya.test"), displayName = "Maya Chen")
     private val segmentUri = AtUri.of(Did("did:plc:importer"), Nsid.FEED_SEGMENT, "osm-1")
 
     private fun segment(conditions: TrailConditions?, viewer: SegmentViewerState? = null) =
         SegmentView(
             uri = segmentUri,
             cid = Cid("bafyseg"),
-            creator = ProfileViewBasic(Did("did:plc:importer"), Handle("importer.test")),
+            creator = ProfileViewBasic(did = Did("did:plc:importer"), handle = Handle("importer.test")),
             record = SegmentRecord("Wiggly Woods", "ride", "_p~iF~ps|U", "osm", "ODbL-1.0", Instant.parse("2026-01-01T00:00:00Z")),
             distanceMeters = 2400,
             conditions = conditions,

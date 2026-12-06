@@ -75,10 +75,10 @@ class LabelTextTest {
 
     @Test
     fun aShownNameFallsBackToTheHandleWithItsAt() {
-        val carol = ProfileViewBasic(Did("did:plc:carol"), Handle("carol.test"))
+        val carol = ProfileViewBasic(did = Did("did:plc:carol"), handle = Handle("carol.test"))
         assertEquals("@carol.test", LabelText.shownName(carol).read())
         assertEquals("Carol", LabelText.shownName(carol.copy(displayName = "Carol")).read())
-        val bob = ProfileView(Did("did:plc:bob"), Handle("bob.test"))
+        val bob = ProfileView(did = Did("did:plc:bob"), handle = Handle("bob.test"))
         assertEquals("@bob.test", LabelText.shownName(bob).read())
         assertEquals("Bob", LabelText.shownName(bob.copy(displayName = "Bob")).read())
     }

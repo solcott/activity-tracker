@@ -52,7 +52,7 @@ class RejectedChangesTest {
         ActivityView(
             uri = uri,
             cid = Cid("bafyrec"),
-            author = ProfileViewBasic(author, Handle("alice.test")),
+            author = ProfileViewBasic(did = author, handle = Handle("alice.test")),
             record = record,
             likeCount = 0,
             commentCount = 0,

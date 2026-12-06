@@ -37,7 +37,7 @@ class SegmentBrowseReadsTest {
         SegmentView(
             AtUri.of(Did("did:plc:carol"), Nsid.FEED_SEGMENT, rkey),
             Cid("bafy$rkey"),
-            ProfileViewBasic(Did("did:plc:carol"), Handle("carol.test")),
+            ProfileViewBasic(did = Did("did:plc:carol"), handle = Handle("carol.test")),
             SegmentRecord("Hill $rkey", "run", "_p~iF~ps|U", "athlete", "CC0-1.0", Instant.parse("2026-10-01T00:00:00Z")),
             distanceMeters = 1000,
         )

@@ -47,7 +47,7 @@ class CommentHidePlacesTest {
         ActivityView(
             uri = uri,
             cid = Cid("bafyrec"),
-            author = ProfileViewBasic(author, Handle("${author.value.substringAfterLast(':')}.test")),
+            author = ProfileViewBasic(did = author, handle = Handle("${author.value.substringAfterLast(':')}.test")),
             record =
                 ActivityRecord(
                     sport = Sport.RUN,
@@ -71,7 +71,7 @@ class CommentHidePlacesTest {
         CommentView(
             AtUri.of(author, Nsid.FEED_COMMENT, rkey),
             Cid("bafy$rkey"),
-            ProfileViewBasic(author, Handle("${author.value.substringAfterLast(':')}.test")),
+            ProfileViewBasic(did = author, handle = Handle("${author.value.substringAfterLast(':')}.test")),
             "Nice",
             Instant.parse("2026-10-14T08:00:00Z"),
         )

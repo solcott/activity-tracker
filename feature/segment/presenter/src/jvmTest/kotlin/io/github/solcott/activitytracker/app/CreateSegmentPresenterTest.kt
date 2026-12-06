@@ -332,7 +332,10 @@ class CreateSegmentPresenterTest : ActivityTestBase() {
             privacyZones =
                 AtJson.encodeToString(
                     PrivacyZonesRecord.serializer(),
-                    PrivacyZonesRecord("3m3ygsw4ngk2d", zones = listOf(PrivacyZone(515_000_000, -1_000_000, 150))),
+                    PrivacyZonesRecord(
+                        "3m3ygsw4ngk2d",
+                        zones = listOf(PrivacyZone(latitudeE7 = 515_000_000, longitudeE7 = -1_000_000, radiusMeters = 150)),
+                    ),
                 )
             val reads = activityRequests
             chosen.eventSink(CreateSegmentEvent.Retry)

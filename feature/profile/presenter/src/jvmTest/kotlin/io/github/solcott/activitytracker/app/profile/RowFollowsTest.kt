@@ -24,7 +24,7 @@ import kotlinx.serialization.json.jsonPrimitive
 /** A list's row follow actions (graph/people-lists, Following from a row), over the profile's writes. */
 class RowFollowsTest {
     private val fixture = SessionTestFixture()
-    private val bob = ProfileViewBasic(Did("did:plc:bob"), Handle("bob.test"), viewer = ProfileViewerState())
+    private val bob = ProfileViewBasic(did = Did("did:plc:bob"), handle = Handle("bob.test"), viewer = ProfileViewerState())
 
     @Immutable private data class Rows(val follows: RowFollows, val error: UiError?) : CircuitUiState
 
@@ -103,6 +103,6 @@ class RowFollowsTest {
 
     @Test
     fun theViewersOwnRowOffersNoFollow() = runTest {
-        follows { assertNull(awaitItem().follows.follow(ProfileViewBasic(fixture.did, Handle("alice.test")))) }
+        follows { assertNull(awaitItem().follows.follow(ProfileViewBasic(did = fixture.did, handle = Handle("alice.test")))) }
     }
 }

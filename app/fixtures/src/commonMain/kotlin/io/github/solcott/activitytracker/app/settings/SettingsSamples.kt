@@ -23,6 +23,7 @@ import io.github.solcott.activitytracker.lexicon.app.SportTraining
 import io.github.solcott.activitytracker.lexicon.app.Threshold
 import io.github.solcott.activitytracker.lexicon.app.ThresholdEntry
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.narrower
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import io.github.solcott.uistate.ContentState
 import kotlinx.collections.immutable.ImmutableList
@@ -296,12 +297,16 @@ object ThresholdHistorySamples {
                             rows =
                                 persistentListOf(
                                     ThresholdHistoryRow(
-                                        ThresholdEntry(Threshold.FUNCTIONAL_THRESHOLD_POWER, 250, Fixed.CREATED_AT),
+                                        ThresholdEntry(
+                                            threshold = Threshold.FUNCTIONAL_THRESHOLD_POWER,
+                                            value = 250,
+                                            setAt = Fixed.CREATED_AT,
+                                        ),
                                         HistoryDate(2026, 5, 31),
                                         current = true,
                                     ),
                                     ThresholdHistoryRow(
-                                        ThresholdEntry(Threshold.FUNCTIONAL_THRESHOLD_POWER, 238),
+                                        ThresholdEntry(threshold = Threshold.FUNCTIONAL_THRESHOLD_POWER, value = 238),
                                         date = null,
                                         current = false,
                                     ),
@@ -354,21 +359,25 @@ object ThresholdHistorySamples {
             rows =
                 persistentListOf(
                     ThresholdHistoryRow(
-                        ThresholdEntry(Threshold.FUNCTIONAL_THRESHOLD_POWER, 250, source = "manual"),
+                        ThresholdEntry(threshold = Threshold.FUNCTIONAL_THRESHOLD_POWER, value = 250, source = "manual"),
                         HistoryDate(2026, 5, 31),
                         current = true,
                     ),
                     ThresholdHistoryRow(
-                        ThresholdEntry(Threshold.FUNCTIONAL_THRESHOLD_POWER, 238, source = "device"),
+                        ThresholdEntry(threshold = Threshold.FUNCTIONAL_THRESHOLD_POWER, value = 238, source = "device"),
                         HistoryDate(2026, 3, 2),
                         current = false,
                     ),
                     ThresholdHistoryRow(
-                        ThresholdEntry(Threshold.FUNCTIONAL_THRESHOLD_POWER, 230, source = "garmin"),
+                        ThresholdEntry(threshold = Threshold.FUNCTIONAL_THRESHOLD_POWER, value = 230, source = "garmin"),
                         HistoryDate(2026, 1, 10),
                         current = false,
                     ),
-                    ThresholdHistoryRow(ThresholdEntry(Threshold.FUNCTIONAL_THRESHOLD_POWER, 225), null, current = false),
+                    ThresholdHistoryRow(
+                        ThresholdEntry(threshold = Threshold.FUNCTIONAL_THRESHOLD_POWER, value = 225),
+                        null,
+                        current = false,
+                    ),
                 ),
             showingAll = false,
             chart =
@@ -395,12 +404,12 @@ object ThresholdHistorySamples {
             rows =
                 persistentListOf(
                     ThresholdHistoryRow(
-                        ThresholdEntry(Threshold.THRESHOLD_HEART_RATE, 170, source = "strava"),
+                        ThresholdEntry(threshold = Threshold.THRESHOLD_HEART_RATE, value = 170, source = "strava"),
                         HistoryDate(2026, 4, 12),
                         current = true,
                     ),
                     ThresholdHistoryRow(
-                        ThresholdEntry(Threshold.THRESHOLD_HEART_RATE, 170, source = "manual"),
+                        ThresholdEntry(threshold = Threshold.THRESHOLD_HEART_RATE, value = 170, source = "manual"),
                         HistoryDate(2026, 2, 1),
                         current = false,
                     ),
@@ -426,7 +435,7 @@ object ThresholdHistorySamples {
             rows =
                 persistentListOf(
                     ThresholdHistoryRow(
-                        ThresholdEntry(Threshold.MAX_HEART_RATE, 192, source = "device"),
+                        ThresholdEntry(threshold = Threshold.MAX_HEART_RATE, value = 192, source = "device"),
                         HistoryDate(2026, 3, 20),
                         current = true,
                     ),
@@ -446,17 +455,17 @@ object ThresholdHistorySamples {
             rows =
                 persistentListOf(
                     ThresholdHistoryRow(
-                        ThresholdEntry(Threshold.THRESHOLD_SPEED, 3_200, sport = Sport.RUN, source = "device"),
+                        ThresholdEntry(threshold = Threshold.THRESHOLD_SPEED, value = 3_200, sport = Sport.RUN, source = "device"),
                         HistoryDate(2026, 6, 1),
                         current = true,
                     ),
                     ThresholdHistoryRow(
-                        ThresholdEntry(Threshold.THRESHOLD_SPEED, 3_100, sport = Sport.RUN, source = "manual"),
+                        ThresholdEntry(threshold = Threshold.THRESHOLD_SPEED, value = 3_100, sport = Sport.RUN, source = "manual"),
                         HistoryDate(2026, 4, 15),
                         current = false,
                     ),
                     ThresholdHistoryRow(
-                        ThresholdEntry(Threshold.THRESHOLD_SPEED, 3_000, sport = Sport.RUN, source = "manual"),
+                        ThresholdEntry(threshold = Threshold.THRESHOLD_SPEED, value = 3_000, sport = Sport.RUN, source = "manual"),
                         HistoryDate(2026, 2, 3),
                         current = false,
                     ),
@@ -485,12 +494,12 @@ object ThresholdHistorySamples {
             rows =
                 persistentListOf(
                     ThresholdHistoryRow(
-                        ThresholdEntry(Threshold.MAX_HEART_RATE, 188, sport = Sport.RUN, source = "garmin"),
+                        ThresholdEntry(threshold = Threshold.MAX_HEART_RATE, value = 188, sport = Sport.RUN, source = "garmin"),
                         HistoryDate(2026, 5, 2),
                         current = true,
                     ),
                     ThresholdHistoryRow(
-                        ThresholdEntry(Threshold.MAX_HEART_RATE, 194, sport = Sport.RUN, source = "manual"),
+                        ThresholdEntry(threshold = Threshold.MAX_HEART_RATE, value = 194, sport = Sport.RUN, source = "manual"),
                         HistoryDate(2026, 1, 20),
                         current = false,
                     ),
@@ -528,7 +537,7 @@ object ThresholdHistorySamples {
                                 listOf(250L, 245L, 240L, 238L, 230L)
                                     .mapIndexed { i, watts ->
                                         ThresholdHistoryRow(
-                                            ThresholdEntry(Threshold.FUNCTIONAL_THRESHOLD_POWER, watts),
+                                            ThresholdEntry(threshold = Threshold.FUNCTIONAL_THRESHOLD_POWER, value = watts),
                                             HistoryDate(2026, 5 - i, 1),
                                             current = i == 0,
                                         )

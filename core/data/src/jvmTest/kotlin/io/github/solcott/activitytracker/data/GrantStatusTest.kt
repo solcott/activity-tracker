@@ -3,8 +3,8 @@ package io.github.solcott.activitytracker.data
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.data.auth.GrantFeature
 import io.github.solcott.activitytracker.data.auth.GrantStatus
-import io.github.solcott.activitytracker.lexicon.AthleteSpaceDeclaration
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.AthleteSpaceType
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.test.runTest
@@ -20,12 +20,12 @@ class GrantStatusTest {
 
     @Test
     fun everyDeclaredCollectionHasAFeature() {
-        assertEquals(emptyList(), AthleteSpaceDeclaration.collections.filter { it !in GrantFeature.byCollection })
+        assertEquals(emptyList(), AthleteSpaceType.collections.filter { it !in GrantFeature.byCollection })
     }
 
     @Test
     fun aGrantListingEveryDeclaredCollectionIsCurrent() = runTest {
-        val s = pds.session(scope = spaceScope(AthleteSpaceDeclaration.collections))
+        val s = pds.session(scope = spaceScope(AthleteSpaceType.collections))
         s.clients.resolveSpacesSupport()
 
         assertEquals(GrantStatus.Current, s.clients.grantStatus)
@@ -47,14 +47,14 @@ class GrantStatusTest {
 
     @Test
     fun aGrantMissingOneCollectionMissesItsFeature() = runTest {
-        val s = pds.session(scope = spaceScope(AthleteSpaceDeclaration.collections - Nsid.FEED_SEGMENT_NAME_VOTE))
+        val s = pds.session(scope = spaceScope(AthleteSpaceType.collections - Nsid.FEED_SEGMENT_NAME_VOTE))
 
         assertEquals(GrantStatus.Outdated(setOf(GrantFeature.SegmentsAndGroups)), s.clients.grantStatus)
     }
 
     @Test
     fun aGrantFromBeforeSpaceDeletionMissesLeaving() = runTest {
-        val before = spaceScope(AthleteSpaceDeclaration.collections).replace("&manage=delete", "")
+        val before = spaceScope(AthleteSpaceType.collections).replace("&manage=delete", "")
         val s = pds.session(scope = before)
 
         assertEquals(false, s.clients.canDeleteSpaces)

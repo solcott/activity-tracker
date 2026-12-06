@@ -603,8 +603,8 @@ class ClubRepository(
                 }
                     .getOrNull()
                 val basic =
-                    profile?.let { ProfileViewBasic(it.did, it.handle, it.displayName, it.avatar) }
-                        ?: ProfileViewBasic(request.member, Handle(request.member.value))
+                    profile?.let { ProfileViewBasic(did = it.did, handle = it.handle, displayName = it.displayName, avatar = it.avatar) }
+                        ?: ProfileViewBasic(did = request.member, handle = Handle(request.member.value))
                 ClubJoinRequest(basic, request.message, request.createdAt)
             }
     }

@@ -377,7 +377,10 @@ class ClubPresenterTest {
                             AtJson.encodeToString(
                                 SearchActors.Output.serializer(),
                                 SearchActors.Output(
-                                    listOf(members.single().actor, ProfileViewBasic(Did("did:plc:dana"), Handle("dana.test"), "Dana")),
+                                    listOf(
+                                        members.single().actor,
+                                        ProfileViewBasic(did = Did("did:plc:dana"), handle = Handle("dana.test"), displayName = "Dana"),
+                                    ),
                                 ),
                             ),
                             HttpStatusCode.OK,
@@ -389,7 +392,10 @@ class ClubPresenterTest {
                                 GetMembers.Output.serializer(),
                                 GetMembers.Output(
                                     bannedDids.map {
-                                        ClubMemberView(ProfileViewBasic(Did(it), Handle("${it.substringAfterLast(':')}.test")), emptyList())
+                                        ClubMemberView(
+                                            ProfileViewBasic(did = Did(it), handle = Handle("${it.substringAfterLast(':')}.test")),
+                                            emptyList(),
+                                        )
                                     },
                                 ),
                             ),
@@ -1701,7 +1707,12 @@ class ClubPresenterTest {
         club = fakeClubView(roles = listOf("owner", "member"))
         val repository = clubs()
         actAsClub()
-        val sent = SentClubInvite(ProfileViewBasic(Did("did:plc:frank"), Handle("frank.test"), "Frank"), "3linv1", Clock.System.now())
+        val sent =
+            SentClubInvite(
+                ProfileViewBasic(did = Did("did:plc:frank"), handle = Handle("frank.test"), displayName = "Frank"),
+                "3linv1",
+                Clock.System.now(),
+            )
         database
             .keyValue()
             .put(
@@ -1759,7 +1770,13 @@ class ClubPresenterTest {
                 access = ClubAccess.FULL,
             )
 
-        val members = listOf(ClubMemberView(ProfileViewBasic(Did("did:plc:bob"), Handle("bob.test"), "Bob"), listOf("member")))
+        val members =
+            listOf(
+                ClubMemberView(
+                    ProfileViewBasic(did = Did("did:plc:bob"), handle = Handle("bob.test"), displayName = "Bob"),
+                    listOf("member"),
+                ),
+            )
 
         fun fakeClubView(policy: String = "approval", roles: List<String>? = null, showsMembers: Boolean = false) =
             ClubView(
@@ -1875,7 +1892,7 @@ class ClubPresenterTest {
             uri = AtUri.of(Did(author), Nsid.CLUB_THREAD, rkey),
             cid = Cid("bafyrei$rkey"),
             club = Did("did:plc:lonepeak"),
-            author = ProfileViewBasic(Did(author), Handle("${author.substringAfterLast(':')}.test")),
+            author = ProfileViewBasic(did = Did(author), handle = Handle("${author.substringAfterLast(':')}.test")),
             title = "Thread $rkey",
             createdAt = Clock.System.now() - 2.hours,
             indexedAt = Clock.System.now() - 2.hours,
@@ -2296,7 +2313,7 @@ class ClubPresenterTest {
         ActivityView(
             uri = AtUri.of(Did("did:plc:alice"), Nsid.FEED_ACTIVITY, rkey),
             cid = Cid("bafy$rkey"),
-            author = ProfileViewBasic(Did("did:plc:alice"), Handle("alice.test")),
+            author = ProfileViewBasic(did = Did("did:plc:alice"), handle = Handle("alice.test")),
             record =
                 ActivityRecord(
                     sport,

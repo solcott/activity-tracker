@@ -20,7 +20,7 @@ class FeedDaysTest {
     private fun item(batch: String, at: String): TimelineItem =
         TimelineItem.ImportCard(
             ImportCardView(
-                author = ProfileViewBasic(Did("did:plc:bob"), Handle("bob.test")),
+                author = ProfileViewBasic(did = Did("did:plc:bob"), handle = Handle("bob.test")),
                 batch = batch,
                 count = 5,
                 earliestStartedAt = Instant.parse(at),

@@ -50,7 +50,7 @@ class ActorSearch(private val db: Database, private val avatars: AvatarUrls) {
                     .offset(offset.toLong())
                     .map { it[Actors.did] }
             val profiles = listedProfiles(rows, viewer, avatars)
-            SearchActors.Output(rows.mapNotNull { profiles[it] }, nextOffset(offset, pageSize, rows.size))
+            SearchActors.Output(actors = rows.mapNotNull { profiles[it] }, cursor = nextOffset(offset, pageSize, rows.size))
         }
     }
 
@@ -61,6 +61,6 @@ class ActorSearch(private val db: Database, private val avatars: AvatarUrls) {
         const val RANK_ANYWHERE = 3
 
         /** Lower case (handles are stored lower case), without the `@` people type before a handle, and within the lexicon's maxLength. */
-        fun normalize(q: String): String = q.trim().removePrefix("@").trim().take(SearchActors.MAX_QUERY_LENGTH).lowercase()
+        fun normalize(q: String): String = q.trim().removePrefix("@").trim().take(SearchActors.MAX_Q_LENGTH).lowercase()
     }
 }

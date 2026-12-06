@@ -217,7 +217,7 @@ private suspend fun profileOf(profiles: ProfileRepository, did: Did): ProfileVie
     profiles.profile(did.value)
 }
     .getOrNull()
-    ?.let { ProfileViewBasic(it.did, it.handle, it.displayName, it.avatar) }
+    ?.let { ProfileViewBasic(did = it.did, handle = it.handle, displayName = it.displayName, avatar = it.avatar) }
 
 /** The URI of the rule [ReviewDetail.citedRule] names, so Take down starts with it chosen. */
 private fun ReviewDetail.citedRuleUri(rules: List<ClubRuleView>): String? = citedRule?.let { title ->

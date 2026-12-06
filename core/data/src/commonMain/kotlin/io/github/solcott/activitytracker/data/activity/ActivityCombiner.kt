@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.lexicon.app.CombinedChannel
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.StreamChannel
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.narrower
 import io.github.solcott.activitytracker.location.LocationSample
 import kotlin.math.abs
 import kotlin.time.Duration

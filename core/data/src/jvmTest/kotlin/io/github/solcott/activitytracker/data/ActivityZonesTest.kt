@@ -104,7 +104,7 @@ class ActivityZonesTest {
         ActivityView(
             uri = uri,
             cid = Cid("bafyrec"),
-            author = ProfileViewBasic(did, Handle("alice.test")),
+            author = ProfileViewBasic(did = did, handle = Handle("alice.test")),
             record = ActivityRecord(Sport.RIDE, Instant.parse("2026-10-14T07:00:00Z"), 1800, Clock.System.now()),
             likeCount = 0,
             commentCount = 0,

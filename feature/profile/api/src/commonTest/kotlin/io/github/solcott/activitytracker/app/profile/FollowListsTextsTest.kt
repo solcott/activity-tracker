@@ -16,7 +16,8 @@ import kotlinx.collections.immutable.persistentSetOf
 
 /** What the follow lists say and offer (graph/follow-requests, dev/shared-display-text); the requests' are the Inbox's. */
 class FollowListsTextsTest {
-    private fun account(name: String) = ProfileViewBasic(Did("did:plc:$name"), Handle("$name.test"), null, null)
+    private fun account(name: String) =
+        ProfileViewBasic(did = Did("did:plc:$name"), handle = Handle("$name.test"), displayName = null, avatar = null)
 
     private val bob = account("bob")
     private val carol = account("carol")

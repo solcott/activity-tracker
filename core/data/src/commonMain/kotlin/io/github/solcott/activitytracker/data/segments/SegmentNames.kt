@@ -123,7 +123,7 @@ class SegmentNames(
                 uri = uri,
                 cid = Cid(PENDING_CID),
                 name = name,
-                proposer = ProfileViewBasic(clients.did, clients.handle),
+                proposer = ProfileViewBasic(did = clients.did, handle = clients.handle),
                 openedAt = now,
                 up = 0,
                 down = 0,
@@ -335,7 +335,7 @@ class SegmentNames(
         PostView(
             uri = AtUri.of(clients.did, Nsid.FEED_POST, requireNotNull(proposal.rkey)),
             cid = Cid(PENDING_POST_CID),
-            author = ProfileViewBasic(clients.did, clients.handle),
+            author = ProfileViewBasic(did = clients.did, handle = clients.handle),
             embed =
                 PostEmbedView.Proposal(
                     proposal = StrongRef(proposal, Cid(PENDING_CID)),
