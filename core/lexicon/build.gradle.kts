@@ -8,6 +8,10 @@ val lexiconGenerator by configurations.creating { isCanBeConsumed = false }
 
 dependencies { lexiconGenerator(projects.toolsLexicon) }
 
+// Where generateLexiconModels writes the Kotlin mirror and the detekt config of its types.
+val generatedLexiconSources = layout.buildDirectory.dir("generated/lexicon/commonMain/kotlin")
+val generatedDetektTypes = layout.buildDirectory.file("generated/lexicon/detekt/generated-lexicon.yml")
+
 // Writes the Kotlin mirror of the namespaces lexicon-overrides.json marks generated; the rest of the mirror is hand-written.
 val generateLexiconModels by
     tasks.registering(JavaExec::class) {
@@ -15,24 +19,67 @@ val generateLexiconModels by
         description = "Generates the Kotlin mirror of the generated lexicon namespaces from lexicons/ and lexicon-overrides.json."
         val lexicons = isolated.rootProject.projectDirectory.dir("lexicons")
         val overrides = layout.projectDirectory.file("lexicon-overrides.json")
-        val output = layout.buildDirectory.dir("generated/lexicon/commonMain/kotlin")
+        val output = generatedLexiconSources
+        val detektTypes = generatedDetektTypes
         classpath = lexiconGenerator
         mainClass.set("io.github.solcott.activitytracker.tools.lexicon.GeneratorMainKt")
         inputs.dir(lexicons).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("lexicons")
         inputs.file(overrides).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("overrides")
         outputs.dir(output).withPropertyName("output")
+        outputs.file(detektTypes).withPropertyName("detektTypes")
         outputs.cacheIf { true }
         argumentProviders.add(
             CommandLineArgumentProvider {
-                listOf(lexicons.asFile.absolutePath, overrides.asFile.absolutePath, output.get().asFile.absolutePath)
+                listOf(
+                    lexicons.asFile.absolutePath,
+                    overrides.asFile.absolutePath,
+                    output.get().asFile.absolutePath,
+                    detektTypes.get().asFile.absolutePath,
+                )
             },
         )
     }
 
+// The generated types as a detekt config (NameGeneratedLexiconArguments' `types`), committed beside detekt.yml so every module's detekt
+// reads it with no dependency on this build. generateLexiconDetektTypes rewrites it; checkGeneratedLexiconTypes (in check) fails when the
+// committed copy differs.
+val committedDetektTypes = isolated.rootProject.projectDirectory.file("config/detekt/generated-lexicon.yml")
+
+val generateLexiconDetektTypes by
+    tasks.registering(Copy::class) {
+        group = "build"
+        description = "Rewrites config/detekt/generated-lexicon.yml, the types NameGeneratedLexiconArguments checks, from the generator."
+        dependsOn(generateLexiconModels)
+        from(generatedDetektTypes)
+        into(committedDetektTypes.asFile.parentFile)
+    }
+
+val checkGeneratedLexiconTypes by tasks.registering {
+    group = "verification"
+    description = "Fails when config/detekt/generated-lexicon.yml differs from the types the lexicon generator now writes."
+    dependsOn(generateLexiconModels)
+    val generated = generatedDetektTypes
+    val committed = committedDetektTypes.asFile
+    inputs.file(generated).withPathSensitivity(PathSensitivity.NONE).withPropertyName("generated")
+    inputs.file(committed).withPathSensitivity(PathSensitivity.NONE).withPropertyName("committed")
+    val marker = layout.buildDirectory.file("checkGeneratedLexiconTypes/ok")
+    outputs.file(marker).withPropertyName("marker")
+    doLast {
+        if (!committed.isFile || committed.readText() != generated.get().asFile.readText()) {
+            throw GradleException(
+                "config/detekt/generated-lexicon.yml differs from the generated lexicon types. Run ./gradlew :core-lexicon:generateLexiconDetektTypes.",
+            )
+        }
+        marker.get().asFile.writeText("ok")
+    }
+}
+
+tasks.named("check") { dependsOn(checkGeneratedLexiconTypes) }
+
 kotlin {
     sourceSets {
         commonMain {
-            kotlin.srcDir(generateLexiconModels.map { it.outputs.files.singleFile })
+            kotlin.srcDir(files(generatedLexiconSources).builtBy(generateLexiconModels))
         }
         commonMain.dependencies {
             // @Immutable on the view models the UI renders. Annotation-only, so harmless on the AppView classpath.

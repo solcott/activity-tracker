@@ -34,6 +34,15 @@ class GeneratorTest {
         }
     }
 
+    @Test
+    fun `the detekt config lists every top-level generated type`() {
+        val generator = Generator(LexiconSet.load(fixture.resolve("lexicons")), Overrides.load(fixture.resolve("overrides.json")))
+        val types = generator.detektTypes().lines().filter { it.startsWith("      - ") }.map { it.removePrefix("      - ") }
+        val expected = texts(fixture.resolve("expected")).keys.map { it.removeSuffix(".kt").replace('/', '.') }
+        assertEquals(expected.sorted(), types)
+        assertTrue("  NameGeneratedLexiconArguments:\n    types:\n" in generator.detektTypes())
+    }
+
     private fun texts(root: File): Map<String, String> =
         root.walk().filter { it.isFile }.associate { it.relativeTo(root).invariantSeparatorsPath to it.readText() }.toSortedMap()
 
@@ -128,6 +137,55 @@ class GeneratorTest {
         val code = generate()
         assertTrue("sealed interface OneInputSubject" in code && "sealed interface TwoInputSubject" in code, code)
         assertTrue("val subject: OneInputSubject?" in code && "val subject: TwoInputSubject?" in code, code)
+    }
+
+    @Test
+    fun `a record with a field named type holds its type under the property the overrides name`() {
+        lexicon(
+            "com.example.item",
+            """{"main": {"type": "record", "key": "tid", "record": {"type": "object", "required": ["type"],
+              "properties": {"type": {"type": "string"}}}}}""",
+        )
+        val code =
+            generate("""{"com.example.item": {"fields": {"${'$'}type": {"property": "recordType", "reason": "type is a field."}}}}""")
+        assertTrue("public val type: String," in code, code)
+        assertTrue("public val recordType: String = TYPE" in code, code)
+        val clash = assertFailsWith<IllegalStateException> { generate() }
+        assertTrue("com.example.item.type: clashes with \$type" in clash.message.orEmpty(), clash.message)
+    }
+
+    @Test
+    fun `a query with no params uses NoParams`() {
+        lexicon(
+            "com.example.getRole",
+            """{"main": {"type": "query", "parameters": {"type": "params", "properties": {}}, "output": {"encoding": "application/json",
+              "schema": {"type": "object", "properties": {"role": {"type": "string"}}}}}}""",
+        )
+        val code = generate()
+        assertTrue("class Params" !in code, code)
+        assertTrue("XrpcQuery(NSID, NoParamsSerializer, Output.serializer())" in code, code)
+    }
+
+    @Test
+    fun `a nested def named at the top level and a ref to a nested hand-written class`() {
+        lexicon(
+            "com.example.gen.searchPlaces",
+            """{"main": {"type": "query", "output": {"encoding": "application/json", "schema": {"type": "object",
+              "required": ["places"], "properties": {"places": {"type": "array", "items": {"type": "ref", "ref": "#placeView"}}}}}},
+              "placeView": {"type": "object", "properties": {"photo": {"type": "ref", "ref": "com.example.hand.media#image"}}}}""",
+        )
+        lexicon("com.example.hand.media", """{"image": {"type": "object", "properties": {"alt": {"type": "string"}}}}""")
+        val overrides =
+            Overrides.parse(
+                """{"packages": {"com.example": "com.example"}, "generated": ["com.example.gen"], "defs": {
+                  "com.example.gen.searchPlaces#placeView": {"kotlin": "PlaceView", "reason": "Top level."},
+                  "com.example.hand.media#image": {"kotlin": "Media.Image", "reason": "Nested in its union."}}}""",
+            )
+        val files = Generator(LexiconSet.load(dir), overrides).files()
+        val code = files.joinToString("\n") { it.toString() }
+        assertTrue(files.any { it.name == "PlaceView" }, files.map { it.name }.toString())
+        assertTrue("val places: List<PlaceView>" in code && "val photo: Media.Image? = null" in code, code)
+        assertTrue("class Image" !in code, code)
     }
 
     @Test

@@ -10,7 +10,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class NameGeneratedLexiconArgumentsTest {
-    private val rule = NameGeneratedLexiconArguments(TestConfig("packages" to listOf("io.github.x.gen")))
+    private val rule =
+        NameGeneratedLexiconArguments(
+            TestConfig("types" to listOf("io.github.x.gen.AboutRecord", "io.github.x.gen.UpdateSubject", "io.github.x.app.FollowRecord")),
+        )
 
     private fun lint(code: String) =
         rule.lint(compileContentForTest(code.trimIndent(), Path.of("/repo/core/data/src/commonMain/kotlin/io/github/x/Code.kt")))
@@ -74,28 +77,27 @@ class NameGeneratedLexiconArgumentsTest {
     @Test
     fun checksListedTypesInASharedPackage() {
         val findings =
-            NameGeneratedLexiconArguments(TestConfig("types" to listOf("io.github.x.app.FollowRecord")))
-                .lint(
-                    compileContentForTest(
-                        """
-                        package io.github.x
+            rule.lint(
+                compileContentForTest(
+                    """
+                    package io.github.x
 
-                        import io.github.x.app.FollowRecord
-                        import io.github.x.app.ProfileRecord
+                    import io.github.x.app.FollowRecord
+                    import io.github.x.app.ProfileRecord
 
-                        val a = FollowRecord("subject", "at")
-                        val b = ProfileRecord("name", "about")
-                        """
-                            .trimIndent(),
-                        Path.of("/repo/core/data/src/commonMain/kotlin/io/github/x/Code.kt"),
-                    ),
-                )
+                    val a = FollowRecord("subject", "at")
+                    val b = ProfileRecord("name", "about")
+                    """
+                        .trimIndent(),
+                    Path.of("/repo/core/data/src/commonMain/kotlin/io/github/x/Code.kt"),
+                ),
+            )
         assertEquals(1, findings.size)
         assertTrue(findings.single().message.startsWith("FollowRecord"))
     }
 
     @Test
-    fun doesNothingWithoutConfiguredPackages() {
+    fun doesNothingWithoutConfiguredTypes() {
         val findings =
             NameGeneratedLexiconArguments(Config.empty)
                 .lint(

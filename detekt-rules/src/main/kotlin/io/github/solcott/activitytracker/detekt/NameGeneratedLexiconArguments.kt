@@ -17,19 +17,17 @@ import org.jetbrains.kotlin.psi.KtNameReferenceExpression
  * or moves a field can shift them. A positional argument of the same type as the one now in its place would still compile, with the value
  * in the wrong field.
  *
- * Plain analysis, without types: a call counts when its callee, or the head of a qualified callee (`UpdateSubject.Input(…)`), is a
- * capitalised name imported from one of [packages], or written in a file of one of them without an import naming it elsewhere, or one of
- * [types]: generated types in a package they share with hand-written ones.
+ * Plain analysis, without types: a call counts when its callee, or the head of a qualified callee (`UpdateSubject.Input(…)`), is one of
+ * [types], imported or written in a file of its package without an import naming it elsewhere. The generator writes [types] to
+ * `config/detekt/generated-lexicon.yml`, so the rule follows the generated namespaces, including those that share a package with
+ * hand-written types.
  */
 class NameGeneratedLexiconArguments(config: Config) :
     Rule(
         config,
         "Calls into the generated lexicon namespaces name every argument after the first, so a reordered field can't swap values.",
     ) {
-    @Configuration("The Kotlin packages the lexicon generator writes (lexicon-overrides.json's packages for its generated namespaces).")
-    private val packages: List<String> by config(emptyList())
-
-    @Configuration("Generated types, by qualified name, in a package shared with hand-written types (a namespace generated on its own).")
+    @Configuration("Every top-level type the lexicon generator writes, by qualified name (config/detekt/generated-lexicon.yml).")
     private val types: List<String> by config(emptyList())
 
     override fun visitCallExpression(expression: KtCallExpression) {
@@ -58,7 +56,7 @@ class NameGeneratedLexiconArguments(config: Config) :
         val file = call.containingKtFile
         val import = file.importDirectives.firstOrNull { it.importedName?.asString() == name }
         val pkg = if (import != null) import.importedFqName?.parent()?.asString() else file.packageFqName.asString()
-        return pkg in packages || "$pkg.$name" in types
+        return "$pkg.$name" in types
     }
 }
 

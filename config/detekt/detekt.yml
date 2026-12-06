@@ -82,21 +82,7 @@ activitytracker:
   # lexicon bump can move one, and a positional value of the same type would land in the wrong field (dev/lexicon-mirror).
   NameGeneratedLexiconArguments:
     active: true
-    packages:
-      - io.github.solcott.activitytracker.lexicon.atgrp
-      - io.github.solcott.activitytracker.lexicon.community
-    # The generated app.activitytracker.graph namespace, which shares lexicon.app with hand-written types.
-    types:
-      - io.github.solcott.activitytracker.lexicon.app.BlockRecord
-      - io.github.solcott.activitytracker.lexicon.app.FollowApprovalRecord
-      - io.github.solcott.activitytracker.lexicon.app.FollowDeclineRecord
-      - io.github.solcott.activitytracker.lexicon.app.FollowRecord
-      - io.github.solcott.activitytracker.lexicon.app.GetBlocks
-      - io.github.solcott.activitytracker.lexicon.app.GetFollowRequests
-      - io.github.solcott.activitytracker.lexicon.app.GetFollowers
-      - io.github.solcott.activitytracker.lexicon.app.GetFollows
-      - io.github.solcott.activitytracker.lexicon.app.GetMutes
-      - io.github.solcott.activitytracker.lexicon.app.MuteRecord
+    # types: every generated type, from config/detekt/generated-lexicon.yml, which the lexicon generator writes.
   # The client writes to the athlete's PDS through the outbox (data/outbox): a direct write in core/data is allowed only where an outbox
   # operation makes its writes, and in the writes listed as immediate on purpose. An entry is a class, Class.function or a file's name.
   NoDirectPdsWrites:

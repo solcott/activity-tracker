@@ -3,17 +3,20 @@ package io.github.solcott.activitytracker.tools.lexicon
 import java.io.File
 import kotlin.system.exitProcess
 
-private const val ARGS = 3
+private const val ARGS = 4
 
-/** `generateLexiconModels`' entry point: `<lexicons dir> <overrides file> <output dir>`. */
+/**
+ * `generateLexiconModels`' entry point: `<lexicons dir> <overrides file> <output dir> <detekt config file>`. The detekt config lists the
+ * generated types for `NameGeneratedLexiconArguments` ([Generator.detektTypes]).
+ */
 fun main(args: Array<String>) {
     if (args.size != ARGS) {
-        System.err.println("usage: <lexicons dir> <overrides file> <output dir>")
+        System.err.println("usage: <lexicons dir> <overrides file> <output dir> <detekt config file>")
         exitProcess(2)
     }
-    val (lexicons, overrides, out) = args.map(::File)
+    val (lexicons, overrides, out, detekt) = args.map(::File)
     try {
-        Generator(LexiconSet.load(lexicons), Overrides.load(overrides)).writeTo(out)
+        Generator(LexiconSet.load(lexicons), Overrides.load(overrides)).writeTo(out, detekt)
     } catch (e: IllegalStateException) {
         System.err.println(e.message)
         exitProcess(1)

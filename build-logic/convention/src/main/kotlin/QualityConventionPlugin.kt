@@ -33,7 +33,9 @@ class QualityConventionPlugin : Plugin<Project> {
                 source.setFrom(fileTree("src") { include("**/*.kt") })
                 buildUponDefaultConfig.set(true)
                 // `isolated` is incubating (Isolated Projects); re-check on Gradle upgrades.
-                @Suppress("UnstableApiUsage") config.setFrom(isolated.rootProject.projectDirectory.file("config/detekt/detekt.yml"))
+                // detekt.yml, then the generated types NameGeneratedLexiconArguments checks (:core-lexicon's generateLexiconDetektTypes).
+                @Suppress("UnstableApiUsage") val configDir = isolated.rootProject.projectDirectory.dir("config/detekt")
+                config.setFrom(configDir.file("detekt.yml"), configDir.file("generated-lexicon.yml"))
                 baseline.set(layout.projectDirectory.file("detekt-baseline.xml"))
                 parallel.set(true)
             }
