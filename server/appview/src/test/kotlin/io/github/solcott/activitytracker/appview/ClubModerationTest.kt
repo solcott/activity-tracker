@@ -264,6 +264,9 @@ class ClubModerationTest : ClubFixture() {
         }
         clubLabel(events, "3l1", inSpace(events, CLUB, Nsid.CALENDAR_EVENT, "3e1"), "!takedown")
         clubLabel(events, "3l2", inSpace(events, CLUB, Nsid.CALENDAR_EVENT, "3e2"), "!hide")
+        assertTrue(events.value.contains("/community.lexicon.calendar.collection/self"), "the club's calendar space")
+        // The same label from the club's discussion space names a record not held there.
+        assertTrue(!clubLabel(discussion, "3l9", inSpace(events, CLUB, Nsid.CALENDAR_EVENT, "3e2"), "!takedown"))
 
         val listed = decode(client.query(Nsid.CLUB_GET_EVENTS, "club=$CLUB", alice).bodyAsText(), GetEvents.Output.serializer()).events
         assertEquals(listOf("3e2"), listed.map { it.rkey })

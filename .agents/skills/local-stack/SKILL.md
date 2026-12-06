@@ -66,6 +66,8 @@ Ozone's web UI can't sign in to `.test` accounts locally (see the `docker.md` ru
 
 Spaces: `docker/scripts/spaces-smoke.sh alice` creates (or reuses) a space, writes, reads and deletes a record, and checks that an anonymous read is refused. It exits non-zero and names the failing call. `ProfileNotFound` with everything else healthy means the record was written before the AppView first connected. Seed a fresh account to confirm the live path works.
 
+Club events: a club's events space is a `community.lexicon.calendar.collection` space, whose declaration `publish-lexicons.sh` also publishes from `lexicons.test` (vendored in `lexicons/community/lexicon/`). A club created before events moved to that type has only an old `app.activitytracker.space.clubEvents` space, which nothing reads any more: an owner or admin taps "Turn on events" on its Events tab, or reset (ask first). `curl -s "localhost:2583/xrpc/com.atproto.space.getSpace?space=at:space/<club DID>/community.lexicon.calendar.collection/self"` needs the club's session; the AppView log's sync lines name the space too.
+
 ## debug: symptom → cause
 
 | Symptom | Likely cause → fix |

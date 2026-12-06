@@ -15,7 +15,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /*
- * Club events (clubs/club-events): the community calendar's events a club writes into its `space.clubEvents` space
+ * Club events (clubs/club-events): the community calendar's events a club writes into its events space, a `calendar.collection` space
  * ([Nsid.SPACE_CLUB_EVENTS]), with our own details beside them, and members' RSVPs.
  */
 

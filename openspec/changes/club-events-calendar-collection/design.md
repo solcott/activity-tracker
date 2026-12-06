@@ -41,11 +41,11 @@ The club's `com.atproto.label.record` labels stay in the club's own copy of the 
 
 ### 3. No migration: local clubs' events are dropped
 
-Nothing deployed holds club events, so there's no copy step and no dual read. After the switch, a club's old `clubEvents` space is ignored by clients and the AppView, which drops its rows after 24 hours, as for any space it can no longer read. Local stacks reset or re-create test clubs (`scripts/dev.sh --reset`, or "Turn on events" on an existing club, which creates the new space). If clubs have real members before this lands, this decision is revisited first.
+Nothing deployed holds club events, so there's no copy step and no dual read. After the switch, a club's old `clubEvents` space is ignored by clients and the AppView. The AppView's ordinary drop wouldn't reach it: once the type is no club space, `dropClubSpace` doesn't cover it, and a leftover `space_sync` row would be routed to the athlete handler, its key being `self`. So a data migration (V98) deletes every event, RSVP, writer and link row (all read from old spaces), the old spaces' labels and their `space_sync` rows, keeping feed tokens. Local stacks reset or re-create test clubs (`scripts/dev.sh --reset`, or "Turn on events" on an existing club, which creates the new space). If clubs have real members before this lands, this decision is revisited first.
 
 ### 4. No gate
 
-Group 1 proved resolution in production and locally. The draft's churn costs only local data while we're pre-production, and the mirror's drift check flags any change to the vendored JSON when we re-pin. Groups 2 to 4 may start now. Task 1.3 asks upstream as a courtesy and blocks nothing; an answer that objects to sibling collections sends us to the fallback in decision 1.
+Group 1 proved resolution in production and locally. The draft's churn costs only local data while we're pre-production, and the mirror's drift check flags any change to the vendored JSON when we re-pin. Groups 2 to 4 may start now. The courtesy question to upstream (task 1.3) waits on the pre-1.0 checklist (`docs/release-checklist.md`) and blocks nothing; an answer that objects to sibling collections sends us to the fallback in decision 1.
 
 ## Risks / Trade-offs
 

@@ -127,8 +127,12 @@ class ClubEventSyncTest : SpaceSyncFixture() {
         // An event in a member's copy isn't the club's, and carol has no row in the club's members.
         pds.putWriter(events, Did(alice), Nsid.CALENDAR_EVENT, "3e2", event("Alice's own"))
         pds.putWriter(events, Did(carol), Nsid.CALENDAR_RSVP, "3e1", rsvp("3e1"))
+        // Another calendar app's collection in the same space, in the club's copy and a member's: ignored, the sync still succeeds.
+        pds.put(events, OTHER_APP, "3o1", """{"${'$'}type":"$OTHER_APP","note":"from another app"}""")
+        pds.putWriter(events, Did(bob), OTHER_APP, "3o2", """{"${'$'}type":"$OTHER_APP","note":"from another app"}""")
         declare()
         syncClubs()
+        assertEquals(0, transaction(db) { SpaceSync.selectAll().where { SpaceSync.space eq events.value }.single()[SpaceSync.failures] })
 
         assertEquals(mapOf("3e1" to "Dawn patrol"), indexedEvents())
         assertEquals(8, transaction(db) { ClubEvents.selectAll().single()[ClubEvents.cap] })
@@ -198,5 +202,8 @@ class ClubEventSyncTest : SpaceSyncFixture() {
     private companion object {
         const val POLICY = "com.atproto.space.policy"
         const val CONFIRMATION = $$"""{"$type":"org.atgrp.confirmation","createdAt":"2026-10-14T07:00:00Z"}"""
+
+        /** A collection another app writes into calendar spaces, which the AppView doesn't index. */
+        const val OTHER_APP = "com.example.calendar.note"
     }
 }

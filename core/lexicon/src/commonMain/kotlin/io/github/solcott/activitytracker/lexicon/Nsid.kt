@@ -6,7 +6,6 @@ import io.github.solcott.activitytracker.lexicon.app.BlockRecord
 import io.github.solcott.activitytracker.lexicon.app.CheckDiveSites
 import io.github.solcott.activitytracker.lexicon.app.CheckSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.ClubDiscussionSpaceType
-import io.github.solcott.activitytracker.lexicon.app.ClubEventsSpaceType
 import io.github.solcott.activitytracker.lexicon.app.ClubPrefsRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubSpaceType
 import io.github.solcott.activitytracker.lexicon.app.FinishSegmentCandidates
@@ -341,10 +340,13 @@ object Nsid {
     const val CLUB_RESET_CALENDAR_FEED = "$NAMESPACE.club.resetCalendarFeed"
 
     /**
-     * Space type: a club's events ([CALENDAR_EVENT] and [CLUB_EVENT_DETAILS], written as the club; members' [CALENDAR_RSVP] and
-     * [CLUB_RSVP_DETAILS] in their own copies), key `self`. Created by the club; never publicly readable.
+     * Space type of a club's events space (clubs/club-events): the Lexicon Community's calendar space ([SPACE_CALENDAR_COLLECTION]), key
+     * `self`, so other calendar apps find the club's events there. Besides the [CALENDAR_EVENT]s the club writes and members'
+     * [CALENDAR_RSVP]s, it holds our [CLUB_EVENT_DETAILS] and the club's [LABEL_RECORD]s in the club's own copy and [CLUB_RSVP_DETAILS] in
+     * members' copies: collections its declaration doesn't list, so every grant for it names the collections it writes. Created by the
+     * club; never publicly readable.
      */
-    const val SPACE_CLUB_EVENTS = ClubEventsSpaceType.NSID
+    const val SPACE_CLUB_EVENTS = CalendarCollectionSpaceType.NSID
 
     /*
      * The Lexicon Community calendar (`community.lexicon.*`, mirrored in `lexicon/community`), which club events are written in. Not ours:
@@ -353,10 +355,7 @@ object Nsid {
     const val CALENDAR_EVENT = "community.lexicon.calendar.event"
     const val CALENDAR_RSVP = "community.lexicon.calendar.rsvp"
 
-    /**
-     * Space type: the Lexicon Community's calendar space ([CALENDAR_EVENT] and [CALENDAR_RSVP] only), key `any`. Vendored for
-     * club-events-calendar-collection; nothing writes one yet.
-     */
+    /** Space type: the Lexicon Community's calendar space, key `any`, declaring [CALENDAR_EVENT] and [CALENDAR_RSVP]. */
     const val SPACE_CALENDAR_COLLECTION = CalendarCollectionSpaceType.NSID
     const val LOCATION_ADDRESS = "community.lexicon.location.address"
     const val LOCATION_FSQ = "community.lexicon.location.fsq"

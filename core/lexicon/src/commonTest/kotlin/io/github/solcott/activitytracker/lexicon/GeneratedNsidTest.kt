@@ -6,7 +6,6 @@ import io.github.solcott.activitytracker.lexicon.app.BlockRecord
 import io.github.solcott.activitytracker.lexicon.app.CheckDiveSites
 import io.github.solcott.activitytracker.lexicon.app.CheckSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.ClubDiscussionSpaceType
-import io.github.solcott.activitytracker.lexicon.app.ClubEventsSpaceType
 import io.github.solcott.activitytracker.lexicon.app.ClubPrefsRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubSpaceType
 import io.github.solcott.activitytracker.lexicon.app.FinishSegmentCandidates
@@ -168,7 +167,6 @@ class GeneratedNsidTest {
                 Nsid.SPACE_ATHLETE to AthleteSpaceType.NSID,
                 Nsid.SPACE_CLUB to ClubSpaceType.NSID,
                 Nsid.SPACE_CLUB_DISCUSSION to ClubDiscussionSpaceType.NSID,
-                Nsid.SPACE_CLUB_EVENTS to ClubEventsSpaceType.NSID,
             )
         spaces.forEach { (name, type) -> assertEquals(name, type) }
         (records.keys + Nsid.ACTOR_GET_PROFILE + Nsid.ACTOR_SEARCH_ACTORS).forEach {
@@ -180,7 +178,7 @@ class GeneratedNsidTest {
     @Test
     fun spaceTypesHoldTheirKeysAndCollections() {
         assertEquals("any", AthleteSpaceType.KEY)
-        listOf(ClubSpaceType.KEY, ClubDiscussionSpaceType.KEY, ClubEventsSpaceType.KEY).forEach { assertEquals("literal:self", it) }
+        listOf(ClubSpaceType.KEY, ClubDiscussionSpaceType.KEY).forEach { assertEquals("literal:self", it) }
         assertEquals(Nsid.ACTOR_PRIVATE_DETAILS, AthleteSpaceType.collections.first())
         assertEquals(listOf(Nsid.CLUB_PROFILE), ClubSpaceType.collections)
     }
@@ -199,5 +197,6 @@ class GeneratedNsidTest {
         assertEquals(CalendarCollectionSpaceType.NSID, Nsid.SPACE_CALENDAR_COLLECTION)
         assertEquals("any", CalendarCollectionSpaceType.KEY)
         assertEquals(listOf(Nsid.CALENDAR_EVENT, Nsid.CALENDAR_RSVP), CalendarCollectionSpaceType.collections)
+        assertEquals(CalendarCollectionSpaceType.NSID, Nsid.SPACE_CLUB_EVENTS, "a club's events space is the community calendar's")
     }
 }
