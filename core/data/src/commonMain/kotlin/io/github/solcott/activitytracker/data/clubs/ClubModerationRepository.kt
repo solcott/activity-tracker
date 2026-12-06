@@ -22,6 +22,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.activitytracker.lexicon.atgrp.ALL
 import io.github.solcott.activitytracker.lexicon.atgrp.LabelerRecord
 import io.github.solcott.activitytracker.lexicon.atgrp.MembershipRecord
+import io.github.solcott.activitytracker.lexicon.atgrp.ModEvent
 import io.github.solcott.activitytracker.lexicon.atgrp.ModEventView
 import io.github.solcott.activitytracker.lexicon.atgrp.ModReasonType
 import io.github.solcott.activitytracker.lexicon.atgrp.ModSort
@@ -57,6 +58,9 @@ enum class ReviewAnswer {
 
     /** Keep the author's membership as `banned` alone, and label their account `banned` in the members space. */
     BAN,
+
+    /** On a subject its author's appeal reopened: delete the club's `!takedown` and `!hide` labels on it. */
+    REVERSE,
 }
 
 /** A club the athlete moderates with open reports, for the Inbox and Manage club's banner; [view] is the club's row, when it's known. */
@@ -156,6 +160,7 @@ class ClubModerationRepository(
             ReviewAnswer.TAKE_DOWN -> label(club, subject, LabelValue.TAKEDOWN, reason)
             ReviewAnswer.REMOVE -> clubs.removeMember(club, author)
             ReviewAnswer.BAN -> ban(club, author)
+            ReviewAnswer.REVERSE -> reverse(club, subject)
         }
         val note = listOfNotNull(answer.name.lowercase(), rule?.let { "rule: $it" }).joinToString("; ")
         sessions.call(club) { it.procedure(UpdateSubject.method, UpdateSubject.Input(subject, status = ModStatus.RESOLVED, note = note)) }
@@ -186,13 +191,30 @@ class ClubModerationRepository(
      */
     private suspend fun label(club: Did, subject: String, value: String, reason: ClubLabelReason? = null) {
         val space = spaceOfSubject(club, subject)
-        if (space.type != Nsid.ATGRP_MEMBERS) {
-            val scope = sessions.scope(club)
-            if (scope == null || !SpaceScopes.canWrite(scope, space.type, Nsid.LABEL_RECORD))
-                throw ClubModerationScopeMissingException(club)
-        }
+        requireLabelScope(club, space)
         val record = AtJson.encodeToJsonElement(LabelRecord.serializer(), LabelRecord(subject, value, clock.now(), reason = reason))
         sessions.asClub(club) { it.putRecord(space, Nsid.LABEL_RECORD, Tid.next(clock), record) }
+    }
+
+    /**
+     * Takes [club]'s action on [subject] back: deletes, as the club, every `!takedown` and `!hide` label record it wrote on it that its
+     * history still holds live. With none live (deleted elsewhere already), nothing is deleted.
+     */
+    private suspend fun reverse(club: Did, subject: String) {
+        val live = liveActionLabels(club, history(club, subject).events)
+        if (live.isEmpty()) return
+        requireLabelScope(club, spaceOfSubject(club, subject))
+        for (label in live) {
+            val uri = SpaceRecordUri(label.uri)
+            sessions.asClub(club) { it.deleteRecord(uri.space, uri.collection, uri.rkey) }
+        }
+    }
+
+    /** Fails with [ClubModerationScopeMissingException] when the session as [club] can't write labels in [space]. */
+    private suspend fun requireLabelScope(club: Did, space: SpaceUri) {
+        if (space.type == Nsid.ATGRP_MEMBERS) return
+        val scope = sessions.scope(club)
+        if (scope == null || !SpaceScopes.canWrite(scope, space.type, Nsid.LABEL_RECORD)) throw ClubModerationScopeMissingException(club)
     }
 
     /** The reasons [club] accepts reports for, from its labeler declaration: every known one when it declares none or can't be read. */
@@ -264,6 +286,20 @@ class ClubModerationRepository(
         /** The repo-style URI the AppView serves for the space record [subject], or null for an account. */
         fun appViewUri(subject: String): AtUri? =
             if (subject.startsWith("did:")) null else SpaceRecordUri(subject).let { AtUri.of(it.repo, it.collection, it.rkey) }
+
+        /**
+         * The `!takedown` and `!hide` labels [club] wrote (any writer's when null, as in an author's own history of one club) that a
+         * subject's [events] (any order) still hold live: each label record's newest event, kept when it isn't a deletion; oldest first.
+         */
+        fun liveActionLabels(club: Did?, events: List<ModEventView>): List<ModEvent.Label> =
+            events
+                .sortedBy { it.createdAt }
+                .mapNotNull { it.event as? ModEvent.Label }
+                .filter { it.value == LabelValue.TAKEDOWN || it.value == LabelValue.HIDE }
+                .filter { club == null || runCatching { SpaceRecordUri(it.uri).repo == club }.getOrDefault(false) }
+                .associateBy { it.uri }
+                .values
+                .filter { it.deleted != true }
 
         /** Who a report on [subject] is about: the record's author, or the account itself. */
         fun authorOf(subject: String): Did = if (subject.startsWith("did:")) Did(subject) else SpaceRecordUri(subject).repo
