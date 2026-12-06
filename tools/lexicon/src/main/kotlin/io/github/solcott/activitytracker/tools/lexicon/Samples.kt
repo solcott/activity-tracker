@@ -16,10 +16,12 @@ internal class Samples(private val lexicons: LexiconSet) {
     fun of(obj: LexType.Obj, nsid: String): JsonObject = objectAt(obj, nsid, nsid, depth = 0)
 
     /** The object def [id] as a union member, with its `$type`; null when it isn't an object or record. */
-    fun member(id: DefId): JsonObject? =
-        when (val type = lexicons[id]) {
-            is LexType.Obj -> objectAt(type, id.nsid, id.toString(), depth = 0)
-            is LexType.Record -> objectAt(type.record, id.nsid, id.toString(), depth = 0)
+    fun member(id: DefId): JsonObject? = member(id, depth = 0)
+
+    private fun member(id: DefId, depth: Int): JsonObject? =
+        when (val type = lexicons[id].takeIf { depth <= MAX_DEPTH }) {
+            is LexType.Obj -> objectAt(type, id.nsid, id.toString(), depth)
+            is LexType.Record -> objectAt(type.record, id.nsid, id.toString(), depth)
             else -> null
         }
 
@@ -31,7 +33,10 @@ internal class Samples(private val lexicons: LexiconSet) {
             is LexType.Array -> JsonArray(emptyList())
             is LexType.Blob -> BLOB
             is LexType.Unknown -> JsonObject(emptyMap())
-            is LexType.Union -> JsonObject(mapOf(TYPE to JsonPrimitive(UNKNOWN_MEMBER)))
+            // An open union takes a member no one knows; a closed one refuses that, so it takes its first member.
+            is LexType.Union ->
+                if (type.closed) type.refs.firstOrNull()?.let { member(DefId.of(it, nsid), depth) } ?: JsonObject(emptyMap())
+                else JsonObject(mapOf(TYPE to JsonPrimitive(UNKNOWN_MEMBER)))
             is LexType.Obj -> if (depth > MAX_DEPTH) JsonObject(emptyMap()) else objectAt(type, nsid, null, depth)
             is LexType.Ref -> ref(DefId.of(type.ref, nsid), depth)
             else -> JsonObject(emptyMap())

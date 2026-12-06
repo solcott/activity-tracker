@@ -101,8 +101,8 @@ internal object LexiconParser {
             "string" ->
                 LexType.Str(
                     format = json.string("format"),
-                    knownValues = json.strings("knownValues"),
-                    enum = json.strings("enum"),
+                    knownValues = json.strings("knownValues", where),
+                    enum = json.strings("enum", where),
                     maxLength = json.int("maxLength"),
                     maxGraphemes = json.int("maxGraphemes"),
                     default = json.string("default"),
@@ -113,7 +113,7 @@ internal object LexiconParser {
             "ref" -> LexType.Ref(json.string("ref") ?: throw LexiconParseException("$where: ref without a ref"), description)
             "union" ->
                 LexType.Union(
-                    json.strings("refs") ?: throw LexiconParseException("$where: union without refs"),
+                    json.strings("refs", where) ?: throw LexiconParseException("$where: union without refs"),
                     (json["closed"] as? JsonPrimitive)?.booleanOrNull ?: false,
                     description,
                 )
@@ -125,7 +125,7 @@ internal object LexiconParser {
                 )
             "object",
             "params" -> obj(json, where)
-            "blob" -> LexType.Blob(json.long("maxSize"), json.strings("accept"), description)
+            "blob" -> LexType.Blob(json.long("maxSize"), json.strings("accept", where), description)
             "unknown" -> LexType.Unknown(description)
             "token" -> LexType.Token(description)
             "record" ->
@@ -162,8 +162,8 @@ internal object LexiconParser {
     private fun obj(json: JsonObject, where: String): LexType.Obj =
         LexType.Obj(
             properties = (json["properties"] as? JsonObject).orEmpty().mapValues { (name, value) -> type(value, "$where.$name") },
-            required = json.strings("required").orEmpty().toSet(),
-            nullable = json.strings("nullable").orEmpty().toSet(),
+            required = json.strings("required", where).orEmpty().toSet(),
+            nullable = json.strings("nullable", where).orEmpty().toSet(),
             description = json.string("description"),
         )
 
@@ -173,5 +173,9 @@ internal object LexiconParser {
 
     private fun JsonObject.long(key: String): Long? = (this[key] as? JsonPrimitive)?.longOrNull
 
-    private fun JsonObject.strings(key: String): List<String>? = (this[key] as? JsonArray)?.map { (it as JsonPrimitive).content }
+    private fun JsonObject.strings(key: String, where: String): List<String>? =
+        (this[key] as? JsonArray)?.map {
+            (it as? JsonPrimitive)?.takeIf { value -> value.isString }?.content
+                ?: throw LexiconParseException("$where: $key holds $it, not a string")
+        }
 }

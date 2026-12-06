@@ -101,3 +101,57 @@ object PutThing {
 
     val method = XrpcProcedure("com.example.putThings", Input.serializer(), Output.serializer())
 }
+
+/** Two methods naming one NSID. */
+object TwiceOne {
+    val method = XrpcProcedure("com.example.twice", PutThing.Input.serializer(), PutThing.Output.serializer())
+}
+
+object TwiceTwo {
+    val method = XrpcProcedure("com.example.twice", PutThing.Input.serializer(), PutThing.Output.serializer())
+}
+
+/** A query whose params serializer can't describe itself, and whose output lacks the lexicon's `ok`. */
+object BrokenParams {
+    object Unreadable : KSerializer<Unit> {
+        override val descriptor: SerialDescriptor
+            get() = error("no descriptor")
+
+        override fun deserialize(decoder: Decoder) = Unit
+
+        override fun serialize(encoder: Encoder, value: Unit) = Unit
+    }
+
+    @Serializable data class Output(val name: String)
+
+    val method = XrpcQuery("com.example.brokenParams", Unreadable, Output.serializer())
+}
+
+/** A record whose required union is closed: an unknown member doesn't decode. */
+@Serializable data class PickedRecord(val pick: Pick, @SerialName("\$type") val type: String = "com.example.picked")
+
+@Serializable(with = PickSerializer::class)
+sealed interface Pick {
+    @Serializable
+    data class Dot(val size: Int, @SerialName("\$type") val type: String = TYPE) : Pick {
+        companion object {
+            const val TYPE = "com.example.picked#dot"
+        }
+    }
+}
+
+object PickSerializer : KSerializer<Pick> {
+    override val descriptor: SerialDescriptor = SerialDescriptor("Pick", JsonObject.serializer().descriptor)
+
+    override fun deserialize(decoder: Decoder): Pick {
+        val json = (decoder as JsonDecoder).decodeJsonElement() as JsonObject
+        val type = (json["\$type"] as? JsonPrimitive)?.content
+        if (type != Pick.Dot.TYPE) throw SerializationException("Pick has no member $type")
+        return decoder.json.decodeFromJsonElement(Pick.Dot.serializer(), json)
+    }
+
+    override fun serialize(encoder: Encoder, value: Pick) =
+        when (value) {
+            is Pick.Dot -> encoder.encodeSerializableValue(Pick.Dot.serializer(), value)
+        }
+}

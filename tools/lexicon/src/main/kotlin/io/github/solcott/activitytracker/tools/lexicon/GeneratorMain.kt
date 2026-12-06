@@ -17,5 +17,8 @@ fun main(args: Array<String>) {
     } catch (e: IllegalStateException) {
         System.err.println(e.message)
         exitProcess(1)
+    } catch (e: LexiconParseException) {
+        System.err.println(e.message)
+        exitProcess(1)
     }
 }
