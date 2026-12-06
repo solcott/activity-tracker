@@ -9,8 +9,6 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.ChannelSource
 import io.github.solcott.activitytracker.lexicon.app.CombinedActivity
 import io.github.solcott.activitytracker.lexicon.app.CombinedChannel
-import io.github.solcott.activitytracker.lexicon.app.CommentHideRecord
-import io.github.solcott.activitytracker.lexicon.app.CommentRecord
 import io.github.solcott.activitytracker.lexicon.app.CommentView
 import io.github.solcott.activitytracker.lexicon.app.FollowApprovalRecord
 import io.github.solcott.activitytracker.lexicon.app.FollowDeclineRecord
@@ -21,7 +19,6 @@ import io.github.solcott.activitytracker.lexicon.app.GetComments
 import io.github.solcott.activitytracker.lexicon.app.GetFollowRequests
 import io.github.solcott.activitytracker.lexicon.app.GetTimeline
 import io.github.solcott.activitytracker.lexicon.app.HeartRateZoneModel
-import io.github.solcott.activitytracker.lexicon.app.LikeRecord
 import io.github.solcott.activitytracker.lexicon.app.Location
 import io.github.solcott.activitytracker.lexicon.app.NotifySpace
 import io.github.solcott.activitytracker.lexicon.app.PrivacyZone
@@ -31,7 +28,6 @@ import io.github.solcott.activitytracker.lexicon.app.ProfileDetails
 import io.github.solcott.activitytracker.lexicon.app.ProfileRecord
 import io.github.solcott.activitytracker.lexicon.app.ProfileView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
-import io.github.solcott.activitytracker.lexicon.app.ReplyRef
 import io.github.solcott.activitytracker.lexicon.app.RouteTrimRecord
 import io.github.solcott.activitytracker.lexicon.app.SensorType
 import io.github.solcott.activitytracker.lexicon.app.SpeedZoneModel
@@ -437,68 +433,12 @@ class RecordSerializationTest {
     }
 
     @Test
-    fun likeRecordCarriesItsTypeAndRoundTrips() {
-        val subject = StrongRef(AtUri("at://did:plc:bob/${Nsid.FEED_ACTIVITY}/3kact"), Cid("bafy3kact"))
-        val like = LikeRecord(subject, Instant.parse("2026-10-14T09:00:00Z"))
-        val json = AtJson.encodeToJsonElement(LikeRecord.serializer(), like).jsonObject
-        assertEquals("app.activitytracker.feed.like", json["\$type"]?.jsonPrimitive?.content)
-        assertEquals(like, AtJson.decodeFromJsonElement(LikeRecord.serializer(), json))
-    }
-
-    @Test
-    fun commentRecordAudienceIsOptional() {
-        val subject = StrongRef(AtUri("at://did:plc:bob/${Nsid.FEED_ACTIVITY}/3kact"), Cid("bafy3kact"))
-        val public = CommentRecord(subject, "Nice!", Instant.parse("2026-10-14T09:00:00Z"))
-        val publicJson = AtJson.encodeToJsonElement(CommentRecord.serializer(), public).jsonObject
-        assertEquals(Nsid.FEED_COMMENT, publicJson["\$type"]?.jsonPrimitive?.content)
-        assertFalse("audience" in publicJson)
-        assertEquals(public, AtJson.decodeFromJsonElement(CommentRecord.serializer(), publicJson))
-        val followers = public.copy(audience = Visibility.FOLLOWERS)
-        val followersJson = AtJson.encodeToJsonElement(CommentRecord.serializer(), followers).jsonObject
-        assertEquals(Visibility.FOLLOWERS, followersJson["audience"]?.jsonPrimitive?.content)
-        assertEquals(followers, AtJson.decodeFromJsonElement(CommentRecord.serializer(), followersJson))
-    }
-
-    @Test
-    fun commentRecordReplyRoundTrips() {
-        val subject = StrongRef(AtUri("at://did:plc:alice/${Nsid.FEED_ACTIVITY}/3kact"), Cid("bafy3kact"))
-        val root = StrongRef(AtUri("at://did:plc:bob/${Nsid.FEED_COMMENT}/3kroot"), Cid("bafy3kroot"))
-        val parent = StrongRef(AtUri("at://did:plc:carol/${Nsid.FEED_COMMENT}/3kparent"), Cid("bafy3kparent"))
-        val reply = CommentRecord(subject, "Agreed", Instant.parse("2026-10-14T09:00:00Z"), reply = ReplyRef(root, parent))
-        val json = AtJson.encodeToJsonElement(CommentRecord.serializer(), reply).jsonObject
-        val replyJson = json["reply"]?.jsonObject
-        assertEquals(root.uri.value, replyJson?.get("root")?.jsonObject?.get("uri")?.jsonPrimitive?.content)
-        assertEquals(parent.cid.value, replyJson?.get("parent")?.jsonObject?.get("cid")?.jsonPrimitive?.content)
-        assertEquals(reply, AtJson.decodeFromJsonElement(CommentRecord.serializer(), json))
-    }
-
-    @Test
-    fun commentRecordWithoutReplyIsTopLevel() {
-        val json =
-            """{"${'$'}type":"${Nsid.FEED_COMMENT}","subject":{"uri":"at://did:plc:alice/${Nsid.FEED_ACTIVITY}/3kact","cid":"bafy"},""" +
-                """"text":"Hi","createdAt":"2026-10-14T09:00:00Z"}"""
-        val record = AtJson.decodeFromString(CommentRecord.serializer(), json)
-        assertNull(record.reply)
-        assertFalse("reply" in AtJson.encodeToJsonElement(CommentRecord.serializer(), record).jsonObject)
-    }
-
-    @Test
     fun visibilityNarrowerOverEveryPair() {
         for ((i, a) in Visibility.all.withIndex()) {
             for ((j, b) in Visibility.all.withIndex()) {
                 assertEquals(Visibility.all[maxOf(i, j)], Visibility.narrower(a, b), "narrower($a, $b)")
             }
         }
-    }
-
-    @Test
-    fun commentHideRecordCarriesItsTypeAndRoundTrips() {
-        val hide = CommentHideRecord(AtUri("at://did:plc:bob/${Nsid.FEED_COMMENT}/3kcom"), Instant.parse("2026-10-14T09:00:00Z"))
-        val json = AtJson.encodeToJsonElement(CommentHideRecord.serializer(), hide).jsonObject
-        assertEquals(Nsid.FEED_COMMENT_HIDE, json["\$type"]?.jsonPrimitive?.content)
-        assertEquals("at://did:plc:bob/${Nsid.FEED_COMMENT}/3kcom", json["subject"]?.jsonPrimitive?.content)
-        assertEquals(hide, AtJson.decodeFromJsonElement(CommentHideRecord.serializer(), json))
-        assertTrue(Nsid.FEED_COMMENT_HIDE in Nsid.indexedCollections)
     }
 
     @Test

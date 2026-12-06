@@ -985,125 +985,6 @@ data class DiveSiteRecord(
 }
 
 /**
- * `app.activitytracker.feed.activityInvite`: the athlete added [invitee], who follows them, to their own activity [subject]
- * (feed/activity-invites). It lives only in their [AthleteSpace.SELF] space, and its rkey is [rkey] of the two, so adding is an idempotent
- * put and cancelling a delete.
- */
-@Serializable
-data class ActivityInviteRecord(
-    val subject: AtUri,
-    val invitee: Did,
-    val createdAt: Instant,
-    @SerialName($$"$type") val type: String = Nsid.FEED_ACTIVITY_INVITE,
-) {
-    companion object {
-        /** The most invitees an activity has; the AppView ignores invites past the first [MAX] by creation time. */
-        const val MAX = 20
-
-        /** The rkey of [invitee]'s invite to the activity with [activityRkey]. */
-        fun rkey(activityRkey: String, invitee: Did): String = "$activityRkey:${invitee.value}"
-    }
-}
-
-/**
- * `app.activitytracker.feed.activityInviteDecline`: the athlete declined the [ActivityInviteRecord] at [subject]. It lives only in their
- * [AthleteSpace.SELF] space and the AppView never stores it, so the inviter never learns of it.
- */
-@Serializable
-data class ActivityInviteDeclineRecord(
-    val subject: AtUri,
-    val createdAt: Instant,
-    @SerialName($$"$type") val type: String = Nsid.FEED_ACTIVITY_INVITE_DECLINE,
-)
-
-/**
- * `app.activitytracker.feed.segmentStar`: the athlete starred the segment [subject]. It lives only in their [AthleteSpace.SELF] space and
- * only they read it: the AppView never stores it. Its rkey is derived from [subject]'s URI (`segmentStarRkey` in `core/atproto`), so
- * there's at most one per segment and unstarring needs no lookup.
- */
-@Serializable
-data class SegmentStarRecord(
-    val subject: StrongRef,
-    val createdAt: Instant,
-    @SerialName($$"$type") val type: String = Nsid.FEED_SEGMENT_STAR,
-)
-
-/**
- * `app.activitytracker.feed.segmentNameProposal`: a proposed new name for [segment] (segments/segment-names), or for a dive site
- * (dive-sites/site-names) when [segment] names a [Nsid.FEED_DIVE_SITE]. Public, so it lives only in the proposer's repo and names them.
- * Rewriting it with a different name while it's open clears its votes.
- */
-@Serializable
-data class SegmentNameProposalRecord(
-    /** The `feed.segment` or `feed.diveSite` the name is for, told apart by its collection. */
-    val segment: AtUri,
-    /** At most 100 graphemes, not empty once trimmed. */
-    val name: String,
-    val createdAt: Instant,
-    @SerialName($$"$type") val type: String = Nsid.FEED_SEGMENT_NAME_PROPOSAL,
-) {
-    companion object {
-        const val MAX_NAME_GRAPHEMES = 100
-    }
-}
-
-/** `app.activitytracker.feed.segmentNameVote#direction` values. */
-object SegmentNameVoteDirection {
-    const val UP = "up"
-    const val DOWN = "down"
-}
-
-/**
- * `app.activitytracker.feed.segmentNameVote`: a vote on a [SegmentNameProposalRecord], for a segment or a dive site, at the version
- * [subject] names. Private, so it lives only in the voter's [AthleteSpace.INTERACTIONS] space; the AppView serves only totals.
- */
-@Serializable
-data class SegmentNameVoteRecord(
-    val subject: StrongRef,
-    /** A [SegmentNameVoteDirection] value; any other is ignored. */
-    val direction: String,
-    val createdAt: Instant,
-    @SerialName($$"$type") val type: String = Nsid.FEED_SEGMENT_NAME_VOTE,
-)
-
-/**
- * `app.activitytracker.feed.trailDetailSuggestion`: a suggested [value] for one [detail] of a segment's trail details
- * (segments/trail-detail-suggestions). Public, so it lives only in the author's repo and names them. Rewriting it with a different value
- * while it's open clears its votes.
- */
-@Serializable
-data class TrailDetailSuggestionRecord(
-    val segment: AtUri,
-    /** A [TrailDetail.suggestable] name; any other is ignored. */
-    val detail: String,
-    /** Only [detail]'s fields, as [TrailDetail.isSuggestion] checks. */
-    val value: TrailAttributes,
-    val createdAt: Instant,
-    @SerialName($$"$type") val type: String = Nsid.FEED_TRAIL_DETAIL_SUGGESTION,
-)
-
-/**
- * `app.activitytracker.feed.trailDetailVote`: a vote on a [TrailDetailSuggestionRecord] at the version [subject] names (up or down), or a
- * confirmation of a segment's [detail] holding [value] as it was in effect (still or changed). Private, so it lives only in the voter's
- * [AthleteSpace.INTERACTIONS] space; the AppView serves only totals.
- */
-@Serializable
-data class TrailDetailVoteRecord(
-    /** A [TrailDetailVoteDirection] value; any other is ignored. */
-    val direction: String,
-    val createdAt: Instant,
-    /** The suggestion voted on; null for a confirmation. */
-    val subject: StrongRef? = null,
-    /** For a confirmation: the segment. */
-    val segment: AtUri? = null,
-    /** For a confirmation: a [TrailDetail] name. */
-    val detail: String? = null,
-    /** For a confirmation: the detail's value in effect, only its fields ([TrailDetail.valueOf]). */
-    val value: TrailAttributes? = null,
-    @SerialName($$"$type") val type: String = Nsid.FEED_TRAIL_DETAIL_VOTE,
-)
-
-/**
  * `app.activitytracker.feed.activitySource`: the file an activity was imported from, gzipped, under its activity's rkey. It can hold device
  * serial numbers and exact positions, so it's stored only in the athlete's [AthleteSpace.SELF] space, whatever the activity's visibility,
  * and only the athlete reads it: the AppView ignores it. Activities imported from one logbook file each have their own record naming the
@@ -1919,56 +1800,6 @@ object SensorType {
     const val OTHER = "other"
 }
 
-@Serializable
-data class LikeRecord(
-    val subject: StrongRef,
-    val createdAt: Instant,
-    @SerialName($$"$type") val type: String = Nsid.FEED_LIKE,
-)
-
-/** `app.activitytracker.feed.repost`: a repost of someone else's post (feed/reposts), placed like a like by the post's visibility. */
-@Serializable
-data class RepostRecord(
-    val subject: StrongRef,
-    val createdAt: Instant,
-    @SerialName($$"$type") val type: String = Nsid.FEED_REPOST,
-)
-
-@Serializable
-data class CommentRecord(
-    val subject: StrongRef,
-    val text: String,
-    val createdAt: Instant,
-    /**
-     * The [Visibility] the comment was written for: the activity's as the commenter's view showed it, narrowed for a reply to the audience
-     * of the comment it answers ([Visibility.narrower]). Null means [Visibility.PUBLIC]. A comment is stored by its audience: in the repo
-     * for public, else in the commenter's interactions space. The AppView never shows the comment wider, even if the activity is widened.
-     */
-    val audience: String? = null,
-    /** Set on a reply; [subject] still names the activity. */
-    val reply: ReplyRef? = null,
-    @SerialName($$"$type") val type: String = Nsid.FEED_COMMENT,
-)
-
-/**
- * `app.activitytracker.feed.comment#replyRef`: threads are one level deep, so every reply is listed in [root]'s thread, however deep the
- * chain of replies it answers. [parent] is the comment answered: [root] itself or a reply in its thread.
- */
-@Serializable data class ReplyRef(val root: StrongRef, val parent: StrongRef)
-
-/**
- * `app.activitytracker.feed.commentHide`: the athlete hid the comment [subject] on one of their own activities. It's stored where their
- * like on that activity would be (the repo for a public one, else their interactions space), and its rkey is derived from [subject]
- * (`commentHideRkey` in `core/atproto`, which needs SHA-256), so there's at most one per comment and unhiding needs no lookup. Only the
- * activity's athlete's hide counts.
- */
-@Serializable
-data class CommentHideRecord(
-    val subject: AtUri,
-    val createdAt: Instant,
-    @SerialName($$"$type") val type: String = Nsid.FEED_COMMENT_HIDE,
-)
-
 /** `app.bsky.graph.block`, as the AppView reads it from an athlete's repo. Clients never write it. */
 @Serializable
 data class BskyBlockRecord(
@@ -1976,3 +1807,10 @@ data class BskyBlockRecord(
     val createdAt: Instant,
     @SerialName($$"$type") val type: String = Nsid.BSKY_GRAPH_BLOCK,
 )
+
+/** The most invitees an activity has; the AppView ignores invites past the first [MAX] by creation time. */
+val ActivityInviteRecord.Companion.MAX: Int
+    get() = 20
+
+/** The rkey of [invitee]'s invite to the activity with [activityRkey]. */
+fun ActivityInviteRecord.Companion.rkey(activityRkey: String, invitee: Did): String = "$activityRkey:${invitee.value}"

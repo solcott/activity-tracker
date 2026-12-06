@@ -316,15 +316,3 @@ object TrailDetail {
 
     private const val FULL = 100
 }
-
-/** `app.activitytracker.feed.trailDetailVote#direction` values. */
-object TrailDetailVoteDirection {
-    /** Agrees with a suggestion. */
-    const val UP = "up"
-    /** Disagrees with a suggestion. */
-    const val DOWN = "down"
-    /** Says a value in effect is still right. */
-    const val STILL = "still"
-    /** Says a value in effect has changed. */
-    const val CHANGED = "changed"
-}

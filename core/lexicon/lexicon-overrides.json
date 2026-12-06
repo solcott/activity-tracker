@@ -24,6 +24,19 @@
   "generated": [
     "app.activitytracker.actor",
     "app.activitytracker.club",
+    "app.activitytracker.feed.activityInvite",
+    "app.activitytracker.feed.activityInviteDecline",
+    "app.activitytracker.feed.comment",
+    "app.activitytracker.feed.commentHide",
+    "app.activitytracker.feed.like",
+    "app.activitytracker.feed.post",
+    "app.activitytracker.feed.repost",
+    "app.activitytracker.feed.segmentNameProposal",
+    "app.activitytracker.feed.segmentNameVote",
+    "app.activitytracker.feed.segmentStar",
+    "app.activitytracker.feed.trailDetailSuggestion",
+    "app.activitytracker.feed.trailDetailVote",
+    "app.activitytracker.feed.trailReport",
     "app.activitytracker.gear",
     "app.activitytracker.graph",
     "app.activitytracker.importer",
@@ -691,6 +704,10 @@
         }
       }
     },
+    "app.activitytracker.feed.comment#replyRef": {
+      "kotlin": "ReplyRef",
+      "reason": "Named for what it is; comments are the only thing replied to."
+    },
     "app.activitytracker.feed.defs#activityView": {
       "fields": {
         "commentCount": {
@@ -891,6 +908,30 @@
         }
       }
     },
+    "app.activitytracker.feed.post": {
+      "fields": {
+        "embed": {
+          "union": "PostEmbed",
+          "reason": "Named for what it embeds in a post, as the views name theirs."
+        }
+      }
+    },
+    "app.activitytracker.feed.post#proposal": {
+      "kotlin": "PostEmbed.Proposal",
+      "reason": "Nested in the post embed union it is a member of."
+    },
+    "app.activitytracker.feed.post#quote": {
+      "kotlin": "PostEmbed.Quote",
+      "reason": "Nested in the post embed union it is a member of."
+    },
+    "app.activitytracker.feed.segmentNameVote": {
+      "fields": {
+        "direction": {
+          "constants": "SegmentNameVoteDirection",
+          "reason": "A name vote's directions."
+        }
+      }
+    },
     "app.activitytracker.feed.segmentTrack": {
       "fields": {
         "data": {
@@ -910,6 +951,30 @@
     "app.activitytracker.feed.segmentTrack#trackData": {
       "kotlin": "SegmentTrackData",
       "reason": "Named for the record it belongs to."
+    },
+    "app.activitytracker.feed.trailDetailVote": {
+      "fields": {
+        "direction": {
+          "constants": "TrailDetailVoteDirection",
+          "reason": "A trail detail vote's directions."
+        }
+      }
+    },
+    "app.activitytracker.feed.trailReport": {
+      "fields": {
+        "conditions[]": {
+          "constants": "TrailCondition",
+          "reason": "The condition tags a report and its summary name."
+        },
+        "conditions": {
+          "default": true,
+          "reason": "Empty rather than null when a report names none."
+        },
+        "images": {
+          "default": true,
+          "reason": "Empty rather than null when a report has no photos."
+        }
+      }
     },
     "app.activitytracker.gear.autoAssign": {
       "kotlin": "GearAutoAssignRecord",

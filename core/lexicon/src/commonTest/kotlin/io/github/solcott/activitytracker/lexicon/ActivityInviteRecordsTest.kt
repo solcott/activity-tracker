@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.lexicon
 import io.github.solcott.activitytracker.lexicon.app.ActivityInviteDeclineRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityInviteRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
+import io.github.solcott.activitytracker.lexicon.app.rkey
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

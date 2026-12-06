@@ -1,6 +1,8 @@
 package io.github.solcott.activitytracker.lexicon
 
 import io.github.solcott.activitytracker.lexicon.app.ActivityDefaultsRecord
+import io.github.solcott.activitytracker.lexicon.app.ActivityInviteDeclineRecord
+import io.github.solcott.activitytracker.lexicon.app.ActivityInviteRecord
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpaceType
 import io.github.solcott.activitytracker.lexicon.app.BlockRecord
 import io.github.solcott.activitytracker.lexicon.app.CheckDiveSites
@@ -14,6 +16,8 @@ import io.github.solcott.activitytracker.lexicon.app.ClubProfileRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubRsvpDetailsRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubSpaceType
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadRecord
+import io.github.solcott.activitytracker.lexicon.app.CommentHideRecord
+import io.github.solcott.activitytracker.lexicon.app.CommentRecord
 import io.github.solcott.activitytracker.lexicon.app.FinishSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.FollowApprovalRecord
 import io.github.solcott.activitytracker.lexicon.app.FollowDeclineRecord
@@ -51,19 +55,28 @@ import io.github.solcott.activitytracker.lexicon.app.GetThreads
 import io.github.solcott.activitytracker.lexicon.app.GetUpcomingEvents
 import io.github.solcott.activitytracker.lexicon.app.GroupPrefsRecord
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardBracketsRecord
+import io.github.solcott.activitytracker.lexicon.app.LikeRecord
 import io.github.solcott.activitytracker.lexicon.app.MuteRecord
 import io.github.solcott.activitytracker.lexicon.app.NotifyClub
 import io.github.solcott.activitytracker.lexicon.app.NotifySpace
+import io.github.solcott.activitytracker.lexicon.app.PostRecord
 import io.github.solcott.activitytracker.lexicon.app.PrivacyZonesRecord
 import io.github.solcott.activitytracker.lexicon.app.PrivateDetailsRecord
 import io.github.solcott.activitytracker.lexicon.app.ProfileRecord
 import io.github.solcott.activitytracker.lexicon.app.PutSegmentCandidates
+import io.github.solcott.activitytracker.lexicon.app.RepostRecord
 import io.github.solcott.activitytracker.lexicon.app.ResetCalendarFeed
 import io.github.solcott.activitytracker.lexicon.app.RouteTrimRecord
 import io.github.solcott.activitytracker.lexicon.app.SearchActors
 import io.github.solcott.activitytracker.lexicon.app.SearchClubs
 import io.github.solcott.activitytracker.lexicon.app.SearchPlaces
+import io.github.solcott.activitytracker.lexicon.app.SegmentNameProposalRecord
+import io.github.solcott.activitytracker.lexicon.app.SegmentNameVoteRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentPrefsRecord
+import io.github.solcott.activitytracker.lexicon.app.SegmentStarRecord
+import io.github.solcott.activitytracker.lexicon.app.TrailDetailSuggestionRecord
+import io.github.solcott.activitytracker.lexicon.app.TrailDetailVoteRecord
+import io.github.solcott.activitytracker.lexicon.app.TrailReportRecord
 import io.github.solcott.activitytracker.lexicon.atgrp.InboxSpaceType
 import io.github.solcott.activitytracker.lexicon.atgrp.MembersSpaceType
 import io.github.solcott.activitytracker.lexicon.atgrp.MetaSpaceType
@@ -71,6 +84,7 @@ import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.activitytracker.lexicon.community.CalendarCollectionSpaceType
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.jsonObject
@@ -197,6 +211,28 @@ class GeneratedNsidTest {
             assertEquals("${Nsid.NAMESPACE}.actor", it.substringBeforeLast('.'), it)
         }
         (spaces.keys + Nsid.SPACE_NOTIFY_SPACE).forEach { assertEquals("${Nsid.NAMESPACE}.space", it.substringBeforeLast('.'), it) }
+    }
+
+    @Test
+    fun feedRecordsUseTheirNamedNsids() {
+        val records =
+            mapOf(
+                Nsid.FEED_LIKE to LikeRecord.TYPE,
+                Nsid.FEED_REPOST to RepostRecord.TYPE,
+                Nsid.FEED_COMMENT to CommentRecord.TYPE,
+                Nsid.FEED_COMMENT_HIDE to CommentHideRecord.TYPE,
+                Nsid.FEED_SEGMENT_STAR to SegmentStarRecord.TYPE,
+                Nsid.FEED_SEGMENT_NAME_PROPOSAL to SegmentNameProposalRecord.TYPE,
+                Nsid.FEED_SEGMENT_NAME_VOTE to SegmentNameVoteRecord.TYPE,
+                Nsid.FEED_TRAIL_DETAIL_SUGGESTION to TrailDetailSuggestionRecord.TYPE,
+                Nsid.FEED_TRAIL_DETAIL_VOTE to TrailDetailVoteRecord.TYPE,
+                Nsid.FEED_TRAIL_REPORT to TrailReportRecord.TYPE,
+                Nsid.FEED_ACTIVITY_INVITE to ActivityInviteRecord.TYPE,
+                Nsid.FEED_ACTIVITY_INVITE_DECLINE to ActivityInviteDeclineRecord.TYPE,
+                Nsid.FEED_POST to PostRecord.TYPE,
+            )
+        records.forEach { (name, type) -> assertEquals(name, type) }
+        records.values.forEach { assertTrue(it.startsWith("${Nsid.NAMESPACE}.feed."), it) }
     }
 
     @Test

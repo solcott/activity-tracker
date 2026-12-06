@@ -1,6 +1,8 @@
 package io.github.solcott.activitytracker.lexicon
 
 import io.github.solcott.activitytracker.lexicon.app.ActivityDefaultsRecord
+import io.github.solcott.activitytracker.lexicon.app.ActivityInviteDeclineRecord
+import io.github.solcott.activitytracker.lexicon.app.ActivityInviteRecord
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpaceType
 import io.github.solcott.activitytracker.lexicon.app.BlockRecord
 import io.github.solcott.activitytracker.lexicon.app.CheckDiveSites
@@ -13,6 +15,8 @@ import io.github.solcott.activitytracker.lexicon.app.ClubProfileRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubRsvpDetailsRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubSpaceType
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadRecord
+import io.github.solcott.activitytracker.lexicon.app.CommentHideRecord
+import io.github.solcott.activitytracker.lexicon.app.CommentRecord
 import io.github.solcott.activitytracker.lexicon.app.FinishSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.FollowApprovalRecord
 import io.github.solcott.activitytracker.lexicon.app.FollowDeclineRecord
@@ -50,19 +54,28 @@ import io.github.solcott.activitytracker.lexicon.app.GetThreads
 import io.github.solcott.activitytracker.lexicon.app.GetUpcomingEvents
 import io.github.solcott.activitytracker.lexicon.app.GroupPrefsRecord
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardBracketsRecord
+import io.github.solcott.activitytracker.lexicon.app.LikeRecord
 import io.github.solcott.activitytracker.lexicon.app.MuteRecord
 import io.github.solcott.activitytracker.lexicon.app.NotifyClub
 import io.github.solcott.activitytracker.lexicon.app.NotifySpace
+import io.github.solcott.activitytracker.lexicon.app.PostRecord
 import io.github.solcott.activitytracker.lexicon.app.PrivacyZonesRecord
 import io.github.solcott.activitytracker.lexicon.app.PrivateDetailsRecord
 import io.github.solcott.activitytracker.lexicon.app.ProfileRecord
 import io.github.solcott.activitytracker.lexicon.app.PutSegmentCandidates
+import io.github.solcott.activitytracker.lexicon.app.RepostRecord
 import io.github.solcott.activitytracker.lexicon.app.ResetCalendarFeed
 import io.github.solcott.activitytracker.lexicon.app.RouteTrimRecord
 import io.github.solcott.activitytracker.lexicon.app.SearchActors
 import io.github.solcott.activitytracker.lexicon.app.SearchClubs
 import io.github.solcott.activitytracker.lexicon.app.SearchPlaces
+import io.github.solcott.activitytracker.lexicon.app.SegmentNameProposalRecord
+import io.github.solcott.activitytracker.lexicon.app.SegmentNameVoteRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentPrefsRecord
+import io.github.solcott.activitytracker.lexicon.app.SegmentStarRecord
+import io.github.solcott.activitytracker.lexicon.app.TrailDetailSuggestionRecord
+import io.github.solcott.activitytracker.lexicon.app.TrailDetailVoteRecord
+import io.github.solcott.activitytracker.lexicon.app.TrailReportRecord
 import io.github.solcott.activitytracker.lexicon.atgrp.InboxSpaceType
 import io.github.solcott.activitytracker.lexicon.atgrp.MembersSpaceType
 import io.github.solcott.activitytracker.lexicon.atgrp.MetaSpaceType
@@ -113,20 +126,20 @@ object Nsid {
     const val ACTOR_SEARCH_ACTORS = SearchActors.NSID
 
     const val FEED_ACTIVITY = "$NAMESPACE.feed.activity"
-    const val FEED_LIKE = "$NAMESPACE.feed.like"
-    const val FEED_COMMENT = "$NAMESPACE.feed.comment"
+    const val FEED_LIKE = LikeRecord.TYPE
+    const val FEED_COMMENT = CommentRecord.TYPE
     /** The athlete hid a comment on their own activity; keyed by the comment (`commentHideRkey` in `core/atproto`). */
-    const val FEED_COMMENT_HIDE = "$NAMESPACE.feed.commentHide"
+    const val FEED_COMMENT_HIDE = CommentHideRecord.TYPE
     /**
      * A post in the feed (feed/posts): in the author's repo when public, else in their followers or mutuals space ([SPACE_ATHLETE]).
      * Indexed from both.
      */
-    const val FEED_POST = "$NAMESPACE.feed.post"
+    const val FEED_POST = PostRecord.TYPE
     /**
      * A repost of someone else's [FEED_POST] (feed/reposts): in the reposter's repo when the post is public, else in their interactions
      * space ([SPACE_ATHLETE]). Indexed from both.
      */
-    const val FEED_REPOST = "$NAMESPACE.feed.repost"
+    const val FEED_REPOST = RepostRecord.TYPE
     const val FEED_GET_REPOSTS = "$NAMESPACE.feed.getReposts"
     const val FEED_GET_QUOTES = "$NAMESPACE.feed.getQuotes"
     const val FEED_GET_AUTHOR_POSTS = "$NAMESPACE.feed.getAuthorPosts"
@@ -160,14 +173,14 @@ object Nsid {
      * The athlete starred a segment, kept only in their `self` tier space ([SPACE_ATHLETE]) and never indexed; keyed by the segment
      * (`segmentStarRkey` in `core/atproto`).
      */
-    const val FEED_SEGMENT_STAR = "$NAMESPACE.feed.segmentStar"
+    const val FEED_SEGMENT_STAR = SegmentStarRecord.TYPE
     /**
      * The athlete added a follower to one of their activities (feed/activity-invites), kept only in their `self` tier space
      * ([SPACE_ATHLETE]). Indexed from `self` only, through the space, never from the firehose.
      */
-    const val FEED_ACTIVITY_INVITE = "$NAMESPACE.feed.activityInvite"
+    const val FEED_ACTIVITY_INVITE = ActivityInviteRecord.TYPE
     /** The athlete declined a [FEED_ACTIVITY_INVITE], kept only in their `self` tier space ([SPACE_ATHLETE]) and never indexed. */
-    const val FEED_ACTIVITY_INVITE_DECLINE = "$NAMESPACE.feed.activityInviteDecline"
+    const val FEED_ACTIVITY_INVITE_DECLINE = ActivityInviteDeclineRecord.TYPE
     /** Query: the caller's pending invites. */
     const val FEED_GET_ACTIVITY_INVITES = "$NAMESPACE.feed.getActivityInvites"
     /** Query: one invite naming the caller, with what it lets them copy. */
@@ -178,27 +191,27 @@ object Nsid {
      * A proposed new name for a segment (segments/segment-names) or a [FEED_DIVE_SITE] (dive-sites/site-names), kept only in the proposer's
      * repo and indexed from the firehose; a copy in a space is ignored.
      */
-    const val FEED_SEGMENT_NAME_PROPOSAL = "$NAMESPACE.feed.segmentNameProposal"
+    const val FEED_SEGMENT_NAME_PROPOSAL = SegmentNameProposalRecord.TYPE
     /**
      * A vote on a [FEED_SEGMENT_NAME_PROPOSAL], kept only in the voter's `interactions` space ([SPACE_ATHLETE]) and indexed only from
      * there, so it isn't in [indexedCollections].
      */
-    const val FEED_SEGMENT_NAME_VOTE = "$NAMESPACE.feed.segmentNameVote"
+    const val FEED_SEGMENT_NAME_VOTE = SegmentNameVoteRecord.TYPE
     /**
      * A suggested value for one trail detail of a segment (segments/trail-detail-suggestions), kept only in the author's repo and indexed
      * from the firehose; a copy in a space is ignored.
      */
-    const val FEED_TRAIL_DETAIL_SUGGESTION = "$NAMESPACE.feed.trailDetailSuggestion"
+    const val FEED_TRAIL_DETAIL_SUGGESTION = TrailDetailSuggestionRecord.TYPE
     /**
      * A vote on a [FEED_TRAIL_DETAIL_SUGGESTION] or a confirmation of a trail detail, kept only in the voter's `interactions` space
      * ([SPACE_ATHLETE]) and indexed only from there, so it isn't in [indexedCollections].
      */
-    const val FEED_TRAIL_DETAIL_VOTE = "$NAMESPACE.feed.trailDetailVote"
+    const val FEED_TRAIL_DETAIL_VOTE = TrailDetailVoteRecord.TYPE
     /**
      * A rider's report of a segment's conditions, with photos (segments/trail-reports), kept only in the author's repo and indexed from the
      * firehose; a copy in a space is ignored.
      */
-    const val FEED_TRAIL_REPORT = "$NAMESPACE.feed.trailReport"
+    const val FEED_TRAIL_REPORT = TrailReportRecord.TYPE
     const val FEED_GET_TRAIL_REPORTS = "$NAMESPACE.feed.getTrailReports"
     const val FEED_GET_TRAIL_PHOTOS = "$NAMESPACE.feed.getTrailPhotos"
     const val FEED_GET_PATH_CONDITIONS = "$NAMESPACE.feed.getPathConditions"

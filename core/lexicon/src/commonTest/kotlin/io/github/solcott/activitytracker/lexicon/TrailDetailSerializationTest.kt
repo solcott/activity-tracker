@@ -32,7 +32,8 @@ class TrailDetailSerializationTest {
 
     @Test
     fun suggestionRoundTrips() {
-        val record = TrailDetailSuggestionRecord(segment, TrailDetail.DOG, TrailAttributes(dog = TrailDog.NO), at)
+        val record =
+            TrailDetailSuggestionRecord(segment, detail = TrailDetail.DOG, value = TrailAttributes(dog = TrailDog.NO), createdAt = at)
         val json = AtJson.encodeToJsonElement(TrailDetailSuggestionRecord.serializer(), record).jsonObject
         assertEquals(Nsid.FEED_TRAIL_DETAIL_SUGGESTION, json["\$type"]?.jsonPrimitive?.content)
         assertEquals("no", json["value"]?.jsonObject?.get("dog")?.jsonPrimitive?.content)

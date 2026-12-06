@@ -131,7 +131,7 @@ class PostSerializationTest {
 
     @Test
     fun repostRecordRoundTripsWithItsType() {
-        val record = RepostRecord(StrongRef(view.uri, view.cid), Instant.parse("2026-11-07T09:00:00Z"))
+        val record = RepostRecord(StrongRef(view.uri, view.cid), createdAt = Instant.parse("2026-11-07T09:00:00Z"))
         val json = AtJson.encodeToJsonElement(RepostRecord.serializer(), record).jsonObject
         assertEquals(Nsid.FEED_REPOST, json["\$type"]?.jsonPrimitive?.content)
         assertEquals(record, AtJson.decodeFromJsonElement(RepostRecord.serializer(), json))
@@ -177,7 +177,12 @@ class PostSerializationTest {
 
     @Test
     fun quoteRecordRoundTrips() {
-        val quote = PostRecord(PostEmbed.Quote(StrongRef(view.uri, view.cid)), Instant.parse("2026-11-07T10:00:00Z"), text = "Yes, and…")
+        val quote =
+            PostRecord(
+                PostEmbed.Quote(StrongRef(view.uri, view.cid)),
+                createdAt = Instant.parse("2026-11-07T10:00:00Z"),
+                text = "Yes, and…",
+            )
         val json = AtJson.encodeToJsonElement(PostRecord.serializer(), quote).jsonObject
         val embed = json.getValue("embed").jsonObject
         assertEquals(PostEmbed.Quote.TYPE, embed["\$type"]?.jsonPrimitive?.content)

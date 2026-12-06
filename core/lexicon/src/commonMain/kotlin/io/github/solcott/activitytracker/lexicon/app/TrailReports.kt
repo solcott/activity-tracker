@@ -5,63 +5,8 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.XrpcQuery
-import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import kotlin.time.Instant
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-
-/**
- * `app.activitytracker.feed.trailReport`: what a segment is like now, from a rider who was just on it (segments/trail-reports). Public, so
- * it lives only in the author's repo. Holds a known [conditions] tag or an image, or the AppView ignores it.
- */
-@Immutable
-@Serializable
-data class TrailReportRecord(
-    val segment: StrongRef,
-    /** [TrailCondition] values, at most [TrailCondition.MAX]; unknown ones are ignored. */
-    val conditions: List<String> = emptyList(),
-    /** At most [MAX_NOTE_GRAPHEMES] graphemes. */
-    val note: String? = null,
-    /** At most [MAX_IMAGES] photos, re-encoded by the client without their metadata. */
-    val images: List<ActivityMedia.Image> = emptyList(),
-    val createdAt: Instant,
-    @SerialName($$"$type") val type: String = Nsid.FEED_TRAIL_REPORT,
-) {
-    companion object {
-        const val MAX_NOTE_GRAPHEMES = 300
-        const val MAX_NOTE_LENGTH = 3000
-        const val MAX_IMAGES = 4
-    }
-}
-
-/** `feed.trailReport#conditions` known values, in the lexicon's order: the surface tags, then what is on the trail. */
-object TrailCondition {
-    const val DRY = "dry"
-    const val TACKY = "tacky"
-    const val WET = "wet"
-    const val MUDDY = "muddy"
-    const val SNOW = "snow"
-    const val ICE = "ice"
-    const val DOWNED_TREE = "downedTree"
-    const val OVERGROWN = "overgrown"
-    const val WASHED_OUT = "washedOut"
-    const val CLOSED = "closed"
-
-    /** The lexicon's `maxLength` for `conditions`. */
-    const val MAX = 10
-
-    /** Tags describing the trail's surface, which may lead a summary by riders. */
-    val surface: List<String> = listOf(DRY, TACKY, WET, MUDDY, SNOW, ICE)
-
-    /** Tags for what is on the trail. */
-    val onTrail: List<String> = listOf(DOWNED_TREE, OVERGROWN, WASHED_OUT, CLOSED)
-
-    /** Every known tag, in order. */
-    val all: List<String> = surface + onTrail
-
-    /** [tags]' known values, each once, in [all]'s order. */
-    fun known(tags: Collection<String>): List<String> = all.filter { it in tags }
-}
 
 /** `app.activitytracker.feed.defs#trailConditions`: a segment's conditions from trail reports, as the viewer may see them. */
 @Immutable
@@ -176,3 +121,17 @@ object GetPathConditions {
 
     val method = XrpcQuery(Nsid.FEED_GET_PATH_CONDITIONS, Params.serializer(), Output.serializer())
 }
+
+/** Tags describing the trail's surface, which may lead a summary by riders. */
+val TrailCondition.surface: List<String>
+    get() = SURFACE
+
+/** Tags for what is on the trail. */
+val TrailCondition.onTrail: List<String>
+    get() = ON_TRAIL
+
+/** [tags]' known values, each once, in [TrailCondition.all]'s order. */
+fun TrailCondition.known(tags: Collection<String>): List<String> = all.filter { it in tags }
+
+private val SURFACE = with(TrailCondition) { listOf(DRY, TACKY, WET, MUDDY, SNOW, ICE) }
+private val ON_TRAIL = with(TrailCondition) { listOf(DOWNED_TREE, OVERGROWN, WASHED_OUT, CLOSED) }
