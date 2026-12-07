@@ -2,6 +2,7 @@
 
 package io.github.solcott.activitytracker.appview.api
 
+import io.github.solcott.activitytracker.appview.db.PhotoBlobTable
 import io.github.solcott.activitytracker.appview.db.TrailReportBlobs
 import io.github.solcott.activitytracker.appview.db.TrailReportTags
 import io.github.solcott.activitytracker.appview.db.TrailReports
@@ -303,12 +304,15 @@ internal fun JdbcTransaction.isServedTrailReportPhoto(did: String, cid: String):
         .empty()
 
 /** A photo row's image, linked through the media redirect. */
-private fun imageOf(row: ResultRow, media: MediaUrls): ActivityMediaView.Image {
-    val width = row[TrailReportBlobs.width]
-    val height = row[TrailReportBlobs.height]
+private fun imageOf(row: ResultRow, media: MediaUrls): ActivityMediaView.Image = photoImageOf(row, TrailReportBlobs, media::url)
+
+/** A photo row of [table] as an image, its blob linked through [url] (from the DID and CID). */
+internal fun photoImageOf(row: ResultRow, table: PhotoBlobTable, url: (did: String, cid: String) -> String): ActivityMediaView.Image {
+    val width = row[table.width]
+    val height = row[table.height]
     return ActivityMediaView.Image(
-        fullsize = media.url(row[TrailReportBlobs.authorDid], row[TrailReportBlobs.cid]),
-        alt = row[TrailReportBlobs.alt],
+        fullsize = url(row[table.blobDid], row[table.cid]),
+        alt = row[table.alt],
         aspectRatio = if (width != null && height != null) AspectRatio(width, height = height) else null,
     )
 }

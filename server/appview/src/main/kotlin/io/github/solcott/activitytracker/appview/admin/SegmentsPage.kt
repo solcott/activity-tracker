@@ -490,10 +490,6 @@ class SegmentsPage(
         }
     }
 
-    private fun FlowContent.segmentLink(uri: String) {
-        a(href = "/admin/$path/segment?uri=${uri.encodeURLParameter()}") { +uri }
-    }
-
     private fun kotlinx.html.TBODY.row(name: String, value: String) = row(name) { +value }
 
     private fun kotlinx.html.TBODY.row(name: String, value: FlowContent.() -> Unit) {

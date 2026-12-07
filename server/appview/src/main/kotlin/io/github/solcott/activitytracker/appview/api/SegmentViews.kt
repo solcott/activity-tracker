@@ -706,7 +706,7 @@ class SegmentViews(
                             .limit(size)
                             .offset(skip)
                             .toList()
-                    val onPaths = pathsOf(segments.map { it[Segments.uri] })
+                    val onPaths = servedPathsOf(segments.map { it[Segments.uri] })
                     segments
                         .flatMap { row ->
                             val name = row[Segments.currentName].lowercase()
@@ -812,17 +812,6 @@ class SegmentViews(
 
     /** Segments on a path that [viewer] may find: what [nameListed] admits without a sport or a box. */
     private fun onPathListed(viewer: Did?): Op<Boolean> = nameListed(viewer, sports = null, box = null)
-
-    /** The served paths ([pathServed]) each of [segments] lies on. */
-    private fun pathsOf(segments: List<String>): Map<String, List<String>> =
-        segments
-            .inChunks { chunk ->
-                PathSegments.join(Paths, JoinType.INNER, PathSegments.pathUri, Paths.uri)
-                    .select(PathSegments.segmentUri, PathSegments.pathUri)
-                    .where { (PathSegments.segmentUri inList chunk) and pathServed() }
-                    .map { it[PathSegments.segmentUri] to it[PathSegments.pathUri] }
-            }
-            .groupBy({ it.first }, { it.second })
 
     /** [rows] of [Paths] as [viewer] sees them: what the segments on each that search lists to them cover. */
     private fun JdbcTransaction.pathViews(viewer: Did?, rows: List<ResultRow>): List<PathView> {
@@ -1395,7 +1384,7 @@ class SegmentViews(
         val creators = basicProfiles(rows.map { it[Segments.authorDid] }, avatars)
         val conditions =
             conditionsOf(rows.map { it[Segments.uri] }, viewer, clock.now().toEpochMilliseconds(), avatars, media, withPhotos, stewards)
-        val onPaths = pathsOf(rows.map { it[Segments.uri] })
+        val onPaths = servedPathsOf(rows.map { it[Segments.uri] })
         // Public and the same for every viewer (segments/official-trail-status).
         val official = officialStatusesOf(rows.map { it[Segments.uri] }, clock.now())
         val stewardships = stewards?.run { stewardshipsOf(rows.map { it[Segments.uri] }) }.orEmpty()

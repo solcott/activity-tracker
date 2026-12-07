@@ -344,7 +344,8 @@ class ClubViews(
             homeArea = areaOf(row),
             labelValueDefinitions =
                 viewer?.takeIf { isConfirmedMember(row[Clubs.did], it) }?.let { clubLabelDefinitions(row[Clubs.did]).ifEmpty { null } },
-            stewardship = stewardshipShown(row[Clubs.did], basic.viewer?.roles.orEmpty()),
+            // Only a confirmed owner or admin sees every state: `basic` lists an unconfirmed membership's roles too.
+            stewardship = stewardshipShown(row[Clubs.did], viewer?.let { confirmedRolesOf(row[Clubs.did], it) }.orEmpty()),
         )
     }
 
@@ -399,7 +400,7 @@ class ClubViews(
         return ClubViewBasic(
             did = Did(did),
             handle = Handle(row[Clubs.handle]),
-            displayName = if (seen) row[Clubs.displayName] ?: row[Clubs.handle] else row[Clubs.handle],
+            displayName = clubNameShown(row, seen),
             sports = if (seen) sportsOf(did) else emptyList(),
             kind = kindShown(row, seen),
             joinPolicy = joinPolicyShown(row, seen),
@@ -481,8 +482,7 @@ class ClubViews(
     /** [row]'s club's cover image URL, if it has one. */
     internal fun coverOf(row: ResultRow): String? = imageOf(row, row[Clubs.coverCid])
 
-    private fun imageOf(row: ResultRow, cid: String?): String? =
-        cid?.takeIf { row[Clubs.metaPublic] }?.let { images.url(row[Clubs.did], it) }
+    private fun imageOf(row: ResultRow, cid: String?): String? = images.clubImageOf(row, cid)
 
     private companion object {
         const val SEARCH_CANDIDATES = 2_000
@@ -535,6 +535,14 @@ class ClubViews(
         }
     }
 }
+
+/** [row]'s club's display name to a reader who [seen] it, else its handle alone, as a Private club shows a non-member. */
+internal fun clubNameShown(row: ResultRow, seen: Boolean): String =
+    if (seen) row[Clubs.displayName] ?: row[Clubs.handle] else row[Clubs.handle]
+
+/** [row]'s club's image [cid] (its avatar or cover) as a URL, only while its meta is public: a Private club shows none outside. */
+internal fun ClubImageUrls.clubImageOf(row: ResultRow, cid: String?): String? =
+    cid?.takeIf { row[Clubs.metaPublic] }?.let { url(row[Clubs.did], it) }
 
 /** Club avatars and covers, served by this AppView from the club's spaces ([clubImageRoutes]). */
 class ClubImageUrls(private val publicUrl: String) {
@@ -665,7 +673,8 @@ internal fun confirmedMember() =
         (ClubMembers.banned eq false) and
         not(bannedByLabel(ClubMembers.clubDid, ClubMembers.memberDid))
 
-private fun rolesOf(row: ResultRow): List<String> = decodeStringList(row[ClubMembers.roles]).orEmpty()
+/** A [ClubMembers] row's roles. */
+internal fun rolesOf(row: ResultRow): List<String> = decodeStringList(row[ClubMembers.roles]).orEmpty()
 
 /**
  * [club] as [viewer] may read its discussions (clubs/club-discussions), refused exactly as its feed is (clubs/club-feed): not found when

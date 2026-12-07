@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.appview.ops.ErrorSummary
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import kotlin.time.Duration.Companion.days
+import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.Table
 
 object Actors : Table("actors") {
@@ -462,16 +463,28 @@ object TrailReportTags : Table("trail_report_tags") {
 }
 
 /** Each trail report's photos in order, which `/img/media` serves while the report and its author are served. */
-object TrailReportBlobs : Table("trail_report_blobs") {
-    val reportUri = varchar("report_uri", 512)
+object TrailReportBlobs : PhotoBlobTable("trail_report_blobs", recordColumn = "report_uri", didColumn = "author_did") {
+    val reportUri: Column<String>
+        get() = recordUri
+
+    val authorDid: Column<String>
+        get() = blobDid
+}
+
+/**
+ * A record's photos in order ([TrailReportBlobs], [ClubTrailUpdateBlobs]): the record's URI in [recordColumn], the DID whose blobs they are
+ * in [didColumn], each table naming those two its own way.
+ */
+open class PhotoBlobTable(name: String, recordColumn: String, didColumn: String) : Table(name) {
+    val recordUri = varchar(recordColumn, 512)
     val sortIndex = integer("sort_index")
-    val authorDid = varchar("author_did", 255)
+    val blobDid = varchar(didColumn, 255)
     val cid = varchar("cid", 255)
     val mimeType = varchar("mime_type", 64)
     val alt = text("alt").nullable()
     val width = integer("width").nullable()
     val height = integer("height").nullable()
-    override val primaryKey = PrimaryKey(reportUri, sortIndex)
+    override val primaryKey = PrimaryKey(recordUri, sortIndex)
 }
 
 /** A trail or road (`feed.path`, segments/segment-paths), indexed only from the segment importer's repo. */

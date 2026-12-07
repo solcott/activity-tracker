@@ -1,10 +1,10 @@
 package io.github.solcott.activitytracker.appview.index
 
+import io.github.solcott.activitytracker.appview.api.rolesOf
 import io.github.solcott.activitytracker.appview.db.ClubLabelers
 import io.github.solcott.activitytracker.appview.db.ClubLabels
 import io.github.solcott.activitytracker.appview.db.ClubMembers
 import io.github.solcott.activitytracker.appview.db.width
-import io.github.solcott.activitytracker.appview.decodeStringList
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
@@ -99,7 +99,7 @@ internal fun JdbcTransaction.clubLabelDefinitions(club: String): List<LabelValue
 internal fun JdbcTransaction.refreshBanned(club: Did, member: Did) {
     val row = (ClubMembers.clubDid eq club.value) and (ClubMembers.memberDid eq member.value)
     val roles = ClubMembers.select(ClubMembers.roles).where { row }.singleOrNull() ?: return
-    ClubMembers.update({ row }) { it[banned] = ClubRole.BANNED in decodeStringList(roles[ClubMembers.roles]).orEmpty() }
+    ClubMembers.update({ row }) { it[banned] = ClubRole.BANNED in rolesOf(roles) }
 }
 
 /**

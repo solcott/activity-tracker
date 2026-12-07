@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.appview.api
 import io.github.solcott.activitytracker.appview.db.BoxedLineTable
 import io.github.solcott.activitytracker.appview.db.SegmentCellIndex
 import io.github.solcott.activitytracker.appview.db.Segments
+import io.github.solcott.activitytracker.appview.segments.StewardBox
 import io.github.solcott.activitytracker.location.SegmentCells
 import io.github.solcott.activitytracker.location.e7ToDegrees
 import org.jetbrains.exposed.v1.core.Column
@@ -21,6 +22,13 @@ internal fun boxOverlaps(table: BoxedLineTable, box: SearchBox): Op<Boolean> =
         (table.maxLatE7 greaterEq box.minLat) and
         (table.minLngE7 lessEq box.maxLng) and
         (table.maxLngE7 greaterEq box.minLng)
+
+/** Rows of [table] whose stored bounding box lies wholly within [box], edges included: a steward's area holds their line. */
+internal fun boxWithin(table: BoxedLineTable, box: StewardBox): Op<Boolean> =
+    (table.minLatE7 greaterEq box.minLat) and
+        (table.maxLatE7 lessEq box.maxLat) and
+        (table.minLngE7 greaterEq box.minLng) and
+        (table.maxLngE7 lessEq box.maxLng)
 
 /**
  * Segments whose stored box overlaps [box] and whose line passes through one of its 0.01° cells. Both only narrow it down: whether the line

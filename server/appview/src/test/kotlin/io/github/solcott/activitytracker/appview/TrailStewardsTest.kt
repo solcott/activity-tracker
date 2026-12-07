@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.api.AvatarUrls
 import io.github.solcott.activitytracker.appview.api.ClubImageUrls
+import io.github.solcott.activitytracker.appview.api.ClubViews
 import io.github.solcott.activitytracker.appview.api.MediaUrls
 import io.github.solcott.activitytracker.appview.api.SegmentViews
 import io.github.solcott.activitytracker.appview.api.TrailStewardViews
@@ -9,6 +10,8 @@ import io.github.solcott.activitytracker.appview.api.XrpcError
 import io.github.solcott.activitytracker.appview.db.ClubEvents
 import io.github.solcott.activitytracker.appview.db.ClubRsvps
 import io.github.solcott.activitytracker.appview.db.ClubTrailUpdates
+import io.github.solcott.activitytracker.appview.db.PathSegments
+import io.github.solcott.activitytracker.appview.db.Paths
 import io.github.solcott.activitytracker.appview.db.Stewardships
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.setConfirmation
@@ -19,7 +22,10 @@ import io.github.solcott.activitytracker.appview.segments.ClubDomains
 import io.github.solcott.activitytracker.appview.segments.StewardBox
 import io.github.solcott.activitytracker.appview.segments.StewardshipDecision
 import io.github.solcott.activitytracker.appview.segments.StewardshipDecisions
+import io.github.solcott.activitytracker.appview.segments.isLiveTrailUpdatePhoto
 import io.github.solcott.activitytracker.appview.segments.recordStewardDomain
+import io.github.solcott.activitytracker.appview.segments.stewardedSubjects
+import io.github.solcott.activitytracker.appview.segments.stewardshipStanding
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
@@ -28,11 +34,13 @@ import io.github.solcott.activitytracker.lexicon.app.ClubEventKind
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipState
 import io.github.solcott.activitytracker.lexicon.app.ClubTrailKind
+import io.github.solcott.activitytracker.lexicon.app.GetClub
 import io.github.solcott.activitytracker.lexicon.app.GetClubTrails
 import io.github.solcott.activitytracker.lexicon.app.GetSegment
 import io.github.solcott.activitytracker.lexicon.app.GetTrailReports
 import io.github.solcott.activitytracker.lexicon.app.OfficialTrailState
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
+import io.github.solcott.activitytracker.lexicon.community.CalendarEventStatus
 import io.github.solcott.activitytracker.lexicon.community.CalendarRsvpStatus
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -160,6 +168,7 @@ class TrailStewardsTest : TrailReportTestBase() {
         expires: kotlin.time.Duration = 30.days,
         club: String = draper,
         reopens: kotlin.time.Instant? = null,
+        photos: List<String> = emptyList(),
     ) = runBlocking {
         val fields =
             listOfNotNull(
@@ -168,6 +177,7 @@ class TrailStewardsTest : TrailReportTestBase() {
                 notice?.let { """"notice":"$it"""" },
                 """"conditions":[${conditions.joinToString { "\"$it\"" }}]""",
                 """"subjects":[${subjects.joinToString { "\"$it\"" }}]""",
+                """"images":[${photos.joinToString { photoJson(it) }}]""",
                 """"expiresAt":"${clock.now + expires}"""",
                 """"createdAt":"${clock.now}"""",
             )
@@ -181,6 +191,11 @@ class TrailStewardsTest : TrailReportTestBase() {
             )
         }
     }
+
+    private fun photoJson(cid: String) =
+        """{"image":{"${'$'}type":"blob","ref":{"${'$'}link":"$cid"},"mimeType":"image/jpeg","size":1000},"alt":"Photo"}"""
+
+    private fun servesPhoto(cid: String, club: String = draper) = runBlocking { db.tx { isLiveTrailUpdatePhoto(club, cid, now()) } }
 
     private fun segmentView(uri: String = seg, viewer: String? = null) = runBlocking {
         views.segment(viewer?.let(::Did), GetSegment.Params(AtUri(uri))).segment
@@ -462,6 +477,109 @@ class TrailStewardsTest : TrailReportTestBase() {
             reportJson(listOf("muddy"), null, emptyList()).replace(""""createdAt"""", """"club":"did:plc:social","createdAt""""),
         )
         assertNull(views.trailReports(null, GetTrailReports.Params(AtUri(seg))).reports.single().club)
+    }
+
+    @Test
+    fun anUnconfirmedAdminSeesTheStewardshipAsEveryoneDoes() = runBlocking {
+        val clubs =
+            ClubViews(db, AvatarUrls("https://appview.test"), ClubImageUrls("https://appview.test"), Did("did:web:appview.test"), stewards)
+        db.tx {
+            // Bob's membership names him admin, but the club never confirmed it.
+            upsertClubRecord(
+                clubSpace(draper, Nsid.ATGRP_MEMBERS),
+                Nsid.ATGRP_MEMBERSHIP,
+                bob,
+                json("""{"${'$'}type":"org.atgrp.membership","roles":["${ClubRole.ADMIN}"],"createdAt":"2026-10-14T07:00:00Z"}"""),
+                now(),
+            )
+        }
+        apply()
+        assertEquals(StewardshipDecision.Done, decisions.reject(draper, operator))
+        suspend fun seenBy(viewer: String) = clubs.club(Did(viewer), GetClub.Params(draper)).club.stewardship
+        assertEquals(ClubStewardshipState.REJECTED, seenBy(alice)?.state, "a confirmed admin sees every state")
+        assertNull(seenBy(bob), "an unconfirmed one only an active stewardship")
+        approve()
+        assertEquals(ClubStewardshipState.APPROVED, seenBy(bob)?.state)
+    }
+
+    @Test
+    fun anUpdatesPhotosAreServedOnlyWhileItsClubIsAnActiveSteward() {
+        val county = "did:plc:county"
+        organization(county, "County Parks", handle = "countyparks.org")
+        update("3ku1", notice = "Bridge out", photos = listOf(photoCid(1)), club = county)
+        assertTrue(!servesPhoto(photoCid(1), club = county), "an organization with no stewardship")
+        apply()
+        approve()
+        update("3ku2", notice = "Bridge out", photos = listOf(photoCid(2)))
+        assertTrue(servesPhoto(photoCid(2)))
+        runBlocking { assertIs<StewardshipDecision.Done>(decisions.suspend(draper, operator)) }
+        assertTrue(!servesPhoto(photoCid(2)), "not once suspended")
+        approve()
+        assertTrue(servesPhoto(photoCid(2)))
+        label(draper, "!takedown")
+        assertTrue(!servesPhoto(photoCid(2)), "nor once the club is taken down")
+    }
+
+    @Test
+    fun ourTrailsCountsOnlyServedTrailsTowardItsLimit() = runBlocking {
+        val box = StewardBox(Int.MIN_VALUE / 2, Int.MIN_VALUE / 2, Int.MAX_VALUE / 2, Int.MAX_VALUE / 2)
+        apply(subjects = listOf(seg), area = box)
+        approve()
+        label(seg, "!takedown")
+        val active = assertNotNull(db.tx { stewardshipStanding(draper, now()) }?.active)
+        assertEquals(
+            listOf(other),
+            db.tx { stewardedSubjects(active, null, limit = 1) },
+            "the taken-down segment doesn't fill the one place",
+        )
+        assertTrue(stewards.clubTrails(null, GetClubTrails.Params(Did(draper))).trails.none { it.uri.value == seg })
+    }
+
+    @Test
+    fun aWorkDayOnATrailASegmentLiesOnCountsOnlyServedTrailsAndUncancelledEvents() = runBlocking {
+        val path = "at://$importer/${Nsid.FEED_PATH}/3kp"
+        val start = (clock.now + 6.days).toEpochMilliseconds()
+        db.tx {
+            Paths.insert {
+                it[uri] = path
+                it[cid] = "bafypath"
+                it[authorDid] = importer
+                it[kind] = "trail"
+                it[name] = "Wiggly Woods Trail"
+                it[lines] = ""
+                it[lengthM] = 1000
+                it[minLatE7] = 0
+                it[maxLatE7] = 0
+                it[minLngE7] = 0
+                it[maxLngE7] = 0
+                it[dataSource] = "osm"
+                it[license] = "ODbL-1.0"
+                it[indexedAt] = now()
+            }
+            PathSegments.insert {
+                it[pathUri] = path
+                it[segmentUri] = seg
+            }
+            for ((rkey, status) in listOf("3ke1" to CalendarEventStatus.CANCELLED, "3ke2" to null)) {
+                ClubEvents.insert {
+                    it[clubDid] = draper
+                    it[ClubEvents.rkey] = rkey
+                    it[uri] = "at://$draper/${Nsid.CALENDAR_EVENT}/$rkey"
+                    it[cid] = "bafyevent"
+                    it[name] = "Work day $rkey"
+                    it[startsAt] = start + if (status == null) 1 else 0
+                    it[endsAt] = start + 3.hours.inWholeMilliseconds
+                    it[kind] = ClubEventKind.WORKDAY
+                    it[routeUri] = path
+                    it[ClubEvents.status] = status
+                    it[timeZone] = "America/Denver"
+                    it[indexedAt] = now()
+                }
+            }
+        }
+        assertEquals("Work day 3ke2", segmentView(viewer = alice).nextWorkday?.name, "the cancelled one is left out")
+        label(path, "!takedown")
+        assertNull(segmentView(viewer = alice).nextWorkday, "a work day on a trail that isn't served doesn't reach its segments")
     }
 
     private companion object {

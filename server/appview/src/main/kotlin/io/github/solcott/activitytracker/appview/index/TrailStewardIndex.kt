@@ -7,6 +7,9 @@ import io.github.solcott.activitytracker.appview.db.ClubTrailUpdates
 import io.github.solcott.activitytracker.appview.db.StewardshipApplications
 import io.github.solcott.activitytracker.appview.db.StewardshipSubjects
 import io.github.solcott.activitytracker.appview.db.Stewardships
+import io.github.solcott.activitytracker.appview.segments.APPLICATION_AREA
+import io.github.solcott.activitytracker.appview.segments.StewardBox
+import io.github.solcott.activitytracker.appview.segments.isTrailSubject
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
@@ -37,18 +40,9 @@ import org.jetbrains.exposed.v1.jdbc.upsert
 // an
 // update applies (the club's stewardship covering its subject) is decided when read, so an approval made later needs no reindex.
 
-/** The collections a trail update may name. */
-private val TRAIL_SUBJECTS = setOf(Nsid.FEED_PATH, Nsid.FEED_SEGMENT)
-
 /** [AtUri]s naming a path or a segment, each kept once, the rest dropped. */
 private fun trailSubjects(uris: List<AtUri>, max: Int): List<String> =
-    uris
-        .asSequence()
-        .filter { it.collection in TRAIL_SUBJECTS && it.rkey != null && it.value.length <= MAX_URI_LENGTH }
-        .map { it.value }
-        .distinct()
-        .take(max)
-        .toList()
+    uris.asSequence().filter { isTrailSubject(it) && it.value.length <= MAX_URI_LENGTH }.map { it.value }.distinct().take(max).toList()
 
 /**
  * [club]'s trail update [rkey]. Its subjects are kept only when they name paths or segments, and one naming none is dropped; its expiry is
@@ -91,17 +85,7 @@ internal fun JdbcTransaction.upsertClubTrailUpdate(club: Did, rkey: String, json
         this[ClubTrailUpdateTags.updateUri] = uri
         this[ClubTrailUpdateTags.tag] = tag
     }
-    ClubTrailUpdateBlobs.deleteWhere { updateUri eq uri }
-    ClubTrailUpdateBlobs.batchInsert(photos.withIndex()) { (index, photo) ->
-        this[ClubTrailUpdateBlobs.updateUri] = uri
-        this[ClubTrailUpdateBlobs.sortIndex] = index
-        this[ClubTrailUpdateBlobs.clubDid] = club.value
-        this[ClubTrailUpdateBlobs.cid] = photo.image.ref.link
-        this[ClubTrailUpdateBlobs.mimeType] = photo.image.mimeType
-        this[ClubTrailUpdateBlobs.alt] = photo.alt
-        this[ClubTrailUpdateBlobs.width] = photo.aspectRatio?.width
-        this[ClubTrailUpdateBlobs.height] = photo.aspectRatio?.height
-    }
+    replacePhotos(ClubTrailUpdateBlobs, uri, club.value, photos)
 }
 
 /** Deleted trail updates, with their subjects, tags and photos. */
@@ -130,7 +114,7 @@ internal fun JdbcTransaction.clubTrailUpdateRkeys(club: Did): Set<String> =
 internal fun JdbcTransaction.upsertStewardshipApplication(club: Did, json: JsonObject, now: Long) {
     val record = AtJson.decodeFromJsonElement(ClubStewardshipApplicationRecord.serializer(), json)
     val subjects = trailSubjects(record.subjects, ClubStewardshipApplicationRecord.MAX_SUBJECTS)
-    val area = record.area?.takeIf { it.minLat < it.maxLat && it.minLng < it.maxLng }
+    val area = record.area?.let { StewardBox(it.minLat, it.minLng, it.maxLat, it.maxLng) }?.takeIf { it.isSound }
     if (subjects.isEmpty() && area == null) {
         deleteStewardshipApplication(club)
         return
@@ -149,19 +133,13 @@ internal fun JdbcTransaction.upsertStewardshipApplication(club: Did, json: JsonO
             stored[StewardshipApplications.relationship] == relationship &&
             stored[StewardshipApplications.contact] == contact &&
             stored[StewardshipApplications.subjects] == subjectsJson &&
-            stored[StewardshipApplications.areaMinLat] == area?.minLat &&
-            stored[StewardshipApplications.areaMinLng] == area?.minLng &&
-            stored[StewardshipApplications.areaMaxLat] == area?.maxLat &&
-            stored[StewardshipApplications.areaMaxLng] == area?.maxLng
+            APPLICATION_AREA.of(stored) == area
     StewardshipApplications.upsert {
         it[clubDid] = club.value
         it[StewardshipApplications.about] = about
         it[StewardshipApplications.relationship] = relationship
         it[StewardshipApplications.contact] = contact
-        it[areaMinLat] = area?.minLat
-        it[areaMinLng] = area?.minLng
-        it[areaMaxLat] = area?.maxLat
-        it[areaMaxLng] = area?.maxLng
+        APPLICATION_AREA.set(it, area)
         it[StewardshipApplications.subjects] = subjectsJson
         it[createdAt] = record.createdAt.toEpochMilliseconds()
         it[indexedAt] = stored?.get(StewardshipApplications.indexedAt)?.takeIf { unchanged } ?: now

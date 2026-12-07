@@ -2,34 +2,42 @@
 
 package io.github.solcott.activitytracker.appview.segments
 
+import io.github.solcott.activitytracker.appview.api.SegmentPlace
+import io.github.solcott.activitytracker.appview.api.boxWithin
 import io.github.solcott.activitytracker.appview.api.clubNotTakenDown
+import io.github.solcott.activitytracker.appview.api.pathServed
+import io.github.solcott.activitytracker.appview.api.servedPathsOf
+import io.github.solcott.activitytracker.appview.api.servedTo
+import io.github.solcott.activitytracker.appview.db.BoxedLineTable
 import io.github.solcott.activitytracker.appview.db.ClubTrailUpdateBlobs
 import io.github.solcott.activitytracker.appview.db.ClubTrailUpdateSubjects
 import io.github.solcott.activitytracker.appview.db.ClubTrailUpdateTags
 import io.github.solcott.activitytracker.appview.db.ClubTrailUpdates
 import io.github.solcott.activitytracker.appview.db.Clubs
-import io.github.solcott.activitytracker.appview.db.PathSegments
 import io.github.solcott.activitytracker.appview.db.Paths
 import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.db.StewardshipApplications
 import io.github.solcott.activitytracker.appview.db.StewardshipSubjects
 import io.github.solcott.activitytracker.appview.db.Stewardships
+import io.github.solcott.activitytracker.appview.db.inChunks
+import io.github.solcott.activitytracker.appview.db.inChunksToSet
 import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipState
 import kotlin.time.Duration.Companion.days
+import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.JoinType
+import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
-import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greater
-import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNull
-import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.core.or
+import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -72,6 +80,10 @@ data class StewardBox(val minLat: Int, val minLng: Int, val maxLat: Int, val max
     fun holds(other: StewardBox): Boolean =
         other.minLat >= minLat && other.maxLat <= maxLat && other.minLng >= minLng && other.maxLng <= maxLng
 
+    /** Whether it has an inside: each min below its max. */
+    val isSound: Boolean
+        get() = minLat < maxLat && minLng < maxLng
+
     companion object {
         fun of(minLat: Int?, minLng: Int?, maxLat: Int?, maxLng: Int?): StewardBox? =
             listOfNotNull(minLat, minLng, maxLat, maxLng).takeIf { it.size == CORNERS }?.let { (a, b, c, d) -> StewardBox(a, b, c, d) }
@@ -81,62 +93,89 @@ data class StewardBox(val minLat: Int, val minLng: Int, val maxLat: Int, val max
     }
 }
 
+/** A table's four nullable area columns, all set or none: a stewardship's ([STEWARDSHIP_AREA]) or an application's ([APPLICATION_AREA]). */
+internal class AreaColumns(val minLat: Column<Int?>, val minLng: Column<Int?>, val maxLat: Column<Int?>, val maxLng: Column<Int?>) {
+    /** [row]'s area, or null when it has none. */
+    fun of(row: ResultRow): StewardBox? = StewardBox.of(row[minLat], row[minLng], row[maxLat], row[maxLng])
+
+    /** Writes [box] into a row's area columns, or clears them. */
+    fun set(row: UpdateBuilder<*>, box: StewardBox?) {
+        row[minLat] = box?.minLat
+        row[minLng] = box?.minLng
+        row[maxLat] = box?.maxLat
+        row[maxLng] = box?.maxLng
+    }
+}
+
+internal val STEWARDSHIP_AREA =
+    AreaColumns(Stewardships.areaMinLat, Stewardships.areaMinLng, Stewardships.areaMaxLat, Stewardships.areaMaxLng)
+
+internal val APPLICATION_AREA =
+    AreaColumns(
+        StewardshipApplications.areaMinLat,
+        StewardshipApplications.areaMinLng,
+        StewardshipApplications.areaMaxLat,
+        StewardshipApplications.areaMaxLng,
+    )
+
+/** The collections a stewardship and a trail update may name. */
+private val TRAIL_SUBJECTS = setOf(Nsid.FEED_PATH, Nsid.FEED_SEGMENT)
+
+/** Whether [uri] names a path or a segment, which a stewardship and a trail update may name. */
+internal fun isTrailSubject(uri: AtUri): Boolean = uri.collection in TRAIL_SUBJECTS && uri.rkey != null
+
+/** [isTrailSubject] for a string, false when it's no AT-URI. */
+internal fun isTrailSubject(uri: String): Boolean = runCatching { AtUri(uri) }.getOrNull()?.let(::isTrailSubject) == true
+
 /** An active stewardship: [club], approved since [approvedAt], over the subjects it names and, with one, [area]. */
 internal data class ActiveSteward(val club: String, val approvedAt: Long, val area: StewardBox?)
+
+/** [Stewardships] rows that count at [now]: approved, its domain not failing for [STEWARD_DOMAIN_GRACE], its club not taken down. */
+private fun stewardshipActive(now: Long): Op<Boolean> =
+    (Stewardships.state eq ClubStewardshipState.APPROVED) and
+        (Stewardships.domainFailingSince.isNull() or
+            (Stewardships.domainFailingSince greater now - STEWARD_DOMAIN_GRACE.inWholeMilliseconds)) and
+        clubNotTakenDown(Stewardships.clubDid)
 
 /** Approved stewardships whose domain hasn't failed for [STEWARD_DOMAIN_GRACE], of clubs not taken down. */
 internal fun JdbcTransaction.activeStewards(now: Long): List<ActiveSteward> =
     Stewardships.selectAll()
-        .where {
-            (Stewardships.state eq ClubStewardshipState.APPROVED) and
-                (Stewardships.domainFailingSince.isNull() or
-                    (Stewardships.domainFailingSince greater now - STEWARD_DOMAIN_GRACE.inWholeMilliseconds)) and
-                clubNotTakenDown(Stewardships.clubDid)
-        }
+        .where { stewardshipActive(now) }
         .map {
             ActiveSteward(
                 it[Stewardships.clubDid],
                 approvedAt = it[Stewardships.approvedAt] ?: it[Stewardships.decidedAt],
-                area = areaOf(it),
+                area = STEWARDSHIP_AREA.of(it),
             )
         }
-
-private fun areaOf(row: ResultRow) =
-    StewardBox.of(row[Stewardships.areaMinLat], row[Stewardships.areaMinLng], row[Stewardships.areaMaxLat], row[Stewardships.areaMaxLng])
 
 /** Which subjects' updates count for a subject: its own, and for a segment those of the trails it lies on. */
 private class Coverage(val steward: Map<String, ActiveSteward>, val aliases: Map<String, Set<String>>)
 
+private fun isSegment(uri: String) = AtUri(uri).collection == Nsid.FEED_SEGMENT
+
 /** The boxes of the path and segment [uris]. */
 private fun JdbcTransaction.boxesOf(uris: Collection<String>): Map<String, StewardBox> {
-    val (segments, paths) = uris.partition { AtUri(it).collection == Nsid.FEED_SEGMENT }
-    val segmentBoxes =
-        if (segments.isEmpty()) emptyMap()
-        else
-            Segments.select(Segments.uri, Segments.minLatE7, Segments.minLngE7, Segments.maxLatE7, Segments.maxLngE7)
-                .where { Segments.uri inList segments }
-                .associate {
-                    it[Segments.uri] to
-                        StewardBox(it[Segments.minLatE7], it[Segments.minLngE7], it[Segments.maxLatE7], it[Segments.maxLngE7])
-                }
-    val pathBoxes =
-        if (paths.isEmpty()) emptyMap()
-        else
-            Paths.select(Paths.uri, Paths.minLatE7, Paths.minLngE7, Paths.maxLatE7, Paths.maxLngE7)
-                .where { Paths.uri inList paths }
-                .associate { it[Paths.uri] to StewardBox(it[Paths.minLatE7], it[Paths.minLngE7], it[Paths.maxLatE7], it[Paths.maxLngE7]) }
-    return segmentBoxes + pathBoxes
+    val (segments, paths) = uris.partition(::isSegment)
+    return boxesIn(Segments, Segments.uri, segments) + boxesIn(Paths, Paths.uri, paths)
 }
 
-/** Each of [subjects] with the subjects whose updates count for it: itself, and for a segment the trails it lies on. */
-private fun JdbcTransaction.aliasesOf(subjects: Collection<String>): Map<String, Set<String>> {
-    val segments = subjects.filter { AtUri(it).collection == Nsid.FEED_SEGMENT }
-    val pathsOf =
-        if (segments.isEmpty()) emptyMap()
-        else
-            PathSegments.select(PathSegments.segmentUri, PathSegments.pathUri)
-                .where { PathSegments.segmentUri inList segments }
-                .groupBy({ it[PathSegments.segmentUri] }, { it[PathSegments.pathUri] })
+private fun JdbcTransaction.boxesIn(table: BoxedLineTable, uri: Column<String>, uris: List<String>): Map<String, StewardBox> =
+    uris
+        .inChunks { chunk ->
+            table
+                .select(uri, table.minLatE7, table.minLngE7, table.maxLatE7, table.maxLngE7)
+                .where { uri inList chunk }
+                .map { it[uri] to StewardBox(it[table.minLatE7], it[table.minLngE7], it[table.maxLatE7], it[table.maxLngE7]) }
+        }
+        .toMap()
+
+/**
+ * Each of [subjects] with the subjects whose updates and work days count for it: itself, and for a segment the served trails it lies on
+ * ([servedPathsOf]).
+ */
+internal fun aliasesOf(subjects: Collection<String>): Map<String, Set<String>> {
+    val pathsOf = servedPathsOf(subjects.filter(::isSegment))
     return subjects.associateWith { setOf(it) + pathsOf[it].orEmpty() }
 }
 
@@ -149,12 +188,17 @@ private fun JdbcTransaction.coverageOf(subjects: Collection<String>, now: Long):
     if (stewards.isEmpty() || subjects.isEmpty()) return Coverage(emptyMap(), emptyMap())
     val aliases = aliasesOf(subjects)
     val named =
-        StewardshipSubjects.select(StewardshipSubjects.clubDid, StewardshipSubjects.subjectUri)
-            .where {
-                (StewardshipSubjects.subjectUri inList aliases.values.flatten().distinct()) and
-                    (StewardshipSubjects.clubDid inList stewards.map { it.club })
+        aliases.values
+            .flatten()
+            .distinct()
+            .inChunks { chunk ->
+                StewardshipSubjects.select(StewardshipSubjects.clubDid, StewardshipSubjects.subjectUri)
+                    .where {
+                        (StewardshipSubjects.subjectUri inList chunk) and (StewardshipSubjects.clubDid inList stewards.map { it.club })
+                    }
+                    .map { it[StewardshipSubjects.subjectUri] to it[StewardshipSubjects.clubDid] }
             }
-            .groupBy({ it[StewardshipSubjects.subjectUri] }, { it[StewardshipSubjects.clubDid] })
+            .groupBy({ it.first }, { it.second })
     val boxes = if (stewards.any { it.area != null }) boxesOf(subjects) else emptyMap()
     val order = compareBy<ActiveSteward>({ it.approvedAt }, { it.club })
     val steward =
@@ -228,42 +272,18 @@ private fun JdbcTransaction.sayingsOf(coverage: Coverage, now: Long): Map<String
     val clubs = coverage.steward.values.map { it.club }.distinct()
     val uris = coverage.steward.keys.flatMap { coverage.aliases.getValue(it) }.distinct()
     val updates =
-        ClubTrailUpdates.join(ClubTrailUpdateSubjects, JoinType.INNER, ClubTrailUpdates.uri, ClubTrailUpdateSubjects.updateUri)
-            .select(
-                ClubTrailUpdates.uri,
-                ClubTrailUpdates.clubDid,
-                ClubTrailUpdateSubjects.subjectUri,
-                ClubTrailUpdates.status,
-                ClubTrailUpdates.reopensAt,
-                ClubTrailUpdates.notice,
-                ClubTrailUpdates.indexedAt,
-                ClubTrailUpdates.expiresAt,
-            )
-            .where {
-                (ClubTrailUpdateSubjects.subjectUri inList uris) and
-                    (ClubTrailUpdates.clubDid inList clubs) and
-                    (ClubTrailUpdates.expiresAt greater now)
-            }
-            .orderBy(ClubTrailUpdates.indexedAt to SortOrder.DESC, ClubTrailUpdates.uri to SortOrder.DESC)
-            .map {
-                UpdateRow(
-                    it[ClubTrailUpdates.uri],
-                    club = it[ClubTrailUpdates.clubDid],
-                    subject = it[ClubTrailUpdateSubjects.subjectUri],
-                    status = it[ClubTrailUpdates.status],
-                    reopensAt = it[ClubTrailUpdates.reopensAt],
-                    notice = it[ClubTrailUpdates.notice],
-                    indexedAt = it[ClubTrailUpdates.indexedAt],
-                    expiresAt = it[ClubTrailUpdates.expiresAt],
-                )
-            }
+        uris
+            .inChunks { chunk -> updatesOn(chunk, clubs, now) }
+            .sortedWith(compareByDescending<UpdateRow> { it.indexedAt }.thenByDescending { it.uri })
     val updateUris = updates.map { it.uri }.distinct()
     val tags =
-        if (updateUris.isEmpty()) emptyMap()
-        else
-            ClubTrailUpdateTags.select(ClubTrailUpdateTags.updateUri, ClubTrailUpdateTags.tag)
-                .where { ClubTrailUpdateTags.updateUri inList updateUris }
-                .groupBy({ it[ClubTrailUpdateTags.updateUri] }, { it[ClubTrailUpdateTags.tag] })
+        updateUris
+            .inChunks { chunk ->
+                ClubTrailUpdateTags.select(ClubTrailUpdateTags.updateUri, ClubTrailUpdateTags.tag)
+                    .where { ClubTrailUpdateTags.updateUri inList chunk }
+                    .map { it[ClubTrailUpdateTags.updateUri] to it[ClubTrailUpdateTags.tag] }
+            }
+            .groupBy({ it.first }, { it.second })
     val tagsFrom = now - STEWARD_TAGS_LEAD.inWholeMilliseconds
     val chosen =
         coverage.steward.mapValues { (subject, steward) ->
@@ -276,12 +296,14 @@ private fun JdbcTransaction.sayingsOf(coverage: Coverage, now: Long): Map<String
         }
     val noticeUris = chosen.values.mapNotNull { it.first.second?.uri }.distinct()
     val photos =
-        if (noticeUris.isEmpty()) emptyMap()
-        else
-            ClubTrailUpdateBlobs.selectAll()
-                .where { ClubTrailUpdateBlobs.updateUri inList noticeUris }
-                .orderBy(ClubTrailUpdateBlobs.sortIndex)
-                .groupBy { it[ClubTrailUpdateBlobs.updateUri] }
+        noticeUris
+            .inChunks { chunk ->
+                ClubTrailUpdateBlobs.selectAll()
+                    .where { ClubTrailUpdateBlobs.updateUri inList chunk }
+                    .orderBy(ClubTrailUpdateBlobs.sortIndex)
+                    .toList()
+            }
+            .groupBy { it[ClubTrailUpdateBlobs.updateUri] }
     return chosen.mapValues { (subject, picked) ->
         val (withStatus, withNotice, withTags) = picked.first
         StewardOnTrail(
@@ -307,49 +329,85 @@ private fun JdbcTransaction.sayingsOf(coverage: Coverage, now: Long): Map<String
     }
 }
 
-/** Whether [cid] is a photo of a live update [club] posted, which `/img/club` may serve from its trails space. */
+/** The live updates of [clubs] naming one of [subjects]. */
+private fun updatesOn(subjects: List<String>, clubs: List<String>, now: Long): List<UpdateRow> =
+    ClubTrailUpdates.join(ClubTrailUpdateSubjects, JoinType.INNER, ClubTrailUpdates.uri, ClubTrailUpdateSubjects.updateUri)
+        .select(
+            ClubTrailUpdates.uri,
+            ClubTrailUpdates.clubDid,
+            ClubTrailUpdateSubjects.subjectUri,
+            ClubTrailUpdates.status,
+            ClubTrailUpdates.reopensAt,
+            ClubTrailUpdates.notice,
+            ClubTrailUpdates.indexedAt,
+            ClubTrailUpdates.expiresAt,
+        )
+        .where {
+            (ClubTrailUpdateSubjects.subjectUri inList subjects) and
+                (ClubTrailUpdates.clubDid inList clubs) and
+                (ClubTrailUpdates.expiresAt greater now)
+        }
+        .map {
+            UpdateRow(
+                it[ClubTrailUpdates.uri],
+                club = it[ClubTrailUpdates.clubDid],
+                subject = it[ClubTrailUpdateSubjects.subjectUri],
+                status = it[ClubTrailUpdates.status],
+                reopensAt = it[ClubTrailUpdates.reopensAt],
+                notice = it[ClubTrailUpdates.notice],
+                indexedAt = it[ClubTrailUpdates.indexedAt],
+                expiresAt = it[ClubTrailUpdates.expiresAt],
+            )
+        }
+
+/**
+ * Whether [cid] is a photo of a live update [club] posted while its stewardship counts ([activeStewards]), which `/img/club` may serve from
+ * its trails space: never once the club is taken down or its stewardship ends.
+ */
 internal fun JdbcTransaction.isLiveTrailUpdatePhoto(club: String, cid: String, now: Long): Boolean =
     !ClubTrailUpdateBlobs.join(ClubTrailUpdates, JoinType.INNER, ClubTrailUpdateBlobs.updateUri, ClubTrailUpdates.uri)
+        .join(Stewardships, JoinType.INNER, ClubTrailUpdates.clubDid, Stewardships.clubDid)
         .select(ClubTrailUpdateBlobs.cid)
         .where {
-            (ClubTrailUpdateBlobs.clubDid eq club) and (ClubTrailUpdateBlobs.cid eq cid) and (ClubTrailUpdates.expiresAt greater now)
+            (ClubTrailUpdateBlobs.clubDid eq club) and
+                (ClubTrailUpdateBlobs.cid eq cid) and
+                (ClubTrailUpdates.expiresAt greater now) and
+                clubNotTakenDown(ClubTrailUpdateBlobs.clubDid) and
+                stewardshipActive(now)
         }
         .limit(1)
         .empty()
 
 /**
- * The paths and segments [steward] looks after, for Our trails: the subjects its approval names, and with an area the trails and segments
- * within it, as its coverage counts them; at most [limit].
+ * The paths and segments [steward] looks after that are served to [viewer] (served paths, [pathServed]; segments [SegmentPlace] serves
+ * them), for Our trails: the subjects its approval names, and with an area the trails and segments within it, as its coverage counts them;
+ * at most [limit], counted after the served filter so served trails aren't cut by unserved ones.
  */
-internal fun JdbcTransaction.stewardedSubjects(steward: ActiveSteward, limit: Int): List<String> {
+internal fun JdbcTransaction.stewardedSubjects(steward: ActiveSteward, viewer: Did?, limit: Int): List<String> {
     val named =
         StewardshipSubjects.select(StewardshipSubjects.subjectUri)
             .where { StewardshipSubjects.clubDid eq steward.club }
             .map { it[StewardshipSubjects.subjectUri] }
-    val area = steward.area ?: return named.take(limit)
-    val inArea =
-        Paths.select(Paths.uri)
-            .where {
-                (Paths.minLatE7 greaterEq area.minLat) and
-                    (Paths.maxLatE7 lessEq area.maxLat) and
-                    (Paths.minLngE7 greaterEq area.minLng) and
-                    (Paths.maxLngE7 lessEq area.maxLng)
+    val (namedSegments, namedPaths) = named.partition(::isSegment)
+    val served =
+        namedPaths.inChunksToSet { chunk ->
+            Paths.select(Paths.uri).where { (Paths.uri inList chunk) and pathServed() }.map { it[Paths.uri] }
+        } +
+            namedSegments.inChunksToSet { chunk ->
+                Segments.select(Segments.uri)
+                    .where { (Segments.uri inList chunk) and SegmentPlace.servedTo(viewer) }
+                    .map { it[Segments.uri] }
             }
-            .orderBy(Paths.uri)
-            .limit(limit)
-            .map { it[Paths.uri] }
+    val area = steward.area ?: return named.filter { it in served }.take(limit)
+    val inArea =
+        Paths.select(Paths.uri).where { boxWithin(Paths, area) and pathServed() }.orderBy(Paths.uri).limit(limit).map { it[Paths.uri] }
     val segmentsInArea =
         Segments.select(Segments.uri)
-            .where {
-                (Segments.minLatE7 greaterEq area.minLat) and
-                    (Segments.maxLatE7 lessEq area.maxLat) and
-                    (Segments.minLngE7 greaterEq area.minLng) and
-                    (Segments.maxLngE7 lessEq area.maxLng)
-            }
+            .where { boxWithin(Segments, area) and SegmentPlace.servedTo(viewer) }
             .orderBy(Segments.uri)
             .limit(limit)
             .map { it[Segments.uri] }
-    return (named + inArea + segmentsInArea).distinct().take(limit)
+    return (named.filter { it in served } + inArea + segmentsInArea).distinct().take(limit)
 }
 
 /** Where a club's stewardship stands, for its page and Manage club (clubs/trail-stewards). */
@@ -391,7 +449,7 @@ internal fun JdbcTransaction.stewardshipStanding(club: String, now: Long): Stewa
         }
     val active =
         if (state == ClubStewardshipState.APPROVED || state == ClubStewardshipState.LAPSING) {
-            ActiveSteward(club, approvedAt = decision[Stewardships.approvedAt] ?: decided, area = areaOf(decision))
+            ActiveSteward(club, approvedAt = decision[Stewardships.approvedAt] ?: decided, area = STEWARDSHIP_AREA.of(decision))
         } else null
     return StewardshipStanding(
         state,

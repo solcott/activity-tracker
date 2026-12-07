@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.appview.db
 
 import io.github.solcott.activitytracker.lexicon.app.ClubLabelReason
 import io.github.solcott.activitytracker.lexicon.app.MAX_REASON_TYPE
+import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.Table
 
 // Clubs (clubs/club-records, V85): what the AppView reads of Atmosphere groups with its app role, from their meta, members and club
@@ -413,14 +414,10 @@ object ClubTrailUpdateTags : Table("club_trail_update_tags") {
 }
 
 /** A trail update notice's photos in order, which `/img/club` serves from the club's trails space while the update is live. */
-object ClubTrailUpdateBlobs : Table("club_trail_update_blobs") {
-    val updateUri = varchar("update_uri", 512)
-    val sortIndex = integer("sort_index")
-    val clubDid = varchar("club_did", 255)
-    val cid = varchar("cid", 255)
-    val mimeType = varchar("mime_type", 64)
-    val alt = text("alt").nullable()
-    val width = integer("width").nullable()
-    val height = integer("height").nullable()
-    override val primaryKey = PrimaryKey(updateUri, sortIndex)
+object ClubTrailUpdateBlobs : PhotoBlobTable("club_trail_update_blobs", recordColumn = "update_uri", didColumn = "club_did") {
+    val updateUri: Column<String>
+        get() = recordUri
+
+    val clubDid: Column<String>
+        get() = blobDid
 }

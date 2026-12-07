@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.appview.segments.StewardshipDecision
 import io.github.solcott.activitytracker.appview.segments.StewardshipDecisions
 import io.github.solcott.activitytracker.appview.segments.StewardshipEntry
 import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipState
+import io.github.solcott.activitytracker.location.e7ToDegrees
 import io.ktor.http.encodeURLParameter
 import java.util.Locale
 import kotlin.time.Instant
@@ -84,8 +85,8 @@ class StewardsPage(private val decisions: StewardshipDecisions) : AdminPage {
                     td { a(href = "/admin/$path/club?did=${e.club.encodeURLParameter()}") { +e.handle } }
                     td { domain(e) }
                     td { state(e) }
-                    td { at(e.appliedAt?.let(Instant::fromEpochMilliseconds), now) }
-                    td { at(e.decidedAt?.let(Instant::fromEpochMilliseconds), now) }
+                    td { at(instantOfMs(e.appliedAt), now) }
+                    td { at(instantOfMs(e.decidedAt), now) }
                     td(classes = "num") { +"${e.askedSubjects.size}${if (e.askedArea != null) " + box" else ""}" }
                     td(classes = "num") { +"${e.approvedSubjects.size}${if (e.approvedArea != null) " + box" else ""}" }
                 }
@@ -116,12 +117,12 @@ class StewardsPage(private val decisions: StewardshipDecisions) : AdminPage {
             stat("Domain") { domain(e) }
             stat("Organization") { +if (e.organization) "yes" else "no" }
             stat("State") { state(e) }
-            stat("Applied") { at(e.appliedAt?.let(Instant::fromEpochMilliseconds), now) }
+            stat("Applied") { at(instantOfMs(e.appliedAt), now) }
             stat("Decided") {
-                at(e.decidedAt?.let(Instant::fromEpochMilliseconds), now)
+                at(instantOfMs(e.decidedAt), now)
                 e.decidedBy?.let { +" by $it" }
             }
-            e.domainFailingSince?.let { since -> stat("Domain failing since") { at(Instant.fromEpochMilliseconds(since), now) } }
+            e.domainFailingSince?.let { since -> stat("Domain failing since") { at(instantOfMs(since), now) } }
         }
         h2 { +"What it says" }
         e.about?.let { p { +"About: $it" } }
@@ -178,14 +179,14 @@ class StewardsPage(private val decisions: StewardshipDecisions) : AdminPage {
         if (uris.isNotEmpty()) {
             ul {
                 uris.forEach { uri ->
-                    li { a(href = "/admin/segments/segment?uri=${uri.encodeURLParameter()}") { +uri } }
+                    li { segmentLink(uri) }
                 }
             }
         }
     }
 
     private fun osmBox(box: StewardBox): String {
-        fun deg(e7: Int) = "%.5f".format(Locale.ROOT, e7 / E7)
+        fun deg(e7: Int) = "%.5f".format(Locale.ROOT, e7.e7ToDegrees())
         return "https://www.openstreetmap.org/?minlon=${deg(box.minLng)}&minlat=${deg(box.minLat)}" +
             "&maxlon=${deg(box.maxLng)}&maxlat=${deg(box.maxLat)}"
     }
@@ -210,7 +211,6 @@ class StewardsPage(private val decisions: StewardshipDecisions) : AdminPage {
     companion object {
         private const val OUTCOME = "steward-outcome"
         private const val SEEN = "seen"
-        private const val E7 = 1e7
         private const val BOX_PARTS = 4
 
         /** A box posted as four whole numbers, else null. */
@@ -218,7 +218,7 @@ class StewardsPage(private val decisions: StewardshipDecisions) : AdminPage {
             val parts = text.split(',').map { it.trim().toIntOrNull() }
             if (parts.size != BOX_PARTS || parts.any { it == null }) return null
             val (minLat, minLng, maxLat, maxLng) = parts.map { checkNotNull(it) }
-            return StewardBox(minLat, minLng, maxLat, maxLng).takeIf { minLat < maxLat && minLng < maxLng }
+            return StewardBox(minLat, minLng, maxLat, maxLng).takeIf { it.isSound }
         }
 
         /** The Stewards page's tile: applications waiting for a decision. */

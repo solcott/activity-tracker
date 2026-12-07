@@ -2,18 +2,17 @@ package io.github.solcott.activitytracker.appview.api
 
 import io.github.solcott.activitytracker.appview.db.ClubEvents
 import io.github.solcott.activitytracker.appview.db.ClubMembers
-import io.github.solcott.activitytracker.appview.db.ClubRsvps
 import io.github.solcott.activitytracker.appview.db.ClubTrailUpdateBlobs
 import io.github.solcott.activitytracker.appview.db.Clubs
-import io.github.solcott.activitytracker.appview.db.PathSegments
 import io.github.solcott.activitytracker.appview.db.Paths
 import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.db.TrailReports
+import io.github.solcott.activitytracker.appview.db.inChunks
 import io.github.solcott.activitytracker.appview.db.tx
-import io.github.solcott.activitytracker.appview.decodeStringList
 import io.github.solcott.activitytracker.appview.segments.ClubDomains
 import io.github.solcott.activitytracker.appview.segments.StewardNoticeRow
 import io.github.solcott.activitytracker.appview.segments.StewardOnTrail
+import io.github.solcott.activitytracker.appview.segments.aliasesOf
 import io.github.solcott.activitytracker.appview.segments.officialStatusesOf
 import io.github.solcott.activitytracker.appview.segments.stewardSaysOn
 import io.github.solcott.activitytracker.appview.segments.stewardedSubjects
@@ -24,8 +23,6 @@ import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
-import io.github.solcott.activitytracker.lexicon.app.ActivityMediaView
-import io.github.solcott.activitytracker.lexicon.app.AspectRatio
 import io.github.solcott.activitytracker.lexicon.app.ClubEventKind
 import io.github.solcott.activitytracker.lexicon.app.ClubKind
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
@@ -39,14 +36,10 @@ import io.github.solcott.activitytracker.lexicon.app.TrailClubView
 import io.github.solcott.activitytracker.lexicon.app.TrailNoticeView
 import io.github.solcott.activitytracker.lexicon.app.TrailStewardship
 import io.github.solcott.activitytracker.lexicon.app.TrailWorkdayView
-import io.github.solcott.activitytracker.lexicon.community.CalendarEventStatus
-import io.github.solcott.activitytracker.lexicon.community.CalendarRsvpStatus
-import io.github.solcott.activitytracker.lexicon.community.of
 import io.ktor.http.HttpStatusCode
 import kotlin.time.Clock
 import kotlin.time.Instant
 import org.jetbrains.exposed.v1.core.ResultRow
-import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greater
@@ -69,24 +62,30 @@ class TrailStewardViews(
     /** [handle] as a club's own domain while it's one ([ClubDomains]), for the domain badge. */
     fun domainOf(handle: String): Handle? = domains.of(handle)?.let(::Handle)
 
-    /** The clubs [dids] as trails name them: a Private club by its handle alone, with its domain while that verifies. */
-    internal fun JdbcTransaction.trailClubViews(dids: Collection<String>): Map<String, TrailClubView> {
-        if (dids.isEmpty()) return emptyMap()
-        return Clubs.select(Clubs.did, Clubs.handle, Clubs.displayName, Clubs.avatarCid, Clubs.metaPublic)
-            .where { Clubs.did inList dids.distinct() }
-            .associate { row ->
-                val did = row[Clubs.did]
-                val public = row[Clubs.metaPublic]
-                did to
-                    TrailClubView(
-                        Did(did),
-                        handle = Handle(row[Clubs.handle]),
-                        displayName = (if (public) row[Clubs.displayName] else null) ?: row[Clubs.handle],
-                        avatar = row[Clubs.avatarCid]?.takeIf { public }?.let { images.url(did, it) },
-                        domain = domains.of(row[Clubs.handle])?.let(::Handle),
-                    )
+    /**
+     * The clubs [dids] as trails name them, as a signed-out reader sees them: a Private club by its handle alone, with its domain while
+     * that verifies. No viewer's blocks apply: a trail's steward, like its official status, is a public fact about the trail, the same to
+     * everyone.
+     */
+    internal fun trailClubViews(dids: Collection<String>): Map<String, TrailClubView> =
+        dids
+            .distinct()
+            .inChunks { chunk ->
+                Clubs.select(Clubs.did, Clubs.handle, Clubs.displayName, Clubs.avatarCid, Clubs.metaPublic)
+                    .where { Clubs.did inList chunk }
+                    .map { row ->
+                        val public = row[Clubs.metaPublic]
+                        row[Clubs.did] to
+                            TrailClubView(
+                                Did(row[Clubs.did]),
+                                handle = Handle(row[Clubs.handle]),
+                                displayName = clubNameShown(row, seen = public),
+                                avatar = images.clubImageOf(row, row[Clubs.avatarCid]),
+                                domain = domains.of(row[Clubs.handle])?.let(::Handle),
+                            )
+                    }
             }
-    }
+            .toMap()
 
     /**
      * The club each of the trail report [rows] is shown from (segments/trail-updates "Not a steward"): the club it names, only while its
@@ -104,7 +103,7 @@ class TrailStewardViews(
                         (ClubMembers.memberDid inList named.map { it.third }.distinct()) and
                         confirmedMember()
                 }
-                .filter { row -> decodeStringList(row[ClubMembers.roles]).orEmpty().any { it in ClubRole.TRAIL_POSTERS } }
+                .filter { row -> rolesOf(row).any { it in ClubRole.TRAIL_POSTERS } }
                 .map { it[ClubMembers.clubDid] to it[ClubMembers.memberDid] }
                 .toSet()
         // Only an organization not taken down is shown as a report's club (segments/trail-reports).
@@ -155,57 +154,21 @@ class TrailStewardViews(
         TrailNoticeView(
             AtUri(notice.update),
             text = notice.text,
-            images =
-                notice.photos.map { row ->
-                    val width = row[ClubTrailUpdateBlobs.width]
-                    val height = row[ClubTrailUpdateBlobs.height]
-                    ActivityMediaView.Image(
-                        fullsize = images.url(row[ClubTrailUpdateBlobs.clubDid], row[ClubTrailUpdateBlobs.cid]),
-                        alt = row[ClubTrailUpdateBlobs.alt],
-                        aspectRatio = if (width != null && height != null) AspectRatio(width, height = height) else null,
-                    )
-                },
+            images = notice.photos.map { photoImageOf(it, ClubTrailUpdateBlobs, images::url) },
             postedAt = Instant.fromEpochMilliseconds(notice.postedAt),
             expiresAt = Instant.fromEpochMilliseconds(notice.expiresAt),
         )
 
     /**
-     * The next work day on each of [subjects] (segments/trail-updates "Work days show on their trails"): the soonest `workday` event, not
-     * cancelled, taken down or started, whose route is the subject or a trail a segment lies on, of a club whose events [viewer] may see,
-     * with its Going count as the event's own view counts it.
+     * The next work day on each of [subjects] (segments/trail-updates "Work days show on their trails"): the soonest `workday` event,
+     * served ([eventServed]) and not started, whose route is the subject or a served trail a segment lies on ([aliasesOf]), of a club whose
+     * events [viewer] may see, with its Going count as the event's own view counts it ([shownGoing]).
      */
-    @Suppress("ReturnCount")
+    @Suppress("ReturnCount") // No subjects, no work days, a club not shown.
     internal fun JdbcTransaction.workdaysOf(subjects: Collection<String>, viewer: Did?): Map<String, TrailWorkdayView> {
         if (subjects.isEmpty()) return emptyMap()
-        val now = clock.now().toEpochMilliseconds()
-        val segments = subjects.filter { AtUri(it).collection == Nsid.FEED_SEGMENT }
-        val pathsOf =
-            if (segments.isEmpty()) emptyMap()
-            else
-                PathSegments.select(PathSegments.segmentUri, PathSegments.pathUri)
-                    .where { PathSegments.segmentUri inList segments }
-                    .groupBy({ it[PathSegments.segmentUri] }, { it[PathSegments.pathUri] })
-        val routes = subjects.associateWith { setOf(it) + pathsOf[it].orEmpty() }
-        val events =
-            ClubEvents.select(
-                    ClubEvents.uri,
-                    ClubEvents.clubDid,
-                    ClubEvents.rkey,
-                    ClubEvents.name,
-                    ClubEvents.startsAt,
-                    ClubEvents.timeZone,
-                    ClubEvents.routeUri,
-                    ClubEvents.status,
-                    ClubEvents.cap,
-                )
-                .where {
-                    (ClubEvents.kind eq ClubEventKind.WORKDAY) and
-                        (ClubEvents.routeUri inList routes.values.flatten().distinct()) and
-                        (ClubEvents.startsAt greater now) and
-                        eventNotTakenDown()
-                }
-                .orderBy(ClubEvents.startsAt to SortOrder.ASC, ClubEvents.uri to SortOrder.ASC)
-                .filter { CalendarEventStatus.of(it[ClubEvents.status]) != CalendarEventStatus.CANCELLED }
+        val routes = aliasesOf(subjects)
+        val events = upcomingWorkdays(routes.values.flatten().distinct(), clock.now().toEpochMilliseconds())
         if (events.isEmpty()) return emptyMap()
         val shown =
             events
@@ -214,10 +177,16 @@ class TrailStewardViews(
                 .filter { club -> clubShownTo(club, viewer)?.let { eventAudience(it, viewer) } != null }
                 .toSet()
         val visible = events.filter { it[ClubEvents.clubDid] in shown }
+        val next =
+            subjects
+                .mapNotNull { subject ->
+                    visible.firstOrNull { it[ClubEvents.routeUri] in routes.getValue(subject) }?.let { subject to it }
+                }
+                .toMap()
+        val going = goingCounts(next.values, viewer)
         val clubs = trailClubViews(shown)
-        return subjects
-            .mapNotNull { subject ->
-                val event = visible.firstOrNull { it[ClubEvents.routeUri] in routes.getValue(subject) } ?: return@mapNotNull null
+        return next
+            .mapNotNull { (subject, event) ->
                 val club = event[ClubEvents.clubDid]
                 subject to
                     TrailWorkdayView(
@@ -226,35 +195,54 @@ class TrailStewardViews(
                         name = event[ClubEvents.name].orEmpty(),
                         startsAt = Instant.fromEpochMilliseconds(checkNotNull(event[ClubEvents.startsAt])),
                         timeZone = event[ClubEvents.timeZone] ?: "UTC",
-                        goingCount = goingCount(club, event[ClubEvents.rkey], event[ClubEvents.cap], viewer),
+                        goingCount = going[club to event[ClubEvents.rkey]] ?: 0,
                     )
             }
             .toMap()
     }
 
-    /** Confirmed members Going to [club]'s event [rkey] within its [cap], in the order each first said Going, less blocks and takedowns. */
-    private fun JdbcTransaction.goingCount(club: String, rkey: String, cap: Int?, viewer: Did?): Int {
-        val going =
-            ClubRsvps.select(ClubRsvps.authorDid, ClubRsvps.status, ClubRsvps.firstGoingAt)
-                .where {
-                    (ClubRsvps.clubDid eq club) and
-                        (ClubRsvps.eventRkey eq rkey) and
-                        confirmedMemberOf(org.jetbrains.exposed.v1.core.stringParam(club), ClubRsvps.authorDid)
-                }
-                .filter { it[ClubRsvps.status] == CalendarRsvpStatus.GOING }
-                .sortedWith(compareBy({ it[ClubRsvps.firstGoingAt] ?: Long.MAX_VALUE }, { it[ClubRsvps.authorDid] }))
-                .map { it[ClubRsvps.authorDid] }
-        val within = if (cap == null) going else going.take(cap)
-        val hidden = takenDownAccounts(club) + (viewer?.let { blockedAmong(it.value, within) }.orEmpty())
-        return within.count { it !in hidden || it == viewer?.value }
-    }
+    /** Served `workday` events on one of [routes] that start after [now], soonest first. */
+    private fun upcomingWorkdays(routes: List<String>, now: Long): List<ResultRow> =
+        routes
+            .inChunks { chunk ->
+                ClubEvents.select(
+                        ClubEvents.uri,
+                        ClubEvents.clubDid,
+                        ClubEvents.rkey,
+                        ClubEvents.name,
+                        ClubEvents.startsAt,
+                        ClubEvents.timeZone,
+                        ClubEvents.routeUri,
+                        ClubEvents.cap,
+                    )
+                    .where {
+                        (ClubEvents.kind eq ClubEventKind.WORKDAY) and
+                            (ClubEvents.routeUri inList chunk) and
+                            (ClubEvents.startsAt greater now) and
+                            eventServed()
+                    }
+                    .toList()
+            }
+            .sortedWith(compareBy({ it[ClubEvents.startsAt] }, { it[ClubEvents.uri] }))
+
+    /** Each of the event [rows]' Going count as [viewer] is shown it ([shownGoing]), one answers query per club; keyed by club and rkey. */
+    private fun JdbcTransaction.goingCounts(rows: Collection<ResultRow>, viewer: Did?): Map<Pair<String, String>, Int> =
+        rows
+            .distinctBy { it[ClubEvents.uri] }
+            .groupBy { it[ClubEvents.clubDid] }
+            .flatMap { (club, events) ->
+                val caps = events.associate { it[ClubEvents.rkey] to it[ClubEvents.cap] }
+                shownGoing(club, answersOf(club, caps.keys), caps, viewer).map { (rkey, answers) -> (club to rkey) to answers.size }
+            }
+            .toMap()
 
     /** [club]'s stewardship as its page and Manage club show it (clubs/trail-stewards), or null with none. */
     internal fun JdbcTransaction.stewardshipViewOf(club: String): ClubStewardshipView? {
         val standing = stewardshipStanding(club, clock.now().toEpochMilliseconds()) ?: return null
         return ClubStewardshipView(
             standing.state,
-            trailCount = standing.active?.let { stewardedSubjects(it, MAX_TRAILS).size },
+            // Counted as everyone sees them: served trails only.
+            trailCount = standing.active?.let { stewardedSubjects(it, viewer = null, MAX_TRAILS).size },
             appliedAt = standing.appliedAt?.let(Instant::fromEpochMilliseconds),
             decidedAt = standing.decidedAt?.let(Instant::fromEpochMilliseconds),
             domainFailingSince = standing.domainFailingSince?.let(Instant::fromEpochMilliseconds),
@@ -272,19 +260,24 @@ class TrailStewardViews(
         val active =
             stewardshipStanding(club, clock.now().toEpochMilliseconds())?.active
                 ?: throw XrpcError(HttpStatusCode.BadRequest.value, GetClubTrails.NOT_STEWARD, "This club looks after no trails")
-        val subjects = stewardedSubjects(active, MAX_TRAILS)
+        // Served to the viewer before the limit, so a trail taken down never crowds out one that's served.
+        val subjects = stewardedSubjects(active, viewer, MAX_TRAILS)
         val (segmentUris, pathUris) = subjects.partition { AtUri(it).collection == Nsid.FEED_SEGMENT }
-        val names = mutableMapOf<String, Triple<String, String, String>>()
-        if (pathUris.isNotEmpty()) {
-            Paths.select(Paths.uri, Paths.cid, Paths.name)
-                .where { (Paths.uri inList pathUris) and pathServed() }
-                .forEach { names[it[Paths.uri]] = Triple(ClubTrailKind.PATH, it[Paths.name], it[Paths.cid]) }
-        }
-        if (segmentUris.isNotEmpty()) {
-            Segments.select(Segments.uri, Segments.cid, Segments.currentName)
-                .where { (Segments.uri inList segmentUris) and SegmentPlace.servedTo(viewer) }
-                .forEach { names[it[Segments.uri]] = Triple(ClubTrailKind.SEGMENT, it[Segments.currentName], it[Segments.cid]) }
-        }
+        val names =
+            pathUris
+                .inChunks { chunk ->
+                    Paths.select(Paths.uri, Paths.cid, Paths.name)
+                        .where { Paths.uri inList chunk }
+                        .map { it[Paths.uri] to Triple(ClubTrailKind.PATH, it[Paths.name], it[Paths.cid]) }
+                }
+                .toMap() +
+                segmentUris
+                    .inChunks { chunk ->
+                        Segments.select(Segments.uri, Segments.cid, Segments.currentName)
+                            .where { Segments.uri inList chunk }
+                            .map { it[Segments.uri] to Triple(ClubTrailKind.SEGMENT, it[Segments.currentName], it[Segments.cid]) }
+                    }
+                    .toMap()
         val listed = subjects.filter { it in names }
         val official = officialStatusesOf(listed, clock.now())
         // This club's own word, even where another steward approved earlier holds the trail and the trail's pages show that one's.

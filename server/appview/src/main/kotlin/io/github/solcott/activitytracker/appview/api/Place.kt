@@ -4,10 +4,12 @@ import io.github.solcott.activitytracker.appview.db.ActivityTierRow
 import io.github.solcott.activitytracker.appview.db.DiveSiteCreations
 import io.github.solcott.activitytracker.appview.db.DiveSiteVisits
 import io.github.solcott.activitytracker.appview.db.DiveSites
+import io.github.solcott.activitytracker.appview.db.PathSegments
 import io.github.solcott.activitytracker.appview.db.Paths
 import io.github.solcott.activitytracker.appview.db.SegmentCreations
 import io.github.solcott.activitytracker.appview.db.SegmentEfforts
 import io.github.solcott.activitytracker.appview.db.Segments
+import io.github.solcott.activitytracker.appview.db.inChunks
 import io.github.solcott.activitytracker.appview.index.CREATION_WINDOW_MS
 import io.github.solcott.activitytracker.appview.index.DAILY_DIVE_SITE_LIMIT
 import io.github.solcott.activitytracker.appview.index.DAILY_SEGMENT_LIMIT
@@ -15,12 +17,14 @@ import io.github.solcott.activitytracker.appview.segments.isImporter
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import org.jetbrains.exposed.v1.core.Column
+import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.exists
 import org.jetbrains.exposed.v1.core.greater
+import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
@@ -117,6 +121,17 @@ internal val DiveSitePlace =
  * segment lies on and the media redirect of a path's or section's photo all go through it.
  */
 internal fun pathServed(): Op<Boolean> = servedToAll(Paths.authorDid, Paths.uri, Paths.cid)
+
+/** The served paths ([pathServed]) each of [segments] lies on. */
+internal fun servedPathsOf(segments: List<String>): Map<String, List<String>> =
+    segments
+        .inChunks { chunk ->
+            PathSegments.join(Paths, JoinType.INNER, PathSegments.pathUri, Paths.uri)
+                .select(PathSegments.segmentUri, PathSegments.pathUri)
+                .where { (PathSegments.segmentUri inList chunk) and pathServed() }
+                .map { it[PathSegments.segmentUri] to it[PathSegments.pathUri] }
+        }
+        .groupBy({ it.first }, { it.second })
 
 /** Places served to [viewer]: not of an account that isn't served, nor taken down ([served]). */
 internal fun Place.servedTo(viewer: Did?): Op<Boolean> = served(viewer, author, uri, cid)

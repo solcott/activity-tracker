@@ -6,13 +6,10 @@ import io.github.solcott.activitytracker.appview.db.StewardshipSubjects
 import io.github.solcott.activitytracker.appview.db.Stewardships
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.decodeStringList
-import io.github.solcott.activitytracker.lexicon.AtUri
-import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ClubKind
 import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipApplicationRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipState
 import kotlin.time.Clock
-import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.Database
@@ -95,7 +92,7 @@ class StewardshipDecisions(private val db: Database, private val domains: ClubDo
             relationship = application?.get(StewardshipApplications.relationship),
             contact = application?.get(StewardshipApplications.contact),
             askedSubjects = application?.let { decodeStringList(it[StewardshipApplications.subjects]) }.orEmpty(),
-            askedArea = application?.let(::applicationArea),
+            askedArea = application?.let(APPLICATION_AREA::of),
             approvedSubjects =
                 if (decision == null) emptyList()
                 else
@@ -103,25 +100,9 @@ class StewardshipDecisions(private val db: Database, private val domains: ClubDo
                         .where { StewardshipSubjects.clubDid eq club }
                         .orderBy(StewardshipSubjects.subjectUri to SortOrder.ASC)
                         .map { it[StewardshipSubjects.subjectUri] },
-            approvedArea =
-                decision?.let {
-                    StewardBox.of(
-                        it[Stewardships.areaMinLat],
-                        it[Stewardships.areaMinLng],
-                        it[Stewardships.areaMaxLat],
-                        it[Stewardships.areaMaxLng],
-                    )
-                },
+            approvedArea = decision?.let(STEWARDSHIP_AREA::of),
         )
     }
-
-    private fun applicationArea(row: ResultRow) =
-        StewardBox.of(
-            row[StewardshipApplications.areaMinLat],
-            row[StewardshipApplications.areaMinLng],
-            row[StewardshipApplications.areaMaxLat],
-            row[StewardshipApplications.areaMaxLng],
-        )
 
     /**
      * Approves [club]'s application by [operator], over [subjects] and [area] (null: as asked; [noArea] approves no box at all), so
@@ -154,7 +135,7 @@ class StewardshipDecisions(private val db: Database, private val domains: ClubDo
                 ?: return@tx StewardshipDecision.Refused("no-application", "$club has no application.")
         if (seen != null && application[StewardshipApplications.indexedAt] != seen) return@tx changed(club)
         val asked = decodeStringList(application[StewardshipApplications.subjects]).orEmpty()
-        val askedArea = applicationArea(application)
+        val askedArea = APPLICATION_AREA.of(application)
         val chosen = subjects ?: asked
         val outside = chosen.filter { it !in asked }
         if (outside.isNotEmpty())
@@ -170,10 +151,7 @@ class StewardshipDecisions(private val db: Database, private val domains: ClubDo
         Stewardships.upsert {
             it[clubDid] = club
             it[state] = ClubStewardshipState.APPROVED
-            it[areaMinLat] = box?.minLat
-            it[areaMinLng] = box?.minLng
-            it[areaMaxLat] = box?.maxLat
-            it[areaMaxLng] = box?.maxLng
+            STEWARDSHIP_AREA.set(it, box)
             it[applicationIndexedAt] = application[StewardshipApplications.indexedAt]
             it[decidedAt] = now
             it[decidedBy] = operator
@@ -214,10 +192,7 @@ class StewardshipDecisions(private val db: Database, private val domains: ClubDo
         Stewardships.upsert {
             it[clubDid] = club
             it[state] = to
-            it[areaMinLat] = null
-            it[areaMinLng] = null
-            it[areaMaxLat] = null
-            it[areaMaxLng] = null
+            STEWARDSHIP_AREA.set(it, null)
             it[applicationIndexedAt] = decided
             it[decidedAt] = now
             it[decidedBy] = operator
@@ -233,18 +208,13 @@ class StewardshipDecisions(private val db: Database, private val domains: ClubDo
 
     private fun JdbcTransaction.replaceSubjects(club: String, subjects: List<String>) {
         StewardshipSubjects.deleteWhere { clubDid eq club }
-        StewardshipSubjects.batchInsert(subjects.filter(::isTrailSubject).distinct()) { subject ->
+        StewardshipSubjects.batchInsert(subjects.filter { isTrailSubject(it) }.distinct()) { subject ->
             this[StewardshipSubjects.clubDid] = club
             this[StewardshipSubjects.subjectUri] = subject
         }
     }
 
     companion object {
-        /** Whether [uri] names a path or a segment. */
-        fun isTrailSubject(uri: String): Boolean =
-            runCatching { AtUri(uri) }.getOrNull()?.let { it.collection in setOf(Nsid.FEED_PATH, Nsid.FEED_SEGMENT) && it.rkey != null } ==
-                true
-
         /** The most subjects one approval names, as an application may ask for. */
         val MAX_SUBJECTS = ClubStewardshipApplicationRecord.MAX_SUBJECTS
     }
