@@ -356,15 +356,16 @@ object TrailReportSamples {
             fun row(name: String, lead: String, ago: kotlin.time.Duration, riders: Int, extra: List<TrailConditionTag> = emptyList()) =
                 GetPathConditions.SegmentConditions(
                     Fixed.uri(importer, Nsid.FEED_SEGMENT, name.substringBefore(' ').lowercase()),
-                    name,
-                    TrailConditions(
-                        lead = lead,
-                        leadRiders = riders,
-                        riders = riders,
-                        latestAt = Fixed.NOW - ago,
-                        tags = extra,
-                        photoCount = 0,
-                    ),
+                    name = name,
+                    conditions =
+                        TrailConditions(
+                            lead = lead,
+                            leadRiders = riders,
+                            riders = riders,
+                            latestAt = Fixed.NOW - ago,
+                            tags = extra,
+                            photoCount = 0,
+                        ),
                 )
             return GetPathConditions.Output(
                 segments =
@@ -392,9 +393,9 @@ object TrailReportSamples {
             val lonePeak =
                 GetPathConditions.SegmentConditions(
                     Fixed.uri(Did("did:plc:importer"), Nsid.FEED_SEGMENT, "lone"),
-                    "Lone Peak",
-                    TrailConditions(riders = 0, tags = emptyList(), photoCount = 0),
-                    draperClosed,
+                    name = "Lone Peak",
+                    conditions = TrailConditions(riders = 0, tags = emptyList(), photoCount = 0),
+                    officialStatus = draperClosed,
                 )
             return rollUp.copy(segments = listOf(lonePeak) + rollUp.segments)
         }

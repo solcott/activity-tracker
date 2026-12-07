@@ -13,7 +13,8 @@ import kotlin.test.assertSame
 class LocalStreamsTest {
     private val uri = AtUri("at://did:plc:alice/app.activitytracker.feed.activity/3kride")
 
-    private fun output(data: ActivityStreamData) = GetActivityStreams.Output(uri, Visibility.PUBLIC, data.channels, data)
+    private fun output(data: ActivityStreamData) =
+        GetActivityStreams.Output(uri, visibility = Visibility.PUBLIC, channels = data.channels, data = data)
 
     private val old = output(ActivityStreamData(time = listOf(0, 1), heartRate = listOf(140, 141), power = listOf(250, 251)))
     private val rebuilt = output(ActivityStreamData(time = listOf(0, 1), heartRate = listOf(140, 141)))

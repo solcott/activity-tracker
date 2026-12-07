@@ -230,7 +230,7 @@ internal fun JdbcTransaction.trailPhotos(
         )
     }
     val next = nextCursor(rows, limit) { cursorOf(it[TrailReports.indexedAt], it[TrailReports.uri], it[TrailReportBlobs.sortIndex]) }
-    return GetTrailPhotos.Output(photos, next)
+    return GetTrailPhotos.Output(photos, cursor = next)
 }
 
 /** Photos after a [trailPhotos] cursor: an older report, or a later photo of the same one. */

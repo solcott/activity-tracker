@@ -112,19 +112,26 @@ class SegmentRepositoryTest {
                                         json,
                                     )
                                 brokenUri.value -> return@MockEngine respondError(HttpStatusCode.InternalServerError)
-                                else -> AtJson.encodeToString(GetSegment.Output.serializer(), GetSegment.Output(view, profile))
+                                else ->
+                                    AtJson.encodeToString(
+                                        GetSegment.Output.serializer(),
+                                        GetSegment.Output(view, elevationProfile = profile),
+                                    )
                             }
                         Nsid.FEED_GET_ACTIVITY_SEGMENTS ->
                             AtJson.encodeToString(GetActivitySegments.Output.serializer(), GetActivitySegments.Output(listOf(effort)))
                         Nsid.FEED_GET_SEGMENT_EFFORTS ->
-                            AtJson.encodeToString(GetSegmentEfforts.Output.serializer(), GetSegmentEfforts.Output(listOf(effort), "next"))
+                            AtJson.encodeToString(
+                                GetSegmentEfforts.Output.serializer(),
+                                GetSegmentEfforts.Output(listOf(effort), cursor = "next"),
+                            )
                         Nsid.FEED_GET_SEGMENT_LEADERBOARD ->
                             AtJson.encodeToString(
                                 GetSegmentLeaderboard.Output.serializer(),
                                 GetSegmentLeaderboard.Output(
                                     listOf(entry),
-                                    entry,
-                                    "200::${did.value}",
+                                    viewer = entry,
+                                    cursor = "200::${did.value}",
                                     board = "eBike",
                                     boards = listOf("ride", "eBike"),
                                 ),
@@ -134,8 +141,8 @@ class SegmentRepositoryTest {
                                 GetSegmentMayors.Output.serializer(),
                                 GetSegmentMayors.Output(
                                     listOf(mayor),
-                                    mayor,
-                                    "14::2026-10-18::${did.value}",
+                                    viewer = mayor,
+                                    cursor = "14::2026-10-18::${did.value}",
                                     board = "canoe",
                                     boards = listOf("kayak", "canoe"),
                                 ),
@@ -290,7 +297,7 @@ class SegmentRepositoryTest {
     @Test
     fun anAppViewErrorThrows() = runTest {
         val (_, _, clients) = signedInTestSession(http, did = did)
-        assertFailsWith<Exception> { SegmentRepository(clients).search(SearchSegments.Params(0, 0, 1, 1)) }
+        assertFailsWith<Exception> { SegmentRepository(clients).search(SearchSegments.Params(0, minLng = 0, maxLat = 1, maxLng = 1)) }
     }
 
     @Test
@@ -299,7 +306,7 @@ class SegmentRepositoryTest {
         val output = SegmentRepository(clients).check("ride", "_p~iF~ps|U")
         assertEquals(CheckSegment.Output(listOf(view), remaining = 8), output)
         assertEquals(
-            CheckSegment.Input("ride", "_p~iF~ps|U"),
+            CheckSegment.Input("ride", line = "_p~iF~ps|U"),
             AtJson.decodeFromString(CheckSegment.Input.serializer(), posted.getValue(Nsid.FEED_CHECK_SEGMENT)),
         )
     }

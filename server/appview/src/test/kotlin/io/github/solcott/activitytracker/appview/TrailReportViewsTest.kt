@@ -50,7 +50,7 @@ class TrailReportViewsTest : TrailReportTestBase() {
     }
 
     private fun reports(viewer: String? = null, cursor: String? = null, limit: Int? = null) = runBlocking {
-        views.trailReports(viewer?.let(::Did), GetTrailReports.Params(AtUri(seg), limit, cursor))
+        views.trailReports(viewer?.let(::Did), GetTrailReports.Params(AtUri(seg), limit = limit, cursor = cursor))
     }
 
     private fun interactions(did: String, collection: String, rkey: String, json: String) = runBlocking {

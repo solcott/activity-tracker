@@ -27,16 +27,21 @@ class PathProfileTest {
                 GetPath.PathProfile(
                     pieces =
                         listOf(
-                            GetPath.PieceProfile(0, List(21) { 10_000 + it * 50 }, lengthMeters = 1_000),
-                            GetPath.PieceProfile(2, List(21) { 11_000 - it * 20 }, lengthMeters = 1_000),
+                            GetPath.PieceProfile(0, heights = List(21) { 10_000 + it * 50 }, lengthMeters = 1_000),
+                            GetPath.PieceProfile(2, heights = List(21) { 11_000 - it * 20 }, lengthMeters = 1_000),
                         ),
                     gain = 100,
                     loss = 40,
                     spans =
                         listOf(
-                            GetPath.SegmentSpan(PathSamples.profile.groups[0].shown.uri, 0, 0, 1_000),
-                            GetPath.SegmentSpan(PathSamples.profile.groups[1].shown.uri, 2, 250, 750),
-                            GetPath.SegmentSpan(AtUri("at://did:plc:x/app.activitytracker.feed.segment/elsewhere"), 1, 0, 10),
+                            GetPath.SegmentSpan(PathSamples.profile.groups[0].shown.uri, piece = 0, startMeters = 0, endMeters = 1_000),
+                            GetPath.SegmentSpan(PathSamples.profile.groups[1].shown.uri, piece = 2, startMeters = 250, endMeters = 750),
+                            GetPath.SegmentSpan(
+                                AtUri("at://did:plc:x/app.activitytracker.feed.segment/elsewhere"),
+                                piece = 1,
+                                startMeters = 0,
+                                endMeters = 10,
+                            ),
                         ),
                 ),
                 listOf(north, "not a line", east),
@@ -78,18 +83,18 @@ class PathProfileTest {
                 GetPath.PathProfile(
                     pieces =
                         listOf(
-                            GetPath.PieceProfile(0, List(11) { 20_000 - it * 100 }, lengthMeters = 520),
-                            GetPath.PieceProfile(1, List(21) { 10_000 + it * 450 }, lengthMeters = 1_000),
-                            GetPath.PieceProfile(2, List(2) { 14_000 }, lengthMeters = 50),
-                            GetPath.PieceProfile(3, List(9) { 9_000 + it * 125 }, lengthMeters = 445),
-                            GetPath.PieceProfile(4, List(3) { 30_000 }, lengthMeters = 110),
+                            GetPath.PieceProfile(0, heights = List(11) { 20_000 - it * 100 }, lengthMeters = 520),
+                            GetPath.PieceProfile(1, heights = List(21) { 10_000 + it * 450 }, lengthMeters = 1_000),
+                            GetPath.PieceProfile(2, heights = List(2) { 14_000 }, lengthMeters = 50),
+                            GetPath.PieceProfile(3, heights = List(9) { 9_000 + it * 125 }, lengthMeters = 445),
+                            GetPath.PieceProfile(4, heights = List(3) { 30_000 }, lengthMeters = 110),
                         ),
                     gain = 300,
                     loss = 0,
                     spans =
                         listOf(
-                            GetPath.SegmentSpan(uri("arm"), 0, 20, 120),
-                            GetPath.SegmentSpan(uri("stub"), 2, 0, 50),
+                            GetPath.SegmentSpan(uri("arm"), piece = 0, startMeters = 20, endMeters = 120),
+                            GetPath.SegmentSpan(uri("stub"), piece = 2, startMeters = 0, endMeters = 50),
                         ),
                 ),
                 lines,
@@ -164,7 +169,13 @@ class PathProfileTest {
     @Test
     fun withoutCoveredPiecesThereIsNoProfile() {
         assertNull(PathProfile.of(null, listOf(north)))
-        val uncovered = GetPath.PathProfile(listOf(GetPath.PieceProfile(1, List(3) { 0 }, 100)), gain = 0, loss = 0, spans = emptyList())
+        val uncovered =
+            GetPath.PathProfile(
+                listOf(GetPath.PieceProfile(1, heights = List(3) { 0 }, lengthMeters = 100)),
+                gain = 0,
+                loss = 0,
+                spans = emptyList(),
+            )
         assertNull(PathProfile.of(uncovered, listOf(north)), "its line isn't there")
     }
 

@@ -91,6 +91,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentViewerState
 import io.github.solcott.activitytracker.lexicon.app.TrailCondition
 import io.github.solcott.activitytracker.lexicon.app.TrailConditions
 import io.github.solcott.activitytracker.lexicon.app.closed
+import io.github.solcott.activitytracker.lexicon.app.current
 import io.github.solcott.activitytracker.lexicon.app.isRanked
 import io.github.solcott.activitytracker.lexicon.app.of
 import io.github.solcott.activitytracker.lexicon.app.ranked
@@ -312,7 +313,7 @@ class SegmentViews(
                     exhausted -> null
                     else -> cursor
                 }
-            SearchSegments.Output(views(shown + groupMatesOf(shown, inArea).filter(::crossesBox), viewer), next)
+            SearchSegments.Output(views(shown + groupMatesOf(shown, inArea).filter(::crossesBox), viewer), cursor = next)
         }
     }
 
@@ -346,7 +347,7 @@ class SegmentViews(
     suspend fun searchNames(viewer: Did?, params: SearchSegmentNames.Params): SearchSegmentNames.Output {
         val box = nameSearchBox(params.minLat, params.minLng, params.maxLat, params.maxLng)
         val near = nameSearchCentre(params.nearLat, params.nearLng)
-        val q = params.q.trim().take(SearchSegmentNames.MAX_QUERY_LENGTH).lowercase()
+        val q = params.q.trim().take(SearchSegmentNames.MAX_Q_LENGTH).lowercase()
         if (q.isEmpty()) return SearchSegmentNames.Output(emptyList())
         val limit = Paging.clamp(params.limit)
         val offset = offsetOf(params.cursor)
@@ -383,7 +384,7 @@ class SegmentViews(
             val place = groups.withIndex().associate { (i, group) -> group to i }
             val ordered = members.sortedBy { place.getValue(it[Segments.groupUri] ?: it[Segments.uri]) }
             val shown = box?.let { b -> ordered.filter { crosses(it[Segments.line], b.minLat, b.minLng, b.maxLat, b.maxLng) } } ?: ordered
-            SearchSegmentNames.Output(views(shown, viewer), nextOffset(offset, limit, groups.size))
+            SearchSegmentNames.Output(views(shown, viewer), cursor = nextOffset(offset, limit, groups.size))
         }
     }
 
@@ -404,7 +405,7 @@ class SegmentViews(
                 .toList()
         GetTrailReports.Output(
             trailReportViews(rows, clock.now().toEpochMilliseconds(), avatars, media),
-            nextCursor(rows, limit) { cursorOf(it[TrailReports.indexedAt], it[TrailReports.uri]) },
+            cursor = nextCursor(rows, limit) { cursorOf(it[TrailReports.indexedAt], it[TrailReports.uri]) },
         )
     }
 
@@ -443,9 +444,9 @@ class SegmentViews(
                 .map { uri ->
                     GetPathConditions.SegmentConditions(
                         AtUri(uri),
-                        names[uri].orEmpty(),
-                        conditions[uri]?.takeIf { it.riders > 0 } ?: NO_CONDITIONS,
-                        official[uri],
+                        name = names[uri].orEmpty(),
+                        conditions = conditions[uri]?.takeIf { it.riders > 0 } ?: NO_CONDITIONS,
+                        officialStatus = official[uri],
                     )
                 }
                 .sortedWith(
@@ -491,7 +492,13 @@ class SegmentViews(
             pathProfile(params.uri.value, row[Paths.lines], segments.map { ListedLine(AtUri(it[Segments.uri]), it[Segments.line]) })
         val leaders =
             leadersOf(viewer, segments.filter { SegmentKind.isRanked(it[Segments.kind]) && it[Segments.status] == SegmentStatus.ACTIVE })
-        GetPath.Output(pathViews(viewer, listOf(row)).single(), views, sectionsOf(params.uri, views.map { it.uri }), profile, leaders)
+        GetPath.Output(
+            pathViews(viewer, listOf(row)).single(),
+            segments = views,
+            sections = sectionsOf(params.uri, views.map { it.uri }),
+            profile = profile,
+            leaders = leaders,
+        )
     }
 
     /**
@@ -521,7 +528,7 @@ class SegmentViews(
             val pick = byUri[uri] ?: return@mapNotNull null
             val leader = entry(pick.board, pick.leader.first, 1) ?: return@mapNotNull null
             val own = pick.own?.let { (me, _, rank) -> entry(pick.board, me, rank) }
-            GetPath.SegmentLeader(AtUri(uri), pick.board.type, leader, own)
+            GetPath.SegmentLeader(AtUri(uri), board = pick.board.type, leader = leader, viewer = own)
         }
     }
 
@@ -622,9 +629,9 @@ class SegmentViews(
                 val row = media[section.first]
                 GetPath.SectionView(
                     section.second,
-                    uris,
-                    row?.let { officialTextOf(PathSectionMedia.media, it) },
-                    row?.let { officialPhotoOf(PathSectionMedia.media, PathSectionMedia.authorDid, it) },
+                    segments = uris,
+                    description = row?.let { officialTextOf(PathSectionMedia.media, it) },
+                    photo = row?.let { officialPhotoOf(PathSectionMedia.media, PathSectionMedia.authorDid, it) },
                 )
             }
     }
@@ -650,7 +657,7 @@ class SegmentViews(
     suspend fun searchPathNames(viewer: Did?, params: SearchPathNames.Params): SearchPathNames.Output {
         val box = nameSearchBox(params.minLat, params.minLng, params.maxLat, params.maxLng)
         val near = nameSearchCentre(params.nearLat, params.nearLng)
-        val q = params.q.trim().take(SearchPathNames.MAX_QUERY_LENGTH).lowercase()
+        val q = params.q.trim().take(SearchPathNames.MAX_Q_LENGTH).lowercase()
         if (q.isEmpty()) return SearchPathNames.Output(emptyList())
         val limit = Paging.clamp(params.limit).coerceAtMost(SearchPathNames.MAX_LIMIT)
         val offset = offsetOf(params.cursor)
@@ -768,7 +775,7 @@ class SegmentViews(
                 if (hit.path) pathViews[hit.key]?.let { SearchPathNames.Result(path = it) }
                 else members[hit.key]?.let { SearchPathNames.Result(group = views(it, viewer)) }
             }
-            SearchPathNames.Output(results, cursor)
+            SearchPathNames.Output(results, cursor = cursor)
         }
     }
 
@@ -943,7 +950,7 @@ class SegmentViews(
                 limit = limit,
             )
         val next = nextCursor(efforts, limit) { cursorOf(it.elapsed, effortId(it)) }
-        GetSegmentEfforts.Output(efforts, next)
+        GetSegmentEfforts.Output(efforts, cursor = next)
     }
 
     /**
@@ -966,7 +973,7 @@ class SegmentViews(
             val shown = entries(viewer, board, (page + listOfNotNull(own)).distinctBy { it.athlete })
             val entries = page.mapNotNull { shown[it.athlete] }.sortedWith(compareBy({ it.rank }, { it.effort.startedOn }))
             val next = nextCursor(page, limit) { cursorOf(it.best, it.athlete) }
-            GetSegmentLeaderboard.Output(entries, own?.let { shown[it.athlete] }, next, served, boards)
+            GetSegmentLeaderboard.Output(entries, viewer = own?.let { shown[it.athlete] }, cursor = next, board = served, boards = boards)
         }
     }
 
@@ -991,7 +998,13 @@ class SegmentViews(
             val board = boardOf(viewer, params.segment.value, served, since, following, until, viewerSets = true) and brackets
             val page = mayorBoard.page(board, params.cursor, Paging.clamp(params.limit))
             val own = viewer?.let { mayorBoard.entryOf(board, it.value) }
-            GetSegmentMayors.Output(mayorEntries(page.entries), own?.let { mayorEntries(listOf(it)).single() }, page.next, served, boards)
+            GetSegmentMayors.Output(
+                mayorEntries(page.entries),
+                viewer = own?.let { mayorEntries(listOf(it)).single() },
+                cursor = page.next,
+                board = served,
+                boards = boards,
+            )
         }
     }
 
@@ -1009,7 +1022,7 @@ class SegmentViews(
             val rows =
                 Segments.selectAll().where { (Segments.uri inList uris) and SegmentPlace.servedTo(viewer) }.associateBy { it[Segments.uri] }
             val remaining = remainingCreations(SegmentPlace, viewer, segmentImporter, now)
-            CheckSegment.Output(views(uris.mapNotNull { rows[it] }, viewer), remaining)
+            CheckSegment.Output(views(uris.mapNotNull { rows[it] }, viewer), remaining = remaining)
         }
     }
 

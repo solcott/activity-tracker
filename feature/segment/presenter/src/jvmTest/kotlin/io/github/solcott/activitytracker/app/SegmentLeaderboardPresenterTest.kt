@@ -20,6 +20,7 @@ import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.segments.SegmentRepository
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.BoardPeriod
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardAgeGroup
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardGender
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardPeriod
@@ -149,6 +150,21 @@ class SegmentLeaderboardPresenterTest {
         val linked = SegmentLeaderboardScreen(uri)
         presenterTestOf({ SegmentLeaderboardPresenter(linked, FakeNavigator(linked), segments) }) {
             assertEquals("Big Hill", awaitUntil { it.name.isNotEmpty() }.name, "its current name")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun itOffersTheBoardPeriodsAndIgnoresOnesKeptForOlderClients() = runTest {
+        val segments = segments()
+        presenterTestOf({ SegmentLeaderboardPresenter(screen, FakeNavigator(screen), segments) }) {
+            val first = awaitUntil { it.answered }
+            assertEquals(BoardPeriod.all, first.filters.periodChoice.options.map { it.value })
+            // `year` is still accepted from older clients (LeaderboardPeriod), but this client neither offers nor sends it.
+            first.filters.eventSink(BoardFilterEvent.PeriodChanged(LeaderboardPeriod.YEAR))
+            first.filters.eventSink(BoardFilterEvent.PeriodChanged(LeaderboardPeriod.THIS_MONTH))
+            awaitUntil { requests.size == 2 && it.filters.period == LeaderboardPeriod.THIS_MONTH && it.answered }
+            assertEquals(listOf("allTime", "thisMonth"), requests.map { it["period"] })
             cancelAndIgnoreRemainingEvents()
         }
     }

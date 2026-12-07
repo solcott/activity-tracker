@@ -170,7 +170,7 @@ open class CombineTestBase {
                     "/xrpc/${Nsid.FEED_GET_ACTIVITY_STREAMS}" -> {
                         val uri = AtUri(request.url.parameters["uri"]!!)
                         val data = servedStreams[uri.rkey] ?: return@MockEngine notFound()
-                        val output = GetActivityStreams.Output(uri, Visibility.PUBLIC, data.channels, data)
+                        val output = GetActivityStreams.Output(uri, visibility = Visibility.PUBLIC, channels = data.channels, data = data)
                         respond(AtJson.encodeToString(GetActivityStreams.Output.serializer(), output), headers = json)
                     }
 

@@ -191,7 +191,7 @@ class TrailReports(
      * so a photo's place among them is the same in the list, on the page's strip and here.
      */
     suspend fun photosPage(segment: AtUri? = null, path: AtUri? = null, cursor: String? = null): GetTrailPhotos.Output =
-        clients.appView.query(GetTrailPhotos.method, GetTrailPhotos.Params(segment, path, cursor = cursor)).let {
+        clients.appView.query(GetTrailPhotos.method, GetTrailPhotos.Params(segment, path = path, cursor = cursor)).let {
             val pending = if (segment != null && path == null && cursor == null) pendingPhotos(segment, it.photos) else emptyList()
             it.copy(photos = applyTo(pending + it.photos))
         }

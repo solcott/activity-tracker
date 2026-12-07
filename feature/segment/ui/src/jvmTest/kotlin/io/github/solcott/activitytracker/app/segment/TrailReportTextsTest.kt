@@ -233,8 +233,8 @@ class TrailReportTextsTest {
         fun row(name: String, lead: String, at: Instant) =
             GetPathConditions.SegmentConditions(
                 AtUri.of(Did("did:plc:importer"), Nsid.FEED_SEGMENT, name),
-                name,
-                TrailConditions(lead = lead, leadRiders = 1, riders = 1, latestAt = at, tags = emptyList(), photoCount = 0),
+                name = name,
+                conditions = TrailConditions(lead = lead, leadRiders = 1, riders = 1, latestAt = at, tags = emptyList(), photoCount = 0),
             )
         val card =
             PathConditionsTexts.card(

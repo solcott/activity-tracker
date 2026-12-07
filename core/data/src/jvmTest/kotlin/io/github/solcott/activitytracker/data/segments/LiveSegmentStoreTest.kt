@@ -76,7 +76,7 @@ class LiveSegmentStoreTest {
 
     private fun serve(vararg views: SegmentView) {
         pds.appViewAnswers[Nsid.FEED_SEARCH_SEGMENTS] =
-            AtJson.encodeToString(SearchSegments.Output.serializer(), SearchSegments.Output(views.toList(), null))
+            AtJson.encodeToString(SearchSegments.Output.serializer(), SearchSegments.Output(views.toList(), cursor = null))
     }
 
     private fun matching(on: Boolean) {

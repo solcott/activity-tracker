@@ -160,7 +160,7 @@ class ActivityInvitesRepository(
         val declines = if (canDecline) declines() else null
         val all =
             readPages(MAX_PAGES) { cursor ->
-                val page = clients.appView.query(GetActivityInvites.method, GetActivityInvites.Params(PAGE_SIZE, cursor))
+                val page = clients.appView.query(GetActivityInvites.method, GetActivityInvites.Params(PAGE_SIZE, cursor = cursor))
                 pageOf(page.invites, page.cursor)
             }
         val (declined, pending) = all.items.distinctBy { it.uri }.partition { it.uri in declines.orEmpty() }

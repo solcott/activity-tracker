@@ -113,9 +113,9 @@ class OfficialStatusTextsTest {
         val lone =
             GetPathConditions.SegmentConditions(
                 AtUri.of(importer, Nsid.FEED_SEGMENT, "lone"),
-                "Lone Peak",
-                TrailConditions(riders = 0, tags = emptyList(), photoCount = 0),
-                status(OfficialTrailState.CLOSED),
+                name = "Lone Peak",
+                conditions = TrailConditions(riders = 0, tags = emptyList(), photoCount = 0),
+                officialStatus = status(OfficialTrailState.CLOSED),
             )
         val card =
             assertNotNull(
@@ -138,8 +138,14 @@ class OfficialStatusTextsTest {
 
     @Test
     fun aTrailWithOnlyAnOfficialStatusStillHasACard() {
-        val card = PathConditionsTexts.card(GetPathConditions.Output(emptyList(), 6, 0), now, zone, status(OfficialTrailState.OPEN))
+        val card =
+            PathConditionsTexts.card(
+                GetPathConditions.Output(emptyList(), segmentCount = 6, photoCount = 0),
+                now,
+                zone,
+                status(OfficialTrailState.OPEN),
+            )
         assertFalse(assertNotNull(card).official!!.closed)
-        assertNull(PathConditionsTexts.card(GetPathConditions.Output(emptyList(), 6, 0), now, zone))
+        assertNull(PathConditionsTexts.card(GetPathConditions.Output(emptyList(), segmentCount = 6, photoCount = 0), now, zone))
     }
 }

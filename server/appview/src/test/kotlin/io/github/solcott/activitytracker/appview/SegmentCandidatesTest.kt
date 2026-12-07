@@ -574,7 +574,7 @@ class SegmentCandidatesTest : SegmentTestBase() {
         val check =
             client.call(
                 Nsid.FEED_CHECK_SEGMENT,
-                AtJson.encodeToString(CheckSegment.Input.serializer(), CheckSegment.Input("ride", lineOf(straight))),
+                AtJson.encodeToString(CheckSegment.Input.serializer(), CheckSegment.Input("ride", line = lineOf(straight))),
                 alice,
             )
         assertEquals(HttpStatusCode.OK, check.status, check.bodyAsText())

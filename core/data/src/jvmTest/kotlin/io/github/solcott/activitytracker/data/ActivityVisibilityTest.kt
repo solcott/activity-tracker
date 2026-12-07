@@ -734,14 +734,14 @@ class ActivityVisibilityTest {
         val activity = s.bobs(Visibility.FOLLOWERS)
         val mine = commentOn(did, "3kc1")
         val bobs = commentOn(bob, "3kc2")
-        served = GetActivity.Output(activity.copy(commentCount = 2), listOf(mine, bobs))
+        served = GetActivity.Output(activity.copy(commentCount = 2), comments = listOf(mine, bobs))
         s.activities.deleteComment(activity, mine.uri)
 
         assertEquals(1, s.feed.activity(activity.uri).commentCount)
         assertEquals(listOf(bobs), s.listed(activity), "the AppView still lists it, but it's left out")
         assertEquals(1, s.cached(activity).commentCount)
 
-        served = GetActivity.Output(activity.copy(commentCount = 1), listOf(bobs))
+        served = GetActivity.Output(activity.copy(commentCount = 1), comments = listOf(bobs))
         assertEquals(listOf(bobs), s.listed(activity))
         assertEquals(1, s.feed.activity(activity.uri).commentCount, "not taken off twice once the AppView has dropped it")
     }
@@ -799,7 +799,7 @@ class ActivityVisibilityTest {
         offline = true
         s.activities.deleteComment(public, comment.uri)
         assertEquals(2, s.db.outbox().pending(did.value).size, "both deletes kept")
-        served = GetActivity.Output(public.copy(commentCount = 1), listOf(comment))
+        served = GetActivity.Output(public.copy(commentCount = 1), comments = listOf(comment))
         offline = false
         assertEquals(emptyList(), s.listed(public), "left out meanwhile")
         s.activities.sync()

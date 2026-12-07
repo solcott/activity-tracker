@@ -28,7 +28,6 @@ import io.github.solcott.activitytracker.app.posts.PostEvent
 import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameVoteDirection
-import io.github.solcott.activitytracker.lexicon.app.TimelineItem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -121,7 +120,7 @@ class PostsUiTest {
     @Test
     fun theViewersOwnPostShowsItsRepostsButOffersNoRepost() = runComposeUiTest {
         val own = fakeRepostedPost().let { it.copy(post = it.post.copy(author = fakeProfileBasic(Fixed.ALICE))) }
-        val state = FeedSamples.reposted.let { it.copy(content = ContentStates.loaded(persistentListOf(TimelineItem.Repost(own)))) }
+        val state = FeedSamples.reposted.let { it.copy(content = ContentStates.loaded(persistentListOf(own))) }
         setContent { AppPreview { FeedUi(state) } }
         onNodeWithText("Ledge Line", substring = true).assertExists()
         onNodeWithTag(TestTags.POST_REPOST, useUnmergedTree = true)

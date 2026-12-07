@@ -35,7 +35,7 @@ class SegmentProfilesTest {
                     ),
                 distanceMeters = 5_200,
             ),
-            profile,
+            elevationProfile = profile,
         )
 
     @Test

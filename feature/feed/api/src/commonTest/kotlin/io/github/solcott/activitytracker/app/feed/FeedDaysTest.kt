@@ -18,20 +18,17 @@ class FeedDaysTest {
     private val zone = TimeZone.of("America/Denver")
 
     private fun item(batch: String, at: String): TimelineItem =
-        TimelineItem.ImportCard(
-            ImportCardView(
-                author = ProfileViewBasic(did = Did("did:plc:bob"), handle = Handle("bob.test")),
-                batch = batch,
-                count = 5,
-                earliestStartedAt = Instant.parse(at),
-                latestStartedAt = Instant.parse(at),
-                sports = listOf(SportCount("ride", count = 5)),
-                postedAt = Instant.parse(at),
-            ),
+        ImportCardView(
+            author = ProfileViewBasic(did = Did("did:plc:bob"), handle = Handle("bob.test")),
+            batch = batch,
+            count = 5,
+            earliestStartedAt = Instant.parse(at),
+            latestStartedAt = Instant.parse(at),
+            sports = listOf(SportCount("ride", count = 5)),
+            postedAt = Instant.parse(at),
         )
 
-    private fun headers(vararg items: TimelineItem) =
-        FeedDays.headers(items.toList(), { (it as TimelineItem.ImportCard).card.batch }, now, zone)
+    private fun headers(vararg items: TimelineItem) = FeedDays.headers(items.toList(), { (it as ImportCardView).batch }, now, zone)
 
     @Test
     fun eachDaysFirstItemGetsItsHeader() =

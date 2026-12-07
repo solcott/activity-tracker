@@ -69,7 +69,7 @@ data class ActivityStreams(
             heartRateZones = heartRateZones,
             powerZones = powerZones,
             trainingLoad = trainingLoad,
-            parts = widestFirst.map { (tier, part) -> GetActivityStreams.StreamsPart(tier, part.channels) },
+            parts = widestFirst.map { (tier, part) -> GetActivityStreams.StreamsPart(tier, channels = part.channels) },
         )
     }
 }

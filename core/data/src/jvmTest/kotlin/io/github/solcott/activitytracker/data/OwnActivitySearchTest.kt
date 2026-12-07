@@ -77,7 +77,7 @@ class OwnActivitySearchTest {
                 val inRange = log.filter { it.record.startedAt >= since && it.record.startedAt < until }
                 val page = inRange.drop(offset).take(pageSize)
                 val next = (offset + pageSize).takeIf { it < inRange.size }?.toString()
-                val output = GetAuthorActivitiesByStart.Output(page, next)
+                val output = GetAuthorActivitiesByStart.Output(page, cursor = next)
                 respond(AtJson.encodeToString(GetAuthorActivitiesByStart.Output.serializer(), output), headers = json)
             },
         )

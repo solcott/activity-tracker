@@ -49,6 +49,7 @@ import io.github.solcott.activitytracker.lexicon.app.RepostedPostView
 import io.github.solcott.activitytracker.lexicon.app.ThreadView
 import io.github.solcott.activitytracker.lexicon.app.TimelineItem
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.activities
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
 import io.github.solcott.activitytracker.lexicon.app.visibilityOrPublic
 import io.github.solcott.activitytracker.lexicon.decodeOrNull
@@ -116,7 +117,7 @@ class FeedRepository(
 
     /** The cached timeline's activities, without its import cards ([timelineItems]). */
     fun timeline(filter: ActivityFilter = ActivityFilter.None): Flow<List<ActivityView>> =
-        timelineItems(filter).map { items -> items.mapNotNull { (it as? TimelineItem.Activity)?.view } }
+        timelineItems(filter).map { items -> items.mapNotNull { (it as? ActivityView) } }
 
     /**
      * The cached timeline: activities and, unfiltered, import cards (feed/import-cards), posts (feed/posts) and reposted posts
@@ -133,12 +134,10 @@ class FeedRepository(
             val decoded = items.mapNotNull { item ->
                 runCatching {
                     when {
-                            item.uri.startsWith(CARD_KEY) ->
-                                TimelineItem.ImportCard(AtJson.decodeFromString(ImportCardView.serializer(), item.json))
-                            item.uri.startsWith(POST_KEY) -> TimelineItem.Post(AtJson.decodeFromString(PostView.serializer(), item.json))
-                            item.uri.startsWith(REPOST_KEY) ->
-                                TimelineItem.Repost(AtJson.decodeFromString(RepostedPostView.serializer(), item.json))
-                            else -> TimelineItem.Activity(AtJson.decodeFromString(ActivityView.serializer(), item.json))
+                            item.uri.startsWith(CARD_KEY) -> AtJson.decodeFromString(ImportCardView.serializer(), item.json)
+                            item.uri.startsWith(POST_KEY) -> AtJson.decodeFromString(PostView.serializer(), item.json)
+                            item.uri.startsWith(REPOST_KEY) -> AtJson.decodeFromString(RepostedPostView.serializer(), item.json)
+                            else -> AtJson.decodeFromString(ActivityView.serializer(), item.json)
                         }
                         .withToggles(likes, reposts)
                         .withQuoteOverrides(quotes)
@@ -148,13 +147,13 @@ class FeedRepository(
             }
             localPosts.applyToTimeline(decoded, includeNew = filter == ActivityFilter.None, at = posts).filter { item ->
                 when (item) {
-                    is TimelineItem.Activity -> localBlocks.filter(listOf(item.view), timeline = true, blocks).isNotEmpty()
-                    is TimelineItem.ImportCard -> !localBlocks.hidesOnTimeline(item.card.author.did, blocks)
-                    is TimelineItem.Post -> !localBlocks.hidesOnTimeline(item.post.author.did, blocks)
+                    is ActivityView -> localBlocks.filter(listOf(item), timeline = true, blocks).isNotEmpty()
+                    is ImportCardView -> !localBlocks.hidesOnTimeline(item.author.did, blocks)
+                    is PostView -> !localBlocks.hidesOnTimeline(item.author.did, blocks)
                     // Gone when the viewer blocked or muted either the post's author or the reposter (graph/blocks, graph/mutes).
-                    is TimelineItem.Repost ->
-                        !localBlocks.hidesOnTimeline(item.reposted.post.author.did, blocks) &&
-                            !localBlocks.hidesOnTimeline(item.reposted.reason.by.did, blocks)
+                    is RepostedPostView ->
+                        !localBlocks.hidesOnTimeline(item.post.author.did, blocks) &&
+                            !localBlocks.hidesOnTimeline(item.reason.by.did, blocks)
                     is TimelineItem.Unknown -> false
                 }
             }
@@ -222,7 +221,7 @@ class FeedRepository(
 
     /** A page of [actor]'s activities from import [batch] after [cursor] (feed/import-cards), for a paged list. */
     suspend fun importBatchPage(actor: String, batch: String, cursor: String?): Outcome<Page<ActivityView, Unit>> = outcomeOf {
-        val output = clients.appView.query(GetImportBatch.method, GetImportBatch.Params(actor, batch, cursor = cursor))
+        val output = clients.appView.query(GetImportBatch.method, GetImportBatch.Params(actor, batch = batch, cursor = cursor))
         pageOf(deletes.filter(output.activities).map(shownInFeed), output.cursor)
     }
 
@@ -252,10 +251,10 @@ class FeedRepository(
         val items =
             output.feed.mapNotNull { item ->
                 when (item) {
-                    is TimelineItem.Activity -> kept[item.view.uri]?.let { TimelineItem.Activity(shownInFeed(it)) }
-                    is TimelineItem.ImportCard -> item
-                    is TimelineItem.Post -> item
-                    is TimelineItem.Repost -> item
+                    is ActivityView -> kept[item.uri]?.let { shownInFeed(it) }
+                    is ImportCardView -> item
+                    is PostView -> item
+                    is RepostedPostView -> item
                     is TimelineItem.Unknown -> null
                 }
             }
@@ -526,7 +525,14 @@ class FeedRepository(
             val page =
                 clients.appView.query(
                     GetAuthorActivitiesByStart.method,
-                    GetAuthorActivitiesByStart.Params(clients.did.value, since, until, sport, Paging.MAX_LIMIT, cursor),
+                    GetAuthorActivitiesByStart.Params(
+                        clients.did.value,
+                        since = since,
+                        until = until,
+                        sport = sport,
+                        limit = Paging.MAX_LIMIT,
+                        cursor = cursor,
+                    ),
                 )
             pageOf(page.activities, page.cursor)
         }
@@ -671,23 +677,21 @@ private const val HTTP_BAD_REQUEST = 400
 /** [this] as the cached items of timeline [key], in order. */
 private fun List<TimelineItem>.toTimelineFeedItems(key: String) = mapIndexedNotNull { index, item ->
     when (item) {
-        is TimelineItem.Activity ->
-            FeedItemEntity(key, item.view.uri.value, index, AtJson.encodeToString(ActivityView.serializer(), item.view))
-        is TimelineItem.ImportCard ->
+        is ActivityView -> FeedItemEntity(key, item.uri.value, index, AtJson.encodeToString(ActivityView.serializer(), item))
+        is ImportCardView ->
             FeedItemEntity(
                 key,
-                "$CARD_KEY${item.card.author.did.value}/${item.card.batch}",
+                "$CARD_KEY${item.author.did.value}/${item.batch}",
                 index,
-                AtJson.encodeToString(ImportCardView.serializer(), item.card),
+                AtJson.encodeToString(ImportCardView.serializer(), item),
             )
-        is TimelineItem.Post ->
-            FeedItemEntity(key, "$POST_KEY${item.post.uri.value}", index, AtJson.encodeToString(PostView.serializer(), item.post))
-        is TimelineItem.Repost ->
+        is PostView -> FeedItemEntity(key, "$POST_KEY${item.uri.value}", index, AtJson.encodeToString(PostView.serializer(), item))
+        is RepostedPostView ->
             FeedItemEntity(
                 key,
-                "$REPOST_KEY${item.reposted.post.uri.value}",
+                "$REPOST_KEY${item.post.uri.value}",
                 index,
-                AtJson.encodeToString(RepostedPostView.serializer(), item.reposted),
+                AtJson.encodeToString(RepostedPostView.serializer(), item),
             )
         is TimelineItem.Unknown -> null
     }

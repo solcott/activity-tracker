@@ -128,7 +128,7 @@ class ActivityStreamsViews(private val db: Database, private val source: StreamS
             heartRateZones = visible.heartRateZones,
             powerZones = visible.powerZones,
             trainingLoad = visible.trainingLoad,
-            parts = parts.map { (part, _) -> GetActivityStreams.StreamsPart(part.visibility, part.channels) },
+            parts = parts.map { (part, _) -> GetActivityStreams.StreamsPart(part.visibility, channels = part.channels) },
         )
     }
 

@@ -91,14 +91,17 @@ class SegmentRepository(private val clients: SessionClients) {
 
     /** One page of [actor]'s efforts on [segment], fastest first; the signed-in athlete's own when [actor] is null. */
     suspend fun efforts(segment: AtUri, actor: String? = null, cursor: String? = null): GetSegmentEfforts.Output =
-        clients.appView.query(GetSegmentEfforts.method, GetSegmentEfforts.Params(segment, actor ?: clients.did.value, cursor = cursor))
+        clients.appView.query(
+            GetSegmentEfforts.method,
+            GetSegmentEfforts.Params(segment, actor = actor ?: clients.did.value, cursor = cursor),
+        )
 
     /**
      * The live segments of [sport] that [line] (precision 6) would duplicate, earliest first, and how many more segments the signed-in
      * athlete may create today; asked before publishing one ([SegmentPublisher]).
      */
     suspend fun check(sport: String, line: String): CheckSegment.Output =
-        clients.appView.procedure(CheckSegment.method, CheckSegment.Input(sport, line))
+        clients.appView.procedure(CheckSegment.method, CheckSegment.Input(sport, line = line))
 
     /**
      * One page of [segment]'s leaderboard (segments/segment-leaderboards), fastest first, with the signed-in athlete's own entry and the
@@ -120,8 +123,8 @@ class SegmentRepository(private val clients: SessionClients) {
                 GetSegmentLeaderboard.method,
                 GetSegmentLeaderboard.Params(
                     segment,
-                    period,
-                    scope,
+                    period = period,
+                    scope = scope,
                     board = board,
                     ageGroup = brackets.ageGroup,
                     weightClass = brackets.weightClass,
@@ -153,8 +156,8 @@ class SegmentRepository(private val clients: SessionClients) {
                 GetSegmentMayors.method,
                 GetSegmentMayors.Params(
                     segment,
-                    period,
-                    scope,
+                    period = period,
+                    scope = scope,
                     board = board,
                     ageGroup = brackets.ageGroup,
                     weightClass = brackets.weightClass,

@@ -153,6 +153,6 @@ class FeedTextsTest {
 
     @Test
     fun anImportCardIsKeyedByItsAuthorAndBatch() {
-        assertEquals("importCard:did:plc:bob/b1", state().keyOf(TimelineItem.ImportCard(card)))
+        assertEquals("importCard:did:plc:bob/b1", state().keyOf(card))
     }
 }

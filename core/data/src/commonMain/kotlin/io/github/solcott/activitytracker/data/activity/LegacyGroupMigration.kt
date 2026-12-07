@@ -85,7 +85,11 @@ class LegacyGroupMigration(
         val activities =
             runSuspendCatching {
                 readPages { cursor ->
-                    val page = clients.appView.query(GetAuthorActivities.method, GetAuthorActivities.Params(did, Paging.MAX_LIMIT, cursor))
+                    val page =
+                        clients.appView.query(
+                            GetAuthorActivities.method,
+                            GetAuthorActivities.Params(did, limit = Paging.MAX_LIMIT, cursor = cursor),
+                        )
                     pageOf(page.activities, page.cursor)
                 }
             }

@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.CheckDiveSite
+import io.github.solcott.activitytracker.lexicon.app.DUPLICATE_METERS
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteRecord
 import io.github.solcott.activitytracker.lexicon.app.MIN_RADIUS
 import io.github.solcott.activitytracker.lexicon.app.SegmentSource

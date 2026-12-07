@@ -128,15 +128,19 @@ class PathPresenterTest {
     private val limelight = segment("lime", "Rush - Limelight", "ride", 800.0)
     private val rushSections =
         listOf(
-            GetPath.SectionView("Through the Trees Trail", listOf(tttSection.uri, throughTheTrees.uri, tttSpan.uri)),
-            GetPath.SectionView("Exit Stage Left", listOf(exitStageLeft.uri, eslSection.uri)),
-            GetPath.SectionView("Limelight", listOf(limelight.uri)),
+            GetPath.SectionView("Through the Trees Trail", segments = listOf(tttSection.uri, throughTheTrees.uri, tttSpan.uri)),
+            GetPath.SectionView("Exit Stage Left", segments = listOf(exitStageLeft.uri, eslSection.uri)),
+            GetPath.SectionView("Limelight", segments = listOf(limelight.uri)),
         )
     private val rush =
-        GetPath.Output(anns, listOf(throughTheTrees, tttSpan, tttSection, exitStageLeft, eslSection, familySpan, limelight), rushSections)
+        GetPath.Output(
+            anns,
+            segments = listOf(throughTheTrees, tttSpan, tttSection, exitStageLeft, eslSection, familySpan, limelight),
+            sections = rushSections,
+        )
 
     /** What the AppView answers. */
-    private var output = GetPath.Output(anns, listOf(stretch, wholeRide, wholeRun))
+    private var output = GetPath.Output(anns, segments = listOf(stretch, wholeRide, wholeRun))
     /** What `getPathConditions` answers (segments/trail-reports); null answers not found, which the page shows without. */
     private var rollUp: GetPathConditions.Output? = null
 
@@ -194,7 +198,7 @@ class PathPresenterTest {
     fun segmentLinesTakeTheirLevelOverAnUnratedPath() = runTest {
         val easyRide = wholeRide.copy(trail = TrailAttributes(mtbScaleImba = 1))
         val hardRun = stretch.copy(trail = TrailAttributes(sacScale = TrailSacScale.DEMANDING_MOUNTAIN_HIKING, mtbScaleImba = 1))
-        output = GetPath.Output(anns.copy(trail = TrailAttributes(mtbScaleImba = 4)), listOf(hardRun, easyRide, wholeRun))
+        output = GetPath.Output(anns.copy(trail = TrailAttributes(mtbScaleImba = 4)), segments = listOf(hardRun, easyRide, wholeRun))
         val screen = PathScreen(anns.uri.value)
         test(screen, FakeNavigator(screen)) {
             val loaded = awaitUntil { it.path != null }
@@ -211,7 +215,8 @@ class PathPresenterTest {
     /** segments/trail-attributes: the Trail page shows every scale its trail holds, whatever sport it was opened with. */
     @Test
     fun theTrailPageShowsEveryScale() = runTest {
-        output = GetPath.Output(anns.copy(trail = TrailAttributes(sacScale = "hiking", mtbScale = 1, lit = "yes")), listOf(stretch))
+        output =
+            GetPath.Output(anns.copy(trail = TrailAttributes(sacScale = "hiking", mtbScale = 1, lit = "yes")), segments = listOf(stretch))
         val screen = PathScreen(anns.uri.value, sport = "ride")
         test(screen, FakeNavigator(screen)) {
             val rows = awaitUntil { it.path != null }.trailDetails()
@@ -238,7 +243,7 @@ class PathPresenterTest {
     /** segments/trail-attributes: the Trail details open folded, and the control unfolds and folds them. */
     @Test
     fun trailDetailsOpenFoldedAndToggle() = runTest {
-        output = GetPath.Output(anns.copy(trail = TrailAttributes(dog = "leashed", mtbScale = 1)), listOf(stretch))
+        output = GetPath.Output(anns.copy(trail = TrailAttributes(dog = "leashed", mtbScale = 1)), segments = listOf(stretch))
         val screen = PathScreen(anns.uri.value)
         test(screen, FakeNavigator(screen)) {
             val folded = awaitUntil { it.path != null }
@@ -262,7 +267,7 @@ class PathPresenterTest {
                 license = "CC-BY-4.0",
             )
         val text = OfficialTextView("A loop.\n\nBring water.", attribution = "Draper City", license = "CC-BY-4.0")
-        output = GetPath.Output(anns.copy(description = text, photo = photo), listOf(stretch))
+        output = GetPath.Output(anns.copy(description = text, photo = photo), segments = listOf(stretch))
         val screen = PathScreen(anns.uri.value)
         val navigator = FakeNavigator(screen)
         test(screen, navigator) {
@@ -300,8 +305,8 @@ class PathPresenterTest {
         output =
             GetPath.Output(
                 anns,
-                listOf(stretch),
-                listOf(GetPath.SectionView("Limelight", listOf(stretch.uri), description = text, photo = photo)),
+                segments = listOf(stretch),
+                sections = listOf(GetPath.SectionView("Limelight", segments = listOf(stretch.uri), description = text, photo = photo)),
             )
         val screen = PathScreen(anns.uri.value)
         val navigator = FakeNavigator(screen)
@@ -374,7 +379,7 @@ class PathPresenterTest {
 
     @Test
     fun aFilterNarrowsTheRowsAndLinesAndDropsAHiddenSelection() = runTest {
-        output = GetPath.Output(anns, ratedRides)
+        output = GetPath.Output(anns, segments = ratedRides)
         val screen = PathScreen(anns.uri.value, sport = "ride")
         test(screen, FakeNavigator(screen)) {
             val loaded = awaitUntil { it.path != null && it.groups.size == 4 }
@@ -399,20 +404,20 @@ class PathPresenterTest {
     /** Ann's profile (segments/path-profile): its one piece, with each rated ride's stretch along it, end to end. */
     private val annsProfile =
         GetPath.PathProfile(
-            pieces = listOf(GetPath.PieceProfile(0, List(101) { 15_000 + it * 20 }, lengthMeters = 5_000, maxGrade = 40)),
+            pieces = listOf(GetPath.PieceProfile(0, heights = List(101) { 15_000 + it * 20 }, lengthMeters = 5_000, maxGrade = 40)),
             gain = 200,
             loss = 0,
             spans =
                 listOf(
-                    GetPath.SegmentSpan(ratedRides[0].uri, 0, 0, 1_200),
-                    GetPath.SegmentSpan(ratedRides[1].uri, 0, 1_200, 3_600),
-                    GetPath.SegmentSpan(ratedRides[2].uri, 0, 1_400, 5_000),
+                    GetPath.SegmentSpan(ratedRides[0].uri, piece = 0, startMeters = 0, endMeters = 1_200),
+                    GetPath.SegmentSpan(ratedRides[1].uri, piece = 0, startMeters = 1_200, endMeters = 3_600),
+                    GetPath.SegmentSpan(ratedRides[2].uri, piece = 0, startMeters = 1_400, endMeters = 5_000),
                 ),
         )
 
     @Test
     fun theProfilesStretchesFollowTheFiltersAndTheSelection() = runTest {
-        output = GetPath.Output(anns, ratedRides, profile = annsProfile)
+        output = GetPath.Output(anns, segments = ratedRides, profile = annsProfile)
         val screen = PathScreen(anns.uri.value, sport = "ride")
         test(screen, FakeNavigator(screen)) {
             val loaded = awaitUntil { it.path != null && it.profileChart != null }
@@ -440,7 +445,7 @@ class PathPresenterTest {
 
     @Test
     fun noProfileNoChart() = runTest {
-        output = GetPath.Output(anns, ratedRides)
+        output = GetPath.Output(anns, segments = ratedRides)
         val screen = PathScreen(anns.uri.value, sport = "ride")
         test(screen, FakeNavigator(screen)) {
             val loaded = awaitUntil { it.path != null && it.groups.size == 4 }
@@ -453,7 +458,7 @@ class PathPresenterTest {
 
     @Test
     fun theSearchNarrowsAndNothingMatchingIsNotEmpty() = runTest {
-        output = GetPath.Output(anns, ratedRides)
+        output = GetPath.Output(anns, segments = ratedRides)
         val screen = PathScreen(anns.uri.value, sport = "ride")
         test(screen, FakeNavigator(screen)) {
             val loaded = awaitUntil { it.path != null && it.groups.size == 4 }
@@ -476,7 +481,9 @@ class PathPresenterTest {
         output =
             GetPath.Output(
                 anns,
-                ratedRides + segment("h1", "Ann's Hike", "hike", 1_000.0).copy(trail = TrailAttributes(sacScale = TrailSacScale.HIKING)),
+                segments =
+                    ratedRides +
+                        segment("h1", "Ann's Hike", "hike", 1_000.0).copy(trail = TrailAttributes(sacScale = TrailSacScale.HIKING)),
             )
         val screen = PathScreen(anns.uri.value, sport = "ride")
         test(screen, FakeNavigator(screen)) {
@@ -512,7 +519,7 @@ class PathPresenterTest {
                         startedOn = "2026-10-06",
                     ),
             )
-        val leader = GetPath.SegmentLeader(stretch.uri, "ride", entry(1, 768), viewer = entry(12, 842))
+        val leader = GetPath.SegmentLeader(stretch.uri, board = "ride", leader = entry(1, 768), viewer = entry(12, 842))
         val content = contentOf(output.copy(leaders = listOf(leader)), sport = null)
         val row = content.groups.single { it.shown.uri == stretch.uri }
         assertEquals(leader, content.leaderOf(row))
@@ -599,8 +606,16 @@ class PathPresenterTest {
             GetPathConditions.Output(
                 segments =
                     listOf(
-                        GetPathConditions.SegmentConditions(stretch.uri, stretch.currentName, conditions(TrailCondition.CLOSED)),
-                        GetPathConditions.SegmentConditions(wholeRide.uri, wholeRide.currentName, conditions(TrailCondition.MUDDY)),
+                        GetPathConditions.SegmentConditions(
+                            stretch.uri,
+                            name = stretch.currentName,
+                            conditions = conditions(TrailCondition.CLOSED),
+                        ),
+                        GetPathConditions.SegmentConditions(
+                            wholeRide.uri,
+                            name = wholeRide.currentName,
+                            conditions = conditions(TrailCondition.MUDDY),
+                        ),
                     ),
                 segmentCount = 3,
                 photoCount = 0,
@@ -622,16 +637,16 @@ class PathPresenterTest {
     @Test
     fun anOfficialClosureHeadsTheCardAndMarksTheMap() = runTest {
         val closed = OfficialStatus(OfficialTrailState.CLOSED, checkedAt = Clock.System.now(), source = "Draper City")
-        output = GetPath.Output(anns.copy(officialStatus = closed), listOf(stretch, wholeRide, wholeRun))
+        output = GetPath.Output(anns.copy(officialStatus = closed), segments = listOf(stretch, wholeRide, wholeRun))
         rollUp =
             GetPathConditions.Output(
                 segments =
                     listOf(
                         GetPathConditions.SegmentConditions(
                             stretch.uri,
-                            stretch.currentName,
-                            TrailConditions(riders = 0, tags = emptyList(), photoCount = 0),
-                            closed,
+                            name = stretch.currentName,
+                            conditions = TrailConditions(riders = 0, tags = emptyList(), photoCount = 0),
+                            officialStatus = closed,
                         ),
                     ),
                 segmentCount = 3,

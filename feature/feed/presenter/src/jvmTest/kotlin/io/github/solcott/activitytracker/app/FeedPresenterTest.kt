@@ -64,8 +64,8 @@ import io.github.solcott.activitytracker.lexicon.app.PostProposalStatus
 import io.github.solcott.activitytracker.lexicon.app.PostView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SportCount
-import io.github.solcott.activitytracker.lexicon.app.TimelineItem
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.ofActivities
 import io.github.solcott.activitytracker.lexicon.atproto.Space
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.activitytracker.location.FakeLocationTracker
@@ -394,10 +394,10 @@ class FeedPresenterTest {
             sheet.text.setTextAndPlaceCursorAtEnd("Yes, and the lower half")
             sheet.eventSink(QuoteEvent.Post)
             sheet.eventSink(QuoteEvent.Post)
-            val quoted = awaitUntil { it.quote.quoting == null && it.content.data.any { item -> item is TimelineItem.Post } }
-            val mine = quoted.content.data.filterIsInstance<TimelineItem.Post>()
+            val quoted = awaitUntil { it.quote.quoting == null && it.content.data.any { item -> item is PostView } }
+            val mine = quoted.content.data.filterIsInstance<PostView>()
             assertEquals(1, mine.size, "one quote, first in the timeline")
-            assertEquals(Visibility.FOLLOWERS, mine.single().post.visibility)
+            assertEquals(Visibility.FOLLOWERS, mine.single().visibility)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -410,12 +410,12 @@ class FeedPresenterTest {
             val sheet = awaitUntil { it.quote.quoting != null }.quote
             sheet.text.setTextAndPlaceCursorAtEnd("Yes")
             sheet.eventSink(QuoteEvent.Post)
-            val quoted = awaitUntil { it.quote.quoting == null && it.content.data.any { item -> item is TimelineItem.Post } }
-            val mine = quoted.content.data.filterIsInstance<TimelineItem.Post>().single().post
+            val quoted = awaitUntil { it.quote.quoting == null && it.content.data.any { item -> item is PostView } }
+            val mine = quoted.content.data.filterIsInstance<PostView>().single()
             quoted.eventSink(FeedEvent.Post(PostEvent.Delete(mine)))
             val asking = awaitUntil { it.quote.confirmDelete != null }
             asking.quote.eventSink(QuoteEvent.ConfirmDelete(true))
-            val gone = awaitUntil { s -> s.content.data.none { it is TimelineItem.Post } || s.error != null }
+            val gone = awaitUntil { s -> s.content.data.none { it is PostView } || s.error != null }
             assertEquals(null, gone.error)
             cancelAndIgnoreRemainingEvents()
         }

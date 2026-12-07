@@ -507,7 +507,7 @@ object SegmentSamples {
                         SegmentSportGroup.HIKE to back,
                     )
                     .mapIndexed { i, (sport, way) ->
-                        GetSegment.GroupMember(fakeSegment("3kroute$i").uri, sport, name = segment.record.name, line = way)
+                        GetSegment.GroupMember(fakeSegment("3kroute$i").uri, sport = sport, name = segment.record.name, line = way)
                     }
             return loaded.copy(group = GroupSwitcher.of(segment, members))
         }
@@ -537,7 +537,7 @@ object SegmentSamples {
             val line = segment.record.line
             val back = SegmentGeometry.encodePolyline(SegmentGeometry.decodePolyline(line).orEmpty().reversed())
             val groupMembers = members.map {
-                GetSegment.GroupMember(it.uri, it.sport, name = segment.record.name, line = if (it.forward) line else back)
+                GetSegment.GroupMember(it.uri, sport = it.sport, name = segment.record.name, line = if (it.forward) line else back)
             }
             return loaded.copy(content = ContentStates.loaded(climbing), group = GroupSwitcher.of(climbing, groupMembers))
         }

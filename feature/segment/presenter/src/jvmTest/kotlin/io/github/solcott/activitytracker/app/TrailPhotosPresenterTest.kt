@@ -122,9 +122,12 @@ class TrailPhotosPresenterTest {
                                 sports = listOf("ride"),
                                 groupCount = 1,
                             )
-                        val section = GetPath.SectionView("Limelight", emptyList(), photo = sectionPhoto)
+                        val section = GetPath.SectionView("Limelight", segments = emptyList(), photo = sectionPhoto)
                         respond(
-                            AtJson.encodeToString(GetPath.Output.serializer(), GetPath.Output(path, emptyList(), listOf(section))),
+                            AtJson.encodeToString(
+                                GetPath.Output.serializer(),
+                                GetPath.Output(path, segments = emptyList(), sections = listOf(section)),
+                            ),
                             headers = json,
                         )
                     }

@@ -133,7 +133,7 @@ class DiveSiteQueriesTest : DiveSiteTestBase() {
         serve()
         site("3ks")
         val (lat, lng) = e7(20.0, 0.0)
-        val input = CheckDiveSite.Input(lat, lng)
+        val input = CheckDiveSite.Input(lat, lng = lng)
         val (_, bobs) =
             client.procedure(Nsid.FEED_CHECK_DIVE_SITE, CheckDiveSite.Input.serializer(), input, CheckDiveSite.Output.serializer(), bob)
         assertEquals(listOf(siteUri("3ks")), assertNotNull(bobs).duplicates.map { it.uri.value })

@@ -24,6 +24,7 @@ import io.github.solcott.activitytracker.data.sport.RecentActivityTypes
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.GetTimeline
+import io.github.solcott.activitytracker.lexicon.app.ofActivities
 import io.github.solcott.activitytracker.location.UnsupportedLocationTracker
 import io.github.solcott.uistate.isLoading
 import io.ktor.client.HttpClient

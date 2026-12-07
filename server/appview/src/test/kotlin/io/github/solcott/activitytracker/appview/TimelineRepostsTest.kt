@@ -1,10 +1,14 @@
 package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.GetTimeline
+import io.github.solcott.activitytracker.lexicon.app.PostView
+import io.github.solcott.activitytracker.lexicon.app.RepostedPostView
 import io.github.solcott.activitytracker.lexicon.app.TimelineItem
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.reposted
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -39,12 +43,12 @@ class TimelineRepostsTest : PostTestBase() {
 
     private fun TimelineItem.label(): String =
         when (this) {
-            is TimelineItem.Post -> "post"
-            is TimelineItem.Repost -> {
-                val reason = reposted.reason
+            is PostView -> "post"
+            is RepostedPostView -> {
+                val reason = this.reason
                 "repost:${reason.by.did.value.substringAfterLast(':')}+${reason.others}@${reason.createdAt.toEpochMilliseconds()}"
             }
-            is TimelineItem.Activity -> view.uri.rkey!!
+            is ActivityView -> uri.rkey!!
             else -> "other"
         }
 

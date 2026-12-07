@@ -16,8 +16,8 @@ class PathLeaderTextsTest {
     private val leader =
         GetPath.SegmentLeader(
             AtUri("at://did:plc:importer/app.activitytracker.feed.segment/3ka"),
-            "ride",
-            fakeLeaderboardEntry(1, kate, 768),
+            board = "ride",
+            leader = fakeLeaderboardEntry(1, kate, 768),
         )
 
     @Test

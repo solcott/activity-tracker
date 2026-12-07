@@ -19,7 +19,6 @@ import io.github.solcott.activitytracker.lexicon.app.PostView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.ReasonRepost
 import io.github.solcott.activitytracker.lexicon.app.RepostedPostView
-import io.github.solcott.activitytracker.lexicon.app.TimelineItem
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -74,13 +73,13 @@ class TimelineRepostsTest {
                         respond(
                             AtJson.encodeToString(
                                 GetTimeline.Output.serializer(),
-                                GetTimeline.Output(listOf(TimelineItem.Repost(reposted))),
+                                GetTimeline.Output(listOf(reposted)),
                             ),
                             headers = json,
                         )
                     "/xrpc/${Nsid.FEED_GET_REPOSTS}" ->
                         if (request.url.parameters["uri"] == post.uri.value) {
-                            val output = GetReposts.Output(post.uri, listOf(profile(carol), profile(bob)))
+                            val output = GetReposts.Output(post.uri, reposts = listOf(profile(carol), profile(bob)))
                             respond(AtJson.encodeToString(GetReposts.Output.serializer(), output), headers = json)
                         } else {
                             respond("""{"error":"NotFound","message":"Post not found"}""", HttpStatusCode.BadRequest, json)
@@ -101,8 +100,8 @@ class TimelineRepostsTest {
     fun aRepostedPostIsCachedWithWhyAndReadBack() = runTest {
         val feed = feed()
         feed.refreshTimeline()
-        val item = assertIs<TimelineItem.Repost>(feed.timelineItems().first().single())
-        assertEquals(reposted, item.reposted)
+        val item = assertIs<RepostedPostView>(feed.timelineItems().first().single())
+        assertEquals(reposted, item)
     }
 
     @Test
@@ -113,7 +112,7 @@ class TimelineRepostsTest {
         feed.updateCachedCounts(post.uri, likes = 1, like = CachedLike.Set(like))
         val repost = AtUri.of(did, Nsid.FEED_REPOST, "3krepost")
         feed.localReposts.set(post.uri, repost)
-        val shown = assertIs<TimelineItem.Repost>(feed.timelineItems().first().single()).reposted
+        val shown = assertIs<RepostedPostView>(feed.timelineItems().first().single())
         assertEquals(1, shown.post.likeCount)
         assertEquals(like, shown.post.viewer?.like)
         assertEquals(3, shown.post.repostCount)

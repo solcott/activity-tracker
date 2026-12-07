@@ -25,14 +25,23 @@ fun fakeGetComments(
     val size = limit ?: Paging.DEFAULT_LIMIT
     val threads = comments.groupBy { (it.root?.uri ?: it.uri).value }
     return when {
-        uris != null -> GetComments.Output(activity, comments.filter { it.uri.value in uris })
+        uris != null -> GetComments.Output(activity, comments = comments.filter { it.uri.value in uris })
         root != null -> {
             val replies = threads[root].orEmpty().filter { it.root != null }
-            GetComments.Output(activity, replies.drop(from).take(size), (from + size).takeIf { it < replies.size }?.toString())
+            GetComments.Output(
+                activity,
+                comments = replies.drop(from).take(size),
+                cursor = (from + size).takeIf { it < replies.size }?.toString(),
+            )
         }
         else -> {
             val views = threads.entries.drop(from).take(size).map { (thread, listed) -> fakeThread(thread, listed) }
-            GetComments.Output(activity, views.mapNotNull { it.root }, (from + size).takeIf { it < threads.size }?.toString(), views)
+            GetComments.Output(
+                activity,
+                comments = views.mapNotNull { it.root },
+                cursor = (from + size).takeIf { it < threads.size }?.toString(),
+                threads = views,
+            )
         }
     }
 }

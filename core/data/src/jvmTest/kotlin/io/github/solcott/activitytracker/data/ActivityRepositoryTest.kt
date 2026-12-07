@@ -56,6 +56,7 @@ import io.github.solcott.activitytracker.lexicon.app.StreamChannel
 import io.github.solcott.activitytracker.lexicon.app.SubSport
 import io.github.solcott.activitytracker.lexicon.app.ZoneSnapshot
 import io.github.solcott.activitytracker.lexicon.app.activityType
+import io.github.solcott.activitytracker.lexicon.app.ofActivities
 import io.github.solcott.activitytracker.lexicon.atproto.BlobRef
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
 import io.ktor.client.HttpClient
@@ -167,7 +168,7 @@ class ActivityRepositoryTest {
                     "/xrpc/${Nsid.FEED_GET_ACTIVITY}" -> {
                         val view = activityBy(did).copy(record = requireNotNull(indexedRecord))
                         respond(
-                            AtJson.encodeToString(GetActivity.Output.serializer(), GetActivity.Output(view, emptyList())),
+                            AtJson.encodeToString(GetActivity.Output.serializer(), GetActivity.Output(view, comments = emptyList())),
                             headers = json,
                         )
                     }

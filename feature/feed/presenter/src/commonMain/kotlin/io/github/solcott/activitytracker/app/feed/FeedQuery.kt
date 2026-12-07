@@ -7,7 +7,6 @@ import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.lexicon.app.TimelineItem
 import io.github.solcott.dataresult.Origin
 import io.github.solcott.dataresult.Outcome
-import io.github.solcott.dataresult.mapData
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.DatePeriod
@@ -46,14 +45,13 @@ internal fun FeedRepository.feedOutcomes(
     query: ActivityFilter,
     beforeRefresh: suspend () -> Unit,
 ): Flow<Outcome<List<TimelineItem>>> =
-    if (mine) authorOutcomes(viewerDid, query, beforeRefresh).map { outcome -> outcome.mapData { it.map(TimelineItem::Activity) } }
-    else timelineItemOutcomes(query, beforeRefresh)
+    if (mine) authorOutcomes(viewerDid, query, beforeRefresh) else timelineItemOutcomes(query, beforeRefresh)
 
 /**
  * The feed for [mine] or Following, narrowed to [query], from its cache alone and asking the AppView nothing: for a load already answered
  * this screen's lifetime, its activities as that answer (and any change since) left them.
  */
 internal fun FeedRepository.feedCache(mine: Boolean, viewerDid: String, query: ActivityFilter): Flow<Outcome<List<TimelineItem>>> {
-    val items = if (mine) authorActivities(viewerDid, query).map { it.map(TimelineItem::Activity) } else timelineItems(query)
+    val items = if (mine) authorActivities(viewerDid, query) else timelineItems(query)
     return items.map { Outcome.Data(it, Origin.Network) }
 }

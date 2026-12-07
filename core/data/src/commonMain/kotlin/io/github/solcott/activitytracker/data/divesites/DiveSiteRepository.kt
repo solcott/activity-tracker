@@ -73,7 +73,7 @@ class DiveSiteRepository(private val clients: SessionClients) {
         val output =
             clients.appView.query(
                 GetDiveSiteRegulars.method,
-                GetDiveSiteRegulars.Params(site, period, scope, limit = limit, cursor = cursor),
+                GetDiveSiteRegulars.Params(site, period = period, scope = scope, limit = limit, cursor = cursor),
             )
         Page(output.entries, RegularsMeta(output.viewer), output.cursor)
     }
@@ -100,7 +100,7 @@ class DiveSiteRepository(private val clients: SessionClients) {
 
     /** The live sites within 50 m of ([lat], [lng]), in 1e-7 degrees, and how many more sites the athlete may create today. */
     suspend fun check(lat: Int, lng: Int): CheckDiveSite.Output =
-        clients.appView.procedure(CheckDiveSite.method, CheckDiveSite.Input(lat, lng))
+        clients.appView.procedure(CheckDiveSite.method, CheckDiveSite.Input(lat, lng = lng))
 }
 
 /** The sites in an area, and whether there were more than [DiveSiteRepository.areaSites] read. */

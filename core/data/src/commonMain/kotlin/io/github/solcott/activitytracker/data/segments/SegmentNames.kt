@@ -32,6 +32,7 @@ import io.github.solcott.activitytracker.lexicon.app.PostProposalStatus
 import io.github.solcott.activitytracker.lexicon.app.PostRecord
 import io.github.solcott.activitytracker.lexicon.app.PostView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
+import io.github.solcott.activitytracker.lexicon.app.RepostedPostView
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameProposalRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameProposalView
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameViewerVote
@@ -245,8 +246,8 @@ class SegmentNames(
     /** A timeline [item] with this session's changes laid over it when it's a post ([applyTo]). */
     fun withChanges(item: TimelineItem): TimelineItem =
         when (item) {
-            is TimelineItem.Post -> TimelineItem.Post(applyTo(item.post))
-            is TimelineItem.Repost -> TimelineItem.Repost(item.reposted.copy(post = applyTo(item.reposted.post)))
+            is PostView -> applyTo(item)
+            is RepostedPostView -> item.copy(post = applyTo(item.post))
             else -> item
         }
 

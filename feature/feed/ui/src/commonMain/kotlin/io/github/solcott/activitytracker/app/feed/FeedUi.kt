@@ -79,6 +79,10 @@ import io.github.solcott.activitytracker.composeApp.resources.feed_segments_titl
 import io.github.solcott.activitytracker.composeApp.resources.feed_segments_turn_on
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.segments.GroupChoice
+import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.ImportCardView
+import io.github.solcott.activitytracker.lexicon.app.PostView
+import io.github.solcott.activitytracker.lexicon.app.RepostedPostView
 import io.github.solcott.activitytracker.lexicon.app.TimelineItem
 import io.github.solcott.uistate.isLoading
 import kotlinx.collections.immutable.toImmutableList
@@ -367,24 +371,23 @@ private fun DayHeader(text: String, opensList: Boolean, modifier: Modifier = Mod
 @Composable
 private fun TimelineCard(state: FeedState, item: TimelineItem) {
     when (item) {
-        is TimelineItem.Activity ->
+        is ActivityView ->
             ActivityListCard(
-                item.view,
+                item,
                 state.viewerDid,
                 authorClickable = true,
                 state.revealed,
                 onEvent = { state.eventSink(FeedEvent.Activity(it)) },
             )
-        is TimelineItem.ImportCard -> ImportCard(item.card, onClick = { state.eventSink(FeedEvent.OpenImportBatch(item.card)) })
-        is TimelineItem.Post ->
-            PostCard(item.post, state.viewerDid, state.reporting.available, onEvent = { state.eventSink(FeedEvent.Post(it)) })
-        is TimelineItem.Repost ->
+        is ImportCardView -> ImportCard(item, onClick = { state.eventSink(FeedEvent.OpenImportBatch(item)) })
+        is PostView -> PostCard(item, state.viewerDid, state.reporting.available, onEvent = { state.eventSink(FeedEvent.Post(it)) })
+        is RepostedPostView ->
             PostCard(
-                item.reposted.post,
+                item.post,
                 state.viewerDid,
                 state.reporting.available,
                 onEvent = { state.eventSink(FeedEvent.Post(it)) },
-                reason = item.reposted.reason,
+                reason = item.reason,
             )
         is TimelineItem.Unknown -> Unit
     }

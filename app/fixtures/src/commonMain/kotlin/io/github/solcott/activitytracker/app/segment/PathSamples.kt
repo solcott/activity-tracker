@@ -55,14 +55,14 @@ object PathSamples {
         persistentListOf(
             GetPath.SegmentLeader(
                 groups[0].shown.uri,
-                SegmentSportGroup.RIDE,
-                fakeLeaderboardEntry(1, fakeProfileBasic(Fixed.CAROL, displayName = "Kate"), 768),
+                board = SegmentSportGroup.RIDE,
+                leader = fakeLeaderboardEntry(1, fakeProfileBasic(Fixed.CAROL, displayName = "Kate"), 768),
                 viewer = fakeLeaderboardEntry(12, elapsed = 842),
             ),
             GetPath.SegmentLeader(
                 groups[1].shown.uri,
-                SegmentSportGroup.RIDE,
-                fakeLeaderboardEntry(1, elapsed = 271),
+                board = SegmentSportGroup.RIDE,
+                leader = fakeLeaderboardEntry(1, elapsed = 271),
                 viewer = fakeLeaderboardEntry(1, elapsed = 271),
             ),
         )
@@ -197,8 +197,8 @@ object PathSamples {
                         loss = 902,
                         spans =
                             listOf(
-                                GetPath.SegmentSpan(groups[0].shown.uri, 0, 0, 8_690),
-                                GetPath.SegmentSpan(groups[1].shown.uri, 0, 3_100, 5_200),
+                                GetPath.SegmentSpan(groups[0].shown.uri, piece = 0, startMeters = 0, endMeters = 8_690),
+                                GetPath.SegmentSpan(groups[1].shown.uri, piece = 0, startMeters = 3_100, endMeters = 5_200),
                             ),
                     ),
                     SegmentBrowseSamples.annsTrail.lines,
@@ -314,8 +314,8 @@ object PathSamples {
                     .mapIndexed { i, (row, elapsed) ->
                         GetPath.SegmentLeader(
                             row.shown.uri,
-                            SegmentSportGroup.RIDE,
-                            fakeLeaderboardEntry(1, fakeProfileBasic(Fixed.BOB, displayName = "Bea Swift"), elapsed),
+                            board = SegmentSportGroup.RIDE,
+                            leader = fakeLeaderboardEntry(1, fakeProfileBasic(Fixed.BOB, displayName = "Bea Swift"), elapsed),
                             viewer = fakeLeaderboardEntry(4, elapsed = elapsed + 64).takeIf { i == 0 },
                         )
                     }

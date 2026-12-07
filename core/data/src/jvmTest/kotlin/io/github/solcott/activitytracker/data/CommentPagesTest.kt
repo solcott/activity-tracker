@@ -85,7 +85,7 @@ class CommentPagesTest {
         val s = session()
         val mine = commentOn(did, "3kmine")
         val activity = s.cache(view(bob, "3kbob", comments = 70))
-        served = GetActivity.Output(activity, comments(70, mine, ownAt = 65))
+        served = GetActivity.Output(activity, comments = comments(70, mine, ownAt = 65))
         assertTrue(mine in s.allPages(activity)[2], "on the third page")
 
         s.activities.deleteComment(activity, mine.uri)
@@ -100,11 +100,11 @@ class CommentPagesTest {
         val s = session()
         val mine = commentOn(did, "3kmine")
         val activity = s.cache(view(bob, "3kbob", comments = 70))
-        served = GetActivity.Output(activity, comments(70, mine, ownAt = 65))
+        served = GetActivity.Output(activity, comments = comments(70, mine, ownAt = 65))
         s.allPages(activity)
         s.activities.deleteComment(activity, mine.uri)
 
-        served = GetActivity.Output(activity.copy(commentCount = 69), comments(70).filterNot { it.uri.rkey == "3kc065" })
+        served = GetActivity.Output(activity.copy(commentCount = 69), comments = comments(70).filterNot { it.uri.rkey == "3kc065" })
         assertEquals(69, s.feed.activity(activity.uri).commentCount, "the AppView's count, not one lower again")
         assertEquals(69, s.feed.activity(activity.uri).commentCount)
         assertEquals(1, pds.lookups.size, "settled, so not looked up again")
@@ -115,7 +115,7 @@ class CommentPagesTest {
         val s = session()
         val own = s.cache(view(did, "3kown", comments = 40))
         val list = comments(40)
-        served = GetActivity.Output(own, list)
+        served = GetActivity.Output(own, comments = list)
         val target = s.allPages(own)[1][5]
 
         s.activities.setCommentHidden(own, target, hidden = true)
@@ -123,7 +123,11 @@ class CommentPagesTest {
         val second = s.allPages(own)[1]
         assertEquals(true, second.single { it.uri == target.uri }.hidden, "marked when the second page is listed")
 
-        served = GetActivity.Output(own.copy(commentCount = 39), list.map { if (it.uri == target.uri) it.copy(hidden = true) else it })
+        served =
+            GetActivity.Output(
+                own.copy(commentCount = 39),
+                comments = list.map { if (it.uri == target.uri) it.copy(hidden = true) else it },
+            )
         assertEquals(39, s.feed.activity(own.uri).commentCount)
     }
 
@@ -131,7 +135,7 @@ class CommentPagesTest {
     fun aSentCommentIsCountedOnceWhetherOrNotTheAppViewHasIndexedIt() = runTest {
         val s = session()
         val activity = s.cache(view(bob, "3kbob", comments = 40))
-        served = GetActivity.Output(activity, comments(40))
+        served = GetActivity.Output(activity, comments = comments(40))
         val uri = s.activities.comment(activity, "  Mine  ")
 
         val sent = s.feed.localComments.sent(activity.uri).single()
@@ -143,7 +147,7 @@ class CommentPagesTest {
 
         // Indexed: the AppView counts it and lists it last, on a page the viewer hasn't loaded.
         val indexed = commentOn(did, uri.rkey!!)
-        served = GetActivity.Output(activity.copy(commentCount = 41), comments(40) + indexed)
+        served = GetActivity.Output(activity.copy(commentCount = 41), comments = comments(40) + indexed)
         assertEquals(41, s.feed.activity(activity.uri).commentCount, "send then refresh counts it once")
         assertEquals(emptyList(), s.feed.localComments.sent(activity.uri))
         assertEquals(listOf(indexed), s.allPages(activity).last().takeLast(1))
@@ -170,7 +174,7 @@ class CommentPagesTest {
         val top = comments(40)
         val mine = replyOn(did, "3kmine", top[35])
         val activity = s.cache(view(bob, "3kbob", comments = 41))
-        served = GetActivity.Output(activity, top + mine)
+        served = GetActivity.Output(activity, comments = top + mine)
         assertEquals(listOf(mine), s.allThreads(activity)[35].replies, "listed in bob's thread, on the second page")
 
         s.activities.deleteComment(activity, mine.uri)
@@ -187,7 +191,7 @@ class CommentPagesTest {
         val top = comments(3)
         val carols = replyOn(Did("did:plc:carol"), "3kreply", top[1])
         val own = s.cache(view(did, "3kown", comments = 4))
-        served = GetActivity.Output(own, top + carols)
+        served = GetActivity.Output(own, comments = top + carols)
         s.allThreads(own)
 
         s.activities.setCommentHidden(own, carols, hidden = true)
@@ -200,7 +204,7 @@ class CommentPagesTest {
         val s = session()
         val top = comments(40)
         val activity = s.cache(view(bob, "3kbob", comments = 40))
-        served = GetActivity.Output(activity, top)
+        served = GetActivity.Output(activity, comments = top)
         val uri = s.activities.comment(activity, "Agreed", replyTo = top[35])
 
         assertEquals(top[35].uri, s.feed.localComments.sent(activity.uri).single().root)
@@ -208,7 +212,7 @@ class CommentPagesTest {
 
         // Indexed in bob's thread, on a page the viewer hasn't loaded: the lookup settles it.
         val indexed = replyOn(did, uri.rkey!!, top[35])
-        served = GetActivity.Output(activity.copy(commentCount = 41), top + indexed)
+        served = GetActivity.Output(activity.copy(commentCount = 41), comments = top + indexed)
         assertEquals(41, s.feed.activity(activity.uri).commentCount, "counted once")
         assertEquals(emptyList(), s.feed.localComments.sent(activity.uri))
         assertEquals(listOf(indexed), s.allThreads(activity)[35].replies)
@@ -220,7 +224,7 @@ class CommentPagesTest {
         val root = commentOn(bob, "3kroot")
         val replies = (0 until 8).map { replyOn(Did("did:plc:carol"), "3kr$it", root) }
         val activity = s.cache(view(bob, "3kbob", comments = 9))
-        served = GetActivity.Output(activity, listOf(root) + replies)
+        served = GetActivity.Output(activity, comments = listOf(root) + replies)
         val thread = s.allThreads(activity).single()
         assertEquals(replies.take(3), thread.replies)
         val rest = s.feed.comments(activity.uri, thread.repliesCursor, root = root.uri)
@@ -233,7 +237,7 @@ class CommentPagesTest {
         val root = commentOn(bob, "3kroot")
         val replies = (0 until 8).map { replyOn(Did("did:plc:carol"), "3kr$it", root) }
         val activity = s.cache(view(bob, "3kbob", comments = 9))
-        served = GetActivity.Output(activity, listOf(root) + replies)
+        served = GetActivity.Output(activity, comments = listOf(root) + replies)
         val threads = assertIs<Outcome.Data<Page<ThreadView, Unit>>>(s.feed.commentsPage(activity.uri, null)).data
         val thread = threads.items.single()
         assertEquals(replies.take(3), thread.replies)
@@ -250,7 +254,7 @@ class CommentPagesTest {
     fun anActivityWithNoChangesIsntLookedUp() = runTest {
         val s = session()
         val activity = s.cache(view(bob, "3kbob", comments = 2))
-        served = GetActivity.Output(activity, comments(2))
+        served = GetActivity.Output(activity, comments = comments(2))
         assertEquals(2, s.feed.activity(activity.uri).commentCount)
         assertEquals(emptyList(), pds.lookups)
     }

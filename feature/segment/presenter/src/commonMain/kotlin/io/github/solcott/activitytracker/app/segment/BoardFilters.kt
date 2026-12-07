@@ -9,6 +9,7 @@ import androidx.compose.runtime.saveable.mapSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import io.github.solcott.activitytracker.data.segments.LeaderboardBrackets
+import io.github.solcott.activitytracker.lexicon.app.BoardPeriod
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardAgeGroup
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardGender
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardPeriod
@@ -23,7 +24,8 @@ import io.github.solcott.activitytracker.lexicon.app.MayorPeriod
  */
 @Stable
 internal class BoardFilters(private val kind: BoardKind, period: String, board: String?) {
-    private val periods: List<String> = if (kind == BoardKind.Mayors) MayorPeriod.all else LeaderboardPeriod.all
+    /** The periods offered, the same for both boards: never a value kept only for older clients. */
+    private val periods: List<String> = BoardPeriod.all
 
     var period by mutableStateOf(period)
         private set

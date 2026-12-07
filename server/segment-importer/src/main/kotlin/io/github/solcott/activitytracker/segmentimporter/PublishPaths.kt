@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.AspectRatio
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentLines
+import io.github.solcott.activitytracker.lexicon.app.MAX_SPAN_E7
 import io.github.solcott.activitytracker.lexicon.app.MIME_TYPE
 import io.github.solcott.activitytracker.lexicon.app.OfficialPhoto
 import io.github.solcott.activitytracker.lexicon.app.OfficialText
@@ -48,7 +49,7 @@ internal data class PublishPathsResult(
 )
 
 /** A tile a little under the AppView's 1 degree limit, in 1e-7 degrees. */
-private const val TILE_E7 = SearchSegments.MAX_SPAN_E7 - 1_000
+private val TILE_E7 = SearchSegments.MAX_SPAN_E7 - 1_000
 
 /** `feed.path#regions`. */
 private const val REGIONS = "regions"

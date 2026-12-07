@@ -22,8 +22,10 @@ import io.github.solcott.activitytracker.lexicon.app.PostEmbedView
 import io.github.solcott.activitytracker.lexicon.app.PostProposalStatus
 import io.github.solcott.activitytracker.lexicon.app.PostView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
+import io.github.solcott.activitytracker.lexicon.app.RepostedPostView
 import io.github.solcott.activitytracker.lexicon.app.TimelineItem
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.ofActivities
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.dataresult.Outcome
 import io.github.solcott.uistate.Page
@@ -90,7 +92,7 @@ class TimelinePostsTest {
                     "/xrpc/${Nsid.FEED_GET_TIMELINE}" -> {
                         val output =
                             if (request.url.parameters["type"] != null) GetTimeline.Output.ofActivities(listOf(activity("3kb")))
-                            else GetTimeline.Output(listOf(TimelineItem.Post(post(bob, "3kp")), TimelineItem.Activity(activity("3kb"))))
+                            else GetTimeline.Output(listOf(post(bob, "3kp"), activity("3kb")))
                         respond(AtJson.encodeToString(GetTimeline.Output.serializer(), output), headers = json)
                     }
                     "/xrpc/${Nsid.FEED_GET_POST}" -> {
@@ -120,9 +122,9 @@ class TimelinePostsTest {
 
     private fun List<TimelineItem>.keys() = map {
         when (it) {
-            is TimelineItem.Activity -> it.view.uri.rkey
-            is TimelineItem.Post -> "post:${it.post.uri.rkey}"
-            is TimelineItem.Repost -> "repost:${it.reposted.post.uri.rkey}"
+            is ActivityView -> it.uri.rkey
+            is PostView -> "post:${it.uri.rkey}"
+            is RepostedPostView -> "repost:${it.post.uri.rkey}"
             else -> "other"
         }
     }
@@ -134,7 +136,7 @@ class TimelinePostsTest {
         assertEquals(listOf("post:3kp", "3kb"), feed.timelineItems().first().keys())
         assertEquals(
             "Wiggly Woods",
-            (feed.timelineItems().first().first() as TimelineItem.Post).post.let { (it.embed as PostEmbedView.Proposal).name },
+            (feed.timelineItems().first().first() as PostView).let { (it.embed as PostEmbedView.Proposal).name },
         )
     }
 
@@ -154,7 +156,7 @@ class TimelinePostsTest {
         val feed = feed()
         feed.refreshTimeline()
         posts.put(post(bob, "3kp", text = "changed").copy(visibility = Visibility.FOLLOWERS))
-        val changed = (feed.timelineItems().first().first() as TimelineItem.Post).post
+        val changed = (feed.timelineItems().first().first() as PostView)
         assertEquals("changed" to Visibility.FOLLOWERS, changed.text to changed.visibility)
         assertEquals(4, (changed.embed as PostEmbedView.Proposal).up, "the AppView's live proposal stays")
         posts.remove(post(bob, "3kp").uri.value)
@@ -181,7 +183,7 @@ class TimelinePostsTest {
         val liked = AtUri.of(did, Nsid.FEED_LIKE, "3klike")
         likes.set(post(bob, "3kp").uri, liked)
         feed.refreshTimeline()
-        val shown = (feed.timelineItems().first().first() as TimelineItem.Post).post
+        val shown = (feed.timelineItems().first().first() as PostView)
         assertEquals(1, shown.likeCount)
         assertEquals(liked, shown.viewer?.like)
 
