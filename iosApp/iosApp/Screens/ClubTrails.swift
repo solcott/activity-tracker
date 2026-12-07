@@ -248,16 +248,10 @@ struct TrailStatusSheetView: View {
         }
     }
 
-    /// One group of tags, each a row ticked while chosen; Closed reads in the error colour with its symbol.
+    /// One group of tags as chips (`ConditionTagChips`), filled while chosen.
     private func tagSection(_ title: LocalizedStringResource, tags: [TagToggle]) -> some View {
         Section {
-            ForEach(tags, id: \.value) { tag in
-                AppCheckRow(checked: tag.selected) {
-                    send(TrailStatusEvent.Toggle(value: tag.value))
-                } label: {
-                    ConditionLead(text: tag.label, closed: tag.warns)
-                }
-            }
+            ConditionTagChips(tags: tags) { send(TrailStatusEvent.Toggle(value: $0)) }
         } header: {
             SectionHeader(Text(title))
         }

@@ -334,16 +334,10 @@ struct TrailReportSheetView: View {
         .photosPicked($picked, preparing: $preparing) { send(TrailReportEvent.AddPicked(photos: $0)) }
     }
 
-    /// One group of tags, each a row ticked while chosen; Closed reads in the error colour with its symbol.
+    /// One group of tags as chips (`ConditionTagChips`), filled while chosen.
     private func tagSection(_ title: LocalizedStringResource, tags: [TagToggle]) -> some View {
         Section {
-            ForEach(tags, id: \.value) { tag in
-                AppCheckRow(checked: tag.selected) {
-                    send(TrailReportEvent.Toggle(value: tag.value))
-                } label: {
-                    ConditionLead(text: tag.label, closed: tag.warns)
-                }
-            }
+            ConditionTagChips(tags: tags) { send(TrailReportEvent.Toggle(value: $0)) }
         } header: {
             SectionHeader(Text(title))
         }
@@ -486,5 +480,29 @@ struct TrailAddPhotosView: View {
         .disabled(!photo.enabled)
         .accessibilityLabel(photo.alt.map { Text(verbatim: $0) } ?? Text(.trailPhotosTitle))
         .accessibilityAddTraits(photo.selected ? .isSelected : [])
+    }
+}
+
+/// A sheet's group of condition tags as chips that wrap, as the shared sheets draw them: each filled while chosen, Closed with its symbol
+/// so it reads without colour. Tapping one sends its value.
+struct ConditionTagChips: View {
+    let tags: [TagToggle]
+    let toggle: (String) -> Void
+
+    var body: some View {
+        FlowRow {
+            ForEach(tags, id: \.value) { tag in
+                AppChip(filled: tag.selected) {
+                    toggle(tag.value)
+                } label: {
+                    HStack(spacing: 4) {
+                        if tag.warns { Image(AppIcon.closed).imageScale(.small) }
+                        Text(tag.label)
+                    }
+                }
+                .accessibilityAddTraits(tag.selected ? .isSelected : [])
+            }
+        }
+        .padding(.vertical, 4)
     }
 }
