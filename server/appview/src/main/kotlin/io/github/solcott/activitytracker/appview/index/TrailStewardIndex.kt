@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipApplicationRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubTrailUpdateRecord
+import io.github.solcott.activitytracker.lexicon.app.OfficialTrailState
 import io.github.solcott.activitytracker.lexicon.app.TrailCondition
 import io.github.solcott.activitytracker.lexicon.app.clampText
 import io.github.solcott.activitytracker.lexicon.app.effectiveExpiry
@@ -69,7 +70,8 @@ internal fun JdbcTransaction.upsertClubTrailUpdate(club: Did, rkey: String, json
         it[ClubTrailUpdates.uri] = uri
         it[clubDid] = club.value
         it[ClubTrailUpdates.status] = status
-        it[reopensAt] = record.reopensAt?.toEpochMilliseconds()?.takeIf { status != null }
+        // A reopening date only means something with closed (the lexicon's `reopensAt`).
+        it[reopensAt] = record.reopensAt?.toEpochMilliseconds()?.takeIf { status == OfficialTrailState.CLOSED }
         it[notice] =
             record.notice
                 ?.trim()

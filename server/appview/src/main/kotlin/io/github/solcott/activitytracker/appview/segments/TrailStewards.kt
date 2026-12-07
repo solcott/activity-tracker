@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions") // Stewardship, coverage and what stewards say, each read once per view.
+
 package io.github.solcott.activitytracker.appview.segments
 
 import io.github.solcott.activitytracker.appview.api.clubNotTakenDown
@@ -126,13 +128,8 @@ private fun JdbcTransaction.boxesOf(uris: Collection<String>): Map<String, Stewa
     return segmentBoxes + pathBoxes
 }
 
-/**
- * Who looks after each of [subjects] (path and segment URIs): of the active stewardships naming it, naming a trail a segment lies on, or
- * whose area holds it, the one approved first. Subjects no steward covers are left out.
- */
-private fun JdbcTransaction.coverageOf(subjects: Collection<String>, now: Long): Coverage {
-    val stewards = activeStewards(now)
-    if (stewards.isEmpty() || subjects.isEmpty()) return Coverage(emptyMap(), emptyMap())
+/** Each of [subjects] with the subjects whose updates count for it: itself, and for a segment the trails it lies on. */
+private fun JdbcTransaction.aliasesOf(subjects: Collection<String>): Map<String, Set<String>> {
     val segments = subjects.filter { AtUri(it).collection == Nsid.FEED_SEGMENT }
     val pathsOf =
         if (segments.isEmpty()) emptyMap()
@@ -140,7 +137,17 @@ private fun JdbcTransaction.coverageOf(subjects: Collection<String>, now: Long):
             PathSegments.select(PathSegments.segmentUri, PathSegments.pathUri)
                 .where { PathSegments.segmentUri inList segments }
                 .groupBy({ it[PathSegments.segmentUri] }, { it[PathSegments.pathUri] })
-    val aliases = subjects.associateWith { setOf(it) + pathsOf[it].orEmpty() }
+    return subjects.associateWith { setOf(it) + pathsOf[it].orEmpty() }
+}
+
+/**
+ * Who looks after each of [subjects] (path and segment URIs): of the active stewardships naming it, naming a trail a segment lies on, or
+ * whose area holds it, the one approved first. Subjects no steward covers are left out.
+ */
+private fun JdbcTransaction.coverageOf(subjects: Collection<String>, now: Long): Coverage {
+    val stewards = activeStewards(now)
+    if (stewards.isEmpty() || subjects.isEmpty()) return Coverage(emptyMap(), emptyMap())
+    val aliases = aliasesOf(subjects)
     val named =
         StewardshipSubjects.select(StewardshipSubjects.clubDid, StewardshipSubjects.subjectUri)
             .where {
@@ -203,9 +210,20 @@ private data class UpdateRow(
  * stewardship, a segment's steward's updates naming a trail it lies on apply to it too, and of each kind (status, notice, tags) the newest
  * wins, tags only for [STEWARD_TAGS_LEAD]. Every covered subject is listed, with or without an update.
  */
+internal fun JdbcTransaction.stewardsOn(subjects: Collection<String>, now: Long): Map<String, StewardOnTrail> =
+    sayingsOf(coverageOf(subjects.distinct(), now), now)
+
+/**
+ * What [steward]'s own live updates say on each of [subjects], which it looks after, whether or not an earlier steward holds the trail (Our
+ * trails, where a club sees its own word): the same choice as [stewardsOn], for this one club.
+ */
+internal fun JdbcTransaction.stewardSaysOn(steward: ActiveSteward, subjects: Collection<String>, now: Long): Map<String, StewardOnTrail> {
+    val distinct = subjects.distinct()
+    return sayingsOf(Coverage(distinct.associateWith { steward }, aliasesOf(distinct)), now)
+}
+
 @Suppress("LongMethod") // One query per kind of update, merged per subject.
-internal fun JdbcTransaction.stewardsOn(subjects: Collection<String>, now: Long): Map<String, StewardOnTrail> {
-    val coverage = coverageOf(subjects.distinct(), now)
+private fun JdbcTransaction.sayingsOf(coverage: Coverage, now: Long): Map<String, StewardOnTrail> {
     if (coverage.steward.isEmpty()) return emptyMap()
     val clubs = coverage.steward.values.map { it.club }.distinct()
     val uris = coverage.steward.keys.flatMap { coverage.aliases.getValue(it) }.distinct()

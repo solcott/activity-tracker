@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.appview.segments.ClubDomains
 import io.github.solcott.activitytracker.appview.segments.StewardNoticeRow
 import io.github.solcott.activitytracker.appview.segments.StewardOnTrail
 import io.github.solcott.activitytracker.appview.segments.officialStatusesOf
+import io.github.solcott.activitytracker.appview.segments.stewardSaysOn
 import io.github.solcott.activitytracker.appview.segments.stewardedSubjects
 import io.github.solcott.activitytracker.appview.segments.stewardsOn
 import io.github.solcott.activitytracker.appview.segments.stewardshipStanding
@@ -26,6 +27,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityMediaView
 import io.github.solcott.activitytracker.lexicon.app.AspectRatio
 import io.github.solcott.activitytracker.lexicon.app.ClubEventKind
+import io.github.solcott.activitytracker.lexicon.app.ClubKind
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipView
 import io.github.solcott.activitytracker.lexicon.app.ClubTrailKind
@@ -105,7 +107,17 @@ class TrailStewardViews(
                 .filter { row -> decodeStringList(row[ClubMembers.roles]).orEmpty().any { it in ClubRole.TRAIL_POSTERS } }
                 .map { it[ClubMembers.clubDid] to it[ClubMembers.memberDid] }
                 .toSet()
-        val shown = named.filter { (_, club, author) -> club to author in posters }
+        // Only an organization not taken down is shown as a report's club (segments/trail-reports).
+        val organizations =
+            Clubs.select(Clubs.did)
+                .where {
+                    (Clubs.did inList posters.map { it.first }.distinct()) and
+                        (Clubs.kind eq ClubKind.ORGANIZATION) and
+                        clubNotTakenDown(Clubs.did)
+                }
+                .map { it[Clubs.did] }
+                .toSet()
+        val shown = named.filter { (_, club, author) -> club to author in posters && club in organizations }
         val clubs = trailClubViews(shown.map { it.second })
         return shown.mapNotNull { (uri, club, _) -> clubs[club]?.let { uri to it } }.toMap()
     }
@@ -275,8 +287,8 @@ class TrailStewardViews(
         }
         val listed = subjects.filter { it in names }
         val official = officialStatusesOf(listed, clock.now())
-        // Only this club's word counts here, even where another steward approved earlier holds the trail.
-        val said = stewardsOn(listed, clock.now().toEpochMilliseconds()).filterValues { it.steward.club == club }
+        // This club's own word, even where another steward approved earlier holds the trail and the trail's pages show that one's.
+        val said = stewardSaysOn(active, listed, clock.now().toEpochMilliseconds())
         val trails = listed.map { uri ->
             val (kind, name, cid) = names.getValue(uri)
             val on = said[uri]

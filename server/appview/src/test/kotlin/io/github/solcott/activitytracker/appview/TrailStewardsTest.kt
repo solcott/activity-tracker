@@ -80,7 +80,13 @@ class TrailStewardsTest : TrailReportTestBase() {
     private fun clubSpace(club: String, type: String) = SpaceUri.of(Did(club), type, "self")
 
     /** An organization club with [handle] and [members] (DID to roles), all confirmed, readable in full by the AppView. */
-    private fun organization(did: String, name: String, handle: String, members: Map<String, List<String>> = emptyMap()) = runBlocking {
+    private fun organization(
+        did: String,
+        name: String,
+        handle: String,
+        members: Map<String, List<String>> = emptyMap(),
+        kind: String = "organization",
+    ) = runBlocking {
         db.tx {
             val club = Did(did)
             val meta = clubSpace(did, Nsid.ATGRP_META)
@@ -98,7 +104,7 @@ class TrailStewardsTest : TrailReportTestBase() {
                 Nsid.CLUB_PROFILE,
                 "self",
                 json(
-                    """{"${'$'}type":"${Nsid.CLUB_PROFILE}","sports":["ride"],"kind":"organization","createdAt":"2026-10-14T07:00:00Z"}""",
+                    """{"${'$'}type":"${Nsid.CLUB_PROFILE}","sports":["ride"],"kind":"$kind","createdAt":"2026-10-14T07:00:00Z"}""",
                 ),
                 now(),
             )
@@ -153,10 +159,12 @@ class TrailStewardsTest : TrailReportTestBase() {
         conditions: List<String> = emptyList(),
         expires: kotlin.time.Duration = 30.days,
         club: String = draper,
+        reopens: kotlin.time.Instant? = null,
     ) = runBlocking {
         val fields =
             listOfNotNull(
                 status?.let { """"status":"$it"""" },
+                reopens?.let { """"reopensAt":"$it"""" },
                 notice?.let { """"notice":"$it"""" },
                 """"conditions":[${conditions.joinToString { "\"$it\"" }}]""",
                 """"subjects":[${subjects.joinToString { "\"$it\"" }}]""",
@@ -378,6 +386,82 @@ class TrailStewardsTest : TrailReportTestBase() {
         assertTrue(segmentView(viewer = null).nextWorkday == null, "a signed-out viewer sees no club's events")
         later(7.days)
         assertNull(segmentView(viewer = alice).nextWorkday, "gone once it starts")
+    }
+
+    @Test
+    fun aReopeningDateCountsOnlyWithClosed() {
+        apply()
+        approve()
+        update("3ku1", status = OfficialTrailState.OPEN, reopens = clock.now + 3.days)
+        assertNull(segmentView().stewardship?.status?.reopensAt, "an open trail has no reopening date")
+        later(1.hours)
+        update("3ku2", status = OfficialTrailState.CLOSED, reopens = clock.now + 3.days)
+        assertEquals(clock.now + 3.days, segmentView().stewardship?.status?.reopensAt)
+    }
+
+    @Test
+    fun ourTrailsShowsTheClubsOwnWordWhereAnEarlierStewardHoldsTheTrail() = runBlocking {
+        apply()
+        approve()
+        later(1.hours)
+        val county = "did:plc:county"
+        organization(county, "County Parks", handle = "countyparks.org")
+        apply(club = county, subjects = listOf(seg))
+        approve(club = county)
+        update("3ku1", status = OfficialTrailState.CLOSED, club = county)
+        assertNull(segmentView().stewardship?.status, "the trail's page shows the earlier steward, who said nothing")
+        assertEquals("Draper Trail Alliance", segmentView().stewardship?.club?.displayName)
+        val ours = stewards.clubTrails(null, GetClubTrails.Params(Did(county))).trails.single()
+        assertEquals(OfficialTrailState.CLOSED, ours.status?.state, "Our trails shows what the club itself said")
+    }
+
+    @Test
+    fun approvingWithNoBoxKeepsOnlyTheNamedTrails() = runBlocking {
+        val box = StewardBox(Int.MIN_VALUE / 2, Int.MIN_VALUE / 2, Int.MAX_VALUE / 2, Int.MAX_VALUE / 2)
+        apply(subjects = listOf(seg), area = box)
+        val both = decisions.approve(draper, listOf(seg), box, operator, noArea = true)
+        assertEquals("invalid", (both as StewardshipDecision.Refused).reason)
+        assertEquals(StewardshipDecision.Done, decisions.approve(draper, listOf(seg), null, operator, noArea = true))
+        assertNull(decisions.entry(draper)?.approvedArea)
+        assertNotNull(segmentView().stewardship)
+        assertNull(segmentView(other).stewardship, "the box asked for wasn't approved")
+    }
+
+    @Test
+    fun aDecisionOnAnApplicationReplacedSinceIsRefused() = runBlocking {
+        apply()
+        val seen = assertNotNull(decisions.entry(draper)?.appliedAt)
+        later(1.hours)
+        apply(subjects = listOf(seg, other))
+        for (decision in
+            listOf(
+                decisions.approve(draper, null, null, operator, seen = seen),
+                decisions.reject(draper, operator, seen = seen),
+            )) {
+            assertEquals("changed", (decision as StewardshipDecision.Refused).reason)
+        }
+        assertEquals(ClubStewardshipState.WAITING, decisions.entry(draper)?.state, "nothing decided")
+        val current = assertNotNull(decisions.entry(draper)?.appliedAt)
+        assertEquals(StewardshipDecision.Done, decisions.approve(draper, null, null, operator, seen = current))
+    }
+
+    @Test
+    fun aReportNamingAClubThatIsNoOrganizationIsTheAuthorsOwn() = runBlocking {
+        organization(
+            "did:plc:social",
+            "Saturday Riders",
+            handle = "social.clubs.test",
+            members = mapOf(alice to listOf(ClubRole.OWNER)),
+            kind = "club",
+        )
+        effort(alice)
+        commitAs(
+            alice,
+            Nsid.FEED_TRAIL_REPORT,
+            "3kr1",
+            reportJson(listOf("muddy"), null, emptyList()).replace(""""createdAt"""", """"club":"did:plc:social","createdAt""""),
+        )
+        assertNull(views.trailReports(null, GetTrailReports.Params(AtUri(seg))).reports.single().club)
     }
 
     private companion object {
