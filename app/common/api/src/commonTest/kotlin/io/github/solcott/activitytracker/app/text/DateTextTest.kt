@@ -17,6 +17,20 @@ class DateTextTest {
     }
 
     @Test
+    fun aDayWithItsWeekdayIsTheShortNamesAndTheDay() {
+        // Saturday, December 6, 2025.
+        assertEquals(
+            AppText.named(
+                "club_event_date_phrase",
+                AppText.named("weekday_short_6"),
+                AppText.named("month_short_12"),
+                AppText.written("6"),
+            ),
+            DateText.weekdayDate(LocalDate(2025, 12, 6)),
+        )
+    }
+
+    @Test
     fun anIsoDateIsWrittenOut() {
         assertEquals(DateText.date(2026, 10, 26), DateText.isoDate("2026-10-26"))
     }

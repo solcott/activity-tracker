@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.club
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.segment.SegmentTexts
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.clubs.ClubEventRepository
 import io.github.solcott.activitytracker.data.units.UnitSystem
@@ -51,9 +52,9 @@ object ClubEventTexts {
         // A day is a label, not a quantity: never grouped (ui/number-format).
         val day = AppText.written(local.day.toString())
         return EventDateText(
-            weekday = AppText.named("weekday_short_$weekday"),
+            weekday = DateText.weekdayShort(weekday),
             day = day,
-            month = AppText.named("month_short_$month"),
+            month = DateText.monthShort(month),
             phrase =
                 AppText.named("club_event_date_phrase", AppText.named("weekday_long_$weekday"), AppText.named("month_long_$month"), day),
         )
