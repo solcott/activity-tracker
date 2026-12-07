@@ -19,7 +19,7 @@ import io.github.solcott.activitytracker.data.db.ClubDiscussionSeenEntity
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
-import io.github.solcott.activitytracker.data.feed.toggleDelta
+import io.github.solcott.activitytracker.data.feedstate.toggleDelta
 import io.github.solcott.activitytracker.data.isPendingCid
 import io.github.solcott.activitytracker.data.outcomeFlow
 import io.github.solcott.activitytracker.data.outcomeOf

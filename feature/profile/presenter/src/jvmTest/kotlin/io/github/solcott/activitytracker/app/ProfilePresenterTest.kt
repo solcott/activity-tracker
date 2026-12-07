@@ -35,8 +35,8 @@ import io.github.solcott.activitytracker.data.clubs.testClubRepository
 import io.github.solcott.activitytracker.data.clubs.testClubSessions
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.feed.FeedRepository
-import io.github.solcott.activitytracker.data.feed.LocalLikes
 import io.github.solcott.activitytracker.data.feed.QuotePosts
+import io.github.solcott.activitytracker.data.feedstate.LocalLikes
 import io.github.solcott.activitytracker.data.invites.ActivityInvitesRepository
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
 import io.github.solcott.activitytracker.data.moderation.ReportTarget
@@ -292,8 +292,8 @@ class ProfilePresenterTest {
                 zones.store,
                 ActivityPlaces(clients, Clock.System, Logger),
                 privacy,
-                RouteTrimmer(db, clients, zones.writer, zones.outbox, privacy, zones.tracks, feed, Clock.System, Logger),
-                feed,
+                RouteTrimmer(db, clients, zones.writer, zones.outbox, privacy, zones.tracks, feed.state, Clock.System, Logger),
+                feed.state,
                 localLikes,
                 RecentActivityTypes(db, clients, feed),
                 Clock.System,
@@ -302,7 +302,7 @@ class ProfilePresenterTest {
             )
         val profiles = zones.profiles()
         val requests = FollowRequestsRepository(clients, zones.writer, Clock.System)
-        val blocks = BlockRepository(clients, zones.writer, zones.outbox, feed, Clock.System)
+        val blocks = BlockRepository(clients, zones.writer, zones.outbox, feed.state, Clock.System)
         val reports = ReportRepository(clients)
         val invites = ActivityInvitesRepository(db, clients, activities, feed, Clock.System, Logger)
         val names = SegmentNames(clients, zones.writer, zones.outbox, Clock.System, feed.localPosts)

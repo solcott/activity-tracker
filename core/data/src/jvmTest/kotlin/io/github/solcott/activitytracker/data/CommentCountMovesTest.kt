@@ -1,6 +1,6 @@
 package io.github.solcott.activitytracker.data
 
-import io.github.solcott.activitytracker.data.feed.CommentCountMoves
+import io.github.solcott.activitytracker.data.feedstate.CommentCountMoves
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid

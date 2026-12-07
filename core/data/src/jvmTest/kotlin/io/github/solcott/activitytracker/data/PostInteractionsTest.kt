@@ -4,7 +4,7 @@ import io.github.solcott.activitytracker.atproto.commentHideRkey
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.FakeAthletePds.Session
 import io.github.solcott.activitytracker.data.db.FeedItemEntity
-import io.github.solcott.activitytracker.data.feed.asSubject
+import io.github.solcott.activitytracker.data.feedstate.asSubject
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid

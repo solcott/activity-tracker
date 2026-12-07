@@ -13,7 +13,7 @@ import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.feed.FeedRepository
-import io.github.solcott.activitytracker.data.feed.LocalLikes
+import io.github.solcott.activitytracker.data.feedstate.LocalLikes
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
 import io.github.solcott.activitytracker.data.moderation.ReportTarget
 import io.github.solcott.activitytracker.data.profile.BlockRepository
@@ -116,8 +116,8 @@ class TrailReportsPresenterTest {
         val feed = FeedRepository(db, clients, LocalLikes(), Logger)
         val writer = OutboxWriter(db, clients, Clock.System)
         val outbox = OutboxProcessor(db, clients, Logger)
-        val reports = TrailReports(clients, writer, outbox, Clock.System, feed)
-        val blocks = BlockRepository(clients, writer, outbox, feed, Clock.System)
+        val reports = TrailReports(clients, writer, outbox, Clock.System, feed.state)
+        val blocks = BlockRepository(clients, writer, outbox, feed.state, Clock.System)
         val segments = SegmentRepository(clients)
         presenterTestOf({ TrailReportsPresenter(screen, navigator, reports, segments, ReportRepository(clients), blocks, Clock.System) }) {
             block(reports)

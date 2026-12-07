@@ -41,7 +41,7 @@ import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.feed.FeedDiscards
 import io.github.solcott.activitytracker.data.feed.FeedRepository
-import io.github.solcott.activitytracker.data.feed.LocalLikes
+import io.github.solcott.activitytracker.data.feedstate.LocalLikes
 import io.github.solcott.activitytracker.data.importsave.testImportSaves
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
@@ -135,8 +135,8 @@ class FeedPresenterTest {
                 zones.store,
                 ActivityPlaces(clients, Clock.System, Logger),
                 privacy,
-                RouteTrimmer(db, clients, zones.writer, zones.outbox, privacy, zones.tracks, feed, Clock.System, Logger),
-                feed,
+                RouteTrimmer(db, clients, zones.writer, zones.outbox, privacy, zones.tracks, feed.state, Clock.System, Logger),
+                feed.state,
                 localLikes,
                 RecentActivityTypes(db, clients, feed),
                 Clock.System,
@@ -316,8 +316,8 @@ class FeedPresenterTest {
                 zones.store,
                 ActivityPlaces(clients, Clock.System, Logger),
                 privacy,
-                RouteTrimmer(db, clients, zones.writer, zones.outbox, privacy, zones.tracks, feed, Clock.System, Logger),
-                feed,
+                RouteTrimmer(db, clients, zones.writer, zones.outbox, privacy, zones.tracks, feed.state, Clock.System, Logger),
+                feed.state,
                 localLikes,
                 RecentActivityTypes(db, clients, feed),
                 Clock.System,

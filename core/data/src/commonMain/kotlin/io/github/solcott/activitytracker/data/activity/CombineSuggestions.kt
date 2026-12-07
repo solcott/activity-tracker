@@ -8,7 +8,6 @@ import io.github.solcott.activitytracker.data.db.CombineDismissalEntity
 import io.github.solcott.activitytracker.data.db.dismissed
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
-import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
@@ -43,7 +42,7 @@ data class CombineSuggestion(val cue: CombineCue, val candidate: ActivityView, v
 class CombineSuggestions(
     private val db: AppDatabase,
     private val clients: SessionClients,
-    private val feed: FeedRepository,
+    private val activityViews: ActivityViews,
     private val tracks: ActivityTrackStore,
     private val clock: Clock,
 ) {
@@ -55,7 +54,7 @@ class CombineSuggestions(
         val recentSince = clock.now() - RECENT
         if (subject.record.startedAt < recentSince) return null
         val views =
-            feed.ownViewsStartedBetween(
+            activityViews.ownViewsStartedBetween(
                 subject.record.startedAt - ActivityMatcher.MAX_BREAK - LONGEST,
                 subject.record.end + ActivityMatcher.MAX_BREAK,
             )
@@ -88,7 +87,7 @@ class CombineSuggestions(
     private suspend fun shownFor(candidate: ActivityView, views: List<ActivityView>): ActivityView? =
         when (val into = candidate.combinedInto) {
             null -> candidate
-            else -> views.firstOrNull { it.uri == into } ?: runSuspendCatching { feed.activity(into) }.getOrNull()
+            else -> views.firstOrNull { it.uri == into } ?: runSuspendCatching { activityViews.activity(into) }.getOrNull()
         }
 
     private suspend fun cueFor(subject: CombineSubject, nearest: Candidate): CombineCue =
@@ -108,7 +107,7 @@ class CombineSuggestions(
      * earlier one, as `into`, and the other.
      */
     suspend fun targets(subject: ActivityView, suggestion: CombineSuggestion): CombineTargets {
-        val mine = subject.combinedInto?.let { feed.activity(it) } ?: subject
+        val mine = subject.combinedInto?.let { activityViews.activity(it) } ?: subject
         val theirs = suggestion.shown
         return when {
             mine.record.combined != null -> CombineTargets(mine, theirs)
@@ -137,7 +136,7 @@ class CombineSuggestions(
     private suspend fun routeEnds(uri: AtUri, record: ActivityRecord): ActivityEnds {
         val line = record.polyline?.let(TrackMath::decodePolylineOrNull).orEmpty()
         return if (line.isEmpty()) ActivityEnds()
-        else polylineEnds(line, runSuspendCatching { feed.streams(uri)?.data?.altitude }.getOrNull().orEmpty())
+        else polylineEnds(line, runSuspendCatching { activityViews.streams(uri)?.data?.altitude }.getOrNull().orEmpty())
     }
 
     private class Candidate(val view: ActivityView, val record: ActivityRecord, val pairing: Pairing)

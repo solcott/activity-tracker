@@ -1,5 +1,6 @@
-package io.github.solcott.activitytracker.data.feed
+package io.github.solcott.activitytracker.data.feedstate
 
+import io.github.solcott.activitytracker.data.feed.SentComment
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.CommentView
 import io.github.solcott.activitytracker.lexicon.app.GetComments

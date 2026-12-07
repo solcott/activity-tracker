@@ -15,7 +15,7 @@ import io.github.solcott.activitytracker.app.search.AthleteSearchState
 import io.github.solcott.activitytracker.app.search.SearchMode
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.feed.FeedRepository
-import io.github.solcott.activitytracker.data.feed.LocalLikes
+import io.github.solcott.activitytracker.data.feedstate.LocalLikes
 import io.github.solcott.activitytracker.data.profile.AthleteSearchRepository
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.profile.RecentSearches
@@ -119,7 +119,7 @@ class AthleteSearchPresenterTest {
         return Deps(
             AthleteSearchRepository(clients),
             TestZones(db, clients).profiles(),
-            RecentSearches(db, clients, feed, TickingClock()),
+            RecentSearches(db, clients, feed.state, TickingClock()),
             feed,
         )
     }

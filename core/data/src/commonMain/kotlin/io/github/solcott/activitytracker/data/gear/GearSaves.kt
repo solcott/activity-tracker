@@ -17,7 +17,7 @@ import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.OutboxEntity
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
-import io.github.solcott.activitytracker.data.feed.FeedRepository
+import io.github.solcott.activitytracker.data.feedstate.FeedState
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -56,7 +56,7 @@ internal data class GearSavePayload(
 class GearSaves(
     db: AppDatabase,
     private val clients: SessionClients,
-    feed: FeedRepository,
+    feed: FeedState,
     clock: Clock,
 ) : OutboxOperation {
     override val kind = KIND

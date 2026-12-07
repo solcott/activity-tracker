@@ -1,4 +1,4 @@
-package io.github.solcott.activitytracker.data.feed
+package io.github.solcott.activitytracker.data.feedstate
 
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.lexicon.AtUri

@@ -1,8 +1,8 @@
 package io.github.solcott.activitytracker.data
 
-import io.github.solcott.activitytracker.data.feed.LocalLikes
-import io.github.solcott.activitytracker.data.feed.asSubject
-import io.github.solcott.activitytracker.data.feed.withLikeOverrides
+import io.github.solcott.activitytracker.data.feedstate.LocalLikes
+import io.github.solcott.activitytracker.data.feedstate.asSubject
+import io.github.solcott.activitytracker.data.feedstate.withLikeOverrides
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did

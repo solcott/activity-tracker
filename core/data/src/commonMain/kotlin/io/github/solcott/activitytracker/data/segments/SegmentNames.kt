@@ -14,8 +14,8 @@ import io.github.solcott.activitytracker.data.activity.undoingOnFailure
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.di.SpacesSupport
-import io.github.solcott.activitytracker.data.feed.LocalPosts
 import io.github.solcott.activitytracker.data.feed.PENDING_POST_CID
+import io.github.solcott.activitytracker.data.feedstate.LocalPosts
 import io.github.solcott.activitytracker.data.updateAt
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri

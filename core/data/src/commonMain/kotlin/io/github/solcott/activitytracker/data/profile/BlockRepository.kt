@@ -8,8 +8,8 @@ import io.github.solcott.activitytracker.data.activity.requireInteractionsFor
 import io.github.solcott.activitytracker.data.activity.undoingOnFailure
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
-import io.github.solcott.activitytracker.data.feed.FeedRepository
-import io.github.solcott.activitytracker.data.feed.LocalBlocks
+import io.github.solcott.activitytracker.data.feedstate.FeedState
+import io.github.solcott.activitytracker.data.feedstate.LocalBlocks
 import io.github.solcott.activitytracker.data.outcomeOf
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
@@ -33,7 +33,7 @@ import kotlinx.coroutines.sync.withLock
 /**
  * The athlete's blocks and mutes. Each is a `graph.block` or `graph.mute` keyed by the subject's DID in the athlete's interactions space
  * only, so only they and the AppView know of it; writing one twice is the same record, and removing one deletes that rkey. Writes go
- * through the outbox and show at once through [FeedRepository.localBlocks]. A session whose `space:` grant doesn't cover the collection is
+ * through the outbox and show at once through [FeedState.localBlocks]. A session whose `space:` grant doesn't cover the collection is
  * refused before anything changes. Bluesky blocks (`app.bsky.graph.block`) count too, but this app never writes them.
  */
 @SingleIn(SessionScope::class)
@@ -42,7 +42,7 @@ class BlockRepository(
     private val clients: SessionClients,
     private val writer: OutboxWriter,
     private val outbox: OutboxProcessor,
-    private val feed: FeedRepository,
+    private val feed: FeedState,
     private val clock: Clock,
 ) {
     private val mutex = Mutex()

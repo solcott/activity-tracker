@@ -1,4 +1,4 @@
-package io.github.solcott.activitytracker.data.feed
+package io.github.solcott.activitytracker.data.feedstate
 
 import io.github.solcott.activitytracker.data.activity.HeldPhotos
 import io.github.solcott.activitytracker.data.activity.mediaViews

@@ -13,7 +13,7 @@ import io.github.solcott.activitytracker.data.activity.undoingOnFailure
 import io.github.solcott.activitytracker.data.activity.upload
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
-import io.github.solcott.activitytracker.data.feed.FeedRepository
+import io.github.solcott.activitytracker.data.feedstate.FeedState
 import io.github.solcott.activitytracker.data.isPendingCid
 import io.github.solcott.activitytracker.data.outcomeOf
 import io.github.solcott.activitytracker.data.updateAt
@@ -69,7 +69,7 @@ class TrailReports(
     private val writer: OutboxWriter,
     private val outbox: OutboxProcessor,
     private val clock: Clock,
-    feed: FeedRepository,
+    feed: FeedState,
 ) {
     private val held: HeldPhotos = feed.heldPhotos
     private val mutex = Mutex()

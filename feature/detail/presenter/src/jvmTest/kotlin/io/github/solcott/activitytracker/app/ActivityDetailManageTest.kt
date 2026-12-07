@@ -24,7 +24,7 @@ import io.github.solcott.activitytracker.data.activity.RouteTrimmer
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.divesites.DiveSiteRepository
 import io.github.solcott.activitytracker.data.feed.FeedRepository
-import io.github.solcott.activitytracker.data.feed.LocalLikes
+import io.github.solcott.activitytracker.data.feedstate.LocalLikes
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
 import io.github.solcott.activitytracker.data.profile.BlockRepository
 import io.github.solcott.activitytracker.data.segments.OwnGroups
@@ -179,8 +179,8 @@ class ActivityDetailManageTest {
                 zones.store,
                 ActivityPlaces(clients, Clock.System, Logger),
                 privacy,
-                RouteTrimmer(db, clients, writer, outbox, privacy, tracks, feed, Clock.System, Logger),
-                feed,
+                RouteTrimmer(db, clients, writer, outbox, privacy, tracks, feed.state, Clock.System, Logger),
+                feed.state,
                 localLikes,
                 RecentActivityTypes(db, clients, feed),
                 Clock.System,
@@ -200,6 +200,7 @@ class ActivityDetailManageTest {
                 zones.devices,
                 ActivityPlaces(clients, Clock.System, Logger).let { zones.moves(it, feed) },
                 ActivityPlaces(clients, Clock.System, Logger),
+                feed.state,
                 feed,
                 privacy,
                 Clock.System,
@@ -218,7 +219,7 @@ class ActivityDetailManageTest {
                 ActivityExporter(db, clients, tracks, zones.sources, feed),
                 UnitsRepository(profiles, Logger, UnitSystem.Metric),
                 CombineSuggestions(db, clients, feed, tracks, Clock.System),
-                BlockRepository(clients, writer, outbox, feed, Clock.System),
+                BlockRepository(clients, writer, outbox, feed.state, Clock.System),
                 ReportRepository(clients),
                 SegmentRepository(clients),
                 DiveSiteRepository(clients),

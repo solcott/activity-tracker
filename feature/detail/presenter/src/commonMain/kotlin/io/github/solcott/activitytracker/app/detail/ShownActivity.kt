@@ -1,6 +1,6 @@
 package io.github.solcott.activitytracker.app.detail
 
-import io.github.solcott.activitytracker.data.feed.withLikeOverrides
+import io.github.solcott.activitytracker.data.feedstate.withLikeOverrides
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 

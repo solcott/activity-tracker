@@ -8,7 +8,7 @@ import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
-import io.github.solcott.activitytracker.data.feed.FeedRepository
+import io.github.solcott.activitytracker.data.feedstate.FeedState
 import io.github.solcott.activitytracker.data.profile.AthleteSpaces
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -49,7 +49,7 @@ class RouteTrimmer(
     private val outbox: OutboxProcessor,
     private val privacy: PrivacyZones,
     private val tracks: ActivityTrackStore,
-    private val feed: FeedRepository,
+    private val feed: FeedState,
     private val clock: Clock,
     logger: Logger,
 ) {

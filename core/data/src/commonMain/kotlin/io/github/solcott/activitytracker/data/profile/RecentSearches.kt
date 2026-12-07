@@ -6,7 +6,7 @@ import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.RecentSearchEntity
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
-import io.github.solcott.activitytracker.data.feed.FeedRepository
+import io.github.solcott.activitytracker.data.feedstate.FeedState
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
@@ -25,7 +25,7 @@ import kotlinx.coroutines.flow.transform
 class RecentSearches(
     db: AppDatabase,
     private val clients: SessionClients,
-    feed: FeedRepository,
+    feed: FeedState,
     private val clock: Clock,
 ) {
     private val dao = db.recentSearches()

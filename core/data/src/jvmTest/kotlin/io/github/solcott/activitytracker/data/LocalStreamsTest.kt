@@ -1,6 +1,6 @@
 package io.github.solcott.activitytracker.data
 
-import io.github.solcott.activitytracker.data.feed.LocalStreams
+import io.github.solcott.activitytracker.data.feedstate.LocalStreams
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.GetActivityStreams

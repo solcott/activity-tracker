@@ -14,7 +14,6 @@ import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
-import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.sport.SportCatalog
 import io.github.solcott.activitytracker.data.sport.SportCategory
 import io.github.solcott.activitytracker.data.units.UnitFactors.SECONDS_PER_MINUTE
@@ -54,7 +53,7 @@ class ActivityExporter(
     private val clients: SessionClients,
     private val tracks: ActivityTrackStore,
     private val sources: ActivitySourceStore,
-    private val feed: FeedRepository,
+    private val activityViews: ActivityViews,
 ) {
     /**
      * Builds [view] as [format], reading its track and streams fresh. Throws [NotSentYetException] while its record, streams or track wait
@@ -111,7 +110,7 @@ class ActivityExporter(
 
     /** The streams and, as the owner may see the zones record, the training load stored with the zones. */
     private suspend fun readStreams(view: ActivityView): GetActivityStreams.Output? = runSuspendCatching {
-        feed.streams(view.uri)
+        activityViews.streams(view.uri)
     }
         .getOrElse { throw ExportUnreadableException(it) }
 

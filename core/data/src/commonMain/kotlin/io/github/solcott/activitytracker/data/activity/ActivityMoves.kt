@@ -9,7 +9,7 @@ import io.github.solcott.activitytracker.data.db.OutboxEntity
 import io.github.solcott.activitytracker.data.db.OutboxHold
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
-import io.github.solcott.activitytracker.data.feed.FeedRepository
+import io.github.solcott.activitytracker.data.feedstate.FeedState
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
@@ -61,7 +61,7 @@ class ActivityMoves(
     private val clients: SessionClients,
     private val places: ActivityPlaces,
     private val zones: ActivityZonesStore,
-    private val feed: FeedRepository,
+    private val feed: FeedState,
     clock: Clock,
 ) : OutboxOperation {
     override val kind = KIND

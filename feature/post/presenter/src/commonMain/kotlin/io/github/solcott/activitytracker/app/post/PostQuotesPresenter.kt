@@ -20,9 +20,9 @@ import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feed.QuotePosts
-import io.github.solcott.activitytracker.data.feed.withLikeOverrides
-import io.github.solcott.activitytracker.data.feed.withQuoteOverrides
-import io.github.solcott.activitytracker.data.feed.withRepostOverrides
+import io.github.solcott.activitytracker.data.feedstate.withLikeOverrides
+import io.github.solcott.activitytracker.data.feedstate.withQuoteOverrides
+import io.github.solcott.activitytracker.data.feedstate.withRepostOverrides
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
 import io.github.solcott.activitytracker.data.profile.BlockRepository
 import io.github.solcott.activitytracker.data.profile.ProfileRepository

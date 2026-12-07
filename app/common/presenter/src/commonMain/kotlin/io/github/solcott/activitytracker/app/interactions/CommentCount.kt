@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.slack.circuit.retained.rememberRetained
-import io.github.solcott.activitytracker.data.feed.CommentCountMoves
+import io.github.solcott.activitytracker.data.feedstate.CommentCountMoves
 import io.github.solcott.activitytracker.lexicon.AtUri
 
 /**

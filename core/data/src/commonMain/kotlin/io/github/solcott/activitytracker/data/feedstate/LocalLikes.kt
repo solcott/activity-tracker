@@ -1,4 +1,4 @@
-package io.github.solcott.activitytracker.data.feed
+package io.github.solcott.activitytracker.data.feedstate
 
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn

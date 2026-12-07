@@ -1,10 +1,12 @@
 package io.github.solcott.activitytracker.data.feed
 
 import co.touchlab.kermit.Logger
+import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
+import io.github.solcott.activitytracker.data.activity.ActivityViews
 import io.github.solcott.activitytracker.data.activity.HeldPhotos
 import io.github.solcott.activitytracker.data.activity.OwnActivity
 import io.github.solcott.activitytracker.data.activity.pendingActivity
@@ -14,9 +16,24 @@ import io.github.solcott.activitytracker.data.db.FeedItemEntity
 import io.github.solcott.activitytracker.data.db.KeyValueEntity
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.feedstate.CachedLike
+import io.github.solcott.activitytracker.data.feedstate.CommentCountMoves
+import io.github.solcott.activitytracker.data.feedstate.FeedState
+import io.github.solcott.activitytracker.data.feedstate.LocalBlocks
+import io.github.solcott.activitytracker.data.feedstate.LocalComments
+import io.github.solcott.activitytracker.data.feedstate.LocalDeletes
+import io.github.solcott.activitytracker.data.feedstate.LocalLikes
+import io.github.solcott.activitytracker.data.feedstate.LocalPosts
+import io.github.solcott.activitytracker.data.feedstate.LocalQuotes
+import io.github.solcott.activitytracker.data.feedstate.LocalReposts
+import io.github.solcott.activitytracker.data.feedstate.LocalRewrites
+import io.github.solcott.activitytracker.data.feedstate.LocalStreams
+import io.github.solcott.activitytracker.data.feedstate.POST_KEY
+import io.github.solcott.activitytracker.data.feedstate.REPOST_KEY
+import io.github.solcott.activitytracker.data.feedstate.withQuoteOverrides
+import io.github.solcott.activitytracker.data.feedstate.withToggles
 import io.github.solcott.activitytracker.data.outcomeFlow
 import io.github.solcott.activitytracker.data.outcomeOf
-import io.github.solcott.activitytracker.data.ownBlobUrl
 import io.github.solcott.activitytracker.data.readPages
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -43,7 +60,6 @@ import io.github.solcott.activitytracker.lexicon.app.ImportCardView
 import io.github.solcott.activitytracker.lexicon.app.Paging
 import io.github.solcott.activitytracker.lexicon.app.PostEmbedView
 import io.github.solcott.activitytracker.lexicon.app.PostView
-import io.github.solcott.activitytracker.lexicon.app.PostViewerState
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.RepostedPostView
 import io.github.solcott.activitytracker.lexicon.app.ThreadView
@@ -71,49 +87,70 @@ import kotlinx.serialization.builtins.serializer
 /** AppView reads, cached in Room so feeds render offline and instantly on launch. */
 @SingleIn(SessionScope::class)
 @Inject
+@ContributesBinding(SessionScope::class)
 @Suppress("TooManyFunctions") // Every read of the feed, with the athlete's own changes laid over it.
 class FeedRepository(
     private val db: AppDatabase,
     private val clients: SessionClients,
-    private val localLikes: LocalLikes,
+    /** The session's local changes this lays over every read, which lower domains write to directly. */
+    val state: FeedState,
     logger: Logger,
-    /** Posts the athlete shared, changed or took back this session (feed/posts), laid over the timeline and their profile. */
-    val localPosts: LocalPosts = LocalPosts(),
-) {
+) : ActivityViews {
+    /** For callers that build the feed by hand, such as tests: [localLikes] and [localPosts] in a [FeedState] of their own. */
+    constructor(
+        db: AppDatabase,
+        clients: SessionClients,
+        localLikes: LocalLikes,
+        logger: Logger,
+        localPosts: LocalPosts = LocalPosts(),
+    ) : this(db, clients, FeedState(db, clients, localLikes, localPosts), logger)
+
     private val log = logger.withTag("FeedRepository")
+    private val localLikes = state.localLikes
+
+    /** Posts the athlete shared, changed or took back this session (feed/posts), laid over the timeline and their profile. */
+    val localPosts: LocalPosts
+        get() = state.localPosts
 
     /** Photos this device uploaded this session, shown until the AppView serves them. */
-    val heldPhotos = HeldPhotos()
+    val heldPhotos: HeldPhotos
+        get() = state.heldPhotos
 
-    /** Records the athlete rewrote this session, shown over the AppView's until it catches up: write one with [updateCached] too. */
-    val rewrites = LocalRewrites(heldPhotos) { cid -> ownBlobUrl(clients.pdsUrl, clients.did, cid) }
+    /** Records the athlete rewrote this session ([FeedState.rewrites]). */
+    val rewrites: LocalRewrites
+        get() = state.rewrites
 
-    /** Streams the athlete rebuilt this session, shown over the AppView's until it catches up ([streams]). */
-    val localStreams = LocalStreams()
+    /** Streams the athlete rebuilt this session ([FeedState.localStreams]). */
+    val localStreams: LocalStreams
+        get() = state.localStreams
 
-    /** Activities the athlete deleted and recordings they split off this session, left out until the AppView catches up. */
-    val deletes = LocalDeletes()
+    /** Activities deleted and recordings split off this session ([FeedState.deletes]). */
+    val deletes: LocalDeletes
+        get() = state.deletes
 
-    /** Comments the viewer sent, deleted, hid or unhid this session, shown so until the AppView catches up. */
-    val localComments = LocalComments()
+    /** Comments the viewer changed this session ([FeedState.localComments]). */
+    val localComments: LocalComments
+        get() = state.localComments
 
-    /** How far the viewer's comment actions have moved each subject's count this session, from any screen. */
-    val commentMoves = CommentCountMoves()
+    /** How far the viewer's comment actions moved each subject's count this session ([FeedState.commentMoves]). */
+    val commentMoves: CommentCountMoves
+        get() = state.commentMoves
 
-    /** Accounts the viewer blocked, muted or let back this session, laid over every read until the AppView catches up. */
-    val localBlocks = LocalBlocks()
+    /** Accounts the viewer blocked, muted or let back this session ([FeedState.localBlocks]). */
+    val localBlocks: LocalBlocks
+        get() = state.localBlocks
 
-    /** The viewer's reposts toggled this session (feed/reposts), laid over every read of a post until the AppView catches up. */
-    val localReposts = LocalReposts()
+    /** The viewer's reposts toggled this session ([FeedState.localReposts]). */
+    val localReposts: LocalReposts
+        get() = state.localReposts
 
-    /**
-     * The viewer's quotes posted or deleted this session (feed/quote-posts), laid over quoted posts' counts until the AppView catches up.
-     */
-    val localQuotes = LocalQuotes()
+    /** The viewer's quotes posted or deleted this session ([FeedState.localQuotes]). */
+    val localQuotes: LocalQuotes
+        get() = state.localQuotes
 
     /** The viewer's like toggles this session ([LocalLikes]), for a screen that lays them over posts it has already loaded. */
     val likeOverrides: StateFlow<Map<String, AtUri?>>
-        get() = localLikes.overrides
+        get() = state.likeOverrides
 
     /** The cached timeline's activities, without its import cards ([timelineItems]). */
     fun timeline(filter: ActivityFilter = ActivityFilter.None): Flow<List<ActivityView>> =
@@ -280,7 +317,7 @@ class FeedRepository(
      * alongside, which of those it lists ([LocalComments.lookup]), so the count is moved only by the changes it hasn't caught up with,
      * wherever on the activity's pages they are.
      */
-    suspend fun activity(uri: AtUri): ActivityView =
+    override suspend fun activity(uri: AtUri): ActivityView =
         withCommentCount(
             uri,
             read = {
@@ -390,7 +427,7 @@ class FeedRepository(
      * the same wherever they're stored (the repo, or a tier space; see `ActivityStreamsStore`), with any the athlete rebuilt this session
      * laid over them until it serves those ([localStreams]).
      */
-    suspend fun streams(uri: AtUri): GetActivityStreams.Output? {
+    override suspend fun streams(uri: AtUri): GetActivityStreams.Output? {
         val served =
             try {
                 clients.appView.query(GetActivityStreams.method, GetActivityStreams.Params(uri))
@@ -513,7 +550,7 @@ class FeedRepository(
      * The signed-in athlete's own activities as the AppView serves them, that started in [since, until), oldest first, every page it has,
      * without those deleted or combined into another this session. Members of a combined activity come too, naming it (`combinedInto`).
      */
-    suspend fun ownViewsStartedBetween(since: Instant, until: Instant): List<ActivityView> {
+    override suspend fun ownViewsStartedBetween(since: Instant, until: Instant): List<ActivityView> {
         return deletes.filter(viewsStartedBetween(since, until, sport = null, MAX_RANGE_PAGES).items)
     }
 
@@ -547,63 +584,15 @@ class FeedRepository(
         if (served == null) db.feed().deleteByUri(uri.value) else updateCached(uri) { served }
     }
 
-    /**
-     * Optimistically moves every cached copy of [subject]'s like count by [likes] and comment count by [comments], and sets the viewer's
-     * [like] when given: an activity's ([updateCached]) or a post's ([updateCachedPost]), by [subject]'s collection. A comment's
-     * (feed/comment-likes) is in no cached feed item: its screen lays [likeOverrides] over its comments instead.
-     */
-    suspend fun updateCachedCounts(subject: AtUri, likes: Long = 0, comments: Long = 0, like: CachedLike = CachedLike.Keep) {
-        // A comment's or a club thread's is in no cached feed item: their screens lay the local changes over what they loaded.
-        if (subject.collection == Nsid.FEED_COMMENT || subject.collection == Nsid.CLUB_THREAD) return
-        if (subject.collection == Nsid.FEED_POST) {
-            updateCachedPost(subject) {
-                it.copy(
-                    likeCount = (it.likeCount + likes).coerceAtLeast(0),
-                    commentCount = (it.commentCount + comments).coerceAtLeast(0),
-                    viewer = if (like is CachedLike.Set) (it.viewer ?: PostViewerState()).copy(like = like.uri) else it.viewer,
-                )
-            }
-        } else {
-            updateCached(subject) {
-                it.copy(
-                    likeCount = (it.likeCount + likes).coerceAtLeast(0),
-                    commentCount = (it.commentCount + comments).coerceAtLeast(0),
-                    viewer = if (like is CachedLike.Set) it.viewer?.copy(like = like.uri) else it.viewer,
-                )
-            }
-        }
-    }
+    /** Moves every cached copy of [subject]'s counts ([FeedState.updateCachedCounts]). */
+    suspend fun updateCachedCounts(subject: AtUri, likes: Long = 0, comments: Long = 0, like: CachedLike = CachedLike.Keep) =
+        state.updateCachedCounts(subject, likes, comments, like)
 
-    /**
-     * Optimistically rewrites every cached copy of the post [uri] (feed/posts), in the timeline and wherever else it's cached, whether
-     * cached as itself or through a repost (feed/reposts).
-     */
-    suspend fun updateCachedPost(uri: AtUri, transform: (PostView) -> PostView) {
-        val posts =
-            db.feed().byUri("$POST_KEY${uri.value}").map { item ->
-                val view = transform(AtJson.decodeFromString(PostView.serializer(), item.json))
-                item.copy(json = AtJson.encodeToString(PostView.serializer(), view))
-            }
-        val reposted =
-            db.feed().byUri("$REPOST_KEY${uri.value}").map { item ->
-                val held = AtJson.decodeFromString(RepostedPostView.serializer(), item.json)
-                item.copy(json = AtJson.encodeToString(RepostedPostView.serializer(), held.copy(post = transform(held.post))))
-            }
-        if (posts.isNotEmpty() || reposted.isNotEmpty()) db.feed().upsert(posts + reposted)
-    }
+    /** Rewrites every cached copy of the post [uri] ([FeedState.updateCachedPost]). */
+    suspend fun updateCachedPost(uri: AtUri, transform: (PostView) -> PostView) = state.updateCachedPost(uri, transform)
 
-    /** Optimistically rewrites every cached copy of [uri]. */
-    suspend fun updateCached(uri: AtUri, transform: (ActivityView) -> ActivityView) {
-        val items = db.feed().byUri(uri.value)
-        if (items.isEmpty()) return
-        db.feed()
-            .upsert(
-                items.map { item ->
-                    val view = transform(AtJson.decodeFromString(ActivityView.serializer(), item.json))
-                    item.copy(json = AtJson.encodeToString(ActivityView.serializer(), view))
-                },
-            )
-    }
+    /** Rewrites every cached copy of [uri] ([FeedState.updateCached]). */
+    suspend fun updateCached(uri: AtUri, transform: (ActivityView) -> ActivityView) = state.updateCached(uri, transform)
 
     // AppView reads lag the viewer's own like toggles until Jetstream catches up, so local ones win. Photos they serve needn't be held.
     private val shownInFeed: (ActivityView) -> ActivityView = {
@@ -661,15 +650,6 @@ private suspend fun AppDatabase.trackFilteredFeed(key: String) {
 /** Where a cached import card is kept in its feed: never an activity URI, so activity updates and deletes never touch it. */
 private const val CARD_KEY = "importCard:"
 
-/** Where a cached post is kept in its feed (feed/posts): its URI behind a prefix, so activity updates and deletes never touch it. */
-private const val POST_KEY = "post:"
-
-/**
- * Where a post cached through a repost is kept in its feed (feed/reposts): the post's URI behind a prefix of its own, so a timeline holds
- * it once whichever way it came, and [FeedRepository.updateCachedPost] finds both.
- */
-private const val REPOST_KEY = "repost:"
-
 /** The AppView's answer for a post the viewer may not see, which [FeedRepository.post] gives for one taken back locally too. */
 private const val POST_NOT_FOUND = "NotFound"
 private const val HTTP_BAD_REQUEST = 400
@@ -704,13 +684,6 @@ private fun List<ActivityView>.toFeedItems(key: String, shown: (ActivityView) ->
 
 /** 5,000 activities: far more than one search window holds, and a bound on a misbehaving cursor. */
 internal const val MAX_RANGE_PAGES = 50
-
-/** What [FeedRepository.updateCachedCounts] does with the viewer's like on a cached copy: keep it, or [Set] it (null removes it). */
-sealed interface CachedLike {
-    data object Keep : CachedLike
-
-    data class Set(val uri: AtUri?) : CachedLike
-}
 
 /** Whether this post quotes [post] (feed/quote-posts). */
 private fun PostView.quotes(post: AtUri): Boolean = (embed as? PostEmbedView.Quote)?.quoted?.uriOrNull() == post

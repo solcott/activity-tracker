@@ -1,8 +1,8 @@
 package io.github.solcott.activitytracker.data
 
-import io.github.solcott.activitytracker.data.feed.LocalComments
-import io.github.solcott.activitytracker.data.feed.LocalComments.Want
 import io.github.solcott.activitytracker.data.feed.SentComment
+import io.github.solcott.activitytracker.data.feedstate.LocalComments
+import io.github.solcott.activitytracker.data.feedstate.LocalComments.Want
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
