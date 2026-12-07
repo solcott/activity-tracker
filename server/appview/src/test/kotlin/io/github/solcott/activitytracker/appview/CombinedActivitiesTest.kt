@@ -1,5 +1,7 @@
 package io.github.solcott.activitytracker.appview
 
+import io.github.solcott.activitytracker.appview.api.combinedIntoShownTo
+import io.github.solcott.activitytracker.appview.api.membersOf
 import io.github.solcott.activitytracker.appview.auth.ServiceAuthVerifier
 import io.github.solcott.activitytracker.appview.db.DatabaseFactory
 import io.github.solcott.activitytracker.appview.index.Indexer
@@ -37,6 +39,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.jsonObject
 import org.h2.jdbcx.JdbcDataSource
 import org.jetbrains.exposed.v1.jdbc.Database
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 
 /** Combined activities (`feed/combined-activities`): which members count, and how feeds, views, likes and comments treat them. */
 class CombinedActivitiesTest {
@@ -255,6 +258,25 @@ class CombinedActivitiesTest {
         assertEquals(setOf("3kcomb", "3kfol"), client.timeline(bob).toSet())
         assertEquals(listOf("3kwatch"), client.members("3kcomb", bob))
         assertNull(client.activity("3kfol", bob).combinedInto)
+    }
+
+    @Test
+    fun membersAndTheirCombinedActivityAreReadOnlyForViewersWhoMaySeeThem() {
+        follow(bob, alice)
+        post("3kwatch", record(9), tier = Visibility.FOLLOWERS)
+        post("3kedge", record(9), tier = Visibility.FOLLOWERS)
+        post("3kcomb", record(9, members = listOf("3kwatch", "3kedge")), tier = Visibility.FOLLOWERS)
+        val combined = uri("3kcomb")
+
+        // Read directly, as a caller that never checked the combined activity would: the reads admit no one the tier doesn't.
+        transaction(db) {
+            assertEquals(listOf("3kedge", "3kwatch"), membersOf(listOf(combined), Did(bob))[combined]?.map { it.uri.rkey })
+            assertEquals(emptyMap(), membersOf(listOf(combined), Did(carol)))
+            assertEquals(emptyMap(), membersOf(listOf(combined), null))
+            assertEquals(mapOf(uri("3kwatch") to combined), combinedIntoShownTo(listOf(uri("3kwatch")), Did(bob)))
+            assertEquals(emptyMap(), combinedIntoShownTo(listOf(uri("3kwatch")), Did(carol)))
+            assertEquals(emptyMap(), combinedIntoShownTo(listOf(uri("3kwatch")), null))
+        }
     }
 
     @Test
