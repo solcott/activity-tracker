@@ -124,12 +124,21 @@ class StewardshipDecisions(private val db: Database, private val domains: ClubDo
         )
 
     /**
-     * Approves [club]'s application by [operator], over [subjects] and [area] (null: as asked), so narrowing is approving again with less.
-     * Refused unless it's an organization whose handle is a verified domain of its own, with an application, and every subject a path or
-     * segment URI it asked for (an area within the one asked for). An approval already running keeps its start, which decides which steward
-     * holds a trail two cover.
+     * Approves [club]'s application by [operator], over [subjects] and [area] (null: as asked; [noArea] approves no box at all), so
+     * narrowing is approving again with less. Refused unless it's an organization whose handle is a verified domain of its own, with an
+     * application, and every subject a path or segment URI it asked for (an area within the one asked for); and, given [seen] (the
+     * application's `indexed_at` the operator read), refused as `changed` when the club has applied again since. An approval already
+     * running keeps its start, which decides which steward holds a trail two cover.
      */
-    suspend fun approve(club: String, subjects: List<String>?, area: StewardBox?, operator: String): StewardshipDecision = db.tx {
+    @Suppress("LongParameterList", "CyclomaticComplexMethod") // One refusal per rule.
+    suspend fun approve(
+        club: String,
+        subjects: List<String>?,
+        area: StewardBox?,
+        operator: String,
+        noArea: Boolean = false,
+        seen: Long? = null,
+    ): StewardshipDecision = db.tx {
         val now = clock.now().toEpochMilliseconds()
         val clubRow =
             Clubs.select(Clubs.handle, Clubs.kind).where { Clubs.did eq club }.singleOrNull()
@@ -143,13 +152,15 @@ class StewardshipDecisions(private val db: Database, private val domains: ClubDo
         val application =
             StewardshipApplications.selectAll().where { StewardshipApplications.clubDid eq club }.singleOrNull()
                 ?: return@tx StewardshipDecision.Refused("no-application", "$club has no application.")
+        if (seen != null && application[StewardshipApplications.indexedAt] != seen) return@tx changed(club)
         val asked = decodeStringList(application[StewardshipApplications.subjects]).orEmpty()
         val askedArea = applicationArea(application)
         val chosen = subjects ?: asked
         val outside = chosen.filter { it !in asked }
         if (outside.isNotEmpty())
             return@tx StewardshipDecision.Refused("not-asked", "Not asked for: ${outside.take(NAMED_OUTSIDE).joinToString()}.")
-        val box = area ?: askedArea
+        if (noArea && area != null) return@tx StewardshipDecision.Refused("invalid", "Give a box or no box, not both.")
+        val box = if (noArea) null else area ?: askedArea
         if (area != null && (askedArea == null || !askedArea.holds(area))) {
             return@tx StewardshipDecision.Refused("not-asked", "The box isn't within the one asked for.")
         }
@@ -174,12 +185,17 @@ class StewardshipDecisions(private val db: Database, private val domains: ClubDo
     }
 
     /** Rejects [club]'s application, or ends its stewardship as rejected; a later application reads as waiting again. */
-    suspend fun reject(club: String, operator: String): StewardshipDecision = end(club, ClubStewardshipState.REJECTED, operator)
+    suspend fun reject(club: String, operator: String, seen: Long? = null): StewardshipDecision =
+        end(club, ClubStewardshipState.REJECTED, operator, seen)
 
     /** Suspends [club]'s approved stewardship: its updates count for nothing until an operator approves it again. */
-    suspend fun suspend(club: String, operator: String): StewardshipDecision = end(club, ClubStewardshipState.SUSPENDED, operator)
+    suspend fun suspend(club: String, operator: String, seen: Long? = null): StewardshipDecision =
+        end(club, ClubStewardshipState.SUSPENDED, operator, seen)
 
-    private suspend fun end(club: String, to: String, operator: String): StewardshipDecision = db.tx {
+    /**
+     * [club]'s decision as [to]; given [seen], refused as `changed` when the application it would decide isn't the one the operator read.
+     */
+    private suspend fun end(club: String, to: String, operator: String, seen: Long?): StewardshipDecision = db.tx {
         val now = clock.now().toEpochMilliseconds()
         val application =
             StewardshipApplications.select(StewardshipApplications.indexedAt)
@@ -194,6 +210,7 @@ class StewardshipDecisions(private val db: Database, private val domains: ClubDo
             application
                 ?: previous?.get(Stewardships.applicationIndexedAt)
                 ?: return@tx StewardshipDecision.Refused("no-application", "$club has no application.")
+        if (seen != null && decided != seen) return@tx changed(club)
         Stewardships.upsert {
             it[clubDid] = club
             it[state] = to
@@ -210,6 +227,9 @@ class StewardshipDecisions(private val db: Database, private val domains: ClubDo
         replaceSubjects(club, emptyList())
         StewardshipDecision.Done
     }
+
+    private fun changed(club: String) =
+        StewardshipDecision.Refused("changed", "$club applied again since this page was loaded: reload it and decide again.")
 
     private fun JdbcTransaction.replaceSubjects(club: String, subjects: List<String>) {
         StewardshipSubjects.deleteWhere { clubDid eq club }

@@ -8,10 +8,12 @@ import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipState
 import io.ktor.http.encodeURLParameter
 import java.util.Locale
 import kotlin.time.Instant
+import kotlinx.html.FORM
 import kotlinx.html.FlowContent
 import kotlinx.html.a
 import kotlinx.html.checkBoxInput
 import kotlinx.html.h2
+import kotlinx.html.hiddenInput
 import kotlinx.html.label
 import kotlinx.html.li
 import kotlinx.html.p
@@ -58,15 +60,16 @@ class StewardsPage(private val decisions: StewardshipDecisions) : AdminPage {
             val club = target ?: return@action missing()
             val subjects = params["subjects"]?.lines()?.map { it.trim() }?.filter { it.isNotEmpty() }?.takeIf { params["narrow"] == "yes" }
             val area = params["area"]?.trim()?.takeIf { it.isNotEmpty() }?.let { boxOf(it) ?: return@action badBox() }
-            outcomeOf(decisions.approve(club, subjects, area, admin.did.value), "Approved.")
+            val noArea = params["noArea"] == "yes"
+            outcomeOf(decisions.approve(club, subjects, area, admin.did.value, noArea = noArea, seen = seenOf(params)), "Approved.")
         }
         action("$path/reject", "stewards.reject") {
             val club = target ?: return@action missing()
-            outcomeOf(decisions.reject(club, admin.did.value), "Rejected.")
+            outcomeOf(decisions.reject(club, admin.did.value, seenOf(params)), "Rejected.")
         }
         action("$path/suspend", "stewards.suspend") {
             val club = target ?: return@action missing()
-            outcomeOf(decisions.suspend(club, admin.did.value), "Suspended.")
+            outcomeOf(decisions.suspend(club, admin.did.value, seenOf(params)), "Suspended.")
         }
     }
 
@@ -147,9 +150,18 @@ class StewardsPage(private val decisions: StewardshipDecisions) : AdminPage {
                 +"Box (minLat,minLng,maxLat,maxLng in 1e-7°; empty for the one asked) "
                 textInput(name = "area")
             }
+            label {
+                +"No box (the trails above only) "
+                checkBoxInput(name = "noArea") { value = "yes" }
+            }
+            seen(e)
         }
-        actionForm("/admin/$path/reject", "Reject", admin.csrfToken, OUTCOME, target = e.club, confirm = "Reject this application?")
-        actionForm("/admin/$path/suspend", "Suspend", admin.csrfToken, OUTCOME, target = e.club, confirm = "Suspend this stewardship?")
+        actionForm("/admin/$path/reject", "Reject", admin.csrfToken, OUTCOME, target = e.club, confirm = "Reject this application?") {
+            seen(e)
+        }
+        actionForm("/admin/$path/suspend", "Suspend", admin.csrfToken, OUTCOME, target = e.club, confirm = "Suspend this stewardship?") {
+            seen(e)
+        }
     }
 
     private fun FlowContent.subjects(uris: List<String>, area: StewardBox?) {
@@ -178,6 +190,13 @@ class StewardsPage(private val decisions: StewardshipDecisions) : AdminPage {
             "&maxlon=${deg(box.maxLng)}&maxlat=${deg(box.maxLat)}"
     }
 
+    /** The application the page shows, so a decision on one the club has since replaced is refused. */
+    private fun FORM.seen(e: StewardshipEntry) {
+        e.appliedAt?.let { applied -> hiddenInput(name = SEEN) { value = applied.toString() } }
+    }
+
+    private fun seenOf(params: Map<String, String>): Long? = params[SEEN]?.toLongOrNull()
+
     private fun missing() = ActionResult.refused("not-found", "No club given.")
 
     private fun badBox() = ActionResult.refused("invalid", "A box is four whole numbers: minLat,minLng,maxLat,maxLng.")
@@ -190,6 +209,7 @@ class StewardsPage(private val decisions: StewardshipDecisions) : AdminPage {
 
     companion object {
         private const val OUTCOME = "steward-outcome"
+        private const val SEEN = "seen"
         private const val E7 = 1e7
         private const val BOX_PARTS = 4
 
