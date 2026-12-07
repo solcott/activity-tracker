@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,7 +18,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.calendar.MonthGrid
@@ -31,15 +29,11 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuChip
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
 import io.github.solcott.activitytracker.app.ui.string
-import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
 
 /** The month grid over the batch, its range tapped in two days. */
@@ -120,19 +114,7 @@ internal fun DecisionCard(
                     )
                 }
             }
-            val choices = ImportActivityTexts.duplicateChoices(duplicate)
-            val labels = choices.map { actionLabel(it.action) }.toImmutableList()
-            val chosen = choices.indexOfFirst { it.action == duplicate.action }.coerceAtLeast(0)
-            val pick: (Int) -> Unit = { eventSink(ImportActivityEvent.DuplicateActionChanged(row.index, choices[it].action)) }
-            if (LocalDensity.current.fontScale >= LARGE_TEXT) {
-                AppMenuChip(
-                    labels[chosen],
-                    selected = true,
-                    items = labels.mapIndexed { i, label -> AppMenuItem(label, checked = i == chosen) { pick(i) } }.toImmutableList(),
-                )
-            } else {
-                AppSegmentedControl(labels, chosen, pick, enabled = enabled)
-            }
+            DuplicateActionChoice(duplicate, { eventSink(ImportActivityEvent.DuplicateActionChanged(row.index, it)) }, enabled = enabled)
         }
     }
 }
@@ -200,4 +182,3 @@ internal fun BatchSaveBar(state: ImportActivityState, batch: ImportBatch) {
 }
 
 internal val SIDE_PANE = 400.dp
-internal const val LARGE_TEXT = 1.3f

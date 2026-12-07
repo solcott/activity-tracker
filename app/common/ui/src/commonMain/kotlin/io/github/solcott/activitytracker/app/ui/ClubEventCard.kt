@@ -16,7 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.LinkAnnotation
@@ -36,6 +35,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppItemRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.isLargeText
 import io.github.solcott.activitytracker.lexicon.app.ClubEventView
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.activitytracker.lexicon.app.cancelled
@@ -99,7 +99,7 @@ fun ClubEventCardBody(
     onMoreDates: (() -> Unit)? = null,
 ) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    val stacked = LocalDensity.current.fontScale >= LARGE_TEXT
+    val stacked = isLargeText()
     run {
         val block = @Composable { EventDateBlock(ClubEventTexts.dateBlock(event), muted = past || event.cancelled) }
         val body =
@@ -233,7 +233,6 @@ fun ClubEventDateRow(
 }
 
 private val DATE_BLOCK = 56.dp
-private const val LARGE_TEXT = 1.5f
 
 /** Where [event] is: the meeting place with its pin, or on Coming up the [club] with its avatar in its place. */
 @Composable
