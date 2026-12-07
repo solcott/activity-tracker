@@ -12,10 +12,8 @@ struct ClubEventEditView: View {
 
     var body: some View {
         Group {
-            if state.loaded {
+            ContentStateView(state.content, errorKind: .LoadClubEvent, retry: { state.eventSink(ClubEventEditEvent.Retry.shared) }) {
                 ClubEventEditForm(state: state)
-            } else {
-                FirstLoadStatus(error: state.error) { state.eventSink(ClubEventEditEvent.Retry.shared) }
             }
         }
         .pageTitle(Text(state.pageTitle))
@@ -68,7 +66,7 @@ private struct ClubEventEditForm: View {
         _title = State(initialValue: TextFieldModel(state.title))
         _about = State(initialValue: TextFieldModel(state.about))
         _meetingName = State(initialValue: TextFieldModel(state.meetingName))
-        _placeQuery = State(initialValue: TextFieldModel(state.placeQuery))
+        _placeQuery = State(initialValue: TextFieldModel(state.placeSearch.query))
     }
 
     var body: some View {
@@ -139,15 +137,15 @@ private struct ClubEventEditForm: View {
     }
 
     private var whereSection: some View {
-        let places = state.places.elements(as: PlaceView.self)
+        let places = state.placeSearch.places.elements(as: PlaceView.self)
         let routes = state.routes.elements(as: EventRouteChoice.self)
         return Section {
             AppTextField(
-                label: .clubEventFieldPlaceSearch, model: placeQuery, state: state.placeQuery, layout: .row,
+                label: .clubEventFieldPlaceSearch, model: placeQuery, state: state.placeSearch.query, layout: .row,
                 options: TextFieldOptions(autocorrection: false, submitLabel: .search))
             ForEach(Array(places.enumerated()), id: \.offset) { index, place in
                 Button {
-                    send(ClubEventEditEvent.PlaceChosen(index: Int32(index)))
+                    state.placeSearch.eventSink(PlaceSearchEvent.Choose(index: Int32(index)))
                 } label: {
                     Text(verbatim: place.name).frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -190,7 +188,7 @@ private struct ClubEventEditForm: View {
             SectionHeader(.clubEventFieldMeetingPoint)
         } footer: {
             // The zone shows in its own row above, muted, so the footer carries only the search's credit.
-            if let attribution = state.placeAttribution, !places.isEmpty {
+            if let attribution = state.placeSearch.shownAttribution {
                 Text(verbatim: attribution)
             }
         }

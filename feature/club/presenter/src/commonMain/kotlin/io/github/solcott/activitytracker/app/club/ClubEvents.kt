@@ -10,7 +10,6 @@ import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.SingleFlight
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.rememberReload
-import io.github.solcott.activitytracker.app.uiErrorOf
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.clubs.ClubEventRepository
 import io.github.solcott.activitytracker.data.clubs.ClubEventsScopeMissingException
@@ -59,13 +58,23 @@ internal fun rememberClubEvents(
     flights: SingleFlight,
     onError: (UiError?) -> Unit,
 ): ClubEvents {
-    var on by rememberRetained(club) { mutableStateOf<Boolean?>(null) }
+    // What a sign-in as the club was for: turning events on, or a new event.
+    var afterSignIn by rememberRetained(club) { mutableStateOf<ClubEvent?>(null) }
+    val toggle =
+        rememberClubSpaceToggle(
+            club,
+            reloadKey,
+            flights,
+            TurningOnEvents,
+            UiError.Kind.TurnOnEvents,
+            has = events::hasEvents,
+            turnOn = clubs::turnOnEvents,
+            isScopeMissing = { it is ClubEventsScopeMissingException },
+            onError = onError,
+            onScopeMissing = { afterSignIn = ClubEvent.TurnOnEvents },
+        )
     val listReload = rememberReload()
-    LaunchedEffect(club, reloadKey) {
-        val did = club ?: return@LaunchedEffect
-        runSuspendCatching { events.hasEvents(did) }.onSuccess { on = it }
-    }
-    val readable = club?.takeIf { on == true && shown }
+    val readable = club?.takeIf { toggle.on == true && shown }
     val upcoming =
         rememberRetainedPaging(
             pagingKey,
@@ -114,38 +123,14 @@ internal fun rememberClubEvents(
         if (written > 0) listReload.retry()
     }
 
-    var needsClubSignIn by rememberRetained(club) { mutableStateOf(false) }
-    // What a sign-in as the club was for: turning events on, or a new event.
-    var afterSignIn by rememberRetained(club) { mutableStateOf<ClubEvent?>(null) }
-
-    fun turnOn() {
-        val did = club ?: return
-        onError(null)
-        flights.launch(TurningOnEvents) {
-            runSuspendCatching { clubs.turnOnEvents(did) }
-                .onSuccess {
-                    needsClubSignIn = false
-                    on = true
-                }
-                .onFailure { e ->
-                    if (e is ClubEventsScopeMissingException) {
-                        needsClubSignIn = true
-                        afterSignIn = ClubEvent.TurnOnEvents
-                    } else {
-                        onError(uiErrorOf(UiError.Kind.TurnOnEvents, e))
-                    }
-                }
-        }
-    }
-
     fun newEvent() {
         val did = club ?: return
         flights.launch(ClubEvent.NewEvent) {
             if (events.canOrganise(did)) {
-                needsClubSignIn = false
+                toggle.setNeedsClubSignIn(false)
                 navigator.goTo(ClubEventEditScreen(did.value))
             } else {
-                needsClubSignIn = true
+                toggle.setNeedsClubSignIn(true)
                 afterSignIn = ClubEvent.NewEvent
             }
         }
@@ -158,7 +143,7 @@ internal fun rememberClubEvents(
             flights,
             onSignedIn = {
                 when (afterSignIn) {
-                    ClubEvent.TurnOnEvents -> turnOn()
+                    ClubEvent.TurnOnEvents -> toggle.turnOn()
                     ClubEvent.NewEvent -> newEvent()
                     else -> Unit
                 }
@@ -169,9 +154,9 @@ internal fun rememberClubEvents(
     return ClubEvents(
         upcoming = upcoming.state,
         past = past.state,
-        eventsOn = on,
-        turningOn = flights.isRunning(TurningOnEvents) || signInFlow.signingIn,
-        needsClubSignIn = needsClubSignIn,
+        eventsOn = toggle.on,
+        turningOn = toggle.turningOn || signInFlow.signingIn,
+        needsClubSignIn = toggle.needsClubSignIn,
         openSeries = openSeries,
         seriesDates = seriesDates.state,
     ) { event ->
@@ -182,8 +167,8 @@ internal fun rememberClubEvents(
                 past.retry()
             }
             is ClubEvent.OpenEvent -> club?.let { did -> navigator.goTo(ClubEventScreen(did.value, event.uri.substringAfterLast('/'))) }
-            ClubEvent.NewEvent -> if (needsClubSignIn) signInFlow.start() else newEvent()
-            ClubEvent.TurnOnEvents -> if (needsClubSignIn) signInFlow.start() else turnOn()
+            ClubEvent.NewEvent -> if (toggle.needsClubSignIn) signInFlow.start() else newEvent()
+            ClubEvent.TurnOnEvents -> if (toggle.needsClubSignIn) signInFlow.start() else toggle.turnOn()
             is ClubEvent.OpenSeries -> openSeries = upcoming.state.items.firstOrNull { it.seriesId == event.seriesId }
             ClubEvent.CloseSeries -> openSeries = null
             ClubEvent.LoadMoreSeries -> seriesDates.loadMore()

@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.club
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,8 +15,13 @@ import io.github.solcott.activitytracker.app.ui.string
 
 /** What Manage club and Invite people show without a session as the club here: why, and Sign in as the club (design D6). */
 @Composable
-internal fun ClubSignInNote(signingIn: Boolean, onSignIn: () -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+internal fun ClubSignInNote(
+    signingIn: Boolean,
+    onSignIn: () -> Unit,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(16.dp),
+) {
+    Column(modifier.padding(contentPadding), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ErrorText(UiError(UiError.Kind.ClubSessionMissing))
         AppButton(onClick = onSignIn, enabled = !signingIn) {
             Text(ClubSettingsTexts.signIn(signingIn).string())

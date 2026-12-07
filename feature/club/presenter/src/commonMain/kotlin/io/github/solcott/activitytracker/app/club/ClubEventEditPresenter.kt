@@ -3,7 +3,6 @@ package io.github.solcott.activitytracker.app.club
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -12,12 +11,14 @@ import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.activityfile.TimeZones
-import io.github.solcott.activitytracker.app.SEARCH_DEBOUNCE
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.formContent
+import io.github.solcott.activitytracker.app.readyFormContent
+import io.github.solcott.activitytracker.app.rememberFormSeed
+import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.uiErrorOf
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
-import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.clubs.ClubEventDraft
 import io.github.solcott.activitytracker.data.clubs.ClubEventRepository
 import io.github.solcott.activitytracker.data.clubs.ClubEventsScopeMissingException
@@ -34,19 +35,19 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.Tid
 import io.github.solcott.activitytracker.lexicon.app.ClubEventKind
 import io.github.solcott.activitytracker.lexicon.app.ClubEventView
-import io.github.solcott.activitytracker.lexicon.app.MIN_QUERY_LENGTH
-import io.github.solcott.activitytracker.lexicon.app.PlaceView
-import io.github.solcott.activitytracker.lexicon.app.SearchPlaces
 import io.github.solcott.activitytracker.lexicon.app.of
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
+import io.github.solcott.dataresult.mapData
+import io.github.solcott.uistate.circuit.produceRetainedContentState
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.toInstant
@@ -75,7 +76,6 @@ fun ClubEventEditPresenter(
     val title = rememberTextFieldState()
     val about = rememberTextFieldState()
     val meetingName = rememberTextFieldState()
-    val placeQuery = rememberTextFieldState()
     // The device's region zone ("America/Denver"), which the AppView keeps; a legacy alias would read back as UTC.
     val deviceZone = remember { TimeZones.device().id.takeIf { it in TimeZones.ids } ?: "UTC" }
     // A new event starts tomorrow at the next whole hour, on the device's clock.
@@ -87,54 +87,48 @@ fun ClubEventEditPresenter(
     var duration by rememberSaveable { mutableStateOf(ClubEventEditState.DEFAULT_DURATION_MINUTES) }
     var zone by rememberSaveable { mutableStateOf(deviceZone) }
     var pin by rememberRetained { mutableStateOf<Pair<Int, Int>?>(null) }
-    var places by rememberRetained { mutableStateOf(emptyList<PlaceView>()) }
-    var attribution by rememberRetained { mutableStateOf<String?>(null) }
-    var searching by rememberRetained { mutableStateOf(false) }
     var routes by rememberRetained { mutableStateOf(emptyList<EventRouteChoice>()) }
     var route by rememberRetained { mutableStateOf<EventRouteChoice?>(null) }
     var paceGroups by rememberRetained { mutableStateOf(emptyList<PaceGroupField>()) }
     var cap by rememberSaveable { mutableStateOf<Int?>(null) }
     var weekly by rememberSaveable { mutableStateOf(false) }
-    var editing by rememberRetained { mutableStateOf<ClubEventView?>(null) }
-    var loaded by rememberRetained { mutableStateOf(screen.rkey == null) }
     var askingScope by rememberRetained { mutableStateOf(false) }
     var pendingScope by rememberRetained { mutableStateOf<SeriesScope?>(null) }
     var needsClubSignIn by rememberRetained { mutableStateOf(false) }
     var error by rememberRetained { mutableStateOf<UiError?>(null) }
-    var placeSearchUnavailable by rememberRetained { mutableStateOf(false) }
-    var loadAttempt by rememberRetained { mutableIntStateOf(0) }
+    val reload = rememberReload()
 
     // The edited event, once: its fields fill the form. Coming back to the screen keeps what was typed; a failed load retries on Retry.
-    LaunchedEffect(screen.rkey, loadAttempt) {
-        val rkey = screen.rkey ?: return@LaunchedEffect
-        if (loaded) return@LaunchedEffect
-        runSuspendCatching { events.event(AtUri.of(club, Nsid.CALENDAR_EVENT, rkey)).event }
-            .onSuccess { view ->
-                val eventZone = ClubEventTexts.zone(view)
-                val local = view.startsAt.toLocalDateTime(eventZone)
-                editing = view
-                title.setTextAndPlaceCursorAtEnd(view.name)
-                about.setTextAndPlaceCursorAtEnd(view.description.orEmpty())
-                kind = ClubEventKind.of(view.kind)
-                sportGroup = view.sportGroup
-                date = local.date
-                startMinute = local.hour * MINUTES + local.minute
-                duration = (view.endsAt - view.startsAt).inWholeMinutes.toInt()
-                zone = eventZone.id
-                view.meetingPoint?.let { point ->
-                    pin = point.lat to point.lng
-                    meetingName.setTextAndPlaceCursorAtEnd(point.name.orEmpty())
-                }
-                route = view.route?.let { EventRouteChoice(it.uri.value, "", it.name.orEmpty()) }
-                paceGroups =
-                    view.paceGroups.map { group ->
-                        PaceGroupField(group.id, textFieldStateOf(group.name), group.pace)
-                    }
-                cap = view.cap
-                loaded = true
+    val rkey = screen.rkey
+    val loaded =
+        produceRetainedContentState<ClubEventView?>(null, reload.key) {
+            if (rkey == null) emptyFlow()
+            else events.eventOutcome(AtUri.of(club, Nsid.CALENDAR_EVENT, rkey)).map { outcome -> outcome.mapData { it.event } }
+        }
+    val editing =
+        rememberFormSeed(loaded) { view ->
+            val eventZone = ClubEventTexts.zone(view)
+            val local = view.startsAt.toLocalDateTime(eventZone)
+            title.setTextAndPlaceCursorAtEnd(view.name)
+            about.setTextAndPlaceCursorAtEnd(view.description.orEmpty())
+            kind = ClubEventKind.of(view.kind)
+            sportGroup = view.sportGroup
+            date = local.date
+            startMinute = local.hour * MINUTES + local.minute
+            duration = (view.endsAt - view.startsAt).inWholeMinutes.toInt()
+            zone = eventZone.id
+            view.meetingPoint?.let { point ->
+                pin = point.lat to point.lng
+                meetingName.setTextAndPlaceCursorAtEnd(point.name.orEmpty())
             }
-            .onFailure { error = uiErrorOf(UiError.Kind.LoadClubEvent, it) }
-    }
+            route = view.route?.let { EventRouteChoice(it.uri.value, "", it.name.orEmpty()) }
+            paceGroups =
+                view.paceGroups.map { group ->
+                    PaceGroupField(group.id, textFieldStateOf(group.name), group.pace)
+                }
+            cap = view.cap
+        }
+    val content = if (rkey == null) readyFormContent() else loaded.formContent(seeded = editing != null)
     // The route choices: the organiser's starred segments.
     LaunchedEffect(Unit) {
         runSuspendCatching { embedSources.segments() }
@@ -143,30 +137,15 @@ fun ClubEventEditPresenter(
             }
     }
 
-    val query = placeQuery.text.trim().toString()
-    LaunchedEffect(query) {
-        if (placeSearchUnavailable || query.length < SearchPlaces.MIN_QUERY_LENGTH) {
-            places = emptyList()
-            return@LaunchedEffect
-        }
-        delay(SEARCH_DEBOUNCE)
-        searching = true
-        runSuspendCatching { clubs.searchPlaces(query) }
-            .onSuccess {
-                places = it.places
-                attribution = it.attribution
-            }
-            .onFailure { e ->
-                places = emptyList()
-                // As on Create club: with no place search on this AppView the pin is the way; any other failure is said.
-                if (e is XrpcException && e.error == SearchPlaces.PLACE_SEARCH_UNAVAILABLE) {
-                    placeSearchUnavailable = true
-                } else {
-                    error = uiErrorOf(UiError.Kind.SearchPlaces, e)
-                }
-            }
-        searching = false
-    }
+    val placeSearch =
+        rememberPlaceSearch(
+            clubs,
+            onChoose = { place ->
+                pin = place.lat to place.lng
+                meetingName.setTextAndPlaceCursorAtEnd(place.name)
+            },
+            onError = { error = it },
+        )
 
     fun draft(): ClubEventDraft {
         val local = LocalDateTime(date, LocalTime(startMinute / MINUTES, startMinute % MINUTES))
@@ -213,7 +192,7 @@ fun ClubEventEditPresenter(
         ClubEventEditState(
             club = screen.club,
             editing = screen.rkey != null,
-            loaded = loaded,
+            content = content,
             title = title,
             about = about,
             kind = kind,
@@ -226,10 +205,7 @@ fun ClubEventEditPresenter(
             pinLat = pin?.first,
             pinLng = pin?.second,
             meetingName = meetingName,
-            placeQuery = placeQuery,
-            places = places.toImmutableList(),
-            searchingPlaces = searching,
-            placeAttribution = attribution,
+            placeSearch = placeSearch,
             routes = routes.toImmutableList(),
             route = route,
             paceGroups = paceGroups.toImmutableList(),
@@ -257,11 +233,6 @@ fun ClubEventEditPresenter(
                 is ClubEventEditEvent.DurationChanged ->
                     duration = event.minutes.coerceIn(ClubEventEditState.DURATION_STEP, ClubEventEditState.MAX_DURATION_MINUTES)
                 is ClubEventEditEvent.ZoneChanged -> zone = event.zone
-                is ClubEventEditEvent.PlaceChosen ->
-                    places.getOrNull(event.index)?.let { place ->
-                        pin = place.lat to place.lng
-                        meetingName.setTextAndPlaceCursorAtEnd(place.name)
-                    }
                 is ClubEventEditEvent.PinMoved -> pin = event.lat to event.lng
                 is ClubEventEditEvent.RouteChosen -> route = event.uri?.let { uri -> routes.firstOrNull { it.uri == uri } ?: route }
                 ClubEventEditEvent.AddPaceGroup ->
@@ -283,11 +254,7 @@ fun ClubEventEditPresenter(
                     event.following?.let { save(if (it) SeriesScope.THIS_AND_FOLLOWING else SeriesScope.THIS) }
                 }
                 ClubEventEditEvent.SignInAsClub -> signInFlow.start()
-                ClubEventEditEvent.Retry ->
-                    if (!loaded) {
-                        error = null
-                        loadAttempt++
-                    }
+                ClubEventEditEvent.Retry -> if (rkey != null && editing == null) reload.retry()
                 ClubEventEditEvent.DismissError -> error = null
             }
         },

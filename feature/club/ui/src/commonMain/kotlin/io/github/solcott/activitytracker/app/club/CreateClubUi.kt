@@ -41,7 +41,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
-import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSaveBar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
@@ -53,7 +52,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
-import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.errorText
@@ -248,7 +246,7 @@ private fun ColumnScope.NameFields(state: CreateClubState, handleWrong: Boolean)
 /** Search by name or a pin on the map (design D10); the pin alone when the AppView has no geocoder. */
 @Composable
 private fun ColumnScope.HomeFields(state: CreateClubState) {
-    if (!state.placeSearchUnavailable) {
+    if (!state.placeSearch.unavailable) {
         val modes = persistentListOf(stringResource(Res.string.create_club_home_search), stringResource(Res.string.create_club_home_pin))
         AppSegmentedControl(
             modes,
@@ -264,18 +262,8 @@ private fun ColumnScope.HomeFields(state: CreateClubState) {
     }
     when (state.homeMode) {
         HomeMode.Search -> {
-            SearchField(state.placeQuery, stringResource(Res.string.create_club_home_search_hint), Modifier.fillMaxWidth())
-            state.places.forEachIndexed { index, place ->
-                AppListRow(
-                    place.name,
-                    onClick = { state.eventSink(CreateClubEvent.PlaceChosen(index)) },
-                    selected = place == state.home,
-                    placement = HighlightPlacement.Bleed,
-                )
-            }
-            state.placeAttribution
-                ?.takeIf { state.places.isNotEmpty() }
-                ?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            SearchField(state.placeSearch.query, stringResource(Res.string.create_club_home_search_hint), Modifier.fillMaxWidth())
+            PlaceSearchResults(state.placeSearch, chosen = state.home, marksChosen = true)
         }
         HomeMode.Pin -> PinPicker(state)
     }

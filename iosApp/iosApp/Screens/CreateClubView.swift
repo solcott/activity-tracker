@@ -28,7 +28,7 @@ struct CreateClubView: View {
         _name = State(initialValue: TextFieldModel(state.name))
         _handle = State(initialValue: TextFieldModel(state.handle))
         _about = State(initialValue: TextFieldModel(state.about))
-        _placeQuery = State(initialValue: TextFieldModel(state.placeQuery))
+        _placeQuery = State(initialValue: TextFieldModel(state.placeSearch.query))
         _pinName = State(initialValue: TextFieldModel(state.pinName))
     }
 
@@ -95,9 +95,9 @@ struct CreateClubView: View {
     }
 
     private var home: some View {
-        let places = state.places.elements(as: PlaceView.self)
+        let places = state.placeSearch.places.elements(as: PlaceView.self)
         return Section {
-            if !state.placeSearchUnavailable {
+            if !state.placeSearch.unavailable {
                 Picker(selection: Binding(get: { state.homeMode }, set: { send(CreateClubEvent.HomeModeChanged(mode: $0)) })) {
                     Text(.createClubHomeSearch).tag(HomeMode.Search)
                     Text(.createClubHomePin).tag(HomeMode.Pin)
@@ -108,10 +108,12 @@ struct CreateClubView: View {
             }
             if state.homeMode == .Search {
                 AppTextField(
-                    label: .createClubHomeSearchHint, model: placeQuery, state: state.placeQuery, layout: .row,
+                    label: .createClubHomeSearchHint, model: placeQuery, state: state.placeSearch.query, layout: .row,
                     options: TextFieldOptions(autocorrection: false, submitLabel: .search))
                 ForEach(Array(places.enumerated()), id: \.offset) { index, place in
-                    AppCheckRow(checked: place == state.home, action: { send(CreateClubEvent.PlaceChosen(index: Int32(index))) }) {
+                    AppCheckRow(
+                        checked: place == state.home, action: { state.placeSearch.eventSink(PlaceSearchEvent.Choose(index: Int32(index))) }
+                    ) {
                         Text(verbatim: place.name)
                     }
                 }
@@ -128,9 +130,9 @@ struct CreateClubView: View {
         } header: {
             SectionHeader(.createClubHome)
         } footer: {
-            if state.placeSearchUnavailable {
+            if state.placeSearch.unavailable {
                 Text(.createClubHomeSearchUnavailable)
-            } else if let attribution = state.placeAttribution, !places.isEmpty, state.homeMode == .Search {
+            } else if let attribution = state.placeSearch.shownAttribution, state.homeMode == .Search {
                 Text(verbatim: attribution)
             }
         }

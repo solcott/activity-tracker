@@ -61,6 +61,7 @@ import io.github.solcott.activitytracker.app.club.CreateClubPresenter
 import io.github.solcott.activitytracker.app.club.CreateClubScreen
 import io.github.solcott.activitytracker.app.club.EditClubProfileScreen
 import io.github.solcott.activitytracker.app.club.HomeMode
+import io.github.solcott.activitytracker.app.club.PlaceSearchEvent
 import io.github.solcott.activitytracker.app.club.ReviewAppeal
 import io.github.solcott.activitytracker.app.club.ReviewConfirm
 import io.github.solcott.activitytracker.app.club.ReviewDetails
@@ -1124,10 +1125,10 @@ class ClubPresenterTest {
         val repository = clubs()
         presenterTestOf({ CreateClubPresenter(FakeNavigator(CreateClubScreen), repository) }) {
             val blank = awaitItem()
-            blank.placeQuery.edit { append("draper") }
-            val found = awaitUntil { it.places.isNotEmpty() }
-            assertEquals("© OpenStreetMap contributors", found.placeAttribution)
-            found.eventSink(CreateClubEvent.PlaceChosen(0))
+            blank.placeSearch.query.edit { append("draper") }
+            val found = awaitUntil { it.placeSearch.places.isNotEmpty() }
+            assertEquals("© OpenStreetMap contributors", found.placeSearch.attribution)
+            found.placeSearch.eventSink(PlaceSearchEvent.Choose(0))
             assertEquals("Draper, Utah", awaitUntil { it.home != null }.home?.name)
             cancelAndIgnoreRemainingEvents()
         }
@@ -1139,8 +1140,8 @@ class ClubPresenterTest {
         val repository = clubs()
         presenterTestOf({ CreateClubPresenter(FakeNavigator(CreateClubScreen), repository) }) {
             val blank = awaitItem()
-            blank.placeQuery.edit { append("draper") }
-            val pinOnly = awaitUntil { it.placeSearchUnavailable }
+            blank.placeSearch.query.edit { append("draper") }
+            val pinOnly = awaitUntil { it.placeSearch.unavailable }
             assertEquals(HomeMode.Pin, pinOnly.homeMode)
             assertNull(pinOnly.error, "an unavailable search isn't a failure")
             pinOnly.eventSink(CreateClubEvent.PinMoved(405_212_345, -1_118_654_321))
@@ -2249,12 +2250,13 @@ class ClubPresenterTest {
         failingEvent = true
         val repository = clubs()
         presenterTestOf({ eventEdit(repository, "3ke1") }) {
-            val failed = awaitUntil { it.error != null }
+            val failed = awaitUntil { it.content.status is LoadStatus.Failed }
             assertFalse(failed.loaded, "the form waits for the event")
+            assertEquals(null, failed.error, "a failed load is the load's, not an action's")
             failingEvent = false
             failed.eventSink(ClubEventEditEvent.Retry)
             val loaded = awaitUntil { it.loaded && it.title.text.isNotEmpty() }
-            assertEquals(null, loaded.error)
+            assertTrue(loaded.content.status !is LoadStatus.Failed)
             assertEquals("Ride 3ke1", loaded.title.text.toString())
             cancelAndIgnoreRemainingEvents()
         }

@@ -10,13 +10,11 @@ import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.produceRetainedState
 import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
-import io.github.solcott.activitytracker.app.SEARCH_DEBOUNCE
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.uiErrorOf
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
-import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.clubs.ClubDraft
 import io.github.solcott.activitytracker.data.clubs.ClubHandleTakenException
 import io.github.solcott.activitytracker.data.clubs.ClubProfileEdit
@@ -27,9 +25,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubKind
 import io.github.solcott.activitytracker.lexicon.app.ClubPlace
 import io.github.solcott.activitytracker.lexicon.app.ClubProfileRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
-import io.github.solcott.activitytracker.lexicon.app.MIN_QUERY_LENGTH
 import io.github.solcott.activitytracker.lexicon.app.PlaceView
-import io.github.solcott.activitytracker.lexicon.app.SearchPlaces
 import io.github.solcott.activitytracker.lexicon.atgrp.AboutRecord
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
@@ -70,7 +66,6 @@ private fun clubForm(navigator: Navigator, clubs: ClubRepository, editing: Did?)
     val name = rememberTextFieldState()
     val handle = rememberTextFieldState()
     val about = rememberTextFieldState()
-    val placeQuery = rememberTextFieldState()
     val pinName = rememberTextFieldState()
     // The handle the name last filled in: while the handle still reads that, a new name fills it again.
     var autoHandle by rememberSaveable { mutableStateOf("") }
@@ -102,40 +97,20 @@ private fun clubForm(navigator: Navigator, clubs: ClubRepository, editing: Did?)
     var sports by rememberRetained { mutableStateOf(emptyList<String>()) }
     var home by rememberRetained { mutableStateOf<PlaceView?>(null) }
     var homeMode by rememberSaveable { mutableStateOf(HomeMode.Search) }
-    var places by rememberRetained { mutableStateOf(emptyList<PlaceView>()) }
-    var attribution by rememberRetained { mutableStateOf<String?>(null) }
-    var searchingPlaces by rememberRetained { mutableStateOf(false) }
-    var placeSearchUnavailable by rememberRetained { mutableStateOf(false) }
     var pin by rememberRetained { mutableStateOf<Pair<Int, Int>?>(null) }
     var visibility by rememberSaveable { mutableStateOf(ClubVisibility.PUBLIC) }
     var joinPolicy by rememberSaveable { mutableStateOf(JoinPolicy.APPROVAL) }
     var membersShown by rememberSaveable { mutableStateOf(false) }
     var error by rememberRetained { mutableStateOf<UiError?>(null) }
 
-    val query = placeQuery.text.trim().toString()
-    LaunchedEffect(query, homeMode) {
-        if (homeMode != HomeMode.Search || query.length < SearchPlaces.MIN_QUERY_LENGTH) {
-            places = emptyList()
-            return@LaunchedEffect
-        }
-        delay(SEARCH_DEBOUNCE)
-        searchingPlaces = true
-        runSuspendCatching { clubs.searchPlaces(query) }
-            .onSuccess {
-                places = it.places
-                attribution = it.attribution
-            }
-            .onFailure { e ->
-                places = emptyList()
-                if (e is XrpcException && e.error == SearchPlaces.PLACE_SEARCH_UNAVAILABLE) {
-                    placeSearchUnavailable = true
-                    homeMode = HomeMode.Pin
-                } else {
-                    error = uiErrorOf(UiError.Kind.SearchPlaces, e)
-                }
-            }
-        searchingPlaces = false
-    }
+    val placeSearch =
+        rememberPlaceSearch(
+            clubs,
+            onChoose = { home = it },
+            onError = { error = it },
+            enabled = homeMode == HomeMode.Search,
+            onUnavailable = { homeMode = HomeMode.Pin },
+        )
 
     var avatar by rememberRetained { mutableStateOf<ByteString?>(null) }
     var cover by rememberRetained { mutableStateOf<ByteString?>(null) }
@@ -177,11 +152,7 @@ private fun clubForm(navigator: Navigator, clubs: ClubRepository, editing: Did?)
             cover = cover,
             home = home,
             homeMode = homeMode,
-            placeQuery = placeQuery,
-            places = places.toImmutableList(),
-            searchingPlaces = searchingPlaces,
-            placeSearchUnavailable = placeSearchUnavailable,
-            placeAttribution = attribution,
+            placeSearch = placeSearch,
             pinLat = pin?.first,
             pinLng = pin?.second,
             pinName = pinName,
@@ -205,8 +176,7 @@ private fun clubForm(navigator: Navigator, clubs: ClubRepository, editing: Did?)
                     (if (event.sport in sports) sports - event.sport else sports + event.sport)
                         .sortedBy(state.sportOptions::indexOf)
                         .take(ClubProfileRecord.MAX_SPORTS)
-            is CreateClubEvent.HomeModeChanged -> homeMode = if (placeSearchUnavailable) HomeMode.Pin else event.mode
-            is CreateClubEvent.PlaceChosen -> places.getOrNull(event.index)?.let { home = it }
+            is CreateClubEvent.HomeModeChanged -> homeMode = if (placeSearch.unavailable) HomeMode.Pin else event.mode
             is CreateClubEvent.PinMoved -> pin = event.lat to event.lng
             CreateClubEvent.UsePin ->
                 pin?.takeIf { state.canUsePin }

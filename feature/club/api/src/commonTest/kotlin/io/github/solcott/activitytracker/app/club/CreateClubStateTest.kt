@@ -13,7 +13,6 @@ class CreateClubStateTest {
             handle = textFieldStateOf(""),
             domain = null,
             about = textFieldStateOf(""),
-            placeQuery = textFieldStateOf(""),
             pinName = textFieldStateOf(""),
         )
 

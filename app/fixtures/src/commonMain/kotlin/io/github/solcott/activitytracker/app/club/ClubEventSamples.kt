@@ -322,7 +322,7 @@ object ClubEventSamples {
             timeZone = "America/Denver",
             zones = persistentListOf("America/Denver", "America/Los_Angeles", "UTC"),
             meetingName = textFieldStateOf(""),
-            placeQuery = textFieldStateOf(""),
+            placeSearch = PlaceSearchFields(query = textFieldStateOf("")),
             sportGroup = SegmentSportGroup.RIDE,
         )
 
@@ -354,17 +354,20 @@ object ClubEventSamples {
                 "searching" to
                     newEvent()
                         .copy(
-                            placeQuery = textFieldStateOf("corner can"),
-                            places =
-                                persistentListOf(
-                                    PlaceView("Corner Canyon trailhead, Draper, Utah", lat = 404_950_000, lng = -1_118_300_000),
-                                    PlaceView("Corner Canyon Road, Draper, Utah", lat = 404_900_000, lng = -1_118_200_000),
+                            placeSearch =
+                                PlaceSearchFields(
+                                    query = textFieldStateOf("corner can"),
+                                    places =
+                                        persistentListOf(
+                                            PlaceView("Corner Canyon trailhead, Draper, Utah", lat = 404_950_000, lng = -1_118_300_000),
+                                            PlaceView("Corner Canyon Road, Draper, Utah", lat = 404_900_000, lng = -1_118_200_000),
+                                        ),
+                                    attribution = "© OpenStreetMap contributors",
                                 ),
-                            placeAttribution = "© OpenStreetMap contributors",
                         ),
                 "editingScope" to filled().copy(editing = true, inSeries = true, askingScope = true, weekly = false),
                 "clubSignIn" to filled().copy(needsClubSignIn = true),
-                "failed" to filled().copy(error = UiError(UiError.Kind.SaveClubEvent)),
-                "loading" to newEvent().copy(editing = true, loaded = false),
+                "saveFailed" to filled().copy(error = UiError(UiError.Kind.SaveClubEvent)),
+                SampleKind.LOADING to newEvent().copy(editing = true, content = ContentStates.loading(Unit)),
             )
 }

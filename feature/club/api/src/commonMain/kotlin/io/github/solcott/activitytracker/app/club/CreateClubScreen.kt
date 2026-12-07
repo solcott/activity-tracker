@@ -59,15 +59,8 @@ data class CreateClubState(
     /** The club's home, chosen from search or pinned; null for none, which is allowed. */
     val home: PlaceView? = null,
     val homeMode: HomeMode = HomeMode.Search,
-    /** The place search box. */
-    val placeQuery: TextFieldState,
-    /** What the place search found for [placeQuery]; empty before a search. */
-    val places: ImmutableList<PlaceView> = persistentListOf(),
-    val searchingPlaces: Boolean = false,
-    /** The AppView has no geocoder: only the pin is offered. */
-    val placeSearchUnavailable: Boolean = false,
-    /** The credit searched names need (`© OpenStreetMap contributors`); null before a search answers. */
-    val placeAttribution: String? = null,
+    /** The place search, by name; with no geocoder on the AppView ([PlaceSearchFields.unavailable]) only the pin is offered. */
+    val placeSearch: PlaceSearchFields = PlaceSearchFields(),
     /** Where the pin is: the map's centre, 1e-7 degrees; null until the map reports it. */
     val pinLat: Int? = null,
     val pinLng: Int? = null,
@@ -180,9 +173,6 @@ sealed interface CreateClubEvent {
     data class ToggleSport(val sport: String) : CreateClubEvent
 
     data class HomeModeChanged(val mode: HomeMode) : CreateClubEvent
-
-    /** Makes the [index]th search result the home. */
-    data class PlaceChosen(val index: Int) : CreateClubEvent
 
     /** The map's centre moved to [lat], [lng] (1e-7 degrees). */
     data class PinMoved(val lat: Int, val lng: Int) : CreateClubEvent

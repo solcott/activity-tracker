@@ -150,11 +150,51 @@ fun PhotoTilesRow(
     addModifier: Modifier = Modifier,
     wraps: Boolean = false,
 ) {
+    PhotoTilesRow(
+        count = fields.media.size,
+        canAdd = fields.canAddMedia,
+        picks = picks,
+        onRemove = { fields.eventSink(DetailsEvent.RemoveMedia(it)) },
+        modifier = modifier,
+        addModifier = addModifier,
+        enabled = enabled,
+        wraps = wraps,
+    ) { index ->
+        AsyncImage(
+            photoModel(fields.media[index]),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop,
+        )
+    }
+}
+
+/**
+ * Any form's [count] photos, each drawn by [image] with its remove button ([onRemove] by index), then the Add tile while it [canAdd], which
+ * opens [picks]: wrapping onto more rows when [wraps], else in one row that scrolls sideways. [addModifier] goes on the Add tile (a test
+ * tag). Previews and screenshots draw the tiles alone: a picked photo decodes off the main thread, after the frame is taken.
+ */
+@Composable
+@Suppress("LongParameterList") // The tiles, what they do, and how the row lays them out.
+fun PhotoTilesRow(
+    count: Int,
+    canAdd: Boolean,
+    picks: PhotoPicks,
+    onRemove: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    addModifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    wraps: Boolean = false,
+    image: @Composable BoxScope.(index: Int) -> Unit,
+) {
+    val inspecting = LocalInspectionMode.current
     val tiles: @Composable () -> Unit = {
-        fields.media.forEachIndexed { index, media ->
-            PhotoTile(media, onRemove = { fields.eventSink(DetailsEvent.RemoveMedia(index)) }, enabled = enabled)
+        repeat(count) { index ->
+            RemovablePhotoTile(stringResource(Res.string.details_remove_photo), { onRemove(index) }, enabled = enabled) {
+                if (!inspecting) image(index)
+            }
         }
-        if (fields.canAddMedia) {
+        if (canAdd) {
             AddPhotosTile(
                 stringResource(Res.string.details_add_photos),
                 onClick = { picks.choose() },
@@ -177,15 +217,6 @@ fun PhotoTilesRow(
         }
     } else {
         Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = gap) { tiles() }
-    }
-}
-
-@Composable
-internal fun PhotoTile(media: EditMedia, onRemove: () -> Unit, enabled: Boolean) {
-    RemovablePhotoTile(stringResource(Res.string.details_remove_photo), onRemove, enabled = enabled) {
-        // Previews and screenshots draw the tile alone: a picked photo decodes off the main thread, after the frame is taken.
-        if (LocalInspectionMode.current) return@RemovablePhotoTile
-        AsyncImage(photoModel(media), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
     }
 }
 

@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.app.club
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,7 +21,6 @@ import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
 import io.github.solcott.activitytracker.app.ui.pagedFooter
@@ -40,22 +38,25 @@ import io.github.solcott.uistate.hasAnswer
 internal fun LazyListScope.events(state: ClubState) {
     val note = state.eventsNote
     if (note != null) {
-        item(key = "events-off") { EventsOff(state, note.string()) }
+        item(key = "events-off") {
+            ClubSpaceOff(
+                note.string(),
+                canTurnOn = state.canTurnOnEvents,
+                needsClubSignIn = state.eventsNeedClubSignIn,
+                signingIn = state.signingInAsClub,
+                turningOn = state.turningOnEvents,
+                turnOnLabel = ClubEventTexts.turnOn.string(),
+                onTurnOn = { state.eventSink(ClubEvent.TurnOnEvents) },
+                onSignIn = { state.eventSink(ClubEvent.SignInAsClub) },
+            )
+        }
         return
     }
     if (state.offersNewEvent || state.eventsNeedClubSignIn) {
-        item(key = "new-event") {
-            if (state.eventsNeedClubSignIn) {
-                ClubSignInNote(state.signingInAsClub, onSignIn = { state.eventSink(ClubEvent.SignInAsClub) })
-            } else {
-                Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
-                    AppButton(onClick = { state.eventSink(ClubEvent.NewEvent) }) { Text(ClubEventTexts.newEvent.string()) }
-                }
-            }
-        }
+        item(key = "new-event") { NewEvent(state) }
     }
     val retry = { state.eventSink(ClubEvent.RetryEvents) }
-    item(key = "events-upcoming") { Heading(ClubEventTexts.upcoming.string()) }
+    item(key = "events-upcoming") { ClubListHeading(ClubEventTexts.upcoming.string()) }
     pagedRefreshStatus(state.events, UiError.Kind.LoadClubEvents, retry)
     items(state.events.items, key = { "up-" + it.uri.value }) { event ->
         ClubEventCard(
@@ -67,7 +68,7 @@ internal fun LazyListScope.events(state: ClubState) {
     }
     pagedFooter(state.events, UiError.Kind.LoadClubEvents, onRetry = retry) { EmptyListText(ClubEventTexts.empty.string()) }
     if (!state.events.endReached) return
-    item(key = "events-past") { Heading(ClubEventTexts.past.string()) }
+    item(key = "events-past") { ClubListHeading(ClubEventTexts.past.string()) }
     items(state.pastEvents.items, key = { "past-" + it.uri.value }) { event ->
         ClubEventCard(
             event,
@@ -90,24 +91,14 @@ internal fun LazyListScope.events(state: ClubState) {
     )
 }
 
+/** New event for organisers, or the sign-in as the club it waits on. */
 @Composable
-private fun Heading(title: String) {
-    AppSectionHeader(title, Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp))
-}
-
-/** A member's line for a club without events, or an owner's or admin's with Turn on events (and sign in as the club first). */
-@Composable
-private fun EventsOff(state: ClubState, note: String) {
-    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (state.canTurnOnEvents) {
-            if (state.eventsNeedClubSignIn) {
-                ClubSignInNote(state.signingInAsClub, onSignIn = { state.eventSink(ClubEvent.SignInAsClub) }, Modifier.padding(0.dp))
-            } else {
-                AppButton(onClick = { state.eventSink(ClubEvent.TurnOnEvents) }, enabled = !state.turningOnEvents) {
-                    Text(ClubEventTexts.turnOn.string())
-                }
-            }
+private fun NewEvent(state: ClubState) {
+    if (state.eventsNeedClubSignIn) {
+        ClubSignInNote(state.signingInAsClub, onSignIn = { state.eventSink(ClubEvent.SignInAsClub) })
+    } else {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+            AppButton(onClick = { state.eventSink(ClubEvent.NewEvent) }) { Text(ClubEventTexts.newEvent.string()) }
         }
     }
 }
