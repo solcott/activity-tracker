@@ -31,6 +31,7 @@ import kotlinx.serialization.json.jsonObject
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.isNull
+import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.batchInsert
@@ -310,16 +311,19 @@ internal fun JdbcTransaction.confirmationRev(club: Did, member: Did): String? =
  */
 internal fun JdbcTransaction.updateClubAccess(club: Did, space: SpaceUri, synced: Boolean, now: Long) {
     ensureClub(club, now)
-    val current = Clubs.select(Clubs.access, Clubs.metaPublic).where { Clubs.did eq club.value }.single()
-    val access =
-        when {
-            space.type == Nsid.ATGRP_MEMBERS && synced -> ClubAccess.FULL
-            space.type == Nsid.ATGRP_MEMBERS -> if (current[Clubs.metaPublic]) ClubAccess.LIMITED else ClubAccess.UNAVAILABLE
-            space.type == Nsid.ATGRP_META && synced -> current[Clubs.access].takeIf { it == ClubAccess.FULL } ?: ClubAccess.LIMITED
-            space.type == Nsid.ATGRP_META -> ClubAccess.UNAVAILABLE
-            else -> current[Clubs.access]
+    val row = Clubs.did eq club.value
+    // A club's spaces sync in parallel, so the meta space never writes back an access it read: a members space dropped meanwhile
+    // would be overwritten. It only lifts a club that isn't FULL to LIMITED, in one conditional update.
+    when {
+        space.type == Nsid.ATGRP_MEMBERS && synced -> Clubs.update({ row }) { it[Clubs.access] = ClubAccess.FULL }
+        space.type == Nsid.ATGRP_MEMBERS -> {
+            val metaPublic = Clubs.select(Clubs.metaPublic).where { row }.single()[Clubs.metaPublic]
+            Clubs.update({ row }) { it[Clubs.access] = if (metaPublic) ClubAccess.LIMITED else ClubAccess.UNAVAILABLE }
         }
-    Clubs.update({ Clubs.did eq club.value }) { it[Clubs.access] = access }
+        space.type == Nsid.ATGRP_META && synced ->
+            Clubs.update({ row and (Clubs.access neq ClubAccess.FULL) }) { it[Clubs.access] = ClubAccess.LIMITED }
+        space.type == Nsid.ATGRP_META -> Clubs.update({ row }) { it[Clubs.access] = ClubAccess.UNAVAILABLE }
+    }
 }
 
 /** Every club row naming [did], when its account goes: the club itself if [did] is one, and [did]'s place in every club. */
