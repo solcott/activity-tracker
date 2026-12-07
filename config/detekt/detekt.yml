@@ -78,6 +78,9 @@ activitytracker:
   # Pair and Triple stay out of non-private signatures: a data class names what the values are, and Swift export can bridge it.
   NoPairInApi:
     active: true
+  # A list removes its ends with removeAt: removeFirst() and removeLast() compile to JDK 21 methods Android lacks below API 35.
+  NoListRemoveFirstLast:
+    active: true
   # Calls into the generated lexicon namespaces name every argument after the first: the generator orders fields required first, so a
   # lexicon bump can move one, and a positional value of the same type would land in the wrong field (dev/lexicon-mirror).
   NameGeneratedLexiconArguments:
