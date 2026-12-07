@@ -173,7 +173,7 @@ class Generator(private val lexicons: LexiconSet, private val overrides: Overrid
     }
 
     private fun schema(id: DefId, schema: LexType, path: String, name: ClassName) {
-        if (overrides.forDef(id)?.fields?.get(path)?.type != null) return
+        if (overrides.forField(id, path)?.type != null) return
         when (schema) {
             is LexType.Obj -> body(id, schema, "$path.", name)
             is LexType.Ref -> Unit
@@ -197,7 +197,7 @@ class Generator(private val lexicons: LexiconSet, private val overrides: Overrid
 
     @Suppress("CyclomaticComplexMethod") // Each kind of field registers what it needs: a union, constants or a copy.
     private fun field(id: DefId, path: String, type: LexType, owner: ClassName) {
-        val override = overrides.forDef(id)?.fields?.get(path)
+        val override = overrides.forField(id, path)
         when (type) {
             is LexType.Array -> field(id, "$path[]", type.items, owner)
             is LexType.Union -> {
@@ -409,7 +409,7 @@ class Generator(private val lexicons: LexiconSet, private val overrides: Overrid
             }
             val required = field in obj.required && field !in obj.nullable
             val default = fieldOverride?.takeIf { it.default }?.let { defaultOf(id, path, lex) }
-            val kotlinType = typeOf(id, path, lex).copy(nullable = !required && default == null || lenient(id, path))
+            val kotlinType = typeOf(id, path, lex).copy(nullable = !required && default == null || overrides.lenient(id, path))
             val parameter = ParameterSpec.builder(property, kotlinType)
             when {
                 default != null -> parameter.defaultValue(default)
@@ -620,20 +620,18 @@ class Generator(private val lexicons: LexiconSet, private val overrides: Overrid
 
     // Types and defaults.
 
-    private fun lenient(id: DefId, path: String): Boolean = overrides.forDef(id)?.fields?.get(path)?.lenient == true
-
     private fun typeOf(id: DefId, path: String, lex: LexType): TypeName {
-        overrides.forDef(id)?.fields?.get(path)?.type?.let {
+        overrides.forField(id, path)?.type?.let {
             return resolve(it, id.nsid)
         }
         return when (lex) {
             is LexType.Str -> format(lex.format)
-            is LexType.Integer -> if (overrides.forDef(id)?.fields?.get(path)?.long == true) LONG else INT
+            is LexType.Integer -> if (overrides.forField(id, path)?.long == true) LONG else INT
             is LexType.Bool -> BOOLEAN
             is LexType.Blob -> overrides.formats["blob"]?.let(ClassName::bestGuess) ?: JSON_OBJECT
             is LexType.Unknown -> JSON_ELEMENT
             // `lenient` on the items path (`x[]`) makes the items nullable: gaps in a blob's arrays.
-            is LexType.Array -> LIST.parameterizedBy(typeOf(id, "$path[]", lex.items).nullableIf(lenient(id, "$path[]")))
+            is LexType.Array -> LIST.parameterizedBy(typeOf(id, "$path[]", lex.items).nullableIf(overrides.lenient(id, "$path[]")))
             is LexType.Union ->
                 unionNames[id to path]
                     ?: run {
@@ -692,7 +690,7 @@ class Generator(private val lexicons: LexiconSet, private val overrides: Overrid
         }
         if (value !is String) return CodeBlock.of("%L", value)
         val holder =
-            overrides.forDef(id)?.fields?.get(path)?.constants?.let { resolve(it, id.nsid) }
+            overrides.forField(id, path)?.constants?.let { resolve(it, id.nsid) }
                 ?: target?.let { t ->
                     (lexicons[t] as? LexType.Str)?.let { resolve(overrides.forDef(t)?.constants ?: pascal(t.defName), t.nsid) }
                 }

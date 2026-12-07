@@ -29,6 +29,12 @@ data class Overrides(
 
     fun forDef(id: DefId): DefOverride? = defOverrides[id]
 
+    /** The override of [id]'s field at [path] (`x`, `x[]` for its items, `x|Member` for a union member), if any. */
+    fun forField(id: DefId, path: String): FieldOverride? = forDef(id)?.fields?.get(path)
+
+    /** Whether [id]'s field at [path] is read leniently: a nullable property, or nullable items on an items path. */
+    fun lenient(id: DefId, path: String): Boolean = forField(id, path)?.lenient == true
+
     /** The package of [nsid]'s Kotlin, or null for a namespace the mirror doesn't cover. */
     fun packageOf(nsid: String): String? =
         packages.entries.filter { nsid == it.key || nsid.startsWith(it.key + ".") }.maxByOrNull { it.key.length }?.value

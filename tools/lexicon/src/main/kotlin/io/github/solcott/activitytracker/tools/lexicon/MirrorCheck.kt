@@ -158,7 +158,7 @@ class MirrorCheck(
     }
 
     private fun compareValue(id: DefId, path: String, lex: LexType, descriptor: SerialDescriptor) {
-        val override = overrides.forDef(id)?.fields?.get(path)
+        val override = overrides.forField(id, path)
         val actual = descriptor.serialName.removeSuffix("?")
         override?.type?.let { expected ->
             if (actual == expected) used += "$id.$path:type" else finding(id, path, "overridden as $expected, but Kotlin holds $actual")
@@ -195,7 +195,7 @@ class MirrorCheck(
 
     /** An array's items, nullable in Kotlin only under a `lenient` override on their path (`x[]`). */
     private fun compareItems(id: DefId, path: String, lex: LexType, descriptor: SerialDescriptor) {
-        if (descriptor.isNullable && overrides.forDef(id)?.fields?.get(path)?.lenient == true) used += "$id.$path:lenient"
+        if (descriptor.isNullable && overrides.lenient(id, path)) used += "$id.$path:lenient"
         compareValue(id, path, lex, descriptor)
     }
 
@@ -247,7 +247,7 @@ class MirrorCheck(
             finding(id, path, "a union in the lexicon, $actual in Kotlin, which isn't a sealed type")
             return
         }
-        overrides.forDef(id)?.fields?.get(path)?.union?.let { name ->
+        overrides.forField(id, path)?.union?.let { name ->
             // Used either way: a mismatch is its own finding, not a stale override.
             used += "$id.$path:union"
             if (classes.find(name, overrides.packageOf(id.nsid)) != sealed) {
@@ -273,7 +273,7 @@ class MirrorCheck(
             .filterKeys { it !in expected }
             .values
             .forEach { extra ->
-                val allowed = overrides.forDef(id)?.fields?.get("$path|${extra.simpleName}")
+                val allowed = overrides.forField(id, "$path|${extra.simpleName}")
                 if (allowed?.kotlinOnly == true) used += "$id.$path|${extra.simpleName}:kotlinOnly"
                 else finding(id, path, "${extra.qualifiedName} is a member of ${sealed.simpleName} but not of the lexicon's union")
             }
@@ -365,7 +365,7 @@ class MirrorCheck(
     }
 
     private fun compareBody(id: DefId, path: String, body: LexType.Body?, descriptor: SerialDescriptor) {
-        val override = overrides.forDef(id)?.fields?.get(path)
+        val override = overrides.forField(id, path)
         val actual = descriptor.serialName.removeSuffix("?")
         if (override?.type != null) {
             if (actual == override.type) used += "$id.$path:type"
