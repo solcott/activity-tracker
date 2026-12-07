@@ -15,7 +15,7 @@ struct SegmentListsTextTests {
         let stars = state.segments.items.compactMap { $0 as? StarredSegment }
         #expect(stars.count == 3)
         let ridge = try #require(stars[0].segment)
-        #expect(ridge.currentName == "Ridge Trail")
+        #expect(PlaceNameTexts.shared.currentName(segment: ridge) == "Ridge Trail")
         #expect(read(StarredSegmentsTexts.shared.summary(segment: ridge, units: .Metric)) == "1.00 km · Ride")
         let lift = try #require(stars[2].segment)
         #expect(read(StarredSegmentsTexts.shared.summary(segment: lift, units: .Metric)).hasSuffix(" · Ski lift"))
