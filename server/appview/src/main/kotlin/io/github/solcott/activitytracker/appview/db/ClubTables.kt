@@ -336,3 +336,91 @@ object ClubLabelers : Table("club_labelers") {
     val indexedAt = long("indexed_at")
     override val primaryKey = PrimaryKey(clubDid)
 }
+
+/**
+ * An organization club's application to look after trails (clubs/trail-stewards), its `club.stewardshipApplication` from its club space.
+ * [subjects] is a JSON array of AT-URIs; the box is in 1e-7 degrees. [indexedAt] is when this version was indexed: a rewrite applies again.
+ */
+object StewardshipApplications : Table("stewardship_applications") {
+    val clubDid = varchar("club_did", 255)
+    val about = text("about")
+    val relationship = text("relationship")
+    val contact = varchar("contact", 2000)
+    val areaMinLat = integer("area_min_lat").nullable()
+    val areaMinLng = integer("area_min_lng").nullable()
+    val areaMaxLat = integer("area_max_lat").nullable()
+    val areaMaxLng = integer("area_max_lng").nullable()
+    val subjects = text("subjects")
+    val createdAt = long("created_at")
+    val indexedAt = long("indexed_at")
+    override val primaryKey = PrimaryKey(clubDid)
+}
+
+/**
+ * An operator's decision on a club's stewardship (clubs/trail-stewards): operator data, like segment pins, which outlives the application.
+ * [state] is approved, rejected or suspended; [applicationIndexedAt] names the application decided. [approvedAt] begins the current run of
+ * approval (the earlier steward wins a trail two cover); [domainFailingSince] is set while the club's handle isn't a verified domain of its
+ * own.
+ */
+object Stewardships : Table("stewardships") {
+    val clubDid = varchar("club_did", 255)
+    val state = varchar("stewardship_state", 16)
+    val areaMinLat = integer("area_min_lat").nullable()
+    val areaMinLng = integer("area_min_lng").nullable()
+    val areaMaxLat = integer("area_max_lat").nullable()
+    val areaMaxLng = integer("area_max_lng").nullable()
+    val applicationIndexedAt = long("application_indexed_at")
+    val decidedAt = long("decided_at")
+    val decidedBy = varchar("decided_by", 255)
+    val approvedAt = long("approved_at").nullable()
+    val domainFailingSince = long("domain_failing_since").nullable()
+    override val primaryKey = PrimaryKey(clubDid)
+}
+
+/** The paths and segments a stewardship's approval names. */
+object StewardshipSubjects : Table("stewardship_subjects") {
+    val clubDid = varchar("club_did", 255)
+    val subjectUri = varchar("subject_uri", 512)
+    override val primaryKey = PrimaryKey(clubDid, subjectUri)
+}
+
+/**
+ * A club's trail update (segments/trail-updates), from its trails space, keyed by its repo-style URI. [expiresAt] is capped at 90 days
+ * after it was created; [indexedAt], kept on a rewrite, dates it.
+ */
+object ClubTrailUpdates : Table("club_trail_updates") {
+    val uri = varchar("uri", 512)
+    val clubDid = varchar("club_did", 255)
+    val status = varchar("status", 16).nullable()
+    val reopensAt = long("reopens_at").nullable()
+    val notice = text("notice").nullable()
+    val createdAt = long("created_at")
+    val expiresAt = long("expires_at")
+    val indexedAt = long("indexed_at")
+    override val primaryKey = PrimaryKey(uri)
+}
+
+object ClubTrailUpdateSubjects : Table("club_trail_update_subjects") {
+    val updateUri = varchar("update_uri", 512)
+    val subjectUri = varchar("subject_uri", 512)
+    override val primaryKey = PrimaryKey(updateUri, subjectUri)
+}
+
+object ClubTrailUpdateTags : Table("club_trail_update_tags") {
+    val updateUri = varchar("update_uri", 512)
+    val tag = varchar("tag", 32)
+    override val primaryKey = PrimaryKey(updateUri, tag)
+}
+
+/** A trail update notice's photos in order, which `/img/club` serves from the club's trails space while the update is live. */
+object ClubTrailUpdateBlobs : Table("club_trail_update_blobs") {
+    val updateUri = varchar("update_uri", 512)
+    val sortIndex = integer("sort_index")
+    val clubDid = varchar("club_did", 255)
+    val cid = varchar("cid", 255)
+    val mimeType = varchar("mime_type", 64)
+    val alt = text("alt").nullable()
+    val width = integer("width").nullable()
+    val height = integer("height").nullable()
+    override val primaryKey = PrimaryKey(updateUri, sortIndex)
+}

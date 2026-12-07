@@ -69,6 +69,7 @@ internal fun JdbcTransaction.conditionsOf(
     avatars: AvatarUrls,
     media: MediaUrls,
     withPhotos: Boolean,
+    stewards: TrailStewardViews? = null,
 ): Map<String, TrailConditions> {
     val since = now - TRAIL_REPORT_CURRENT_WINDOW.inWholeMilliseconds
     // The summary reads only the reports in the window, and the newest tagged one before it for a segment with nothing counted.
@@ -99,7 +100,8 @@ internal fun JdbcTransaction.conditionsOf(
                 )
             }
     val notes = summaries.values.mapNotNull { it.latestNote }.toSet()
-    val noteViews = trailReportViews(rows.filter { it[TrailReports.uri] in notes }, now, avatars, media).associateBy { it.uri.value }
+    val noteViews =
+        trailReportViews(rows.filter { it[TrailReports.uri] in notes }, now, avatars, media, stewards).associateBy { it.uri.value }
     val photoCounts = photoCountsOf(summaries.keys, viewer)
     return summaries.mapValues { (segment, summary) ->
         TrailConditions(
@@ -251,8 +253,10 @@ internal fun JdbcTransaction.trailReportViews(
     now: Long,
     avatars: AvatarUrls,
     media: MediaUrls,
+    stewards: TrailStewardViews? = null,
 ): List<TrailReportView> {
     if (rows.isEmpty()) return emptyList()
+    val clubs = stewards?.run { reportClubsOf(rows) }.orEmpty()
     val uris = rows.map { it[TrailReports.uri] }
     val tags = tagsOf(uris)
     val images =
@@ -278,6 +282,7 @@ internal fun JdbcTransaction.trailReportViews(
             indexedAt = Instant.fromEpochMilliseconds(it[TrailReports.indexedAt]),
             current = it[TrailReports.indexedAt] >= since,
             labels = labels[uri],
+            club = clubs[uri],
         )
     }
 }

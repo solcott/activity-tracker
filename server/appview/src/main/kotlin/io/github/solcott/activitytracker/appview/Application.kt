@@ -34,6 +34,7 @@ import io.github.solcott.activitytracker.appview.api.SegmentViews
 import io.github.solcott.activitytracker.appview.api.SpaceAccess
 import io.github.solcott.activitytracker.appview.api.SpaceBlobs
 import io.github.solcott.activitytracker.appview.api.StreamSource
+import io.github.solcott.activitytracker.appview.api.TrailStewardViews
 import io.github.solcott.activitytracker.appview.api.Views
 import io.github.solcott.activitytracker.appview.api.avatarRoutes
 import io.github.solcott.activitytracker.appview.api.clubImageRoutes
@@ -77,6 +78,7 @@ import io.github.solcott.activitytracker.appview.ops.installRequestMetrics
 import io.github.solcott.activitytracker.appview.ops.serve
 import io.github.solcott.activitytracker.appview.places.PlaceSearchViews
 import io.github.solcott.activitytracker.appview.reindex.RepoReindexer
+import io.github.solcott.activitytracker.appview.segments.ClubDomains
 import io.github.solcott.activitytracker.appview.segments.OfficialStatusPoller
 import io.github.solcott.activitytracker.appview.segments.SegmentJobOutcomes
 import io.github.solcott.activitytracker.appview.segments.SegmentJobs
@@ -273,6 +275,7 @@ private fun indexerOf(config: AppViewConfig, db: Database, outbound: Outbound, i
         segmentActiveAthletes = config.segmentActiveAthletes,
         identityChanges = identityChanges,
         plcPausedUntil = outbound.plcPacing::pausedUntil,
+        clubDomains = ClubDomains(config.clubHandleDomains),
     )
 
 /** What the background workers need. */
@@ -505,6 +508,7 @@ private fun Route.publicRoutes(
         verifier,
         verifier.forAudiences(setOf(config.managingAppService)),
     )
+    val stewards = TrailStewardViews(db, ClubImageUrls(config.publicUrl), ClubDomains(config.clubHandleDomains), clock)
     segmentRoutes(
         SegmentViews(
             db,
@@ -514,6 +518,7 @@ private fun Route.publicRoutes(
             trailDetails = config.trailDetails,
             activeAthletes = config.segmentActiveAthletes,
             media = MediaUrls(config.publicUrl),
+            stewards = stewards,
         ),
         verifier,
     )
@@ -523,7 +528,7 @@ private fun Route.publicRoutes(
     spaceSyncRoutes(syncer, registrations, verifier, clubs)
     avatarRoutes(db, pds)
     mediaRoutes(db, pds, spaceBlobs, mediaTokens)
-    val clubViews = ClubViews(db, avatars, ClubImageUrls(config.publicUrl), Did(config.serviceDid))
+    val clubViews = ClubViews(db, avatars, ClubImageUrls(config.publicUrl), Did(config.serviceDid), stewards)
     val discussions = ClubDiscussionViews(db, views, avatars, MediaUrls(config.publicUrl, mediaTokens))
     val events =
         ClubEventViews(
@@ -535,7 +540,7 @@ private fun Route.publicRoutes(
             config.publicUrl,
             clock,
         )
-    clubRoutes(clubViews, ClubStatsViews(db, clubViews, avatars, clock), views, discussions, events, verifier)
+    clubRoutes(clubViews, ClubStatsViews(db, clubViews, avatars, clock), views, discussions, events, verifier, stewards)
     clubImageRoutes(db, spaceBlobs)
     placeRoutes(places, verifier)
 }

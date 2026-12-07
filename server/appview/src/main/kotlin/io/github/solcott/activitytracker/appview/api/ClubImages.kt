@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.appview.api
 import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.ClubSpaceTypes
+import io.github.solcott.activitytracker.appview.segments.isLiveTrailUpdatePhoto
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
@@ -15,6 +16,7 @@ import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytes
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
+import kotlin.time.Clock
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -22,7 +24,8 @@ import org.jetbrains.exposed.v1.jdbc.selectAll
 /**
  * `GET /img/club/{did}/{cid}` ([ClubImageUrls]): a club's current avatar (from its meta space) or cover (from its club space). Both are
  * blobs in spaces, which no PDS serves to a browser, so the AppView fetches them with its own credential ([SpaceBlobs]) and serves the
- * bytes only when they match the CID. Only a club whose meta is public has its images served; a Private club's views carry none.
+ * bytes only when they match the CID. Only a club whose meta is public has its images served; a Private club's views carry none. A live
+ * trail update's photos are served from the club's trails space, which anyone may read, whatever its meta.
  */
 fun Route.clubImageRoutes(db: Database, blobs: SpaceBlobs?) {
     get("${ClubImageUrls.PATH}/{did}/{cid}") {
@@ -31,15 +34,17 @@ fun Route.clubImageRoutes(db: Database, blobs: SpaceBlobs?) {
         val space =
             if (did == null || cid == null || blobs == null) null
             else
-                db.tx { Clubs.selectAll().where { Clubs.did eq did }.singleOrNull() }
-                    ?.takeIf { it[Clubs.metaPublic] }
-                    ?.let { row ->
-                        when (cid) {
-                            row[Clubs.avatarCid] -> SpaceUri.of(Did(did), Nsid.ATGRP_META, ClubSpaceTypes.SKEY)
-                            row[Clubs.coverCid] -> SpaceUri.of(Did(did), Nsid.SPACE_CLUB, ClubSpaceTypes.SKEY)
-                            else -> null
-                        }
+                db.tx {
+                    val row = Clubs.selectAll().where { Clubs.did eq did }.singleOrNull() ?: return@tx null
+                    when {
+                        row[Clubs.metaPublic] && cid == row[Clubs.avatarCid] -> SpaceUri.of(Did(did), Nsid.ATGRP_META, ClubSpaceTypes.SKEY)
+                        row[Clubs.metaPublic] && cid == row[Clubs.coverCid] -> SpaceUri.of(Did(did), Nsid.SPACE_CLUB, ClubSpaceTypes.SKEY)
+                        // A live trail update's photo, from the trails space anyone may read (segments/trail-updates).
+                        isLiveTrailUpdatePhoto(did, cid, Clock.System.now().toEpochMilliseconds()) ->
+                            SpaceUri.of(Did(did), Nsid.SPACE_CLUB_TRAILS, ClubSpaceTypes.SKEY)
+                        else -> null
                     }
+                }
         val blob =
             if (space == null || did == null || cid == null) null
             else runSuspendCatching { blobs?.fetch(space, Did(did), cid) }.getOrNull()?.takeIf { blobMatchesCid(Cid(cid), it.bytes) }

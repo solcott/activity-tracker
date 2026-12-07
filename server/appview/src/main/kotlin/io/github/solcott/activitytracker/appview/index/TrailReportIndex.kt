@@ -36,6 +36,9 @@ internal val TRAIL_REPORT_RIDE_WINDOW = 30.days
 /** How long a report's tags count toward a segment's conditions. */
 internal val TRAIL_REPORT_CURRENT_WINDOW = 14.days
 
+/** The longest club DID a report may name: the column's width. */
+private const val MAX_DID_LENGTH = 255
+
 /** Reports one author may have accepted on one segment in a UTC day. */
 internal const val TRAIL_REPORTS_PER_DAY = 5
 
@@ -74,6 +77,8 @@ internal fun JdbcTransaction.upsertTrailReport(json: JsonObject, author: Did, ur
         it[hasConditions] = tags.isNotEmpty()
         it[TrailReports.indexedAt] = indexedAt
         it[dayUtc] = stored?.get(TrailReports.dayUtc) ?: utcDate(now).toString()
+        // Whether its author may post for the club is checked when read: their roles there can change.
+        it[clubDid] = record.club?.value?.takeIf { did -> did.startsWith("did:") && did.length <= MAX_DID_LENGTH }
     }
     TrailReportTags.deleteWhere { reportUri eq uri.value }
     TrailReportTags.batchInsert(tags) { tag ->

@@ -29,6 +29,8 @@ import io.github.solcott.activitytracker.lexicon.app.ClubMemberView
 import io.github.solcott.activitytracker.lexicon.app.ClubPlace
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.ClubRuleView
+import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipState
+import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipView
 import io.github.solcott.activitytracker.lexicon.app.ClubView
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.activitytracker.lexicon.app.ClubViewerState
@@ -77,7 +79,14 @@ import org.jetbrains.exposed.v1.jdbc.selectAll
  * - search lists only Public clubs the AppView reads in full. The AppView's own reader membership ([serviceDid], role `app`) is never a
  *   member.
  */
-class ClubViews(private val db: Database, private val avatars: AvatarUrls, private val images: ClubImageUrls, private val serviceDid: Did) {
+class ClubViews(
+    private val db: Database,
+    private val avatars: AvatarUrls,
+    private val images: ClubImageUrls,
+    private val serviceDid: Did,
+    /** Trail stewards (clubs/trail-stewards): a club's domain and stewardship; none without one. */
+    private val stewards: TrailStewardViews? = null,
+) {
     suspend fun club(viewer: Did?, params: GetClub.Params): GetClub.Output = db.tx {
         val row = shownClubRow(params.club, viewer) ?: throw clubNotFound(params.club)
         GetClub.Output(clubView(row, viewer))
@@ -335,7 +344,23 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
             homeArea = areaOf(row),
             labelValueDefinitions =
                 viewer?.takeIf { isConfirmedMember(row[Clubs.did], it) }?.let { clubLabelDefinitions(row[Clubs.did]).ifEmpty { null } },
+            stewardship = stewardshipShown(row[Clubs.did], basic.viewer?.roles.orEmpty()),
         )
+    }
+
+    /**
+     * [club]'s stewardship as a viewer holding [roles] there sees it (clubs/trail-stewards): owners and admins see every state, with when
+     * its domain began failing; everyone else only an active one, as approved.
+     */
+    private fun JdbcTransaction.stewardshipShown(club: String, roles: List<String>): ClubStewardshipView? {
+        val view = stewards?.run { stewardshipViewOf(club) } ?: return null
+        return if (roles.any { it == ClubRole.OWNER || it == ClubRole.ADMIN }) {
+            view
+        } else {
+            view
+                .takeIf { it.state == ClubStewardshipState.APPROVED || it.state == ClubStewardshipState.LAPSING }
+                ?.let { ClubStewardshipView(ClubStewardshipState.APPROVED, trailCount = it.trailCount, decidedAt = it.decidedAt) }
+        }
     }
 
     /**
@@ -382,6 +407,8 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
             memberCount = if (seen) count ?: memberCounts(listOf(did))[did] ?: 0 else 0,
             access = if (seen) row[Clubs.access] else ClubAccess.UNAVAILABLE,
             avatar = if (seen) imageOf(row, row[Clubs.avatarCid]) else null,
+            // The handle is public, so its domain badge is too, while it verifies (clubs/trail-stewards).
+            domain = stewards?.domainOf(row[Clubs.handle]),
             homeLocation = if (seen) placeOf(row) else null,
             membersShown = membersShownTo(row, seen),
             viewer = state,

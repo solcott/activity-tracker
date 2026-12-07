@@ -61,11 +61,13 @@ object ClubSpaceTypes {
             // same space, or from members about an account. Its labeler declaration gives its values' severity.
             Nsid.ATGRP_MEMBERS to
                 setOf(Nsid.ATGRP_MEMBERSHIP, Nsid.ATGRP_ROLE, Nsid.ATGRP_RULE, POLICY, Nsid.ATGRP_LABELER, Nsid.LABEL_RECORD),
-            Nsid.SPACE_CLUB to setOf(Nsid.CLUB_PROFILE),
+            Nsid.SPACE_CLUB to setOf(Nsid.CLUB_PROFILE, Nsid.CLUB_STEWARDSHIP_APPLICATION),
             // The club's own copy holds only its pins; members' copies are read as writers ([WRITER_COLLECTIONS]).
             Nsid.SPACE_CLUB_DISCUSSION to setOf(Nsid.CLUB_PIN, Nsid.LABEL_RECORD),
             // The club's own copy holds its events; members' copies are read as writers ([EVENT_WRITER_COLLECTIONS]).
             Nsid.SPACE_CLUB_EVENTS to setOf(Nsid.CALENDAR_EVENT, Nsid.CLUB_EVENT_DETAILS, Nsid.LABEL_RECORD),
+            // An organization's trail updates (segments/trail-updates), written only as the club: no member writes a copy here.
+            Nsid.SPACE_CLUB_TRAILS to setOf(Nsid.CLUB_TRAIL_UPDATE),
         )
 
     /**
@@ -92,7 +94,7 @@ object ClubSpaceTypes {
     /** The collections indexed from [space]; empty for any other space. */
     fun collections(space: SpaceUri): Set<String> = if (isClubSpace(space)) COLLECTIONS.getValue(space.type) else emptySet()
 
-    /** [club]'s spaces: meta, members, club, discussion and events. */
+    /** [club]'s spaces: meta, members, club, discussion, events and trails. */
     fun spacesOf(club: Did): List<SpaceUri> = COLLECTIONS.keys.map { SpaceUri.of(club, it, SKEY) }
 }
 
@@ -108,6 +110,7 @@ internal fun JdbcTransaction.clubRkeys(space: SpaceUri, collection: String): Set
         Nsid.ATGRP_ROLE -> ClubRoles.select(ClubRoles.rkey).where { ClubRoles.clubDid eq club }.map { it[ClubRoles.rkey] }.toSet()
         Nsid.ATGRP_RULE -> ClubRules.select(ClubRules.rkey).where { ClubRules.clubDid eq club }.map { it[ClubRules.rkey] }.toSet()
         Nsid.CLUB_PIN -> clubPinRkeys(space.authority)
+        Nsid.CLUB_TRAIL_UPDATE -> clubTrailUpdateRkeys(space.authority)
         Nsid.LABEL_RECORD -> clubLabelRkeys(space)
         Nsid.CALENDAR_EVENT -> clubEventRkeys(space.authority, details = false)
         Nsid.CLUB_EVENT_DETAILS -> clubEventRkeys(space.authority, details = true)
@@ -149,6 +152,11 @@ internal fun JdbcTransaction.upsertClubRecord(space: SpaceUri, collection: Strin
         Nsid.ATGRP_ROLE -> upsertRole(club, rkey, AtJson.decodeFromJsonElement(RoleRecord.serializer(), record))
         Nsid.ATGRP_RULE -> upsertRule(club, rkey, AtJson.decodeFromJsonElement(RuleRecord.serializer(), record))
         Nsid.CLUB_PIN -> upsertClubPin(club, rkey, record, now)
+        Nsid.CLUB_TRAIL_UPDATE -> upsertClubTrailUpdate(club, rkey, record, now)
+        Nsid.CLUB_STEWARDSHIP_APPLICATION -> {
+            require(rkey == ClubSpaceTypes.SKEY) { "stewardship application under $rkey" }
+            upsertStewardshipApplication(club, record, now)
+        }
         Nsid.LABEL_RECORD -> upsertClubLabel(space, rkey, record, now)
         Nsid.ATGRP_LABELER -> {
             require(rkey == ClubSpaceTypes.SKEY) { "labeler under $rkey" }
@@ -246,6 +254,8 @@ internal fun JdbcTransaction.deleteClubRecord(space: SpaceUri, collection: Strin
         Nsid.ATGRP_ROLE -> ClubRoles.deleteWhere { (clubDid eq club) and (ClubRoles.rkey eq rkey) }
         Nsid.ATGRP_RULE -> ClubRules.deleteWhere { (clubDid eq club) and (ClubRules.rkey eq rkey) }
         Nsid.CLUB_PIN -> deleteClubPin(space.authority, rkey)
+        Nsid.CLUB_TRAIL_UPDATE -> deleteClubTrailUpdate(space.authority, rkey)
+        Nsid.CLUB_STEWARDSHIP_APPLICATION -> deleteStewardshipApplication(space.authority)
         Nsid.LABEL_RECORD -> deleteClubLabel(space, rkey)
         Nsid.ATGRP_LABELER -> deleteClubLabeler(space.authority)
     }
@@ -330,6 +340,7 @@ internal fun JdbcTransaction.updateClubAccess(club: Did, space: SpaceUri, synced
 internal fun JdbcTransaction.deleteClubRowsOf(did: Did) {
     deleteClubDiscussionRowsOf(did)
     deleteClubEventRowsOf(did)
+    deleteStewardRowsOf(did)
     ClubMembers.deleteWhere { memberDid eq did.value }
     ClubMembers.deleteWhere { clubDid eq did.value }
     ClubRoles.deleteWhere { clubDid eq did.value }

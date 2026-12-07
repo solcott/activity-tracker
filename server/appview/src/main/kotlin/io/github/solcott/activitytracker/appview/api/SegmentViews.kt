@@ -72,6 +72,7 @@ import io.github.solcott.activitytracker.lexicon.app.MayorPeriod
 import io.github.solcott.activitytracker.lexicon.app.NotRanked
 import io.github.solcott.activitytracker.lexicon.app.OfficialPhotoView
 import io.github.solcott.activitytracker.lexicon.app.OfficialTextView
+import io.github.solcott.activitytracker.lexicon.app.OfficialTrailState
 import io.github.solcott.activitytracker.lexicon.app.Paging
 import io.github.solcott.activitytracker.lexicon.app.PathOneWay
 import io.github.solcott.activitytracker.lexicon.app.PathView
@@ -178,6 +179,8 @@ class SegmentViews(
     private val activeAthletes: Int = SegmentMatcher.DEFAULT_ACTIVE_ATHLETES,
     /** Links to trail report photos (segments/trail-reports), through the media redirect. */
     private val media: MediaUrls = MediaUrls(""),
+    /** Trail stewards and work days on trails (segments/trail-updates); none without one. */
+    private val stewards: TrailStewardViews? = null,
 ) {
     suspend fun segment(viewer: Did?, params: GetSegment.Params): GetSegment.Output = db.tx {
         // A handed-off segment's old URI serves its successor (segments/segment-handoffs).
@@ -404,7 +407,7 @@ class SegmentViews(
                 .limit(limit)
                 .toList()
         GetTrailReports.Output(
-            trailReportViews(rows, clock.now().toEpochMilliseconds(), avatars, media),
+            trailReportViews(rows, clock.now().toEpochMilliseconds(), avatars, media, stewards),
             cursor = nextCursor(rows, limit) { cursorOf(it[TrailReports.indexedAt], it[TrailReports.uri]) },
         )
     }
@@ -435,10 +438,17 @@ class SegmentViews(
                 Segments.select(Segments.uri, Segments.currentName)
                     .where { Segments.uri inList listed }
                     .associate { it[Segments.uri] to it[Segments.currentName] }
-        val conditions = conditionsOf(listed, viewer, clock.now().toEpochMilliseconds(), avatars, media, withPhotos = false)
+        val conditions =
+            conditionsOf(listed, viewer, clock.now().toEpochMilliseconds(), avatars, media, withPhotos = false, stewards = stewards)
         val official = officialStatusesOf(listed, clock.now())
-        // An officially closed segment is listed even with no current reports (segments/official-trail-status).
-        val shown = listed.filter { uri -> (conditions[uri]?.riders ?: 0) > 0 || official[uri]?.closed == true }
+        val stewardships = stewards?.run { stewardshipsOf(listed) }.orEmpty()
+        // An officially closed segment is listed even with no current reports (segments/official-trail-status), as is one its steward
+        // says something of (segments/trail-updates).
+        val shown = listed.filter { uri ->
+            (conditions[uri]?.riders ?: 0) > 0 ||
+                official[uri]?.closed == true ||
+                stewardships[uri]?.let { it.status != null || it.notice != null || it.tags.isNotEmpty() } == true
+        }
         val segments =
             shown
                 .map { uri ->
@@ -447,10 +457,13 @@ class SegmentViews(
                         name = names[uri].orEmpty(),
                         conditions = conditions[uri]?.takeIf { it.riders > 0 } ?: NO_CONDITIONS,
                         officialStatus = official[uri],
+                        stewardship = stewardships[uri],
                     )
                 }
                 .sortedWith(
-                    compareByDescending<GetPathConditions.SegmentConditions> { it.officialStatus?.closed == true }
+                    compareByDescending<GetPathConditions.SegmentConditions> {
+                            it.officialStatus?.closed == true || it.stewardship?.status?.state == OfficialTrailState.CLOSED
+                        }
                         .thenByDescending { it.conditions.lead == TrailCondition.CLOSED }
                         .thenByDescending { it.conditions.latestAt },
                 )
@@ -821,6 +834,8 @@ class SegmentViews(
                 .groupBy { it[PathSegments.pathUri] }
         val oneWays = oneWaysOf(covered)
         val official = officialStatusesOf(rows.map { it[Paths.uri] }, clock.now())
+        val stewardships = stewards?.run { stewardshipsOf(rows.map { it[Paths.uri] }) }.orEmpty()
+        val workdays = stewards?.run { workdaysOf(rows.map { it[Paths.uri] }, viewer) }.orEmpty()
         return rows.map { row ->
             val on = covered[row[Paths.uri]].orEmpty()
             PathView(
@@ -841,6 +856,8 @@ class SegmentViews(
                 officialStatus = official[row[Paths.uri]],
                 description = officialTextOf(Paths.media, row),
                 photo = officialPhotoOf(Paths.media, Paths.authorDid, row),
+                stewardship = stewardships[row[Paths.uri]],
+                nextWorkday = workdays[row[Paths.uri]],
             )
         }
     }
@@ -1376,10 +1393,13 @@ class SegmentViews(
 
     private fun JdbcTransaction.views(rows: List<ResultRow>, viewer: Did?, withPhotos: Boolean = false): List<SegmentView> {
         val creators = basicProfiles(rows.map { it[Segments.authorDid] }, avatars)
-        val conditions = conditionsOf(rows.map { it[Segments.uri] }, viewer, clock.now().toEpochMilliseconds(), avatars, media, withPhotos)
+        val conditions =
+            conditionsOf(rows.map { it[Segments.uri] }, viewer, clock.now().toEpochMilliseconds(), avatars, media, withPhotos, stewards)
         val onPaths = pathsOf(rows.map { it[Segments.uri] })
         // Public and the same for every viewer (segments/official-trail-status).
         val official = officialStatusesOf(rows.map { it[Segments.uri] }, clock.now())
+        val stewardships = stewards?.run { stewardshipsOf(rows.map { it[Segments.uri] }) }.orEmpty()
+        val workdays = stewards?.run { workdaysOf(rows.map { it[Segments.uri] }, viewer) }.orEmpty()
         return rows.map {
             val author = it[Segments.authorDid]
             // Effort elevation only as the segment's aggregate, never an effort's own (segments/segment-elevation).
@@ -1414,6 +1434,8 @@ class SegmentViews(
                 trailDetails = effective.details,
                 conditions = conditions[it[Segments.uri]],
                 officialStatus = official[it[Segments.uri]],
+                stewardship = stewardships[it[Segments.uri]],
+                nextWorkday = workdays[it[Segments.uri]],
             )
         }
     }

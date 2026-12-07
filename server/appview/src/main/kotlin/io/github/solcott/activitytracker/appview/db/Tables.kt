@@ -449,6 +449,8 @@ object TrailReports : Table("trail_reports") {
     val indexedAt = long("indexed_at")
     /** [indexedAt]'s UTC date, `YYYY-MM-DD`, for the per-day limit. */
     val dayUtc = varchar("day_utc", 10)
+    /** The organization club it was posted for (clubs/trail-stewards), shown as the club's only while its author may post for it. */
+    val clubDid = varchar("club_did", 255).nullable()
     override val primaryKey = PrimaryKey(uri)
 }
 

@@ -6,8 +6,11 @@ import io.github.solcott.activitytracker.appview.admin.HealthPage
 import io.github.solcott.activitytracker.appview.admin.HealthSources
 import io.github.solcott.activitytracker.appview.admin.JobQueuesPage
 import io.github.solcott.activitytracker.appview.admin.SegmentsPage
+import io.github.solcott.activitytracker.appview.admin.StewardsPage
 import io.github.solcott.activitytracker.appview.index.Indexer
+import io.github.solcott.activitytracker.appview.segments.ClubDomains
 import io.github.solcott.activitytracker.appview.segments.SegmentQueue
+import io.github.solcott.activitytracker.appview.segments.StewardshipDecisions
 import org.jetbrains.exposed.v1.jdbc.Database
 
 /**
@@ -25,5 +28,6 @@ internal fun adminPages(
         HealthPage(health),
         JobQueuesPage(SegmentQueue(db, indexer.segmentJobs)),
         SegmentsPage.of(config, db, indexer.segmentPins, indexer.segmentJobs),
+        StewardsPage(StewardshipDecisions(db, ClubDomains(config.clubHandleDomains))),
         accounts,
     )
