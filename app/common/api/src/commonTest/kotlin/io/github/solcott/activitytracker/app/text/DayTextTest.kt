@@ -24,6 +24,16 @@ class DayTextTest {
         )
 
     @Test
+    fun aDayThisYearGoesWithoutItsYearAndOneInAnotherKeepsIt() {
+        assertEquals(
+            AppText.named("day_month_date", AppText.named("month_long_10"), AppText.written("26")),
+            DayText.dayThisYear(LocalDate(2026, 10, 26), today),
+        )
+        assertEquals(DayText.day(LocalDate(2027, 1, 4), today), DayText.dayThisYear(LocalDate(2027, 1, 4), today))
+        assertEquals(AppText.named("start_today"), DayText.dayThisYear(today, today))
+    }
+
+    @Test
     fun aDayAndTimeIsReadInTheZoneGiven() {
         val at = Instant.parse("2026-06-01T07:00:00Z")
         assertEquals(

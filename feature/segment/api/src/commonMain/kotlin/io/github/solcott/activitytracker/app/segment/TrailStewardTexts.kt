@@ -149,7 +149,7 @@ object TrailStewardTexts {
         return card.takeUnless { it.isEmpty }
     }
 
-    /** The domain badge's text: "✓ drapertrails.org". */
+    /** The domain badge's text: "drapertrails.org", after its check icon. */
     fun domainBadge(domain: String): AppText = DomainText.badge(domain)
 
     /** "Closed until May 3", "Closed" or "Open", for [status] in [zone]. */
@@ -158,7 +158,11 @@ object TrailStewardTexts {
         return when {
             status.state != OfficialTrailState.CLOSED -> AppText.named("steward_open")
             reopens == null -> AppText.named("steward_closed")
-            else -> AppText.named("steward_closed_until", DayText.day(reopens.toLocalDateTime(zone).date, now.toLocalDateTime(zone).date))
+            else ->
+                AppText.named(
+                    "steward_closed_until",
+                    DayText.dayThisYear(reopens.toLocalDateTime(zone).date, now.toLocalDateTime(zone).date),
+                )
         }
     }
 
@@ -166,7 +170,7 @@ object TrailStewardTexts {
     fun until(status: StewardStatus, now: Instant, zone: TimeZone): AppText? =
         status.reopensAt
             ?.takeIf { status.state == OfficialTrailState.CLOSED }
-            ?.let { AppText.named("steward_until", DayText.day(it.toLocalDateTime(zone).date, now.toLocalDateTime(zone).date)) }
+            ?.let { AppText.named("steward_until", DayText.dayThisYear(it.toLocalDateTime(zone).date, now.toLocalDateTime(zone).date)) }
 
     /** "Per Draper Trail Alliance · 2 days ago". */
     fun statusSource(club: TrailClubView, setAt: Instant, now: Instant): AppText =
@@ -223,7 +227,7 @@ object TrailStewardTexts {
         val timed =
             if (viewerZone.offsetAt(at) == offset) time
             else AppText.named("club_event_time_zone", time, AppText.Zone(zone.id, at.epochSeconds))
-        val day = DayText.day(at.toLocalDateTime(zone).date, now.toLocalDateTime(zone).date)
+        val day = DayText.dayThisYear(at.toLocalDateTime(zone).date, now.toLocalDateTime(zone).date)
         return AppText.named("steward_workday", AppText.named("page_start_value", day, timed))
     }
 
@@ -253,7 +257,7 @@ object TrailStewardTexts {
             AppText.named(
                 "steward_posted_as_until",
                 AppText.written(club),
-                DayText.day(until.toLocalDateTime(zone).date, now.toLocalDateTime(zone).date),
+                DayText.dayThisYear(until.toLocalDateTime(zone).date, now.toLocalDateTime(zone).date),
             )
 
     private const val FIRST_WORDS = 8

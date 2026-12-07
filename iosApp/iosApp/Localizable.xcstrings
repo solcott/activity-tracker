@@ -9835,6 +9835,17 @@
         }
       }
     },
+    "day_month_date" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@"
+          }
+        }
+      }
+    },
     "deco_model_dciem" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -35131,17 +35142,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Closed until %1$@"
-          }
-        }
-      }
-    },
-    "steward_domain_badge" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "✓ %1$@"
           }
         }
       }

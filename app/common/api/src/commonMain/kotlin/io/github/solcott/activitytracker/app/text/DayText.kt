@@ -29,6 +29,17 @@ object DayText {
                 )
         }
 
+    /** [date] beside [today] as [day] says it, without the year when it's [today]'s: "Today", "Yesterday", "June 13". */
+    fun dayThisYear(date: LocalDate, today: LocalDate): AppText =
+        if (date.year != today.year || date == today || date == today.minus(DatePeriod(days = 1))) day(date, today)
+        else
+            AppText.named(
+                "day_month_date",
+                AppText.named("month_long_${date.month.number}"),
+                // A day is a label, not a quantity: never grouped (ui/number-format).
+                AppText.written(date.day.toString()),
+            )
+
     /** The moment [at] as its day beside [now]'s in [zone], at its time of day: "Today at 7:05 AM". */
     fun dayAndTime(at: Instant, now: Instant, zone: TimeZone): AppText =
         AppText.named("page_start_value", day(at.toLocalDateTime(zone).date, now.toLocalDateTime(zone).date), AppText.Time(at.epochSeconds))
