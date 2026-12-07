@@ -45,6 +45,12 @@ data class PrivacySettings(val zones: List<PrivacyZone> = emptyList(), val hideE
     val circles: List<PrivacyCircle>
         get() = zones.map { PrivacyCircle.fromE7(it.latitudeE7, it.longitudeE7, it.radiusMeters) }
 
+    /**
+     * Whether ([latitude], [longitude]) lies inside one of the zones. The hidden start and end distance doesn't count here: it hides a
+     * route's ends, which a lone position doesn't have.
+     */
+    fun hides(latitude: Double, longitude: Double): Boolean = circles.any { it.contains(latitude, longitude) }
+
     /** [route] without what these settings hide. */
     fun trim(route: List<LocationSample>): List<LocationSample> = TrackMath.trim(route, circles, hideEndsMeters.toDouble())
 
