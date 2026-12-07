@@ -16,6 +16,7 @@ import kotlin.time.Instant
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 
 /**
@@ -194,7 +195,7 @@ object UploadImportTexts {
     private fun monthOf(at: Instant): LocalDate = at.toLocalDateTime(TimeZone.UTC).date.let { LocalDate(it.year, it.month, 1) }
 
     /** A month's name, "Oct 2024". */
-    fun monthName(month: UploadMonth): AppText = DateText.monthYear(month.month.year, month.month.month.ordinal + 1)
+    fun monthName(month: UploadMonth): AppText = DateText.monthYear(month.month.year, month.month.month.number)
 
     /** How a month stands: "Uploaded", "Uploading 12 of 40", "Waiting", or "1 refused" when one was. */
     fun monthState(month: UploadMonth): AppText =

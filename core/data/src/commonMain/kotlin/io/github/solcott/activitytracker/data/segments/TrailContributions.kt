@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 
 /**
@@ -168,7 +169,7 @@ class TrailContributions(
         /** The year and meteorological season of [at] in UTC, December counting toward the next year's winter: "2027-0" for winter. */
         fun seasonOf(at: Instant): String {
             val date = at.toLocalDateTime(TimeZone.UTC).date
-            val month = date.month.ordinal + 1
+            val month = date.month.number
             val year = if (month == DECEMBER) date.year + 1 else date.year
             return "$year-${(month % MONTHS_IN_YEAR) / MONTHS_PER_SEASON}"
         }

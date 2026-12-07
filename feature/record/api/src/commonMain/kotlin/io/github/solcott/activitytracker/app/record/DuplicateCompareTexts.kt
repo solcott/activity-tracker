@@ -16,6 +16,7 @@ import kotlin.math.roundToLong
 import kotlin.time.Instant
 import kotlinx.datetime.FixedOffsetTimeZone
 import kotlinx.datetime.UtcOffset
+import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 
 /**
@@ -382,7 +383,7 @@ object DuplicateCompareTexts {
     private fun day(start: ImportStart): AppText {
         val zone = FixedOffsetTimeZone(UtcOffset(seconds = start.utcOffsetMinutes * SECONDS_PER_MINUTE))
         val local = Instant.fromEpochSeconds(start.epochSeconds).toLocalDateTime(zone)
-        return DateText.monthDay(local.month.ordinal + 1, local.day)
+        return DateText.monthDay(local.month.number, local.day)
     }
 
     private const val SECONDS_PER_MINUTE = 60

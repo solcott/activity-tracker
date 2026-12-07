@@ -37,6 +37,7 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
+import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 
 // Club discussions (clubs/club-discussions): the club page's Discussions, the New thread sheet and a thread's page. Their text that follows
@@ -58,7 +59,7 @@ object ClubDiscussionTexts {
         return when {
             day >= today -> CommentsTexts.posted(thread.lastActivity, now, zone)
             day == today.minus(DatePeriod(days = 1)) -> AppText.named("start_yesterday")
-            day.year == today.year -> DateText.monthDay(day.month.ordinal + 1, day.day)
+            day.year == today.year -> DateText.monthDay(day.month.number, day.day)
             else -> DateText.of(day)
         }
     }

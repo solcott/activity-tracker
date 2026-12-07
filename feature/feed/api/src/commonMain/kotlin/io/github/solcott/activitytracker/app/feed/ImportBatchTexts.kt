@@ -12,6 +12,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 
 /** One month of a batch's activities (feed/import-cards): its heading ("Nov 2025") and its activities, in the order loaded. */
@@ -28,7 +29,7 @@ object ImportBatchTexts {
     /** [activities] by month of their start in the viewer's [zone], in the order they come (newest started first, as loaded). */
     fun months(activities: List<ActivityView>, zone: TimeZone): List<ImportBatchMonth> =
         activities
-            .groupBy { it.effectiveRecord().startedAt.toLocalDateTime(zone).date.let { d -> d.year to d.month.ordinal + 1 } }
+            .groupBy { it.effectiveRecord().startedAt.toLocalDateTime(zone).date.let { d -> d.year to d.month.number } }
             .map { (month, inMonth) ->
                 val (year, number) = month
                 ImportBatchMonth(

@@ -54,7 +54,7 @@ object DateText {
         AppText.named("month_year", monthShort(month), AppText.written(year.toString()))
 
     /** [date] written out. */
-    fun of(date: LocalDate): AppText = date(date.year, date.month.ordinal + 1, date.day)
+    fun of(date: LocalDate): AppText = date(date.year, date.month.number, date.day)
 
     /**
      * The moment [epochSeconds] on the clock [utcOffsetMinutes] from UTC: its date written out, at its time of day ("May 12, 2024 at 7:02

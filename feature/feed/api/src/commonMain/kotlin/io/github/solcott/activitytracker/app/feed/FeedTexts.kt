@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.lexicon.app.CardRoute
 import io.github.solcott.activitytracker.lexicon.app.ImportCardView
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 
 /** One of the scopes the feed's title offers, as an object, since a collection of enums can't reach Swift (dev/ios-swift-interop). */
@@ -170,6 +171,6 @@ object ImportCardTexts {
 
     private fun month(instant: Instant, zone: TimeZone): AppText {
         val date = instant.toLocalDateTime(zone).date
-        return DateText.monthYear(date.year, date.month.ordinal + 1)
+        return DateText.monthYear(date.year, date.month.number)
     }
 }
