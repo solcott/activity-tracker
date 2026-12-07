@@ -633,7 +633,7 @@ class Generator(private val lexicons: LexiconSet, private val overrides: Overrid
             is LexType.Blob -> overrides.formats["blob"]?.let(ClassName::bestGuess) ?: JSON_OBJECT
             is LexType.Unknown -> JSON_ELEMENT
             // `lenient` on the items path (`x[]`) makes the items nullable: gaps in a blob's arrays.
-            is LexType.Array -> LIST.parameterizedBy(typeOf(id, "$path[]", lex.items).copy(nullable = lenient(id, "$path[]")))
+            is LexType.Array -> LIST.parameterizedBy(typeOf(id, "$path[]", lex.items).nullableIf(lenient(id, "$path[]")))
             is LexType.Union ->
                 unionNames[id to path]
                     ?: run {
@@ -763,3 +763,6 @@ class Generator(private val lexicons: LexiconSet, private val overrides: Overrid
         }
     }
 }
+
+/** This type made nullable when [nullable], else as it is: never made non-null, so a nullable `type` override stays nullable. */
+private fun TypeName.nullableIf(nullable: Boolean): TypeName = if (nullable) copy(nullable = true) else this
