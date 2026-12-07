@@ -1,8 +1,8 @@
 package io.github.solcott.activitytracker.data.feed
 
 import io.github.solcott.activitytracker.lexicon.app.PostView
-import io.github.solcott.activitytracker.lexicon.app.RepostedPostView
 import io.github.solcott.activitytracker.lexicon.app.TimelineItem
+import io.github.solcott.activitytracker.lexicon.app.mapPost
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -50,9 +50,6 @@ fun PostView.withQuoteOverrides(overrides: Map<String, QuoteCountChange>): PostV
 }
 
 /** A timeline item's post with its quote count as [withQuoteOverrides] leaves it; anything else as it is. */
-internal fun TimelineItem.withQuoteOverrides(overrides: Map<String, QuoteCountChange>): TimelineItem =
-    when (this) {
-        is PostView -> withQuoteOverrides(overrides)
-        is RepostedPostView -> copy(post = post.withQuoteOverrides(overrides))
-        else -> this
-    }
+internal fun TimelineItem.withQuoteOverrides(overrides: Map<String, QuoteCountChange>): TimelineItem = mapPost {
+    it.withQuoteOverrides(overrides)
+}

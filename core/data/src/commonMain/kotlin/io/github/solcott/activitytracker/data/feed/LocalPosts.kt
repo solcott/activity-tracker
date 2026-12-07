@@ -6,8 +6,9 @@ import io.github.solcott.activitytracker.data.PENDING_CID
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.isPendingCid
 import io.github.solcott.activitytracker.lexicon.app.PostView
-import io.github.solcott.activitytracker.lexicon.app.RepostedPostView
 import io.github.solcott.activitytracker.lexicon.app.TimelineItem
+import io.github.solcott.activitytracker.lexicon.app.mapPost
+import io.github.solcott.activitytracker.lexicon.app.postOrNull
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -52,24 +53,13 @@ class LocalPosts {
         val shown = items.mapNotNull { item ->
             val post = item.postOrNull()
             if (post == null || post.uri.value !in at) return@mapNotNull item
-            at[post.uri.value]?.let { local ->
-                val changed = post.copy(text = local.text, visibility = local.visibility)
-                if (item is RepostedPostView) item.copy(post = changed) else changed
-            }
+            at[post.uri.value]?.let { local -> item.mapPost { it.copy(text = local.text, visibility = local.visibility) } }
         }
         if (!includeNew) return shown
         val sent = at.values.filterNotNull().filter { it.uri.value !in listed }.sortedByDescending { it.createdAt }
         return sent + shown
     }
 }
-
-/** The post a timeline item shows, as itself or through a repost (feed/reposts); null for anything else. */
-private fun TimelineItem.postOrNull(): PostView? =
-    when (this) {
-        is PostView -> this
-        is RepostedPostView -> post
-        else -> null
-    }
 
 /** The CID a post sent this session carries until the AppView lists it with its real one (feed/posts, feed/quote-posts). */
 const val PENDING_POST_CID = PENDING_CID

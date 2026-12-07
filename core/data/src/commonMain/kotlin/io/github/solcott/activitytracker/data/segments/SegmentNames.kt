@@ -32,7 +32,6 @@ import io.github.solcott.activitytracker.lexicon.app.PostProposalStatus
 import io.github.solcott.activitytracker.lexicon.app.PostRecord
 import io.github.solcott.activitytracker.lexicon.app.PostView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
-import io.github.solcott.activitytracker.lexicon.app.RepostedPostView
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameProposalRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameProposalView
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameViewerVote
@@ -42,6 +41,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentView
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewBasic
 import io.github.solcott.activitytracker.lexicon.app.TimelineItem
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.mapPost
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.activitytracker.lexicon.decodeOrNull
@@ -244,12 +244,7 @@ class SegmentNames(
     }
 
     /** A timeline [item] with this session's changes laid over it when it's a post ([applyTo]). */
-    fun withChanges(item: TimelineItem): TimelineItem =
-        when (item) {
-            is PostView -> applyTo(item)
-            is RepostedPostView -> item.copy(post = applyTo(item.post))
-            else -> item
-        }
+    fun withChanges(item: TimelineItem): TimelineItem = item.mapPost { applyTo(it) }
 
     /**
      * Votes [direction] on the proposal [post] shares, or takes the athlete's vote back when it's null, as [vote] does from the segment
