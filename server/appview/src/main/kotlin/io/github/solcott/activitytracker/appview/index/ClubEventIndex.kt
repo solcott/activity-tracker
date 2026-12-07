@@ -49,7 +49,6 @@ import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insertIgnore
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.update
-import org.jetbrains.exposed.v1.jdbc.upsert
 
 // Indexing of club events (clubs/club-events) from a club's events space: events and their details from the club's own copy, RSVPs and
 // their details from members' copies (sync/ClubSpaces.kt). Records are untrusted: decoded with the shared models and held to our limits.
@@ -225,26 +224,6 @@ internal fun JdbcTransaction.clubRsvpRkeys(club: Did, author: Did, details: Bool
         }
         .map { it[ClubRsvps.eventRkey] }
         .toSet()
-
-/** The writer revision [writer]'s RSVPs in [club]'s events space were last read at, or null. */
-internal fun JdbcTransaction.eventWriterRev(club: Did, writer: Did): String? =
-    ClubEventWriters.select(ClubEventWriters.rev)
-        .where { (ClubEventWriters.clubDid eq club.value) and (ClubEventWriters.writerDid eq writer.value) }
-        .singleOrNull()
-        ?.get(ClubEventWriters.rev)
-
-/** Records that [writer]'s RSVPs in [club]'s events space were read at [rev], or forgets it when null. */
-internal fun JdbcTransaction.setEventWriterRev(club: Did, writer: Did, rev: String?) {
-    if (rev == null) {
-        ClubEventWriters.deleteWhere { (clubDid eq club.value) and (writerDid eq writer.value) }
-        return
-    }
-    ClubEventWriters.upsert {
-        it[clubDid] = club.value
-        it[writerDid] = writer.value
-        it[ClubEventWriters.rev] = rev.take(ClubEventWriters.rev.width)
-    }
-}
 
 /**
  * Everything indexed from [space], a club's events space, after it was dropped: events, RSVPs, the links derived from them, writer state.
