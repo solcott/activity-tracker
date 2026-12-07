@@ -1,5 +1,7 @@
 package io.github.solcott.activitytracker.appview.admin
 
+import io.github.solcott.activitytracker.appview.boundedAsyncCache
+import io.github.solcott.activitytracker.appview.getOrFetch
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -8,8 +10,6 @@ import kotlin.time.Instant
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import org.slf4j.LoggerFactory
 
@@ -28,16 +28,12 @@ class PageSummary(val page: AdminPage, val tiles: List<Tile>?) {
 class Summaries(
     private val pages: () -> List<AdminPage>,
     private val clock: Clock,
-    private val ttl: Duration = TTL,
+    ttl: Duration = TTL,
     private val timeout: Duration = TIMEOUT,
 ) {
-    private val lock = Mutex()
-    private var cached: Pair<Instant, List<PageSummary>>? = null
+    private val cached = boundedAsyncCache<Unit, List<PageSummary>>(1, ttl, clock)
 
-    suspend fun read(): List<PageSummary> = lock.withLock {
-        val now = clock.now()
-        cached?.takeIf { now - it.first < ttl }?.second ?: readAll(now).also { cached = now to it }
-    }
+    suspend fun read(): List<PageSummary> = cached.getOrFetch(Unit) { readAll(clock.now()) }
 
     private suspend fun readAll(now: Instant): List<PageSummary> = coroutineScope {
         pages()

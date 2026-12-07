@@ -11,10 +11,10 @@ import io.github.solcott.activitytracker.appview.ops.WorkerSupervisor
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
-import kotlin.time.TestTimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
@@ -81,14 +81,17 @@ class HealthSourcesTest {
     @Test
     fun sizesAreReadAtMostOnceAMinute() = runBlocking {
         var reads = 0
-        val time = TestTimeSource()
+        var time = Instant.parse("2026-11-18T12:00:00Z")
         val cached =
             CachedDatabaseSizes(
                 {
                     reads++
                     DatabaseSizes.Sizes(reads.toLong(), emptyList())
                 },
-                timeSource = time,
+                clock =
+                    object : Clock {
+                        override fun now() = time
+                    },
             )
         repeat(10) {
             cached.read()
