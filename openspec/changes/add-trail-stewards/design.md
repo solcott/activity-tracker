@@ -7,7 +7,7 @@
   - Official trail status comes only from mapped land-manager datasets, polled live and dropped when stale.
   - Trail reports come from riders with an effort in the last 30 days, are summarised over 14 days, and the newest report naming Closed leads.
   - Operators pin segment statuses and names on the admin site (`segments/segment-pins`).
-  - Clubs carry `kind: organization` in their profile from `add-clubs-core`.
+  - Clubs carry `kind: organization` in their profile from `add-clubs-core`, which gave no way to choose it; this change adds Kind (Club or Trail organization) to Create club and Edit profile.
 
 ## Goals / Non-Goals
 
@@ -33,15 +33,19 @@
   - Operator-only verification: it scales poorly, and the operator has to vouch for identity.
   - Domain only: any domain owner could close any trail.
   - The app's labeler issuing a "verified-org" label: possible later, as a portable signal other apps can read.
-- **Stewardship records.** The application is `club.stewardshipApplication` in the club's `app.activitytracker.space.club` space (the host lets a club write only `about` and `config` in `meta`): area or path list, contact, relationship text. The approval is AppView state set by an operator, like pins, with an audit trail, and is shown publicly on the club page as "Steward of 14 trails". Approval is revoked automatically after 7 days of a failing domain handle, with a warning to admins on day 1.
-- **Trail updates are public records in the club's repo** (`club.trailUpdate`: subjects, status, reopensAt, notice text, photos, tags, expiresAt ≤ 90 days). They are public because trail conditions are for everyone choosing where to go, and they are indexed from Jetstream like other public records. The relay must crawl our group host, as checked in core task 1.3. The AppView accepts an update's status and notice only for subjects within the club's approved stewardship. Otherwise it is treated as a community report (below).
+- **Stewardship records.** The application is `club.stewardshipApplication` in the club's `app.activitytracker.space.club` space (the host lets a club write only `about` and `config` in `meta`): area or path list, contact, relationship text. That space is read by anyone when the club's info is public, so the form says the application is visible to whoever can see the club's page, and the contact is an organization's, not a person's private one. Applying adds the collection to the space's owner and admin grants (`updateSpace`, keeping the rest of the policy) on clubs made before it. The approval is AppView state set by an operator, like pins, with an audit trail, and is shown publicly on the club page as "Steward of 14 trails". Approval is revoked automatically after 7 days of a failing domain handle, with a warning to admins on day 1.
+- **Trail updates live in a public club space** (`club.trailUpdate`: subjects, status, reopensAt, notice text, photos, tags, expiresAt ≤ 90 days), the club's `app.activitytracker.space.clubTrails` space, key `self`, whose policy has `publicRead` because trail conditions are for everyone choosing where to go. Owners, admins and `steward` members write it as the club through the club session (a `space:` permission on their grants); the AppView reads it with `app` and syncs it as it does the club's other spaces (`ClubSpaceTypes`), so nothing goes through Jetstream. The space is made when an approved steward first opens Our trails, or turned on for one made before it, as discussions and events are.
+
+  *Alternative, rejected:* a public record in the club's repo. Clubs write no repo collections today; it would need a `repo:` permission on the club scope and on each role record, and the relay crawling the group host (it does, task 1.2). A public space needs neither.
+
+  The AppView applies an update's status, notice and tags only to subjects within the club's approved stewardship, and ignores the rest.
 - **Precedence:**
   - **Status:** a land manager's dataset first, then an approved steward. When they disagree, both are shown ("Closed, per Draper City · Open, per Draper Trail Alliance") and the stricter state leads.
   - **Conditions:** a steward's tags lead for 14 days. A newer rider report of Closed still shows beside them as the newest report.
   - **Notices** sit above conditions until they expire. At most one notice per steward per trail.
-- **Community path.** An unapproved organization's update counts as one trail report from the club. It is accepted only when the posting admin has an effort there in the last 30 days, so the existing report rules and caps apply. It reads "from Draper Trail Alliance (club)".
-- **Domain handle setup.** Club settings show a "Use your own domain" strip: the TXT record to add, a Check button, then the handle change through the group session. It mirrors Bluesky's domain-handle flow.
-- **UI: the Our trails board.** The decision round dealt three structures (seed:308ebd6eac2e4698fd108d97e89e682d):
+- **Community path.** An update written as the club doesn't say which admin wrote it, so it can't be held to the report rule that its author rode there. An unapproved organization's admin instead posts their own `feed.trailReport` with an optional `club` naming the organization. It is indexed and accepted exactly as any report (the author's effort in the last 30 days, the daily cap), and reads "from Draper Trail Alliance (club)" only while the author holds owner, admin or `steward` in that club (`club_members`), checked when read; otherwise it reads as the author's own report.
+- **Domain handle setup.** Club settings show a "Use your own domain" strip: the TXT record to add, a Check button, then the handle change. It mirrors Bluesky's domain-handle flow. Group host 0.10.0 has no `com.atproto.identity.updateHandle`; it has its own `org.atgrp.internal.checkGroupHandle` (`group`, `handle` → `ready`), which Check asks, and `org.atgrp.internal.updateGroupHandle` (`group`, `handle`), with the caller's service auth like `deleteGroup`, which refuses `NotPointing` (naming the `_atproto` record to add), `InvalidHandle` or `HandleNotAvailable` (task 1.1).
+- **UI: the Our trails board.** The decision round dealt three structures (seed:70a640947cc5e6e7):
   - **Our trails board:** steward clubs keep their trails on a view of the club page, and riders see the result in the Trail page's existing Conditions card.
   - **One timeline of updates:** the Trail page's conditions become steward updates and rider reports interleaved, posted from the trail.
   - **From the trail stewards card:** a card of its own above Conditions, with posting from the club to chosen trails.
@@ -87,9 +91,10 @@
 
 ## Risks / Trade-offs
 
+- [Existing club sessions lack the new scope] → Applying and posting check the session's scope first and ask the admin to sign in as the club again, as turning on discussions and events does.
 - [A steward posts a wrong closure] → It is attributed, and riders can still report. Operators can suspend a stewardship, and it expires with the update (90-day cap).
 - [A domain lapses or is sold] → The handle stops verifying, the badge disappears, and authority lapses after 7 days.
-- [The group host can't change a club's handle] → This is a check task. The fallback is to verify through a `/.well-known` file naming the club DID, kept as AppView state.
+- [The group host can't change a club's handle] → Checked (task 1.1): it can, through its own `org.atgrp.internal.updateGroupHandle`, so the `/.well-known` fallback isn't needed.
 
 ## Open Questions
 

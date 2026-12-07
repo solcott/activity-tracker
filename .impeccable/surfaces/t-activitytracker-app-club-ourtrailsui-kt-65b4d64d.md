@@ -1,8 +1,8 @@
 ---
 version: 1
 slug: "t-activitytracker-app-club-ourtrailsui-kt-65b4d64d"
-primary_target: "feature/club/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/club/OurTrailsUi.kt"
-related_targets: ["feature/segment/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/segment/PathUi.kt","iosApp/iosApp/Screens/OurTrailsView.swift","iosApp/iosApp/Screens/PathPage.swift"]
+primary_target: "feature/club/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/club/ClubTrailsUi.kt"
+related_targets: ["feature/segment/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/segment/PathUi.kt","iosApp/iosApp/Screens/ClubTrails.swift","iosApp/iosApp/Screens/PathPage.swift"]
 ---
 
 # Trail stewards
@@ -19,10 +19,24 @@ STORY: An admin of Draper Trail Alliance opens the club, taps Our trails, taps C
 
 FIRST VIEWPORT: Phone, club page: the identity, "✓ drapertrails.org · Steward of 14 trails", the view row with Our trails chosen, Closed (2) and Open (12) cards of trail rows with pills. Sheet: Cancel, Corner Canyon Trail, Post; Open / Closed; Reopens Sat, May 3; Notice; Photos; the posted-as line. Trail page: map, sport and difficulty, the name, the steward line, the Conditions card led by "Closed until May 3", the notice, Reports on 2 of 6 segments, the work day strip, then Segments.
 
-FORM: Our trails board, the roll's lead (card 1 of 3; One timeline of updates and From the trail stewards card were the others), recommended and taken 2026-12-05 as the best fit with the places and club redesigns, keeping the steward card's work day as a strip in Conditions. seed:308ebd6eac2e4698fd108d97e89e682d
+FORM: Our trails board, the roll's lead (card 1 of 3; One timeline of updates and From the trail stewards card were the others), recommended and taken 2026-12-05 as the best fit with the places and club redesigns, keeping the steward card's work day as a strip in Conditions. seed:70a640947cc5e6e7
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
 
 Signature interaction: tapping a trail's status pill opens the sheet already on that trail; posting moves the row to its new group. Motion grammar: the platform's sheet and list animations; nothing decorative.
 
 Mockups (working material, not committed): `.impeccable/mocks/decision/stw-board.html` (chosen), `stw-timeline.html`, `stw-card.html`.
+
+## Finish review (Dec 7, 2026)
+
+Verdict: ship after fixes (impeccable-finish-reviewer, against this contract, DESIGN.md and `stw-board.html`; Compose captures from the screenshot suite, iOS from the 26.0 snapshots, and a live web run on the local stack: verify a domain, apply, approve, post a closure, see it on the trail). Kept: Closed filled in ink and Open outlined on the board, with no sign colours, violet or amber; the board grouped by status under outside headings; the steward's status leading the one Conditions card; the band as a filled tint, never a side stripe. The material fixes, applied once and recaptured:
+1. The board's pill says Closed or Open alone; the reopening date leads the row's muted line ("Until June 13, 2026 · Reroute around the slide. Use Ghost Falls. · updated 2 days ago"), and the board's sample shows a notice and tags.
+2. A member's folded identity row carries an approved steward's domain badge and "Steward of 4 trails", as the full header does, and reads them aloud.
+3. The status sheet offers no Closed tag (Open / Closed is the status), and an update never posts one.
+4. The work day is on its own clock, its zone named when the viewer's differs.
+5. The band's source line is muted under its title.
+6. The steward line draws the club's rounded-square avatar, not a person's circle.
+7. FORM names the seed reference, not the key; the targets name the shipped files (`ClubTrailsUi.kt`, `ClubTrails.swift`).
+8. The Compose Trail page with a steward is captured at every screen size and in the variants (`PathStewarded`); the iOS one already was (`InteractiveMapsSnapshotTests`, stewarded and stewardDisagrees).
+
+Not taken: the domain badge's typed check (the shared `DomainBadge` on both platforms, a separate change to the badge); dates carrying their year (the shared `DateText` rule); the riders' summary still headlines a Segment page's card over the steward band (kept as `segments/trail-reports` defines it); the iOS sheet's tags as rows rather than chips; a club's report on iOS under a poster's avatar.

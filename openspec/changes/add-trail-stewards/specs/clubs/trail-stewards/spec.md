@@ -30,7 +30,7 @@ When a steward's domain handle stops verifying, its admins SHALL be warned on th
 
 #### Scenario: Lapsed
 - **WHEN** drapertrails.org has failed to verify for 7 days
-- **THEN** Stewardship reads "Lapsed: domain not verifying", and the club's new updates count as community reports
+- **THEN** Stewardship reads "Lapsed: domain not verifying", and the club's updates set no status or notice until the domain verifies again
 
 ### Requirement: Who may post for a steward
 Owners and admins of a steward club, and members it gives the `steward` role, SHALL be able to post trail updates as the club. Other members SHALL NOT.

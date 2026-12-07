@@ -1,27 +1,27 @@
 ## ADDED Requirements
 
 ### Requirement: A trail update is a public record
-A trail update SHALL be a `club.trailUpdate` in the club's repo, naming the paths or segments it is about, with any of:
+A trail update SHALL be a `club.trailUpdate` written as the club in its trails space (`app.activitytracker.space.clubTrails`, key `self`), which anyone may read, naming the paths or segments it is about, with any of:
 - a status (open or closed) and a reopening date
 - a notice and up to 4 photos
 - condition tags
 
-It SHALL also carry an expiry at most 90 days ahead. The AppView SHALL index it from Jetstream.
+It SHALL also carry an expiry at most 90 days ahead. The AppView SHALL sync it from that space as it syncs the club's other spaces.
 
 #### Scenario: Posting a closure
 - **WHEN** Draper Trail Alliance posts Closed until May 3 with a notice for Corner Canyon Trail
-- **THEN** a public `club.trailUpdate` naming that trail is written as the club, expiring May 3
+- **THEN** a `club.trailUpdate` naming that trail is written as the club in its trails space, which anyone may read, expiring May 3
 
 ### Requirement: A steward's status and notice count only within its stewardship
-The AppView SHALL apply an update's status and notice only to subjects within the club's approved stewardship. An update from an organization without one SHALL count as one trail report from the club, accepted only when the posting admin has an effort there in the last 30 days, under the report rules and caps of `segments/trail-reports`.
+The AppView SHALL apply an update's status, notice and tags only to subjects within the club's approved stewardship, and ignore the rest. An admin of an organization without one SHALL post for it as a trail report of their own naming the club, accepted under the report rules and caps of `segments/trail-reports`.
 
 #### Scenario: Outside its trails
 - **WHEN** a steward of the Draper foothills posts Closed for a trail in Park City
 - **THEN** no status is applied there
 
 #### Scenario: Not a steward
-- **WHEN** an unapproved organization posts Muddy for a trail its admin rode yesterday
-- **THEN** it counts as one report, shown "from Draper MTB (club)"
+- **WHEN** an admin of an unapproved organization who rode a trail yesterday posts Muddy as Draper MTB from the trail report sheet
+- **THEN** their own report names the club, counts as one report, and is shown "from Draper MTB (club)"
 
 ### Requirement: Precedence of status
 A segment or path's status SHALL come first from a land manager's dataset, then from an approved steward. When both exist and disagree, both SHALL be served and shown, the stricter leading.
