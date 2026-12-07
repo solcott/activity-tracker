@@ -30,6 +30,7 @@ internal const val UI_DESIGNSYSTEM = ":ui-designsystem"
 internal const val UI_RESOURCES = ":ui-resources"
 internal const val CORE_DATA = ":core-data"
 internal const val CORE_MODEL = ":core-model"
+internal const val CORE_ATPROTO = ":core-atproto"
 
 /** The only project modules the pure models (`:core-model`) may declare: no data layer, atproto client or sensors. */
 internal val CORE_MODEL_DEPENDENCIES = setOf(":core-lexicon", ":core-activityfile", ":core-location")
@@ -75,6 +76,9 @@ internal fun boundaryViolation(from: String, to: String): String? {
             "$CORE_MODEL depends only on ${CORE_MODEL_DEPENDENCIES.sorted().joinToString()}"
         fromKind == ModuleKind.Presenter && toKind == ModuleKind.Ui -> "presenter modules never depend on UI modules"
         fromKind == ModuleKind.Ui && toKind == ModuleKind.Presenter -> "UI modules never depend on presenter modules"
+        // A contract carries values, never the code that loads them: its types are in :core-model (dev/module-boundaries).
+        fromKind == ModuleKind.Api && (to == CORE_DATA || to == CORE_ATPROTO) ->
+            "API modules never depend on the data layer or the atproto client: their types are in $CORE_MODEL"
         fromKind == ModuleKind.Api && toKind != ModuleKind.Api && !to.startsWith(":core-") ->
             "API modules depend only on other API modules, the shared contracts and :core-*"
         // The host runs presenters it is handed by the app's graph, so it needs no presenter module, and it draws nothing.

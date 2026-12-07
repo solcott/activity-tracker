@@ -33,10 +33,22 @@ class ModuleBoundariesTest {
     fun `API modules depend only on contracts and core`() {
         assertNull(boundaryViolation(":feature-search-api", ":app-common-api"))
         assertNull(boundaryViolation(":feature-search-api", ":feature-profile-api"))
-        assertNull(boundaryViolation(":app-common-api", ":core-data"))
+        assertNull(boundaryViolation(":app-common-api", ":core-model"))
+        assertNull(boundaryViolation(":feature-search-api", ":core-textfield"))
         assertNotNull(boundaryViolation(":feature-search-api", ":feature-search-presenter"))
         assertNotNull(boundaryViolation(":feature-search-api", ":app-common-ui"))
         assertNotNull(boundaryViolation(":app-common-api", ":app-fixtures"))
+    }
+
+    @Test
+    fun `API modules never depend on the data layer or the atproto client`() {
+        assertNotNull(boundaryViolation(":app-common-api", ":core-data"))
+        assertNotNull(boundaryViolation(":feature-login-api", ":core-data"))
+        assertNotNull(boundaryViolation(":feature-login-api", ":core-atproto"))
+        assertNotNull(boundaryViolation(":app-common-api", ":core-atproto"))
+        // Their presenters and the shared presenter helpers take the repositories.
+        assertNull(boundaryViolation(":feature-login-presenter", ":core-data"))
+        assertNull(boundaryViolation(":app-common-presenter", ":core-data"))
     }
 
     @Test
@@ -123,7 +135,7 @@ class ModuleBoundariesTest {
                     """
                     rootProject.name = "module-boundaries-test"
                     dependencyResolutionManagement { repositories { mavenCentral() } }
-                    include(":feature-x-api", ":feature-x-presenter", ":feature-x-ui", ":core-model")
+                    include(":feature-x-api", ":feature-x-presenter", ":feature-x-ui", ":core-model", ":core-data")
                     """
                         .trimIndent(),
                 )
@@ -143,6 +155,7 @@ class ModuleBoundariesTest {
             // Gradle refuses an included project without a directory; the tests that need these give them a build script.
             resolve("feature-x-presenter").mkdirs()
             resolve("core-model").mkdirs()
+            resolve("core-data").mkdirs()
         }
     }
 
@@ -179,6 +192,16 @@ class ModuleBoundariesTest {
         val result = runner(":feature-x-presenter:$CHECK_MODULE_BOUNDARIES_TASK_NAME").buildAndFail()
 
         assertContains(result.output, ":feature-x-presenter -> :feature-x-ui: presenter modules never depend on UI modules")
+    }
+
+    @Test
+    fun `check fails naming both modules when an API module depends on the data layer`() {
+        projectDir.module("core-data", dependsOn = emptyList())
+        projectDir.module("feature-x-api", dependsOn = listOf(":core-data"))
+
+        val result = runner(":feature-x-api:$CHECK_MODULE_BOUNDARIES_TASK_NAME").buildAndFail()
+
+        assertContains(result.output, ":feature-x-api -> :core-data: API modules never depend on the data layer")
     }
 
     @Test
