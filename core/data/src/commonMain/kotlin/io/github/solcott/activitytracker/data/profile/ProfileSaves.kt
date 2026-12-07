@@ -6,8 +6,10 @@ import com.github.michaelbull.retry.policy.continueIf
 import com.github.michaelbull.retry.policy.plus
 import com.github.michaelbull.retry.policy.stopAtAttempts
 import com.github.michaelbull.retry.retry
+import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metro.StringKey
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.FieldChange
 import io.github.solcott.activitytracker.data.activity.OutboxOperation
@@ -88,6 +90,8 @@ internal class SentProfile(val record: ProfileRecord, val details: ProfileDetail
  * wider than either of its visibilities, and the next attempt finishes it.
  */
 @SingleIn(SessionScope::class)
+@ContributesIntoMap(SessionScope::class)
+@StringKey(ProfileSaves.KIND)
 @Inject
 @Suppress("TooManyFunctions") // Queueing, the overlay, and each step of an attempt: details, the record, the trim.
 class ProfileSaves(

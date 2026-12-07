@@ -107,15 +107,19 @@ class RoomRecordingJournal(private val db: AppDatabase) : RecordingJournal {
     private fun eventOf(row: RecordingEventEntity): RecordingEvent? {
         val at = Instant.fromEpochMilliseconds(row.at)
         return when (row.kind) {
-            RecordingEventEntity.KIND_SAMPLE ->
-                if (row.latitude == null || row.longitude == null) null
-                else RecordingEvent.Sample(LocationSample(row.latitude, row.longitude, row.altitude, row.speed, row.accuracy, at))
+            RecordingEventEntity.KIND_SAMPLE -> {
+                val latitude = row.latitude
+                val longitude = row.longitude
+                if (latitude == null || longitude == null) null
+                else RecordingEvent.Sample(LocationSample(latitude, longitude, row.altitude, row.speed, row.accuracy, at))
+            }
             RecordingEventEntity.KIND_PAUSED -> RecordingEvent.Paused(at)
             RecordingEventEntity.KIND_RESUMED -> RecordingEvent.Resumed(at)
             RecordingEventEntity.KIND_LAP -> RecordingEvent.Lap(at)
             RecordingEventEntity.KIND_READING -> {
                 val channel = ReadingChannel.entries.firstOrNull { it.name == row.channel }
-                if (channel == null || row.value == null) null else RecordingEvent.Reading(SensorReading(at, channel, row.value))
+                val value = row.value
+                if (channel == null || value == null) null else RecordingEvent.Reading(SensorReading(at, channel, value))
             }
             else -> null
         }

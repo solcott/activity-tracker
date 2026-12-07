@@ -70,16 +70,3 @@ internal class AccountRunner {
     /** Stops all in-process work, for tests. */
     fun cancelAll() = scope.coroutineContext[Job]?.cancelChildren()
 }
-
-/** [key]'s value in this app-wide map, or [create]'s, added, when it has none; concurrent callers all get the one added. */
-@OptIn(ExperimentalAtomicApi::class)
-internal fun <K, V> AtomicReference<Map<K, V>>.getOrPut(key: K, create: () -> V): V {
-    while (true) {
-        val current = load()
-        current[key]?.let {
-            return it
-        }
-        val created = create()
-        if (compareAndSet(current, current + (key to created))) return created
-    }
-}

@@ -1,7 +1,9 @@
 package io.github.solcott.activitytracker.data.activity
 
+import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metro.StringKey
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.OutboxEntity
 import io.github.solcott.activitytracker.data.db.OutboxHold
@@ -51,6 +53,8 @@ data class PendingMove(val to: String, val tiers: Map<String, String>?)
  * finishes it, on this device, without the athlete saving again.
  */
 @SingleIn(SessionScope::class)
+@ContributesIntoMap(SessionScope::class)
+@StringKey(ActivityMoves.KIND)
 @Inject
 class ActivityMoves(
     db: AppDatabase,

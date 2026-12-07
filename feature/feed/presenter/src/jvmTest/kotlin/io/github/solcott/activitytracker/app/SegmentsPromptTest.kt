@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.data.activity.RejectedChanges
 import io.github.solcott.activitytracker.data.activity.RouteTrimmer
 import io.github.solcott.activitytracker.data.activity.UploadQueue
 import io.github.solcott.activitytracker.data.di.signedInTestSession
+import io.github.solcott.activitytracker.data.feed.FeedDiscards
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feed.LocalLikes
 import io.github.solcott.activitytracker.data.importsave.testImportSaves
@@ -182,7 +183,7 @@ class SegmentsPromptTest {
                     UploadQueue(
                         db,
                         clients,
-                        RejectedChanges(db, clients, zones.outbox, feed, localLikes),
+                        RejectedChanges(db, clients, zones.outbox, setOf(FeedDiscards(feed, localLikes, db))),
                         Clock.System,
                         testImportSaves(db),
                     ),

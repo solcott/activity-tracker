@@ -27,6 +27,7 @@ import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.FeedItemEntity
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.signedInTestSession
+import io.github.solcott.activitytracker.data.feed.FeedDiscards
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feed.LocalLikes
 import io.github.solcott.activitytracker.data.feed.fakeGetComments
@@ -797,7 +798,7 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
             routes,
             ActivityExporter(db, clients, tracks, sources, feed),
             BlockRepository(clients, writer, outbox, feed, Clock.System),
-            RejectedChanges(db, clients, outbox, feed, likes, OutboxOperations.of { kinds }),
+            RejectedChanges(db, clients, outbox, setOf(FeedDiscards(feed, likes, db)), OutboxOperations.of { kinds }),
             outbox,
             gearSaves,
             profileSaves,

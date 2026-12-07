@@ -35,6 +35,7 @@ import io.github.solcott.activitytracker.data.export.DataExporter
 import io.github.solcott.activitytracker.data.export.DataExports
 import io.github.solcott.activitytracker.data.export.InMemoryExportFiles
 import io.github.solcott.activitytracker.data.export.testDataExports
+import io.github.solcott.activitytracker.data.feed.FeedDiscards
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feed.LocalLikes
 import io.github.solcott.activitytracker.data.gear.GearCollections
@@ -906,7 +907,13 @@ class SessionTestFixture {
             zones.devices,
             places,
             OutboxPacer(db, clients, activities, Clock.System, Logger),
-            UploadQueue(db, clients, RejectedChanges(db, clients, zones.outbox, feed, localLikes, zones.operations), Clock.System, saves),
+            UploadQueue(
+                db,
+                clients,
+                RejectedChanges(db, clients, zones.outbox, setOf(FeedDiscards(feed, localLikes, db)), zones.operations),
+                Clock.System,
+                saves,
+            ),
             saves,
             ImportSaveStore(db, clients, KeepNothing, saves, Clock.System),
             clients,

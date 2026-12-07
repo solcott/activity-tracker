@@ -1,8 +1,10 @@
 package io.github.solcott.activitytracker.data.gear
 
 import androidx.compose.runtime.Immutable
+import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metro.StringKey
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.OutboxOperation
 import io.github.solcott.activitytracker.data.activity.OutboxPayloads
@@ -84,6 +86,8 @@ internal data class AppliedCollections(val collections: List<GearCollection>, va
  * Spaces with [io.github.solcott.activitytracker.data.di.SpacesUnsupportedException].
  */
 @SingleIn(SessionScope::class)
+@ContributesIntoMap(SessionScope::class)
+@StringKey(GearCollections.KIND)
 @Inject
 @Suppress("TooManyFunctions") // The reads and writes, and membership from the item's side.
 class GearCollections(private val db: AppDatabase, private val clients: SessionClients, private val clock: Clock) : OutboxOperation {

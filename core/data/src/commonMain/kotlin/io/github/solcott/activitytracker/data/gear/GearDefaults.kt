@@ -1,7 +1,9 @@
 package io.github.solcott.activitytracker.data.gear
 
+import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metro.StringKey
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.atproto.space.SpaceRead
 import io.github.solcott.activitytracker.data.activity.OutboxOperation
@@ -60,6 +62,8 @@ internal data class GearDefaultsChange(val item: AtUri? = null, val types: List<
  * in again" error as private gear.
  */
 @SingleIn(SessionScope::class)
+@ContributesIntoMap(SessionScope::class)
+@StringKey(GearDefaults.KIND)
 @Inject
 @Suppress("TooManyFunctions") // Reads, each kind of edit, and the operation that applies them to the one record.
 class GearDefaults(db: AppDatabase, private val clients: SessionClients, private val clock: Clock) : OutboxOperation {
