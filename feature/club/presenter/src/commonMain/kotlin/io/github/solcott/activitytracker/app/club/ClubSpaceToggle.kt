@@ -63,8 +63,7 @@ internal fun rememberClubSpaceToggle(
                 flights.launchAsClub(
                     key,
                     failure,
-                    isScopeMissing,
-                    needsSignIn = {
+                    ClubSignInNeed(isScopeMissing) {
                         needsClubSignIn = it
                         if (it) onScopeMissing()
                     },

@@ -80,8 +80,7 @@ fun StewardshipApplicationPresenter(
         flights.launchAsClub(
             StewardshipApplicationEvent.Submit,
             UiError.Kind.ApplyToSteward,
-            isScopeMissing = { it is ClubTrailsScopeMissingException },
-            needsSignIn = { needsClubSignIn = it },
+            ClubSignInNeed({ it is ClubTrailsScopeMissingException }) { needsClubSignIn = it },
             onError = { error = it },
         ) {
             clubs.applyToSteward(club, draft)

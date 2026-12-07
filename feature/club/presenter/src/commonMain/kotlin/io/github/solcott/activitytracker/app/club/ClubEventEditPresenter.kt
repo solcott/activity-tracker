@@ -172,8 +172,7 @@ fun ClubEventEditPresenter(
         flights.launchAsClub(
             Saving,
             UiError.Kind.SaveClubEvent,
-            isScopeMissing = { it is ClubEventsScopeMissingException },
-            needsSignIn = {
+            ClubSignInNeed({ it is ClubEventsScopeMissingException }) {
                 needsClubSignIn = it
                 if (it) pendingScope = scope
             },
