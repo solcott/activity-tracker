@@ -674,6 +674,8 @@ object CreateClubSamples {
                 "blank" to form(),
                 "filled" to filled,
                 "badHandle" to form("Lone Peak Riders", "Lone Peak!"),
+                // A trail organization (clubs/trail-stewards), which may apply to look after trails once made.
+                "organization" to filled.copy(kind = ClubKind.ORGANIZATION),
                 // Edit profile: no handle or Access strip, both saved photos kept, Save in Create's place.
                 "editing" to filled.copy(editing = true, keptAvatar = true, keptCover = true),
                 "pin" to
@@ -854,7 +856,19 @@ object ClubSettingsSamples {
                 // Clubs/club-moderation: People leads with the reports waiting, and a banned athlete's request is marked.
                 "reportsWaiting" to state(listOf(ClubRole.MODERATOR, ClubRole.MEMBER)).copy(reportsWaiting = 3),
                 "bannedRequest" to state(owner).copy(reportsWaiting = 1, banned = persistentSetOf("did:plc:erin")),
-            )
+            ) +
+                // Clubs/trail-stewards: an organization's Stewardship section in each state, and its domain setup sheet.
+                ClubStewardSamples.sections.entries.associate { (name, section) ->
+                    "stewardship-$name" to state(owner).copy(part = ClubSettingsPart.Club, stewardship = section)
+                } +
+                ClubStewardSamples.setups.entries.associate { (name, setup) ->
+                    name to
+                        state(owner)
+                            .copy(
+                                part = ClubSettingsPart.Club,
+                                stewardship = ClubStewardSamples.sections.getValue("noDomain").copy(setup = setup),
+                            )
+                }
 }
 
 private const val METERS_PER_KM = 1_000L

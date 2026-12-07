@@ -31,3 +31,12 @@ class PathStates : OtherSamples<PathState>(PathSamples.variants)
 private fun PathConditions() {
     ScreenPreview { PathUi(PathSamples.conditions) }
 }
+
+/** The Trail page its trail organization looks after (segments/trail-updates): the steward line, then its closure leading Conditions. */
+@PreviewTest
+@PreviewScreenSizes
+@PreviewScreenVariants
+@Composable
+private fun PathStewarded() {
+    ScreenPreview { PathUi(PathSamples.stewarded) }
+}

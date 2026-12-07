@@ -17,7 +17,6 @@ import io.github.solcott.activitytracker.app.readyFormContent
 import io.github.solcott.activitytracker.app.rememberFormSeed
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
-import io.github.solcott.activitytracker.app.uiErrorOf
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.clubs.ClubEventDraft
 import io.github.solcott.activitytracker.data.clubs.ClubEventRepository
@@ -170,21 +169,19 @@ fun ClubEventEditPresenter(
 
     fun save(scope: SeriesScope) {
         error = null
-        flights.launch(Saving) {
-            runSuspendCatching { events.save(club, draft(), editing, scope) }
-                .onSuccess {
-                    needsClubSignIn = false
-                    pendingScope = null
-                    navigator.pop()
-                }
-                .onFailure { e ->
-                    if (e is ClubEventsScopeMissingException) {
-                        needsClubSignIn = true
-                        pendingScope = scope
-                    } else {
-                        error = uiErrorOf(UiError.Kind.SaveClubEvent, e)
-                    }
-                }
+        flights.launchAsClub(
+            Saving,
+            UiError.Kind.SaveClubEvent,
+            isScopeMissing = { it is ClubEventsScopeMissingException },
+            needsSignIn = {
+                needsClubSignIn = it
+                if (it) pendingScope = scope
+            },
+            onError = { error = it },
+        ) {
+            events.save(club, draft(), editing, scope)
+            pendingScope = null
+            navigator.pop()
         }
     }
 

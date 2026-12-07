@@ -49,7 +49,9 @@ struct SegmentPage: View {
                 }
             }
             Section {
-                SegmentHeading(state: state, segment: segment) { send(SegmentEvent.OpenTrail(uri: $0)) }
+                SegmentHeading(state: state, segment: segment, openClub: { send(SegmentEvent.OpenClub(did: $0)) }) {
+                    send(SegmentEvent.OpenTrail(uri: $0))
+                }
             }
             if let group = state.group, group.offered {
                 Section {
@@ -68,7 +70,7 @@ struct SegmentPage: View {
             }
             // What riders say it's like now (segments/trail-reports).
             if let card = state.reports.card {
-                TrailConditionsSection(fields: state.reports, card: card)
+                TrailConditionsSection(fields: state.reports, card: card) { send(SegmentEvent.OpenWorkday(uri: $0)) }
             }
             if state.showsBoards {
                 Section {
@@ -160,11 +162,12 @@ private struct GroupChoices: View {
     }
 }
 
-/// The heading (segments/segment-page): what it is and its status with a ski segment's icon, its current name, "originally" its old one,
-/// and "on" the trails it lies on, each opening its Trail page.
+/// The heading (segments/segment-page): what it is and its status with a ski segment's icon, its current name, the club that looks after
+/// it, "originally" its old one, and "on" the trails it lies on, each opening its Trail page.
 private struct SegmentHeading: View {
     let state: SegmentState
     let segment: SegmentView
+    let openClub: (String) -> Void
     let openTrail: (AtUri) -> Void
 
     var body: some View {
@@ -177,6 +180,10 @@ private struct SegmentHeading: View {
                 Text(texts.heading(segment: segment)).font(.subheadline).foregroundStyle(.secondary)
             }
             Text(verbatim: PlaceNameTexts.shared.currentName(segment: segment)).font(.title2.weight(.bold))
+            // Who looks after it (segments/trail-updates).
+            if let steward = state.steward {
+                StewardLineView(line: steward, open: openClub)
+            }
             if let original = state.originalName {
                 Text(PlaceNameTexts.shared.originally(original: original)).font(.subheadline).foregroundStyle(.secondary)
             }

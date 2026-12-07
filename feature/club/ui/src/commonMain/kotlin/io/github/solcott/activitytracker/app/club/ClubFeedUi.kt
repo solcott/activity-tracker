@@ -50,6 +50,7 @@ internal fun LazyListScope.tabContent(state: ClubState, club: ClubView) {
     when (state.tab) {
         ClubTab.Feed -> feed(state)
         ClubTab.Events -> events(state)
+        ClubTab.Trails -> trails(state)
         ClubTab.Discussions -> discussions(state)
         ClubTab.Stats -> stats(state)
         ClubTab.About -> details(state, club)

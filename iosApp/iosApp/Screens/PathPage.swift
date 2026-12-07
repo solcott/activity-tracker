@@ -179,7 +179,8 @@ struct PathPage: View {
                 if let conditions = state.conditions {
                     PathConditionsSection(
                         card: conditions, open: { send(state.openSegmentEvent(uri: $0)) },
-                        openPhoto: { send(PathEvent.OpenPhoto(index: Int32($0))) })
+                        openPhoto: { send(PathEvent.OpenPhoto(index: Int32($0))) },
+                        openWorkday: { send(PathEvent.OpenWorkday(uri: $0)) })
                 }
                 header
                 RefreshStatusView(state: state.content, errorKind: .LoadPath, retry: retry).listStatusRow()
@@ -224,6 +225,10 @@ struct PathPage: View {
 
     @ViewBuilder private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
+            // Who looks after it (segments/trail-updates).
+            if let steward = state.steward {
+                StewardLineView(line: steward) { send(PathEvent.OpenClub(did: $0)) }
+            }
             if let summary = state.summary(units: stats.units) {
                 Text(summary).foregroundStyle(.secondary)
             }
@@ -399,9 +404,14 @@ struct PathConditionsSection: View {
     let card: PathConditionsCard
     let open: (String) -> Void
     let openPhoto: (Int) -> Void
+    var openWorkday: (String) -> Void = { _ in }
 
     var body: some View {
         Section {
+            // What the trail's steward says leads the card (segments/trail-updates).
+            if let steward = card.steward {
+                StewardCardRows(card: steward, openWorkday: openWorkday)
+            }
             if let band = card.official {
                 OfficialBandView(band: band)
                     .listRowBackground(Color.clear)
@@ -414,6 +424,10 @@ struct PathConditionsSection: View {
                         if let official = row.officialClosed {
                             // Who closed it, in words as well as in red (segments/official-trail-status).
                             ConditionLead(text: official, closed: true, font: .subheadline.weight(.semibold))
+                        }
+                        if let steward = row.stewardClosed {
+                            // "Closed per Draper Trail Alliance" (segments/trail-updates).
+                            ConditionLead(text: steward, closed: true, font: .subheadline.weight(.semibold))
                         }
                         if let lead = row.lead {
                             ConditionLead(

@@ -280,6 +280,21 @@ typealias ClubReviewState = ClubPackage.ClubReviewState
 typealias ClubReviewEvent = ClubPackage.ClubReviewEvent
 typealias ClubModerationTexts = ClubPackage.ClubModerationTexts
 typealias OpenReport = ClubPackage.OpenReport
+// Looking after trails (clubs/trail-stewards): Our trails and its status sheet, Manage club's Stewardship section and domain setup, and
+// the application.
+typealias ClubTrailRow = ClubPackage.ClubTrailRow
+typealias ClubTrailGroups = ClubPackage.ClubTrailGroups
+typealias TrailPick = ClubPackage.TrailPick
+typealias TrailStatusSheet = ClubPackage.TrailStatusSheet
+typealias TrailStatusEvent = ClubPackage.TrailStatusEvent
+typealias ClubStewardTexts = ClubPackage.ClubStewardTexts
+typealias StewardshipSection = ClubPackage.StewardshipSection
+typealias DomainSetup = ClubPackage.DomainSetup
+typealias StewardshipApplicationScreen = ClubPackage.StewardshipApplicationScreen
+typealias StewardshipApplicationState = ClubPackage.StewardshipApplicationState
+typealias StewardshipApplicationEvent = ClubPackage.StewardshipApplicationEvent
+typealias ApplicationTrail = ClubPackage.ApplicationTrail
+typealias DomainText = TextPackage.DomainText
 typealias ReviewSubject = ClubPackage.ReviewSubject
 typealias ReviewSubjectKind = ClubPackage.ReviewSubjectKind
 typealias ReviewReason = ClubPackage.ReviewReason
@@ -766,6 +781,13 @@ typealias TrailPhotosEvent = SegmentPackage.TrailPhotosEvent
 typealias TrailPhotoPage = SegmentPackage.TrailPhotoPage
 typealias PathConditionsCard = SegmentPackage.PathConditionsCard
 typealias PathConditionRow = SegmentPackage.PathConditionRow
+// A trail's steward on the Trail and Segment pages (segments/trail-updates).
+typealias StewardLine = SegmentPackage.StewardLine
+typealias StewardCard = SegmentPackage.StewardCard
+typealias StewardNotice = SegmentPackage.StewardNotice
+typealias WorkdayStrip = SegmentPackage.WorkdayStrip
+typealias TrailStatusLine = SegmentPackage.TrailStatusLine
+typealias TrailStewardTexts = SegmentPackage.TrailStewardTexts
 typealias MapSegmentLine = AppPackage.MapSegmentLine
 // The activity page (ios-native-activity-page): its contract, what its figures, cards, zones, laps and own lines say, and its menu.
 typealias DetailPackage = AppPackage.detail

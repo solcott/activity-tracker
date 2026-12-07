@@ -227,6 +227,8 @@ enum class ClubAction {
 enum class ClubTab {
     Feed,
     Events,
+    /** An approved steward's trails (clubs/trail-stewards), shown to everyone. */
+    Trails,
     Discussions,
     Stats,
     About,
@@ -349,8 +351,34 @@ data class ClubState(
     val week: ClubWeek? = null,
     /** Whether About lists every member the club shows the viewer rather than the first eight. */
     val allMembersShown: Boolean = false,
+    /** The trails a steward club looks after, closed then open (clubs/trail-stewards); loaded only while Our trails is shown. */
+    val trails: ContentState<ClubTrailGroups> = ContentState(ClubTrailGroups()),
+    /** Whether the viewer may post the club's trail updates: an owner, admin or steward of an approved steward. */
+    val canPostTrails: Boolean = false,
+    /** The status sheet, while it's open. */
+    val statusSheet: TrailStatusSheet? = null,
     val eventSink: (ClubEvent) -> Unit = {},
 ) : CircuitUiState {
+    /** Whether the club is an approved steward now, which offers Our trails to everyone (clubs/trail-stewards). */
+    val isSteward: Boolean
+        get() = ClubStewardTexts.isActive(content.data?.stewardship)
+
+    /** "Steward of 14 trails" in the header, for an approved steward; null otherwise. */
+    val stewardBadge: AppText?
+        get() = ClubStewardTexts.badge(content.data?.stewardship)
+
+    /** The club's verified domain, shown as its badge beside its handle; null without one. */
+    val domain: String?
+        get() = content.data?.basic?.domain?.value
+
+    /** The domain badge a member's compact identity row shows: only beside an approved steward's badge, unlike the full header. */
+    val compactDomain: String?
+        get() = stewardBadge?.let { domain }
+
+    /** Our trails' groups, typed for Swift. */
+    val trailGroups: ClubTrailGroups
+        get() = trails.data
+
     /** The loaded club, typed for Swift. */
     val view: ClubView?
         get() = content.data
@@ -537,9 +565,13 @@ data class ClubState(
     val tabs: ImmutableList<ClubTab>
         get() =
             when {
-                isMember && canReadFeed -> ClubTab.entries.toImmutableList()
+                isMember && canReadFeed -> ClubTab.entries.filter { it != ClubTab.Trails || isSteward }.toImmutableList()
                 else ->
-                    listOfNotNull(ClubTab.Feed.takeIf { canReadFeed }, ClubTab.Events.takeIf { canReadEvents })
+                    listOfNotNull(
+                            ClubTab.Feed.takeIf { canReadFeed },
+                            ClubTab.Events.takeIf { canReadEvents },
+                            ClubTab.Trails.takeIf { isSteward },
+                        )
                         .takeIf { it.isNotEmpty() }
                         ?.let { (it + ClubTab.About).toImmutableList() } ?: persistentListOf()
             }
@@ -613,6 +645,7 @@ data class ClubState(
                 ClubTab.Events -> eventsOn == true && (events.canLoadMore || pastEvents.canLoadMore)
                 ClubTab.Discussions -> discussionsOn == true && threads.canLoadMore
                 ClubTab.Stats -> statsContent?.everCounted == true && board.canLoadMore
+                ClubTab.Trails,
                 ClubTab.About -> false
             }
 
@@ -779,6 +812,18 @@ sealed interface ClubEvent {
 
     /** About's "All 37": lists every member the club shows, not only the first eight. */
     data object ShowAllMembers : ClubEvent
+
+    /** Opens an Our trails row's trail or segment page. */
+    data class OpenTrail(val row: ClubTrailRow) : ClubEvent
+
+    /** Opens the status sheet on [uri], from its row's pill, for members who may post. */
+    data class ChangeTrailStatus(val uri: String) : ClubEvent
+
+    /** Opens the status sheet on its trail picker, from Our trails' heading. */
+    data object PostToSeveral : ClubEvent
+
+    /** Loads Our trails again after it failed. */
+    data object RetryTrails : ClubEvent
 }
 
 /** How many members About lists before "All 37". */

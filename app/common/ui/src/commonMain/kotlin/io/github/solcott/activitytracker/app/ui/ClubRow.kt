@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -100,8 +101,9 @@ fun ClubRow(
 
 /**
  * A club as one line at the top of its page (DESIGN.md "Club identity row"): the 40px club avatar with [ClubRow]'s corners, the name in
- * semibold, and a muted [line] with the place and member count, then [trailing], the page's main action (the Member menu). The text reads
- * as one element, [spoken] ("Lone Peak Riders, Draper, Utah, 37 members"); the action stays a control of its own.
+ * semibold, and a muted [line] with the place and member count, an approved steward's [domain] and [steward] badges under it, then
+ * [trailing], the page's main action (the Member menu). The text reads as one element, [spoken] ("Lone Peak Riders, Draper, Utah, 37
+ * members"); the action stays a control of its own.
  */
 @Composable
 fun ClubIdentityRow(
@@ -109,6 +111,8 @@ fun ClubIdentityRow(
     line: String?,
     spoken: String?,
     modifier: Modifier = Modifier,
+    domain: String? = null,
+    steward: String? = null,
     trailing: @Composable () -> Unit = {},
 ) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -135,6 +139,8 @@ fun ClubIdentityRow(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+                // An approved steward's "Steward of 14 trails" and verified domain (clubs/trail-stewards), as the full header shows them.
+                ClubBadges(visibility = null, steward = steward, domain = domain, Modifier.padding(top = 2.dp))
             }
         }
         trailing()
@@ -146,19 +152,24 @@ fun ClubIdentityRow(
  * picked from its DID (`ClubRowTexts.avatarTone`) while the picture loads, fails or is missing. Decorative: the name is always beside it.
  */
 @Composable
-fun ClubAvatar(club: ClubViewBasic, size: Dp, modifier: Modifier = Modifier) {
+fun ClubAvatar(club: ClubViewBasic, size: Dp, modifier: Modifier = Modifier) =
+    ClubAvatar(club.did.value, club.displayName, club.avatar, size, modifier)
+
+/** [ClubAvatar] for the club [did] named [name], where only those are at hand (a trail's steward line). */
+@Composable
+fun ClubAvatar(did: String, name: String, avatar: String?, size: Dp, modifier: Modifier = Modifier) {
     val dark = MaterialTheme.colorScheme.surface.luminance() < HALF
-    val tone = Color(OPAQUE or ClubRowTexts.avatarRgb(club, dark))
+    val tone = Color(OPAQUE or ClubRowTexts.avatarRgbOf(did, dark))
     Box(
         modifier.size(size).clip(clubAvatarShape(size)).background(tone),
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            avatarInitial(club.displayName).string(),
+            avatarInitial(name).string(),
             color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.labelLarge,
         )
-        club.avatar?.let { url ->
+        avatar?.let { url ->
             AsyncImage(url, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         }
     }
@@ -187,5 +198,19 @@ fun ClubRowsCard(title: String?, count: Int, modifier: Modifier = Modifier, row:
     Column(modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 16.dp)) {
         title?.let { AppSectionHeader(it) }
         AppStripCard(0 until count) { index, _ -> row(index) }
+    }
+}
+
+/**
+ * A club's badges, in the one order every club header shows them: its [visibility], an approved steward's "Steward of 14 trails" and its
+ * verified [domain]. Wrapping, so a badge moves under the others rather than being squeezed beside them; nothing when there are none.
+ */
+@Composable
+fun ClubBadges(visibility: String?, steward: String?, domain: String?, modifier: Modifier = Modifier) {
+    if (visibility == null && steward == null && domain == null) return
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        visibility?.let { MarkBadge(it) }
+        steward?.let { MarkBadge(it) }
+        domain?.let { DomainBadge(it) }
     }
 }

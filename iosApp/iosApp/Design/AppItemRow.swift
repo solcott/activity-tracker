@@ -11,6 +11,8 @@ struct AppItemRow<Leading: View, Trailing: View>: View {
     private let summary: Text?
     private var figure: AppItemFigure?
     private var firstLine = false
+    private var linesWarn = false
+    private var markAfterTrailing = false
     private let leading: Leading
     private let opens: (() -> Void)?
     private let disclosure: Bool
@@ -40,6 +42,9 @@ struct AppItemRow<Leading: View, Trailing: View>: View {
                 content
             }
             trailing
+            if markAfterTrailing, opens != nil {
+                DisclosureMark()
+            }
         }
     }
 
@@ -78,11 +83,26 @@ struct AppItemRow<Leading: View, Trailing: View>: View {
         VStack(alignment: .leading, spacing: 2) {
             title.foregroundStyle(.primary)
             ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-                line.font(.subheadline).foregroundStyle(.secondary)
+                line.font(.subheadline).foregroundStyle(linesWarn ? AnyShapeStyle(.error) : AnyShapeStyle(.secondary))
             }
         }
         // The summary or figure keeps its width, and the title and its lines wrap in what is left, as the shared row lays them out.
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// This row with its lines in the error colour while `warns` (a stewardship that lapsed), else the secondary one.
+    func linesWarn(_ warns: Bool) -> Self {
+        var row = self
+        row.linesWarn = warns
+        return row
+    }
+
+    /// This row with the disclosure mark after its trailing control, for a row with one that also opens something when tapped (a
+    /// trail's status pill on Our trails).
+    func disclosed() -> Self {
+        var row = self
+        row.markAfterTrailing = true
+        return row
     }
 
     /// This row laid out on its title's first line, with `figure` at its end when there is one (no leader, no figure).
@@ -143,6 +163,6 @@ extension AppItemRow where Trailing == EmptyView {
 extension AppItemRow where Leading == EmptyView, Trailing == EmptyView {
     /// A row with no picture: one that opens something when tapped, with the disclosure mark, or one that only shows when `opens` is nil.
     init(_ title: Text, lines: [Text] = [], summary: Text? = nil, opens: (() -> Void)? = nil) {
-        self.init(title, lines: lines, summary: summary, opens: opens) { EmptyView() }
+        self.init(title, lines: lines, summary: summary, opens: opens, leading: { EmptyView() })
     }
 }

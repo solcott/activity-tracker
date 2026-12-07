@@ -2,6 +2,7 @@
 
 package io.github.solcott.activitytracker.appview.admin
 
+import io.ktor.http.encodeURLParameter
 import java.util.Locale
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -11,6 +12,7 @@ import kotlinx.html.FlowContent
 import kotlinx.html.FormMethod
 import kotlinx.html.TBODY
 import kotlinx.html.TR
+import kotlinx.html.a
 import kotlinx.html.button
 import kotlinx.html.div
 import kotlinx.html.form
@@ -76,6 +78,11 @@ internal fun durationText(d: Duration): String {
         minutes > 0 -> "$minutes min"
         else -> "$seconds s"
     }
+}
+
+/** A link to [uri]'s page on the Segments page. */
+internal fun FlowContent.segmentLink(uri: String) {
+    a(href = "/admin/segments/segment?uri=${uri.encodeURLParameter()}") { +uri }
 }
 
 /** Epoch millis as an instant, for the many columns stored that way. */

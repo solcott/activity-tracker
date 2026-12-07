@@ -311,6 +311,16 @@
       "kotlin": "ClubStatsTotal",
       "reason": "Named for the club it belongs to, as the club types are."
     },
+    "app.activitytracker.club.defs#stewardshipView": {
+      "kotlin": "ClubStewardshipView",
+      "reason": "Named for the club it belongs to, as the club types are.",
+      "fields": {
+        "state": {
+          "constants": "ClubStewardshipState",
+          "reason": "Named for the club it belongs to."
+        }
+      }
+    },
     "app.activitytracker.club.defs#threadActivityEmbed": {
       "kotlin": "ClubThreadEmbedView.Activity",
       "reason": "A member of the thread view's embed union, nested in it."
@@ -405,6 +415,18 @@
         }
       }
     },
+    "app.activitytracker.club.getClubTrails#clubTrailView": {
+      "fields": {
+        "kind": {
+          "constants": "ClubTrailKind",
+          "reason": "Named for the club trail it belongs to."
+        },
+        "tags": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        }
+      }
+    },
     "app.activitytracker.club.getEvents": {
       "fields": {
         "params.when": {
@@ -446,6 +468,16 @@
       "kotlin": "ClubRsvpDetailsRecord",
       "reason": "Named for the club it belongs to, as the club types are."
     },
+    "app.activitytracker.club.stewardshipApplication": {
+      "kotlin": "ClubStewardshipApplicationRecord",
+      "reason": "Named for the club it belongs to, as the club types are.",
+      "fields": {
+        "subjects": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        }
+      }
+    },
     "app.activitytracker.club.thread": {
       "kotlin": "ClubThreadRecord",
       "reason": "Named for the club it belongs to, as the club types are.",
@@ -467,6 +499,28 @@
     "app.activitytracker.club.thread#segment": {
       "kotlin": "ClubThreadEmbed.Segment",
       "reason": "A member of the thread's embed union, nested in it."
+    },
+    "app.activitytracker.club.trailUpdate": {
+      "kotlin": "ClubTrailUpdateRecord",
+      "reason": "Named for the club it belongs to, as the club types are.",
+      "fields": {
+        "status": {
+          "constants": "OfficialTrailState",
+          "reason": "Open and closed, as the official status's state."
+        },
+        "conditions[]": {
+          "constants": "TrailCondition",
+          "reason": "The condition tags a report and its summary name."
+        },
+        "conditions": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        },
+        "images": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        }
+      }
     },
     "app.activitytracker.feed.activity": {
       "fields": {
@@ -1346,6 +1400,14 @@
         }
       }
     },
+    "app.activitytracker.feed.defs#stewardStatus": {
+      "fields": {
+        "state": {
+          "constants": "OfficialTrailState",
+          "reason": "Open and closed, as the official status's state."
+        }
+      }
+    },
     "app.activitytracker.feed.defs#trailAttributes": {
       "fields": {
         "smoothness": {
@@ -1419,6 +1481,14 @@
         "mayHaveChanged": {
           "default": true,
           "reason": "Read as the lexicon's default, false, when absent, as the hand-written view had it."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#trailNoticeView": {
+      "fields": {
+        "images": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
         }
       }
     },
@@ -1511,6 +1581,14 @@
         "website": {
           "constants": "TrailSource",
           "reason": "Its known values, shared by every field that takes them."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#trailStewardship": {
+      "fields": {
+        "tags": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
         }
       }
     },

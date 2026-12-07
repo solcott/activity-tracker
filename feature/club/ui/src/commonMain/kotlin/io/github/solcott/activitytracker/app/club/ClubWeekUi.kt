@@ -31,6 +31,8 @@ internal fun LazyListScope.memberIdentity(state: ClubState, retry: () -> Unit, l
             line = ClubPageTexts.compactLine(state)?.string(),
             spoken = ClubPageTexts.identitySpoken(state)?.string(),
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+            domain = state.compactDomain,
+            steward = state.stewardBadge?.string(),
         ) {
             MemberMenu(state, !state.acting, leave)
         }

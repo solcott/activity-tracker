@@ -1,0 +1,50 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.club.trailUpdate",
+  "defs": {
+    "main": {
+      "type": "record",
+      "description": "What a trail organization says about trails it looks after (segments/trail-updates): their status, a notice and condition tags. Written as the club by its owners, admins or stewards with its group session into the club's app.activitytracker.space.clubTrails space, which anyone may read. The AppView applies it only to subjects within the club's approved stewardship (clubs/trail-stewards) and only until expiresAt; for each subject, the club's newest update with a status sets the status, the newest with a notice the notice, and the newest with tags the tags.",
+      "key": "tid",
+      "record": {
+        "type": "object",
+        "required": ["subjects", "expiresAt", "createdAt"],
+        "properties": {
+          "subjects": {
+            "type": "array",
+            "minLength": 1,
+            "maxLength": 100,
+            "items": { "type": "string", "format": "at-uri" },
+            "description": "The app.activitytracker.feed.path and app.activitytracker.feed.segment records it is about."
+          },
+          "status": {
+            "type": "string",
+            "maxLength": 16,
+            "knownValues": ["open", "closed"],
+            "description": "Whether the subjects are open or closed. Absent leaves their status as the club last set it. An unknown value is ignored."
+          },
+          "reopensAt": { "type": "string", "format": "datetime", "description": "When a closed subject is expected to reopen. Ignored unless status is closed." },
+          "notice": { "type": "string", "maxLength": 3000, "maxGraphemes": 300, "description": "A dated note shown at the top of the subjects' conditions until expiresAt, such as a reroute." },
+          "images": {
+            "type": "array",
+            "maxLength": 4,
+            "items": { "type": "ref", "ref": "app.activitytracker.feed.activity#image" },
+            "description": "Photos with the notice, re-encoded by the client without their metadata, location included."
+          },
+          "conditions": {
+            "type": "array",
+            "maxLength": 10,
+            "items": {
+              "type": "string",
+              "maxLength": 32,
+              "knownValues": ["dry", "tacky", "wet", "muddy", "snow", "ice", "downedTree", "overgrown", "washedOut", "closed"]
+            },
+            "description": "Condition tags, as feed.trailReport#conditions. They lead the subjects' conditions for 14 days from when the AppView indexed the update. Unknown values are ignored."
+          },
+          "expiresAt": { "type": "string", "format": "datetime", "description": "When it stops applying: at most 90 days after createdAt, else read as 90 days after it." },
+          "createdAt": { "type": "string", "format": "datetime" }
+        }
+      }
+    }
+  }
+}

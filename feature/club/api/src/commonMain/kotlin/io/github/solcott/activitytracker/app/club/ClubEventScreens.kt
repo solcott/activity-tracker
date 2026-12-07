@@ -66,6 +66,11 @@ data class ClubEventScreen(val club: String, val rkey: String) : Screen {
     /** The event's repo-style URI, as the AppView names it. */
     val uri: AtUri
         get() = AtUri.of(Did(club), Nsid.CALENDAR_EVENT, rkey)
+
+    companion object {
+        /** The page of the event at [uri] (a club's events-space record, as the AppView names it); null for a URI with no record key. */
+        fun of(uri: String): ClubEventScreen? = AtUri(uri).let { at -> at.rkey?.let { ClubEventScreen(at.authority, it) } }
+    }
 }
 
 /** An event as its page loaded it: the event, its club, the club's cover, and who answered (null for a non-member). */

@@ -9,6 +9,8 @@ import androidx.compose.runtime.setValue
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
+import io.github.solcott.activitytracker.app.club.ClubEventScreen
+import io.github.solcott.activitytracker.app.club.ClubScreen
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.mapContent
 import io.github.solcott.activitytracker.app.names.rememberPlaceNames
@@ -18,6 +20,7 @@ import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberRetainedExtra
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.segments.SegmentNames
@@ -60,6 +63,7 @@ fun SegmentPresenter(
     trailContributions: TrailContributions,
     trailReports: TrailReports,
     feed: FeedRepository,
+    clubs: ClubRepository,
     clock: Clock,
 ): SegmentState {
     // The segment shown: the screen's, or another of its segment group chosen on the page (segments/segment-groups), swapped in place so
@@ -118,7 +122,7 @@ fun SegmentPresenter(
         )
 
     val trail = rememberTrailFields(segment, trailContributions)
-    val reports = rememberReportFields(segment, ownEfforts.data, trailReports, feed, clock) { navigator.goTo(it) }
+    val reports = rememberReportFields(segment, ownEfforts.data, trailReports, feed, clubs, clock) { navigator.goTo(it) }
 
     return SegmentState(
         content = content,
@@ -139,6 +143,8 @@ fun SegmentPresenter(
     ) { event ->
         when (event) {
             SegmentEvent.Back -> navigator.pop()
+            is SegmentEvent.OpenClub -> navigator.goTo(ClubScreen(event.did))
+            is SegmentEvent.OpenWorkday -> ClubEventScreen.of(event.uri)?.let(navigator::goTo)
             SegmentEvent.Retry -> reload.retry()
             SegmentEvent.ToggleStar -> {
                 val loaded = segment

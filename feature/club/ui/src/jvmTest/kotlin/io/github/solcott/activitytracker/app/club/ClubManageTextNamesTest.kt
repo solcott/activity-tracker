@@ -51,6 +51,7 @@ class ClubManageTextNamesTest {
                 } +
                 create.flatMap { listOf(CreateClubTexts.about(it), CreateClubTexts.barTitle(it.editing), CreateClubTexts.barLine(it)) } +
                 listOf(CreateClubTexts.photoAction(true), CreateClubTexts.photoAction(false)) +
+                CreateClubTexts.kindOptions.flatMap { listOfNotNull(it.title, it.line) } +
                 invite.flatMap {
                     listOf(ClubInvitePeopleTexts.title(it.clubName), it.emptyText) + it.sections.map { group -> group.title }
                 } +

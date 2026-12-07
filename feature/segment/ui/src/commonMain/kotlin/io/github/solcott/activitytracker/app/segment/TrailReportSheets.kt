@@ -31,19 +31,18 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import io.github.solcott.activitytracker.app.ui.AddPhotosTile
 import io.github.solcott.activitytracker.app.ui.ErrorText
-import io.github.solcott.activitytracker.app.ui.RemovablePhotoTile
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
-import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
+import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
@@ -64,14 +63,12 @@ import io.github.solcott.activitytracker.composeApp.resources.trail_report_note
 import io.github.solcott.activitytracker.composeApp.resources.trail_report_on_trail
 import io.github.solcott.activitytracker.composeApp.resources.trail_report_post
 import io.github.solcott.activitytracker.composeApp.resources.trail_report_public
-import io.github.solcott.activitytracker.composeApp.resources.trail_report_remove_picked
 import io.github.solcott.activitytracker.composeApp.resources.trail_report_share_body
 import io.github.solcott.activitytracker.composeApp.resources.trail_report_share_confirm
 import io.github.solcott.activitytracker.composeApp.resources.trail_report_share_title
 import io.github.solcott.activitytracker.composeApp.resources.trail_report_sheet_title
 import io.github.solcott.activitytracker.composeApp.resources.trail_report_surface
 import io.github.solcott.activitytracker.lexicon.app.TrailReportRecord
-import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -118,8 +115,8 @@ private fun ReportSheetContent(sheet: ReportSheet, fields: ReportFields) {
             Text(stringResource(Res.string.trail_report_sheet_title), style = MaterialTheme.typography.headlineSmall)
             Text(sheet.subtitle.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        TagGroup(stringResource(Res.string.trail_report_surface), sheet.surface, send)
-        TagGroup(stringResource(Res.string.trail_report_on_trail), sheet.onTrail, send)
+        TagToggleGroup(stringResource(Res.string.trail_report_surface), sheet.surface, { send(ReportEvent.Toggle(it)) })
+        TagToggleGroup(stringResource(Res.string.trail_report_on_trail), sheet.onTrail, { send(ReportEvent.Toggle(it)) })
         AppTextField(
             state = sheet.note,
             label = stringResource(Res.string.trail_report_note),
@@ -128,7 +125,20 @@ private fun ReportSheetContent(sheet: ReportSheet, fields: ReportFields) {
             lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2),
             modifier = Modifier.fillMaxWidth(),
         )
-        PickedPhotos(sheet, send)
+        PickedPhotoTiles(
+            sheet.photos,
+            onRemove = { send(ReportEvent.RemovePhoto(it)) },
+            onAdd = if (sheet.canAddPhotos) ({ send(ReportEvent.OpenAddPhotos) }) else null,
+        )
+        // An organization's owners, admins and stewards may post it as the club (clubs/trail-stewards); one at most.
+        sheet.clubs.forEach { club ->
+            AppSwitchRow(
+                title = club.label.string(),
+                checked = sheet.postsAs(club),
+                onCheckedChange = { on -> send(ReportEvent.PostAs(club.did.takeIf { on })) },
+                placement = HighlightPlacement.Bleed,
+            )
+        }
         Text(
             stringResource(Res.string.trail_report_public),
             style = MaterialTheme.typography.bodySmall,
@@ -141,60 +151,13 @@ private fun ReportSheetContent(sheet: ReportSheet, fields: ReportFields) {
     }
 }
 
-@Composable
-private fun TagGroup(title: String, tags: ImmutableList<TagToggle>, send: (ReportEvent) -> Unit) {
-    Column {
-        AppSectionHeader(title, inset = 0.dp)
-        FlexBox(
-            config = {
-                wrap(FlexWrap.Wrap)
-                columnGap(8.dp)
-            },
-        ) {
-            tags.forEach { tag ->
-                val warn = MaterialTheme.colorScheme.error
-                AppFilterChip(
-                    selected = tag.selected,
-                    onClick = { send(ReportEvent.Toggle(tag.value)) },
-                    label = { Text(tag.label.string(), color = if (tag.warns) warn else Color.Unspecified) },
-                    leadingIcon = if (tag.warns) ({ PlatformIcon(AppIcon.Closed, null, tint = warn, size = 18.dp) }) else null,
-                )
-            }
-        }
-    }
-}
-
-/** The photos the report will carry, each with a remove button, and a tile opening the add-photos screen while there's room. */
-@Composable
-private fun PickedPhotos(sheet: ReportSheet, send: (ReportEvent) -> Unit) {
-    FlexBox(
-        config = {
-            wrap(FlexWrap.Wrap)
-            gap(8.dp)
-        },
-    ) {
-        sheet.photos.forEach { photo ->
-            RemovablePhotoTile(
-                stringResource(Res.string.trail_report_remove_picked),
-                onRemove = { send(ReportEvent.RemovePhoto(photo.key)) },
-                size = SHEET_TILE,
-            ) {
-                AsyncImage(photo.url, contentDescription = photo.alt, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            }
-        }
-        if (sheet.canAddPhotos) {
-            AddPhotosTile(stringResource(Res.string.trail_add_photos), onClick = { send(ReportEvent.OpenAddPhotos) }, size = SHEET_TILE)
-        }
-    }
-}
-
 /**
  * The add-photos screen, in the sheet's place: Take photo (where there's a camera) and Choose from library, which add straight to the
  * report; then the viewer's own rides that passed the segment, each with its visibility, whose photos are ticked and added together.
  */
 @Composable
 private fun AddPhotosContent(add: AddPhotos, segmentName: String, send: (ReportEvent) -> Unit) {
-    val room = (TrailReportRecord.MAX_IMAGES - add.picked).coerceAtLeast(1)
+    val room = ReportPhotoChoice.room(add.picked, TrailReportRecord.MAX_IMAGES).coerceAtLeast(1)
     val picks = rememberPhotoPicks(room) { send(ReportEvent.AddPicked(it)) }
     Column(Modifier.padding(bottom = 24.dp)) {
         AppSheetHeader(
@@ -268,7 +231,7 @@ private fun VisibilityTag(label: String) {
 private fun RidePhotoTile(photo: RidePhoto, onToggle: () -> Unit) {
     val ring = if (photo.selected) MaterialTheme.colorScheme.primary else Color.Transparent
     Box(
-        Modifier.size(SHEET_TILE)
+        Modifier.size(SHEET_PHOTO_TILE)
             .alpha(if (photo.enabled || photo.selected) 1f else DISABLED_ALPHA)
             .clip(THUMB_SHAPE)
             .border(3.dp, ring, THUMB_SHAPE)
@@ -293,5 +256,4 @@ private fun RidePhotoTile(photo: RidePhoto, onToggle: () -> Unit) {
     }
 }
 
-private val SHEET_TILE = 88.dp
 private const val DISABLED_ALPHA = 0.4f

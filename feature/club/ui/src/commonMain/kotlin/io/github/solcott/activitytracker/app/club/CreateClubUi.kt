@@ -35,6 +35,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.slack.circuit.codegen.annotations.CircuitInject
+import io.github.solcott.activitytracker.app.ui.ChoiceOptions
 import io.github.solcott.activitytracker.app.ui.SearchField
 import io.github.solcott.activitytracker.app.ui.SegmentsMap
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
@@ -76,6 +77,7 @@ import io.github.solcott.activitytracker.composeApp.resources.create_club_home_s
 import io.github.solcott.activitytracker.composeApp.resources.create_club_home_search_unavailable
 import io.github.solcott.activitytracker.composeApp.resources.create_club_home_use_pin
 import io.github.solcott.activitytracker.composeApp.resources.create_club_host_unavailable
+import io.github.solcott.activitytracker.composeApp.resources.create_club_kind
 import io.github.solcott.activitytracker.composeApp.resources.create_club_name
 import io.github.solcott.activitytracker.composeApp.resources.create_club_photo_remove
 import io.github.solcott.activitytracker.composeApp.resources.create_club_sports
@@ -86,8 +88,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Create club (clubs/club-page, redesign-club-management D5): built like Edit profile, the cover and avatar picker at the top, then a card
- * of summary strips (Name, Sports, Home, About), each opening in place, one at a time, then the Access strips, and the Save and publish
- * bar's one filled Create club, unavailable with why on its line. A strip whose field is wrong opens itself; a failed create keeps
+ * of summary strips (Name, Sports, Kind, Home, About), each opening in place, one at a time, then the Access strips, and the Save and
+ * publish bar's one filled Create club, unavailable with why on its line. A strip whose field is wrong opens itself; a failed create keeps
  * everything and says why in a banner over the bar.
  */
 @CircuitInject(CreateClubScreen::class, SessionScope::class)
@@ -148,6 +150,15 @@ private fun ClubForm(state: CreateClubState, modifier: Modifier = Modifier) {
                             )
                         }
                     }
+                }
+                AppStripDivider()
+                AppSummaryStrip(
+                    stringResource(Res.string.create_club_kind),
+                    CreateClubTexts.kind(state.kind).string(),
+                    open == KIND,
+                    { toggle(KIND) },
+                ) {
+                    ChoiceOptions(CreateClubTexts.kindOptions, state.kind, onSelect = { state.eventSink(CreateClubEvent.KindChanged(it)) })
                 }
                 AppStripDivider()
                 AppSummaryStrip(
@@ -301,6 +312,7 @@ private fun ColumnScope.PinPicker(state: CreateClubState) {
 
 private const val NAME = "name"
 private const val SPORTS = "sports"
+private const val KIND = "kind"
 private const val HOME = "home"
 private const val ABOUT = "about"
 

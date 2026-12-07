@@ -168,6 +168,12 @@ data class UiError(val kind: Kind, val reason: DataError? = null) {
         DeleteClubEvent,
         TurnOnEvents,
         LoadCalendarFeed,
+        /** Looking after trails (clubs/trail-stewards): Our trails, posting an update, checking and using a domain, and applying. */
+        LoadClubTrails,
+        PostTrailUpdate,
+        CheckDomain,
+        UseDomain,
+        ApplyToSteward,
         /** A club's moderation (clubs/club-moderation): its open reports, answering one, and a member's own notice and appeal. */
         LoadClubReports,
         AnswerClubReport,

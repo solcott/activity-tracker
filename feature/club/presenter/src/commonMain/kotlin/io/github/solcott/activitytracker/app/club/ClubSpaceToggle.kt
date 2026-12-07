@@ -9,7 +9,6 @@ import androidx.compose.runtime.setValue
 import com.slack.circuit.retained.rememberRetained
 import io.github.solcott.activitytracker.app.SingleFlight
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.uiErrorOf
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.lexicon.Did
 
@@ -61,20 +60,18 @@ internal fun rememberClubSpaceToggle(
         turnOn = turn@{
                 val did = club ?: return@turn
                 onError(null)
-                flights.launch(key) {
-                    runSuspendCatching { turnOn(did) }
-                        .onSuccess {
-                            needsClubSignIn = false
-                            on = true
-                        }
-                        .onFailure { e ->
-                            if (isScopeMissing(e)) {
-                                needsClubSignIn = true
-                                onScopeMissing()
-                            } else {
-                                onError(uiErrorOf(failure, e))
-                            }
-                        }
+                flights.launchAsClub(
+                    key,
+                    failure,
+                    isScopeMissing,
+                    needsSignIn = {
+                        needsClubSignIn = it
+                        if (it) onScopeMissing()
+                    },
+                    onError = onError,
+                ) {
+                    turnOn(did)
+                    on = true
                 }
             },
         setNeedsClubSignIn = { needsClubSignIn = it },

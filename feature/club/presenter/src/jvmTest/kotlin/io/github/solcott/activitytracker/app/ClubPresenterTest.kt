@@ -69,6 +69,10 @@ import io.github.solcott.activitytracker.app.club.ReviewOutcome
 import io.github.solcott.activitytracker.app.club.ReviewReason
 import io.github.solcott.activitytracker.app.club.ReviewSubject
 import io.github.solcott.activitytracker.app.club.ReviewSubjectKind
+import io.github.solcott.activitytracker.app.club.StewardshipApplicationEvent
+import io.github.solcott.activitytracker.app.club.StewardshipApplicationPresenter
+import io.github.solcott.activitytracker.app.club.StewardshipApplicationScreen
+import io.github.solcott.activitytracker.app.club.TrailStatusEvent
 import io.github.solcott.activitytracker.app.inbox.InboxScreen
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.atproto.AtprotoConfig
@@ -92,6 +96,7 @@ import io.github.solcott.activitytracker.data.clubs.ClubPrefsRepository
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.clubs.ClubSignIn
 import io.github.solcott.activitytracker.data.clubs.ClubStatsRepository
+import io.github.solcott.activitytracker.data.clubs.ClubTrailRepository
 import io.github.solcott.activitytracker.data.clubs.GroupSessions
 import io.github.solcott.activitytracker.data.clubs.ReviewAnswer
 import io.github.solcott.activitytracker.data.clubs.RsvpAnswer
@@ -123,6 +128,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.ClubAccess
+import io.github.solcott.activitytracker.lexicon.app.ClubArea
 import io.github.solcott.activitytracker.lexicon.app.ClubEventDetailsRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubEventKind
 import io.github.solcott.activitytracker.lexicon.app.ClubEventView
@@ -130,11 +136,16 @@ import io.github.solcott.activitytracker.lexicon.app.ClubKind
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberListVisibility
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberView
 import io.github.solcott.activitytracker.lexicon.app.ClubRankBy
+import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.ClubRuleView
 import io.github.solcott.activitytracker.lexicon.app.ClubStatsPeriod
+import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipState
+import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipView
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadEmbed
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadView
+import io.github.solcott.activitytracker.lexicon.app.ClubTrailKind
+import io.github.solcott.activitytracker.lexicon.app.ClubTrailView
 import io.github.solcott.activitytracker.lexicon.app.ClubView
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.activitytracker.lexicon.app.ClubViewerState
@@ -145,6 +156,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivitiesByStart
 import io.github.solcott.activitytracker.lexicon.app.GetClub
 import io.github.solcott.activitytracker.lexicon.app.GetClubLeaderboard
 import io.github.solcott.activitytracker.lexicon.app.GetClubStats
+import io.github.solcott.activitytracker.lexicon.app.GetClubTrails
 import io.github.solcott.activitytracker.lexicon.app.GetClubViews
 import io.github.solcott.activitytracker.lexicon.app.GetClubs
 import io.github.solcott.activitytracker.lexicon.app.GetEvent
@@ -215,6 +227,7 @@ import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.todayIn
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -240,6 +253,15 @@ class ClubPresenterTest {
 
     /** The club `getClub` serves. */
     private var club = fakeClubView()
+
+    /** Whether the club's domain points at it yet, as the host's `checkGroupHandle` and `updateGroupHandle` find. */
+    private var domainPoints = false
+
+    /** What `getClubTrails` serves (clubs/trail-stewards). */
+    private var clubTrails = emptyList<ClubTrailView>()
+
+    /** Every trail update written as the club, as the `space.putRecord` body. */
+    private val trailPuts = CopyOnWriteArrayList<String>()
 
     /** What the club's host answers a join: `pending` or `admitted`. */
     private var joinAnswer = "pending"
@@ -388,6 +410,12 @@ class ClubPresenterTest {
                         )
                     path.endsWith(GetClub.method.nsid) ->
                         respond(AtJson.encodeToString(GetClub.Output.serializer(), GetClub.Output(club)), HttpStatusCode.OK, json)
+                    path.endsWith(GetClubTrails.method.nsid) ->
+                        respond(
+                            AtJson.encodeToString(GetClubTrails.Output.serializer(), GetClubTrails.Output(clubTrails)),
+                            HttpStatusCode.OK,
+                            json,
+                        )
                     failingSearch && path.endsWith(SearchActors.method.nsid) ->
                         respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
                     path.endsWith(SearchActors.method.nsid) ->
@@ -451,6 +479,15 @@ class ClubPresenterTest {
                             HttpStatusCode.OK,
                             json,
                         )
+                    request.url.host == "host.test" && path.endsWith(Nsid.ATGRP_CHECK_GROUP_HANDLE) -> {
+                        hostCalls += "checkGroupHandle"
+                        respond("""{"ready":$domainPoints}""", HttpStatusCode.OK, json)
+                    }
+                    request.url.host == "host.test" && path.endsWith(Nsid.ATGRP_UPDATE_GROUP_HANDLE) -> {
+                        hostCalls += "updateGroupHandle"
+                        if (domainPoints) respond("{}", HttpStatusCode.OK, json)
+                        else respond("""{"error":"HandleNotPointing"}""", HttpStatusCode.BadRequest, json)
+                    }
                     request.url.host == "host.test" && path.endsWith("org.atgrp.requestJoin") -> {
                         hostCalls += "requestJoin"
                         respond("""{"status":"$joinAnswer"}""", HttpStatusCode.OK, json)
@@ -550,12 +587,26 @@ class ClubPresenterTest {
                         hostCalls += "putRecord"
                         val put = (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString()
                         if (Nsid.LABEL_RECORD in put) labelPuts += put
+                        if (Nsid.CLUB_TRAIL_UPDATE in put) trailPuts += put
+                        if (Nsid.ATGRP_ROLE in put && "\"${ClubRole.STEWARD}\"" in put) hostCalls += "stewardRole"
                         respond(
                             """{"uri":"at:space/did:plc:lonepeak/org.atgrp.members/self/x/c/r","cid":"bafy"}""",
                             HttpStatusCode.OK,
                             json,
                         )
                     }
+                    // The club asking its own host for a space (its trails space, before posting): none yet, so it's made.
+                    request.url.host == "host.test" && path.endsWith("com.atproto.space.getSpace") -> {
+                        hostCalls += "getSpace"
+                        respond("""{"error":"SpaceNotFound"}""", HttpStatusCode.BadRequest, json)
+                    }
+                    request.url.host == "host.test" && path.endsWith("com.atproto.space.createSpace") -> {
+                        hostCalls += "createSpace"
+                        respond("""{"space":"at:space/did:plc:lonepeak/${Nsid.SPACE_CLUB_TRAILS}/self"}""", HttpStatusCode.OK, json)
+                    }
+                    // The club's service auth for telling the AppView about itself.
+                    request.url.host == "host.test" && path.endsWith("getServiceAuth") ->
+                        respond("""{"token":"a.b.c"}""", HttpStatusCode.OK, json)
                     request.url.host == "host.test" && path.endsWith("com.atproto.space.deleteRecord") -> {
                         hostCalls += "deleteRecord"
                         respond("{}", HttpStatusCode.OK, json)
@@ -601,6 +652,7 @@ class ClubPresenterTest {
                         val put = (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString()
                         if (Nsid.CLUB_THREAD in put) threadPuts += put
                         if (Nsid.CALENDAR_RSVP in put || Nsid.CLUB_RSVP_DETAILS in put) rsvpPuts += put
+                        if (Nsid.CLUB_TRAIL_UPDATE in put) trailPuts += put
                         respond(
                             """{"uri":"at:space/did:plc:lonepeak/org.atgrp.members/self/x/c/r","cid":"bafy"}""",
                             HttpStatusCode.OK,
@@ -704,6 +756,8 @@ class ClubPresenterTest {
 
     /** The club's events (clubs/club-events); built with [clubs]. */
     private lateinit var eventsRepo: ClubEventRepository
+    private lateinit var trailsRepo: ClubTrailRepository
+    private lateinit var segmentsRepo: SegmentRepository
 
     /** Whether the club has an events space; without, its authority answers `SpaceNotFound`. */
     private var eventsSpace = true
@@ -787,6 +841,8 @@ class ClubPresenterTest {
     private fun wireDiscussions(clients: SessionClients, db: AppDatabase, sessions: GroupSessions, zones: TestZones) {
         discussions = ClubDiscussionRepository(clients, sessions, zones.writer, zones.outbox, feed, db, Clock.System)
         eventsRepo = ClubEventRepository(clients, sessions, Clock.System)
+        trailsRepo = ClubTrailRepository(clients, sessions, Clock.System)
+        segmentsRepo = SegmentRepository(clients)
         val stars = SegmentStars(clients, zones.writer, zones.outbox, Clock.System)
         embedSources = ClubThreadEmbedSources(feed, stars, SegmentRepository(clients), DiveSiteRepository(clients))
     }
@@ -1121,6 +1177,21 @@ class ClubPresenterTest {
     }
 
     @Test
+    fun createMakesAClubUnlessATrailOrganizationIsChosen() = runTest {
+        val repository = clubs()
+        presenterTestOf({ CreateClubPresenter(FakeNavigator(CreateClubScreen), repository) }) {
+            val blank = awaitUntil { it.domain != null }
+            assertEquals(ClubKind.CLUB, blank.kind)
+            blank.eventSink(CreateClubEvent.KindChanged(ClubKind.ORGANIZATION))
+            val organization = awaitUntil { it.kind == ClubKind.ORGANIZATION }
+            // A kind the app doesn't know reads as a club, as readers treat one.
+            organization.eventSink(CreateClubEvent.KindChanged("guild"))
+            assertEquals(ClubKind.CLUB, awaitUntil { it.kind != ClubKind.ORGANIZATION }.kind)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun aSearchedPlaceBecomesTheHome() = runTest {
         val repository = clubs()
         presenterTestOf({ CreateClubPresenter(FakeNavigator(CreateClubScreen), repository) }) {
@@ -1175,6 +1246,7 @@ class ClubPresenterTest {
                 Clock.System,
                 listingAsks,
                 eventsRepo,
+                trailsRepo,
             )
         }) {
             val loaded = awaitUntil { it.view != null }
@@ -1204,6 +1276,7 @@ class ClubPresenterTest {
                 Clock.System,
                 listingAsks,
                 eventsRepo,
+                trailsRepo,
             )
         }) {
             val loaded = awaitUntil { it.view != null }
@@ -1236,6 +1309,7 @@ class ClubPresenterTest {
                 Clock.System,
                 listingAsks,
                 eventsRepo,
+                trailsRepo,
             )
         }) {
             val loaded = awaitUntil { it.view != null }
@@ -1270,6 +1344,7 @@ class ClubPresenterTest {
                 Clock.System,
                 listingAsks,
                 eventsRepo,
+                trailsRepo,
             )
         }) {
             val loaded = awaitUntil { it.view != null && it.members.isNotEmpty() }
@@ -1307,6 +1382,7 @@ class ClubPresenterTest {
                 Clock.System,
                 listingAsks,
                 eventsRepo,
+                trailsRepo,
             )
         }) {
             awaitUntil { it.view != null }.eventSink(ClubEvent.Join)
@@ -1329,6 +1405,7 @@ class ClubPresenterTest {
                 Clock.System,
                 listingAsks,
                 eventsRepo,
+                trailsRepo,
             )
         }) {
             assertEquals(ClubAction.Requested, awaitUntil { it.view != null && it.requested }.action)
@@ -1356,6 +1433,7 @@ class ClubPresenterTest {
                 Clock.System,
                 listingAsks,
                 eventsRepo,
+                trailsRepo,
             )
         }) {
             assertEquals(ClubAction.InviteOnly, awaitUntil { it.view != null }.action)
@@ -1383,6 +1461,7 @@ class ClubPresenterTest {
                 Clock.System,
                 listingAsks,
                 eventsRepo,
+                trailsRepo,
             )
         }) {
             val loaded = awaitUntil { it.view != null }
@@ -1419,6 +1498,7 @@ class ClubPresenterTest {
                 Clock.System,
                 listingAsks,
                 eventsRepo,
+                trailsRepo,
             )
         }) {
             val loaded = awaitUntil { it.view != null }
@@ -1868,6 +1948,7 @@ class ClubPresenterTest {
                 Clock.System,
                 listingAsks,
                 eventsRepo,
+                trailsRepo,
             )
         }) {
             val loaded = awaitUntil { it.content.hasLoaded }
@@ -1907,6 +1988,7 @@ class ClubPresenterTest {
                 Clock.System,
                 listingAsks,
                 eventsRepo,
+                trailsRepo,
             )
         }) {
             awaitUntil { it.content.hasLoaded }.eventSink(ClubEvent.SelectTab(ClubTab.Stats))
@@ -1937,6 +2019,7 @@ class ClubPresenterTest {
                 Clock.System,
                 listingAsks,
                 eventsRepo,
+                trailsRepo,
             )
         }) {
             val member = awaitUntil { it.listedHere == true }
@@ -1982,6 +2065,7 @@ class ClubPresenterTest {
             Clock.System,
             listingAsks,
             eventsRepo,
+            trailsRepo,
         )
 
     @Test
@@ -2773,6 +2857,7 @@ class ClubPresenterTest {
                 Clock.System,
                 listingAsks,
                 eventsRepo,
+                trailsRepo,
             )
         }) {
             val asked = awaitUntil { it.askingListing }
@@ -2802,6 +2887,7 @@ class ClubPresenterTest {
                 Clock.System,
                 listingAsks,
                 eventsRepo,
+                trailsRepo,
             )
         }) {
             val again = awaitUntil { it.shownToNonMembers != null }
@@ -2830,6 +2916,7 @@ class ClubPresenterTest {
                 Clock.System,
                 listingAsks,
                 eventsRepo,
+                trailsRepo,
             )
         }) {
             awaitUntil { it.askingListing }.eventSink(ClubEvent.AnswerListing(show = true))
@@ -2861,6 +2948,7 @@ class ClubPresenterTest {
                 Clock.System,
                 listingAsks,
                 eventsRepo,
+                trailsRepo,
             )
         }) {
             val member = awaitUntil { it.listedHere != null }
@@ -2890,6 +2978,7 @@ class ClubPresenterTest {
                 Clock.System,
                 listingAsks,
                 eventsRepo,
+                trailsRepo,
             )
         }) {
             val outsider = awaitUntil { it.view != null }
@@ -3384,6 +3473,193 @@ class ClubPresenterTest {
             testScheduler.runCurrent()
             assertEquals(ClubThreadShown.TakenDown, mostRecentItemOr(loaded).page!!.shown, "a takedown can't be shown")
             assertTrue(selfEvents.isEmpty() && appeals.isEmpty())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** Lone Peak Riders as an approved steward organization, with the viewer holding [roles]. */
+    private fun stewardClub(roles: List<String> = listOf("owner", "member")) =
+        fakeClubView(roles = roles)
+            .let { it.copy(basic = it.basic.copy(kind = ClubKind.ORGANIZATION)) }
+            .copy(stewardship = ClubStewardshipView(ClubStewardshipState.APPROVED, trailCount = 2, decidedAt = Clock.System.now()))
+
+    private fun trail(name: String) =
+        ClubTrailView(
+            AtUri("at://did:plc:importer/${Nsid.FEED_PATH}/${name.lowercase().replace(' ', '-')}"),
+            kind = ClubTrailKind.PATH,
+            name = name,
+        )
+
+    @Test
+    fun ourTrailsPostAsTheClubMovesTheRowAtOnce() = runTest {
+        club = stewardClub()
+        clubTrails = listOf(trail("Corner Canyon"), trail("Ghost Falls"))
+        val repository = clubs()
+        actAsClub(OAuthClientConfig.CLUB_SCOPE)
+        presenterTestOf({ clubPage(repository) }) {
+            val loaded = awaitUntil { it.isSteward && ClubTab.Trails in it.tabs }
+            loaded.eventSink(ClubEvent.SelectTab(ClubTab.Trails))
+            val listed = awaitUntil { it.trailGroups.open.size == 2 }
+            assertTrue(listed.canPostTrails, "an owner of a steward posts its updates")
+            val corner = listed.trailGroups.open.first { it.name == "Corner Canyon" }
+            listed.eventSink(ClubEvent.ChangeTrailStatus(corner.uri))
+            val sheet = awaitUntil { it.statusSheet != null }.statusSheet!!
+            assertEquals(AppText.written("Corner Canyon"), sheet.title)
+            sheet.eventSink(TrailStatusEvent.SetClosed(true))
+            awaitUntil { it.statusSheet?.closed == true }.statusSheet!!.eventSink(TrailStatusEvent.Post)
+            val posted = awaitUntil { it.statusSheet == null && it.trailGroups.closed.isNotEmpty() }
+            assertEquals(listOf("Corner Canyon"), posted.trailGroups.closed.map { it.name }, "moved to Closed before the AppView lists it")
+            val record = AtJson.parseToJsonElement(trailPuts.single()).jsonObject.getValue("record").jsonObject
+            assertEquals("closed", record.getValue("status").jsonPrimitive.content)
+            assertEquals(corner.uri, record.getValue("subjects").jsonArray.single().jsonPrimitive.content)
+            assertEquals(
+                listOf("getSpace", "stewardRole", "createSpace"),
+                hostCalls.filter { it in setOf("getSpace", "stewardRole", "createSpace") },
+                "asked as the club, the steward role written before the space naming it",
+            )
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun postingANoticeToSeveralTrailsLeavesTheirStatus() = runTest {
+        club = stewardClub()
+        clubTrails = listOf(trail("Corner Canyon"), trail("Ghost Falls"))
+        val repository = clubs()
+        actAsClub(OAuthClientConfig.CLUB_SCOPE)
+        presenterTestOf({ clubPage(repository) }) {
+            awaitUntil { it.isSteward }.eventSink(ClubEvent.SelectTab(ClubTab.Trails))
+            awaitUntil { it.trailGroups.open.size == 2 }.eventSink(ClubEvent.PostToSeveral)
+            val picking = awaitUntil { it.statusSheet?.picking == true }.statusSheet!!
+            assertNull(picking.closed, "neither Open nor Closed chosen")
+            assertEquals(-1, picking.statusIndex)
+            picking.picks.forEach { picking.eventSink(TrailStatusEvent.TogglePick(it.uri)) }
+            awaitUntil { it.statusSheet?.picks?.all { pick -> pick.picked } == true }.statusSheet!!.eventSink(TrailStatusEvent.DonePicking)
+            val sheet = awaitUntil { it.statusSheet?.canPost == true }.statusSheet!!
+            sheet.notice.edit { append("Reroute at the bridge") }
+            sheet.eventSink(TrailStatusEvent.Post)
+            awaitUntil { it.statusSheet == null }
+            val record = AtJson.parseToJsonElement(trailPuts.single()).jsonObject.getValue("record").jsonObject
+            assertFalse("status" in record, "a notice alone leaves each trail's status as it was")
+            assertEquals(2, record.getValue("subjects").jsonArray.size)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aTrailReopeningTodayStaysClosedThroughToday() = runTest {
+        club = stewardClub()
+        clubTrails = listOf(trail("Corner Canyon"))
+        val repository = clubs()
+        actAsClub(OAuthClientConfig.CLUB_SCOPE)
+        presenterTestOf({ clubPage(repository) }) {
+            awaitUntil { it.isSteward }.eventSink(ClubEvent.SelectTab(ClubTab.Trails))
+            val listed = awaitUntil { it.trailGroups.open.isNotEmpty() }
+            listed.eventSink(ClubEvent.ChangeTrailStatus(listed.trailGroups.open.single().uri))
+            val sheet = awaitUntil { it.statusSheet != null }.statusSheet!!
+            assertNull(sheet.closed, "no status of the club's own yet")
+            sheet.eventSink(TrailStatusEvent.SetReopens(Clock.System.todayIn(TimeZone.currentSystemDefault())))
+            awaitUntil { it.statusSheet?.closed == true }.statusSheet!!.eventSink(TrailStatusEvent.Post)
+            awaitUntil { it.statusSheet == null }
+            val record = AtJson.parseToJsonElement(trailPuts.single()).jsonObject.getValue("record").jsonObject
+            assertEquals("closed", record.getValue("status").jsonPrimitive.content)
+            val created = Instant.parse(record.getValue("createdAt").jsonPrimitive.content)
+            val expires = Instant.parse(record.getValue("expiresAt").jsonPrimitive.content)
+            assertTrue(expires > created, "shown until the end of the reopening day, not expired on posting")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun postingWithoutASessionAsTheClubAsksToSignInAsIt() = runTest {
+        club = stewardClub()
+        clubTrails = listOf(trail("Corner Canyon"))
+        val repository = clubs()
+        presenterTestOf({ clubPage(repository) }) {
+            awaitUntil { it.isSteward }.eventSink(ClubEvent.SelectTab(ClubTab.Trails))
+            awaitUntil { it.trailGroups.open.isNotEmpty() }.eventSink(ClubEvent.PostToSeveral)
+            val picking = awaitUntil { it.statusSheet?.picking == true }.statusSheet!!
+            assertFalse(picking.canPost, "nothing ticked yet")
+            picking.eventSink(TrailStatusEvent.TogglePick(picking.picks.single().uri))
+            awaitUntil { it.statusSheet?.canFinishPicking == true }.statusSheet!!.eventSink(TrailStatusEvent.DonePicking)
+            awaitUntil { it.statusSheet?.canPost == true }.statusSheet!!.eventSink(TrailStatusEvent.Post)
+            awaitUntil { it.statusSheet?.needsClubSignIn == true }
+            assertTrue(trailPuts.isEmpty(), "nothing written without a session as the club")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aMemberWithoutAPostingRoleOnlyReadsOurTrails() = runTest {
+        club = stewardClub(roles = listOf("member"))
+        clubTrails = listOf(trail("Corner Canyon"))
+        val repository = clubs()
+        presenterTestOf({ clubPage(repository) }) {
+            awaitUntil { it.isSteward }.eventSink(ClubEvent.SelectTab(ClubTab.Trails))
+            val listed = awaitUntil { it.trailGroups.open.isNotEmpty() }
+            assertFalse(listed.canPostTrails)
+            listed.eventSink(ClubEvent.ChangeTrailStatus(listed.trailGroups.open.single().uri))
+            testScheduler.runCurrent()
+            assertNull(expectMostRecentItem().statusSheet)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun anOrganizationsOwnerChecksAndUsesItsDomain() = runTest {
+        club = fakeClubView(roles = listOf("owner", "member")).let { it.copy(basic = it.basic.copy(kind = ClubKind.ORGANIZATION)) }
+        val repository = clubs()
+        val screen = ClubSettingsScreen("did:plc:lonepeak")
+        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), repository, discussions, moderation, signIn) }) {
+            val loaded = awaitUntil { it.stewardship != null }
+            val section = loaded.stewardship!!
+            assertFalse(section.verified)
+            assertFalse(section.canApply, "applying needs a verified domain")
+            loaded.eventSink(ClubSettingsEvent.OpenDomainSetup)
+            val setup = awaitUntil { it.stewardship?.setup != null }.stewardship!!.setup!!
+            assertFalse(setup.canCheck, "nothing typed")
+            setup.domain.setTextAndPlaceCursorAtEnd("LonePeak.org ")
+            val typed = awaitUntil { it.stewardship?.setup?.canCheck == true }
+            assertEquals("_atproto.lonepeak.org", typed.stewardship!!.setup!!.recordName)
+            typed.eventSink(ClubSettingsEvent.CheckDomain)
+            val notYet = awaitUntil { it.stewardship?.setup?.ready == false }
+            domainPoints = true
+            notYet.eventSink(ClubSettingsEvent.CheckDomain)
+            awaitUntil { it.stewardship?.setup?.canUse == true }.eventSink(ClubSettingsEvent.UseDomain)
+            awaitUntil { it.stewardship?.setup == null }
+            assertTrue("updateGroupHandle" in hostCalls)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aClubThatIsNoOrganizationHasNoStewardshipSection() = runTest {
+        club = fakeClubView(roles = listOf("owner", "member"))
+        val repository = clubs()
+        val screen = ClubSettingsScreen("did:plc:lonepeak")
+        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), repository, discussions, moderation, signIn) }) {
+            assertNull(awaitUntil { it.view != null }.stewardship)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun anApplicationWithoutASessionAsTheClubAsksToSignInAsIt() = runTest {
+        club = fakeClubView(roles = listOf("owner", "member"))
+        val repository = clubs()
+        val screen = StewardshipApplicationScreen("did:plc:lonepeak")
+        presenterTestOf({ StewardshipApplicationPresenter(screen, FakeNavigator(screen), repository, segmentsRepo, signIn) }) {
+            val empty = awaitUntil { it.clubName.isNotEmpty() }
+            assertFalse(empty.canSubmit, "no trails, area or texts yet")
+            empty.eventSink(StewardshipApplicationEvent.ViewportChanged(MapViewport(1, 2, 3, 4, 2, 3)))
+            awaitUntil { it.viewport != null }.eventSink(StewardshipApplicationEvent.UseArea)
+            val withArea = awaitUntil { it.area != null }
+            assertEquals(ClubArea(1, minLng = 2, maxLat = 3, maxLng = 4), withArea.area)
+            withArea.about.setTextAndPlaceCursorAtEnd("Volunteers who build and keep Corner Canyon's singletrack.")
+            withArea.relationship.setTextAndPlaceCursorAtEnd("Volunteer partner of Draper City Parks.")
+            withArea.contact.setTextAndPlaceCursorAtEnd("trails@lonepeak.org")
+            awaitUntil { it.canSubmit }.eventSink(StewardshipApplicationEvent.Submit)
+            awaitUntil { it.needsClubSignIn }
             cancelAndIgnoreRemainingEvents()
         }
     }

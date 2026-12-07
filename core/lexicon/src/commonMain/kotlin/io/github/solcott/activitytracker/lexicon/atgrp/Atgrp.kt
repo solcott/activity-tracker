@@ -88,6 +88,34 @@ object RedeemInviteCode {
 }
 
 /**
+ * `org.atgrp.internal.checkGroupHandle`, group-host's own query (0.10.0, not in the `org.atgrp` spec), with the caller's service auth:
+ * whether [Params.handle], a domain, points at [Params.group] yet, through its `_atproto` TXT record or `/.well-known/atproto-did`
+ * (clubs/trail-stewards). Manage club's Check asks it before [UpdateGroupHandle].
+ */
+object CheckGroupHandle {
+    @Serializable data class Params(val group: Did, val handle: String)
+
+    @Serializable data class Output(val ready: Boolean)
+
+    val method = XrpcQuery(Nsid.ATGRP_CHECK_GROUP_HANDLE, Params.serializer(), Output.serializer())
+}
+
+/**
+ * `org.atgrp.internal.updateGroupHandle`, group-host's own procedure (0.10.0), with the caller's service auth as `deleteGroup` takes it:
+ * changes [Input.group]'s handle to [Input.handle]. Refused [NOT_POINTING] for a domain that doesn't point at the group yet,
+ * [INVALID_HANDLE] or [HANDLE_NOT_AVAILABLE].
+ */
+object UpdateGroupHandle {
+    const val NOT_POINTING = "NotPointing"
+    const val INVALID_HANDLE = "InvalidHandle"
+    const val HANDLE_NOT_AVAILABLE = "HandleNotAvailable"
+
+    @Serializable data class Input(val group: Did, val handle: String)
+
+    val method = XrpcProcedure(Nsid.ATGRP_UPDATE_GROUP_HANDLE, Input.serializer(), JsonObject.serializer())
+}
+
+/**
  * group-host's own `org.atgrp.internal.listSpaceRecords`, with the caller's service auth: [group]'s records in [space] that the space's
  * policy lets the caller read. The host's `com.atproto.space.getRecord` wants a space credential instead, which a group's own session
  * doesn't hold, so this is how a club's admins read its records back.

@@ -2,6 +2,7 @@
 
 package io.github.solcott.activitytracker.appview.api
 
+import io.github.solcott.activitytracker.appview.db.PhotoBlobTable
 import io.github.solcott.activitytracker.appview.db.TrailReportBlobs
 import io.github.solcott.activitytracker.appview.db.TrailReportTags
 import io.github.solcott.activitytracker.appview.db.TrailReports
@@ -69,6 +70,7 @@ internal fun JdbcTransaction.conditionsOf(
     avatars: AvatarUrls,
     media: MediaUrls,
     withPhotos: Boolean,
+    stewards: TrailStewardViews? = null,
 ): Map<String, TrailConditions> {
     val since = now - TRAIL_REPORT_CURRENT_WINDOW.inWholeMilliseconds
     // The summary reads only the reports in the window, and the newest tagged one before it for a segment with nothing counted.
@@ -99,7 +101,8 @@ internal fun JdbcTransaction.conditionsOf(
                 )
             }
     val notes = summaries.values.mapNotNull { it.latestNote }.toSet()
-    val noteViews = trailReportViews(rows.filter { it[TrailReports.uri] in notes }, now, avatars, media).associateBy { it.uri.value }
+    val noteViews =
+        trailReportViews(rows.filter { it[TrailReports.uri] in notes }, now, avatars, media, stewards).associateBy { it.uri.value }
     val photoCounts = photoCountsOf(summaries.keys, viewer)
     return summaries.mapValues { (segment, summary) ->
         TrailConditions(
@@ -251,8 +254,10 @@ internal fun JdbcTransaction.trailReportViews(
     now: Long,
     avatars: AvatarUrls,
     media: MediaUrls,
+    stewards: TrailStewardViews? = null,
 ): List<TrailReportView> {
     if (rows.isEmpty()) return emptyList()
+    val clubs = stewards?.run { reportClubsOf(rows) }.orEmpty()
     val uris = rows.map { it[TrailReports.uri] }
     val tags = tagsOf(uris)
     val images =
@@ -278,6 +283,7 @@ internal fun JdbcTransaction.trailReportViews(
             indexedAt = Instant.fromEpochMilliseconds(it[TrailReports.indexedAt]),
             current = it[TrailReports.indexedAt] >= since,
             labels = labels[uri],
+            club = clubs[uri],
         )
     }
 }
@@ -298,12 +304,15 @@ internal fun JdbcTransaction.isServedTrailReportPhoto(did: String, cid: String):
         .empty()
 
 /** A photo row's image, linked through the media redirect. */
-private fun imageOf(row: ResultRow, media: MediaUrls): ActivityMediaView.Image {
-    val width = row[TrailReportBlobs.width]
-    val height = row[TrailReportBlobs.height]
+private fun imageOf(row: ResultRow, media: MediaUrls): ActivityMediaView.Image = photoImageOf(row, TrailReportBlobs, media::url)
+
+/** A photo row of [table] as an image, its blob linked through [url] (from the DID and CID). */
+internal fun photoImageOf(row: ResultRow, table: PhotoBlobTable, url: (did: String, cid: String) -> String): ActivityMediaView.Image {
+    val width = row[table.width]
+    val height = row[table.height]
     return ActivityMediaView.Image(
-        fullsize = media.url(row[TrailReportBlobs.authorDid], row[TrailReportBlobs.cid]),
-        alt = row[TrailReportBlobs.alt],
+        fullsize = url(row[table.blobDid], row[table.cid]),
+        alt = row[table.alt],
         aspectRatio = if (width != null && height != null) AspectRatio(width, height = height) else null,
     )
 }

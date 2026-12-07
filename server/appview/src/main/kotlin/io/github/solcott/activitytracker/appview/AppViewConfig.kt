@@ -36,6 +36,11 @@ data class AppViewConfig(
      * stack's club handles, which only its group host knows. Empty in production.
      */
     val handleResolvers: Map<String, String> = emptyMap(),
+    /**
+     * The group hosts' handle domains (`CLUB_HANDLE_DOMAINS`, `.groups.example.com,…`; by default [handleResolvers]' suffixes): a club
+     * whose verified handle is under none of them has a domain of its own (clubs/trail-stewards).
+     */
+    val clubHandleDomains: Set<String> = emptySet(),
     /** Custom URL scheme native apps use for the OAuth redirect (reverse-domain of [publicUrl]'s host). */
     val oauthRedirectScheme: String,
     /**
@@ -202,6 +207,7 @@ data class AppViewConfig(
     val managingAppService: String
         get() = "$serviceDid#$MANAGING_APP_FRAGMENT"
 
+    @Suppress("TooManyFunctions") // One reader per setting.
     companion object {
         /** Fragment of the `AtprotoSpaceService` entry in the DID document. */
         const val MANAGING_APP_FRAGMENT = "activitytracker_space"
@@ -252,6 +258,7 @@ data class AppViewConfig(
                 plcUrl = env["PLC_URL"] ?: "http://localhost:2582",
                 handleResolverUrl = env["HANDLE_RESOLVER_URL"] ?: "http://localhost:2583",
                 handleResolvers = handleResolvers(env),
+                clubHandleDomains = clubHandleDomains(env),
                 oauthRedirectScheme = env["OAUTH_REDIRECT_SCHEME"] ?: host.substringBefore(':').split('.').reversed().joinToString("."),
                 signingKey = env["APPVIEW_SIGNING_KEY"]?.trim()?.takeIf { it.isNotEmpty() },
                 labeler = labeler(env, "LABELER"),
@@ -294,6 +301,11 @@ data class AppViewConfig(
                     (suffix.lowercase() to url.trimEnd('/')).takeIf { suffix.startsWith('.') && url.startsWith("http") }
                 }
                 .toMap()
+
+        /** `CLUB_HANDLE_DOMAINS`: comma-separated suffixes, each starting with a dot; else the suffixes of [handleResolvers]. */
+        internal fun clubHandleDomains(env: Map<String, String>): Set<String> =
+            env["CLUB_HANDLE_DOMAINS"]?.split(',')?.map { it.trim().lowercase() }?.filter { it.startsWith('.') && it.length > 1 }?.toSet()
+                ?: handleResolvers(env).keys
 
         /** `SPACE_NOT_FOUND_GRACE`, a positive Kotlin duration, else [DEFAULT_SPACE_NOT_FOUND_GRACE]. */
         private fun spaceNotFoundGrace(env: Map<String, String>): Duration =

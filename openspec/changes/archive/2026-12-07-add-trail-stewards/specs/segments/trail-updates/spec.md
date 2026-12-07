@@ -1,0 +1,45 @@
+## ADDED Requirements
+
+### Requirement: A trail update is a public record
+A trail update SHALL be a `club.trailUpdate` written as the club in its trails space (`app.activitytracker.space.clubTrails`, key `self`), which anyone may read, naming the paths or segments it is about, with any of:
+- a status (open or closed) and a reopening date
+- a notice and up to 4 photos
+- condition tags
+
+It SHALL also carry an expiry at most 90 days ahead. The AppView SHALL sync it from that space as it syncs the club's other spaces.
+
+#### Scenario: Posting a closure
+- **WHEN** Draper Trail Alliance posts Closed until May 3 with a notice for Corner Canyon Trail
+- **THEN** a `club.trailUpdate` naming that trail is written as the club in its trails space, which anyone may read, expiring May 3
+
+### Requirement: A steward's status and notice count only within its stewardship
+The AppView SHALL apply an update's status, notice and tags only to subjects within the club's approved stewardship, and ignore the rest. An admin of an organization without one SHALL post for it as a trail report of their own naming the club, accepted under the report rules and caps of `segments/trail-reports`.
+
+#### Scenario: Outside its trails
+- **WHEN** a steward of the Draper foothills posts Closed for a trail in Park City
+- **THEN** no status is applied there
+
+#### Scenario: Not a steward
+- **WHEN** an admin of an unapproved organization who rode a trail yesterday posts Muddy as Draper MTB from the trail report sheet
+- **THEN** their own report names the club, counts as one report, and is shown "from Draper MTB (club)"
+
+### Requirement: Precedence of status
+A segment or path's status SHALL come first from a land manager's dataset, then from an approved steward. When both exist and disagree, both SHALL be served and shown, the stricter leading.
+
+#### Scenario: Disagreement
+- **WHEN** Draper City's dataset says Corner Canyon is closed and the steward says it's open
+- **THEN** the page shows "Closed, per Draper City" first and "Open, per Draper Trail Alliance" under it
+
+### Requirement: A steward's notice and tags
+A steward's notice SHALL show on its subjects until it expires, at most one per steward per subject, the newest replacing older ones. A steward's condition tags SHALL lead the conditions summary for 14 days, shown as the steward's. A newer rider report of Closed SHALL still show beside them.
+
+#### Scenario: Notice replaced
+- **WHEN** the steward posts a new notice for Corner Canyon
+- **THEN** only the new notice shows
+
+### Requirement: Work days show on their trails
+A club event of kind `workday` that names a trail SHALL show on that trail's page as its next work day, with Help out opening the event, until it starts.
+
+#### Scenario: Work day
+- **WHEN** Draper Trail Alliance schedules a work day on Corner Canyon for Sat, Apr 26
+- **THEN** the Trail page shows "Work day · Sat, Apr 26, 8:00 AM" with Help out

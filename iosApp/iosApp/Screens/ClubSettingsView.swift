@@ -27,6 +27,7 @@ struct ClubSettingsView: View {
         .pageTitle(Text(ClubSettingsTexts.shared.title(club: state.view)))
         .sheet(isPresented: ruleSheet) { ruleSheetContent }
         .sheet(isPresented: choosingHandOver) { handOverSheet }
+        .domainSetupSheet(state.stewardship?.setup, send: send)
         .confirmationDialog(handOverTitle, isPresented: handingOver, titleVisibility: .visible) {
             Button {
                 send(ClubSettingsEvent.ConfirmHandOver(stayAdmin: true))
@@ -141,6 +142,9 @@ struct ClubSettingsView: View {
                 if state.canEditClub {
                     rules
                     features
+                }
+                if let stewardship = state.stewardship {
+                    ClubStewardshipSection(section: stewardship, send: send)
                 }
                 if state.isOwner { ownership }
             default:

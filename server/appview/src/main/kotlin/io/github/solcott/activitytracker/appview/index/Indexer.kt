@@ -33,6 +33,8 @@ import io.github.solcott.activitytracker.appview.db.ClubRsvps
 import io.github.solcott.activitytracker.appview.db.ClubRules
 import io.github.solcott.activitytracker.appview.db.ClubSports
 import io.github.solcott.activitytracker.appview.db.ClubThreads
+import io.github.solcott.activitytracker.appview.db.ClubTrailUpdateBlobs
+import io.github.solcott.activitytracker.appview.db.ClubTrailUpdates
 import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.CommentHides
 import io.github.solcott.activitytracker.appview.db.Comments
@@ -61,18 +63,23 @@ import io.github.solcott.activitytracker.appview.db.SegmentNameVotes
 import io.github.solcott.activitytracker.appview.db.SegmentTracks
 import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.db.SpaceSync
+import io.github.solcott.activitytracker.appview.db.StewardshipApplications
+import io.github.solcott.activitytracker.appview.db.StewardshipSubjects
+import io.github.solcott.activitytracker.appview.db.Stewardships
 import io.github.solcott.activitytracker.appview.db.TrailDetailSuggestions
 import io.github.solcott.activitytracker.appview.db.TrailDetailVotes
 import io.github.solcott.activitytracker.appview.db.TrailReportBlobs
 import io.github.solcott.activitytracker.appview.db.TrailReports
 import io.github.solcott.activitytracker.appview.db.likeStartsWith
 import io.github.solcott.activitytracker.appview.db.tx
+import io.github.solcott.activitytracker.appview.segments.ClubDomains
 import io.github.solcott.activitytracker.appview.segments.SegmentJobs
 import io.github.solcott.activitytracker.appview.segments.SegmentMatcher
 import io.github.solcott.activitytracker.appview.segments.SegmentNameRules
 import io.github.solcott.activitytracker.appview.segments.SegmentPins
 import io.github.solcott.activitytracker.appview.segments.TrailDetailRules
 import io.github.solcott.activitytracker.appview.segments.UriLocks
+import io.github.solcott.activitytracker.appview.segments.recordStewardDomain
 import io.github.solcott.activitytracker.atproto.commentHideRkey
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -159,6 +166,8 @@ class Indexer(
      * hour on, so a short pause doesn't leave new accounts showing `handle.invalid` for the hour.
      */
     private val plcPausedUntil: () -> Instant? = { null },
+    /** Which club handles are a domain of the club's own (clubs/trail-stewards): a steward's stewardship lapses while its handle isn't. */
+    private val clubDomains: ClubDomains = ClubDomains.ANY,
 ) {
     private val log = LoggerFactory.getLogger(Indexer::class.java)
 
@@ -743,7 +752,12 @@ class Indexer(
     suspend fun recheckClubHandle(club: Did): HandleCheck? {
         if (!knowsClub(club)) return null
         val check = handles.check(club)
-        val stored = db.tx { storeClubHandle(club, handleOf(check), nextCheck(check, clock.now())) }
+        val now = clock.now()
+        val stored = db.tx {
+            storeClubHandle(club, handleOf(check), nextCheck(check, now)).also { stored ->
+                if (stored) recordStewardDomain(club.value, handleOf(check), clubDomains, now.toEpochMilliseconds())
+            }
+        }
         return check.takeIf { stored }
     }
 
@@ -911,6 +925,11 @@ class Indexer(
                 ClubLabels to "deleteClubRowsOf",
                 ClubLabelers to "deleteClubRowsOf",
                 ClubCalendarTokens to "deleteClubRowsOf (deleteClubEventRowsOf)",
+                StewardshipApplications to "deleteClubRowsOf (deleteStewardRowsOf)",
+                Stewardships to "deleteClubRowsOf (deleteStewardRowsOf)",
+                StewardshipSubjects to "deleteClubRowsOf (deleteStewardRowsOf)",
+                ClubTrailUpdates to "deleteClubRowsOf (deleteStewardRowsOf)",
+                ClubTrailUpdateBlobs to "deleteClubRowsOf (deleteStewardRowsOf)",
             )
 
         /** What a comment and a like in a club's discussion space may name. */

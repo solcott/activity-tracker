@@ -140,6 +140,11 @@ data class ClubSettingsState(
     val confirmingDelete: Boolean = false,
     /** Whether the warning before turning "Show this club in Activity Tracker" off is up (clubs/club-hosting). */
     val confirmingAppAccessOff: Boolean = false,
+    /**
+     * The Stewardship section (clubs/trail-stewards), in the Club view of an organization club for its owners and admins; null for any
+     * other club or viewer.
+     */
+    val stewardship: StewardshipSection? = null,
     val eventSink: (ClubSettingsEvent) -> Unit = {},
 ) : CircuitUiState {
     /** The loaded club, typed for Swift. */
@@ -420,6 +425,20 @@ sealed interface ClubSettingsEvent {
 
     /** Signs in as the club at its host, for an owner, admin or moderator with no session as it here. */
     data object SignInAsClub : ClubSettingsEvent
+
+    /** Opens the domain setup sheet from Your domain. */
+    data object OpenDomainSetup : ClubSettingsEvent
+
+    data object CloseDomainSetup : ClubSettingsEvent
+
+    /** Checks whether the typed domain points at the club yet. */
+    data object CheckDomain : ClubSettingsEvent
+
+    /** Makes the checked domain the club's handle. */
+    data object UseDomain : ClubSettingsEvent
+
+    /** Opens the stewardship application. */
+    data object ApplyToSteward : ClubSettingsEvent
 
     data object DismissError : ClubSettingsEvent
 }

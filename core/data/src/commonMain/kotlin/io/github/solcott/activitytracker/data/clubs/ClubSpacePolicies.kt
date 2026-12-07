@@ -16,6 +16,10 @@ import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 import io.github.solcott.activitytracker.lexicon.atgrp.SpacePolicy as GroupPolicy
 import io.github.solcott.activitytracker.lexicon.atproto.SpacePolicy
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
@@ -24,9 +28,12 @@ import kotlinx.serialization.json.put
 
 private const val PUBLIC_READ = "publicRead"
 
-/** The club space (design D7), read as meta is: by anyone when [metaPublic], else by every role; owners and admins write its profile. */
+/**
+ * The club space (design D7), read as meta is: by anyone when [metaPublic], else by every role; owners and admins write its profile and an
+ * organization's stewardship application (clubs/trail-stewards).
+ */
 internal fun clubSpacePolicy(metaPublic: Boolean): SpacePolicy {
-    val write = listOf("space:${Nsid.SPACE_CLUB}?collection=${Nsid.CLUB_PROFILE}")
+    val write = listOf(CLUB_SPACE_WRITE)
     return policyOf(
         GroupPolicy(
             grants =
@@ -90,6 +97,30 @@ internal fun eventsSpacePolicy(): SpacePolicy {
     )
 }
 
+/** What owners and admins write as the club in its club space. */
+internal const val CLUB_SPACE_WRITE =
+    "space:${Nsid.SPACE_CLUB}?collection=${Nsid.CLUB_PROFILE}&collection=${Nsid.CLUB_STEWARDSHIP_APPLICATION}"
+
+/**
+ * An organization club's trails space (segments/trail-updates): anyone may read it; owners, admins and members with the `steward` role
+ * write trail updates there as the club; the AppView's app role reads it. No one writes a copy of their own.
+ */
+internal fun trailsSpacePolicy(): SpacePolicy {
+    val updates = listOf("space:${Nsid.SPACE_CLUB_TRAILS}?collection=${Nsid.CLUB_TRAIL_UPDATE}")
+    return policyOf(
+        GroupPolicy(
+            grants =
+                listOf(
+                    GroupPolicy.Grant(ClubRole.OWNER, read = true, permissions = updates),
+                    GroupPolicy.Grant(ClubRole.ADMIN, read = true, permissions = updates),
+                    GroupPolicy.Grant(ClubRole.STEWARD, read = true, permissions = updates),
+                    GroupPolicy.Grant(ClubRole.APP, read = true),
+                ),
+            publicRead = true,
+        ),
+    )
+}
+
 /** An `org.atgrp.policy`, carried as a space policy of a type this app doesn't model. */
 internal fun policyOf(policy: GroupPolicy): SpacePolicy =
     SpacePolicy.Unknown(
@@ -101,14 +132,52 @@ internal fun policyOf(policy: GroupPolicy): SpacePolicy =
 
 /** Sets whether anyone may read [space], keeping the rest of its policy as the host holds it. */
 internal suspend fun OwnSpaces.setPublicRead(space: SpaceUri, public: Boolean) {
-    val current = getSpace(space)?.policy
-    val json = (current as? SpacePolicy.Unknown)?.json ?: error("$space has no group policy")
+    updatePolicyKey(space, PUBLIC_READ, JsonPrimitive(true).takeIf { public })
+}
+
+/**
+ * Gives owners and admins [CLUB_SPACE_WRITE] in the club space [space], keeping the rest of its policy as the host holds it: a club made
+ * before stewardship applications has them write its profile alone. Changes nothing when they already may.
+ */
+internal suspend fun OwnSpaces.grantClubSpaceWrite(space: SpaceUri) {
+    val json = groupPolicyOf(space)
+    val policy = AtJson.decodeFromJsonElement(GroupPolicy.serializer(), JsonObject(json.filterKeys { it != "\$type" }))
+    val writers = setOf(ClubRole.OWNER, ClubRole.ADMIN)
+    if (policy.grants.filter { it.role in writers }.all { CLUB_SPACE_WRITE in it.permissions.orEmpty() }) return
+    // The profile-only write CLUB_SPACE_WRITE widens is replaced; every other permission a writer's grant holds stays.
+    val grants =
+        policy.grants.map { grant ->
+            if (grant.role !in writers) grant
+            else
+                grant.copy(
+                    permissions =
+                        grant.permissions.orEmpty().filter { it != PROFILE_ONLY_WRITE && it != CLUB_SPACE_WRITE } + CLUB_SPACE_WRITE,
+                )
+        }
+    updatePolicyKey(space, GRANTS, AtJson.encodeToJsonElement(ListSerializer(GroupPolicy.Grant.serializer()), grants), json)
+}
+
+/** [space]'s group policy as the host holds it. */
+private suspend fun OwnSpaces.groupPolicyOf(space: SpaceUri): JsonObject =
+    (getSpace(space)?.policy as? SpacePolicy.Unknown)?.json ?: error("$space has no group policy")
+
+/**
+ * Sets [key] of [space]'s group policy to [value], or drops it for null, keeping the rest as the host holds it ([current], read if not
+ * given).
+ */
+private suspend fun OwnSpaces.updatePolicyKey(space: SpaceUri, key: String, value: JsonElement?, current: JsonObject? = null) {
+    val json = current ?: groupPolicyOf(space)
     val updated = buildJsonObject {
-        json.forEach { (key, value) -> if (key != PUBLIC_READ) put(key, value) }
-        if (public) put(PUBLIC_READ, true)
+        json.forEach { (k, v) -> if (k != key) put(k, v) }
+        if (value != null) put(key, value)
     }
     updateSpace(space, SpacePolicy.Unknown(updated))
 }
+
+private const val GRANTS = "grants"
+
+/** What owners and admins wrote in the club space before stewardship applications: the profile alone. */
+private const val PROFILE_ONLY_WRITE = "space:${Nsid.SPACE_CLUB}?collection=${Nsid.CLUB_PROFILE}"
 
 /** What the page shows of a club the AppView can't read (clubs/club-page): its handle, and nothing it would have to read. */
 internal fun unavailableClub(did: Did, handle: Handle): ClubView =

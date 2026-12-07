@@ -34,6 +34,7 @@ import io.github.solcott.activitytracker.appview.api.SegmentViews
 import io.github.solcott.activitytracker.appview.api.SpaceAccess
 import io.github.solcott.activitytracker.appview.api.SpaceBlobs
 import io.github.solcott.activitytracker.appview.api.StreamSource
+import io.github.solcott.activitytracker.appview.api.TrailStewardViews
 import io.github.solcott.activitytracker.appview.api.Views
 import io.github.solcott.activitytracker.appview.api.avatarRoutes
 import io.github.solcott.activitytracker.appview.api.clubImageRoutes
@@ -77,6 +78,7 @@ import io.github.solcott.activitytracker.appview.ops.installRequestMetrics
 import io.github.solcott.activitytracker.appview.ops.serve
 import io.github.solcott.activitytracker.appview.places.PlaceSearchViews
 import io.github.solcott.activitytracker.appview.reindex.RepoReindexer
+import io.github.solcott.activitytracker.appview.segments.ClubDomains
 import io.github.solcott.activitytracker.appview.segments.OfficialStatusPoller
 import io.github.solcott.activitytracker.appview.segments.SegmentJobOutcomes
 import io.github.solcott.activitytracker.appview.segments.SegmentJobs
@@ -137,7 +139,9 @@ fun main() {
     val verifier = ServiceAuthVerifier(config.serviceDid, identity, config.extraAudiences)
 
     val identityChanges = IdentityChanges()
-    val indexer = indexerOf(config, db, outbound, identityChanges)
+    // Which club handles are domains of their own (clubs/trail-stewards), for the indexer, the views and the Stewards page alike.
+    val clubDomains = ClubDomains(config.clubHandleDomains)
+    val indexer = indexerOf(config, db, outbound, identityChanges, clubDomains)
     val signingKey = config.signingKey?.let(::AppViewSigningKey)
     val registrations = signingKey?.let { SyncRegistrations(db, config.publicUrl) }
     val credentials = signingKey?.let { spaceCredentials(config, it, checkNotNull(registrations), guarded, identity) }
@@ -199,9 +203,10 @@ fun main() {
                 clubs = clubs,
                 places = PlaceSearchViews.of(config.placeSearch, outbound.http),
                 adminOAuth = health?.let { AtprotoAdminOAuth(guarded, identity) },
-                adminPages = health?.let { adminPages(config, db, indexer, it, accounts) }.orEmpty(),
+                adminPages = health?.let { adminPages(config, db, indexer, it, accounts, clubDomains) }.orEmpty(),
                 metrics = metrics,
                 serveApi = AppViewRole.API in config.roles,
+                clubDomains = clubDomains,
             )
             metrics?.bind(workers, started)
         }
@@ -262,7 +267,13 @@ private fun segmentMatcher(config: AppViewConfig, db: Database, indexer: Indexer
     )
 
 /** The indexer for [config]: the segment importer, the naming rules, and whether terrain tiles are configured. */
-private fun indexerOf(config: AppViewConfig, db: Database, outbound: Outbound, identityChanges: IdentityChanges): Indexer =
+private fun indexerOf(
+    config: AppViewConfig,
+    db: Database,
+    outbound: Outbound,
+    identityChanges: IdentityChanges,
+    clubDomains: ClubDomains,
+): Indexer =
     Indexer(
         db,
         HandleVerifier(outbound.identity),
@@ -273,6 +284,7 @@ private fun indexerOf(config: AppViewConfig, db: Database, outbound: Outbound, i
         segmentActiveAthletes = config.segmentActiveAthletes,
         identityChanges = identityChanges,
         plcPausedUntil = outbound.plcPacing::pausedUntil,
+        clubDomains = clubDomains,
     )
 
 /** What the background workers need. */
@@ -416,6 +428,8 @@ fun Application.appView(
      * and the admin site.
      */
     serveApi: Boolean = true,
+    /** Which club handles are domains of their own (clubs/trail-stewards, `CLUB_HANDLE_DOMAINS`). */
+    clubDomains: ClubDomains = ClubDomains(config.clubHandleDomains),
 ) {
     // Labels from these sources apply to what's served; with none configured, none do.
     LabelSources.trusted = listOfNotNull(config.labeler?.did, config.bskyLabeler?.did)
@@ -459,6 +473,7 @@ fun Application.appView(
                     clubs,
                     places,
                     clock,
+                    clubDomains,
                 )
         }
     }
@@ -490,6 +505,7 @@ private fun Route.publicRoutes(
     clubs: ClubDiscovery?,
     places: PlaceSearchViews,
     clock: Clock,
+    clubDomains: ClubDomains,
 ) {
     wellKnownRoutes(config, signingKey)
     val avatars = AvatarUrls(config.publicUrl)
@@ -505,6 +521,7 @@ private fun Route.publicRoutes(
         verifier,
         verifier.forAudiences(setOf(config.managingAppService)),
     )
+    val stewards = TrailStewardViews(db, ClubImageUrls(config.publicUrl), clubDomains, clock)
     segmentRoutes(
         SegmentViews(
             db,
@@ -514,6 +531,7 @@ private fun Route.publicRoutes(
             trailDetails = config.trailDetails,
             activeAthletes = config.segmentActiveAthletes,
             media = MediaUrls(config.publicUrl),
+            stewards = stewards,
         ),
         verifier,
     )
@@ -523,7 +541,7 @@ private fun Route.publicRoutes(
     spaceSyncRoutes(syncer, registrations, verifier, clubs)
     avatarRoutes(db, pds)
     mediaRoutes(db, pds, spaceBlobs, mediaTokens)
-    val clubViews = ClubViews(db, avatars, ClubImageUrls(config.publicUrl), Did(config.serviceDid))
+    val clubViews = ClubViews(db, avatars, ClubImageUrls(config.publicUrl), Did(config.serviceDid), stewards)
     val discussions = ClubDiscussionViews(db, views, avatars, MediaUrls(config.publicUrl, mediaTokens))
     val events =
         ClubEventViews(
@@ -535,7 +553,7 @@ private fun Route.publicRoutes(
             config.publicUrl,
             clock,
         )
-    clubRoutes(clubViews, ClubStatsViews(db, clubViews, avatars, clock), views, discussions, events, verifier)
+    clubRoutes(clubViews, ClubStatsViews(db, clubViews, avatars, clock), views, discussions, events, verifier, stewards)
     clubImageRoutes(db, spaceBlobs)
     placeRoutes(places, verifier)
 }

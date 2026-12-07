@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// A day the athlete may leave unset, as a grouped form's row (a birthdate, the day gear was got): `label`, then the day written out
-/// (Kotlin's `shown`), which opens a calendar of past days in a popover, and Clear; or, while it's unset, a calendar button that opens
-/// it. The calendar is the system's `DatePicker`; picking a day closes it.
+/// A day the athlete may leave unset, as a grouped form's row (a birthdate, the day gear was got, when a closed trail reopens): `label`,
+/// then the day written out (Kotlin's `shown`), which opens a calendar in a popover, and Clear; or, while it's unset, a calendar button
+/// that opens it. The calendar offers past days up to today, or with `future` today and later. It is the system's `DatePicker`; picking a
+/// day closes it.
 struct OptionalDayRow: View {
     let label: LocalizedStringResource
     /// The day, written out; nil while it's unset.
@@ -12,6 +13,7 @@ struct OptionalDayRow: View {
     let clearLabel: LocalizedStringResource
     let pick: (KotlinLocalDate) -> Void
     let clear: () -> Void
+    var future = false
 
     @State private var picking = false
     @Environment(\.clock) private var clock
@@ -35,19 +37,23 @@ struct OptionalDayRow: View {
         // Each button takes only its own taps, not the whole row's.
         .buttonStyle(.borderless)
         .popover(isPresented: $picking) {
-            DatePicker(
-                selection: .day(day, otherwise: clock.date, in: calendar) { picked in
-                    picking = false
-                    pick(picked)
-                },
-                in: ...clock.date, displayedComponents: .date
-            ) {
-                Text(label)
-            }
-            .datePickerStyle(.graphical)
-            .padding()
-            .frame(minWidth: 320)
-            .presentationCompactAdaptation(.popover)
+            calendarPicker
+                .datePickerStyle(.graphical)
+                .padding()
+                .frame(minWidth: 320)
+                .presentationCompactAdaptation(.popover)
+        }
+    }
+
+    @ViewBuilder private var calendarPicker: some View {
+        let selection = Binding<Date>.day(day, otherwise: clock.date, in: calendar) { picked in
+            picking = false
+            pick(picked)
+        }
+        if future {
+            DatePicker(selection: selection, in: calendar.startOfDay(for: clock.date)..., displayedComponents: .date) { Text(label) }
+        } else {
+            DatePicker(selection: selection, in: ...clock.date, displayedComponents: .date) { Text(label) }
         }
     }
 }

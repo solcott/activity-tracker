@@ -28,6 +28,7 @@
             "items": { "type": "ref", "ref": "app.activitytracker.feed.activity#image" },
             "description": "Photos, re-encoded by the client without their metadata, location included."
           },
+          "club": { "type": "string", "format": "did", "description": "An organization club (clubs/trail-stewards) the author posts for. The AppView shows the report as the club's only while the author holds owner, admin or steward in it, else as the author's own; it is accepted under the same rules either way." },
           "createdAt": { "type": "string", "format": "datetime" }
         }
       }

@@ -78,16 +78,20 @@ data class OAuthClientConfig(
          * there (clubs/club-moderation); its labels on members' accounts go in the members space, which [AtgrpScopes.MANAGE_ADMIN] covers,
          * as do the host's moderation queries. The `rpc` permission lets the club mint service auth for `notifyClub`, which only the club
          * itself may send to have the AppView ask to join again (clubs/club-hosting); `aud=*` since the AppView's DID differs per
-         * environment.
+         * environment. An organization club also writes its stewardship application into its club space, and creates its trails space and
+         * writes trail updates there as the club, which members with the `steward` role may do too (clubs/trail-stewards).
          */
         const val CLUB_SCOPE =
-            "atproto ${AtgrpScopes.MANAGE_ADMIN} space:${Nsid.SPACE_CLUB}?collection=${Nsid.CLUB_PROFILE}&action=read&action=create" +
+            "atproto ${AtgrpScopes.MANAGE_ADMIN} space:${Nsid.SPACE_CLUB}?collection=${Nsid.CLUB_PROFILE}" +
+                "&collection=${Nsid.CLUB_STEWARDSHIP_APPLICATION}&action=read&action=create" +
                 "&action=update&action=delete&manage=create&manage=update " +
                 "space:${Nsid.SPACE_CLUB_DISCUSSION}?collection=${Nsid.CLUB_PIN}&collection=${Nsid.LABEL_RECORD}" +
                 "&action=read&action=create&action=update&action=delete&manage=create&manage=update " +
                 "space:${Nsid.SPACE_CLUB_EVENTS}?collection=${Nsid.CALENDAR_EVENT}&collection=${Nsid.CLUB_EVENT_DETAILS}" +
                 "&collection=${Nsid.LABEL_RECORD}&action=read" +
-                "&action=create&action=update&action=delete&manage=create&manage=update rpc:${Nsid.CLUB_NOTIFY_CLUB}?aud=*"
+                "&action=create&action=update&action=delete&manage=create&manage=update " +
+                "space:${Nsid.SPACE_CLUB_TRAILS}?collection=${Nsid.CLUB_TRAIL_UPDATE}" +
+                "&action=read&action=create&action=update&action=delete&manage=create&manage=update rpc:${Nsid.CLUB_NOTIFY_CLUB}?aud=*"
 
         /**
          * Every scope the app may ask for, which its client metadata's `scope` declares: an authorization server, and a group host's

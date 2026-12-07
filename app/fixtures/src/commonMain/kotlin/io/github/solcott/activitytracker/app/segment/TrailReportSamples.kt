@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityMediaView
 import io.github.solcott.activitytracker.lexicon.app.AspectRatio
@@ -18,11 +19,16 @@ import io.github.solcott.activitytracker.lexicon.app.OfficialStatus
 import io.github.solcott.activitytracker.lexicon.app.OfficialTrailState
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewerState
+import io.github.solcott.activitytracker.lexicon.app.StewardStatus
+import io.github.solcott.activitytracker.lexicon.app.TrailClubView
 import io.github.solcott.activitytracker.lexicon.app.TrailCondition
 import io.github.solcott.activitytracker.lexicon.app.TrailConditionTag
 import io.github.solcott.activitytracker.lexicon.app.TrailConditions
+import io.github.solcott.activitytracker.lexicon.app.TrailNoticeView
 import io.github.solcott.activitytracker.lexicon.app.TrailPhotoView
 import io.github.solcott.activitytracker.lexicon.app.TrailReportView
+import io.github.solcott.activitytracker.lexicon.app.TrailStewardship
+import io.github.solcott.activitytracker.lexicon.app.TrailWorkdayView
 import io.github.solcott.activitytracker.lexicon.app.onTrail
 import io.github.solcott.activitytracker.lexicon.app.surface
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
@@ -118,9 +124,13 @@ object TrailReportSamples {
         conditions: TrailConditions?,
         viewer: SegmentViewerState? = null,
         official: OfficialStatus? = null,
+        stewardship: TrailStewardship? = null,
+        workday: TrailWorkdayView? = null,
     ): SegmentState {
         val base = SegmentSamples.loaded
-        val view: SegmentView = checkNotNull(base.segment).copy(conditions = conditions, viewer = viewer, officialStatus = official)
+        val view: SegmentView =
+            checkNotNull(base.segment)
+                .copy(conditions = conditions, viewer = viewer, officialStatus = official, stewardship = stewardship, nextWorkday = workday)
         return base.copy(
             content = ContentStates.loaded(view),
             reports = ReportFields(card = TrailReportTexts.card(view, Fixed.NOW, zone, canWrite = true)),
@@ -260,10 +270,75 @@ object TrailReportSamples {
     val confirmShare: SegmentState
         get() = sheet.let { it.copy(reports = it.reports.copy(confirmingShare = true)) }
 
+    /** Draper Trail Alliance, which looks after Corner Canyon's trails, with its verified domain (segments/trail-updates). */
+    val alliance: TrailClubView =
+        TrailClubView(
+            did = Did("did:plc:dta"),
+            handle = Handle("drapertrails.org"),
+            displayName = "Draper Trail Alliance",
+            domain = Handle("drapertrails.org"),
+        )
+
+    /** The alliance closed it two days ago until the bridge is rebuilt, with a notice and the mud it found. */
+    val stewardClosedStatus: TrailStewardship =
+        TrailStewardship(
+            club = alliance,
+            status =
+                StewardStatus(
+                    OfficialTrailState.CLOSED,
+                    setAt = Fixed.NOW - 2.days,
+                    update = AtUri("at://did:plc:dta/app.activitytracker.club.trailUpdate/3kbridge"),
+                    reopensAt = Fixed.NOW + 12.days,
+                ),
+            notice =
+                TrailNoticeView(
+                    update = AtUri("at://did:plc:dta/app.activitytracker.club.trailUpdate/3kbridge"),
+                    text = "Bridge rebuild at the creek crossing. Use Ghost Falls to get around it.",
+                    postedAt = Fixed.NOW - 2.days,
+                    expiresAt = Fixed.NOW + 12.days,
+                ),
+            tags = listOf(TrailCondition.MUDDY),
+            tagsAt = Fixed.NOW - 2.days,
+        )
+
+    /** The alliance says it's open, as of yesterday. */
+    val stewardOpenStatus: TrailStewardship =
+        TrailStewardship(
+            club = alliance,
+            status =
+                StewardStatus(
+                    OfficialTrailState.OPEN,
+                    setAt = Fixed.NOW - 1.days,
+                    update = AtUri("at://did:plc:dta/app.activitytracker.club.trailUpdate/3kopen"),
+                ),
+        )
+
+    /** The alliance's next work day on the trail: a Saturday morning, 9 going. */
+    val workday: TrailWorkdayView =
+        TrailWorkdayView(
+            event = AtUri("at://did:plc:dta/community.lexicon.calendar.event/3kwork"),
+            club = alliance,
+            name = "Bridge approach",
+            // 8:00 AM in Denver.
+            startsAt = Fixed.NOW + 5.days + 2.hours,
+            timeZone = "America/Denver",
+            goingCount = 9,
+        )
+
+    /** Closed by its steward, with the notice, its tags and the work day leading the card over the riders' Muddy. */
+    val stewardClosed: SegmentState
+        get() = withConditions(muddy, rider, stewardship = stewardClosedStatus, workday = workday)
+
+    /** Draper City closed it while the alliance says it's open: both lines, the stricter (the city's) first. */
+    val stewardDisagrees: SegmentState
+        get() = withConditions(null, official = draperClosed, stewardship = stewardOpenStatus)
+
     val all: Map<String, SegmentState>
         get() =
             mapOf(
                 CONDITIONS to conditions,
+                STEWARD_CLOSED to stewardClosed,
+                STEWARD_DISAGREES to stewardDisagrees,
                 CLOSED to closed,
                 OFFICIAL_CLOSED to officialClosed,
                 OFFICIAL_OPEN to officialOpen,
@@ -274,6 +349,8 @@ object TrailReportSamples {
             )
 
     const val CONDITIONS = "conditions"
+    const val STEWARD_CLOSED = "stewardClosed"
+    const val STEWARD_DISAGREES = "stewardDisagrees"
     const val CLOSED = "conditionsClosed"
     const val OFFICIAL_CLOSED = "conditionsOfficialClosed"
     const val OFFICIAL_OPEN = "conditionsOfficialOpen"
@@ -295,6 +372,8 @@ object TrailReportSamples {
             photos = report.images.map { PhotoThumb(it.fullsize, it.alt) }.toImmutableList(),
             current = report.current,
             own = own,
+            club = report.club?.displayName,
+            clubDid = report.club?.did?.value,
         )
 
     private val rows: List<TrailReportRow>
@@ -320,7 +399,14 @@ object TrailReportSamples {
 
     /** Kept apart from [reportsAll], whose keys are the content-loading set. */
     val reportsVariants: Map<String, TrailReportsState>
-        get() = mapOf("anotherOpen" to reportsAnotherOpen, "olderOpen" to reportsOlderOpen)
+        get() = mapOf("anotherOpen" to reportsAnotherOpen, "olderOpen" to reportsOlderOpen, "fromClub" to reportsFromClub)
+
+    /** An organization without a stewardship posting through the report sheet (segments/trail-reports): Maya's report as the alliance's. */
+    val reportsFromClub: TrailReportsState
+        get() =
+            reports.copy(
+                reports = PagedStates.end(listOf(row(mayas.copy(club = alliance))) + rows.drop(1), Unit),
+            )
 
     /** Maya's first photo full screen, one of 16. */
     val photos: TrailPhotosState
@@ -403,6 +489,14 @@ object TrailReportSamples {
     /** The Trail page's Conditions card for a trail Draper City closed, with [pathRollUpOfficial]'s rows. */
     val pathCardOfficial: PathConditionsCard
         get() = checkNotNull(PathConditionsTexts.card(pathRollUpOfficial, Fixed.NOW, zone, draperClosed))
+
+    /** The Trail page's Conditions card for a trail its steward closed, with its notice and work day, over [pathRollUp]'s rows. */
+    val pathCardSteward: PathConditionsCard
+        get() = checkNotNull(PathConditionsTexts.card(pathRollUp, Fixed.NOW, zone, stewardship = stewardClosedStatus, workday = workday))
+
+    /** The Trail page's Conditions card for a trail Draper City closed while its steward says open. */
+    val pathCardDisagrees: PathConditionsCard
+        get() = checkNotNull(PathConditionsTexts.card(pathRollUpOfficial, Fixed.NOW, zone, draperClosed, stewardOpenStatus))
 
     /** The Trail page's Conditions card for [pathRollUp]. */
     val pathCard: PathConditionsCard

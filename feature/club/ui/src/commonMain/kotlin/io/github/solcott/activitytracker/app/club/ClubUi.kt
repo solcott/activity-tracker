@@ -37,12 +37,12 @@ import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.ClubAvatar
+import io.github.solcott.activitytracker.app.ui.ClubBadges
 import io.github.solcott.activitytracker.app.ui.ClubHeaderMosaic
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.ListNote
 import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
-import io.github.solcott.activitytracker.app.ui.MarkBadge
 import io.github.solcott.activitytracker.app.ui.PersonRow
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
@@ -168,6 +168,7 @@ fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
     state.compose?.let { ClubThreadSheet(it) }
     if (state.rulesOpen) RulesSheet(state)
     ClubEventSeriesSheet(state)
+    state.statusSheet?.let { TrailStatusSheetUi(it) }
     val name = state.view?.basic?.displayName
     if (confirmingLeave && name != null) {
         AppConfirmDialog(
@@ -198,7 +199,7 @@ fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
 /** The header, the main action and what the page says of a club the AppView reads only in part. */
 private fun LazyListScope.identity(state: ClubState, club: ClubView, retry: () -> Unit, leave: () -> Unit) =
     identityItems(state, retry, leave, showsAction = true) {
-        Header(club, state.mosaic, ClubPageTexts.headerLine(state))
+        Header(club, state.mosaic, ClubPageTexts.headerLine(state), state.stewardBadge, state.domain)
     }
 
 /**
@@ -367,11 +368,11 @@ private fun Muted(text: String) {
 
 /**
  * The full header (design D2): the cover and home-area mosaic, the 64px club avatar overlapping its lower edge (or alone without one), the
- * name in headline, a muted line with the sports, place and member count, and the visibility badge for a club that isn't public. It sits on
- * the page's ground, as the activity page's title block does.
+ * name in headline, a muted line with the sports, place and member count, and the visibility badge for a club that isn't public, an
+ * approved steward's badge and its verified domain's. It sits on the page's ground, as the activity page's title block does.
  */
 @Composable
-private fun Header(club: ClubView, mosaic: ClubMosaic?, line: AppText?) {
+private fun Header(club: ClubView, mosaic: ClubMosaic?, line: AppText?, steward: AppText?, domain: String?) {
     val basic = club.basic
     val ground = MaterialTheme.colorScheme.background
     Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -393,7 +394,8 @@ private fun Header(club: ClubView, mosaic: ClubMosaic?, line: AppText?) {
             line?.let {
                 Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            ClubTexts.visibility(basic)?.let { MarkBadge(it.string()) }
+            // The visibility badge, an approved steward's "Steward of 14 trails" and its verified domain (clubs/trail-stewards).
+            ClubBadges(ClubTexts.visibility(basic)?.string(), steward?.string(), domain)
         }
     }
 }

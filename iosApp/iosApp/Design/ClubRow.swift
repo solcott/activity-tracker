@@ -97,22 +97,36 @@ extension ClubRow where Trailing == EmptyView {
 /// A club's avatar in a rounded square (12-point corners at 40 points), loaded over the club's initial, which sits on a quiet tone picked
 /// from its DID in Kotlin (`ClubRowTexts.avatarRgb`), as the shared `ClubAvatar` draws it. Decorative: the name is always beside it.
 struct ClubAvatar: View {
-    let club: ClubViewBasic
+    let did: String
+    let name: String
+    let avatar: String?
     var size: CGFloat = 40
+
+    init(club: ClubViewBasic, size: CGFloat = 40) {
+        self.init(did: club.did.value, name: club.displayName, avatar: club.avatar, size: size)
+    }
+
+    /// For a club where only its DID, name and picture are at hand (a trail's steward line).
+    init(did: String, name: String, avatar: String?, size: CGFloat = 40) {
+        self.did = did
+        self.name = name
+        self.avatar = avatar
+        self.size = size
+    }
 
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         let shape = Self.shape(size)
-        let rgb = Int(ClubRowTexts.shared.avatarRgb(club: club, dark: colorScheme == .dark))
+        let rgb = Int(ClubRowTexts.shared.avatarRgbOf(did: did, dark: colorScheme == .dark))
         ZStack {
             shape.fill(
                 Color(
                     red: Double((rgb >> 16) & 0xFF) / 255, green: Double((rgb >> 8) & 0xFF) / 255, blue: Double(rgb & 0xFF) / 255))
-            Text(AppPackage.avatarInitial(name: club.displayName))
+            Text(AppPackage.avatarInitial(name: name))
                 .font(.system(size: size * 0.42, weight: .semibold))
                 .foregroundStyle(.primary)
-            RemoteImage(club.avatar, maxSize: CGSize(width: size, height: size)) { Color.clear }
+            RemoteImage(avatar, maxSize: CGSize(width: size, height: size)) { Color.clear }
         }
         .frame(width: size, height: size)
         .clipShape(shape)
@@ -132,6 +146,9 @@ struct ClubIdentityRow<Trailing: View>: View {
     let club: ClubViewBasic
     let line: (any AppText)?
     let spoken: (any AppText)?
+    /// An approved steward's verified domain and "Steward of 14 trails" (clubs/trail-stewards), as badges under the line.
+    var domain: String?
+    var steward: (any AppText)?
     @ViewBuilder let trailing: () -> Trailing
 
     var body: some View {
@@ -143,6 +160,7 @@ struct ClubIdentityRow<Trailing: View>: View {
                     if let line {
                         Text(line).font(.footnote).foregroundStyle(.secondary)
                     }
+                    ClubBadges(visibility: nil, steward: steward, domain: domain).padding(.top, 2)
                 }
             }
             // The name and its line take the room first; the control stays one line at the trailing edge.
@@ -151,6 +169,24 @@ struct ClubIdentityRow<Trailing: View>: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(spoken.map { Text($0) } ?? Text(verbatim: club.displayName))
             trailing().fixedSize()
+        }
+    }
+}
+
+/// A club's badges, in the one order every club header shows them: its `visibility`, an approved steward's "Steward of 14 trails" and its
+/// verified `domain`. Wrapping, so a badge moves under the others rather than being squeezed beside them; nothing when there are none.
+struct ClubBadges: View {
+    let visibility: (any AppText)?
+    let steward: (any AppText)?
+    let domain: String?
+
+    var body: some View {
+        if visibility != nil || steward != nil || domain != nil {
+            FlowRow(spacing: 6, lineSpacing: 4) {
+                if let visibility { MarkBadge(text: visibility) }
+                if let steward { MarkBadge(text: steward) }
+                if let domain { DomainBadge(domain: domain) }
+            }
         }
     }
 }

@@ -24,6 +24,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
+import io.github.solcott.activitytracker.lexicon.app.ClubKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -103,6 +104,19 @@ class ClubUiTest {
                 .assertIsOff()
                 .performSemanticsAction(SemanticsActions.OnClick)
             assertEquals(CreateClubEvent.MembersShownChanged(true), events.last())
+        }
+    }
+
+    @Test
+    fun theKindStripOffersATrailOrganization() {
+        val events = mutableListOf<CreateClubEvent>()
+        show({ CreateClubUi(CreateClubSamples.filled.copy(eventSink = { events += it })) }) {
+            onNodeWithText("Kind").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+            onNodeWithText("Trail organization").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+            assertEquals(CreateClubEvent.KindChanged(ClubKind.ORGANIZATION), events.last())
+        }
+        show({ CreateClubUi(CreateClubSamples.all.getValue("organization")) }) {
+            onNodeWithText("Trail organization").assertExists()
         }
     }
 

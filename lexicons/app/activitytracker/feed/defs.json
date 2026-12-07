@@ -415,6 +415,8 @@
         "oneWays": { "type": "array", "items": { "type": "ref", "ref": "#pathOneWay" }, "description": "The sport groups among sports whose segments on it are all served one-way, other than alpine, each with the way it goes (segments/segment-paths), in the app's order. Absent or empty when none." },
         "trail": { "type": "ref", "ref": "#trailAttributes", "description": "As feed.path#trail, with any value outside its vocabulary or range dropped. Absent when nothing is known." },
         "officialStatus": { "type": "ref", "ref": "#officialStatus", "description": "What its land manager says right now (segments/official-trail-status), derived by the AppView from the segment importer's record's features. Absent when none of them says, when any says neither open nor closed, or when the land manager's feed has gone quiet." },
+        "stewardship": { "type": "ref", "ref": "#trailStewardship", "description": "The trail organization that looks after it and what it says now (segments/trail-updates), the same for every viewer. Absent when no approved stewardship covers it." },
+        "nextWorkday": { "type": "ref", "ref": "#trailWorkdayView", "description": "The next club work day naming it, as the viewer may see the event (segments/trail-updates). Absent when there is none." },
         "description": { "type": "ref", "ref": "#officialTextView", "description": "As feed.path#description (segments/path-media). Absent when it has none." },
         "photo": { "type": "ref", "ref": "#officialPhotoView", "description": "As feed.path#photo (segments/path-media), linked through the AppView's media redirect. Absent when it has none." }
       }
@@ -470,7 +472,9 @@
           "description": "Open name proposals the viewer may see. Served by app.activitytracker.feed.getSegment only."
         },
         "viewer": { "type": "ref", "ref": "#segmentViewerState" },
-        "officialStatus": { "type": "ref", "ref": "#officialStatus", "description": "What its land manager says right now (segments/official-trail-status), derived by the AppView from the segment importer's record's features. Absent when none of them says, when any says neither open nor closed, or when the land manager's feed has gone quiet." }
+        "officialStatus": { "type": "ref", "ref": "#officialStatus", "description": "What its land manager says right now (segments/official-trail-status), derived by the AppView from the segment importer's record's features. Absent when none of them says, when any says neither open nor closed, or when the land manager's feed has gone quiet." },
+        "stewardship": { "type": "ref", "ref": "#trailStewardship", "description": "The trail organization that looks after it and what it says now (segments/trail-updates), the same for every viewer. Absent when no approved stewardship covers it." },
+        "nextWorkday": { "type": "ref", "ref": "#trailWorkdayView", "description": "The next club work day naming it, as the viewer may see the event (segments/trail-updates). Absent when there is none." }
       }
     },
     "segmentNameAdoption": {
@@ -527,6 +531,66 @@
         "lastEffortAt": { "type": "string", "format": "datetime", "description": "When the viewer's newest effort on the segment began, only when that was in the last 30 days. Served by getSegment only." }
       }
     },
+    "trailClubView": {
+      "type": "object",
+      "description": "A club as a trail names it: the steward line, a report posted for a club, a work day.",
+      "required": ["did", "handle", "displayName"],
+      "properties": {
+        "did": { "type": "string", "format": "did" },
+        "handle": { "type": "string", "format": "handle", "description": "handle.invalid when it doesn't resolve back to the club's DID." },
+        "displayName": { "type": "string", "maxLength": 640, "maxGraphemes": 64 },
+        "avatar": { "type": "string", "format": "uri" },
+        "domain": { "type": "string", "format": "handle", "description": "The club's handle when it is a domain of its own that resolves back to the club (clubs/trail-stewards), shown with a domain badge. Absent otherwise." }
+      }
+    },
+    "trailStewardship": {
+      "type": "object",
+      "description": "What an approved steward says about a trail or segment now (segments/trail-updates), from its club.trailUpdate records that haven't expired. A segment is covered when the stewardship names it, names a path it lies on, or its area holds it; a path when it names it or its area holds it. When two stewardships cover it, the earlier approved one.",
+      "required": ["club"],
+      "properties": {
+        "club": { "type": "ref", "ref": "#trailClubView" },
+        "status": { "type": "ref", "ref": "#stewardStatus", "description": "Absent when the steward has set none." },
+        "notice": { "type": "ref", "ref": "#trailNoticeView", "description": "Absent when it has none that hasn't expired." },
+        "tags": { "type": "array", "maxLength": 10, "items": { "type": "string", "maxLength": 32 }, "description": "The known condition tags of its newest update with tags, in the order of feed.trailReport#conditions, for 14 days from when it was indexed. Absent or empty when none." },
+        "tagsAt": { "type": "string", "format": "datetime", "description": "When the update tags come from was indexed." }
+      }
+    },
+    "stewardStatus": {
+      "type": "object",
+      "description": "Whether a steward says a trail is open or closed (segments/trail-updates).",
+      "required": ["state", "setAt", "update"],
+      "properties": {
+        "state": { "type": "string", "maxLength": 16, "knownValues": ["open", "closed"] },
+        "reopensAt": { "type": "string", "format": "datetime", "description": "When it expects a closed trail to reopen." },
+        "setAt": { "type": "string", "format": "datetime", "description": "When the update setting it was indexed." },
+        "update": { "type": "string", "format": "at-uri", "description": "The club.trailUpdate setting it, repo-style (at://<club>/app.activitytracker.club.trailUpdate/<key>), though it is held in the club's trails space." }
+      }
+    },
+    "trailNoticeView": {
+      "type": "object",
+      "description": "A steward's notice on a trail (segments/trail-updates).",
+      "required": ["update", "text", "images", "postedAt", "expiresAt"],
+      "properties": {
+        "update": { "type": "string", "format": "at-uri", "description": "The club.trailUpdate holding it, repo-style." },
+        "text": { "type": "string", "maxLength": 3000, "maxGraphemes": 300 },
+        "images": { "type": "array", "maxLength": 4, "items": { "type": "ref", "ref": "#imageView" } },
+        "postedAt": { "type": "string", "format": "datetime", "description": "When the AppView indexed it." },
+        "expiresAt": { "type": "string", "format": "datetime" }
+      }
+    },
+    "trailWorkdayView": {
+      "type": "object",
+      "description": "A club work day on a trail (segments/trail-updates): an upcoming club event of kind workday whose route names it.",
+      "required": ["event", "club", "name", "startsAt", "timeZone", "goingCount"],
+      "properties": {
+        "event": { "type": "string", "format": "at-uri", "description": "As app.activitytracker.club.defs#eventView's uri." },
+        "club": { "type": "ref", "ref": "#trailClubView" },
+        "name": { "type": "string", "maxLength": 1200, "maxGraphemes": 120 },
+        "startsAt": { "type": "string", "format": "datetime" },
+        "timeZone": { "type": "string", "description": "The IANA zone its time shows in." },
+        "goingCount": { "type": "integer", "minimum": 0, "description": "As app.activitytracker.club.defs#eventView's." }
+      }
+    },
     "trailConditions": {
       "type": "object",
       "description": "A segment's conditions from trail reports (segments/trail-reports). Current conditions come from reports in the last 14 days, counting each rider's latest report with tags.",
@@ -570,6 +634,7 @@
         "images": { "type": "array", "maxLength": 4, "items": { "type": "ref", "ref": "#imageView" } },
         "indexedAt": { "type": "string", "format": "datetime", "description": "When the AppView first indexed it, which dates it." },
         "current": { "type": "boolean", "description": "Indexed in the last 14 days." },
+        "club": { "type": "ref", "ref": "#trailClubView", "description": "The organization club it was posted for (feed.trailReport#club), while its author holds owner, admin or steward there: shown as from the club. Absent otherwise." },
         "labels": {
           "type": "array",
           "items": { "type": "ref", "ref": "app.activitytracker.moderation.defs#label" },

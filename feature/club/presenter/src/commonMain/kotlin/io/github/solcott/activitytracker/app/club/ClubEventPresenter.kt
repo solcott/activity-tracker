@@ -113,26 +113,22 @@ fun ClubEventPresenter(
         val shown = event ?: return
         error = null
         val kind = if (action == ClubEventConfirm.Cancel) UiError.Kind.CancelClubEvent else UiError.Kind.DeleteClubEvent
-        flights.launch(EventActing) {
-            runSuspendCatching {
-                when (action) {
-                    ClubEventConfirm.Cancel -> events.cancel(shown)
-                    ClubEventConfirm.Delete -> events.delete(shown)
-                }
+        flights.launchAsClub(
+            EventActing,
+            kind,
+            isScopeMissing = { it is ClubEventsScopeMissingException },
+            needsSignIn = {
+                needsClubSignIn = it
+                if (it) pendingAction = action
+            },
+            onError = { error = it },
+        ) {
+            when (action) {
+                ClubEventConfirm.Cancel -> events.cancel(shown)
+                ClubEventConfirm.Delete -> events.delete(shown)
             }
-                .onSuccess {
-                    needsClubSignIn = false
-                    pendingAction = null
-                    if (action == ClubEventConfirm.Delete) navigator.pop() else reload.retry()
-                }
-                .onFailure { e ->
-                    if (e is ClubEventsScopeMissingException) {
-                        needsClubSignIn = true
-                        pendingAction = action
-                    } else {
-                        error = uiErrorOf(kind, e)
-                    }
-                }
+            pendingAction = null
+            if (action == ClubEventConfirm.Delete) navigator.pop() else reload.retry()
         }
     }
 

@@ -36,13 +36,19 @@ struct ClubSnapshotTests {
     nonisolated private static let settingsVariants = [
         "club", "adminClub", "admin", "moderator", "noRequests", "revoking", "manyMembers", "filtered", "saveFailed", "noSession",
         "ruleSheet", "choosingHandOver", "handOver", "discussionsOn", "membersShown", "private", "reportsWaiting", "bannedRequest",
+        "stewardship-noDomain", "stewardship-verified", "stewardship-waiting", "stewardship-approved", "stewardship-lapsing",
+        "stewardship-lapsed", "stewardship-rejected", "domainTyped", "domainNotReady", "domainReady", "domainFailed",
     ]
+    /// Manage club's Stewardship section in each state (clubs/trail-stewards), drawn on its own, since it sits below a phone's first screen.
+    nonisolated private static let stewardships = settingsVariants.filter { $0.hasPrefix("stewardship-") }
+    /// The domain setup sheet (clubs/trail-stewards), drawn on its own, since a sheet doesn't render in a snapshot of the page.
+    nonisolated private static let domainSheets = ["domainTyped", "domainNotReady", "domainReady", "domainFailed"]
     nonisolated private static let discoverSamples = [
         "loading", "failed", "empty", "loaded", "refreshing", "refreshFailed", "loadingMore", "pageFailed", "end",
     ]
     nonisolated private static let discoverVariants = ["blank", "nearMe", "nearMeRun"]
     nonisolated private static let createSamples = [
-        "blank", "filled", "badHandle", "pin", "noPlaceSearch", "creating", "failed", "noHost", "editing", "membersShown",
+        "blank", "filled", "badHandle", "pin", "noPlaceSearch", "creating", "failed", "noHost", "editing", "membersShown", "organization",
     ]
 
     @Test(arguments: homeSamples + homeVariants)
@@ -118,10 +124,22 @@ struct ClubSnapshotTests {
         assertAppSnapshot(of: NavigationStack { ClubInvitePeopleView(state: state) }, named: sample)
     }
 
-    @Test(arguments: settingsSamples + settingsVariants)
+    @Test(arguments: settingsSamples + settingsVariants.filter { !stewardships.contains($0) })
     func clubSettings(sample: String) throws {
         let state = try #require(Samples.clubSettings[sample] ?? Samples.clubSettingsVariants[sample])
         assertAppSnapshot(of: NavigationStack { ClubSettingsView(state: state) }, named: sample)
+    }
+
+    @Test(arguments: stewardships)
+    func stewardship(sample: String) throws {
+        let section = try #require(Samples.clubSettingsVariants[sample]?.stewardship)
+        assertAppSnapshot(of: Form { ClubStewardshipSection(section: section) { _ in } }, named: sample)
+    }
+
+    @Test(arguments: domainSheets)
+    func domainSheet(sample: String) throws {
+        let setup = try #require(Samples.clubSettingsVariants[sample]?.stewardship?.setup)
+        assertAppSnapshot(of: DomainSetupSheetView(setup: setup) { _ in }, named: sample)
     }
 
     @Test func everySampleHasASnapshot() {

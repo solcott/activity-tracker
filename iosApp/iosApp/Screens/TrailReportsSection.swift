@@ -11,9 +11,15 @@ import SwiftUI
 struct TrailConditionsSection: View {
     let fields: TrailReportFields
     let card: ConditionsCard
+    /// Opens the steward's work day (segments/trail-updates).
+    var openWorkday: (String) -> Void = { _ in }
 
     var body: some View {
         Section {
+            // What the trail's steward says leads the card (segments/trail-updates).
+            if let steward = card.steward {
+                StewardCardRows(card: steward, openWorkday: openWorkday)
+            }
             if let band = card.official {
                 OfficialBandView(band: band)
                     .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
@@ -74,7 +80,9 @@ struct TrailConditionsSection: View {
     @ViewBuilder private var summary: some View {
         VStack(alignment: .leading, spacing: 6) {
             if let lead = card.lead {
-                ConditionLead(text: lead, closed: card.closed, font: .title2.weight(.bold))
+                // Under a steward's word the riders' lead steps down to a headline, so the band stays the card's headline (DESIGN.md
+                // "The One Authority Rule").
+                ConditionLead(text: lead, closed: card.closed, font: card.steward == nil ? .title2.weight(.bold) : .headline)
             }
             if let line = card.leadLine {
                 Text(line).font(.subheadline).foregroundStyle(.secondary)
@@ -115,24 +123,45 @@ struct OfficialBandView: View {
     let band: OfficialStatusBand
 
     var body: some View {
+        StatusBand(closed: band.closed, title: band.title, detail: band.detail, detailTinted: true)
+    }
+}
+
+/// A status band, a land manager's or a steward's line: `title` over `detail`, closed in red on a red tint behind the closed symbol, open
+/// on the system's quiet fill behind a check. `detailTinted` draws the detail in the band's colour (red while closed); otherwise it is the
+/// system's secondary label colour, not the hierarchical style, which would be the band's red dimmed. One element to VoiceOver.
+struct StatusBand: View {
+    let closed: Bool
+    let title: any AppText
+    let detail: (any AppText)?
+    let detailTinted: Bool
+
+    var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Image(band.closed ? AppIcon.closed : AppIcon.check)
-                .foregroundStyle(band.closed ? AnyShapeStyle(.error) : AnyShapeStyle(.secondary))
+            Image(closed ? AppIcon.closed : AppIcon.check)
+                .foregroundStyle(closed ? AnyShapeStyle(.error) : AnyShapeStyle(.secondary))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(band.title).font(.subheadline.weight(.semibold))
-                Text(band.detail).font(.footnote).foregroundStyle(band.closed ? AnyShapeStyle(.error) : AnyShapeStyle(.secondary))
+                Text(title).font(.subheadline.weight(.semibold))
+                if let detail {
+                    Text(detail).font(.footnote).foregroundStyle(detailStyle)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .foregroundStyle(band.closed ? AnyShapeStyle(.error) : AnyShapeStyle(.primary))
+        .foregroundStyle(closed ? AnyShapeStyle(.error) : AnyShapeStyle(.primary))
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .background(
-            band.closed ? AnyShapeStyle(Color.error.opacity(0.12)) : AnyShapeStyle(Color(.secondarySystemFill)),
+            closed ? AnyShapeStyle(Color.error.opacity(0.12)) : AnyShapeStyle(Color(.secondarySystemFill)),
             in: RoundedRectangle(cornerRadius: 8, style: .continuous),
         )
         .accessibilityElement(children: .combine)
+    }
+
+    private var detailStyle: AnyShapeStyle {
+        guard detailTinted else { return AnyShapeStyle(Color.secondary) }
+        return closed ? AnyShapeStyle(.error) : AnyShapeStyle(.secondary)
     }
 }
 
@@ -191,7 +220,8 @@ struct TrailPhotoStrip: View {
     let photos: [PhotoThumb]
     var more: (any AppText)?
     var size: CGFloat = 96
-    let open: (Int) -> Void
+    /// Opens a photo; nil draws the photos with no tap.
+    var open: ((Int) -> Void)?
 
     /// The labelled photos the viewer has chosen to see here.
     @State private var revealed: Set<Int> = []
@@ -225,21 +255,29 @@ struct TrailPhotoStrip: View {
             .clipShape(shape)
         } else {
             let last = index == photos.count - 1
-            Button {
-                open(index)
-            } label: {
+            let covered =
                 picture
-                    .overlay {
-                        if last, let more {
-                            ZStack {
-                                Color.black.opacity(0.45)
-                                Text(more).font(.title3.weight(.semibold)).foregroundStyle(.white)
-                            }
+                .overlay {
+                    if last, let more {
+                        ZStack {
+                            Color.black.opacity(0.45)
+                            Text(more).font(.title3.weight(.semibold)).foregroundStyle(.white)
                         }
                     }
-                    .clipShape(shape)
+                }
+                .clipShape(shape)
+            Group {
+                if let open {
+                    Button {
+                        open(index)
+                    } label: {
+                        covered
+                    }
+                    .buttonStyle(.borderless)
+                } else {
+                    covered.accessibilityElement(children: .ignore)
+                }
             }
-            .buttonStyle(.borderless)
             .accessibilityLabel(photo.alt.map { Text(verbatim: $0) } ?? Text(.trailPhotosTitle))
             .accessibilityValue(last ? (more.map { Text($0) } ?? Text(verbatim: "")) : Text(verbatim: ""))
             .accessibilityAddTraits(.isImage)
@@ -267,8 +305,6 @@ struct TrailReportSheetView: View {
     @State private var note: TextFieldModel
     @State private var picked: [PhotosPickerItem] = []
     @State private var preparing = false
-
-    private static let tile: CGFloat = 72
 
     init(sheet: TrailReportSheet, fields: TrailReportFields) {
         self.sheet = sheet
@@ -326,16 +362,10 @@ struct TrailReportSheetView: View {
         .photosPicked($picked, preparing: $preparing) { send(TrailReportEvent.AddPicked(photos: $0)) }
     }
 
-    /// One group of tags, each a row ticked while chosen; Closed reads in the error colour with its symbol.
+    /// One group of tags as chips (`ConditionTagChips`), filled while chosen.
     private func tagSection(_ title: LocalizedStringResource, tags: [TagToggle]) -> some View {
         Section {
-            ForEach(tags, id: \.value) { tag in
-                AppCheckRow(checked: tag.selected) {
-                    send(TrailReportEvent.Toggle(value: tag.value))
-                } label: {
-                    ConditionLead(text: tag.label, closed: tag.warns)
-                }
-            }
+            ConditionTagChips(tags: tags) { send(TrailReportEvent.Toggle(value: $0)) }
         } header: {
             SectionHeader(Text(title))
         }
@@ -343,59 +373,23 @@ struct TrailReportSheetView: View {
 
     /// The photos picked so far, each with Remove; then, while the report can hold more, the library's picker and the viewer's rides.
     private var photos: some View {
-        Section {
-            let chosen = sheet.shownPhotos
-            if !chosen.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(chosen, id: \.key) { photo in chosenTile(photo) }
-                    }
+        ReportPhotosSection(
+            photos: sheet.shownPhotos, room: Int(sheet.room), canAdd: sheet.canAddPhotos, picked: $picked, preparing: preparing,
+            addLabel: .trailPhotosChoose, remove: { send(TrailReportEvent.RemovePhoto(key: $0)) }
+        ) {
+            AppListRow(opens: { send(TrailReportEvent.OpenAddPhotos.shared) }) {
+                Label {
+                    Text(.trailPhotosFromRides)
+                } icon: {
+                    Image(.ride)
                 }
-                .scrollClipDisabled()
-                .padding(.vertical, 4)
+                .foregroundStyle(.tint)
             }
-            if sheet.canAddPhotos, sheet.room > 0 {
-                HStack {
-                    PhotosPicker(
-                        selection: $picked, maxSelectionCount: Int(sheet.room), matching: .images, preferredItemEncoding: .current
-                    ) {
-                        Label {
-                            Text(.trailPhotosChoose)
-                        } icon: {
-                            Image(.photos)
-                        }
-                    }
-                    .disabled(preparing)
-                    Spacer()
-                    if preparing { AppProgress(small: true) }
-                }
-                AppListRow(opens: { send(TrailReportEvent.OpenAddPhotos.shared) }) {
-                    Label {
-                        Text(.trailPhotosFromRides)
-                    } icon: {
-                        Image(.ride)
-                    }
-                    .foregroundStyle(.tint)
-                }
-            }
-        } header: {
-            SectionHeader(Text(.trailPhotosTitle))
         } footer: {
             VStack(alignment: .leading, spacing: 8) {
                 Text(.trailPhotosLimit)
                 Text(.trailReportPublic)
             }
-        }
-    }
-
-    private func chosenTile(_ photo: ReportPhotoChoice) -> some View {
-        RemovablePhotoTile(
-            size: Self.tile, cornerStyle: .continuous, inset: 2,
-            label: photo.alt.map { Text(verbatim: $0) } ?? Text(.trailPhotosTitle), removeLabel: Text(.trailReportRemovePicked)
-        ) {
-            send(TrailReportEvent.RemovePhoto(key: photo.key))
-        } picture: {
-            RemoteImage(photo.url, maxSize: CGSize(width: Self.tile, height: Self.tile)) { Color(.tertiarySystemFill) }
         }
     }
 
@@ -478,5 +472,101 @@ struct TrailAddPhotosView: View {
         .disabled(!photo.enabled)
         .accessibilityLabel(photo.alt.map { Text(verbatim: $0) } ?? Text(.trailPhotosTitle))
         .accessibilityAddTraits(photo.selected ? .isSelected : [])
+    }
+}
+
+/// A sheet's group of condition tags as chips that wrap, as the shared sheets draw them: each filled while chosen, Closed with its symbol
+/// so it reads without colour. Tapping one sends its value.
+struct ConditionTagChips: View {
+    let tags: [TagToggle]
+    let toggle: (String) -> Void
+
+    var body: some View {
+        FlowRow {
+            ForEach(tags, id: \.value) { tag in
+                AppChip(filled: tag.selected) {
+                    toggle(tag.value)
+                } label: {
+                    HStack(spacing: 4) {
+                        if tag.warns { Image(AppIcon.closed).imageScale(.small) }
+                        Text(tag.label)
+                    }
+                }
+                .accessibilityAddTraits(tag.selected ? .isSelected : [])
+            }
+        }
+        .padding(.vertical, 4)
+    }
+}
+
+/// The photos a trail sheet will post (a rider's report, a steward's update) as a section: each with Remove, shown from its URL or, picked
+/// just now, its bytes; then, while there's `room`, the library's picker under `addLabel` and the sheet's `more` rows; its `footer` under.
+struct ReportPhotosSection<More: View, Footer: View>: View {
+    let photos: [ReportPhotoChoice]
+    let room: Int
+    let canAdd: Bool
+    @Binding var picked: [PhotosPickerItem]
+    let preparing: Bool
+    let addLabel: LocalizedStringResource
+    let remove: (String) -> Void
+    @ViewBuilder let more: () -> More
+    @ViewBuilder let footer: () -> Footer
+
+    private var tile: CGFloat { 72 }
+
+    var body: some View {
+        Section {
+            if !photos.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(photos, id: \.key) { photo in tile(photo) }
+                    }
+                }
+                .scrollClipDisabled()
+                .padding(.vertical, 4)
+            }
+            if canAdd, room > 0 {
+                HStack {
+                    PhotosPicker(selection: $picked, maxSelectionCount: room, matching: .images, preferredItemEncoding: .current) {
+                        Label {
+                            Text(addLabel)
+                        } icon: {
+                            Image(.photos)
+                        }
+                    }
+                    .disabled(preparing)
+                    Spacer()
+                    if preparing { AppProgress(small: true) }
+                }
+                more()
+            }
+        } header: {
+            SectionHeader(Text(.trailPhotosTitle))
+        } footer: {
+            footer()
+        }
+    }
+
+    private func tile(_ photo: ReportPhotoChoice) -> some View {
+        RemovablePhotoTile(
+            size: tile, cornerStyle: .continuous, inset: 2,
+            label: photo.alt.map { Text(verbatim: $0) } ?? Text(.trailPhotosTitle), removeLabel: Text(.trailReportRemovePicked)
+        ) {
+            remove(photo.key)
+        } picture: {
+            PhotoThumbnail(picked: photo.picked, url: photo.url, size: tile, shape: Rectangle()) { Color(.tertiarySystemFill) }
+        }
+    }
+}
+
+extension ReportPhotosSection where Footer == EmptyView {
+    /// A section with no footer.
+    init(
+        photos: [ReportPhotoChoice], room: Int, canAdd: Bool, picked: Binding<[PhotosPickerItem]>, preparing: Bool,
+        addLabel: LocalizedStringResource, remove: @escaping (String) -> Void, @ViewBuilder more: @escaping () -> More
+    ) {
+        self.init(
+            photos: photos, room: room, canAdd: canAdd, picked: picked, preparing: preparing, addLabel: addLabel, remove: remove,
+            more: more, footer: { EmptyView() })
     }
 }

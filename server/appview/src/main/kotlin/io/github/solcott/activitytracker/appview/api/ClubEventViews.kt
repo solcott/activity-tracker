@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.appview.db.GroupPrefs
 import io.github.solcott.activitytracker.appview.db.Paths
 import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.db.groupingIn
+import io.github.solcott.activitytracker.appview.db.inChunks
 import io.github.solcott.activitytracker.appview.db.leftGroup
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.PACE_GROUPS
@@ -166,11 +167,7 @@ class ClubEventViews(
         val rows =
             ClubEvents.selectAll()
                 .where {
-                    (ClubEvents.clubDid inList clubRows.keys) and
-                        ClubEvents.cid.isNotNull() and
-                        (ClubEvents.endsAt greater now) and
-                        notCancelled() and
-                        eventNotTakenDown()
+                    (ClubEvents.clubDid inList clubRows.keys) and (ClubEvents.endsAt greater now) and eventServed()
                 }
                 .orderBy(ClubEvents.startsAt to SortOrder.ASC, ClubEvents.rkey to SortOrder.ASC)
                 .limit(limit)
@@ -324,33 +321,6 @@ class ClubEventViews(
             .associate { it[ClubEvents.rkey] to ((counts[it[ClubEvents.seriesId]] ?: 1) - 1) }
     }
 
-    /** One club's answers to its events [rkeys], from confirmed members only, each event's in waitlist order. */
-    private fun JdbcTransaction.answersOf(club: String, rkeys: Collection<String>): Map<String, List<Answer>> =
-        ClubRsvps.selectAll()
-            .where {
-                (ClubRsvps.clubDid eq club) and
-                    (ClubRsvps.eventRkey inList rkeys) and
-                    ClubRsvps.status.isNotNull() and
-                    confirmedMemberOf(stringParam(club), ClubRsvps.authorDid)
-            }
-            .map {
-                Answer(
-                    it[ClubRsvps.eventRkey],
-                    it[ClubRsvps.authorDid],
-                    checkNotNull(it[ClubRsvps.status]),
-                    it[ClubRsvps.paceGroup],
-                    it[ClubRsvps.firstGoingAt],
-                )
-            }
-            .groupBy { it.rkey }
-            .mapValues { (_, answers) -> answers.sortedWith(compareBy({ it.firstGoingAt ?: Long.MAX_VALUE }, { it.author })) }
-
-    /** Who of [answers] is Going within [cap] and who waits, in order. */
-    private fun split(answers: List<Answer>, cap: Int?): Pair<List<Answer>, List<Answer>> {
-        val going = answers.filter { it.status == CalendarRsvpStatus.GOING }
-        return if (cap == null) going to emptyList() else going.take(cap) to going.drop(cap)
-    }
-
     /** Views of event [rows] (all of one club) for [viewer], admitted as [audience], who holds [roles] there. */
     private fun JdbcTransaction.eventViews(
         rows: List<ResultRow>,
@@ -361,9 +331,7 @@ class ClubEventViews(
         if (rows.isEmpty()) return emptyList()
         val club = rows.first()[ClubEvents.clubDid]
         val answers = answersOf(club, rows.map { it[ClubEvents.rkey] })
-        // Counts leave out those in a block with the viewer and accounts the club took down (clubs/club-moderation), as the list does.
-        val blocking =
-            blockedAmong(viewer.value, answers.values.flatten().map { it.author }.distinct()) + (takenDownAccounts(club) - viewer.value)
+        val shown = shownGoing(club, answers, rows.associate { it[ClubEvents.rkey] to it[ClubEvents.cap] }, viewer)
         val routes = routesOf(rows.mapNotNull { it[ClubEvents.routeUri] })
         val labels = clubEventLabels(rows.map { it[ClubEvents.uri] })
         val member = audience == EventAudience.MEMBERS
@@ -371,8 +339,8 @@ class ClubEventViews(
             val rkey = row[ClubEvents.rkey]
             val cap = row[ClubEvents.cap]
             val all = answers[rkey].orEmpty()
-            val (going, waiting) = split(all, cap)
-            val shownGoing = going.filter { it.author !in blocking }
+            val waiting = goingAndWaiting(all, cap).second
+            val shownGoing = shown[rkey].orEmpty()
             val status = CalendarEventStatus.of(row[ClubEvents.status])
             val groups = row[ClubEvents.paceGroups]?.let { AtJson.decodeFromString(PACE_GROUPS, it) }.orEmpty()
             val own = all.firstOrNull { it.author == viewer.value }
@@ -424,7 +392,7 @@ class ClubEventViews(
         val answers = answersOf(club, listOf(rkey))[rkey].orEmpty()
         // An account the club took down is listed to no one but itself (clubs/club-moderation); like a block, its place still counts.
         val blocking = blockedAmong(viewer.value, answers.map { it.author }) + (takenDownAccounts(club) - viewer.value)
-        val (going, waiting) = split(answers, cap)
+        val (going, waiting) = goingAndWaiting(answers, cap)
         val maybe = answers.filter { it.status == CalendarRsvpStatus.INTERESTED }
         val shown =
             (going.map { it to false } + maybe.map { it to false } + waiting.map { it to true }).filter { it.first.author !in blocking }
@@ -472,8 +440,6 @@ class ClubEventViews(
     /** Precision-6 [pieces] as one precision-5 line, or null when none decodes to two points. */
     private fun routeLine(pieces: List<String>): String? =
         pieces.flatMap { SegmentGeometry.decodePolyline(it).orEmpty() }.takeIf { it.size >= 2 }?.let(TrackMath::encodePoints)
-
-    private data class Answer(val rkey: String, val author: String, val status: String, val paceGroup: String?, val firstGoingAt: Long?)
 
     companion object {
         private val PAST_WINDOW = 90.days
@@ -542,6 +508,60 @@ internal fun JdbcTransaction.clubEventsOf(activities: Collection<String>, viewer
                     clubName = it[Clubs.displayName] ?: it[Clubs.handle],
                 )
         }
+}
+
+/** An answer to a club event: [rkey] the event's, [author] who answered. */
+internal data class EventAnswer(val rkey: String, val author: String, val status: String, val paceGroup: String?, val firstGoingAt: Long?)
+
+/** The outer query's [ClubEvents] row is served: indexed, not cancelled and not taken down. */
+internal fun eventServed(): Op<Boolean> = ClubEvents.cid.isNotNull() and notCancelled() and eventNotTakenDown()
+
+/** One club's answers to its events [rkeys], from confirmed members only, each event's in waitlist order. */
+internal fun answersOf(club: String, rkeys: Collection<String>): Map<String, List<EventAnswer>> =
+    rkeys
+        .distinct()
+        .inChunks { chunk ->
+            ClubRsvps.selectAll()
+                .where {
+                    (ClubRsvps.clubDid eq club) and
+                        (ClubRsvps.eventRkey inList chunk) and
+                        ClubRsvps.status.isNotNull() and
+                        confirmedMemberOf(stringParam(club), ClubRsvps.authorDid)
+                }
+                .map {
+                    EventAnswer(
+                        it[ClubRsvps.eventRkey],
+                        it[ClubRsvps.authorDid],
+                        checkNotNull(it[ClubRsvps.status]),
+                        it[ClubRsvps.paceGroup],
+                        it[ClubRsvps.firstGoingAt],
+                    )
+                }
+        }
+        .groupBy { it.rkey }
+        .mapValues { (_, answers) -> answers.sortedWith(compareBy({ it.firstGoingAt ?: Long.MAX_VALUE }, { it.author })) }
+
+/** Who of [answers] is Going within [cap] and who waits, in order. */
+private fun goingAndWaiting(answers: List<EventAnswer>, cap: Int?): Pair<List<EventAnswer>, List<EventAnswer>> {
+    val going = answers.filter { it.status == CalendarRsvpStatus.GOING }
+    return if (cap == null) going to emptyList() else going.take(cap) to going.drop(cap)
+}
+
+/**
+ * Who [viewer] is shown Going to each of [club]'s events (rkey to its cap, [caps]), from its [answers] ([answersOf]): those Going within
+ * the cap, less those in a block with the viewer and accounts the club took down (clubs/club-moderation), the viewer always shown. What an
+ * event's Going count and its pace groups' counts are, wherever they show.
+ */
+internal fun JdbcTransaction.shownGoing(
+    club: String,
+    answers: Map<String, List<EventAnswer>>,
+    caps: Map<String, Int?>,
+    viewer: Did?,
+): Map<String, List<EventAnswer>> {
+    val going = caps.mapValues { (rkey, cap) -> goingAndWaiting(answers[rkey].orEmpty(), cap).first }
+    val authors = going.values.flatten().map { it.author }
+    val hidden = viewer?.let { blockedAmong(it.value, authors) }.orEmpty() + takenDownAccounts(club)
+    return going.mapValues { (_, inCap) -> inCap.filter { it.author !in hidden || it.author == viewer?.value } }
 }
 
 /**

@@ -50,6 +50,27 @@ class SpaceScopesTest {
     }
 
     @Test
+    fun clubScopeCreatesTheTrailsSpaceAndWritesUpdatesAndTheApplication() {
+        assertTrue(SpaceScopes.canCreate(club, Nsid.SPACE_CLUB_TRAILS))
+        assertTrue(SpaceScopes.canWrite(club, Nsid.SPACE_CLUB_TRAILS, Nsid.CLUB_TRAIL_UPDATE))
+        assertTrue(SpaceScopes.canWrite(club, Nsid.SPACE_CLUB, Nsid.CLUB_STEWARDSHIP_APPLICATION))
+        assertFalse(SpaceScopes.canWrite(user, Nsid.SPACE_CLUB_TRAILS, Nsid.CLUB_TRAIL_UPDATE), "only the club posts updates")
+    }
+
+    @Test
+    fun clubSessionsFromBeforeStewardsReportTheScopeMissing() {
+        val before =
+            club
+                .split(' ')
+                .filterNot { it.startsWith("space:${Nsid.SPACE_CLUB_TRAILS}") }
+                .joinToString(" ")
+                .replace("&collection=${Nsid.CLUB_STEWARDSHIP_APPLICATION}", "")
+        assertFalse(SpaceScopes.canCreate(before, Nsid.SPACE_CLUB_TRAILS))
+        assertFalse(SpaceScopes.canWrite(before, Nsid.SPACE_CLUB, Nsid.CLUB_STEWARDSHIP_APPLICATION))
+        assertTrue(SpaceScopes.canWrite(before, Nsid.SPACE_CLUB, Nsid.CLUB_PROFILE))
+    }
+
+    @Test
     fun sessionsFromBeforeDiscussionsReportTheScopeMissing() {
         for (collection in listOf(Nsid.CLUB_THREAD, Nsid.FEED_COMMENT, Nsid.FEED_LIKE)) {
             assertFalse(SpaceScopes.canWrite(userBefore, Nsid.SPACE_CLUB_DISCUSSION, collection), collection)

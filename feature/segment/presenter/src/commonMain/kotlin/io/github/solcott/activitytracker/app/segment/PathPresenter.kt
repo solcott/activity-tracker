@@ -14,6 +14,8 @@ import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.activityfile.TimeZones
 import io.github.solcott.activitytracker.app.MapSegmentLine
 import io.github.solcott.activitytracker.app.browse.MapSelection
+import io.github.solcott.activitytracker.app.club.ClubEventScreen
+import io.github.solcott.activitytracker.app.club.ClubScreen
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberRetainedExtra
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
@@ -23,6 +25,7 @@ import io.github.solcott.activitytracker.data.segments.TrailReports
 import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.GetPath
+import io.github.solcott.activitytracker.lexicon.app.GetPathConditions
 import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.github.solcott.activitytracker.location.SegmentGeometry
 import io.github.solcott.activitytracker.textfield.clearText
@@ -92,7 +95,15 @@ fun PathPresenter(
     val rollUp =
         rememberRetainedExtra(screen.uri, reload.key) { runSuspendCatching { reports.pathConditions(AtUri(screen.uri)) }.getOrNull() }
     val official = path?.officialStatus
-    val conditions = remember(rollUp, official) { rollUp?.let { PathConditionsTexts.card(it, clock.now(), zone, official) } }
+    // The steward's word (segments/trail-updates) comes with the path, so it shows even while the roll-up is missing.
+    val stewardship = path?.stewardship
+    val workday = path?.nextWorkday
+    val conditions =
+        remember(rollUp, official, stewardship, workday) {
+            (rollUp ?: NO_REPORTS.takeIf { stewardship != null || workday != null })?.let {
+                PathConditionsTexts.card(it, clock.now(), zone, official, stewardship, workday)
+            }
+        }
     val closed = remember(conditions) { conditions?.segments.orEmpty().filter { it.closed }.map { it.uri }.toSet() }
 
     val mapLines =
@@ -172,6 +183,8 @@ fun PathPresenter(
             // A section's official photo leads the trail's photos, before the trail's own (segments/path-media).
             is PathEvent.OpenSectionPhoto -> navigator.goTo(TrailPhotosScreen(path = screen.uri, section = event.name, official = true))
             is PathEvent.Open -> open(event.uri)
+            is PathEvent.OpenClub -> navigator.goTo(ClubScreen(event.did))
+            is PathEvent.OpenWorkday -> ClubEventScreen.of(event.uri)?.let(navigator::goTo)
             is PathEvent.TapRow ->
                 if (event.uri == selection.selected) {
                     open(event.uri)
@@ -264,3 +277,6 @@ private fun itemsOf(groups: List<SegmentGroupRow>, sections: List<GetPath.Sectio
 
 /** Path lines are drawn muted under the segments, as lifts are on browse, so they're never selected or highlighted. */
 private fun MapSegmentLine.muted(): MapSegmentLine = copy(lift = true, rating = null)
+
+/** A trail with no reports yet, so its steward's word still makes a card. */
+private val NO_REPORTS = GetPathConditions.Output(segments = emptyList(), segmentCount = 0, photoCount = 0)

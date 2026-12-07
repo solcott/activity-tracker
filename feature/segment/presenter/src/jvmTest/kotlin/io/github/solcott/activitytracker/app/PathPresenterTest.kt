@@ -3,6 +3,8 @@ package io.github.solcott.activitytracker.app
 import co.touchlab.kermit.Logger
 import com.slack.circuit.test.CircuitReceiveTurbine
 import com.slack.circuit.test.FakeNavigator
+import io.github.solcott.activitytracker.app.club.ClubEventScreen
+import io.github.solcott.activitytracker.app.club.ClubScreen
 import io.github.solcott.activitytracker.app.segment.LevelOption
 import io.github.solcott.activitytracker.app.segment.PathEvent
 import io.github.solcott.activitytracker.app.segment.PathListItem
@@ -47,10 +49,14 @@ import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SegmentRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewBasic
+import io.github.solcott.activitytracker.lexicon.app.StewardStatus
 import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
+import io.github.solcott.activitytracker.lexicon.app.TrailClubView
 import io.github.solcott.activitytracker.lexicon.app.TrailCondition
 import io.github.solcott.activitytracker.lexicon.app.TrailConditions
 import io.github.solcott.activitytracker.lexicon.app.TrailSacScale
+import io.github.solcott.activitytracker.lexicon.app.TrailStewardship
+import io.github.solcott.activitytracker.lexicon.app.TrailWorkdayView
 import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.SegmentGeometry
@@ -68,6 +74,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 
@@ -658,6 +665,52 @@ class PathPresenterTest {
             assertTrue(loaded.conditions!!.official!!.closed)
             assertNotNull(loaded.conditions!!.closedLine(stretch.uri.value))
             assertEquals(listOf(stretch.uri.value), loaded.mapLines.filter { it.closed }.map { it.uri })
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /**
+     * segments/trail-updates: a stewarded trail's card leads with its steward's word even while no segment has reports, the steward line
+     * opens the club, and the work day opens its event.
+     */
+    @Test
+    fun aStewardsWordMakesTheCardWithoutReports() = runTest {
+        val club =
+            TrailClubView(
+                Did("did:plc:draper"),
+                handle = Handle("drapertrails.org"),
+                displayName = "Draper Trail Alliance",
+                domain = Handle("drapertrails.org"),
+            )
+        val update = AtUri("at://did:plc:draper/${Nsid.CLUB_TRAIL_UPDATE}/3k")
+        val stewardship =
+            TrailStewardship(club, status = StewardStatus(OfficialTrailState.CLOSED, setAt = Clock.System.now() - 1.days, update = update))
+        val event = AtUri("at://did:plc:draper/${Nsid.CALENDAR_EVENT}/3kwork")
+        val workday =
+            TrailWorkdayView(
+                event,
+                club = club,
+                name = "Bridge approach",
+                startsAt = Clock.System.now() + 6.days,
+                timeZone = "America/Denver",
+                goingCount = 9,
+            )
+        output =
+            GetPath.Output(anns.copy(stewardship = stewardship, nextWorkday = workday), segments = listOf(stretch, wholeRide, wholeRun))
+        rollUp = null
+        val screen = PathScreen(anns.uri.value)
+        val navigator = FakeNavigator(screen)
+        test(screen, navigator) {
+            val loaded = awaitUntil { it.path != null && it.conditions != null }
+            val steward = assertNotNull(loaded.conditions!!.steward)
+            assertEquals(1, steward.lines.size)
+            assertTrue(steward.lines.single().closed)
+            assertNotNull(steward.workday)
+            assertEquals("did:plc:draper", loaded.steward?.club)
+            loaded.eventSink(PathEvent.OpenClub("did:plc:draper"))
+            assertEquals(ClubScreen("did:plc:draper"), navigator.awaitNextScreen())
+            loaded.eventSink(PathEvent.OpenWorkday(event.value))
+            assertEquals(ClubEventScreen("did:plc:draper", "3kwork"), navigator.awaitNextScreen())
             cancelAndIgnoreRemainingEvents()
         }
     }

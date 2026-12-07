@@ -1,14 +1,17 @@
 package io.github.solcott.activitytracker.appview.index
 
+import io.github.solcott.activitytracker.appview.db.PhotoBlobTable
 import io.github.solcott.activitytracker.appview.db.SegmentEfforts
 import io.github.solcott.activitytracker.appview.db.TrailReportBlobs
 import io.github.solcott.activitytracker.appview.db.TrailReportTags
 import io.github.solcott.activitytracker.appview.db.TrailReports
+import io.github.solcott.activitytracker.appview.db.width
 import io.github.solcott.activitytracker.appview.segments.suggestable
 import io.github.solcott.activitytracker.appview.utcDate
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.app.ActivityMedia
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.TrailCondition
 import io.github.solcott.activitytracker.lexicon.app.TrailReportRecord
@@ -74,22 +77,29 @@ internal fun JdbcTransaction.upsertTrailReport(json: JsonObject, author: Did, ur
         it[hasConditions] = tags.isNotEmpty()
         it[TrailReports.indexedAt] = indexedAt
         it[dayUtc] = stored?.get(TrailReports.dayUtc) ?: utcDate(now).toString()
+        // Whether its author may post for the club is checked when read: their roles there can change.
+        it[clubDid] = record.club?.value?.takeIf { did -> did.startsWith("did:") && did.length <= TrailReports.clubDid.width }
     }
     TrailReportTags.deleteWhere { reportUri eq uri.value }
     TrailReportTags.batchInsert(tags) { tag ->
         this[TrailReportTags.reportUri] = uri.value
         this[TrailReportTags.tag] = tag
     }
-    TrailReportBlobs.deleteWhere { reportUri eq uri.value }
-    TrailReportBlobs.batchInsert(photos.withIndex()) { (index, photo) ->
-        this[TrailReportBlobs.reportUri] = uri.value
-        this[TrailReportBlobs.sortIndex] = index
-        this[TrailReportBlobs.authorDid] = author.value
-        this[TrailReportBlobs.cid] = photo.image.ref.link
-        this[TrailReportBlobs.mimeType] = photo.image.mimeType
-        this[TrailReportBlobs.alt] = photo.alt
-        this[TrailReportBlobs.width] = photo.aspectRatio?.width
-        this[TrailReportBlobs.height] = photo.aspectRatio?.height
+    replacePhotos(TrailReportBlobs, uri.value, author.value, photos)
+}
+
+/** [record]'s photos in [table], replaced by [photos] in order, as blobs of [did]. */
+internal fun JdbcTransaction.replacePhotos(table: PhotoBlobTable, record: String, did: String, photos: List<ActivityMedia.Image>) {
+    table.deleteWhere { table.recordUri eq record }
+    table.batchInsert(photos.withIndex()) { (index, photo) ->
+        this[table.recordUri] = record
+        this[table.sortIndex] = index
+        this[table.blobDid] = did
+        this[table.cid] = photo.image.ref.link
+        this[table.mimeType] = photo.image.mimeType
+        this[table.alt] = photo.alt
+        this[table.width] = photo.aspectRatio?.width
+        this[table.height] = photo.aspectRatio?.height
     }
 }
 

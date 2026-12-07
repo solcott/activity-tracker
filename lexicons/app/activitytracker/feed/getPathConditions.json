@@ -18,7 +18,7 @@
           "type": "object",
           "required": ["segments", "segmentCount", "photoCount"],
           "properties": {
-            "segments": { "type": "array", "items": { "type": "ref", "ref": "#segmentConditions" }, "description": "Each listed segment with current conditions or an official closure: officially closed ones first, then those riders say are closed, then newest." },
+            "segments": { "type": "array", "items": { "type": "ref", "ref": "#segmentConditions" }, "description": "Each listed segment with current conditions, an official closure or a steward's word: closed ones (officially or by their steward) first, then those riders say are closed, then newest." },
             "segmentCount": { "type": "integer", "minimum": 0, "description": "How many segments the trail lists for the viewer, for \"Reports on 3 of 8 segments\"." },
             "photoCount": { "type": "integer", "minimum": 0, "description": "How many photos the trail has; photos holds the 5 newest." },
             "photos": { "type": "array", "maxLength": 5, "items": { "type": "ref", "ref": "app.activitytracker.feed.defs#trailPhotoView" }, "description": "The trail's 5 newest photos." }
@@ -33,8 +33,9 @@
       "properties": {
         "segment": { "type": "string", "format": "at-uri" },
         "name": { "type": "string", "description": "The segment's current name." },
-        "conditions": { "type": "ref", "ref": "app.activitytracker.feed.defs#trailConditions", "description": "Empty (no riders) for a segment listed only because it is officially closed." },
-        "officialStatus": { "type": "ref", "ref": "app.activitytracker.feed.defs#officialStatus" }
+        "conditions": { "type": "ref", "ref": "app.activitytracker.feed.defs#trailConditions", "description": "Empty (no riders) for a segment listed only because it is officially closed or its steward says something of it." },
+        "officialStatus": { "type": "ref", "ref": "app.activitytracker.feed.defs#officialStatus" },
+        "stewardship": { "type": "ref", "ref": "app.activitytracker.feed.defs#trailStewardship", "description": "The segment's trail steward and what it says there now (segments/trail-updates), for \"Closed per Draper Trail Alliance\" on its row." }
       }
     }
   }

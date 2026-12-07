@@ -20,9 +20,11 @@ import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.HeldPhotos
 import io.github.solcott.activitytracker.data.activity.photoCid
+import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.segments.ReportPhoto
 import io.github.solcott.activitytracker.data.segments.TrailReports
+import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.ActivityMedia
 import io.github.solcott.activitytracker.lexicon.app.ActivityMediaView
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
@@ -40,6 +42,7 @@ import io.github.solcott.activitytracker.textfield.clearText
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import kotlin.time.Clock
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -58,6 +61,7 @@ fun rememberReportFields(
     efforts: ImmutableList<EffortView>,
     reports: TrailReports,
     feed: FeedRepository,
+    clubs: ClubRepository,
     clock: Clock,
     goTo: (Screen) -> Unit,
 ): ReportFields {
@@ -72,6 +76,12 @@ fun rememberReportFields(
     var confirming by rememberRetained { mutableStateOf(false) }
     var error by rememberRetained { mutableStateOf<UiError?>(null) }
     var nextKey by rememberRetained { mutableIntStateOf(0) }
+    // The organizations the viewer may post for (clubs/trail-stewards), read once the sheet first opens; none until then or on a failure.
+    var postAsChoices by rememberRetained { mutableStateOf<ImmutableList<PostAsClub>?>(null) }
+    var asClub by rememberRetained { mutableStateOf<String?>(null) }
+    LaunchedEffect(open) {
+        if (open && postAsChoices == null) runSuspendCatching { clubs.myClubs() }.onSuccess { postAsChoices = PostAsClub.choices(it) }
+    }
     val rides = rememberRides(adding, efforts, feed)
 
     fun reset() {
@@ -82,15 +92,17 @@ fun rememberReportFields(
         adding = false
         ticked = emptySet()
         confirming = false
+        asClub = null
     }
 
     fun post(view: SegmentView) {
         val chosen = tags
         val text = note.text.toString()
         val sent = photos.map { it.photo }
+        val club = asClub?.takeIf { did -> postAsChoices.orEmpty().any { it.did == did } }?.let(::Did)
         error = null
         flights.launchAction(ReportEvent.Post, UiError.Kind.PostTrailReport, onError = { error = it }) {
-            reports.post(StrongRef(view.uri, view.cid), chosen, text, sent)
+            reports.post(StrongRef(view.uri, view.cid), chosen, text, sent, club)
             reset()
         }
     }
@@ -129,6 +141,8 @@ fun rememberReportFields(
                         noteFits = TrailReportTexts.noteFits(note.text.toString()),
                         photos = photos.map { it.choice }.toImmutableList(),
                         posting = flights.isRunning(ReportEvent.Post),
+                        clubs = postAsChoices ?: persistentListOf(),
+                        asClub = asClub,
                     )
                 },
         addPhotos =
@@ -145,8 +159,8 @@ fun rememberReportFields(
             is ReportEvent.Toggle ->
                 if (event.value in TrailCondition.all) tags = if (event.value in tags) tags - event.value else tags + event.value
             is ReportEvent.AddPicked -> {
-                val room = TrailReportRecord.MAX_IMAGES - photos.size
-                photos = photos + event.photos.take(room.coerceAtLeast(0)).map { picked -> Picked.new("n${nextKey++}", picked) }
+                val room = ReportPhotoChoice.room(photos.size, TrailReportRecord.MAX_IMAGES)
+                photos = photos + event.photos.take(room).map { picked -> Picked.new("n${nextKey++}", picked) }
             }
             is ReportEvent.RemovePhoto -> photos = photos.filterNot { it.key == event.key }
             ReportEvent.OpenAddPhotos -> {
@@ -188,6 +202,7 @@ fun rememberReportFields(
             ReportEvent.OpenReports -> goTo(TrailReportsScreen(view.uri.value, view.currentName))
             is ReportEvent.OpenPhoto -> goTo(TrailPhotosScreen(segment = view.uri.value, start = event.index))
             ReportEvent.DismissError -> error = null
+            is ReportEvent.PostAs -> asClub = event.did
         }
     }
 }
@@ -196,7 +211,7 @@ fun rememberReportFields(
 internal data class Picked(val key: String, val photo: ReportPhoto, val choice: ReportPhotoChoice) {
     companion object {
         fun new(key: String, picked: PickedPhoto): Picked {
-            return Picked(key, ReportPhoto.New(picked.toNewPhoto()), ReportPhotoChoice(key, null, null))
+            return Picked(key, ReportPhoto.New(picked.toNewPhoto()), ReportPhotoChoice(key, null, null, picked = picked.bytes))
         }
     }
 }

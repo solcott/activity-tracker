@@ -31,14 +31,12 @@ import io.github.solcott.activitytracker.app.segment.SegmentTexts
 import io.github.solcott.activitytracker.app.ui.CirclesMap
 import io.github.solcott.activitytracker.app.ui.ErrorRetryRow
 import io.github.solcott.activitytracker.app.ui.ErrorText
-import io.github.solcott.activitytracker.app.ui.LocalClock
-import io.github.solcott.activitytracker.app.ui.LocalTimeZone
+import io.github.solcott.activitytracker.app.ui.FutureDatePickerDialog
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.MenuField
 import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppDatePickerDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
@@ -54,14 +52,11 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
-import io.github.solcott.activitytracker.app.ui.adaptive.DateBounds
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
 import io.github.solcott.activitytracker.app.ui.adaptive.SearchableMenuField
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
-import io.github.solcott.activitytracker.app.ui.pickedDate
 import io.github.solcott.activitytracker.app.ui.string
-import io.github.solcott.activitytracker.app.ui.toPickerMillis
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_cancel
 import io.github.solcott.activitytracker.composeApp.resources.club_event_field_cap
@@ -92,7 +87,6 @@ import io.github.solcott.activitytracker.composeApp.resources.club_event_zone_ch
 import io.github.solcott.activitytracker.data.di.SessionScope
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
-import kotlinx.datetime.todayIn
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -315,16 +309,9 @@ private fun ColumnScope.WhenFields(state: ClubEventEditState) {
         modifier = Modifier.fillMaxWidth(),
     )
     if (picking) {
-        val clock = LocalClock.current
-        val zone = LocalTimeZone.current
-        val future = remember(clock, zone) { DateBounds(minDateMillis = clock.todayIn(zone).toPickerMillis()) }
-        AppDatePickerDialog(
-            initialSelectedDateMillis = state.date.toPickerMillis(),
-            selectableDates = future,
-            onConfirm = { millis ->
-                millis?.let { send(ClubEventEditEvent.DateChanged(pickedDate(it))) }
-                picking = false
-            },
+        FutureDatePickerDialog(
+            state.date,
+            onPick = { date -> date?.let { send(ClubEventEditEvent.DateChanged(it)) } },
             onDismiss = { picking = false },
         )
     }

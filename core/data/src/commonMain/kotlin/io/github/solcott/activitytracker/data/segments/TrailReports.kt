@@ -85,9 +85,16 @@ class TrailReports(
     /**
      * Posts a report on [segment] (its URI and CID) with the known [tags], [note] (trimmed and cut to
      * [TrailReportRecord.MAX_NOTE_GRAPHEMES] graphemes) and [photos], at most [TrailReportRecord.MAX_IMAGES], and returns its URI. Needs a
-     * tag or a photo.
+     * tag or a photo. [club] posts it for an organization club (clubs/trail-stewards), which the AppView shows while the athlete holds
+     * owner, admin or steward there; until it lists the report, it shows as the athlete's own.
      */
-    suspend fun post(segment: StrongRef, tags: Collection<String>, note: String?, photos: List<ReportPhoto>): AtUri {
+    suspend fun post(
+        segment: StrongRef,
+        tags: Collection<String>,
+        note: String?,
+        photos: List<ReportPhoto>,
+        club: io.github.solcott.activitytracker.lexicon.Did? = null,
+    ): AtUri {
         val known = TrailCondition.known(tags)
         require(known.isNotEmpty() || photos.isNotEmpty()) { "Nothing to report" }
         require(photos.size <= TrailReportRecord.MAX_IMAGES) { "At most ${TrailReportRecord.MAX_IMAGES} photos" }
@@ -96,7 +103,7 @@ class TrailReports(
         val uri = AtUri.of(clients.did, Nsid.FEED_TRAIL_REPORT, rkey)
         val now = clock.now()
         val text = note?.trim()?.let { ActivityRecord.clampText(it, TrailReportRecord.MAX_NOTE_GRAPHEMES) }?.ifEmpty { null }
-        val record = TrailReportRecord(segment, conditions = known, note = text, images = images, createdAt = now)
+        val record = TrailReportRecord(segment, conditions = known, note = text, images = images, club = club, createdAt = now)
         val view =
             TrailReportView(
                 uri = uri,

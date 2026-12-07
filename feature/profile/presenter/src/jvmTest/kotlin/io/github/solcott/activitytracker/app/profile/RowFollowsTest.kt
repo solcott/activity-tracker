@@ -34,7 +34,11 @@ class RowFollowsTest {
         repos = fixture.repos()
         val profiles = repos.profiles
         var error: UiError? = null
-        presenterTestOf({ Rows(rememberRowFollows(profiles) { error = it }, error) }) { block() }
+        presenterTestOf({ Rows(rememberRowFollows(profiles) { error = it }, error) }) {
+            block()
+            // The outbox sending a write may recompose once more after the state a test waits for; no test asserts on what follows.
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
     /** The follows the PDS holds once the queued writes are sent. */
