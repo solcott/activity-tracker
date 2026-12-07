@@ -201,7 +201,7 @@ private struct ClubThreadBody: View {
                 Color(.secondarySystemFill)
                     .aspectRatio(CGFloat(photo.ratio), contentMode: .fit)
                     .overlay { RemoteImage(photo.url) { Color(.secondarySystemFill) } }
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .appCardShape()
                     .accessibilityElement()
                     .accessibilityLabel(photo.alt ?? "")
                     .accessibilityAddTraits(.isImage)
@@ -233,9 +233,7 @@ private struct ClubThreadBody: View {
             }
             Text(texts.embed(embed: embed)).foregroundStyle(kind == nil ? .secondary : .primary)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .insetTile()
         if kind != nil {
             Button {
                 send(ClubThreadEvent.OpenEmbed.shared)

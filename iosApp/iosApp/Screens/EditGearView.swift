@@ -51,12 +51,7 @@ struct EditGearView: View {
             form
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     if state.showsSave {
-                        SaveBar(
-                            title: Text(state.changesTitle), line: Text(state.changesLine),
-                            saveLabel: LabelText.shared.save(saving: state.saving), enabled: state.canSave
-                        ) {
-                            send(EditGearEvent.Save.shared)
-                        }
+                        SaveBar(changes: state) { send(EditGearEvent.Save.shared) }
                     }
                 }
         }
@@ -106,7 +101,7 @@ struct EditGearView: View {
     /// About it: Type (and kind), Name and notes, Brand, model and weight, and Photo.
     private var about: some View {
         Section {
-            DisclosureGroup(isExpanded: binding(Self.typeStrip)) {
+            DisclosureGroup(isExpanded: .strip(Self.typeStrip, of: $open)) {
                 ChoiceList(
                     Text(.gearType),
                     options: state.types.elements(as: String.self).map {
@@ -127,7 +122,7 @@ struct EditGearView: View {
                     GearTile(type: state.type, photoUrl: nil, size: 28)
                 }
             }
-            DisclosureGroup(isExpanded: binding(Self.nameStrip)) {
+            DisclosureGroup(isExpanded: .strip(Self.nameStrip, of: $open)) {
                 AppTextField(
                     label: .gearName, model: name, state: state.name, layout: .row,
                     supportingText: state.nameMissing ? String(localized: .gearNameRequired) : nil, isError: state.nameMissing)
@@ -135,7 +130,7 @@ struct EditGearView: View {
             } label: {
                 StripLabel(Text(.gearChangeName), summary: Text(EditGearTexts.shared.nameSummary(name: name.text, notes: notes.text)))
             }
-            DisclosureGroup(isExpanded: binding(Self.makerStrip)) {
+            DisclosureGroup(isExpanded: .strip(Self.makerStrip, of: $open)) {
                 AppTextField(label: .gearBrand, model: brand, state: state.brand, layout: .row)
                 AppTextField(label: .gearModel, model: model, state: state.model, layout: .row)
                 AppTextField(
@@ -148,7 +143,7 @@ struct EditGearView: View {
                         EditGearTexts.shared.makerSummary(
                             brand: brand.text, model: model.text, weightGrams: weight.text, units: stats.units)))
             }
-            DisclosureGroup(isExpanded: binding(Self.photoStrip)) {
+            DisclosureGroup(isExpanded: .strip(Self.photoStrip, of: $open)) {
                 photo
             } label: {
                 StripLabel(Text(.gearPhoto), summary: Text(state.photoSummary)) {
@@ -167,7 +162,7 @@ struct EditGearView: View {
         Section {
             AppListRow(Text(.gearSports), summary: Text(state.sportsLabel), opens: { choosing = .sports })
             AppListRow(Text(.gearDefaultFor), summary: Text(state.defaultForLabel), opens: { choosing = .defaultFor })
-            DisclosureGroup(isExpanded: binding(Self.startingStrip)) {
+            DisclosureGroup(isExpanded: .strip(Self.startingStrip, of: $open)) {
                 Text(.gearStartingHelp).font(.footnote).foregroundStyle(.secondary)
                 acquired
                 AppTextField(
@@ -191,7 +186,7 @@ struct EditGearView: View {
     /// Who sees it: the item's audience as choices with the Followers note, then its collections ticked in place.
     private var audience: some View {
         Section {
-            DisclosureGroup(isExpanded: binding(Self.audienceStrip)) {
+            DisclosureGroup(isExpanded: .strip(Self.audienceStrip, of: $open)) {
                 Text(.gearVisibilityHelp).font(.footnote).foregroundStyle(.secondary)
                 ChoiceList(
                     Text(.gearEditItem),
@@ -208,7 +203,7 @@ struct EditGearView: View {
             }
             let choices = state.collections.elements(as: GearCollectionChoice.self)
             if !choices.isEmpty {
-                DisclosureGroup(isExpanded: binding(Self.collectionsStrip)) {
+                DisclosureGroup(isExpanded: .strip(Self.collectionsStrip, of: $open)) {
                     ForEach(choices, id: \.rkey) { choice in
                         AppCheckRow(checked: choice.member) {
                             send(EditGearEvent.ToggleCollection(rkey: choice.rkey))
@@ -275,11 +270,6 @@ struct EditGearView: View {
                 Text(note)
             }
         }
-    }
-
-    /// Whether `strip` is the one open strip.
-    private func binding(_ strip: String) -> Binding<Bool> {
-        Binding(get: { open == strip }, set: { open = $0 ? strip : nil })
     }
 
     private func send(_ event: any EditGearEvent) {

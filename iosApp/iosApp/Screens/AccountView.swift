@@ -114,10 +114,7 @@ struct AccountView: View {
                 Explanation(explanation)
             }
             if let running = export as? DataExportStatus.Running {
-                HStack(spacing: 12) {
-                    AppProgress()
-                    Text(AccountTexts.shared.running(export: running))
-                }
+                ProgressLine(AccountTexts.shared.running(export: running))
             } else {
                 ForEach(Array(lines.enumerated()), id: \.offset) { _, line in Text(line) }
             }

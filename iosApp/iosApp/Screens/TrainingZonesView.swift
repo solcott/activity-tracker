@@ -28,15 +28,13 @@ struct TrainingZonesView: View {
     @ViewBuilder private var status: some View {
         RefreshStatusView(state: state.content, errorKind: .LoadProfile) { send(TrainingZonesEvent.Retry.shared) }.listStatusRow()
         SaveWaitingSection(waiting: state.saveWaiting)
-        if let error = state.error {
-            ErrorMessage(error, layout: .row).listStatusRow()
-        }
+        ListErrorRow(state.error)
     }
 
     @ViewBuilder private func content(_ zones: TrainingZones) -> some View {
         if zones.hasZones {
             Section {
-                DisclosureGroup(isExpanded: expanded(Self.visibilityKey)) {
+                DisclosureGroup(isExpanded: .strip(Self.visibilityKey, of: $open)) {
                     AppPickerRow(
                         String(localized: .visibilityLabel),
                         selection: Binding(get: { state.visibility }, set: { send(TrainingZonesEvent.VisibilityChanged(visibility: $0)) }),
@@ -103,15 +101,10 @@ struct TrainingZonesView: View {
     private static let visibilityKey = "visibility"
     private static let defaultsKey = "defaults"
 
-    /// Whether the strip under `key` is open: one at a time, none when the page opens, as the shared page does.
-    private func expanded(_ key: String) -> Binding<Bool> {
-        Binding(get: { open == key }, set: { open = $0 ? key : nil })
-    }
-
     /// One set of zones folded to a strip: its name over its thresholds in brief. Open, what it applies to, every threshold it uses (a
     /// sport's own, or marked as the default's), each kind of zone it offers with its bar and zones, then Edit.
     private func set(_ summary: ZoneSummary, key: String, edit: @escaping () -> Void) -> some View {
-        DisclosureGroup(isExpanded: expanded(key)) {
+        DisclosureGroup(isExpanded: .strip(key, of: $open)) {
             Text(TrainingZonesTexts.shared.help(summary: summary)).font(.footnote).foregroundStyle(.secondary)
             ForEach(Array(TrainingZonesTexts.shared.thresholds(summary: summary).enumerated()), id: \.offset) { _, line in
                 LabeledContent {

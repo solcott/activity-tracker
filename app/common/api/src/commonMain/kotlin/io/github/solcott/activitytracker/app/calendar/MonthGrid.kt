@@ -15,6 +15,7 @@ import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.asTimeZone
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.number
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 
@@ -105,15 +106,15 @@ object MonthGrid {
     val weekdays: ImmutableList<AppText> = (1..DAYS_PER_WEEK).map { AppText.named("weekday_initial_$it") }.toImmutableList()
 
     /** The month's heading: "Sep 2024". */
-    fun title(month: LocalDate): AppText = DateText.monthYear(month.year, month.month.ordinal + 1)
+    fun title(month: LocalDate): AppText = DateText.monthYear(month.year, month.month.number)
 
     /** The range's chip: "Sep 17 – 21", "Sep 28 – Oct 3", or one day, "Sep 17". */
     fun rangeLabel(range: DateRange): AppText {
-        val start = DateText.monthDay(range.start.month.ordinal + 1, range.start.day)
+        val start = DateText.monthDay(range.start.month.number, range.start.day)
         if (range.start == range.end) return start
         val end =
             if (range.end.month == range.start.month && range.end.year == range.start.year) AppText.written(range.end.day.toString())
-            else DateText.monthDay(range.end.month.ordinal + 1, range.end.day)
+            else DateText.monthDay(range.end.month.number, range.end.day)
         return AppText.named("month_grid_range", start, end)
     }
 

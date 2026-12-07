@@ -265,6 +265,9 @@ data class ClubReviewState(
     val offersMenu: Boolean
         get() = ReviewAnswer.entries.any(::inMenu)
 
+    /** Whether [answer] is drawn as destructive in the menu: every one but Hide, which only collapses what it answers. */
+    fun isDestructive(answer: ReviewAnswer): Boolean = answer != ReviewAnswer.HIDE
+
     /** Whether [rule] is the one chosen in the Take down confirmation, asked per rule from Swift. */
     fun isChosenRule(rule: ClubRuleView): Boolean = confirming?.rule == rule.uri
 

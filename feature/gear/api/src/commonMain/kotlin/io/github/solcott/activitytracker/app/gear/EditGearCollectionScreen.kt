@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
+import io.github.solcott.activitytracker.app.SavesChanges
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -32,7 +33,7 @@ data class EditGearCollectionState(
     val full: Boolean = false,
     /** The athlete tried to save without a name. */
     val nameMissing: Boolean = false,
-    val saving: Boolean = false,
+    override val saving: Boolean = false,
     val error: UiError? = null,
     /** What's unsaved: Name and notes, Items. */
     val changes: ImmutableList<GearChange> = persistentListOf(),
@@ -41,7 +42,7 @@ data class EditGearCollectionState(
     /** Whether the name field holds a name, as typed. */
     val named: Boolean = true,
     val eventSink: (EditGearCollectionEvent) -> Unit,
-) : CircuitUiState {
+) : CircuitUiState, SavesChanges {
     /** "New collection" or "Edit collection". */
     val title: AppText
         get() = EditGearTexts.collectionTitle(isNew)
@@ -55,15 +56,15 @@ data class EditGearCollectionState(
         get() = content.hasLoaded
 
     /** Save can be pressed: once loaded, not while saving, and for a saved collection only with something changed. */
-    val canSave: Boolean
+    override val canSave: Boolean
         get() = showsSave && !saving && (isNew || changes.isNotEmpty())
 
     /** The save bar's first line. */
-    val changesTitle: AppText
+    override val changesTitle: AppText
         get() = EditGearTexts.changesTitle(changes, isNew, collection = true)
 
     /** The save bar's second line. */
-    val changesLine: AppText
+    override val changesLine: AppText
         get() = EditGearTexts.changesLine(changes, isNew, named)
 
     /** Whether Name and notes opens by itself: on a new collection, and after a save refused for want of a name. */

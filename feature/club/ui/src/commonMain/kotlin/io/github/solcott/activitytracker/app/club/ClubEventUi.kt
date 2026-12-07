@@ -167,7 +167,7 @@ private fun LazyListScope.eventPage(state: ClubEventState, page: ClubEventPage) 
     }
     val sections = state.attendeeSections
     if (sections.isNotEmpty() && !state.past) {
-        item(key = "coming-head") { Heading(stringResource(Res.string.club_event_whos_coming)) }
+        item(key = "coming-head") { ClubListHeading(stringResource(Res.string.club_event_whos_coming)) }
         sections.forEachIndexed { index, section ->
             item(key = "coming-$index") {
                 Column(pad, verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -197,7 +197,7 @@ private fun LazyListScope.eventPage(state: ClubEventState, page: ClubEventPage) 
             }
     }
     if (state.showsWhoWent) {
-        item(key = "went-head") { Heading(stringResource(Res.string.club_event_who_went)) }
+        item(key = "went-head") { ClubListHeading(stringResource(Res.string.club_event_who_went)) }
         val retryActivities = { state.eventSink(ClubEventEvent.RetryActivities) }
         pagedRefreshStatus(state.activities, UiError.Kind.LoadEventActivities, retryActivities)
         items(state.activities.items, key = { it.uri.value }) { activity ->
@@ -221,11 +221,6 @@ private fun LazyListScope.eventPage(state: ClubEventState, page: ClubEventPage) 
         }
     }
     item(key = "calendar") { AddToCalendar(state, pad) }
-}
-
-@Composable
-private fun Heading(title: String) {
-    AppSectionHeader(title, Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp))
 }
 
 /** The meeting point's map as the large tile beside the club's cover; the cover alone, or nothing, without one. */
@@ -426,7 +421,7 @@ private fun RsvpBar(state: ClubEventState) {
             selected = state.shownAnswer?.let { RsvpAnswer.entries.indexOf(it) } ?: -1,
             onSelect = { state.eventSink(ClubEventEvent.Answer(RsvpAnswer.entries[it])) },
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            enabled = !state.answering && state.signInNotice == null,
+            enabled = state.canAnswer,
         )
         state.groupChip?.let { chip ->
             val groups = state.paceGroups

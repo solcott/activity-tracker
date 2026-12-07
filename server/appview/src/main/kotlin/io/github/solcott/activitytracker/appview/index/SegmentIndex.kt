@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.appview.db.LeaderboardBrackets
 import io.github.solcott.activitytracker.appview.db.SegmentPrefs
 import io.github.solcott.activitytracker.appview.db.SegmentTrackCells
 import io.github.solcott.activitytracker.appview.db.SegmentTracks
+import io.github.solcott.activitytracker.appview.db.activitiesOfTracks
 import io.github.solcott.activitytracker.appview.db.leftGroup
 import io.github.solcott.activitytracker.appview.db.matchingOn
 import io.github.solcott.activitytracker.appview.segments.SegmentJobs
@@ -20,7 +21,6 @@ import io.github.solcott.activitytracker.lexicon.app.RKEY
 import io.github.solcott.activitytracker.lexicon.app.SegmentPrefsRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentTrackRecord
 import kotlinx.serialization.json.JsonObject
-import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.stringParam
@@ -158,12 +158,8 @@ internal fun JdbcTransaction.dropSegmentTracks(author: Did) {
  */
 internal fun JdbcTransaction.dropTracks(uris: List<String>) {
     if (uris.isEmpty()) return
-    dropPairsOfActivities(
-        SegmentTracks.select(SegmentTracks.activityUri).where { SegmentTracks.uri inList uris }.map { it[SegmentTracks.activityUri] },
-    )
-    SegmentTracks.select(SegmentTracks.activityUri)
-        .where { (SegmentTracks.uri inList uris) and leftGroup() }
-        .map { it[SegmentTracks.activityUri] }
+    dropPairsOfActivities(activitiesOfTracks(uris))
+    activitiesOfTracks(uris, also = leftGroup())
         .takeIf { it.isNotEmpty() }
         ?.let { left -> ActivityInvitePairs.deleteWhere { originalUri inList left } }
     dropSegmentUseOfTracks(uris)

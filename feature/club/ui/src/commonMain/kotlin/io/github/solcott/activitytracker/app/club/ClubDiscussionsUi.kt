@@ -2,10 +2,10 @@ package io.github.solcott.activitytracker.app.club
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,7 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -38,14 +37,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.ui.AddPhotosTile
 import io.github.solcott.activitytracker.app.ui.ChoiceOptions
 import io.github.solcott.activitytracker.app.ui.EmptyListText
-import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.MarkBadge
-import io.github.solcott.activitytracker.app.ui.RemovablePhotoTile
+import io.github.solcott.activitytracker.app.ui.PhotoTilesRow
 import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
@@ -71,8 +68,6 @@ import io.github.solcott.activitytracker.composeApp.resources.club_thread_post
 import io.github.solcott.activitytracker.composeApp.resources.club_thread_share
 import io.github.solcott.activitytracker.composeApp.resources.club_thread_text
 import io.github.solcott.activitytracker.composeApp.resources.club_thread_title
-import io.github.solcott.activitytracker.composeApp.resources.details_add_photos
-import io.github.solcott.activitytracker.composeApp.resources.details_remove_photo
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadView
 import org.jetbrains.compose.resources.stringResource
 
@@ -85,7 +80,20 @@ import org.jetbrains.compose.resources.stringResource
 internal fun LazyListScope.discussions(state: ClubState) {
     val note = state.discussionsNote
     if (note != null) {
-        item(key = "discussions-off") { DiscussionsOff(state, note.string()) }
+        item(key = "discussions-off") {
+            ClubSpaceOff(
+                note.string(),
+                canTurnOn = state.canTurnOn,
+                needsClubSignIn = state.turnOnNeedsClubSignIn,
+                signingIn = state.signingInAsClub,
+                turningOn = state.turningOn,
+                turnOnLabel = ClubDiscussionTexts.turnOn.string(),
+                onTurnOn = { state.eventSink(ClubEvent.TurnOnDiscussions) },
+                onSignIn = { state.eventSink(ClubEvent.SignInAsClub) },
+                // Flush with the note, as Discussions has always laid it out.
+                signInPadding = PaddingValues(0.dp),
+            )
+        }
         return
     }
     if (state.canPost) {
@@ -115,27 +123,6 @@ internal fun LazyListScope.discussions(state: ClubState) {
         }
     }
     pagedFooter(state.threads, UiError.Kind.LoadClubThreads, onRetry = retry) { EmptyListText(ClubDiscussionTexts.empty.string()) }
-}
-
-/** A member's line for a club without discussions, or an owner's or admin's with Turn on discussions (and sign in as the club first). */
-@Composable
-private fun DiscussionsOff(state: ClubState, note: String) {
-    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (state.canTurnOn) {
-            if (state.turnOnNeedsClubSignIn) {
-                // Turning discussions on is done as the club, whose session here predates them.
-                ErrorText(UiError(UiError.Kind.ClubSessionMissing))
-                AppButton(onClick = { state.eventSink(ClubEvent.SignInAsClub) }, enabled = !state.signingInAsClub) {
-                    Text(ClubSettingsTexts.signIn(state.signingInAsClub).string())
-                }
-            } else {
-                AppButton(onClick = { state.eventSink(ClubEvent.TurnOnDiscussions) }, enabled = !state.turningOn) {
-                    Text(ClubDiscussionTexts.turnOn.string())
-                }
-            }
-        }
-    }
 }
 
 /**
@@ -274,21 +261,14 @@ private fun DraftStrips(draft: ClubThreadDraft) {
             isOpen = photosOpen,
             onToggle = { photosOpen = !photosOpen },
         ) {
-            Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                draft.photos.forEachIndexed { index, photo ->
-                    RemovablePhotoTile(stringResource(Res.string.details_remove_photo), { send(ClubThreadDraftEvent.RemovePhoto(index)) }) {
-                        // Previews and screenshots draw the tile alone, as the activity form's do.
-                        if (!LocalInspectionMode.current) {
-                            AsyncImage(photo.bytes.toByteArray(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                        }
-                    }
-                }
-                if (draft.canAddPhotos) {
-                    AddPhotosTile(stringResource(Res.string.details_add_photos), picks::choose, preparing = picks.preparing)
-                }
+            PhotoTilesRow(
+                count = draft.photos.size,
+                canAdd = draft.canAddPhotos,
+                picks = picks,
+                onRemove = { send(ClubThreadDraftEvent.RemovePhoto(it)) },
+                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+            ) { index ->
+                AsyncImage(draft.photos[index].bytes.toByteArray(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             }
         }
         AppStripDivider()

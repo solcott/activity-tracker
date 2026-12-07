@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.outcomeFlow
@@ -14,9 +15,12 @@ import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.dataresult.Outcome
+import io.github.solcott.uistate.ContentState
+import io.github.solcott.uistate.LoadStatus
 import io.github.solcott.uistate.circuit.produceRetainedContentState
 import io.github.solcott.uistate.errorOrNull
 import io.github.solcott.uistate.isLoading
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.flowOf
 
@@ -58,9 +62,10 @@ private fun rememberAthletesList(
     errorKind: UiError.Kind,
     load: suspend () -> List<ProfileViewBasic>,
 ): LikesList? {
+    val reload = rememberReload()
     // Starts (and goes back to) loading while hidden, so the first frame after showing doesn't flash the list as it was.
     val listed =
-        produceRetainedContentState<List<ProfileViewBasic>>(emptyList(), show) {
+        produceRetainedContentState<List<ProfileViewBasic>>(emptyList(), show, reload.key) {
             if (show) outcomeFlow { load() } else flowOf(Outcome.Loading)
         }
     val athletes = listed.data
@@ -85,5 +90,14 @@ private fun rememberAthletesList(
             viewerListed -> athletes
             else -> listOfNotNull(me) + athletes
         }
-    return LikesList(merged.toImmutableList(), loading, error)
+    // Each showing reads the list afresh, so until this read answers nothing has loaded: neither the last showing's athletes nor its
+    // failure.
+    val content =
+        if (listed.status is LoadStatus.Idle) ContentState(merged.toImmutableList(), listed.origin, listed.status)
+        else ContentState(persistentListOf(), null, listed.status)
+    return LikesList(content, errorKind) { event ->
+        when (event) {
+            LikesListEvent.Retry -> reload.retry()
+        }
+    }
 }

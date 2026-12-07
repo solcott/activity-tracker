@@ -16,9 +16,7 @@ struct ThresholdHistoryView: View {
             List {
                 RefreshStatusView(state: state.content, errorKind: .LoadProfile) { send(ThresholdHistoryEvent.Retry.shared) }
                     .listStatusRow()
-                if let error = state.error {
-                    ErrorMessage(error, layout: .row).listStatusRow()
-                }
+                ListErrorRow(state.error)
                 if groups.isEmpty {
                     Text(.zonesHistoryEmpty).foregroundStyle(.secondary)
                 } else {

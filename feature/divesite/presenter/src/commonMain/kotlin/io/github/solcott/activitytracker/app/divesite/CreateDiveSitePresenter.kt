@@ -35,7 +35,6 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.activitytracker.location.LocationSample
-import io.github.solcott.activitytracker.location.PrivacyCircle
 import io.github.solcott.activitytracker.location.siteOutline
 import io.github.solcott.activitytracker.location.toE7
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
@@ -127,9 +126,7 @@ private fun unavailableFor(dive: ActivityView, entry: LocationSample?, zones: Pr
     when {
         dive.diveSite?.let { SegmentStatus.of(it.status) in LIVE } == true -> CreateDiveSiteUnavailable.AtSite
         entry == null -> CreateDiveSiteUnavailable.NoPosition
-        zones.zones.any {
-            PrivacyCircle.fromE7(it.latitudeE7, it.longitudeE7, it.radiusMeters).contains(entry.latitude, entry.longitude)
-        } -> CreateDiveSiteUnavailable.InsideZone
+        zones.hides(entry.latitude, entry.longitude) -> CreateDiveSiteUnavailable.InsideZone
         zones.hideEndsMeters > 0 -> CreateDiveSiteUnavailable.HiddenStart
         else -> null
     }

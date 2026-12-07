@@ -22,6 +22,7 @@ import io.github.solcott.activitytracker.lexicon.app.Visibility
 import kotlin.math.roundToLong
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 
 /** Which row of actions a loaded profile shows under its header ([ProfileState.actions]). */
@@ -190,7 +191,7 @@ object ProfileTexts {
     /** When the athlete joined, by month: "Mar 2025", in UTC so every viewer reads the same month. */
     fun memberSince(createdAt: Instant): AppText {
         val date = createdAt.toLocalDateTime(TimeZone.UTC).date
-        return DateText.monthYear(date.year, date.month.ordinal + 1)
+        return DateText.monthYear(date.year, date.month.number)
     }
 
     /** The sports the athlete lists, in their order, each with its icon. */

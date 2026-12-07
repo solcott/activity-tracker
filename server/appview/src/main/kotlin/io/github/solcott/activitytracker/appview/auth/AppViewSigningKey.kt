@@ -6,6 +6,7 @@ import org.bouncycastle.crypto.digests.SHA256Digest
 import org.bouncycastle.crypto.params.ECPrivateKeyParameters
 import org.bouncycastle.crypto.signers.ECDSASigner
 import org.bouncycastle.crypto.signers.HMacDSAKCalculator
+import org.bouncycastle.util.BigIntegers
 
 /**
  * The AppView's own P-256 signing key (`APPVIEW_SIGNING_KEY`, the private scalar as 64 hex chars). Its DID document publishes it as the
@@ -17,8 +18,11 @@ class AppViewSigningKey(hex: String) {
     private val private: ECPrivateKeyParameters
 
     init {
-        require(hex.length == SCALAR_HEX_LENGTH && hex.all { it in HEX_DIGITS }) { "APPVIEW_SIGNING_KEY must be 64 hex chars" }
-        val d = BigInteger(hex, HEX_RADIX)
+        val scalar =
+            requireNotNull(hex.takeIf { it.length == SCALAR_HEX_LENGTH }?.let { runCatching { it.hexToByteArray() }.getOrNull() }) {
+                "APPVIEW_SIGNING_KEY must be 64 hex chars"
+            }
+        val d = BigInteger(1, scalar)
         require(d.signum() > 0 && d < domain.n) { "APPVIEW_SIGNING_KEY is not a valid P-256 private key" }
         private = ECPrivateKeyParameters(d, domain)
     }
@@ -34,22 +38,11 @@ class AppViewSigningKey(hex: String) {
         val signer = ECDSASigner(HMacDSAKCalculator(SHA256Digest())).apply { init(true, private) }
         val (r, s) = signer.generateSignature(digest).let { it[0] to it[1] }
         val lowS = if (s > domain.n.shiftRight(1)) domain.n - s else s
-        return r.toFixed() + lowS.toFixed()
-    }
-
-    private fun BigInteger.toFixed(): ByteArray {
-        val bytes = toByteArray()
-        return when {
-            bytes.size == COORDINATE_BYTES -> bytes
-            bytes.size > COORDINATE_BYTES -> bytes.copyOfRange(bytes.size - COORDINATE_BYTES, bytes.size)
-            else -> ByteArray(COORDINATE_BYTES - bytes.size) + bytes
-        }
+        return BigIntegers.asUnsignedByteArray(COORDINATE_BYTES, r) + BigIntegers.asUnsignedByteArray(COORDINATE_BYTES, lowS)
     }
 
     private companion object {
         const val SCALAR_HEX_LENGTH = 64
-        const val HEX_RADIX = 16
         const val COORDINATE_BYTES = 32
-        const val HEX_DIGITS = "0123456789abcdefABCDEF"
     }
 }

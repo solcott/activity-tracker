@@ -222,14 +222,9 @@ class ClubRepository(
      */
     suspend fun allMembers(club: Did): List<ClubMemberView> =
         try {
-            buildList {
-                var cursor: String? = null
-                var pages = 0
-                do {
-                    val page = clients.appView.query(GetMembers.method, GetMembers.Params(club, limit = MEMBERS_PAGE, cursor = cursor))
-                    addAll(page.members)
-                    cursor = page.cursor?.takeIf { page.members.isNotEmpty() }
-                } while (cursor != null && ++pages < MAX_MEMBER_PAGES)
+            collectPages(MAX_MEMBER_PAGES) { cursor ->
+                val page = clients.appView.query(GetMembers.method, GetMembers.Params(club, limit = MEMBERS_PAGE, cursor = cursor))
+                CursorPage(page.members, page.cursor)
             }
         } catch (e: XrpcException) {
             if (e.error != NOT_ALLOWED) throw e

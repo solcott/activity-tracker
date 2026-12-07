@@ -93,3 +93,15 @@ struct CalendarDay: Equatable {
         KotlinLocalDate(year: Int32(year), month: Int32(month), day: Int32(day))
     }
 }
+
+extension Binding where Value == Date {
+    /// A date picker's selection over a Kotlin day: `day` shown as its start in `calendar` (`otherwise` while there is none), and a pick
+    /// handed to `pick` as the day it falls on.
+    static func day(
+        _ day: KotlinLocalDate?, otherwise: Date = .distantPast, in calendar: Calendar, pick: @escaping (KotlinLocalDate) -> Void
+    ) -> Binding<Date> {
+        Binding(
+            get: { day.map { CalendarDay($0).date(in: calendar) } ?? otherwise },
+            set: { pick(CalendarDay($0, in: calendar).localDate) })
+    }
+}

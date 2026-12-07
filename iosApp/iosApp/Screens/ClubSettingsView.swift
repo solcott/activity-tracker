@@ -219,7 +219,7 @@ struct ClubSettingsView: View {
             ForEach(invites, id: \.invitee.did.value) { invite in
                 PersonRow(invite.invitee) {
                     AppSecondaryButton(texts.revoke, small: true) { send(ClubSettingsEvent.Revoke(did: invite.invitee.did.value)) }
-                        .disabled(!state.canAct || state.isRevoking(invite: invite))
+                        .disabled(!state.canRevoke(invite: invite))
                 }
             }
         } header: {
@@ -403,7 +403,7 @@ struct ClubSettingsView: View {
             AppListRow(Text(texts.handOver), summary: Text(texts.handOverLine)) {
                 send(ClubSettingsEvent.AskHandOver.shared)
             }
-            .disabled(state.handOverCandidates.isEmpty() || state.saving)
+            .disabled(!state.canHandOver)
             if state.canDelete {
                 Button(role: .destructive) {
                     send(ClubSettingsEvent.AskDelete.shared)

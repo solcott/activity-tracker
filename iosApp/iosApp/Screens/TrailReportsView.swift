@@ -15,9 +15,7 @@ struct TrailReportsView: View {
             state.reports, of: TrailReportRow.self, errorKind: .LoadTrailReports, id: { $0.uri },
             sections: sections, retry: retry, loadMore: { send(TrailReportsEvent.LoadMore.shared) }
         ) {
-            if let error = state.error {
-                ErrorMessage(error, layout: .row).listStatusRow()
-            }
+            ListErrorRow(state.error)
         } row: { row in
             TrailReportRowView(
                 row: row, open: state.isOpen(row: row), offersReport: state.reporting.available, send: send

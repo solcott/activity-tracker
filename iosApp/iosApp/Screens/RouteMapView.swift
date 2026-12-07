@@ -92,13 +92,13 @@ private struct LiveRouteMap: View {
                     MapPolyline(coordinates: line).stroke(RouteMarkerStyle.cutColor, style: RouteMarkerStyle.cutLine)
                 } else {
                     MapPolyline(coordinates: line)
-                        .stroke(Color("AccentColor"), style: second.isEmpty ? RouteMarkerStyle.line : RouteMarkerStyle.casedLine)
+                        .stroke(Color(.accent), style: second.isEmpty ? RouteMarkerStyle.line : RouteMarkerStyle.casedLine)
                 }
             }
             if let highlight = map.highlight {
                 let stretch = highlight.coordinates
                 if cut {
-                    MapPolyline(coordinates: stretch).stroke(Color("AccentColor"), style: RouteMarkerStyle.line)
+                    MapPolyline(coordinates: stretch).stroke(Color(.accent), style: RouteMarkerStyle.line)
                 } else {
                     MapPolyline(coordinates: stretch).stroke(RouteMarkerStyle.highlightColor, style: RouteMarkerStyle.highlight)
                 }

@@ -46,11 +46,7 @@ internal fun postNotFound() = notFound("Post not found")
 
 /** A page of [rows] (already [postRows]) newest first by feed position, keyset on (sort_at, uri) with cursor `"<sort>::<uri>"`. */
 internal fun JdbcTransaction.postPage(rows: Op<Boolean>, limit: Int, cursor: String?): List<ResultRow> =
-    Posts.selectAll()
-        .where { rows and keysetBefore(Posts.sortAt, Posts.uri, cursor) }
-        .orderBy(Posts.sortAt to SortOrder.DESC, Posts.uri to SortOrder.DESC)
-        .limit(limit)
-        .toList()
+    Posts.selectAll().keysetPage(rows, Posts.sortAt, Posts.uri, cursor, limit).toList()
 
 /**
  * Views of post [rows] as [viewer] sees them, in order. A post whose proposal or the segment or site it names has gone since the rows were

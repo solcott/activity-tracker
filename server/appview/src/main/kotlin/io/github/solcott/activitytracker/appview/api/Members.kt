@@ -107,15 +107,16 @@ internal fun isMember(): Op<Boolean> {
 }
 
 /**
- * Each of [combined]'s members whose claim counts and that is [served] to [viewer] (a taken-down member is listed only to its author),
- * oldest first, keyed by the combined activity's URI.
+ * Each of [combined]'s members whose claim counts and that is [visibleTo] [viewer] (so [served]: a taken-down member is listed only to its
+ * author), oldest first, keyed by the combined activity's URI. A valid claim is of the same author and visibility as the combined activity,
+ * so a viewer who may see it may see its members, but the read doesn't rest on that.
  */
 internal fun JdbcTransaction.membersOf(combined: Collection<String>, viewer: Did?): Map<String, List<MemberView>> =
     if (combined.isEmpty()) {
         emptyMap()
     } else {
         validMemberRows {
-                (ActivityMembers.combinedUri inList combined) and served(viewer, Activities.authorDid, Activities.uri, Activities.cid)
+                (ActivityMembers.combinedUri inList combined) and visibleTo(viewer)
             }
             .orderBy(Activities.startedAt to SortOrder.ASC, Activities.uri to SortOrder.ASC)
             .toList()
@@ -142,8 +143,9 @@ internal fun JdbcTransaction.combinedIntoOf(members: Collection<String>): Map<St
     }
 
 /**
- * [combinedIntoOf] as [viewer] is shown it: only combined activities [served] to them, so a taken-down one isn't named to anyone but its
- * author. The members stay out of feeds either way ([isMember]).
+ * [combinedIntoOf] as [viewer] is shown it: only combined activities [visibleTo] them (so [served]: a taken-down one isn't named to anyone
+ * but its author). A valid claim's combined activity has its member's author and visibility, but the read doesn't rest on that. The members
+ * stay out of feeds either way ([isMember]).
  */
 internal fun JdbcTransaction.combinedIntoShownTo(members: Collection<String>, viewer: Did?): Map<String, String> {
     val into = combinedIntoOf(members)
@@ -151,7 +153,7 @@ internal fun JdbcTransaction.combinedIntoShownTo(members: Collection<String>, vi
     val shown =
         Activities.select(Activities.uri)
             .where {
-                (Activities.uri inList into.values.distinct()) and served(viewer, Activities.authorDid, Activities.uri, Activities.cid)
+                (Activities.uri inList into.values.distinct()) and visibleTo(viewer)
             }
             .map { it[Activities.uri] }
             .toSet()

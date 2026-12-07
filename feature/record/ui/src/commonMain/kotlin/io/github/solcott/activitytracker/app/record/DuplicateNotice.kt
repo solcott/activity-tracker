@@ -14,9 +14,12 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuChip
+import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.isLargeText
 import io.github.solcott.activitytracker.app.ui.string
 import kotlinx.collections.immutable.toImmutableList
 
@@ -98,3 +101,28 @@ internal fun DuplicatesBanner(banner: AppText?, check: DuplicateCheck, modifier:
 }
 
 @Composable internal fun actionLabel(action: DuplicateAction): String = ImportActivityTexts.action(action).string()
+
+/**
+ * What to do with [duplicate]: its choices as a segmented control, or, at large text where they don't fit one row, a menu chip naming the
+ * current one (the batch's duplicate cards and Compare's bar).
+ */
+@Composable
+internal fun DuplicateActionChoice(
+    duplicate: DuplicateInfo,
+    onAction: (DuplicateAction) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val actions = ImportActivityTexts.duplicateChoices(duplicate).map { it.action }
+    val labels = actions.map { actionLabel(it) }.toImmutableList()
+    val chosen = actions.indexOf(duplicate.action).coerceAtLeast(0)
+    if (isLargeText()) {
+        AppMenuChip(
+            labels[chosen],
+            selected = true,
+            items = labels.mapIndexed { i, label -> AppMenuItem(label, checked = i == chosen) { onAction(actions[i]) } }.toImmutableList(),
+        )
+    } else {
+        AppSegmentedControl(labels, chosen, { onAction(actions[it]) }, modifier = modifier, enabled = enabled)
+    }
+}

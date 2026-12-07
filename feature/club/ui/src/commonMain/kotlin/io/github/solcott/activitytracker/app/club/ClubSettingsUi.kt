@@ -214,7 +214,7 @@ private fun LazyListScope.ownership(state: ClubSettingsState) {
                     ClubSettingsTexts.handOver.string(),
                     summary = ClubSettingsTexts.handOverLine.string(),
                     onClick = { state.eventSink(ClubSettingsEvent.AskHandOver) },
-                    enabled = state.handOverCandidates.isNotEmpty() && !state.saving,
+                    enabled = state.canHandOver,
                     placement = HighlightPlacement.Fill,
                     trailing = { PlatformIcon(AppIcon.Chevron, null) },
                 )

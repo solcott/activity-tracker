@@ -85,7 +85,7 @@ struct ActivityPhotoTiles: View {
                     selection: $picked, maxSelectionCount: max(Int(fields.maxMedia) - media.count, 1), matching: .images,
                     preferredItemEncoding: .current
                 ) {
-                    addTile
+                    AddPhotoTile(size: Self.tile, preparing: preparing)
                 }
                 .buttonStyle(.plain)
                 .disabled(!enabled || preparing)
@@ -93,27 +93,6 @@ struct ActivityPhotoTiles: View {
         }
         .padding(.vertical, 4)
         .photosPicked($picked, preparing: $preparing) { fields.eventSink(DetailsEvent.PhotosPicked(photos: $0)) }
-    }
-
-    private var addTile: some View {
-        RoundedRectangle(cornerRadius: 8)
-            .strokeBorder(Color(.separator))
-            .frame(width: Self.tile, height: Self.tile)
-            .overlay {
-                if preparing {
-                    AppProgress()
-                } else {
-                    VStack(spacing: 4) {
-                        Image(.addPhoto).font(.title2)
-                        Text(.detailsAddPhotos).font(.caption)
-                    }
-                    .foregroundStyle(.tint)
-                }
-            }
-            .contentShape(Rectangle())
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(.detailsAddPhotos))
-            .accessibilityAddTraits(.isButton)
     }
 }
 

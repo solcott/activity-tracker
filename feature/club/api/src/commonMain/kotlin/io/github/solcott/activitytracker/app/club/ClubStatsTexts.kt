@@ -24,6 +24,7 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
+import kotlinx.datetime.number
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 
@@ -61,7 +62,7 @@ object ClubStatsTexts {
         return when (period) {
             ClubStatsPeriod.THIS_WEEK -> days(monday, monday.plus(DatePeriod(days = 6)))
             ClubStatsPeriod.LAST_WEEK -> monday.minus(DatePeriod(days = 7)).let { days(it, it.plus(DatePeriod(days = 6))) }
-            ClubStatsPeriod.THIS_MONTH -> DateText.monthYear(today.year, today.month.ordinal + 1)
+            ClubStatsPeriod.THIS_MONTH -> DateText.monthYear(today.year, today.month.number)
             ClubStatsPeriod.THIS_YEAR -> AppText.written(today.year.toString())
             else -> null
         }
@@ -70,8 +71,8 @@ object ClubStatsTexts {
     private fun days(from: LocalDate, to: LocalDate): AppText =
         AppText.named(
             "club_stats_range",
-            DateText.monthDay(from.month.ordinal + 1, from.day),
-            DateText.monthDay(to.month.ordinal + 1, to.day),
+            DateText.monthDay(from.month.number, from.day),
+            DateText.monthDay(to.month.number, to.day),
         )
 
     /** Hours to one decimal, "12.5 h": a week's or a year's moving time reads as hours, not a clock. */

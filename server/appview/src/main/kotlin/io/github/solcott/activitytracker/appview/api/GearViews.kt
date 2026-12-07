@@ -212,11 +212,7 @@ private fun countedWhere(viewer: Did?): Op<Boolean> = visibleTo(viewer) and not(
 /** The activities counted in [gear]'s usage for [viewer], newest first by start: `getGearActivities`'s page after [cursor]. */
 internal fun countedActivities(viewer: Did?, gear: String, cursor: String?, pageSize: Int): Query {
     val (_, join) = counted(viewer) { it eq gear }
-    return join
-        .select(Activities.columns)
-        .where { countedWhere(viewer) and keysetBefore(Activities.startedAt, Activities.uri, cursor) }
-        .orderBy(Activities.startedAt to SortOrder.DESC, Activities.uri to SortOrder.DESC)
-        .limit(pageSize)
+    return join.select(Activities.columns).keysetPage(countedWhere(viewer), Activities.startedAt, Activities.uri, cursor, pageSize)
 }
 
 private val isDive = Activities.sport eq Sport.DIVE

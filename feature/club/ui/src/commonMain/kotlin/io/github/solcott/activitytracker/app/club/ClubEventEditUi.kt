@@ -22,8 +22,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
+import io.github.solcott.activitytracker.app.ContentShown
+import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.segment.SegmentTexts
 import io.github.solcott.activitytracker.app.ui.CirclesMap
 import io.github.solcott.activitytracker.app.ui.ErrorRetryRow
@@ -32,6 +35,7 @@ import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.MenuField
+import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDatePickerDialog
@@ -107,10 +111,14 @@ fun ClubEventEditUi(state: ClubEventEditState, modifier: Modifier = Modifier) {
         topBar = { AppTopBar(title = state.pageTitle.string(), onBack = { send(ClubEventEditEvent.Back) }, scrollBehavior = scroll) },
         bottomBar = { SaveBar(state) },
     ) { padding ->
-        if (!state.loaded) {
+        val shown = ContentShown.of(state.content, UiError.Kind.LoadClubEvent)
+        if (shown !is ContentShown.Content) {
             Column(Modifier.fillMaxWidth().padding(padding).padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                val error = state.error
-                if (error != null) ErrorRetryRow(error, onRetry = { send(ClubEventEditEvent.Retry) }) else AppProgressIndicator()
+                if (shown is ContentShown.Failure) {
+                    ErrorRetryRow(shown.error, onRetry = { send(ClubEventEditEvent.Retry) }, Modifier.testTag(TestTags.LOAD_ERROR))
+                } else {
+                    AppProgressIndicator(Modifier.testTag(TestTags.LOADING))
+                }
             }
             return@AppScaffold
         }
@@ -146,7 +154,7 @@ fun ClubEventEditUi(state: ClubEventEditState, modifier: Modifier = Modifier) {
 @Composable
 private fun EventStrips(state: ClubEventEditState, modifier: Modifier = Modifier) {
     // A place search under way (a sample, or the form shown again) opens where it is; otherwise the title opens first.
-    val searching = state.placeQuery.text.isNotBlank() || state.places.isNotEmpty()
+    val searching = state.placeSearch.query.text.isNotBlank() || state.placeSearch.places.isNotEmpty()
     var open by rememberSaveable { mutableStateOf<String?>(if (searching) MEETING else TITLE) }
     val toggle = { strip: String -> open = if (open == strip) null else strip }
     AppStripCard(modifier) {
@@ -327,22 +335,13 @@ private fun ColumnScope.WhenFields(state: ClubEventEditState) {
 private fun ColumnScope.MeetingFields(state: ClubEventEditState) {
     val send = state.eventSink
     AppTextField(
-        state.placeQuery,
+        state.placeSearch.query,
         Modifier.fillMaxWidth(),
         label = stringResource(Res.string.club_event_field_place_search),
         lineLimits = TextFieldLineLimits.SingleLine,
-        trailingIcon = { if (state.searchingPlaces) AppProgressIndicator(small = true) },
+        trailingIcon = { if (state.placeSearch.searching) AppProgressIndicator(small = true) },
     )
-    state.places.forEachIndexed { index, place ->
-        AppItemRow(
-            title = { Text(place.name, style = MaterialTheme.typography.bodyLarge) },
-            onClick = { send(ClubEventEditEvent.PlaceChosen(index)) },
-            placement = HighlightPlacement.Bleed,
-        )
-    }
-    state.placeAttribution
-        ?.takeIf { state.places.isNotEmpty() }
-        ?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    PlaceSearchResults(state.placeSearch)
     val circle = state.pinCircle
     val bounds = state.pinBounds
     if (circle != null && bounds != null) {

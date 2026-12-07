@@ -16,6 +16,27 @@ struct SaveBar: View {
     var busy = false
     let save: () -> Void
 
+    init(
+        title: Text, line: Text?, saveLabel: any AppText, enabled: Bool = true, inPane: Bool = false, busy: Bool = false,
+        save: @escaping () -> Void
+    ) {
+        self.title = title
+        self.line = line
+        self.saveLabel = saveLabel
+        self.enabled = enabled
+        self.inPane = inPane
+        self.busy = busy
+        self.save = save
+    }
+
+    /// An edit form's bar over Kotlin's `SavesChanges` (edit activity, gear, a gear collection): its changes in two lines, and Save,
+    /// "Saving…" while it runs, pressable when the state says so.
+    init(changes: any SavesChanges, inPane: Bool = false, save: @escaping () -> Void) {
+        self.init(
+            title: Text(changes.changesTitle), line: Text(changes.changesLine), saveLabel: LabelText.shared.save(saving: changes.saving),
+            enabled: changes.canSave, inPane: inPane, save: save)
+    }
+
     var body: some View {
         if inPane {
             AppCard { content }

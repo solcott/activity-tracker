@@ -27,7 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -54,6 +53,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.GpsGlyph
+import io.github.solcott.activitytracker.app.ui.adaptive.isLargeText
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.location.GpsSignal
 import kotlinx.collections.immutable.ImmutableList
@@ -119,7 +119,7 @@ internal fun SheetContent(state: RecordState, detent: MapSheetDetent) {
  */
 @Composable
 internal fun Figures(figures: ImmutableList<LabeledText>, modifier: Modifier = Modifier) {
-    val perRow = if (LocalDensity.current.fontScale >= LARGE_TEXT) 2 else figures.size.coerceAtLeast(1)
+    val perRow = if (isLargeText()) 2 else figures.size.coerceAtLeast(1)
     FlexBox(
         modifier.fillMaxWidth(),
         config = {

@@ -19,9 +19,7 @@ struct IgnoredSensorsView: View {
             RefreshStatusView(state: state.content, errorKind: .LoadIgnoredSensors) { send(IgnoredSensorsEvent.Retry.shared) }
                 .listStatusRow()
             // Why the last un-ignore failed, over the devices, which stay.
-            if let error = state.error {
-                ErrorMessage(error, layout: .row).listStatusRow()
-            }
+            ListErrorRow(state.error)
             Explanation(state.explanation).listStatusRow()
             if sensors.isEmpty {
                 EmptyMessage(.gearIgnoredEmpty)

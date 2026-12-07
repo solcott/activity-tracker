@@ -14,9 +14,7 @@ struct BlockListView: View {
             retry: { send(BlockListEvent.Retry.shared) }, loadMore: { send(BlockListEvent.LoadMore.shared) }
         ) {
             // Why the last unblock or unmute failed, over the accounts, which stay.
-            if let error = state.actionError {
-                ErrorMessage(error, layout: .row).listStatusRow()
-            }
+            ListErrorRow(state.actionError)
         } row: { account in
             row(account)
         } empty: {

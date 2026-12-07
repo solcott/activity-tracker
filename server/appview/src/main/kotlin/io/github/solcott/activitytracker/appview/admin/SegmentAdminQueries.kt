@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.appview.admin
 import io.github.solcott.activitytracker.appview.api.NameMatch
 import io.github.solcott.activitytracker.appview.api.cursorOf
 import io.github.solcott.activitytracker.appview.api.cursorParts
+import io.github.solcott.activitytracker.appview.api.keysetPast
 import io.github.solcott.activitytracker.appview.api.pageOf
 import io.github.solcott.activitytracker.appview.api.servedToAll
 import io.github.solcott.activitytracker.appview.db.DatasetQualityRows
@@ -40,7 +41,6 @@ import org.jetbrains.exposed.v1.core.exists
 import org.jetbrains.exposed.v1.core.greater
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.inSubQuery
-import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.like
 import org.jetbrains.exposed.v1.core.lowerCase
 import org.jetbrains.exposed.v1.core.max
@@ -248,7 +248,7 @@ class SegmentAdminQueries(
         var where = (SegmentLineFits.dataset eq dataset) and (SegmentLineFits.lineKind eq LineKind.SEGMENT) and servedSignedOut()
         val after = cursor?.let { cursorParts(it, 2) }?.let { (fit, uri) -> fit.toIntOrNull()?.let { it to uri } }
         after?.let { (fit, uri) ->
-            where = where and ((SegmentLineFits.fitM less fit) or ((SegmentLineFits.fitM eq fit) and (Segments.uri greater uri)))
+            where = where and keysetPast(SegmentLineFits.fitM, fit, Segments.uri, uri, descending = true, keyDescending = false)
         }
         val rows =
             SegmentLineFits.join(Segments, JoinType.INNER, SegmentLineFits.lineId, Segments.uri)

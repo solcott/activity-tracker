@@ -149,7 +149,7 @@ internal fun LazyListScope.invites(state: ClubSettingsState) {
                     PersonRow(invite.invitee, onClick = null) {
                         AppSecondaryButton(
                             onClick = { state.eventSink(ClubSettingsEvent.Revoke(invite.invitee.did.value)) },
-                            enabled = state.canAct && !state.isRevoking(invite),
+                            enabled = state.canRevoke(invite),
                         ) {
                             Text(ClubSettingsTexts.revoke.string())
                         }

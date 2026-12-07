@@ -5,6 +5,7 @@ import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
+import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 
 /**
@@ -21,7 +22,7 @@ object DayText {
             else ->
                 AppText.named(
                     "page_start_date",
-                    AppText.named("month_long_${date.month.ordinal + 1}"),
+                    AppText.named("month_long_${date.month.number}"),
                     // A day and a year are labels, not quantities: never grouped (ui/number-format).
                     AppText.written(date.day.toString()),
                     AppText.written(date.year.toString()),

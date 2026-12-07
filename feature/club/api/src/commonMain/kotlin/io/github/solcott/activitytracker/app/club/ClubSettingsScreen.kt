@@ -67,6 +67,7 @@ enum class ClubSettingsArea {
 /** One of Manage club's views, as Swift reads them (`ClubSettingsState.parts`). */
 @Immutable data class ClubSettingsPartOption(val part: ClubSettingsPart)
 
+@Suppress("TooManyFunctions") // One per condition both UIs ask, so Swift doesn't write them again.
 @Immutable
 data class ClubSettingsState(
     /** The club as the AppView serves it to the viewer, loaded (ui/content-loading). */
@@ -190,6 +191,9 @@ data class ClubSettingsState(
     /** Whether [invite]'s revoke is on its way. Naming the type here also exports it to Swift, which reads [invites] erased. */
     fun isRevoking(invite: SentClubInvite): Boolean = invite.invitee.did.value in revoking
 
+    /** Whether [invite]'s Revoke is offered: while the viewer may act and it isn't already on its way. */
+    fun canRevoke(invite: SentClubInvite): Boolean = canAct && !isRevoking(invite)
+
     /** Whether [error] shows under [area]. */
     fun errorIn(area: ClubSettingsArea): UiError? = error?.takeIf { errorArea == area }
 
@@ -295,6 +299,10 @@ data class ClubSettingsState(
     /** Delete club, for owners (task 6.10): the host checks `group.configure` with their own service auth, so no session as the club. */
     val canDelete: Boolean
         get() = isOwner
+
+    /** Whether Hand over is offered: with someone to hand the club to, while nothing is saving. */
+    val canHandOver: Boolean
+        get() = handOverCandidates.isNotEmpty() && !saving
 
     /** The members an owner can hand the club to: everyone but themselves, and those yet to confirm. */
     val handOverCandidates: ImmutableList<ClubMemberView>

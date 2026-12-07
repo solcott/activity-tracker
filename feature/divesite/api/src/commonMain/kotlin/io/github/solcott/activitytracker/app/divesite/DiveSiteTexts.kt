@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.app.segment.CreditLine
 import io.github.solcott.activitytracker.app.segment.PlaceTexts
 import io.github.solcott.activitytracker.app.segment.SegmentCreditTexts
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.units.UnitFactors.CM_PER_M
 import io.github.solcott.activitytracker.data.units.UnitSystem
@@ -99,7 +100,7 @@ object DiveSiteTexts {
             conditions.months.map { month ->
                 AppText.named(
                     "dive_site_conditions_month",
-                    AppText.named("month_short_${month.month}"),
+                    DateText.monthShort(month.month),
                     StatText.temperature(month.medianTemperature, units),
                     StatText.depth(month.medianVisibility?.let { it.toDouble() / CM_PER_M }, units),
                 )

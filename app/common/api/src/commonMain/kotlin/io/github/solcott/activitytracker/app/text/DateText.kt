@@ -7,6 +7,8 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.asTimeZone
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.number
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 
@@ -16,11 +18,27 @@ import kotlinx.datetime.toLocalDateTime
  * as `YYYY-MM-DD`. A day beside today ("Today", "Yesterday") is [DayText]'s.
  */
 object DateText {
+    /** A month's short name, [month] from 1 for January: "Dec". */
+    fun monthShort(month: Int): AppText = AppText.named("month_short_$month")
+
+    /** A weekday's short name, [isoDay] from 1 for Monday: "Sat". */
+    fun weekdayShort(isoDay: Int): AppText = AppText.named("weekday_short_$isoDay")
+
+    /** [date] with its weekday and no year, as an event's day reads: "Sat, Dec 6". */
+    fun weekdayDate(date: LocalDate): AppText =
+        AppText.named(
+            "club_event_date_phrase",
+            weekdayShort(date.dayOfWeek.isoDayNumber),
+            monthShort(date.month.number),
+            // A day is a label, not a quantity: never grouped (ui/number-format).
+            AppText.written(date.day.toString()),
+        )
+
     /** The date [year]-[month]-[day], [month] from 1 for January. */
     fun date(year: Int, month: Int, day: Int): AppText =
         AppText.named(
             "zones_history_date",
-            AppText.named("month_short_$month"),
+            monthShort(month),
             // A day and a year are labels, not quantities: never grouped (ui/number-format).
             AppText.written(day.toString()),
             AppText.written(year.toString()),
@@ -28,15 +46,15 @@ object DateText {
 
     /** A day of a year that goes without saying, as a chart's short label: "Mar 2". */
     fun monthDay(month: Int, day: Int): AppText =
-        AppText.named("zones_history_date_short", AppText.named("month_short_$month"), AppText.written(day.toString()))
+        AppText.named("zones_history_date_short", monthShort(month), AppText.written(day.toString()))
 
     /** A month of [year], [month] from 1 for January, as a heading: "May 2024". */
     fun monthYear(year: Int, month: Int): AppText =
         // A year is a label, not a quantity: never grouped (ui/number-format).
-        AppText.named("month_year", AppText.named("month_short_$month"), AppText.written(year.toString()))
+        AppText.named("month_year", monthShort(month), AppText.written(year.toString()))
 
     /** [date] written out. */
-    fun of(date: LocalDate): AppText = date(date.year, date.month.ordinal + 1, date.day)
+    fun of(date: LocalDate): AppText = date(date.year, date.month.number, date.day)
 
     /**
      * The moment [epochSeconds] on the clock [utcOffsetMinutes] from UTC: its date written out, at its time of day ("May 12, 2024 at 7:02

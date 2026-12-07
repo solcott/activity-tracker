@@ -181,8 +181,7 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(.settingsUnitsHeading)
             Picker(selection: unitsChoice) {
-                Text(.unitsMetric).tag(UnitSystem.Metric)
-                Text(.unitsImperial).tag(UnitSystem.Imperial)
+                UnitSystemChoices()
             } label: {
                 Text(.settingsUnitsHeading)
             }

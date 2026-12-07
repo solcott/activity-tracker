@@ -213,13 +213,16 @@ object ClubPins : Table("club_pins") {
     override val primaryKey = PrimaryKey(uri)
 }
 
-/** Each writer repo of a club's discussion space, at the revision its records were last read at. */
-object ClubDiscussionWriters : Table("club_discussion_writers") {
+/** Each writer repo of one kind of club space, at the revision its records were last read at (`writerRev`, `setWriterRev`). */
+open class ClubSpaceWriters(name: String) : Table(name) {
     val clubDid = varchar("club_did", 255)
     val writerDid = varchar("writer_did", 255)
     val rev = varchar("rev", 32)
     override val primaryKey = PrimaryKey(clubDid, writerDid)
 }
+
+/** Each writer repo of a club's discussion space, at the revision its records were last read at. */
+object ClubDiscussionWriters : ClubSpaceWriters("club_discussion_writers")
 
 /**
  * A club event (clubs/club-events) from the club's own copy of its events space: its `community.lexicon.calendar.event` and its
@@ -298,12 +301,7 @@ object ClubCalendarTokens : Table("club_calendar_tokens") {
 }
 
 /** Each writer repo of a club's events space, at the revision its RSVPs were last read at. */
-object ClubEventWriters : Table("club_event_writers") {
-    val clubDid = varchar("club_did", 255)
-    val writerDid = varchar("writer_did", 255)
-    val rev = varchar("rev", 32)
-    override val primaryKey = PrimaryKey(clubDid, writerDid)
-}
+object ClubEventWriters : ClubSpaceWriters("club_event_writers")
 
 /**
  * A club's labels (clubs/club-moderation): `com.atproto.label.record`s from the club's own copy of one of its spaces, keyed by that

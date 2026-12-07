@@ -109,7 +109,7 @@ struct SportZonesView: View {
         ZoneRows.KindGroup(
             kind: kind, model: model, models: models, zones: zones?.elements(as: Zone.self), paceUnit: state.paceUnit,
             enabled: state.loaded,
-            isExpanded: Binding(get: { open == kind }, set: { open = $0 ? kind : nil }), onPick: onPick)
+            isExpanded: .strip(kind, of: $open), onPick: onPick)
     }
 
     private func send(_ event: any SportZonesEvent) {

@@ -121,9 +121,7 @@ class GraphViews(private val db: Database, private val avatars: AvatarUrls) {
         val pageSize = Paging.clamp(limit)
         val rows =
             Follows.select(Follows.uri, Follows.indexedAt, other)
-                .where { where and keysetBefore(Follows.indexedAt, Follows.uri, cursor) }
-                .orderBy(Follows.indexedAt to SortOrder.DESC, Follows.uri to SortOrder.DESC)
-                .limit(pageSize)
+                .keysetPage(where, Follows.indexedAt, Follows.uri, cursor, pageSize)
                 .toList()
         val next = nextCursor(rows, pageSize) { cursorOf(it[Follows.indexedAt], it[Follows.uri]) }
         val profiles = listedProfiles(rows.map { it[other] }, viewer, avatars)

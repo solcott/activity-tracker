@@ -193,12 +193,10 @@ struct DecisionCardView: View {
     let send: (any ImportActivityEvent) -> Void
 
     @Environment(\.stats) private var stats
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         if let duplicate = row.duplicate {
             let texts = ImportActivityTexts.shared
-            let choices = texts.duplicateChoices(info: duplicate)
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(BatchCalendar.shared.reason(info: duplicate)).font(.subheadline.weight(.semibold))
@@ -219,26 +217,8 @@ struct DecisionCardView: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                let selection = Binding(
-                    get: { duplicate.action },
-                    set: { send(ImportActivityEvent.DuplicateActionChanged(index: row.index, action: $0)) })
-                if typeSize.isAccessibilitySize {
-                    Menu {
-                        Picker(selection: selection) {
-                            ForEach(choices, id: \.action) { Text(texts.action(action: $0.action)).tag($0.action) }
-                        } label: {
-                            EmptyView()
-                        }
-                    } label: {
-                        Text(texts.action(action: duplicate.action))
-                    }
-                } else {
-                    Picker(selection: selection) {
-                        ForEach(choices, id: \.action) { Text(texts.action(action: $0.action)).tag($0.action) }
-                    } label: {
-                        EmptyView()
-                    }
-                    .pickerStyle(.segmented)
+                DuplicateActionPicker(info: duplicate) {
+                    send(ImportActivityEvent.DuplicateActionChanged(index: row.index, action: $0))
                 }
             }
             .padding(.vertical, 4)

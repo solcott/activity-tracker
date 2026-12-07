@@ -1,10 +1,9 @@
 package io.github.solcott.activitytracker.android
 
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.work.Constraints
@@ -68,12 +67,11 @@ internal class DataExportWorker(
         internal fun notifyReady(context: Context) {
             val notifications = NotificationManagerCompat.from(context)
             if (!notifications.areNotificationsEnabled()) return
-            val manager = context.getSystemService(NotificationManager::class.java)
-            if (manager.getNotificationChannel(CHANNEL_ID) == null) {
-                manager.createNotificationChannel(
-                    NotificationChannel(CHANNEL_ID, context.getString(R.string.export_channel), NotificationManager.IMPORTANCE_DEFAULT),
-                )
-            }
+            notifications.createNotificationChannel(
+                NotificationChannelCompat.Builder(CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_DEFAULT)
+                    .setName(context.getString(R.string.export_channel))
+                    .build(),
+            )
             val open =
                 PendingIntent.getActivity(
                     context,

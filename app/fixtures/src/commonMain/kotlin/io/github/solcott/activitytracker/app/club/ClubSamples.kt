@@ -648,7 +648,7 @@ object CreateClubSamples {
             handle = textFieldStateOf(handle),
             domain = ".clubs.example.com",
             about = textFieldStateOf(),
-            placeQuery = textFieldStateOf(),
+            placeSearch = PlaceSearchFields(query = textFieldStateOf()),
             pinName = textFieldStateOf(),
         )
 
@@ -659,9 +659,12 @@ object CreateClubSamples {
                 .copy(
                     sports = persistentListOf(SegmentSportGroup.RIDE, SegmentSportGroup.RUN),
                     home = draper,
-                    placeQuery = textFieldStateOf("draper"),
-                    places = persistentListOf(draper, PlaceView("Draper, Virginia", lat = 371_540_000, lng = -807_340_000)),
-                    placeAttribution = "© OpenStreetMap contributors",
+                    placeSearch =
+                        PlaceSearchFields(
+                            query = textFieldStateOf("draper"),
+                            places = persistentListOf(draper, PlaceView("Draper, Virginia", lat = 371_540_000, lng = -807_340_000)),
+                            attribution = "© OpenStreetMap contributors",
+                        ),
                 )
 
     /** Every state the form shows, each a getter so its text fields are new. */
@@ -682,7 +685,13 @@ object CreateClubSamples {
                         pinName = textFieldStateOf("Corner Canyon"),
                     ),
                 "noPlaceSearch" to
-                    filled.copy(placeSearchUnavailable = true, homeMode = HomeMode.Pin, home = null, places = persistentListOf()),
+                    filled.let {
+                        it.copy(
+                            placeSearch = it.placeSearch.copy(unavailable = true, places = persistentListOf()),
+                            homeMode = HomeMode.Pin,
+                            home = null,
+                        )
+                    },
                 // Show members to anyone on, under the Access strip's choices.
                 "membersShown" to filled.copy(membersShown = true),
                 "creating" to filled.copy(creating = true),

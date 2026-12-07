@@ -302,6 +302,25 @@ class ClubEventRepositoryTest : ClubRepositoryFixture() {
     }
 
     @Test
+    fun readingEveryEventStopsAtAnEmptyPageOrACursorThatDoesNotMove() = runTest {
+        repository().create("https://host.test", draft)
+        val events = events()
+        fun eventReads() = calls.count { it.first == "appview.test" && it.second == Nsid.CLUB_GET_EVENTS }
+
+        appViewAnswers[Nsid.CLUB_GET_EVENTS] =
+            AtJson.encodeToString(GetEvents.Output.serializer(), GetEvents.Output(emptyList(), cursor = "more"))
+        calls.clear()
+        assertEquals(0, events.topUpSeries(club))
+        assertEquals(1, eventReads(), "an empty page with a cursor ends the read")
+
+        appViewAnswers[Nsid.CLUB_GET_EVENTS] =
+            AtJson.encodeToString(GetEvents.Output.serializer(), GetEvents.Output(listOf(view()), cursor = "same"))
+        calls.clear()
+        assertEquals(0, events.topUpSeries(club))
+        assertEquals(2, eventReads(), "the second page answers the cursor it was read with")
+    }
+
+    @Test
     fun editingThisAndFollowingMovesLaterDatesAndKeepsWhatOtherAppsAdded() = runTest {
         repository().create("https://host.test", draft)
         calls.clear()

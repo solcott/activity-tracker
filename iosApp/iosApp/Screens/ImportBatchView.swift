@@ -14,9 +14,7 @@ struct ImportBatchView: View {
             sections: sections, retry: { send(ImportBatchEvent.Retry.shared) }, loadMore: { send(ImportBatchEvent.LoadMore.shared) }
         ) {
             // Why the last like failed, over the activities, which stay.
-            if let error = state.error {
-                ErrorMessage(error, layout: .row).listStatusRow()
-            }
+            ListErrorRow(state.error)
             // The same month grid as while importing, read-only: two taps narrow the list, the chip or Show all clears it.
             if let month = ImportBatchTexts.shared.gridMonth(state: state) {
                 MonthGridView(

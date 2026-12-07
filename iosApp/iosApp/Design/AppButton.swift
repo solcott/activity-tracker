@@ -71,6 +71,11 @@ struct AppDestructiveButton: View {
             title: Text(title), filled: false, size: small ? .small : .large, wide: wide, role: .destructive, action: action)
     }
 
+    /// An action among a row's controls, at their size rather than a screen's (a calendar feed's Reset).
+    init(inline title: any AppText, action: @escaping () -> Void) {
+        button = AppStyledButton(title: Text(title), filled: false, size: nil, wide: false, role: .destructive, action: action)
+    }
+
     var body: some View { button }
 }
 

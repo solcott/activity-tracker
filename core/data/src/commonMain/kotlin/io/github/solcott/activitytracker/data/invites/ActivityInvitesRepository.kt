@@ -152,15 +152,12 @@ class ActivityInvitesRepository(
 
     private suspend fun read(): Incoming {
         val declines = if (canDecline) declines() else null
-        val all = mutableListOf<InviteView>()
-        var cursor: String? = null
-        var pages = 0
-        do {
-            val page = clients.appView.query(GetActivityInvites.method, GetActivityInvites.Params(PAGE_SIZE, cursor))
-            all += page.invites
-            cursor = page.cursor?.takeIf { page.invites.isNotEmpty() }
-        } while (cursor != null && ++pages < MAX_PAGES)
-        val (declined, pending) = all.distinctBy { it.uri }.partition { it.uri in declines.orEmpty() }
+        val all =
+            readPages(MAX_PAGES) { cursor ->
+                val page = clients.appView.query(GetActivityInvites.method, GetActivityInvites.Params(PAGE_SIZE, cursor))
+                pageOf(page.invites, page.cursor)
+            }
+        val (declined, pending) = all.items.distinctBy { it.uri }.partition { it.uri in declines.orEmpty() }
         return Incoming(pending, declined, needsSignIn = declines == null)
     }
 

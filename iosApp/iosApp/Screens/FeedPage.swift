@@ -124,9 +124,7 @@ struct FeedPage: View {
         FeedUploadRows(uploads: state.uploads) { send(FeedEvent.OpenUploads.shared) }
         // The pull's own spinner shows a refresh running; a failed one says why here, with Retry.
         RefreshStatusView(state: state.content, errorKind: .LoadFeed, showsProgress: false, retry: refresh).listStatusRow()
-        if let error = state.error {
-            ErrorMessage(error, layout: .row).listStatusRow()
-        }
+        ListErrorRow(state.error)
     }
 
     @ViewBuilder private var loaded: some View {

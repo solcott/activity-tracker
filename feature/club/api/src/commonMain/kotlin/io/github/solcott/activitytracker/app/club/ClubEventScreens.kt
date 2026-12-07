@@ -13,11 +13,15 @@ import io.github.solcott.activitytracker.app.activitylist.ActivityListEvent
 import io.github.solcott.activitytracker.app.moderation.Revealed
 import io.github.solcott.activitytracker.app.segment.SegmentTexts
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.data.activity.ExportedFile
 import io.github.solcott.activitytracker.data.clubs.ClubEventRepository
 import io.github.solcott.activitytracker.data.clubs.EventIcs
 import io.github.solcott.activitytracker.data.clubs.RsvpAnswer
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.training.PaceUnit
+import io.github.solcott.activitytracker.data.units.UnitConversions
+import io.github.solcott.activitytracker.data.units.UnitFactors
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
@@ -30,7 +34,6 @@ import io.github.solcott.activitytracker.lexicon.app.ClubEventView
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.activitytracker.lexicon.app.MIN_CAP
 import io.github.solcott.activitytracker.lexicon.app.PaceGroupView
-import io.github.solcott.activitytracker.lexicon.app.PlaceView
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.cancelled
 import io.github.solcott.activitytracker.lexicon.app.full
@@ -42,8 +45,11 @@ import io.github.solcott.activitytracker.lexicon.graphemeCount
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.e7ToDegrees
 import io.github.solcott.activitytracker.textfield.TextFieldState
+import io.github.solcott.dataresult.Origin
 import io.github.solcott.uistate.ContentState
+import io.github.solcott.uistate.LoadStatus
 import io.github.solcott.uistate.PagedState
+import io.github.solcott.uistate.hasLoaded
 import io.github.solcott.uistate.pagedStateOf
 import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
@@ -151,6 +157,10 @@ data class ClubEventState(
     val shownAnswer: RsvpAnswer?
         get() = RsvpAnswer.of(answer)
 
+    /** Whether the bar's answers take a tap: not while one is on its way, nor while the sign-in-again note shows. */
+    val canAnswer: Boolean
+        get() = !answering && signInNotice == null
+
     /** The sign-in-again note over the bar, after a refusal or for a session whose scope can't answer; null otherwise. */
     val signInNotice: SignInAgainNotice?
         get() = SignInAgainNotice.of(null, refused || !canAnswerHere, UiError.Kind.SignInAgain)
@@ -220,12 +230,13 @@ data class ClubEventState(
     val about: String?
         get() = event?.description?.takeIf { it.isNotBlank() }
 
+    /** The meeting point in degrees, or null without one. */
+    val meetingPoint: GeoPoint?
+        get() = event?.meetingPoint?.let { point -> GeoPoint(point.lat.e7ToDegrees(), point.lng.e7ToDegrees()) }
+
     /** The meeting point as a ring on a map, labelled "Meet here"; null without one. */
     val meetingCircle: MapCircle?
-        get() =
-            event?.meetingPoint?.let { point ->
-                MapCircle(GeoPoint(point.lat.e7ToDegrees(), point.lng.e7ToDegrees()), MEETING_RADIUS_M, ClubEventTexts.meetHere)
-            }
+        get() = meetingPoint?.let { MapCircle(it, MEETING_RADIUS_M, ClubEventTexts.meetHere) }
 
     /** The bounds the meeting point's map frames. */
     val meetingBounds: MapBounds?
@@ -390,8 +401,8 @@ data class ClubEventEditState(
     val club: String,
     /** Editing an event that exists, rather than making one. */
     val editing: Boolean = false,
-    /** Whether the edited event has loaded; its fields wait until it has. */
-    val loaded: Boolean = true,
+    /** The edited event's load (ui/content-loading): loaded from the start for a new event; the fields wait until it has. */
+    val content: ContentState<Unit> = ContentState(Unit, Origin.Network, LoadStatus.Idle),
     val title: TextFieldState,
     /** What the event says about itself; `about`, since Swift export drops a member named `description`. */
     val about: TextFieldState,
@@ -412,10 +423,8 @@ data class ClubEventEditState(
     val pinLat: Int? = null,
     val pinLng: Int? = null,
     val meetingName: TextFieldState,
-    val placeQuery: TextFieldState,
-    val places: ImmutableList<PlaceView> = persistentListOf(),
-    val searchingPlaces: Boolean = false,
-    val placeAttribution: String? = null,
+    /** The meeting point's place search, by name. */
+    val placeSearch: PlaceSearchFields = PlaceSearchFields(),
     val routes: ImmutableList<EventRouteChoice> = persistentListOf(),
     val route: EventRouteChoice? = null,
     val paceGroups: ImmutableList<PaceGroupField> = persistentListOf(),
@@ -467,6 +476,10 @@ data class ClubEventEditState(
     val hasMeetingPoint: Boolean
         get() = pinLat != null && pinLng != null && meetingName.text.isNotBlank()
 
+    /** Whether the edited event has loaded, so the form shows; a new event's has from the start. */
+    val loaded: Boolean
+        get() = content.hasLoaded
+
     /** Save is enabled within the limits, once loaded, with a meeting point, while it isn't already saving. */
     val canSave: Boolean
         get() =
@@ -499,14 +512,7 @@ data class ClubEventEditState(
     /** The Save bar's parts: "Sat, Dec 6 · 2 pace groups · for members". */
     val publishParts: AppText
         get() {
-            val dayOfWeek = date.dayOfWeek.ordinal + 1
-            val day =
-                AppText.named(
-                    "club_event_date_phrase",
-                    AppText.named("weekday_short_$dayOfWeek"),
-                    AppText.named("month_short_${date.month.ordinal + 1}"),
-                    AppText.written(date.day.toString()),
-                )
+            val day = DateText.weekdayDate(date)
             val groups = paceGroups.size.takeIf { it > 0 }?.let { AppText.count("club_event_pace_group_count", it) }
             val forMembers = AppText.named("club_event_for_members")
             return AppText.dotted(listOfNotNull(day, groups, forMembers)) ?: forMembers
@@ -544,13 +550,7 @@ data class ClubEventEditState(
 
     /** The date chosen: "Sat, Dec 6". */
     val dateText: AppText
-        get() =
-            AppText.named(
-                "club_event_date_phrase",
-                AppText.named("weekday_short_${date.dayOfWeek.ordinal + 1}"),
-                AppText.named("month_short_${date.month.ordinal + 1}"),
-                AppText.written(date.day.toString()),
-            )
+        get() = DateText.weekdayDate(date)
 
     /** The caps offered after No cap. */
     val capOptions: List<Int>
@@ -560,13 +560,14 @@ data class ClubEventEditState(
     fun paceOptions(units: UnitSystem): List<Int> {
         val ride = sportGroup == SegmentSportGroup.RIDE
         val metric = units == UnitSystem.Metric
-        val unitMm = if (metric) MM_PER_KM else MM_PER_MILE
         return if (ride) {
             val range = if (metric) RIDE_KMH else RIDE_MPH
-            range.map { (it * unitMm / SECONDS_PER_HOUR).toInt() }
+            range.map { UnitConversions.fromSpeedUnit(it.toDouble(), units).toInt() }
         } else {
+            // A pace is seconds per kilometre or mile: that distance in mm over them.
+            val mmPerUnit = PaceUnit.distance(units).meters * UnitFactors.MM_PER_M
             val range = if (metric) FOOT_SECONDS_PER_KM else FOOT_SECONDS_PER_MILE
-            range.map { (unitMm / it).toInt() }
+            range.map { (mmPerUnit / it).toInt() }
         }
     }
 
@@ -627,13 +628,17 @@ data class ClubEventEditState(
     /** A cap menu choice: the number, or [capNone] for none. */
     fun capChoice(cap: Int?): AppText = cap?.let { AppText.whole(it) } ?: capNone
 
-    /** The chosen meeting point as a ring on the form's map; null until one is chosen. */
-    val pinCircle: MapCircle?
+    /** The chosen meeting point in degrees; null until one is chosen. */
+    val pin: GeoPoint?
         get() {
             val lat = pinLat ?: return null
             val lng = pinLng ?: return null
-            return MapCircle(GeoPoint(lat.e7ToDegrees(), lng.e7ToDegrees()), PIN_RADIUS_M, ClubEventTexts.meetHere)
+            return GeoPoint(lat.e7ToDegrees(), lng.e7ToDegrees())
         }
+
+    /** The chosen meeting point as a ring on the form's map; null until one is chosen. */
+    val pinCircle: MapCircle?
+        get() = pin?.let { MapCircle(it, PIN_RADIUS_M, ClubEventTexts.meetHere) }
 
     /** The bounds the form's map frames around [pinCircle]. */
     val pinBounds: MapBounds?
@@ -652,9 +657,6 @@ data class ClubEventEditState(
         const val MAX_DURATION_MINUTES = 12 * 60
         private const val PIN_RADIUS_M = 60
         private const val SECONDS_PER_MINUTE = 60L
-        private const val SECONDS_PER_HOUR = 3600L
-        private const val MM_PER_KM = 1_000_000L
-        private const val MM_PER_MILE = 1_609_344L
         private val CAP_OPTIONS = listOf(5, 8, 10, 12, 15, 20, 25, 30, 40, 50, 75, 100)
         private val RIDE_KMH = (16..40 step 2).toList()
         private val RIDE_MPH = (10..25).toList()
@@ -677,9 +679,6 @@ sealed interface ClubEventEditEvent {
     data class DurationChanged(val minutes: Int) : ClubEventEditEvent
 
     data class ZoneChanged(val zone: String) : ClubEventEditEvent
-
-    /** Makes the [index]th place found the meeting point, named as it is. */
-    data class PlaceChosen(val index: Int) : ClubEventEditEvent
 
     /** The pin's map centre moved to [lat], [lng] (1e-7 degrees). */
     data class PinMoved(val lat: Int, val lng: Int) : ClubEventEditEvent

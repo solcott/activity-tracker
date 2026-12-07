@@ -32,7 +32,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -50,11 +49,8 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuChip
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
@@ -62,7 +58,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
 import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.string
-import kotlinx.collections.immutable.toImmutableList
 
 /** Test tags on Compare (feed/duplicate-compare). */
 object DuplicateCompareTags {
@@ -194,8 +189,7 @@ private fun SameGroundCard(compare: DuplicateCompare, eventSink: (ImportActivity
         when {
             compare.noRoute -> {
                 DuplicateCompareTexts.lanes(compare)?.let { lanes ->
-                    val spoken =
-                        listOfNotNull(other, file).map { DuplicateCompareTexts.lanesLabel(compare, it).string() }.joinToString(". ")
+                    val spoken = DuplicateCompareTexts.lanesSpoken(compare)?.string().orEmpty()
                     CombineLaneBar(lanes, Modifier.clearAndSetSemantics { contentDescription = spoken })
                     Legend(compare, lanes = true)
                 }
@@ -379,7 +373,6 @@ private fun Placeholder() {
 private fun ChoiceBar(compare: DuplicateCompare, eventSink: (ImportActivityEvent) -> Unit, modifier: Modifier = Modifier) {
     val line = DuplicateCompareTexts.barLine(compare) ?: return
     val duplicate = compare.duplicate ?: return
-    val choices = DuplicateCompareTexts.choices(compare)
     Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant).testTag(DuplicateCompareTags.BAR)) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Column(
@@ -387,19 +380,11 @@ private fun ChoiceBar(compare: DuplicateCompare, eventSink: (ImportActivityEvent
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(line.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            val labels = choices.map { actionLabel(it.action) }.toImmutableList()
-            val chosen = choices.indexOfFirst { it.action == duplicate.action }.coerceAtLeast(0)
-            val pick: (Int) -> Unit = { eventSink(ImportActivityEvent.DuplicateActionChanged(compare.index, choices[it].action)) }
-            // Large text: three labels don't fit one row, so the choice is a menu, as on the batch's duplicate cards.
-            if (LocalDensity.current.fontScale >= LARGE_TEXT) {
-                AppMenuChip(
-                    labels[chosen],
-                    selected = true,
-                    items = labels.mapIndexed { i, label -> AppMenuItem(label, checked = i == chosen) { pick(i) } }.toImmutableList(),
-                )
-            } else {
-                AppSegmentedControl(labels, chosen, pick, modifier = Modifier.fillMaxWidth())
-            }
+            DuplicateActionChoice(
+                duplicate,
+                { eventSink(ImportActivityEvent.DuplicateActionChanged(compare.index, it)) },
+                Modifier.fillMaxWidth(),
+            )
         }
     }
 }

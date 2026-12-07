@@ -1,10 +1,8 @@
 package io.github.solcott.activitytracker.app.profile
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -41,7 +39,6 @@ import io.github.solcott.activitytracker.data.feed.withRepostOverrides
 import io.github.solcott.activitytracker.data.invites.ActivityInvitesRepository
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
 import io.github.solcott.activitytracker.data.profile.BlockRepository
-import io.github.solcott.activitytracker.data.profile.FollowRequests
 import io.github.solcott.activitytracker.data.profile.FollowRequestsRepository
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.segments.SegmentNames
@@ -101,10 +98,6 @@ fun ProfilePresenter(
         }
     // Why an action failed; never a loading failure, which is [header]'s or [items]'.
     var error by remember { mutableStateOf<UiError?>(null) }
-    var requests by remember { mutableStateOf<FollowRequests?>(null) }
-    var inviteCount by remember { mutableIntStateOf(0) }
-    var clubInviteCount by remember { mutableIntStateOf(0) }
-    var clubReportCount by remember { mutableIntStateOf(0) }
     val flights = rememberSingleFlight()
     val activityEvents = rememberActivityListEventSink(navigator, activities) { error = it }
 
@@ -157,13 +150,23 @@ fun ProfilePresenter(
     val postEvents = rememberPostEventSink(navigator, names, activities, reporting, quoting) { error = it }
     val approves = isSelf && profile?.followPolicy == FollowPolicy.APPROVE
     // Counted afresh each time the athlete's own profile shows, so answering requests and coming back updates it.
-    LaunchedEffect(approves) { requests = if (approves) runSuspendCatching { followRequests.followRequests() }.getOrNull() else null }
+    // A failed read clears it rather than showing a count that may be stale.
+    val requests =
+        rememberRetainedExtra(enabled = approves, clearOnFailure = true) {
+            runSuspendCatching { followRequests.followRequests() }.getOrNull()
+        }
     // Counted afresh too, so answering invites and coming back updates it.
-    LaunchedEffect(isSelf) { inviteCount = if (isSelf) runSuspendCatching { invites.incoming().pending.size }.getOrDefault(0) else 0 }
-    LaunchedEffect(isSelf) { clubInviteCount = if (isSelf) runSuspendCatching { clubs.inbox().pending.size }.getOrDefault(0) else 0 }
-    LaunchedEffect(isSelf) {
-        clubReportCount = if (isSelf) runSuspendCatching { clubModeration.waiting().sumOf { it.open } }.getOrDefault(0) else 0
-    }
+    val inviteCount =
+        rememberRetainedExtra(enabled = isSelf, clearOnFailure = true) {
+            runSuspendCatching { invites.incoming().pending.size }.getOrNull()
+        } ?: 0
+    val clubInviteCount =
+        rememberRetainedExtra(enabled = isSelf, clearOnFailure = true) { runSuspendCatching { clubs.inbox().pending.size }.getOrNull() }
+            ?: 0
+    val clubReportCount =
+        rememberRetainedExtra(enabled = isSelf, clearOnFailure = true) {
+            runSuspendCatching { clubModeration.waiting().sumOf { it.open } }.getOrNull()
+        } ?: 0
     // Who may see each of the athlete's own details, for the About card's marks: read from their tier spaces, only on their own profile,
     // and afresh each time it shows, so coming back from edit profile shows what was saved. Kept while it reloads, so marks don't flicker;
     // a session without the spaces' grant, or a failed read, leaves the details unmarked.

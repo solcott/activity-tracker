@@ -64,6 +64,16 @@ class EventIcsTest {
     }
 
     @Test
+    fun dateTimesPadEveryFieldAndKeepSecondsWithoutFractions() {
+        val early = event.copy(startsAt = Instant.parse("2027-03-05T04:07:09.250Z"), endsAt = Instant.parse("2027-03-05T05:00:00Z"))
+        val lines = EventIcs.of(early.copy(timeZone = "UTC"), Instant.parse("2027-01-02T03:04:05Z")).split("\r\n")
+        assertTrue("DTSTAMP:20270102T030405Z" in lines, lines.joinToString("\n"))
+        assertTrue("DTSTART:20270305T040709Z" in lines, lines.joinToString("\n"))
+        val zoned = EventIcs.of(early, now).split("\r\n")
+        assertTrue("DTSTART;TZID=America/Denver:20270304T210709" in zoned, zoned.joinToString("\n"))
+    }
+
+    @Test
     fun escapesBackslashesAndEveryNewline() {
         assertEquals("""a\\b\nc\nd\ne""", EventIcs.escape("a\\b\r\nc\nd\re"))
     }

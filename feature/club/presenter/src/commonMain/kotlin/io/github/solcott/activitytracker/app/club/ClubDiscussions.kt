@@ -80,11 +80,20 @@ internal fun rememberClubDiscussions(
     flights: SingleFlight,
     onError: (UiError?) -> Unit,
 ): ClubDiscussions {
-    var on by rememberRetained(club) { mutableStateOf<Boolean?>(null) }
-    LaunchedEffect(club, reloadKey) {
-        val did = club ?: return@LaunchedEffect
-        runSuspendCatching { discussions.hasDiscussions(did) }.onSuccess { on = it }
-    }
+    // Turn on discussions, as the club; a session as it from before discussions signs in as it again, then turns them on.
+    val toggle =
+        rememberClubSpaceToggle(
+            club,
+            reloadKey,
+            flights,
+            TurnOn,
+            UiError.Kind.TurnOnDiscussions,
+            has = discussions::hasDiscussions,
+            turnOn = clubs::turnOnDiscussions,
+            isScopeMissing = { it is ClubDiscussionScopeMissingException },
+            onError = onError,
+        )
+    val on = toggle.on
     val changes by discussions.changes.collectAsState()
     val clubChanges = club?.let { changes[it.value] }
     val readable = club?.takeIf { on == true }
@@ -121,25 +130,8 @@ internal fun rememberClubDiscussions(
     val newThreads =
         marksSince?.takeIf { shown }?.let { since -> items.filter { discussions.isNew(it, since.at) }.map { it.uri.value } }.orEmpty()
 
-    // Turn on discussions, as the club; a session as it from before discussions signs in as it again, then turns them on.
-    var needsClubSignIn by rememberRetained(club) { mutableStateOf(false) }
-
-    fun turnOn() {
-        val did = club ?: return
-        onError(null)
-        flights.launch(TurnOn) {
-            runSuspendCatching { clubs.turnOnDiscussions(did) }
-                .onSuccess {
-                    needsClubSignIn = false
-                    on = true
-                }
-                .onFailure { e ->
-                    if (e is ClubDiscussionScopeMissingException) needsClubSignIn = true
-                    else onError(uiErrorOf(UiError.Kind.TurnOnDiscussions, e))
-                }
-        }
-    }
-    val signInFlow = rememberClubSignInFlow(club, signIn, flights, onSignedIn = { if (needsClubSignIn) turnOn() }, onError = onError)
+    val signInFlow =
+        rememberClubSignInFlow(club, signIn, flights, onSignedIn = { if (toggle.needsClubSignIn) toggle.turnOn() }, onError = onError)
 
     // The New thread sheet: open while composing, its fields kept through a refused post.
     var composing by rememberRetained { mutableStateOf(false) }
@@ -227,8 +219,8 @@ internal fun rememberClubDiscussions(
         canWrite = discussions.canWrite,
         unread = unread,
         newThreads = newThreads.toImmutableList(),
-        turningOn = flights.isRunning(TurnOn),
-        turnOnNeedsClubSignIn = needsClubSignIn,
+        turningOn = toggle.turningOn,
+        turnOnNeedsClubSignIn = toggle.needsClubSignIn,
         signingInAsClub = signInFlow.signingIn,
         compose = draft,
     ) { event ->
@@ -241,7 +233,7 @@ internal fun rememberClubDiscussions(
                 // A session from before discussions can't post: the sheet says so over its fields, with Sign in again.
                 draftError = if (discussions.canWrite) null else UiError(UiError.Kind.SignInAgain)
             }
-            ClubEvent.TurnOnDiscussions -> turnOn()
+            ClubEvent.TurnOnDiscussions -> toggle.turnOn()
             ClubEvent.SignInAsClub -> signInFlow.start()
             else -> return@ClubDiscussions false
         }

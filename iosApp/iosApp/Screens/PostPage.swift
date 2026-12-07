@@ -34,9 +34,7 @@ struct PostPage: View {
                     send: { send(PostPageEvent.Post(event: $0)) },
                     showsCounts: false, canReport: page.reporting.available)
             }
-            if let error = page.error {
-                ErrorMessage(error, layout: .row).listStatusRow()
-            }
+            ListErrorRow(page.error)
             // Everything social about the post in one section: its counts on one row, who liked and reposted it once shown, then its
             // comments in brief. Liking, reposting and quoting stay on the card.
             Section {
@@ -101,9 +99,7 @@ struct PostQuotesView: View {
                     sections: { posts in PagedSection.each(posts) { $0.uri.value } },
                     retry: { send(PostQuotesEvent.Retry.shared) }, loadMore: { send(PostQuotesEvent.LoadMore.shared) }
                 ) {
-                    if let error = state.error {
-                        ErrorMessage(error, layout: .row).listStatusRow()
-                    }
+                    ListErrorRow(state.error)
                 } row: { post in
                     PostCardView(
                         content: PostCardContent.Companion.shared.of(post: post, viewerDid: state.viewerDid, reason: nil),

@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.appview.db.SegmentMatchJobs
 import io.github.solcott.activitytracker.appview.db.SegmentTrackCells
 import io.github.solcott.activitytracker.appview.db.SegmentTracks
 import io.github.solcott.activitytracker.appview.db.Segments
+import io.github.solcott.activitytracker.appview.db.activityOfTrack
 import io.github.solcott.activitytracker.appview.db.groupableTracks
 import io.github.solcott.activitytracker.appview.db.heldSegmentTracks
 import io.github.solcott.activitytracker.appview.db.tx
@@ -495,12 +496,7 @@ class SegmentMatcher(
     private fun JdbcTransaction.trackToMatch(trackUri: String): TrackToMatch? {
         fun none(activity: String? = null): TrackToMatch? {
             dropSegmentUseOfTracks(listOf(trackUri))
-            val pairsOf =
-                activity
-                    ?: SegmentTracks.select(SegmentTracks.activityUri)
-                        .where { SegmentTracks.uri eq trackUri }
-                        .firstOrNull()
-                        ?.get(SegmentTracks.activityUri)
+            val pairsOf = activity ?: activityOfTrack(trackUri)
             if (pairsOf != null) dropPairsOfActivities(listOf(pairsOf))
             return null
         }
@@ -786,8 +782,8 @@ class SegmentMatcher(
 
     /** Re-tiers [activity]'s efforts and pairs; an activity gone or now a valid member loses them. */
     private fun JdbcTransaction.retier(activity: String) {
-        val row = Activities.selectAll().where { Activities.uri eq activity }.firstOrNull()
-        if (row == null || combinedIntoOf(listOf(activity)).isNotEmpty()) {
+        val row = unclaimedActivityRow(activity)
+        if (row == null) {
             dropSegmentUseOfActivity(activity)
             dropPairsOfActivities(listOf(activity))
             return
@@ -856,6 +852,25 @@ internal fun segmentTrackPieces(bytes: ByteArray): List<List<TimedPoint>> =
     }
 
 private const val CM_PER_M = 100.0
+
+/**
+ * The pieces ([segmentTrackPieces]) of [author]'s segment track blob [dataCid], read from their `self` space, or null when the space
+ * doesn't have it or it isn't a valid track, which [onInvalid] hears. For readers that skip a track they can't read; the `track` job, which
+ * retries a missing blob and drops what an invalid one gave, reads it itself.
+ */
+internal suspend fun SpaceBlobs.segmentTrackPiecesOf(
+    author: Did,
+    dataCid: String,
+    onInvalid: (IllegalArgumentException) -> Unit,
+): List<List<TimedPoint>>? {
+    val blob = fetch(SpaceUri.of(author, Nsid.SPACE_ATHLETE, AthleteSpace.SELF), author, dataCid) ?: return null
+    return try {
+        segmentTrackPieces(blob.bytes)
+    } catch (e: IllegalArgumentException) {
+        onInvalid(e)
+        null
+    }
+}
 
 /** Whether an activity of [sport] and [subSport] visits dive sites: a dive that isn't a pool session (dive-sites/site-visits). */
 internal fun visitsSites(sport: String, subSport: String?): Boolean =

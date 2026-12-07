@@ -1,5 +1,7 @@
 package io.github.solcott.activitytracker.appview.sync
 
+import io.github.solcott.activitytracker.appview.db.ClubDiscussionWriters
+import io.github.solcott.activitytracker.appview.db.ClubEventWriters
 import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.ClubSpaceTypes
@@ -14,15 +16,12 @@ import io.github.solcott.activitytracker.appview.index.deleteClubRecord
 import io.github.solcott.activitytracker.appview.index.deleteClubRsvp
 import io.github.solcott.activitytracker.appview.index.deleteClubRsvpDetails
 import io.github.solcott.activitytracker.appview.index.deleteClubThreads
-import io.github.solcott.activitytracker.appview.index.discussionWriterRev
 import io.github.solcott.activitytracker.appview.index.dropClubSpace
-import io.github.solcott.activitytracker.appview.index.eventWriterRev
 import io.github.solcott.activitytracker.appview.index.hasMemberRow
 import io.github.solcott.activitytracker.appview.index.indexOrSkip
 import io.github.solcott.activitytracker.appview.index.lockSyncedSpace
 import io.github.solcott.activitytracker.appview.index.setConfirmation
-import io.github.solcott.activitytracker.appview.index.setDiscussionWriterRev
-import io.github.solcott.activitytracker.appview.index.setEventWriterRev
+import io.github.solcott.activitytracker.appview.index.setWriterRev
 import io.github.solcott.activitytracker.appview.index.updateClubAccess
 import io.github.solcott.activitytracker.appview.index.upsertClubEvent
 import io.github.solcott.activitytracker.appview.index.upsertClubEventDetails
@@ -30,6 +29,7 @@ import io.github.solcott.activitytracker.appview.index.upsertClubRecord
 import io.github.solcott.activitytracker.appview.index.upsertClubRsvp
 import io.github.solcott.activitytracker.appview.index.upsertClubRsvpDetails
 import io.github.solcott.activitytracker.appview.index.upsertClubThread
+import io.github.solcott.activitytracker.appview.index.writerRev
 import io.github.solcott.activitytracker.appview.index.writerRkeys
 import io.github.solcott.activitytracker.atproto.space.SpaceMember
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
@@ -142,7 +142,7 @@ class ClubSpaces(
         eachWriterChange(space, Clubs.discussionWritersCursor) { change ->
             when (change) {
                 is SpaceUpdate.RepoWrite ->
-                    if (change.repo != club && db.tx { discussionWriterRev(club, change.repo) } != change.repoRev) {
+                    if (change.repo != club && db.tx { writerRev(ClubDiscussionWriters, club, change.repo) } != change.repoRev) {
                         readWriter(space, change.repo, change.repoRev)
                     }
                 is SpaceUpdate.RepoRemoved -> if (change.repo != club) forgetWriter(space, change.repo)
@@ -161,10 +161,10 @@ class ClubSpaces(
         eachWriterChange(space, Clubs.eventsWritersCursor) { change ->
             when (change) {
                 is SpaceUpdate.RepoWrite ->
-                    if (change.repo != club && db.tx { eventWriterRev(club, change.repo) } != change.repoRev) {
+                    if (change.repo != club && db.tx { writerRev(ClubEventWriters, club, change.repo) } != change.repoRev) {
                         readEventWriter(space, change.repo, change.repoRev)
                     }
-                is SpaceUpdate.RepoRemoved -> if (change.repo != club) db.tx { setEventWriterRev(club, change.repo, null) }
+                is SpaceUpdate.RepoRemoved -> if (change.repo != club) db.tx { setWriterRev(ClubEventWriters, club, change.repo, null) }
                 else -> Unit
             }
         }
@@ -203,7 +203,7 @@ class ClubSpaces(
             (clubRsvpRkeys(club, writer, details = true) - kept[Nsid.CLUB_RSVP_DETAILS].orEmpty()).forEach {
                 deleteClubRsvpDetails(club, writer, it)
             }
-            setEventWriterRev(club, writer, rev)
+            setWriterRev(ClubEventWriters, club, writer, rev)
         }
     }
 
@@ -239,7 +239,7 @@ class ClubSpaces(
         // member, and the revision recorded below means it wouldn't be read again, so their confirmation is read first.
         if (listing.gathered.any { it.collection == Nsid.CLUB_THREAD }) learnMember(space.authority, writer)
         applyWriter(space, writer, listing.gathered)
-        db.tx { setDiscussionWriterRev(space.authority, writer, rev) }
+        db.tx { setWriterRev(ClubDiscussionWriters, space.authority, writer, rev) }
     }
 
     /** Indexes [records], [writer]'s threads, comments and likes in [space], and drops those of theirs indexed there it no longer holds. */
@@ -276,7 +276,7 @@ class ClubSpaces(
      * revision is forgotten, so a return to the set reads their copy again in full, which replaces what was kept.
      */
     private suspend fun forgetWriter(space: SpaceUri, writer: Did) {
-        db.tx { setDiscussionWriterRev(space.authority, writer, null) }
+        db.tx { setWriterRev(ClubDiscussionWriters, space.authority, writer, null) }
     }
 
     /** [repo]'s confirmation in [space] as of [rev], read only if the repo moved since it was last read. */

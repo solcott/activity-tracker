@@ -2,15 +2,14 @@ package io.github.solcott.activitytracker.app.detail
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import com.slack.circuit.retained.rememberRetained
 import io.github.solcott.activitytracker.app.SingleFlight
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.uiErrorOf
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityManager
@@ -52,11 +51,13 @@ internal fun rememberDataSources(
     val combined = activity?.takeIf { it.record.combined != null }
     val latest by rememberUpdatedState(combined)
     // Retained with the page: a read is keyed on it.
-    var readKey by rememberRetained { mutableIntStateOf(0) }
+    val readAgain = rememberReload()
     val read = remember {
         snapshotFlow { latest }.filterNotNull().distinctUntilChangedBy { it.uri }
     }
-        .produceRetainedContentState<ActivityView, CombinedSources?>(null, loadKey, readKey) { own -> outcomeFlow { manager.sources(own) } }
+        .produceRetainedContentState<ActivityView, CombinedSources?>(null, loadKey, readAgain.key) { own ->
+            outcomeFlow { manager.sources(own) }
+        }
     // A rebuild's sources, shown at once and until the next read answers.
     var saved by remember { mutableStateOf<Saved?>(null) }
     val sources = saved?.takeIf { it.over === read.data }?.sources ?: read.data
@@ -89,7 +90,7 @@ internal fun rememberDataSources(
             is ActivityDetailEvent.ChooseSource -> choose(event, event.kind, SourceChoice.Member(event.member))
             is ActivityDetailEvent.SetIncluded ->
                 choose(event, event.kind, if (event.included) SourceChoice.Default else SourceChoice.Exclude)
-            ActivityDetailEvent.RetrySources -> failed?.let(::on) ?: run { readKey++ }
+            ActivityDetailEvent.RetrySources -> failed?.let(::on) ?: readAgain.retry()
             else -> Unit
         }
     }

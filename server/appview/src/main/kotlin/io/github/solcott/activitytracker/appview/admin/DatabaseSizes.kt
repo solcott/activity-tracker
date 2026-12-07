@@ -1,12 +1,11 @@
 package io.github.solcott.activitytracker.appview.admin
 
+import io.github.solcott.activitytracker.appview.boundedAsyncCache
 import io.github.solcott.activitytracker.appview.db.tx
+import io.github.solcott.activitytracker.appview.getOrFetch
+import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
-import kotlin.time.TimeMark
-import kotlin.time.TimeSource
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import org.jetbrains.exposed.v1.core.vendors.PostgreSQLDialect
 import org.jetbrains.exposed.v1.jdbc.Database
 
@@ -52,21 +51,15 @@ class PostgresDatabaseSizes(private val db: Database) : DatabaseSizes {
     }
 }
 
-/** Keeps [delegate]'s last read for [maxAge], so however often the page loads, the database is asked at most that often. */
-class CachedDatabaseSizes(
-    private val delegate: DatabaseSizes,
-    private val maxAge: Duration = 1.minutes,
-    private val timeSource: TimeSource = TimeSource.Monotonic,
-) : DatabaseSizes {
-    private val lock = Mutex()
-    private var readAt: TimeMark? = null
-    private var last: DatabaseSizes.Sizes? = null
+/**
+ * Keeps [delegate]'s last read for [maxAge], so however often the page loads, the database is asked at most that often; readers asking
+ * while it's read share that read, and a failed one isn't kept.
+ */
+class CachedDatabaseSizes(private val delegate: DatabaseSizes, maxAge: Duration = 1.minutes, clock: Clock = Clock.System) : DatabaseSizes {
+    /** One read, null sizes included, since the cache holds no nulls. */
+    private class Read(val sizes: DatabaseSizes.Sizes?)
 
-    override suspend fun read(): DatabaseSizes.Sizes? = lock.withLock {
-        if (readAt?.let { it.elapsedNow() < maxAge } != true) {
-            last = delegate.read()
-            readAt = timeSource.markNow()
-        }
-        last
-    }
+    private val last = boundedAsyncCache<Unit, Read>(1, maxAge, clock)
+
+    override suspend fun read(): DatabaseSizes.Sizes? = last.getOrFetch(Unit) { Read(delegate.read()) }.sizes
 }

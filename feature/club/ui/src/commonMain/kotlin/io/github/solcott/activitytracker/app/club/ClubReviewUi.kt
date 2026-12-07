@@ -401,7 +401,7 @@ private fun AnswerBar(state: ClubReviewState, endInset: Dp) {
                 ReviewAnswer.entries
                     .filter(state::inMenu)
                     .map { answer ->
-                        AppMenuItem(ClubModerationTexts.answer(answer).string(), destructive = answer != ReviewAnswer.HIDE) {
+                        AppMenuItem(ClubModerationTexts.answer(answer).string(), destructive = state.isDestructive(answer)) {
                             send(ClubReviewEvent.Answer(answer))
                         }
                     }

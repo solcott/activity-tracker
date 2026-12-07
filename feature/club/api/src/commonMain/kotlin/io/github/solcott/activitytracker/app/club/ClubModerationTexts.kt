@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.lexicon.app.LabelView
 import io.github.solcott.activitytracker.lexicon.atproto.LabelValue
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 
 /** Where an appeal of the club's action stands, as its author sees it. */
@@ -160,7 +161,7 @@ object ClubModerationTexts {
         return AppText.named(
             "club_review_history_line",
             AppText.count(outcomeName(entry.outcome), entry.reports),
-            DateText.monthDay(date.month.ordinal + 1, date.day),
+            DateText.monthDay(date.month.number, date.day),
         )
     }
 

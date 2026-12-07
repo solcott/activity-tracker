@@ -43,3 +43,41 @@ struct RemovablePhotoTile<Picture: View>: View {
             .accessibilityLabel(label)
     }
 }
+
+/// A form's Add photos tile beside its `RemovablePhotoTile`s, as a photo picker's label: a `size`-point square outlined in the separator
+/// colour with the add-photo glyph in the tint (and the words under it when `captioned`), or a spinner while picked photos are prepared.
+/// VoiceOver reads it as the Add photos button.
+struct AddPhotoTile: View {
+    private let size: CGFloat
+    private let captioned: Bool
+    private let preparing: Bool
+
+    init(size: CGFloat, captioned: Bool = true, preparing: Bool) {
+        self.size = size
+        self.captioned = captioned
+        self.preparing = preparing
+    }
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 8, style: .continuous)
+            .strokeBorder(Color(.separator))
+            .frame(width: size, height: size)
+            .overlay {
+                if preparing {
+                    AppProgress()
+                } else if captioned {
+                    VStack(spacing: 4) {
+                        Image(.addPhoto).font(.title2)
+                        Text(.detailsAddPhotos).font(.caption)
+                    }
+                    .foregroundStyle(.tint)
+                } else {
+                    Image(.addPhoto).font(.title2).foregroundStyle(.tint)
+                }
+            }
+            .contentShape(Rectangle())
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(.detailsAddPhotos))
+            .accessibilityAddTraits(.isButton)
+    }
+}

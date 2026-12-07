@@ -131,3 +131,19 @@ struct FormErrorSection: View {
         }
     }
 }
+
+/// A list's failure as a status row over its rows (`ErrorMessage`'s `.row` layout, `listStatusRow()`): why the last action or
+/// refresh failed, over what stays. Nothing while there is none.
+struct ListErrorRow: View {
+    private let error: UiError?
+
+    init(_ error: UiError?) {
+        self.error = error
+    }
+
+    var body: some View {
+        if let error {
+            ErrorMessage(error, layout: .row).listStatusRow()
+        }
+    }
+}

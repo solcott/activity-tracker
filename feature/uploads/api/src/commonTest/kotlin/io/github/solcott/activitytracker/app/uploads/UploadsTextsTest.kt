@@ -23,6 +23,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.number
 
 /** What the upload queue says and offers, which both UIs ask (dev/shared-display-text, "The upload queue reads the same in both UIs"). */
 class UploadsTextsTest {
@@ -271,7 +272,7 @@ class UploadsTextsTest {
         val import = group(live = listOf(refused, uploadingOctober, waitingOctober), finished = listOf(doneSeptember), refused = 1)
 
         val months = UploadImportTexts.months(import)
-        assertEquals(listOf(10, 9), months.map { it.month.month.ordinal + 1 }, "newest first")
+        assertEquals(listOf(10, 9), months.map { it.month.month.number }, "newest first")
         assertEquals(AppText.count("uploads_import_refused", 1), UploadImportTexts.monthState(months[1]))
         assertEquals(
             AppText.named("uploads_month_uploading", AppText.whole(0), AppText.whole(2)),

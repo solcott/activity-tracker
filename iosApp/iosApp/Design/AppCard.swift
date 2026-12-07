@@ -91,6 +91,29 @@ extension View {
     }
 }
 
+/// Work in progress said in a line: the spinner (`small` beside a row's smaller text) and, after it, what is happening ("Looking for
+/// sensors…", "Reading 3 of 12 files…"). A caller styles the line by handing a styled `Text`.
+struct ProgressLine: View {
+    private let text: Text
+    private let small: Bool
+
+    init(_ text: Text, small: Bool = false) {
+        self.text = text
+        self.small = small
+    }
+
+    init(_ text: any AppText, small: Bool = false) {
+        self.init(Text(text), small: small)
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            AppProgress(small: small)
+            text
+        }
+    }
+}
+
 /// A form's work in progress, a section of its own holding the spinner across the row (a save, a file being read).
 struct FormProgressSection: View {
     var body: some View {

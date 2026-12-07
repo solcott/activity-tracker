@@ -119,8 +119,7 @@ struct PostCardView: View {
                     }
                 }
             }
-            .padding(12)
-            .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .insetTile()
         }
     }
 

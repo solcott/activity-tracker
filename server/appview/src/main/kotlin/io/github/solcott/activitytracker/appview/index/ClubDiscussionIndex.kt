@@ -4,6 +4,7 @@ package io.github.solcott.activitytracker.appview.index
 
 import io.github.solcott.activitytracker.appview.db.ClubDiscussionWriters
 import io.github.solcott.activitytracker.appview.db.ClubPins
+import io.github.solcott.activitytracker.appview.db.ClubSpaceWriters
 import io.github.solcott.activitytracker.appview.db.ClubThreads
 import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.Comments
@@ -171,23 +172,24 @@ internal fun JdbcTransaction.deleteClubPin(club: Did, rkey: String) {
 internal fun JdbcTransaction.clubPinRkeys(club: Did): Set<String> =
     ClubPins.select(ClubPins.uri).where { ClubPins.clubDid eq club.value }.mapNotNull { AtUri(it[ClubPins.uri]).rkey }.toSet()
 
-/** The writer revision [writer]'s records in [club]'s discussion space were last read at, or null. */
-internal fun JdbcTransaction.discussionWriterRev(club: Did, writer: Did): String? =
-    ClubDiscussionWriters.select(ClubDiscussionWriters.rev)
-        .where { (ClubDiscussionWriters.clubDid eq club.value) and (ClubDiscussionWriters.writerDid eq writer.value) }
+/** The writer revision [writer]'s records in [club]'s space of [writers]' kind were last read at, or null. */
+internal fun JdbcTransaction.writerRev(writers: ClubSpaceWriters, club: Did, writer: Did): String? =
+    writers
+        .select(writers.rev)
+        .where { (writers.clubDid eq club.value) and (writers.writerDid eq writer.value) }
         .singleOrNull()
-        ?.get(ClubDiscussionWriters.rev)
+        ?.get(writers.rev)
 
-/** Records that [writer]'s records in [club]'s discussion space were read at [rev], or forgets it when null. */
-internal fun JdbcTransaction.setDiscussionWriterRev(club: Did, writer: Did, rev: String?) {
+/** Records in [writers] that [writer]'s records in [club]'s space were read at [rev], or forgets it when null. */
+internal fun JdbcTransaction.setWriterRev(writers: ClubSpaceWriters, club: Did, writer: Did, rev: String?) {
     if (rev == null) {
-        ClubDiscussionWriters.deleteWhere { (clubDid eq club.value) and (writerDid eq writer.value) }
+        writers.deleteWhere { (clubDid eq club.value) and (writerDid eq writer.value) }
         return
     }
-    ClubDiscussionWriters.upsert {
+    writers.upsert {
         it[clubDid] = club.value
         it[writerDid] = writer.value
-        it[ClubDiscussionWriters.rev] = rev.take(ClubDiscussionWriters.rev.width)
+        it[writers.rev] = rev.take(writers.rev.width)
     }
 }
 

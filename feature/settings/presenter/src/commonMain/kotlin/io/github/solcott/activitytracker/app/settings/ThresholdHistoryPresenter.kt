@@ -36,6 +36,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 
 @CircuitInject(ThresholdHistoryScreen::class, SessionScope::class)
@@ -203,8 +204,7 @@ private class HistoryView(
         return ThresholdChart(points.toImmutableList(), date(start), lowest, highest)
     }
 
-    private fun date(at: Instant): HistoryDate =
-        at.toLocalDateTime(timeZone).date.let { HistoryDate(it.year, it.month.ordinal + 1, it.day) }
+    private fun date(at: Instant): HistoryDate = at.toLocalDateTime(timeZone).date.let { HistoryDate(it.year, it.month.number, it.day) }
 }
 
 /** Where a chart that never changed draws its line: midway up. */

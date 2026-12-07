@@ -153,10 +153,7 @@ struct ImportPickSections: View {
             }
             .disabled(state.reading || state.saving)
             if state.reading {
-                HStack(spacing: 12) {
-                    AppProgress(small: true)
-                    Text(texts.reading(progress: state.readProgress)).font(.subheadline).foregroundStyle(.secondary)
-                }
+                ProgressLine(Text(texts.reading(progress: state.readProgress)).font(.subheadline).foregroundStyle(.secondary), small: true)
                 Button {
                     state.eventSink(ImportActivityEvent.CancelReading.shared)
                 } label: {
@@ -451,7 +448,6 @@ struct DuplicateWarningView: View {
 
     var body: some View {
         let texts = ImportActivityTexts.shared
-        let choices = texts.duplicateChoices(info: info)
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
                 // A status, not a failure (The Status Is Ink Rule): secondary after an icon.
@@ -468,20 +464,51 @@ struct DuplicateWarningView: View {
                     CompareLink(action: onCompare).disabled(!enabled)
                 }
             }
-            Picker(selection: Binding(get: { info.action }, set: onAction)) {
-                ForEach(choices, id: \.action) { choice in
-                    Text(texts.action(action: choice.action)).tag(choice.action)
-                }
-            } label: {
-                Text(texts.action(action: info.action))
-            }
-            .pickerStyle(.segmented)
-            .disabled(!enabled)
+            DuplicateActionPicker(info: info, onAction: onAction).disabled(!enabled)
             if let explained = texts.duplicateExplained(info: info) {
                 Text(explained).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(.vertical, 4)
+    }
+}
+
+/// What to do with a duplicate (`ImportActivityTexts.duplicateChoices`) as segments, or, at accessibility sizes where the segments
+/// would crush their words, as a menu naming the chosen action.
+struct DuplicateActionPicker: View {
+    let info: DuplicateInfo
+    let onAction: (DuplicateAction) -> Void
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let texts = ImportActivityTexts.shared
+        let selection = Binding(get: { info.action }, set: onAction)
+        if typeSize.isAccessibilitySize {
+            Menu {
+                Picker(selection: selection) {
+                    choices
+                } label: {
+                    EmptyView()
+                }
+            } label: {
+                Text(texts.action(action: info.action))
+            }
+        } else {
+            Picker(selection: selection) {
+                choices
+            } label: {
+                Text(texts.action(action: info.action))
+            }
+            .pickerStyle(.segmented)
+        }
+    }
+
+    private var choices: some View {
+        let texts = ImportActivityTexts.shared
+        return ForEach(texts.duplicateChoices(info: info), id: \.action) { choice in
+            Text(texts.action(action: choice.action)).tag(choice.action)
+        }
     }
 }
 
@@ -560,10 +587,7 @@ struct AfterImportList: View {
                 Section {
                     Text(texts.pastOffer(past: past)).font(.subheadline)
                     if past.applying {
-                        HStack(spacing: 12) {
-                            AppProgress(small: true)
-                            Text(texts.pastProgress(past: past)).font(.footnote).foregroundStyle(.secondary)
-                        }
+                        ProgressLine(Text(texts.pastProgress(past: past)).font(.footnote).foregroundStyle(.secondary), small: true)
                     } else {
                         Button {
                             send(ImportActivityEvent.After.ApplyToPast.shared)

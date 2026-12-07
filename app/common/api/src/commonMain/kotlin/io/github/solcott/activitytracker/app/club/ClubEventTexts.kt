@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.club
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.segment.SegmentTexts
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.clubs.ClubEventRepository
 import io.github.solcott.activitytracker.data.units.UnitSystem
@@ -19,6 +20,8 @@ import io.github.solcott.activitytracker.lexicon.community.of
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.number
 import kotlinx.datetime.offsetAt
 import kotlinx.datetime.toLocalDateTime
 
@@ -46,14 +49,14 @@ object ClubEventTexts {
     /** The date block for [event], on its own date in its own zone. */
     fun dateBlock(event: ClubEventView): EventDateText {
         val local = local(event)
-        val weekday = local.dayOfWeek.ordinal + 1
-        val month = local.month.ordinal + 1
+        val weekday = local.dayOfWeek.isoDayNumber
+        val month = local.month.number
         // A day is a label, not a quantity: never grouped (ui/number-format).
         val day = AppText.written(local.day.toString())
         return EventDateText(
-            weekday = AppText.named("weekday_short_$weekday"),
+            weekday = DateText.weekdayShort(weekday),
             day = day,
-            month = AppText.named("month_short_$month"),
+            month = DateText.monthShort(month),
             phrase =
                 AppText.named("club_event_date_phrase", AppText.named("weekday_long_$weekday"), AppText.named("month_long_$month"), day),
         )
@@ -138,7 +141,7 @@ object ClubEventTexts {
     /** A series card's repeat line, "Every Tuesday", or null for a one-off. */
     fun seriesEvery(event: ClubEventView): AppText? {
         event.seriesId ?: return null
-        return AppText.named("club_event_series_every", AppText.named("weekday_long_${local(event).dayOfWeek.ordinal + 1}"))
+        return AppText.named("club_event_series_every", AppText.named("weekday_long_${local(event).dayOfWeek.isoDayNumber}"))
     }
 
     /** "7 more dates", the series card's link to its dates; null when no other date is listed. */

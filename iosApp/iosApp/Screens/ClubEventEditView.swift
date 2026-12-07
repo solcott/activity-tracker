@@ -1,5 +1,4 @@
 import IosShell
-import MapKit
 import SwiftUI
 
 /// New event and Edit event (clubs/club-events, design "New event"), a grouped form over the states `ClubEventEditPresenter` publishes, as
@@ -12,10 +11,8 @@ struct ClubEventEditView: View {
 
     var body: some View {
         Group {
-            if state.loaded {
+            ContentStateView(state.content, errorKind: .LoadClubEvent, retry: { state.eventSink(ClubEventEditEvent.Retry.shared) }) {
                 ClubEventEditForm(state: state)
-            } else {
-                FirstLoadStatus(error: state.error) { state.eventSink(ClubEventEditEvent.Retry.shared) }
             }
         }
         .pageTitle(Text(state.pageTitle))
@@ -68,7 +65,7 @@ private struct ClubEventEditForm: View {
         _title = State(initialValue: TextFieldModel(state.title))
         _about = State(initialValue: TextFieldModel(state.about))
         _meetingName = State(initialValue: TextFieldModel(state.meetingName))
-        _placeQuery = State(initialValue: TextFieldModel(state.placeQuery))
+        _placeQuery = State(initialValue: TextFieldModel(state.placeSearch.query))
     }
 
     var body: some View {
@@ -107,9 +104,7 @@ private struct ClubEventEditForm: View {
     private var when: some View {
         Section {
             DatePicker(
-                selection: Binding(
-                    get: { CalendarDay(state.date).date(in: calendar) },
-                    set: { send(ClubEventEditEvent.DateChanged(date: CalendarDay($0, in: calendar).localDate)) }),
+                selection: .day(state.date, in: calendar) { send(ClubEventEditEvent.DateChanged(date: $0)) },
                 displayedComponents: .date
             ) {
                 Text(.clubEventFieldDate)
@@ -139,22 +134,22 @@ private struct ClubEventEditForm: View {
     }
 
     private var whereSection: some View {
-        let places = state.places.elements(as: PlaceView.self)
+        let places = state.placeSearch.places.elements(as: PlaceView.self)
         let routes = state.routes.elements(as: EventRouteChoice.self)
         return Section {
             AppTextField(
-                label: .clubEventFieldPlaceSearch, model: placeQuery, state: state.placeQuery, layout: .row,
+                label: .clubEventFieldPlaceSearch, model: placeQuery, state: state.placeSearch.query, layout: .row,
                 options: TextFieldOptions(autocorrection: false, submitLabel: .search))
             ForEach(Array(places.enumerated()), id: \.offset) { index, place in
                 Button {
-                    send(ClubEventEditEvent.PlaceChosen(index: Int32(index)))
+                    state.placeSearch.eventSink(PlaceSearchEvent.Choose(index: Int32(index)))
                 } label: {
                     Text(verbatim: place.name).frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .buttonStyle(.plain)
             }
-            if let lat = state.pinLat, let lng = state.pinLng {
-                PinMap(lat: Double(lat) / 1e7, lng: Double(lng) / 1e7).listRowInsets(EdgeInsets())
+            if let pin = state.pin {
+                MeetingPointMap(at: pin, span: 500, height: 160).listRowInsets(EdgeInsets())
             }
             AppTextField(label: .clubEventFieldMeetingName, model: meetingName, state: state.meetingName, layout: .row)
             if changingZone {
@@ -190,7 +185,7 @@ private struct ClubEventEditForm: View {
             SectionHeader(.clubEventFieldMeetingPoint)
         } footer: {
             // The zone shows in its own row above, muted, so the footer carries only the search's credit.
-            if let attribution = state.placeAttribution, !places.isEmpty {
+            if let attribution = state.placeSearch.shownAttribution {
                 Text(verbatim: attribution)
             }
         }
@@ -258,33 +253,6 @@ private struct PaceGroupRow<Pace: View>: View {
         Button(role: .destructive, action: remove) {
             Text(.clubEventFieldPaceGroupRemove)
         }
-    }
-}
-
-/// The meeting point's pin on a still map; a tinted mark outside a session, so previews and snapshots load no tiles.
-private struct PinMap: View {
-    let lat: Double
-    let lng: Double
-    @Environment(\.liveMaps) private var liveMaps
-
-    var body: some View {
-        Group {
-            if liveMaps {
-                let center = CLLocationCoordinate2D(latitude: lat, longitude: lng)
-                Map(initialPosition: .region(MKCoordinateRegion(center: center, latitudinalMeters: 500, longitudinalMeters: 500))) {
-                    Marker(String(localized: .clubEventMeetHere), coordinate: center)
-                }
-                .allowsHitTesting(false)
-                .id("\(lat),\(lng)")
-            } else {
-                ZStack {
-                    Color.accentColor.opacity(0.12)
-                    Image(.place).font(.title).foregroundStyle(.tint)
-                }
-            }
-        }
-        .frame(height: 160)
-        .accessibilityHidden(true)
     }
 }
 

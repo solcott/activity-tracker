@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
+import io.github.solcott.activitytracker.app.SavesChanges
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.record.ActivityTypeField
 import io.github.solcott.activitytracker.app.record.GearField
@@ -37,7 +38,7 @@ data class EditActivityState(
     val title: TextFieldState,
     /** Null while the activity loads. */
     val details: ActivityDetailsFields?,
-    val saving: Boolean,
+    override val saving: Boolean,
     /** Why a save failed. */
     val error: UiError?,
     /** The athlete went back with unsaved changes; ask before dropping them. */
@@ -72,13 +73,13 @@ data class EditActivityState(
     /** A visibility change saved earlier is still waiting to upload (feed/activity-visibility): Who sees it says so. */
     val visibilityWaiting: Boolean = false,
     val eventSink: (EditActivityEvent) -> Unit,
-) : CircuitUiState {
+) : CircuitUiState, SavesChanges {
     /** The sport as edited, which names an untitled activity; null while it loads. */
     val type: ActivityType?
         get() = sport?.selected
 
     /** Save can be pressed: the activity has loaded, something changed, nothing is saving, and the title and description fit. */
-    val canSave: Boolean
+    override val canSave: Boolean
         get() = details != null && changes.isNotEmpty() && !saving && textsFit
 
     /** Whether The recording card shows: it offers a row, or the leaderboard switch. */
@@ -86,11 +87,11 @@ data class EditActivityState(
         get() = recording != null || leaderboardExclusion != null
 
     /** The save bar's first line ([EditActivityTexts.changesTitle]), read by the native bar, which can't take [changes] itself. */
-    val changesTitle: AppText
+    override val changesTitle: AppText
         get() = EditActivityTexts.changesTitle(changes)
 
     /** The save bar's second line ([EditActivityTexts.changesLine]). */
-    val changesLine: AppText
+    override val changesLine: AppText
         get() = EditActivityTexts.changesLine(changes)
 }
 

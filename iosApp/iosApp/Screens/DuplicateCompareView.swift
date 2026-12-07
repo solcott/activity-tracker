@@ -107,11 +107,7 @@ private struct DuplicateCompareList: View {
             if let lanes = texts.lanes(compare: compare) {
                 CombineLanesView(lanes: lanes)
                     .accessibilityElement()
-                    .accessibilityLabel(
-                        Text(
-                            [compare.other, compare.file].compactMap { $0 }
-                                .map { clock.string(texts.lanesLabel(compare: compare, side: $0)) }
-                                .joined(separator: ". ")))
+                    .accessibilityLabel(Text(verbatim: texts.lanesSpoken(compare: compare).map { clock.string($0) } ?? ""))
             }
             legend(lanes: true)
             if let overlap = texts.lanesOverlap(compare: compare) {

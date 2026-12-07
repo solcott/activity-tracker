@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.location.LocationSample
 import io.github.solcott.activitytracker.location.TrackMath
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
@@ -22,6 +23,19 @@ class PrivacySettingsTest {
     /** 200 m zones around the route's start and its end. */
     private val home = PrivacyZone(latitudeE7 = 0, longitudeE7 = 0, radiusMeters = 200)
     private val work = PrivacyZone(latitudeE7 = 0, longitudeE7 = 300_000, radiusMeters = 200)
+
+    @Test
+    fun aPositionIsHiddenOnlyInsideAZone() {
+        val settings = PrivacySettings(listOf(home, work), hideEndsMeters = 500)
+        assertTrue(settings.hides(0.0, 0.0))
+        // 189 m from home's center, then 222 m: the edge is at 200 m.
+        assertTrue(settings.hides(0.0, 0.0017))
+        assertFalse(settings.hides(0.0, 0.002))
+        assertTrue(settings.hides(0.0, 0.03))
+        // The hidden ends hide a route's start, not a lone position.
+        assertFalse(settings.hides(0.0, 0.015))
+        assertFalse(PrivacySettings(hideEndsMeters = 500).hides(0.0, 0.0))
+    }
 
     @Test
     fun noZonesShowTheRoutesOwnEnds() {

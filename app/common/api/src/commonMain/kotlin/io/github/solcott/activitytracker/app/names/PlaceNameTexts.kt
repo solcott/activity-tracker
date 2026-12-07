@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentNameAdoption
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameProposalView
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameVoteDirection
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 
 /**
@@ -77,7 +78,7 @@ object PlaceNameTexts {
         return AppText.named(
             "segment_name_history_entry",
             AppText.written(adoption.name),
-            DateText.date(day.year, day.month.ordinal + 1, day.day),
+            DateText.date(day.year, day.month.number, day.day),
             AppText.whole(adoption.up),
             AppText.whole(adoption.down),
         )

@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.data.export
 
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.number
 import kotlinx.io.Buffer
 import kotlinx.io.readByteArray
 import kotlinx.serialization.json.Json
@@ -94,7 +95,7 @@ class ArchiveZipper(private val files: ExportFiles) {
  */
 internal fun dosTime(at: LocalDateTime): Long {
     if (at.year < DOS_EPOCH_YEAR) return DOS_EPOCH
-    val date = ((at.year - DOS_EPOCH_YEAR) shl YEAR_SHIFT) or (at.month.ordinal + 1 shl MONTH_SHIFT) or at.day
+    val date = ((at.year - DOS_EPOCH_YEAR) shl YEAR_SHIFT) or (at.month.number shl MONTH_SHIFT) or at.day
     val time = (at.hour shl HOUR_SHIFT) or (at.minute shl MINUTE_SHIFT) or (at.second / 2)
     return (date.toLong() shl DATE_SHIFT) or time.toLong()
 }

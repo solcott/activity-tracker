@@ -75,19 +75,16 @@ struct ActivityFormSections<Map: View, SportPicker: View, More: View>: View {
             ActivityPhotosSection(fields: details, enabled: enabled)
         }
         Section {
-            if let sport { ActivityFormSportStrip(sport: sport, isOpen: binding(.sport), enabled: enabled) }
-            ActivityFormTitleStrip(title: title, titleHint: titleHint, details: details, isOpen: binding(.title), enabled: enabled)
+            if let sport { ActivityFormSportStrip(sport: sport, isOpen: .strip(.sport, of: $open), enabled: enabled) }
+            ActivityFormTitleStrip(
+                title: title, titleHint: titleHint, details: details, isOpen: .strip(.title, of: $open), enabled: enabled)
             if let gear { ActivityFormGearStrip(gear: gear, enabled: enabled) }
-            if let visibility { ActivityFormVisibilityStrip(fields: visibility, isOpen: binding(.visibility), enabled: enabled) }
+            if let visibility { ActivityFormVisibilityStrip(fields: visibility, isOpen: .strip(.visibility, of: $open), enabled: enabled) }
         }
         .stripMotion(open)
         if More.self != EmptyView.self {
             Section { more() }.disabled(!enabled)
         }
-    }
-
-    private func binding(_ strip: Strip) -> Binding<Bool> {
-        Binding(get: { open == strip }, set: { open = $0 ? strip : nil })
     }
 }
 

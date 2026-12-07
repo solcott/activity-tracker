@@ -36,12 +36,10 @@ struct OptionalDayRow: View {
         .buttonStyle(.borderless)
         .popover(isPresented: $picking) {
             DatePicker(
-                selection: Binding(
-                    get: { day.map { CalendarDay($0).date(in: calendar) } ?? clock.date },
-                    set: { picked in
-                        picking = false
-                        pick(CalendarDay(picked, in: calendar).localDate)
-                    }),
+                selection: .day(day, otherwise: clock.date, in: calendar) { picked in
+                    picking = false
+                    pick(picked)
+                },
                 in: ...clock.date, displayedComponents: .date
             ) {
                 Text(label)

@@ -54,6 +54,9 @@ object UnitConversions {
     fun toSpeedUnit(mmPerSecond: Double, units: UnitSystem): Double =
         mmPerSecond / MM_PER_M * SECONDS_PER_HOUR / metersPerDistanceUnit(units)
 
+    /** mm/s, the record's unit, from km/h, or mph for imperial: [toSpeedUnit] turned round. */
+    fun fromSpeedUnit(value: Double, units: UnitSystem): Double = value * metersPerDistanceUnit(units) * MM_PER_M / SECONDS_PER_HOUR
+
     fun celsiusToFahrenheit(celsius: Double): Double = celsius * FAHRENHEIT_PER_CELSIUS + FAHRENHEIT_OFFSET
 
     fun fahrenheitToCelsius(fahrenheit: Double): Double = (fahrenheit - FAHRENHEIT_OFFSET) / FAHRENHEIT_PER_CELSIUS

@@ -30,6 +30,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.number
 
 /**
  * What the import screen says that follows a rule (feed/batch-import, feed/import-duplicates, dev/shared-display-text): the picking
@@ -307,7 +308,7 @@ object ImportActivityTexts {
     fun months(batch: ImportBatch): List<ImportMonth> =
         batch.shown.groupBy { it.month }.map { (month, rows) -> ImportMonth(month, monthHeading(month), rows.toImmutableList()) }
 
-    private fun monthHeading(month: LocalDate): AppText = DateText.monthYear(month.year, month.month.ordinal + 1)
+    private fun monthHeading(month: LocalDate): AppText = DateText.monthYear(month.year, month.month.number)
 
     /** A row's title, else its default title. */
     fun rowTitle(row: ImportRow): AppText = row.title?.let(AppText::written) ?: defaultTitle(row.defaultTitle)
