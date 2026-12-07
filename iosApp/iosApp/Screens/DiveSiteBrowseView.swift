@@ -66,7 +66,7 @@ struct DiveSiteBrowseView: View {
     private func row(_ site: DiveSiteView, away: ValueParts?) -> some View {
         let selected = state.isSelected(site: site)
         return PlaceRow(
-            mark: .site, name: Text(verbatim: site.currentName),
+            mark: .site, name: Text(verbatim: PlaceNameTexts.shared.currentName(site: site)),
             line: Text(DiveSiteBrowseTexts.shared.line(site: site, units: stats.units)),
             value: away, opens: { send(state.tapRowEvent(site: site)) }
         )

@@ -32,7 +32,7 @@ struct DiveSitePage: View {
             }
         }
         .cardSpacing()
-        .pageTitle(Text(verbatim: state.site?.currentName ?? ""))
+        .pageTitle(Text(verbatim: state.site.map { PlaceNameTexts.shared.currentName(site: $0) } ?? ""))
         .placeNames(state.names)
     }
 
@@ -109,7 +109,7 @@ private struct DiveSiteHeading: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(DiveSitePageTexts.shared.eyebrow(site: site)).font(.subheadline).foregroundStyle(.secondary)
-            Text(verbatim: site.currentName).font(.title2.weight(.bold))
+            Text(verbatim: PlaceNameTexts.shared.currentName(site: site)).font(.title2.weight(.bold))
             if let original = state.originalName {
                 Text(PlaceNameTexts.shared.originally(original: original)).font(.subheadline).foregroundStyle(.secondary)
             }
@@ -196,7 +196,8 @@ private struct DiveSiteStrips: View {
             Text(texts.namesTitle),
             summary: Text(
                 PlaceNameTexts.shared.summary(
-                    currentName: site.currentName, proposals: Int32(proposals.count), canPropose: state.canPropose)))
+                    currentName: PlaceNameTexts.shared.currentName(site: site), proposals: Int32(proposals.count),
+                    canPropose: state.canPropose)))
         let namesOpen = PlaceNameTexts.shared.shows(
             proposals: Int32(proposals.count), history: Int32(history.count), canPropose: state.canPropose, fields: state.names)
         Section {

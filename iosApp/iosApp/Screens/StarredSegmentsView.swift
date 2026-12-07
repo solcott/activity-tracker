@@ -45,7 +45,8 @@ struct StarredSegmentsView: View {
         .disabled(state.isRemoving(starred: starred))
         if let segment = starred.segment, state.canOpen(starred: starred) {
             PlaceRow(
-                mark: .rating(StarredSegmentsTexts.shared.rating(segment: segment)), name: Text(verbatim: segment.currentName),
+                mark: .rating(StarredSegmentsTexts.shared.rating(segment: segment)),
+                name: Text(verbatim: PlaceNameTexts.shared.currentName(segment: segment)),
                 line: Text(StarredSegmentsTexts.shared.line(segment: segment)),
                 value: StarredSegmentsTexts.shared.lengthParts(segment: segment, units: stats.units),
                 opens: { send(StarredSegmentsEvent.Open(uri: starred.uri)) }

@@ -58,7 +58,7 @@ private struct CreateDiveSiteForm: View {
                 error: state.actionError, limit: state.limitReached ? .createDiveSiteLimit : nil,
                 duplicatesHeader: .createDiveSiteDuplicates,
                 duplicates: duplicates.map { site in
-                    CreatePlaceDuplicate(id: site.uri.value, label: Text(verbatim: site.currentName)) {
+                    CreatePlaceDuplicate(id: site.uri.value, label: Text(verbatim: PlaceNameTexts.shared.currentName(site: site))) {
                         state.eventSink(CreateDiveSiteEvent.OpenSite(uri: site.uri))
                     }
                 })

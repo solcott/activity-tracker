@@ -24,7 +24,7 @@ struct SegmentPage: View {
             }
         }
         .cardSpacing()
-        .pageTitle(Text(verbatim: state.segment?.currentName ?? "")) {
+        .pageTitle(Text(verbatim: state.segment.map { PlaceNameTexts.shared.currentName(segment: $0) } ?? "")) {
             if state.segment != nil, let starred = state.starred {
                 AppIconButton(.star, label: SegmentPageTexts.shared.star(starred: starred), filled: starred) {
                     send(SegmentEvent.ToggleStar.shared)
@@ -176,7 +176,7 @@ private struct SegmentHeading: View {
                 }
                 Text(texts.heading(segment: segment)).font(.subheadline).foregroundStyle(.secondary)
             }
-            Text(verbatim: segment.currentName).font(.title2.weight(.bold))
+            Text(verbatim: PlaceNameTexts.shared.currentName(segment: segment)).font(.title2.weight(.bold))
             if let original = state.originalName {
                 Text(PlaceNameTexts.shared.originally(original: original)).font(.subheadline).foregroundStyle(.secondary)
             }
