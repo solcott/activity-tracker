@@ -35,7 +35,9 @@ Platform files that belong to the base:
 - `db/Sql.nonWeb.kt`, `db/Sql.wasmJs.kt`;
 - `di/HttpBindings.*`;
 - `OutcomeOf.{jvm,ios,wasmJs}.kt`;
-- the JVM test helpers `db/TestDatabase.jvm.kt`, `di/TestSession.kt` and `di/DesktopAppDirs.kt`.
+- `di/DesktopAppDirs.kt` (JVM), which the JVM HTTP and database bindings read, and the JVM test helper `db/TestDatabase.jvm.kt`.
+
+`di/TestSession.kt` stays in `:core-data`: it builds a session over `auth.RoomOAuthStore` and `InMemorySecretCipher`, and only domain tests use it.
 
 Room's setup is in `core/data/build.gradle.kts`:
 - the KSP compiler on five targets;

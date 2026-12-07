@@ -23,7 +23,7 @@ So the plumbing can't move as it is.
   - **The outbox:** its writer, processor, payloads, operations, pacing, refused changes and upload log.
   - **The own-record helpers:** `Places.kt`'s space and record helpers, the self records and settings with their cache, and `RecordMerge`.
   - **The read helpers:** `OutcomeOf`, `PagesRead`, `AreaRead`, `OwnBlobs` and `MapStates`.
-  - **The test helpers other tests build on:** `TestDatabase` and `TestSession`.
+  - **The test database other tests build on:** `TestDatabase`.
 - **The outbox names no domain:**
   - Each kind of queued operation is contributed to a map from the domain that owns it. The registry reads that map and still makes each kind only when a row of it is first applied.
   - When the athlete discards a refused write, the feed's caches are cleared by a handler the feed contributes, not by `RejectedChanges` calling them.
