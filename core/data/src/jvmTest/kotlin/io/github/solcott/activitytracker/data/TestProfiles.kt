@@ -3,11 +3,11 @@ package io.github.solcott.activitytracker.data
 import co.touchlab.kermit.Logger
 import io.github.solcott.activitytracker.data.activity.OutboxOperations
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
+import io.github.solcott.activitytracker.data.activity.TrainingNarrowing
 import io.github.solcott.activitytracker.data.db.inMemoryDatabase
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.profile.ProfileSaves
-import io.github.solcott.activitytracker.data.profile.TrainingNarrowing
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Clock
 

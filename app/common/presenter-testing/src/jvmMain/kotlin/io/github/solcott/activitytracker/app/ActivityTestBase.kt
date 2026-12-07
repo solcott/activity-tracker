@@ -23,13 +23,14 @@ import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.divesites.DiveSitePublisher
 import io.github.solcott.activitytracker.data.divesites.DiveSiteRepository
 import io.github.solcott.activitytracker.data.feed.FeedRepository
-import io.github.solcott.activitytracker.data.feed.LocalLikes
 import io.github.solcott.activitytracker.data.feed.QuotePosts
 import io.github.solcott.activitytracker.data.feed.fakeGetComments
+import io.github.solcott.activitytracker.data.feedstate.LocalLikes
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
 import io.github.solcott.activitytracker.data.profile.BlockRepository
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.profile.ProfileSaves
+import io.github.solcott.activitytracker.data.profile.ProfileTrainingVisibility
 import io.github.solcott.activitytracker.data.segments.OwnGroups
 import io.github.solcott.activitytracker.data.segments.SegmentNames
 import io.github.solcott.activitytracker.data.segments.SegmentPublisher
@@ -466,9 +467,9 @@ open class ActivityTestBase {
         lateinit var profileSaves: ProfileSaves
         val outbox = OutboxProcessor(db, clients, Logger, operations = OutboxOperations.of { listOf(moves, profileSaves) })
         val writer = OutboxWriter(db, clients, Clock.System)
-        val zones = ActivityZonesStore(db, writer, clients, Clock.System, Logger)
+        val zones = ActivityZonesStore(db, writer, clients, Clock.System, Logger, ProfileTrainingVisibility(db, clients, Clock.System))
         val places = ActivityPlaces(clients, Clock.System, Logger)
-        moves = ActivityMoves(db, clients, places, zones, feed, Clock.System)
+        moves = ActivityMoves(db, clients, places, zones, feed.state, Clock.System)
         val streams = PdsActivityStreamsStore(writer, clients, Clock.System, zones)
         val tracks = PdsActivityTrackStore(db, writer, clients, Clock.System)
         val sources = PdsActivitySourceStore(db, writer, clients, Clock.System)
@@ -487,8 +488,8 @@ open class ActivityTestBase {
                 zones,
                 places,
                 privacy,
-                RouteTrimmer(db, clients, writer, outbox, privacy, tracks, feed, Clock.System, Logger),
-                feed,
+                RouteTrimmer(db, clients, writer, outbox, privacy, tracks, feed.state, Clock.System, Logger),
+                feed.state,
                 localLikes,
                 RecentActivityTypes(db, clients, feed),
                 Clock.System,
@@ -515,6 +516,7 @@ open class ActivityTestBase {
                 devices,
                 moves,
                 places,
+                feed.state,
                 feed,
                 privacy,
                 Clock.System,
@@ -524,7 +526,7 @@ open class ActivityTestBase {
             ActivityExporter(db, clients, tracks, sources, feed),
             UnitsRepository(profiles, Logger, units),
             CombineSuggestions(db, clients, feed, tracks, Clock.System),
-            BlockRepository(clients, writer, outbox, feed, Clock.System),
+            BlockRepository(clients, writer, outbox, feed.state, Clock.System),
             ReportRepository(clients),
             segments,
             SegmentPublisher(clients, writer, outbox, segments, Clock.System),

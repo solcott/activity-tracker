@@ -28,7 +28,8 @@ import io.github.solcott.activitytracker.data.activity.RouteTrimmer
 import io.github.solcott.activitytracker.data.activity.cid
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.feed.FeedRepository
-import io.github.solcott.activitytracker.data.feed.LocalLikes
+import io.github.solcott.activitytracker.data.feedstate.LocalLikes
+import io.github.solcott.activitytracker.data.profile.ProfileTrainingVisibility
 import io.github.solcott.activitytracker.data.sport.RecentActivityTypes
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -203,13 +204,13 @@ class ActivityRepositoryTest {
         val localLikes = LocalLikes()
         feed = FeedRepository(db, clients, localLikes, logger)
         val writer = OutboxWriter(db, clients, Clock.System)
-        val zones = ActivityZonesStore(db, writer, clients, Clock.System, logger)
+        val zones = ActivityZonesStore(db, writer, clients, Clock.System, logger, ProfileTrainingVisibility(db, clients, Clock.System))
         val streams = PdsActivityStreamsStore(writer, clients, Clock.System, zones)
         val tracks = PdsActivityTrackStore(db, writer, clients, Clock.System)
         val sources = PdsActivitySourceStore(db, writer, clients, Clock.System)
         val devices = PdsActivityDevicesStore(db, writer, clients, Clock.System)
         val places = ActivityPlaces(clients, Clock.System, logger)
-        moves = ActivityMoves(db, clients, places, zones, feed, Clock.System)
+        moves = ActivityMoves(db, clients, places, zones, feed.state, Clock.System)
         val privacy = PrivacyZones(clients, Clock.System, Logger)
         val activities =
             ActivityRepository(
@@ -224,8 +225,8 @@ class ActivityRepositoryTest {
                 zones,
                 places,
                 privacy,
-                RouteTrimmer(db, clients, writer, outbox, privacy, tracks, feed, Clock.System, Logger),
-                feed,
+                RouteTrimmer(db, clients, writer, outbox, privacy, tracks, feed.state, Clock.System, Logger),
+                feed.state,
                 localLikes,
                 RecentActivityTypes(db, clients, feed),
                 Clock.System,
@@ -244,6 +245,7 @@ class ActivityRepositoryTest {
                 devices,
                 moves,
                 places,
+                feed.state,
                 feed,
                 privacy,
                 Clock.System,

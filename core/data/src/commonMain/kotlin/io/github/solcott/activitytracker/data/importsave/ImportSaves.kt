@@ -1,11 +1,13 @@
 package io.github.solcott.activitytracker.data.importsave
 
 import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.activityfile.ImportSource
 import io.github.solcott.activitytracker.data.account.AccountJobLauncher
 import io.github.solcott.activitytracker.data.account.AccountRunner
+import io.github.solcott.activitytracker.data.activity.QueuedSaves
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.ImportSaveSourceEntity
 import io.github.solcott.activitytracker.lexicon.Did
@@ -30,10 +32,11 @@ interface ImportSaveRunner {
  * does; and why the last run of a save failed, for the screen that started it. Cancelled per account at sign-out.
  */
 @SingleIn(AppScope::class)
+@ContributesBinding(AppScope::class)
 @Inject
 @OptIn(ExperimentalAtomicApi::class)
 @Suppress("TooManyFunctions") // One per step of a save's life: holding files, running, ending, signing out.
-class ImportSaves(private val db: AppDatabase, private val keeper: SourceKeeper) {
+class ImportSaves(private val db: AppDatabase, private val keeper: SourceKeeper) : QueuedSaves {
     private val runner = AccountRunner()
 
     /**
@@ -43,7 +46,7 @@ class ImportSaves(private val db: AppDatabase, private val keeper: SourceKeeper)
     var launcher: AccountJobLauncher? by runner::launcher
 
     /** Batch saves whose runner is working on them now, by batch id. */
-    val running: StateFlow<Set<String>>
+    override val running: StateFlow<Set<String>>
         field = MutableStateFlow(emptySet<String>())
 
     /** Why each save's last run stopped short, by batch id, until it runs again. */
@@ -96,7 +99,7 @@ class ImportSaves(private val db: AppDatabase, private val keeper: SourceKeeper)
     }
 
     /** Ends save [batchId]: lets go of its files and drops it. Its import stays in the upload queue with what it saved. */
-    suspend fun end(batchId: String) =
+    override suspend fun end(batchId: String): Unit =
         withContext(NonCancellable) {
             release(batchId)
             db.importSaves().delete(batchId)

@@ -17,6 +17,7 @@ import io.github.solcott.activitytracker.data.activity.OutboxPayloads
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.activity.RecordMerge
 import io.github.solcott.activitytracker.data.activity.RejectedChange
+import io.github.solcott.activitytracker.data.activity.TrainingNarrowing
 import io.github.solcott.activitytracker.data.activity.readOwnRepoRecord
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.OutboxBlobEntity

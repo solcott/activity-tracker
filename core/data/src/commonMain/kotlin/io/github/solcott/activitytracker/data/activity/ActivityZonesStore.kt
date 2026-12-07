@@ -9,9 +9,6 @@ import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.profile.AthleteSpaces
-import io.github.solcott.activitytracker.data.profile.TrainingNarrowing
-import io.github.solcott.activitytracker.data.profile.ownTrainingVisibility
-import io.github.solcott.activitytracker.data.profile.queuedTrainingVisibility
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -64,6 +61,7 @@ class ActivityZonesStore(
     private val clients: SessionClients,
     private val clock: Clock,
     logger: Logger,
+    private val trainingVisibility: TrainingVisibility,
 ) : TrainingNarrowing {
     private val log = logger.withTag("ActivityZonesStore")
     private val mutex = Mutex()
@@ -227,8 +225,8 @@ class ActivityZonesStore(
      * is sent go no wider than either.
      */
     private suspend fun training(): String? {
-        val saved = clients.ownTrainingVisibility()
-        val queued = db.queuedTrainingVisibility(clients.did.value, clock) ?: return saved
+        val saved = trainingVisibility.saved()
+        val queued = trainingVisibility.queued() ?: return saved
         return if (saved == null) queued else Visibility.narrower(saved, queued)
     }
 

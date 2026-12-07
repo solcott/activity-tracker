@@ -13,7 +13,6 @@ import io.github.solcott.activitytracker.data.db.UploadItemEntity
 import io.github.solcott.activitytracker.data.db.UploadItemRow
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
-import io.github.solcott.activitytracker.data.importsave.ImportSaves
 import io.github.solcott.activitytracker.data.toDataError
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -47,7 +46,7 @@ class UploadQueue(
     private val clients: SessionClients,
     private val rejected: RejectedChanges,
     private val clock: Clock,
-    private val saves: ImportSaves,
+    private val saves: QueuedSaves,
 ) {
     private val did: String
         get() = clients.did.value

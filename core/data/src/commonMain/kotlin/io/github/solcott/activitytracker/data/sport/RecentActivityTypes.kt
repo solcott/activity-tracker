@@ -1,7 +1,9 @@
 package io.github.solcott.activitytracker.data.sport
 
+import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import io.github.solcott.activitytracker.data.activity.PublishedTypes
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.KeyValueEntity
 import io.github.solcott.activitytracker.data.di.SessionClients
@@ -21,12 +23,13 @@ import kotlinx.serialization.builtins.ListSerializer
  * account on this device. Until the athlete publishes from this device, they come from the athlete's own activities in the feed cache.
  */
 @SingleIn(SessionScope::class)
+@ContributesBinding(SessionScope::class)
 @Inject
 class RecentActivityTypes(
     private val db: AppDatabase,
     clients: SessionClients,
     feed: FeedRepository,
-) {
+) : PublishedTypes {
     private val key = "recentActivityTypes:${clients.did.value}"
 
     private val stored = db.keyValue().observe(key)
@@ -45,7 +48,7 @@ class RecentActivityTypes(
             .distinctUntilChanged()
 
     /** Moves [type] to the front. */
-    suspend fun remember(type: ActivityType) {
+    override suspend fun remember(type: ActivityType) {
         val current = db.keyValue().get(key)?.let(::decode).orEmpty()
         val updated = (listOf(type) + current.filter { it != type }).take(MAX)
         db.keyValue().put(KeyValueEntity(key, AtJson.encodeToString(serializer, updated)))

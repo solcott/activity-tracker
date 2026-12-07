@@ -1,24 +1,31 @@
 package io.github.solcott.activitytracker.data.profile
 
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.Inject
+import io.github.solcott.activitytracker.data.activity.TrainingVisibility
 import io.github.solcott.activitytracker.data.activity.readOwnRepoRecord
+import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.di.SessionClients
+import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ProfileRecord
 import io.github.solcott.activitytracker.lexicon.app.RKEY
+import kotlin.time.Clock
 
-/**
- * Runs as a queued profile save ([ProfileSaves]) is about to store the athlete's training at a narrower visibility: whatever reveals it
- * more widely (their activities' zones) is narrowed first, so a failure leaves it narrower than the training rather than wider. Throws to
- * stop the save; [queuedBefore] is the save's outbox row, so writes queued before it that are still unsent stop it too.
- */
-fun interface TrainingNarrowing {
-    suspend fun narrowTo(visibility: String, queuedBefore: Long)
+/** The athlete's training visibility as their profile and their queued profile saves hold it. */
+@ContributesBinding(SessionScope::class)
+@Inject
+class ProfileTrainingVisibility(private val db: AppDatabase, private val clients: SessionClients, private val clock: Clock) :
+    TrainingVisibility {
+    override suspend fun saved(): String? = clients.ownTrainingVisibility()
+
+    override suspend fun queued(): String? = db.queuedTrainingVisibility(clients.did.value, clock)
 }
 
 /**
- * Where the signed-in athlete's training details are as saved now, from their PDS rather than the AppView: a [Visibility] value, or null
- * when they have none. Training held in two places (a failed move) counts at the wider.
+ * Where the signed-in athlete's training details are as saved now, from their PDS rather than the AppView: a visibility, or null when they
+ * have none. Training held in two places (a failed move) counts at the wider.
  */
 internal suspend fun SessionClients.ownTrainingVisibility(): String? {
     val (details, visibility) = ownDetails(ownProfileRecord(), if (canUseSpaces) tiers.own() else emptyMap())
