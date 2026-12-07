@@ -30,11 +30,18 @@ internal const val UI_DESIGNSYSTEM = ":ui-designsystem"
 internal const val UI_RESOURCES = ":ui-resources"
 internal const val CORE_DATA = ":core-data"
 internal const val CORE_DATA_BASE = ":core-data-base"
+internal const val CORE_DATA_FEEDSTATE = ":core-data-feedstate"
+internal const val CORE_DATA_AUTH = ":core-data-auth"
+internal const val CORE_DATA_MODERATION = ":core-data-moderation"
+internal const val CORE_DATA_RECORDING = ":core-data-recording"
 internal const val CORE_MODEL = ":core-model"
 internal const val CORE_ATPROTO = ":core-atproto"
 
+/** The bottom layer of the domains, each a module of its own beneath :core-data (dev/module-boundaries). */
+internal val DOMAIN_MODULES = setOf(CORE_DATA_FEEDSTATE, CORE_DATA_AUTH, CORE_DATA_MODERATION, CORE_DATA_RECORDING)
+
 /** The data layer: the domains' repositories and the plumbing they share. Kept off the same modules (dev/module-boundaries). */
-internal val DATA_LAYER = setOf(CORE_DATA, CORE_DATA_BASE)
+internal val DATA_LAYER = setOf(CORE_DATA, CORE_DATA_BASE) + DOMAIN_MODULES
 
 /** The only project modules the pure models (`:core-model`) may declare: no data layer, atproto client or sensors. */
 internal val CORE_MODEL_DEPENDENCIES = setOf(":core-lexicon", ":core-activityfile", ":core-location")
@@ -78,6 +85,10 @@ internal fun boundaryViolation(from: String, to: String): String? {
         from.startsWith(":ui-") && to in DATA_LAYER -> "design-system modules depend on :core-model, never on the data layer ($to)"
         // The shared plumbing names no domain: the domains in :core-data build on it (dev/module-boundaries).
         from == CORE_DATA_BASE && to == CORE_DATA -> "$CORE_DATA_BASE never depends on $CORE_DATA: the domains build on it"
+        // A bottom-layer domain builds on the plumbing alone: it names neither the domains above it nor its siblings.
+        from in DOMAIN_MODULES && (to == CORE_DATA || (to in DOMAIN_MODULES && to != from)) ->
+            "$from never depends on $to: a bottom-layer domain module builds on $CORE_DATA_BASE only"
+        from == CORE_DATA_BASE && to in DOMAIN_MODULES -> "$CORE_DATA_BASE never depends on $to: the domains build on it"
         from == CORE_MODEL && to !in CORE_MODEL_DEPENDENCIES ->
             "$CORE_MODEL depends only on ${CORE_MODEL_DEPENDENCIES.sorted().joinToString()}"
         fromKind == ModuleKind.Presenter && toKind == ModuleKind.Ui -> "presenter modules never depend on UI modules"

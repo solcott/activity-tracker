@@ -72,6 +72,22 @@ class ModuleBoundariesTest {
     }
 
     @Test
+    fun `the bottom layer of the domains builds on the plumbing alone`() {
+        val domains = listOf(":core-data-feedstate", ":core-data-auth", ":core-data-moderation", ":core-data-recording")
+        for (domain in domains) {
+            assertNotNull(boundaryViolation(domain, ":core-data"))
+            assertNotNull(boundaryViolation(":core-data-base", domain))
+            assertNull(boundaryViolation(domain, ":core-data-base"))
+            assertNull(boundaryViolation(":core-data", domain))
+            assertNull(boundaryViolation(":feature-login-presenter", domain))
+            assertNotNull(boundaryViolation(":feature-login-api", domain))
+            assertNotNull(boundaryViolation(":ui-designsystem", domain))
+            for (other in domains - domain) assertNotNull(boundaryViolation(domain, other))
+        }
+        assertNull(boundaryViolation(":core-data-recording", ":core-location"))
+    }
+
+    @Test
     fun `the pure models depend only on the lexicon, file readers and locations`() {
         assertNull(boundaryViolation(":core-model", ":core-lexicon"))
         assertNull(boundaryViolation(":core-model", ":core-activityfile"))

@@ -1,21 +1,22 @@
 package io.github.solcott.activitytracker.data
 
 import java.io.File
+import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * Holds `:core-data`'s domains to one order (dev/module-boundaries): a file may import another domain's declarations only from a lower
- * layer, so a later phase can move each domain into a module of its own. Imports are resolved against `:core-data`'s own top-level
- * declarations, since packages are split across modules (`data.activity` is also in `:core-data-base`): an import that resolves elsewhere
- * is not a domain edge.
+ * Holds the data layer's domains to one order (dev/module-boundaries): a file may import another domain's declarations only from a lower
+ * layer, whether the domain is in `:core-data` or in a module beneath it (`:core-data-feedstate`, `-auth`, `-moderation`, `-recording`).
+ * Imports are resolved against those modules' own top-level declarations, since packages are split across modules (`data.activity` is also
+ * in `:core-data-base`): an import that resolves elsewhere is not a domain edge.
  */
 class DomainLayersTest {
     @Test
     fun domainsImportOnlyFromLowerLayers() {
-        val found = DomainLayers.check(DomainLayers.load(File("src")))
+        val found = DomainLayers.check(DomainLayers.loadAll(File("..")))
         val problems =
             found.unknownDomains.map { "a domain package the layer table doesn't list: $it" } +
                 found.cycles.map { "a cycle among layer ${DomainLayers.TOP_DOMAINS} domains: ${it.joinToString(" -> ")}" } +
@@ -65,6 +66,23 @@ class DomainLayersTest {
         val found = check("gear" to "import $DATA.invites.Invite\nclass Gear", "invites" to "import $DATA.gear.Gear\nclass Invite")
         assertTrue(found.violations.isEmpty(), found.violations.toString())
         assertEquals(1, found.cycles.size)
+    }
+
+    @Test
+    fun domainModuleImportingHigherLayerFails() {
+        val root = Files.createTempDirectory("data-layers").toFile()
+        try {
+            fun write(module: String, path: String, text: String) =
+                File(root, "$module/src/commonMain/kotlin/$path").apply { parentFile.mkdirs() }.writeText(text)
+            write("data", "a/Activity.kt", "package $DATA.activity\n\nclass OwnActivity\n")
+            write("data-auth", "b/Auth.kt", "package $DATA.auth\n\nimport $DATA.activity.OwnActivity\n\nclass Auth\n")
+            write("data-base", "c/Base.kt", "package $DATA.auth\n\nimport $DATA.activity.OwnActivity\n\nclass Ignored\n")
+            val found = DomainLayers.check(DomainLayers.loadAll(root))
+            assertEquals(listOf("auth" to "activity"), found.violations.map { it.from to it.to })
+            assertEquals("data-auth/commonMain/kotlin/b/Auth.kt".replace('/', File.separatorChar), found.violations.single().file)
+        } finally {
+            root.deleteRecursively()
+        }
     }
 
     private fun check(vararg sources: Pair<String, String>) =
@@ -130,13 +148,25 @@ internal object DomainLayers {
             RegexOption.MULTILINE,
         )
 
+    /**
+     * The sources of every data module under [modules]'s children: `data` (`:core-data`) and each `data-*` but `data-base`, which names no
+     * domain. Files outside `data` are keyed by their module, so equal paths in two modules stay apart.
+     */
+    fun loadAll(modules: File): List<Source> =
+        modules
+            .listFiles()
+            .orEmpty()
+            .filter { it.isDirectory && (it.name == "data" || (it.name.startsWith("data-") && it.name != "data-base")) }
+            .sortedBy { it.name }
+            .flatMap { module -> load(File(module, "src"), prefix = if (module.name == "data") "" else module.name + File.separator) }
+
     /** Every non-test Kotlin file under [src] (a module's `src`), its path relative to [src]. */
-    fun load(src: File): List<Source> =
+    fun load(src: File, prefix: String = ""): List<Source> =
         src.listFiles()
             .orEmpty()
             .filter { it.isDirectory && it.name.endsWith("Main") }
             .flatMap { set -> set.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList() }
-            .map { Source(it.relativeTo(src).path, it.readText()) }
+            .map { Source(prefix + it.relativeTo(src).path, it.readText()) }
 
     fun check(sources: List<Source>): Found {
         val packageOf = sources.associate { it.path to (PACKAGE.find(it.text)?.groupValues?.get(1).orEmpty()) }
