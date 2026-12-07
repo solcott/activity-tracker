@@ -91,6 +91,9 @@
         /// the last report, All reviewed, failures and no session as the club.
         static var clubReview: [String: ClubReviewState] { ClubPackage.ClubReviewSamples.shared.all }
         static var clubReviewVariants: [String: ClubReviewState] { ClubPackage.ClubReviewSamples.shared.variants }
+        static var stewardshipApplication: [String: StewardshipApplicationState] { ClubPackage.StewardshipApplicationSamples.shared.all }
+        static var clubTrails: [String: ClubState] { ClubPackage.ClubTrailsSamples.shared.all }
+        static var clubTrailsVariants: [String: ClubState] { ClubPackage.ClubTrailsSamples.shared.variants }
 
         /// Add people an activity opens; states beyond content loading apart.
         static var addPeople: [String: AddPeopleState] { InvitesPackage.AddPeopleSamples.shared.all }

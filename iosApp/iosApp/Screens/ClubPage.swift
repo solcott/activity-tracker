@@ -6,7 +6,8 @@ import UIKit
 /// avatar overlapping it, the name, its sports, place and members on one muted line, the visibility badge, and the main action. A member
 /// on any other view gets the header folded into one identity row with the Member menu, then This week at the club (the next ride, the
 /// week's strip with its event days ringed, the week's totals), then the view row, which pins under the bar once scrolled away. About,
-/// Rules and Members are cards. Discussions lists the members' threads (`ClubDiscussions.swift`). On a wide window the header, the main
+/// Rules and Members are cards. Discussions lists the members' threads (`ClubDiscussions.swift`), and Our trails a steward's trails
+/// (`ClubTrails.swift`). On a wide window the header, the main
 /// action and This week stay in a 400-point pane beside the view. What it says is Kotlin's (`ClubTexts`, `ClubPageTexts`,
 /// `ClubDiscussionTexts`, `ClubState.accessNote`).
 struct ClubPage: View {
@@ -43,6 +44,7 @@ struct ClubPage: View {
         .pullToRefresh(refreshing: refreshing(state.content, .LoadClub)) { send(ClubEvent.Retry.shared) }
         .clubThreadSheet(state.compose)
         .clubSeriesSheet(state)
+        .trailStatusSheet(state.statusSheet)
         // The club's rules to agree to before joining (clubs/club-moderation).
         .sheet(isPresented: .shown(state.rulesOpen) { send(ClubEvent.CloseRules.shared) }) { ClubRulesSheet(state: state) }
         .navigationTitle(title)
@@ -112,6 +114,8 @@ struct ClubPage: View {
                 discussionsList(compact: compact)
             } else if state.tab == .Events {
                 eventsList(compact: compact)
+            } else if state.tab == .Trails {
+                trailsList(compact: compact)
             } else {
                 feedList(compact: compact)
             }
@@ -189,7 +193,8 @@ struct ClubPage: View {
         if let basic = state.view?.basic {
             ClubIdentityRow(
                 club: basic, line: ClubPageTexts.shared.compactLine(state: state),
-                spoken: ClubPageTexts.shared.identitySpoken(state: state)
+                spoken: ClubPageTexts.shared.identitySpoken(state: state),
+                domain: state.stewardBadge != nil ? state.domain : nil, steward: state.stewardBadge
             ) {
                 mainAction.controlSize(.small)
             }
@@ -463,8 +468,14 @@ struct ClubPage: View {
                 if let line = ClubPageTexts.shared.headerLine(state: state) {
                     Text(line).font(.subheadline).foregroundStyle(.secondary)
                 }
-                if let visibility = ClubTexts.shared.visibility(club: club) {
-                    MarkBadge(text: visibility)
+                // The visibility badge, an approved steward's "Steward of 14 trails" and its verified domain (clubs/trail-stewards).
+                let visibility = ClubTexts.shared.visibility(club: club)
+                if visibility != nil || state.stewardBadge != nil || state.domain != nil {
+                    FlowRow(spacing: 6, lineSpacing: 6) {
+                        if let visibility { MarkBadge(text: visibility) }
+                        if let steward = state.stewardBadge { MarkBadge(text: steward) }
+                        if let domain = state.domain { DomainBadge(domain: domain) }
+                    }
                 }
             }
         }

@@ -18,7 +18,7 @@ struct TrailReportsSnapshotTests {
         assertAppSnapshot(of: page, named: sample)
     }
 
-    @Test(arguments: ["anotherOpen", "olderOpen"])
+    @Test(arguments: ["anotherOpen", "olderOpen", "fromClub"])
     func trailReportsOpen(sample: String) throws {
         let state = try #require(Samples.trailReportsVariants[sample])
         let page = NavigationStack { TrailReportsView(state: state) }.environment(\.clock, Samples.clock)

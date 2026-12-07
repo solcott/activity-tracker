@@ -11,9 +11,15 @@ import SwiftUI
 struct TrailConditionsSection: View {
     let fields: TrailReportFields
     let card: ConditionsCard
+    /// Opens the steward's work day (segments/trail-updates).
+    var openWorkday: (String) -> Void = { _ in }
 
     var body: some View {
         Section {
+            // What the trail's steward says leads the card (segments/trail-updates).
+            if let steward = card.steward {
+                StewardCardRows(card: steward, openWorkday: openWorkday)
+            }
             if let band = card.official {
                 OfficialBandView(band: band)
                     .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))

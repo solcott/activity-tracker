@@ -4,7 +4,7 @@ import PhotosUI
 import SwiftUI
 
 /// Create club (clubs/club-page, redesign-club-management D5), a grouped form over the states `CreateClubPresenter` publishes, laid out
-/// as Edit profile is: the cover and avatar first, the name and its handle, the sports, a home found by name or pinned on the native map,
+/// as Edit profile is: the cover and avatar first, the name and its handle, the sports, whether it is a club or a trail organization, a home found by name or pinned on the native map,
 /// About and, for a new club, the access choices, with the Save and publish bar at the bottom saying what pressing it does or why it
 /// can't yet. A host that doesn't answer and a failed create show at the top, and nothing entered is lost. What it says is Kotlin's
 /// (`CreateClubTexts`), shared with the Compose form. Edit profile (`EditClubProfilePresenter`) draws the same form without the handle
@@ -42,6 +42,7 @@ struct CreateClubView: View {
                 photos
                 identity
                 sports
+                kind
                 home
                 Section {
                     AppTextField(label: .createClubAbout, model: about, state: state.about, layout: .multiline)
@@ -91,6 +92,20 @@ struct CreateClubView: View {
             }
         } header: {
             SectionHeader(.createClubSports)
+        }
+    }
+
+    /// Club or Trail organization, with what the chosen one is under it.
+    private var kind: some View {
+        let texts = CreateClubTexts.shared
+        return Section {
+            AppPickerRow(
+                String(localized: .createClubKind),
+                selection: Binding(get: { state.kind }, set: { send(CreateClubEvent.KindChanged(kind: $0)) }),
+                options: texts.kinds.elements(as: String.self)
+            ) { AppStrings.string(texts.kind(kind: $0)) }
+        } footer: {
+            Text(texts.kindHelp(kind: state.kind))
         }
     }
 

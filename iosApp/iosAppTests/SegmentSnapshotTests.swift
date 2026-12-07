@@ -13,7 +13,7 @@ struct SegmentSnapshotTests {
     nonisolated private static let samples = [
         "loading", "failed", "loaded", "refreshing", "refreshFailed", "renamed", "votingUnavailable", "lift", "elevation",
         "elevationFromEfforts", "trail", "trailCommunity", "trailQuickCheck", "trailInvite", "conditions", "conditionsClosed",
-        "conditionsAsk", "conditionsOfficialClosed", "conditionsOfficialOpen",
+        "conditionsAsk", "conditionsOfficialClosed", "conditionsOfficialOpen", "stewardClosed", "stewardDisagrees",
     ]
     nonisolated private static let variants = [
         "openStreetMap", "boardsFailed", "duplicate", "group", "oneWay", "groupByClimb", "localDataset",
