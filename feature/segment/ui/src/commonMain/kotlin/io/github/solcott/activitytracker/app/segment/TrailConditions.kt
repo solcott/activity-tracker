@@ -61,8 +61,14 @@ import org.jetbrains.compose.resources.stringResource
  * icon, and its riders line; the other tags as chips; the newest note; or, with nothing current, that there's nothing and the last report.
  * Then the photo strip with "+13" over its last one and See all, the question for a recent rider, and Report conditions and Add photos.
  */
+@Suppress("CyclomaticComplexMethod") // Each part of the card shows only when the card has it.
 @Composable
-internal fun ConditionsCard(card: ConditionsCard, send: (ReportEvent) -> Unit, modifier: Modifier = Modifier) {
+internal fun ConditionsCard(
+    card: ConditionsCard,
+    send: (ReportEvent) -> Unit,
+    modifier: Modifier = Modifier,
+    onOpenWorkday: (String) -> Unit = {},
+) {
     AppCard(modifier.fillMaxWidth().testTag(CONDITIONS_CARD_TAG)) {
         // The title row is the card's header, so it fills the card on hover (DESIGN.md "Card rows"); the rest pads itself.
         Column {
@@ -82,6 +88,9 @@ internal fun ConditionsCard(card: ConditionsCard, send: (ReportEvent) -> Unit, m
                 PlatformIcon(AppIcon.Chevron, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 20.dp)
             }
             Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                // A trail organization's word leads (segments/trail-updates); the land manager's band stays unless the steward's lines
+                // carry it.
+                card.steward?.let { StewardCardBlock(it, onOpenWorkday) }
                 card.official?.let { OfficialBand(it) }
                 card.lead?.takeIf { card.leadLine != null }?.let { lead -> Lead(lead, card.closed, card.leadLine) }
                 card.empty?.let { empty ->

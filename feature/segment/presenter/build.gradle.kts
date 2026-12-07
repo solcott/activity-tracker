@@ -3,7 +3,9 @@ plugins { id("activitytracker.feature.presenter") }
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            // Screens a segment opens: an effort's activity and a leaderboard row's profile.
+            // A steward's club and its work day (segments/trail-updates), and the clubs a report may be posted for.
+            implementation(projects.featureClubApi)
+            // Screens a segment opens: an effort's activity, a leaderboard row's profile, and a steward's club.
             implementation(projects.featureDetailApi)
             implementation(projects.featureProfileApi)
         }

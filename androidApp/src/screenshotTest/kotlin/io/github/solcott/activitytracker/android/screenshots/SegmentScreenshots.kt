@@ -68,5 +68,14 @@ private fun SegmentConditions(@PreviewParameter(SegmentConditionsStates::class) 
 
 class SegmentConditionsStates :
     OtherSamples<SegmentState>(
-        TrailReportSamples.all.filterKeys { it in setOf(TrailReportSamples.CONDITIONS, TrailReportSamples.CLOSED, TrailReportSamples.ASK) },
+        TrailReportSamples.all.filterKeys {
+            it in
+                setOf(
+                    TrailReportSamples.CONDITIONS,
+                    TrailReportSamples.CLOSED,
+                    TrailReportSamples.ASK,
+                    TrailReportSamples.STEWARD_CLOSED,
+                    TrailReportSamples.STEWARD_DISAGREES,
+                )
+        },
     )

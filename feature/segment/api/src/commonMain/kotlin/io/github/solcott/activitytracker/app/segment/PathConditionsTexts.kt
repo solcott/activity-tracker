@@ -4,6 +4,8 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.lexicon.app.GetPathConditions
 import io.github.solcott.activitytracker.lexicon.app.OfficialStatus
 import io.github.solcott.activitytracker.lexicon.app.TrailCondition
+import io.github.solcott.activitytracker.lexicon.app.TrailStewardship
+import io.github.solcott.activitytracker.lexicon.app.TrailWorkdayView
 import io.github.solcott.activitytracker.lexicon.app.closed
 import kotlin.time.Instant
 import kotlinx.collections.immutable.persistentListOf
@@ -23,13 +25,24 @@ object PathConditionsTexts {
      * The Trail page's Conditions card from [rollUp] at [now], with the trail's own [official] status (segments/official-trail-status), or
      * null when no segment has reports, an official closure or photos and the trail has no official status.
      */
-    fun card(rollUp: GetPathConditions.Output, now: Instant, zone: TimeZone, official: OfficialStatus? = null): PathConditionsCard? {
-        if (rollUp.segments.isEmpty() && rollUp.photoCount == 0 && official == null) return null
+    @Suppress("LongParameterList") // The roll-up, the clock, and the trail's own status, steward and work day.
+    fun card(
+        rollUp: GetPathConditions.Output,
+        now: Instant,
+        zone: TimeZone,
+        official: OfficialStatus? = null,
+        stewardship: TrailStewardship? = null,
+        workday: TrailWorkdayView? = null,
+    ): PathConditionsCard? {
+        val steward = TrailStewardTexts.card(official, stewardship, workday, now, zone)
+        val unreported = rollUp.segments.isEmpty() && rollUp.photoCount == 0
+        if (unreported && official == null && steward == null) return null
         val photos = rollUp.photos.take(STRIP)
         val reported = rollUp.segments.count { it.conditions.riders > 0 }
         return PathConditionsCard(
             summary = summary(reported, rollUp.segmentCount).takeIf { reported > 0 },
-            official = official?.let { OfficialStatusTexts.band(it, now, zone) },
+            official = official?.takeUnless { steward?.replacesOfficialBand == true }?.let { OfficialStatusTexts.band(it, now, zone) },
+            steward = steward,
             segments = rollUp.segments.map { row(it, now, zone) }.toImmutableList(),
             photos = photos.map(TrailReportTexts::thumb).toImmutableList(),
             morePhotos = morePhotos(rollUp.photoCount, photos.size, STRIP),
@@ -44,6 +57,7 @@ object PathConditionsTexts {
         val c = segment.conditions
         val closed = c.lead == TrailCondition.CLOSED
         val official = segment.officialStatus?.takeIf { it.closed }?.let(OfficialStatusTexts::title)
+        val steward = TrailStewardTexts.segmentRow(segment.stewardship).takeIf { official == null }
         val shown = listOfNotNull(c.lead) + c.tags.map { it.value }.filter { it != TrailCondition.CLOSED || !closed }
         return PathConditionRow(
             uri = segment.segment.value,
@@ -53,7 +67,7 @@ object PathConditionsTexts {
                     AppText.dotted(first, next)
                 },
             riders = TrailReportTexts.leadLine(c, now, zone),
-            closed = closed || official != null,
+            closed = closed || official != null || steward != null,
             closedLine =
                 c.latestAt
                     ?.takeIf { closed }
@@ -64,6 +78,7 @@ object PathConditionsTexts {
                         )
                     },
             officialClosed = official,
+            stewardClosed = steward,
         )
     }
 }

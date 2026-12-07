@@ -72,6 +72,8 @@ data class TrailReportRow(
     val photos: ImmutableList<PhotoThumb> = persistentListOf(),
     val current: Boolean = true,
     val own: Boolean = false,
+    /** The organization it was posted for, while its author may post for it (segments/trail-reports); null for the author's own. */
+    val club: String? = null,
 ) {
     val shownTags: List<AppText>
         get() = tags.toList()
@@ -81,7 +83,7 @@ data class TrailReportRow(
 
     /** The strip's title: who posted it and when ("Maya Chen · 2 days ago"). */
     val title: AppText
-        get() = AppText.dotted(AppText.written(author), age)
+        get() = AppText.dotted(club?.let { AppText.named("trail_report_from_club", AppText.written(it)) } ?: AppText.written(author), age)
 
     /** The strip's summary: its tags and photo count ("Muddy, Downed tree · 2 photos"); null with neither. */
     val summary: AppText?

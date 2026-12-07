@@ -47,6 +47,13 @@ internal fun PathConditions(card: PathConditionsCard, send: (PathEvent) -> Unit,
 private fun ConditionsCardBody(card: PathConditionsCard, send: (PathEvent) -> Unit) {
     // Each segment's row fills the card on hover (DESIGN.md "Card rows"); the band and photos pad themselves.
     Column(Modifier.padding(bottom = if (card.photos.isNotEmpty()) 12.dp else 0.dp)) {
+        card.steward?.let { steward ->
+            StewardCardBlock(
+                steward,
+                onOpenWorkday = { send(PathEvent.OpenWorkday(it)) },
+                Modifier.padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 4.dp),
+            )
+        }
         card.official?.let { OfficialBand(it, Modifier.padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 4.dp)) }
         card.segments.forEachIndexed { index, row ->
             if (index > 0) HorizontalDivider(Modifier.padding(start = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
@@ -62,6 +69,7 @@ private fun ConditionsCardBody(card: PathConditionsCard, send: (PathEvent) -> Un
                 Column(Modifier.weight(1f)) {
                     Text(row.name, style = MaterialTheme.typography.bodyLarge)
                     row.officialClosed?.let { OfficialClosedLine(it) }
+                    row.stewardClosed?.let { OfficialClosedLine(it) }
                     row.riders?.let {
                         Text(
                             it.string(),

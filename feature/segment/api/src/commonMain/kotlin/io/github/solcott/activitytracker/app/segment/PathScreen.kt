@@ -161,6 +161,10 @@ data class PathState(
     val path: PathView?
         get() = content.data.path
 
+    /** "Looked after by Draper Trail Alliance" under the name, for a stewarded trail (segments/trail-updates); null for none. */
+    val steward: StewardLine?
+        get() = path?.stewardship?.let(TrailStewardTexts::line)
+
     /** The path's terrain profile, once loaded; null when it has none (segments/path-profile). */
     val profile: PathProfile?
         get() = content.data.profile
@@ -440,6 +444,12 @@ sealed interface PathEvent {
 
     /** Opens the trail's photos at section [name]'s official photo, which then leads them (segments/path-media). */
     data class OpenSectionPhoto(val name: String) : PathEvent
+
+    /** Opens the club [did] that looks after it, from the steward line (segments/trail-updates). */
+    data class OpenClub(val did: String) : PathEvent
+
+    /** Opens the work day [uri] (a club event's AT-URI), from the Conditions card's Help out. */
+    data class OpenWorkday(val uri: String) : PathEvent
 }
 
 /**
@@ -451,6 +461,8 @@ data class PathConditionsCard(
     val summary: AppText?,
     /** What the land manager says about the trail itself (segments/official-trail-status); null for nothing. */
     val official: OfficialStatusBand? = null,
+    /** What the trail's steward says, leading the card (segments/trail-updates); null for none. */
+    val steward: StewardCard? = null,
     val segments: ImmutableList<PathConditionRow> = persistentListOf(),
     val photos: ImmutableList<PhotoThumb> = persistentListOf(),
     val morePhotos: AppText? = null,
@@ -483,6 +495,8 @@ data class PathConditionRow(
     val closed: Boolean,
     val closedLine: AppText?,
     val officialClosed: AppText? = null,
+    /** "Closed per Draper Trail Alliance", when the segment's steward closed it (segments/trail-updates). */
+    val stewardClosed: AppText? = null,
 ) {
     /** Whether the riders' lead is Closed, which the chip marks; an official closure alone says so on its own line. */
     val ridersClosed: Boolean

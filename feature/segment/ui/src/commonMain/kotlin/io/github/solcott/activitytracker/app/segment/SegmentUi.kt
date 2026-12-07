@@ -168,7 +168,9 @@ private fun Loaded(state: SegmentState, segment: SegmentView, padding: PaddingVa
             item { Figures(state.figures(units).toImmutableList()) }
             state.profile?.let { profile -> item { ProfileCard(profile) } }
             // What it's like now (segments/trail-reports).
-            state.reports.card?.let { card -> item { ConditionsCard(card, state.reports.eventSink) } }
+            state.reports.card?.let { card ->
+                item { ConditionsCard(card, state.reports.eventSink, onOpenWorkday = { state.eventSink(SegmentEvent.OpenWorkday(it)) }) }
+            }
             if (state.showsBoards) item { Boards(state) }
             // After a recent ride, the details riders check (segments/trail-detail-suggestions).
             state.trail.quickCheck?.let { check -> item { QuickCheckCard(check, state.trail.eventSink) } }
@@ -222,6 +224,7 @@ private fun Heading(state: SegmentState, segment: SegmentView) {
             )
         }
         Text(segment.currentName, style = MaterialTheme.typography.headlineSmall)
+        state.steward?.let { line -> StewardLineRow(line, onOpen = { state.eventSink(SegmentEvent.OpenClub(it)) }) }
         state.originalName?.let { OriginalName(it) }
         if (state.trails.isNotEmpty()) {
             FlexBox(

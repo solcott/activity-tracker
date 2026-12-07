@@ -116,10 +116,32 @@ object PathSamples {
     val officialClosed: PathState
         get() = withConditions(TrailReportSamples.pathCardOfficial)
 
+    /**
+     * Looked after by Draper Trail Alliance, which closed it until the bridge is rebuilt and has a work day on it (segments/trail-updates).
+     */
+    val stewarded: PathState
+        get() =
+            withConditions(
+                TrailReportSamples.pathCardSteward,
+                content.copy(
+                    path =
+                        content.path?.copy(stewardship = TrailReportSamples.stewardClosedStatus, nextWorkday = TrailReportSamples.workday),
+                ),
+            )
+
+    /** Draper City closed it while the alliance says it's open: both lines in the card, the city's first. */
+    val stewardDisagrees: PathState
+        get() =
+            withConditions(
+                TrailReportSamples.pathCardDisagrees,
+                content.copy(path = content.path?.copy(stewardship = TrailReportSamples.stewardOpenStatus)),
+            )
+
     /** [loaded] with [card]'s conditions, whose first, closed segment is this page's stretch, so its row and its line show it. */
-    private fun withConditions(card: PathConditionsCard): PathState {
+    private fun withConditions(card: PathConditionsCard, content: PathContent = this.content): PathState {
         val stretch = groups[1].shown
         val rows = card.segments.mapIndexed { i, row -> if (i == 0) row.copy(uri = stretch.uri.value, name = stretch.currentName) else row }
+        val loaded = page(ContentStates.loaded(content))
         return loaded.copy(
             conditions = card.copy(segments = rows.toImmutableList()),
             mapLines = loaded.mapLines.map { if (it.uri == stretch.uri.value) it.copy(closed = true) else it }.toImmutableList(),
@@ -447,6 +469,8 @@ object PathSamples {
                     TRAIL to trail,
                     CONDITIONS to conditions,
                     OFFICIAL_CLOSED to officialClosed,
+                    STEWARDED to stewarded,
+                    STEWARD_DISAGREES to stewardDisagrees,
                     TRAIL_EXPANDED to trailExpanded,
                     TRAIL_VARYING to trailVarying,
                     FILTERS to filters,
@@ -472,6 +496,8 @@ object PathSamples {
     const val TRAIL = "trail"
     const val CONDITIONS = "conditions"
     const val OFFICIAL_CLOSED = "officialClosed"
+    const val STEWARDED = "stewarded"
+    const val STEWARD_DISAGREES = "stewardDisagrees"
     const val TRAIL_EXPANDED = "trailExpanded"
     const val TRAIL_VARYING = "trailVarying"
     const val FILTERS = "filters"

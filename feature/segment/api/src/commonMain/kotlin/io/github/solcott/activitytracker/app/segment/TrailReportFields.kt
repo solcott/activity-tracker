@@ -8,6 +8,9 @@ import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.moderation.ModerationDecision
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
+import io.github.solcott.activitytracker.lexicon.app.ClubKind
+import io.github.solcott.activitytracker.lexicon.app.ClubRole
+import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
 import io.github.solcott.activitytracker.lexicon.app.TrailCondition
 import io.github.solcott.activitytracker.lexicon.app.TrailConditions
@@ -15,6 +18,7 @@ import io.github.solcott.activitytracker.lexicon.app.TrailPhotoView
 import io.github.solcott.activitytracker.lexicon.app.TrailReportRecord
 import io.github.solcott.activitytracker.lexicon.app.TrailReportView
 import io.github.solcott.activitytracker.lexicon.app.currentName
+import io.github.solcott.activitytracker.lexicon.app.of
 import io.github.solcott.activitytracker.lexicon.app.textFits
 import io.github.solcott.activitytracker.lexicon.app.textLength
 import io.github.solcott.activitytracker.textfield.TextFieldState
@@ -56,6 +60,11 @@ data class ReportFields(
 data class ConditionsCard(
     /** What the land manager says right now, as a band above the riders' conditions (segments/official-trail-status); null for nothing. */
     val official: OfficialStatusBand? = null,
+    /**
+     * What the trail's steward says (segments/trail-updates): its status leading the card, its notice, its tags and the next work day; null
+     * for none. When it disagrees with the land manager, both statuses are its lines and [official] is null.
+     */
+    val steward: StewardCard? = null,
     val lead: AppText? = null,
     val closed: Boolean = false,
     val leadLine: AppText? = null,
@@ -111,7 +120,21 @@ data class ReportSheet(
      * Whether the [note] fits [TrailReportRecord.MAX_NOTE_GRAPHEMES] ([TrailReportTexts.noteFits]); its counter shows as an error if not.
      */
     val noteFits: Boolean = true,
+    /**
+     * The organization clubs the viewer may post this report for (segments/trail-reports: owners, admins and stewards), offered as "Post as
+     * Draper Trail Alliance (club)"; empty for none.
+     */
+    val clubs: ImmutableList<PostAsClub> = persistentListOf(),
+    /** The club chosen from [clubs], by DID, or null to post as the viewer alone. */
+    val asClub: String? = null,
 ) {
+    /** [clubs] as a plain list, a copy, for Swift. */
+    val shownClubs: List<PostAsClub>
+        get() = clubs.toList()
+
+    /** Whether the report is posted for [club]. */
+    fun postsAs(club: PostAsClub): Boolean = asClub == club.did
+
     /** Post report needs a tag or a photo, a note that fits, and nothing being sent. */
     val canPost: Boolean
         get() = !posting && noteFits && (surface.any { it.selected } || onTrail.any { it.selected } || photos.isNotEmpty())
@@ -135,6 +158,29 @@ data class ReportSheet(
     /** [photos] as a plain list, a copy, for Swift. */
     val shownPhotos: List<ReportPhotoChoice>
         get() = photos.toList()
+}
+
+/** A club a report may be posted for: its [did] and its choice's [label], "Post as Draper Trail Alliance (club)". */
+@Immutable
+data class PostAsClub(val did: String, val name: String) {
+    val label: AppText
+        get() = AppText.named("trail_report_post_as_club", AppText.written(name))
+
+    companion object {
+        /**
+         * The clubs among the viewer's [clubs] a report may be posted for: organizations where they hold owner, admin or steward, by name.
+         * Every such organization is offered, steward or not: the AppView shows the club only while the role holds.
+         */
+        fun choices(clubs: List<ClubViewBasic>): ImmutableList<PostAsClub> =
+            clubs
+                .filter { club ->
+                    ClubKind.of(club.kind) == ClubKind.ORGANIZATION &&
+                        club.viewer?.let { it.member && it.banned != true && it.roles.any(ClubRole.TRAIL_POSTERS::contains) } == true
+                }
+                .sortedBy { it.displayName.lowercase() }
+                .map { PostAsClub(it.did.value, it.displayName) }
+                .toImmutableList()
+    }
 }
 
 /** A condition tag in the sheet: its [value] (a [TrailCondition]), [label], whether it's [selected], and whether it's Closed ([warns]). */
@@ -195,6 +241,9 @@ sealed interface ReportEvent {
         /** For Swift, whose export gives no initialiser to a class that takes an immutable collection (dev/ios-swift-interop). */
         constructor(photos: List<PickedPhoto>) : this(photos.toImmutableList())
     }
+
+    /** Posts the report for the club [did], or as the viewer alone when null. */
+    data class PostAs(val did: String?) : ReportEvent
 
     /** Removes the photo [key] from the sheet. */
     data class RemovePhoto(val key: String) : ReportEvent
@@ -259,17 +308,22 @@ object TrailReportTexts {
      * The card for [segment] at [now] in [zone], or null when it has no reports or official status and the viewer may not report.
      * [canWrite] says whether this session can post; [reports] counts the reports listed, once read.
      */
+    @Suppress("CyclomaticComplexMethod") // One null check per part of the card it fills.
     fun card(segment: SegmentView?, now: Instant, zone: TimeZone, canWrite: Boolean, reports: Int? = null): ConditionsCard? {
         val conditions = segment?.conditions
         val viewer = segment?.viewer
         val mayReport = canWrite && viewer?.canReportConditions == true
-        val official = segment?.officialStatus?.let { OfficialStatusTexts.band(it, now, zone) }
-        if (conditions == null && !mayReport && official == null) return null
+        val steward = TrailStewardTexts.card(segment?.officialStatus, segment?.stewardship, segment?.nextWorkday, now, zone)
+        val official =
+            segment?.officialStatus?.takeUnless { steward?.replacesOfficialBand == true }?.let { OfficialStatusTexts.band(it, now, zone) }
+        val noStatus = official == null && steward == null
+        if (conditions == null && !mayReport && noStatus) return null
         val current = conditions != null && conditions.riders > 0
         val photos = conditions?.photos.orEmpty().take(STRIP)
         val total = conditions?.photoCount ?: 0
         return ConditionsCard(
             official = official,
+            steward = steward,
             lead = conditions?.lead?.let(::tag),
             closed = conditions?.lead == TrailCondition.CLOSED,
             leadLine = conditions?.takeIf { current }?.let { leadLine(it, now, zone) },

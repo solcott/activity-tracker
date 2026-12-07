@@ -82,6 +82,10 @@ data class SegmentState(
     val segment: SegmentView?
         get() = content.data
 
+    /** "Looked after by Draper Trail Alliance" under the name, for a stewarded segment (segments/trail-updates); null for none. */
+    val steward: StewardLine?
+        get() = segment?.stewardship?.let(TrailStewardTexts::line)
+
     /**
      * Whether a refresh shows its progress row: not while another segment of the segment group chosen on the page loads over the last one
      * (segments/segment-groups), so the page keeps its place.
@@ -248,4 +252,10 @@ sealed interface SegmentEvent {
 
     /** Shows [uri], another segment of its segment group (segments/segment-groups), on the same page; back still leaves the page. */
     data class SwitchGroup(val uri: AtUri) : SegmentEvent
+
+    /** Opens the club [did] that looks after it, from the steward line (segments/trail-updates). */
+    data class OpenClub(val did: String) : SegmentEvent
+
+    /** Opens the work day [uri] (a club event's AT-URI), from the Conditions card's Help out. */
+    data class OpenWorkday(val uri: String) : SegmentEvent
 }

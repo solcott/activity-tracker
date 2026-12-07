@@ -43,7 +43,9 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
+import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
@@ -129,6 +131,15 @@ private fun ReportSheetContent(sheet: ReportSheet, fields: ReportFields) {
             modifier = Modifier.fillMaxWidth(),
         )
         PickedPhotos(sheet, send)
+        // An organization's owners, admins and stewards may post it as the club (clubs/trail-stewards); one at most.
+        sheet.clubs.forEach { club ->
+            AppSwitchRow(
+                title = club.label.string(),
+                checked = sheet.postsAs(club),
+                onCheckedChange = { on -> send(ReportEvent.PostAs(club.did.takeIf { on })) },
+                placement = HighlightPlacement.Bleed,
+            )
+        }
         Text(
             stringResource(Res.string.trail_report_public),
             style = MaterialTheme.typography.bodySmall,

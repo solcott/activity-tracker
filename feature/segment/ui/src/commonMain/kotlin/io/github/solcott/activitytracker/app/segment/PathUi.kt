@@ -189,6 +189,10 @@ private fun PathList(
         item(key = "profile") { profile() }
         item(key = "header") {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                // Who looks after it (segments/trail-updates), under the name in the bar.
+                state.steward?.let { line ->
+                    StewardLineRow(line, onOpen = { state.eventSink(PathEvent.OpenClub(it)) }, Modifier.padding(bottom = 8.dp))
+                }
                 // What its segments are like now (segments/trail-reports), at the head of the list.
                 state.conditions?.let { card -> PathConditions(card, state.eventSink, Modifier.padding(bottom = 12.dp)) }
                 // Its numbers first, then the land manager's photo and description (segments/path-media).
