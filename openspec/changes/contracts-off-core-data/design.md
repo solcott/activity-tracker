@@ -66,7 +66,7 @@ Swift names 16 of the moved types by their full Kotlin names (`data.auth.AuthCoo
 **Non-Goals:**
 - The base data module.
 - Splitting `:core-data` by domain.
-- Taking `:app-common-ui`, `:app-fixtures`, `:app-host` or `:iosShell` off `:core-data`.
+- Taking `:app-common-ui`, `:app-host` or `:iosShell` off `:core-data`.
 - Renaming packages.
 - Moving value types that no contract names: `PostShare`, `ProposalChange`, `OwnProfile` and the like stay unless a compile proves a contract needs one.
 
@@ -78,7 +78,9 @@ Each type moves into `core/model/src/commonMain/kotlin/<its package path>/`, in 
 
 `SessionScope` moves to `core/model/.../data/di/SessionScope.kt`. It's a sealed marker interface with no imports, and Metro reads it by class, so a module boundary doesn't matter to it.
 
-`:core-model`'s rules already allow this: the types hold no state, storage, network access or injection, and they need only the lexicon, `kotlin.time`, kotlinx-datetime (through `:core-activityfile`'s `api`), the Compose annotations and `:core-location` (`GeoPoint`), all within `:core-model`'s declared dependencies. If a type needs a library `:core-model` lacks, the task stops and reports it rather than adding one silently. `dataresult` is the likely case, since it's pure.
+`:core-model`'s rules already allow this: the types hold no state, storage, network access or injection, and they need only the lexicon, `kotlin.time`, kotlinx-datetime (through `:core-activityfile`'s `api`), the Compose annotations and `:core-location` (`GeoPoint`), all within `:core-model`'s declared dependencies. If a type needs a library `:core-model` lacks, the task stops and reports it rather than adding one silently. As applied, `:core-model` gained three pure additions, all within the boundary rules: `:core-location` (`Gpx.MIME_TYPE` in `ExportFormat`), `dataresult` (`DataError` in `AuthStatus.Failed`) and the serialization plugin (`SentClubInvite`, which the data layer keeps as JSON).
+
+Where a file holds both a contract's type and logic that needs the data layer, only the type moves: `CombineCue` and `DataKind` leave `CombineCues` and `DataKinds` (which need `ActivityMatcher` and `ActivityCombiner`) behind, and `TrimRules.canTrim(draft)` becomes an extension beside `TrimDrafts`. Pure helpers a moved file uses move with it (`LapSpeed`, `TrimSeries`, `TrimCut`, `TrimDistance`), and those `:core-data` calls (`TrimCut`, `TrimSeries`, `grantStatusOf`) go from `internal` to public.
 
 Alternative considered: a separate `:core-contract-types` module. That's one more module for no rule `:core-model` doesn't already state. It's rejected.
 
@@ -91,7 +93,7 @@ Alternative considered: a nested type alias. Kotlin's nested type aliases are st
 ### 3. Constants and helpers the contracts read get model homes; repositories delegate
 
 - **`ReportLimits`** (`data.moderation`) holds `const val MAX_NOTE_LENGTH = 1900`. `ReportRepository` reads it, and the contracts read `ReportLimits.MAX_NOTE_LENGTH`.
-- **`ClubEventTimes`** (`data.clubs`) holds `zoneOf(id)` and the default event length. `ClubEventRepository`'s companion keeps nothing of its own, and its callers in `:core-data` call `ClubEventTimes`.
+- **`ClubEventTimes`** (`data.clubs`) holds `zoneOf(id)`, and `ClubEventRepository` and its callers call it. The default event length stays in the repository: only the data layer reads it, and the club contract has its own `DEFAULT_DURATION_MINUTES`.
 - **`PostView.isPending`** moves to `:core-model` (`data.feed`, `PostPending.kt`), and so do `PENDING_CID` and `isPendingCid` (root `data` package). `:core-data` keeps using them from there.
 
 ### 4. `ExportArchive` writes through an interface
@@ -113,7 +115,8 @@ Alternative considered: moving `toDataError` into `:core-atproto` and letting co
   - add `api(libs.dataresult)` for `UiError.reason`, plus whatever else the compile shows it used through `:core-data` (`dataresult-uistate` comes from the API convention).
 - **Presenter convention** (`FeaturePresenterConventionPlugin`): `implementation(project(":core-data"))`.
 - **`:app-common-presenter`:** `api(projects.coreData)`, since its helpers take repositories in public signatures.
-- **`:app-common-ui`, `:app-fixtures`:** `implementation(projects.coreData)`, or `api` where a public signature names a data-layer type. The compile decides.
+- **`:app-common-ui`:** `implementation(projects.coreData)`. `HeldPhotoFetcher` names `HeldPhotos` publicly, but only the app shells use it, and they declare `:core-data` themselves, so feature UIs still don't see it.
+- **`:app-fixtures`:** nothing. Its only data-layer use was the sample `ExportArchive`'s zipper, which is now a no-op `ArchiveSource`, so the fixtures keep to contracts and lexicon.
 - **Unchanged:** `:app-host`, `:iosShell`, `:app-graph` and the shells already declare it.
 
 ### 7. The boundary rule
