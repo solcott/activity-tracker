@@ -24,6 +24,7 @@ class FeatureConventionPluginsTest {
                         ":app-common-presenter-testing",
                         ":app-common-ui",
                         ":app-fixtures",
+                        ":core-data",
                         ":ui-designsystem",
                         ":ui-resources",
                     )
@@ -43,6 +44,7 @@ class FeatureConventionPluginsTest {
                     APP_COMMON_PRESENTER_TESTING,
                     APP_COMMON_UI,
                     APP_FIXTURES,
+                    CORE_DATA,
                     UI_DESIGNSYSTEM,
                     UI_RESOURCES,
                 )
@@ -83,11 +85,11 @@ class FeatureConventionPluginsTest {
     }
 
     @Test
-    fun `presenter modules get their own api module, the presenter helpers and the test fixtures`() {
+    fun `presenter modules get their own api module, the presenter helpers, the data layer and the test fixtures`() {
         val result = runner(":feature-x-presenter:printFeatureSetup").build()
 
         assertContains(result.output, "commonMainApi=[:feature-x-api]")
-        assertContains(result.output, "commonMainImplementation=[:app-common-presenter]")
+        assertContains(result.output, "commonMainImplementation=[:app-common-presenter, :core-data]")
         assertContains(result.output, "jvmTestImplementation=[:app-common-presenter-testing]")
     }
 

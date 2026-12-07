@@ -1,7 +1,6 @@
 package io.github.solcott.activitytracker.app
 
 import androidx.compose.runtime.Immutable
-import io.github.solcott.activitytracker.data.toDataError
 import io.github.solcott.dataresult.DataError
 
 /**
@@ -324,7 +323,6 @@ data class UiError(val kind: Kind, val reason: DataError? = null) {
         DiscardLeftElsewhere,
     }
 
-    companion object {
-        fun of(kind: Kind, cause: Throwable): UiError = UiError(kind, cause.toDataError())
-    }
+    /** Room for `UiError.of(kind, cause)`, which classifies a failure and so lives with the presenters (`:app-common-presenter`). */
+    companion object
 }

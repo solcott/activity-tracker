@@ -48,6 +48,6 @@ class ErrorTextsTest {
     fun anUnclassifiedFailureSaysOnlyWhatFailed() =
         assertEquals(
             AppText.named("error_save_profile"),
-            ErrorTexts.of(UiError.of(UiError.Kind.SaveProfile, IllegalStateException("boom"))),
+            ErrorTexts.of(UiError(UiError.Kind.SaveProfile, DataError.Unknown(IllegalStateException("boom"), "boom"))),
         )
 }

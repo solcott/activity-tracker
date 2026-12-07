@@ -1,6 +1,6 @@
-import ActivityTrackerCoreData
 import ActivityTrackerCoreLexicon
 import ActivityTrackerCoreLocation
+import ActivityTrackerCoreModel
 import AppCommonApi
 import ComSlackCircuitCircuitRuntime
 import ComSlackCircuitCircuitxSubcircuit

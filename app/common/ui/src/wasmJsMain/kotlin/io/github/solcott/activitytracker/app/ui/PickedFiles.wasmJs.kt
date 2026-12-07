@@ -1,6 +1,6 @@
 @file:OptIn(ExperimentalWasmJsInterop::class)
 
-package io.github.solcott.activitytracker.app.record
+package io.github.solcott.activitytracker.app.ui
 
 import io.github.solcott.activitytracker.activityfile.ActivityFileException
 import io.github.solcott.activitytracker.activityfile.ByteArrayImportSource
@@ -16,7 +16,7 @@ import org.khronos.webgl.Int8Array
 import org.khronos.webgl.get
 import org.w3c.files.Blob
 
-internal actual fun PlatformFile.toImportSource(): ImportSource =
+actual fun PlatformFile.toImportSource(): ImportSource =
     when (val file = webFile) {
         is WebFile.FileWrapper -> BlobSource(file.file.name, file.file)
         // A file from the origin's own storage, which a picker never gives: nothing to read.

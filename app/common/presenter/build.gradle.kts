@@ -15,6 +15,8 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(projects.appCommonApi)
+            // The repositories its helpers take (DetailsForm, GearChoices, the sinks), in their public signatures.
+            api(projects.coreData)
             // Both sinks open the Comments screen from a card's comment count (feed/feed-cards).
             api(projects.featureCommentsApi)
             // The activity-list sink opens the activity, the gallery and profiles.
