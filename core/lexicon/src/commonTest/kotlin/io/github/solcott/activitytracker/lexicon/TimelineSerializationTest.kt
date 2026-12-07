@@ -21,6 +21,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.serializer
 
 /** Every kind a timeline carries, now that `feed.defs` is generated (dev/lexicon-mirror). */
 class TimelineSerializationTest {
@@ -60,10 +61,10 @@ class TimelineSerializationTest {
 
     @Test
     fun everyKindAndAnUnknownOneRoundTripUnchanged() {
-        val known =
-            listOf(TimelineItem.Activity(activity), TimelineItem.ImportCard(card), TimelineItem.Post(post), TimelineItem.Repost(repost))
+        val known = listOf<TimelineItem>(activity, card, post, repost)
         val unknown = AtJson.parseToJsonElement("""{"${'$'}type":"${Nsid.FEED_DEFS}#somethingNew","x":1}""")
-        val body = JsonObject(mapOf("feed" to JsonArray(known.map { AtJson.encodeToJsonElement(TimelineItem.serializer(), it) } + unknown)))
+        val body =
+            JsonObject(mapOf("feed" to JsonArray(known.map { AtJson.encodeToJsonElement(serializer<TimelineItem>(), it) } + unknown)))
 
         val decoded = AtJson.decodeFromJsonElement(GetTimeline.Output.serializer(), body)
         assertEquals(known, decoded.feed.take(known.size))

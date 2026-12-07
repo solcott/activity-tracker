@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.lexicon.app.RepostRecord
 import io.github.solcott.activitytracker.lexicon.app.RepostedPostView
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewBasic
 import io.github.solcott.activitytracker.lexicon.app.TimelineItem
+import io.github.solcott.activitytracker.lexicon.app.posts
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -87,7 +88,7 @@ class PostSerializationTest {
     fun timelineCarriesPostsAndSkipsUnknown() {
         val output =
             GetTimeline.Output(
-                listOf(TimelineItem.Post(view), TimelineItem.Unknown(AtJson.parseToJsonElement("""{"${'$'}type":"x#y"}""").jsonObject)),
+                listOf(view, TimelineItem.Unknown(AtJson.parseToJsonElement("""{"${'$'}type":"x#y"}""").jsonObject)),
             )
         val json = AtJson.encodeToString(GetTimeline.Output.serializer(), output)
         val decoded = AtJson.decodeFromString(GetTimeline.Output.serializer(), json)
@@ -155,7 +156,7 @@ class PostSerializationTest {
                         others = 2,
                     ),
             )
-        val output = GetTimeline.Output(listOf(TimelineItem.Repost(reposted), TimelineItem.Post(view)))
+        val output = GetTimeline.Output(listOf(reposted, view))
         val json = AtJson.encodeToJsonElement(GetTimeline.Output.serializer(), output).jsonObject
         val first = (json.getValue("feed") as kotlinx.serialization.json.JsonArray)[0].jsonObject
         assertEquals(RepostedPostView.TYPE, first["\$type"]?.jsonPrimitive?.content)

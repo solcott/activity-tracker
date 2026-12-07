@@ -271,13 +271,13 @@ class SegmentRecordsTest {
                     ),
                 distanceMeters = 1_200,
             )
-        val output = GetSegment.Output(view, ElevationProfile(listOf(14_240, 14_310, 15_670)))
+        val output = GetSegment.Output(view, elevationProfile = ElevationProfile(listOf(14_240, 14_310, 15_670)))
         val json = AtJson.encodeToJsonElement(GetSegment.Output.serializer(), output).jsonObject
         assertEquals(3, json["elevationProfile"]!!.jsonObject["heights"]!!.jsonArray.size)
         assertFalse("maxGrade" in json["elevationProfile"]!!.jsonObject)
         assertEquals(output, AtJson.decodeFromJsonElement(GetSegment.Output.serializer(), json))
 
-        val graded = GetSegment.Output(view, ElevationProfile(listOf(14_240, 14_310, 15_670), maxGrade = 162))
+        val graded = GetSegment.Output(view, elevationProfile = ElevationProfile(listOf(14_240, 14_310, 15_670), maxGrade = 162))
         val gradedJson = AtJson.encodeToJsonElement(GetSegment.Output.serializer(), graded).jsonObject
         assertEquals(162, gradedJson["elevationProfile"]!!.jsonObject["maxGrade"]!!.jsonPrimitive.int)
         assertEquals(graded, AtJson.decodeFromJsonElement(GetSegment.Output.serializer(), gradedJson))
@@ -308,7 +308,7 @@ class SegmentRecordsTest {
         assertEquals(uri, view.groupKey, "a segment without a group is alone")
 
         val root = AtUri("at://did:plc:bob/${Nsid.FEED_SEGMENT}/3kr")
-        val member = GetSegment.GroupMember(root, SegmentSportGroup.RIDE, name = "Hill", line = "_p~iF~ps|U")
+        val member = GetSegment.GroupMember(root, sport = SegmentSportGroup.RIDE, name = "Hill", line = "_p~iF~ps|U")
         val output = GetSegment.Output(view.copy(group = root), groupMembers = listOf(member))
         val json = AtJson.encodeToJsonElement(GetSegment.Output.serializer(), output).jsonObject
         assertEquals(root.value, json["segment"]!!.jsonObject["group"]!!.jsonPrimitive.content)
@@ -385,7 +385,12 @@ class SegmentRecordsTest {
                 """{"path":${AtJson.encodeToString(PathView.serializer(), view)},"segments":[]}""",
             )
         assertEquals(emptyList(), bare.sections, "an older AppView's output has no sections")
-        val output = GetPath.Output(view, listOf(segment), listOf(GetPath.SectionView("Through the Trees Trail", listOf(segment.uri))))
+        val output =
+            GetPath.Output(
+                view,
+                segments = listOf(segment),
+                sections = listOf(GetPath.SectionView("Through the Trees Trail", segments = listOf(segment.uri))),
+            )
         assertEquals(
             output,
             AtJson.decodeFromString(GetPath.Output.serializer(), AtJson.encodeToString(GetPath.Output.serializer(), output)),
@@ -555,8 +560,8 @@ class SegmentRecordsTest {
         val params =
             GetSegmentLeaderboard.Params(
                 segment,
-                LeaderboardPeriod.MONTH,
-                LeaderboardScope.FOLLOWING,
+                period = LeaderboardPeriod.MONTH,
+                scope = LeaderboardScope.FOLLOWING,
                 board = SegmentBoard.E_BIKE,
                 ageGroup = LeaderboardAgeGroup.FROM_75,
                 gender = LeaderboardGender.NON_BINARY,
@@ -601,7 +606,14 @@ class SegmentRecordsTest {
     @Test
     fun mayorsRoundTrip() {
         val segment = AtUri.of(Did("did:plc:alice"), Nsid.FEED_SEGMENT, "3l2abcdefgh44")
-        val params = GetSegmentMayors.Params(segment, MayorPeriod.LAST_WEEK, LeaderboardScope.FOLLOWING, board = Sport.CANOE, limit = 1)
+        val params =
+            GetSegmentMayors.Params(
+                segment,
+                period = MayorPeriod.LAST_WEEK,
+                scope = LeaderboardScope.FOLLOWING,
+                board = Sport.CANOE,
+                limit = 1,
+            )
         val encoded = XrpcParams.encode(GetSegmentMayors.Params.serializer(), params)
         assertTrue(QueryParam("period", "lastWeek") in encoded)
         assertEquals(params, XrpcParams.decode(GetSegmentMayors.Params.serializer(), encoded.groupBy({ it.name }, { it.value })))

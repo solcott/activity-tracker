@@ -9,6 +9,8 @@ import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.SportCount
 import io.github.solcott.activitytracker.lexicon.app.TimelineItem
+import io.github.solcott.activitytracker.lexicon.app.activities
+import io.github.solcott.activitytracker.lexicon.app.importCards
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -78,11 +80,11 @@ class ImportBatchSerializationTest {
 
     @Test
     fun timelineItemsCarryTheirType() {
-        val output = GetTimeline.Output(listOf(TimelineItem.ImportCard(card), TimelineItem.Activity(view)), cursor = "c")
+        val output = GetTimeline.Output(listOf(card, view), cursor = "c")
         val json = AtJson.encodeToJsonElement(GetTimeline.Output.serializer(), output).jsonObject
         val (first, second) = json.getValue("feed").jsonArray.map { it.jsonObject }
         assertEquals(ImportCardView.TYPE, first[$$"$type"]?.jsonPrimitive?.content)
-        assertEquals(TimelineItem.ACTIVITY_TYPE, second[$$"$type"]?.jsonPrimitive?.content)
+        assertEquals(ActivityView.TYPE, second[$$"$type"]?.jsonPrimitive?.content)
         assertEquals(output, AtJson.decodeFromJsonElement(GetTimeline.Output.serializer(), json))
         assertEquals(listOf(view), output.activities)
         assertEquals(listOf(card), output.importCards)
@@ -92,7 +94,7 @@ class ImportBatchSerializationTest {
     fun unknownItemDoesNotFailThePage() {
         val body =
             """{"feed":[{"${'$'}type":"app.activitytracker.feed.defs#somethingNew","x":1},""" +
-                AtJson.encodeToString(TimelineItem.serializer(), TimelineItem.Activity(view)) +
+                AtJson.encodeToString(ActivityView.serializer(), view) +
                 "]}"
         val output = AtJson.decodeFromString(GetTimeline.Output.serializer(), body)
         assertIs<TimelineItem.Unknown>(output.feed.first())

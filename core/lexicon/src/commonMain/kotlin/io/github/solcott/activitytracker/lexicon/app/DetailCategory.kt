@@ -409,7 +409,8 @@ object DetailCategory {
      * categories, one part at the output's visibility). A category in a part only by its lap and leg fields isn't seen here.
      */
     fun currentTiers(activity: String, view: ActivityView, streams: GetActivityStreams.Output?): Map<String, String> {
-        val parts = streams?.parts ?: streams?.let { listOf(GetActivityStreams.StreamsPart(it.visibility, it.channels)) }.orEmpty()
+        val parts =
+            streams?.parts ?: streams?.let { listOf(GetActivityStreams.StreamsPart(it.visibility, channels = it.channels)) }.orEmpty()
         return currentTiersOf(
             activity,
             view.record,

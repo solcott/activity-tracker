@@ -266,7 +266,13 @@ class DetailCategoryTest {
                 indexedAt = RIDE.createdAt,
             )
         // An AppView from before categories: no parts, one visibility.
-        val old = GetActivityStreams.Output(URI, Visibility.SELF, listOf(StreamChannel.HEART_RATE, StreamChannel.SPEED), STREAMS)
+        val old =
+            GetActivityStreams.Output(
+                URI,
+                visibility = Visibility.SELF,
+                channels = listOf(StreamChannel.HEART_RATE, StreamChannel.SPEED),
+                data = STREAMS,
+            )
         val tiers = DetailCategory.currentTiers(Visibility.PUBLIC, view, old)
         assertEquals(Visibility.SELF, tiers[DetailCategory.HEART_RATE])
         assertEquals(Visibility.SELF, tiers[DetailCategory.SPEED])
@@ -278,8 +284,8 @@ class DetailCategoryTest {
                 visibility = Visibility.PUBLIC,
                 parts =
                     listOf(
-                        GetActivityStreams.StreamsPart(Visibility.PUBLIC, listOf(StreamChannel.SPEED)),
-                        GetActivityStreams.StreamsPart(Visibility.FOLLOWERS, listOf(StreamChannel.HEART_RATE)),
+                        GetActivityStreams.StreamsPart(Visibility.PUBLIC, channels = listOf(StreamChannel.SPEED)),
+                        GetActivityStreams.StreamsPart(Visibility.FOLLOWERS, channels = listOf(StreamChannel.HEART_RATE)),
                     ),
             )
         val withDetails =
