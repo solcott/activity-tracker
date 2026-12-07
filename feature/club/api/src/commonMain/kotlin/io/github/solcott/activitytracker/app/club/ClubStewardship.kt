@@ -9,12 +9,11 @@ import io.github.solcott.activitytracker.app.SegmentsMap
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.di.SessionScope
-import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubArea
 import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipApplicationRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipState
 import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipView
-import io.github.solcott.activitytracker.lexicon.app.textFits
+import io.github.solcott.activitytracker.lexicon.app.textsFit
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import kotlinx.collections.immutable.ImmutableList
@@ -172,11 +171,7 @@ data class StewardshipApplicationState(
     companion object {
         /** Whether each of the texts is filled in and fits its limit. */
         fun textsFit(about: String, relationship: String, contact: String): Boolean =
-            fits(about, ClubStewardshipApplicationRecord.MAX_ABOUT_GRAPHEMES) &&
-                fits(relationship, ClubStewardshipApplicationRecord.MAX_RELATIONSHIP_GRAPHEMES) &&
-                fits(contact, ClubStewardshipApplicationRecord.MAX_CONTACT_GRAPHEMES)
-
-        private fun fits(text: String, max: Int) = text.isNotBlank() && ActivityRecord.textFits(text.trim(), max)
+            ClubStewardshipApplicationRecord.textsFit(about, relationship, contact)
     }
 }
 

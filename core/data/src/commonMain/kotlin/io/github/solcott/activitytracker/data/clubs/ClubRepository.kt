@@ -49,6 +49,7 @@ import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SearchClubs
 import io.github.solcott.activitytracker.lexicon.app.SearchPlaces
 import io.github.solcott.activitytracker.lexicon.app.clampText
+import io.github.solcott.activitytracker.lexicon.app.textsFit
 import io.github.solcott.activitytracker.lexicon.atgrp.ASSIGN_ALL
 import io.github.solcott.activitytracker.lexicon.atgrp.AboutRecord
 import io.github.solcott.activitytracker.lexicon.atgrp.AtgrpScopes
@@ -79,7 +80,6 @@ import io.github.solcott.activitytracker.lexicon.atproto.SpaceRecordUri
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUpdate
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.github.solcott.activitytracker.lexicon.decodeOrNull
-import io.github.solcott.activitytracker.lexicon.graphemeCount
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.toE7
 import io.github.solcott.dataresult.Outcome
@@ -158,11 +158,7 @@ data class StewardshipApplicationDraft(
         get() =
             (subjects.isNotEmpty() || area != null) &&
                 subjects.size <= ClubStewardshipApplicationRecord.MAX_SUBJECTS &&
-                fits(about, ClubStewardshipApplicationRecord.MAX_ABOUT_GRAPHEMES) &&
-                fits(relationship, ClubStewardshipApplicationRecord.MAX_RELATIONSHIP_GRAPHEMES) &&
-                fits(contact, ClubStewardshipApplicationRecord.MAX_CONTACT_GRAPHEMES)
-
-    private fun fits(text: String, max: Int) = text.isNotBlank() && graphemeCount(text.trim()) <= max
+                ClubStewardshipApplicationRecord.textsFit(about, relationship, contact)
 }
 
 /** The club host creates clubs only for people it has admitted (group-host 0.10's founders), and this athlete isn't one. */

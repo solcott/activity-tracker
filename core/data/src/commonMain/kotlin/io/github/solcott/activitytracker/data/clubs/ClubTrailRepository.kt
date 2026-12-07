@@ -13,22 +13,24 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.Tid
 import io.github.solcott.activitytracker.lexicon.app.ActivityMedia
+import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.AspectRatio
 import io.github.solcott.activitytracker.lexicon.app.ClubTrailUpdateRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubTrailView
 import io.github.solcott.activitytracker.lexicon.app.GetClubTrails
+import io.github.solcott.activitytracker.lexicon.app.MAX_LIFETIME
 import io.github.solcott.activitytracker.lexicon.app.OfficialTrailState
+import io.github.solcott.activitytracker.lexicon.app.clampText
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.github.solcott.dataresult.Outcome
 import kotlin.time.Clock
-import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 
 /**
  * One trail update as the status sheet holds it (segments/trail-updates): [closed] null leaves the status as the club last set it,
- * [reopensAt] only with closed, [until] when it stops showing (capped at [MAX_LIFE] from posting), and up to four [photos], already
- * re-encoded without their metadata.
+ * [reopensAt] only with closed, [until] when it stops showing (capped at [ClubTrailUpdateRecord.MAX_LIFETIME] from posting), and up to four
+ * [photos], already re-encoded without their metadata.
  */
 data class TrailUpdateDraft(
     val subjects: List<AtUri>,
@@ -39,12 +41,7 @@ data class TrailUpdateDraft(
     val conditions: List<String> = emptyList(),
     val photos: List<NewPhoto> = emptyList(),
     val until: Instant? = null,
-) {
-    companion object {
-        /** How long an update shows at most: the AppView reads a later expiry as this long after posting. */
-        val MAX_LIFE = 90.days
-    }
-}
+)
 
 /** [club]'s trails space (segments/trail-updates), key `self`: the club's trail updates, which anyone may read. */
 fun clubTrailsSpace(club: Did): SpaceUri = SpaceUri.of(club, Nsid.SPACE_CLUB_TRAILS, "self")
@@ -95,7 +92,8 @@ class ClubTrailRepository(private val clients: SessionClients, private val sessi
                 createdAt = now,
                 status = closed?.let { if (it) OfficialTrailState.CLOSED else OfficialTrailState.OPEN },
                 reopensAt = draft.reopensAt?.takeIf { closed == true },
-                notice = draft.notice.trim().takeIf { it.isNotEmpty() },
+                notice =
+                    ActivityRecord.clampText(draft.notice.trim(), ClubTrailUpdateRecord.MAX_NOTICE_GRAPHEMES).takeIf { it.isNotEmpty() },
                 images = images,
                 conditions = draft.conditions.distinct().take(ClubTrailUpdateRecord.MAX_CONDITIONS),
             )
@@ -112,9 +110,9 @@ class ClubTrailRepository(private val clients: SessionClients, private val sessi
     }
 
     companion object {
-        /** When an update posted [now] stops showing: [until], held between now and [TrailUpdateDraft.MAX_LIFE] from now. */
+        /** When an update posted [now] stops showing: [until], held between now and [ClubTrailUpdateRecord.MAX_LIFETIME] from now. */
         fun expiryOf(until: Instant?, now: Instant): Instant {
-            val latest = now + TrailUpdateDraft.MAX_LIFE
+            val latest = now + ClubTrailUpdateRecord.MAX_LIFETIME
             return until?.coerceIn(now, latest) ?: latest
         }
     }

@@ -17,7 +17,9 @@ import io.github.solcott.activitytracker.lexicon.atgrp.SpacePolicy as GroupPolic
 import io.github.solcott.activitytracker.lexicon.atproto.SpacePolicy
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
@@ -130,13 +132,7 @@ internal fun policyOf(policy: GroupPolicy): SpacePolicy =
 
 /** Sets whether anyone may read [space], keeping the rest of its policy as the host holds it. */
 internal suspend fun OwnSpaces.setPublicRead(space: SpaceUri, public: Boolean) {
-    val current = getSpace(space)?.policy
-    val json = (current as? SpacePolicy.Unknown)?.json ?: error("$space has no group policy")
-    val updated = buildJsonObject {
-        json.forEach { (key, value) -> if (key != PUBLIC_READ) put(key, value) }
-        if (public) put(PUBLIC_READ, true)
-    }
-    updateSpace(space, SpacePolicy.Unknown(updated))
+    updatePolicyKey(space, PUBLIC_READ, JsonPrimitive(true).takeIf { public })
 }
 
 /**
@@ -144,7 +140,7 @@ internal suspend fun OwnSpaces.setPublicRead(space: SpaceUri, public: Boolean) {
  * before stewardship applications has them write its profile alone. Changes nothing when they already may.
  */
 internal suspend fun OwnSpaces.grantClubSpaceWrite(space: SpaceUri) {
-    val json = (getSpace(space)?.policy as? SpacePolicy.Unknown)?.json ?: error("$space has no group policy")
+    val json = groupPolicyOf(space)
     val policy = AtJson.decodeFromJsonElement(GroupPolicy.serializer(), JsonObject(json.filterKeys { it != "\$type" }))
     val writers = setOf(ClubRole.OWNER, ClubRole.ADMIN)
     if (policy.grants.filter { it.role in writers }.all { CLUB_SPACE_WRITE in it.permissions.orEmpty() }) return
@@ -158,9 +154,22 @@ internal suspend fun OwnSpaces.grantClubSpaceWrite(space: SpaceUri) {
                         grant.permissions.orEmpty().filter { it != PROFILE_ONLY_WRITE && it != CLUB_SPACE_WRITE } + CLUB_SPACE_WRITE,
                 )
         }
+    updatePolicyKey(space, GRANTS, AtJson.encodeToJsonElement(ListSerializer(GroupPolicy.Grant.serializer()), grants), json)
+}
+
+/** [space]'s group policy as the host holds it. */
+private suspend fun OwnSpaces.groupPolicyOf(space: SpaceUri): JsonObject =
+    (getSpace(space)?.policy as? SpacePolicy.Unknown)?.json ?: error("$space has no group policy")
+
+/**
+ * Sets [key] of [space]'s group policy to [value], or drops it for null, keeping the rest as the host holds it ([current], read if not
+ * given).
+ */
+private suspend fun OwnSpaces.updatePolicyKey(space: SpaceUri, key: String, value: JsonElement?, current: JsonObject? = null) {
+    val json = current ?: groupPolicyOf(space)
     val updated = buildJsonObject {
-        json.forEach { (key, value) -> if (key != GRANTS) put(key, value) }
-        put(GRANTS, AtJson.encodeToJsonElement(ListSerializer(GroupPolicy.Grant.serializer()), grants))
+        json.forEach { (k, v) -> if (k != key) put(k, v) }
+        if (value != null) put(key, value)
     }
     updateSpace(space, SpacePolicy.Unknown(updated))
 }
