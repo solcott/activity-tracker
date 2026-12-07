@@ -3,8 +3,10 @@ package io.github.solcott.activitytracker.data.clubs
 import io.github.solcott.activitytracker.lexicon.app.ClubEventView
 import io.github.solcott.activitytracker.lexicon.app.cancelled
 import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.format.char
 import kotlinx.datetime.toLocalDateTime
 
 /**
@@ -82,10 +84,16 @@ object EventIcs {
 
     private fun utc(at: Instant): String = local(at.toLocalDateTime(TimeZone.UTC)) + "Z"
 
-    private fun local(t: LocalDateTime): String =
-        "${t.year.pad(YEAR_DIGITS)}${t.month.ordinal.plus(1).pad(2)}${t.day.pad(2)}T${t.hour.pad(2)}${t.minute.pad(2)}${t.second.pad(2)}"
+    private fun local(t: LocalDateTime): String = DATE_TIME.format(t)
 
-    private fun Int.pad(width: Int) = toString().padStart(width, '0')
+    /** RFC 5545's DATE-TIME without its UTC `Z`: `YYYYMMDDTHHMMSS`. */
+    private val DATE_TIME = LocalDateTime.Format {
+        date(LocalDate.Formats.ISO_BASIC)
+        char('T')
+        hour()
+        minute()
+        second()
+    }
 
     private fun degrees(e7: Int): String {
         val sign = if (e7 < 0) "-" else ""
@@ -98,6 +106,5 @@ object EventIcs {
     private const val MAX_FILE_NAME = 60
     private const val E7 = 10_000_000L
     private const val DECIMALS = 7
-    private const val YEAR_DIGITS = 4
     private const val FILE_NAME_PUNCTUATION = " ._-"
 }
