@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.data.activity.CardPreviewData
 import io.github.solcott.activitytracker.data.units.UnitFactors.MM_PER_M
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
+import io.github.solcott.activitytracker.lexicon.app.INT_CHANNELS
 import io.github.solcott.activitytracker.lexicon.app.Lap
 import io.github.solcott.activitytracker.lexicon.app.TrainingLoad
 import io.github.solcott.activitytracker.location.LocationSample

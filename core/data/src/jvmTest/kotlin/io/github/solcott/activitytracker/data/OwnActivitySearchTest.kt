@@ -82,7 +82,8 @@ class OwnActivitySearchTest {
             },
         )
 
-    private fun record(start: Instant) = ActivityRecord(Sport.RUN, start, 3600, Instant.parse("2026-10-01T00:00:00Z"))
+    private fun record(start: Instant) =
+        ActivityRecord(Sport.RUN, startedAt = start, elapsedTime = 3600, createdAt = Instant.parse("2026-10-01T00:00:00Z"))
 
     private fun cached(view: ActivityView) =
         FeedItemEntity("timeline", view.uri.value, 0, AtJson.encodeToString(ActivityView.serializer(), view))

@@ -318,7 +318,7 @@ class GearRepository(
     private suspend fun upload(photo: NewPhoto): ActivityMedia.Image =
         ActivityMedia.Image(
                 image = clients.pds.uploadBlob(photo.bytes, photo.mimeType),
-                aspectRatio = AspectRatio(photo.width.coerceAtLeast(1), photo.height.coerceAtLeast(1)),
+                aspectRatio = AspectRatio(photo.width.coerceAtLeast(1), height = photo.height.coerceAtLeast(1)),
             )
             .also { held.hold(it.image.ref.link, photo) }
 

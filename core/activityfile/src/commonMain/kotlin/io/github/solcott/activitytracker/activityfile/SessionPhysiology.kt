@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.activityfile
 
+import io.github.solcott.activitytracker.lexicon.app.MAX_STAMINA
 import io.github.solcott.activitytracker.lexicon.app.TrainingLoad
 import kotlin.math.roundToInt
 

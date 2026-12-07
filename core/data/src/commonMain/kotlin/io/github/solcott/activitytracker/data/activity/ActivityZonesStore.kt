@@ -21,6 +21,7 @@ import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.TrainingLoad
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.ZoneSnapshot
+import io.github.solcott.activitytracker.lexicon.app.isEmpty
 import io.github.solcott.activitytracker.lexicon.app.known
 import io.github.solcott.activitytracker.lexicon.app.narrower
 import io.github.solcott.activitytracker.lexicon.app.rank
@@ -98,7 +99,8 @@ class ActivityZonesStore(
             log.w { "Dropping the zones of $activity: this session can't write them to the $target space" }
             return
         }
-        val record = ActivityZonesRecord(activity, clock.now(), heartRate, power, load)
+        val record =
+            ActivityZonesRecord(activity, createdAt = clock.now(), heartRateZones = heartRate, powerZones = power, trainingLoad = load)
         writer.put(Nsid.FEED_ACTIVITY_ZONES, requireNotNull(activity.rkey), ActivityZonesRecord.serializer(), record, space = place(target))
     }
 

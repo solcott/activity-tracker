@@ -27,12 +27,16 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.ChannelSource
 import io.github.solcott.activitytracker.lexicon.app.CombinedActivity
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
+import io.github.solcott.activitytracker.lexicon.app.MIN_MEMBERS
 import io.github.solcott.activitytracker.lexicon.app.StreamChannel
 import io.github.solcott.activitytracker.lexicon.app.TrainingLoad
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.ZoneSnapshot
 import io.github.solcott.activitytracker.lexicon.app.known
+import io.github.solcott.activitytracker.lexicon.app.publishedDescription
+import io.github.solcott.activitytracker.lexicon.app.publishedTitle
 import io.github.solcott.activitytracker.lexicon.app.rank
+import io.github.solcott.activitytracker.lexicon.app.sourcesOf
 import io.github.solcott.activitytracker.location.Gpx
 import io.github.solcott.activitytracker.location.LocationSample
 import kotlin.time.Clock
@@ -94,7 +98,7 @@ class ActivityManager(
         queueRewrite(activity.uri, activity.visibilityOrPublic) { current ->
             val have = current.media.orEmpty()
             val photos =
-                edit.media.take(ActivityMedia.MAX).mapNotNull { change ->
+                edit.media.take(ActivityRecord.MAX_MEDIA).mapNotNull { change ->
                     when (change) {
                         is MediaEdit.Keep -> have.firstOrNull { it.cid == change.cid }
                         is MediaEdit.Add -> clients.upload(change.photo, feed.heldPhotos)
@@ -108,7 +112,7 @@ class ActivityManager(
                     edit.diveSite?.let { site ->
                         (current.dive ?: ActivityDive()).copy(site = site.trim().take(ActivityDive.MAX_SITE_LENGTH).ifEmpty { null })
                     } ?: current.dive,
-                media = (photos + unknown).take(ActivityMedia.MAX).ifEmpty { null },
+                media = (photos + unknown).take(ActivityRecord.MAX_MEDIA).ifEmpty { null },
                 cardPreview = edit.cardPreview,
                 sport = edit.type?.sport ?: current.sport,
                 subSport = if (edit.type != null) edit.type.subSport else current.subSport,

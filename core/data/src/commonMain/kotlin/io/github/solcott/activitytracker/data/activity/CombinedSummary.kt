@@ -6,9 +6,9 @@ import io.github.solcott.activitytracker.data.units.UnitFactors.CM_PER_M
 import io.github.solcott.activitytracker.data.units.UnitFactors.MM_PER_M
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
-import io.github.solcott.activitytracker.lexicon.app.ActivitySensor
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.CombinedChannel
+import io.github.solcott.activitytracker.lexicon.app.INT_CHANNELS
 import io.github.solcott.activitytracker.lexicon.app.Leg
 import io.github.solcott.activitytracker.lexicon.app.StreamChannel
 import kotlin.math.roundToInt
@@ -96,7 +96,7 @@ internal object CombinedSummary {
                     .mapNotNull { it.record.device }
                     .let { devices -> devices.firstOrNull { !isInAppRecorder(it) } ?: devices.firstOrNull() },
             subSport = record.subSport,
-            sensors = members.flatMap { it.record.sensors.orEmpty() }.distinct().take(ActivitySensor.MAX).ifEmpty { null },
+            sensors = members.flatMap { it.record.sensors.orEmpty() }.distinct().take(ActivityRecord.MAX_SENSORS).ifEmpty { null },
             dive = ordered(members, rankings[CombinedChannel.DIVE]).firstNotNullOfOrNull { it.record.dive },
             media = record.media,
             // Kept off club feeds when any member was, so combining never shows what the athlete kept off (clubs/club-feed).

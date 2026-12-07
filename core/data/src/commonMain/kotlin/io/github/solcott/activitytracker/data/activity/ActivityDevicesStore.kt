@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityDevice
 import io.github.solcott.activitytracker.lexicon.app.ActivityDevicesRecord
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
+import io.github.solcott.activitytracker.lexicon.app.MAX_NAME
 import io.github.solcott.activitytracker.lexicon.decodeOrNull
 import kotlin.time.Clock
 

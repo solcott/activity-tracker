@@ -62,7 +62,7 @@ class UploadCancelTest {
             uri = uri,
             cid = Cid("bafyrec"),
             author = ProfileViewBasic(did = pds.did, handle = Handle("alice.test")),
-            record = ActivityRecord(Sport.RIDE, start, 3600, start, title = title),
+            record = ActivityRecord(Sport.RIDE, startedAt = start, elapsedTime = 3600, createdAt = start, title = title),
             likeCount = 0,
             commentCount = 0,
             indexedAt = Clock.System.now(),

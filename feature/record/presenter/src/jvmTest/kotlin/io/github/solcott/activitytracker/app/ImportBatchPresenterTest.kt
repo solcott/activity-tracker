@@ -378,7 +378,12 @@ class ImportBatchPresenterTest {
                 cid = Cid("bafy3kride"),
                 author = ProfileViewBasic(did = fixture.did, handle = Handle("alice.test")),
                 record =
-                    ActivityRecord(Sport.RIDE, Instant.parse("2026-09-01T08:58:00Z"), 123 * 60L, Instant.parse("2026-09-02T00:00:00Z")),
+                    ActivityRecord(
+                        Sport.RIDE,
+                        startedAt = Instant.parse("2026-09-01T08:58:00Z"),
+                        elapsedTime = 123 * 60L,
+                        createdAt = Instant.parse("2026-09-02T00:00:00Z"),
+                    ),
                 likeCount = 0,
                 commentCount = 0,
                 indexedAt = Instant.parse("2026-09-02T00:00:00Z"),
@@ -446,7 +451,12 @@ class ImportBatchPresenterTest {
                 cid = Cid("bafy3kride"),
                 author = ProfileViewBasic(did = fixture.did, handle = Handle("alice.test")),
                 record =
-                    ActivityRecord(Sport.RIDE, Instant.parse("2026-09-01T08:58:00Z"), 123 * 60L, Instant.parse("2026-09-02T00:00:00Z")),
+                    ActivityRecord(
+                        Sport.RIDE,
+                        startedAt = Instant.parse("2026-09-01T08:58:00Z"),
+                        elapsedTime = 123 * 60L,
+                        createdAt = Instant.parse("2026-09-02T00:00:00Z"),
+                    ),
                 likeCount = 0,
                 commentCount = 0,
                 indexedAt = Instant.parse("2026-09-02T00:00:00Z"),

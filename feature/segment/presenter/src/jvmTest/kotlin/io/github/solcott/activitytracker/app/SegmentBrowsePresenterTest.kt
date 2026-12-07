@@ -446,9 +446,9 @@ class SegmentBrowsePresenterTest {
                 record =
                     ActivityRecord(
                         Sport.RUN,
-                        Instant.parse("2026-11-01T08:00:00Z"),
-                        1800,
-                        Instant.parse("2026-11-01T08:00:00Z"),
+                        startedAt = Instant.parse("2026-11-01T08:00:00Z"),
+                        elapsedTime = 1800,
+                        createdAt = Instant.parse("2026-11-01T08:00:00Z"),
                         polyline = TrackMath.encodePolyline(listOf(sample(start.lat, start.lng), sample(start.lat + 0.01, start.lng))),
                     ),
                 likeCount = 0,

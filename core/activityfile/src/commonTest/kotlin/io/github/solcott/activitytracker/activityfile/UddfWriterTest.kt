@@ -80,9 +80,9 @@ class UddfWriterTest {
         assertFalse("battery" in xml, "FIT-only alerts aren't written")
         assertEquals(
             listOf(
-                DiveAlert(600, DiveAlertKind.MICROBUBBLES),
-                DiveAlert(2400, DiveAlertKind.ASCENT_CRITICAL),
-                DiveAlert(2460, DiveAlertKind.NEAR_SURFACE),
+                DiveAlert(600, kind = DiveAlertKind.MICROBUBBLES),
+                DiveAlert(2400, kind = DiveAlertKind.ASCENT_CRITICAL),
+                DiveAlert(2460, kind = DiveAlertKind.NEAR_SURFACE),
             ),
             readBack(decoDive).streams?.diveAlerts,
             "each on the first waypoint at or after it",
@@ -130,7 +130,7 @@ class UddfWriterTest {
         assertEquals(streams.depth, read.streams!!.depth)
         assertEquals(31.2, read.dive!!.header.maxDepthMeters)
         assertEquals(DiveGas(21, 0), read.dive.header.gases.first())
-        assertEquals(listOf(GasSwitch(0, 21, 0)), read.streams.gasSwitches)
+        assertEquals(listOf(GasSwitch(0, oxygen = 21, helium = 0)), read.streams.gasSwitches)
     }
 
     @Test
@@ -162,14 +162,17 @@ class UddfWriterTest {
     fun aMergedDiveDefinesAGasOnlyItsSwitchesName() = runTest {
         val merged =
             decoDive.copy(
-                dive = decoDive.dive!!.copy(gases = listOf(ActivityDiveGas(21, 0)), tanks = null),
-                gasSwitches = listOf(GasSwitch(0, 21, 0), GasSwitch(1920, 32, 0)),
+                dive = decoDive.dive!!.copy(gases = listOf(ActivityDiveGas(21, helium = 0)), tanks = null),
+                gasSwitches = listOf(GasSwitch(0, oxygen = 21, helium = 0), GasSwitch(1920, oxygen = 32, helium = 0)),
                 points = decoDive.points.map { it.copy(tankPressuresBar = emptyList()) },
             )
         val xml = write(merged)
         assertTrue("""<mix id="mix-32-0"><name>EAN32</name><o2>0.32</o2><he>0</he></mix>""" in xml)
         assertEquals(listOf(0 to "mix-21-0", 1920 to "mix-32-0"), switchmixes(xml))
-        assertEquals(listOf(GasSwitch(0, 21, 0), GasSwitch(1920, 32, 0)), readBack(merged).streams!!.gasSwitches)
+        assertEquals(
+            listOf(GasSwitch(0, oxygen = 21, helium = 0), GasSwitch(1920, oxygen = 32, helium = 0)),
+            readBack(merged).streams!!.gasSwitches,
+        )
     }
 
     @Test

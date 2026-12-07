@@ -112,9 +112,9 @@ class WriteWorkoutSamples {
         var t = 0
         val lengths = stretches.map { s ->
             when {
-                s.speed == 0.0 -> Length(t, s.seconds, rest = true)
-                s === free -> Length(t, s.seconds, SwimStroke.FREESTYLE, 15)
-                else -> Length(t, s.seconds, SwimStroke.BREASTSTROKE, 12)
+                s.speed == 0.0 -> Length(t, elapsed = s.seconds, rest = true)
+                s === free -> Length(t, elapsed = s.seconds, stroke = SwimStroke.FREESTYLE, strokes = 15)
+                else -> Length(t, elapsed = s.seconds, stroke = SwimStroke.BREASTSTROKE, strokes = 12)
             }.also { t += s.seconds }
         }
         return w.activity("Pool Swim", Sport.SWIM, SubSport.POOL, TcxSport.Other)
@@ -131,9 +131,17 @@ class WriteWorkoutSamples {
             (0 until stretches.size).map { i ->
                 val start = i / 2 * 130 + if (i % 2 == 1) 40 else 0
                 when {
-                    i % 2 == 1 -> WorkoutSet(start, 90, rest = true)
-                    i < 6 -> WorkoutSet(start, 40, category = "bench_press", exercise = "barbell_bench_press", reps = 8, weight = 60_000)
-                    else -> WorkoutSet(start, 40, category = "squat", exercise = "barbell_back_squat", reps = 10, weight = 80_000)
+                    i % 2 == 1 -> WorkoutSet(start, elapsed = 90, rest = true)
+                    i < 6 ->
+                        WorkoutSet(
+                            start,
+                            elapsed = 40,
+                            category = "bench_press",
+                            exercise = "barbell_bench_press",
+                            reps = 8,
+                            weight = 60_000,
+                        )
+                    else -> WorkoutSet(start, elapsed = 40, category = "squat", exercise = "barbell_back_squat", reps = 10, weight = 80_000)
                 }
             }
         return w.activity("Strength", Sport.STRENGTH, null, TcxSport.Other).copy(distanceMeters = null, moving = null, sets = sets)

@@ -107,11 +107,14 @@ object DataKinds {
         val chosen =
             when (choice) {
                 SourceChoice.Default -> emptyList()
-                SourceChoice.Exclude -> present.map { ChannelSource(it, emptyList()) }
+                SourceChoice.Exclude -> present.map { ChannelSource(it, members = emptyList()) }
                 is SourceChoice.Member ->
                     present.map { channel ->
                         val ranking = ranked[channel].orEmpty()
-                        ChannelSource(channel, if (choice.uri in ranking) listOf(choice.uri) + (ranking - choice.uri) else ranking)
+                        ChannelSource(
+                            channel,
+                            members = if (choice.uri in ranking) listOf(choice.uri) + (ranking - choice.uri) else ranking,
+                        )
                     }
             }
         return others + chosen

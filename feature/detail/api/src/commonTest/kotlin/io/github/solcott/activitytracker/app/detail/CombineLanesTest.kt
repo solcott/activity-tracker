@@ -29,7 +29,7 @@ class CombineLanesTest {
             uri = AtUri.of(did, Nsid.FEED_ACTIVITY, rkey),
             cid = Cid("bafy$rkey"),
             author = ProfileViewBasic(did = did, handle = Handle("alice.test")),
-            record = ActivityRecord(Sport.RIDE, from, (to - from).inWholeSeconds, to, utcOffset = 0),
+            record = ActivityRecord(Sport.RIDE, startedAt = from, elapsedTime = (to - from).inWholeSeconds, createdAt = to, utcOffset = 0),
             likeCount = 0,
             commentCount = 0,
             indexedAt = to,

@@ -12,7 +12,6 @@ import io.github.solcott.activitytracker.data.activity.MediaEdit
 import io.github.solcott.activitytracker.data.activity.NewPhoto
 import io.github.solcott.activitytracker.data.activity.cid
 import io.github.solcott.activitytracker.data.activity.photoCid
-import io.github.solcott.activitytracker.lexicon.app.ActivityMedia
 import io.github.solcott.activitytracker.lexicon.app.ActivityMediaView
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
@@ -70,7 +69,7 @@ class DetailsForm internal constructor() {
 
     /** The form's state; [isDive] shows the dive site. */
     fun fields(isDive: Boolean): ActivityDetailsFields =
-        ActivityDetailsFields(description, diveSite.takeIf { isDive }, media, ActivityMedia.MAX, ::onEvent, cardPreviewField())
+        ActivityDetailsFields(description, diveSite.takeIf { isDive }, media, ActivityRecord.MAX_MEDIA, ::onEvent, cardPreviewField())
 
     private fun cardPreviewField(): CardPreviewField? {
         val options = previewSource?.let(CardPreviews::options).orEmpty()
@@ -112,7 +111,8 @@ class DetailsForm internal constructor() {
 
     fun onEvent(event: DetailsEvent) {
         when (event) {
-            is DetailsEvent.PhotosPicked -> media = (media + event.photos.map(EditMedia::Picked)).take(ActivityMedia.MAX).toPersistentList()
+            is DetailsEvent.PhotosPicked ->
+                media = (media + event.photos.map(EditMedia::Picked)).take(ActivityRecord.MAX_MEDIA).toPersistentList()
 
             is DetailsEvent.RemoveMedia -> if (event.index in media.indices) media = media.removingAt(event.index)
 

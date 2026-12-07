@@ -527,7 +527,11 @@ class ImportSensorGearTest {
                 fixture.activityDevices[rkey] =
                     AtJson.encodeToJsonElement(
                         ActivityDevicesRecord.serializer(),
-                        ActivityDevicesRecord(AtUri.of(fixture.did, Nsid.FEED_ACTIVITY, rkey), listOf(meter), created),
+                        ActivityDevicesRecord(
+                            AtUri.of(fixture.did, Nsid.FEED_ACTIVITY, rkey),
+                            devices = listOf(meter),
+                            createdAt = created,
+                        ),
                     ) as JsonObject
             }
         }

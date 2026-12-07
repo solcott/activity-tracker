@@ -18,11 +18,15 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityStreamsRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityZonesRecord
 import io.github.solcott.activitytracker.lexicon.app.DiveAlert
 import io.github.solcott.activitytracker.lexicon.app.GetActivityStreams
+import io.github.solcott.activitytracker.lexicon.app.INT_CHANNELS
+import io.github.solcott.activitytracker.lexicon.app.MAX_STAMINA
 import io.github.solcott.activitytracker.lexicon.app.TankPressure
 import io.github.solcott.activitytracker.lexicon.app.TrainingLoad
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.ZoneSnapshot
+import io.github.solcott.activitytracker.lexicon.app.channels
 import io.github.solcott.activitytracker.lexicon.app.forTier
+import io.github.solcott.activitytracker.lexicon.app.isEmpty
 import io.github.solcott.activitytracker.lexicon.app.mergeStreams
 import io.github.solcott.activitytracker.lexicon.app.widestFirst
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
@@ -62,7 +66,7 @@ import org.slf4j.LoggerFactory
  */
 fun interface StreamSource {
     /**
-     * The blob's bytes, or null when it's missing; throws when its host can't be reached. Bytes past [ActivityStreamsRecord.MAX_DATA_BYTES]
+     * The blob's bytes, or null when it's missing; throws when its host can't be reached. Bytes past [ActivityStreamsRecord.MAX_DATA_SIZE]
      * may be cut off, but there are more of them than that, so a blob too large is still told apart.
      */
     suspend fun fetch(did: Did, blobCid: String, origin: String): ByteArray?
@@ -87,7 +91,7 @@ class PdsBlobStreamSource(private val http: HttpClient, private val pds: PdsLook
         return response
             .takeIf { it.status == HttpStatusCode.OK }
             ?.bodyAsChannel()
-            ?.readBuffer(ActivityStreamsRecord.MAX_DATA_BYTES + 1)
+            ?.readBuffer(ActivityStreamsRecord.MAX_DATA_SIZE + 1)
             ?.readByteArray()
     }
 }
@@ -318,8 +322,8 @@ class ActivityStreamsViews(private val db: Database, private val source: StreamS
         val bytes = fetched.getOrNull()
         // Bytes that aren't the blob the CID names say nothing about it: only this source is wrong, so it's retried like a missing blob,
         // never cached under the CID or marked bad for every source that names it.
-        val genuine = bytes?.takeIf { it.size <= ActivityStreamsRecord.MAX_DATA_BYTES }?.takeIf { blobMatchesCid(Cid(source.blobCid), it) }
-        if (bytes != null && bytes.size <= ActivityStreamsRecord.MAX_DATA_BYTES && genuine == null) {
+        val genuine = bytes?.takeIf { it.size <= ActivityStreamsRecord.MAX_DATA_SIZE }?.takeIf { blobMatchesCid(Cid(source.blobCid), it) }
+        if (bytes != null && bytes.size <= ActivityStreamsRecord.MAX_DATA_SIZE && genuine == null) {
             log.debug("Stream data from {} doesn't match its CID {}", source.author, source.blobCid)
             failed(source, ActivityStreamFetchFailures.KIND_UNAVAILABLE, REASON_CID_MISMATCH)
             return null
@@ -332,7 +336,7 @@ class ActivityStreamsViews(private val db: Database, private val source: StreamS
                     ActivityStreamFetchFailures.KIND_UNAVAILABLE,
                     fetched.exceptionOrNull()?.let(ErrorSummary::of) ?: REASON_MISSING,
                 )
-            bytes.size > ActivityStreamsRecord.MAX_DATA_BYTES -> failed(source, ActivityStreamFetchFailures.KIND_CONTENT, REASON_TOO_LARGE)
+            bytes.size > ActivityStreamsRecord.MAX_DATA_SIZE -> failed(source, ActivityStreamFetchFailures.KIND_CONTENT, REASON_TOO_LARGE)
             data == null -> failed(source, ActivityStreamFetchFailures.KIND_CONTENT, REASON_NOT_STREAM_DATA)
             else -> held(source, data)
         }

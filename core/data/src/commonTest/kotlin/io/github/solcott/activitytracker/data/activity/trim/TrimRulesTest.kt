@@ -36,8 +36,11 @@ class TrimRulesTest {
     @Test
     fun notMultisportDivesOrSets() {
         assertEquals(Refusal.Multisport, refusal(ride.copy(sport = Sport.MULTISPORT)))
-        assertEquals(Refusal.Multisport, refusal(streams = ActivityStreamData(time = listOf(0), legs = listOf(Leg(0, 10, Sport.RUN)))))
+        assertEquals(
+            Refusal.Multisport,
+            refusal(streams = ActivityStreamData(time = listOf(0), legs = listOf(Leg(0, elapsed = 10, sport = Sport.RUN)))),
+        )
         assertEquals(Refusal.Dive, refusal(ride.copy(dive = ActivityDive())))
-        assertEquals(Refusal.Sets, refusal(streams = ActivityStreamData(time = listOf(0), sets = listOf(WorkoutSet(0, 30)))))
+        assertEquals(Refusal.Sets, refusal(streams = ActivityStreamData(time = listOf(0), sets = listOf(WorkoutSet(0, elapsed = 30)))))
     }
 }

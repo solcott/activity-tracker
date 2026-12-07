@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.MIME_TYPE
 import io.github.solcott.activitytracker.lexicon.app.OfficialPhoto
 import io.github.solcott.activitytracker.lexicon.app.OfficialText
+import io.github.solcott.activitytracker.lexicon.app.clampText
 
 // A path's official description and photo as indexed (segments/path-media): each cleaned, or dropped alone, never the path.
 

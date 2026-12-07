@@ -28,7 +28,7 @@ class ExportPointsTest {
                 speed = listOf(3000, 3100, null),
                 heartRate = listOf(120, 121, 122),
                 temperature = listOf(215, 215, 216),
-                gears = listOf(GearChange(1, 2, 5)),
+                gears = listOf(GearChange(1, front = 2, rear = 5)),
             )
         val points = ExportPoints.join(start, track, streams)
         assertEquals(3, points.size)

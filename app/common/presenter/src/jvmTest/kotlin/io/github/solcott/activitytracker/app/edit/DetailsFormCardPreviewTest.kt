@@ -15,7 +15,7 @@ class DetailsFormCardPreviewTest {
     private val start = Instant.parse("2026-01-02T09:00:00Z")
     private val run =
         ActivityRecord(sport = Sport.RUN, startedAt = start, elapsedTime = 3_000, createdAt = start, lapSpeeds = listOf(3_000, 3_100))
-    private val ski = run.copy(sport = Sport.SKI, skiRuns = listOf(SkiRun(120, 400)))
+    private val ski = run.copy(sport = Sport.SKI, skiRuns = listOf(SkiRun(120, descent = 400)))
 
     @Test
     fun aNewTypeOffersWhatItSavesWithAndIsNoChange() {

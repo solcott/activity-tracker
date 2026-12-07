@@ -68,7 +68,9 @@ class RejectedChangesTest {
         pds.failPutsOf = Nsid.FEED_ACTIVITY
         s.activities.publish(draft())
         pds.failPutsOf = Nsid.FEED_LIKE
-        s.activities.toggleLike(view(bobs, ActivityRecord(Sport.RIDE, start, 3600, start), author = Did("did:plc:bob")))
+        s.activities.toggleLike(
+            view(bobs, ActivityRecord(Sport.RIDE, startedAt = start, elapsedTime = 3600, createdAt = start), author = Did("did:plc:bob")),
+        )
 
         val changes = s.rejected.changes.first()
         assertEquals(listOf(RejectedChange.Kind.Activity, RejectedChange.Kind.Like), changes.map { it.kind })
@@ -148,7 +150,8 @@ class RejectedChangesTest {
     @Test
     fun discardingARejectedLikeForgetsIt() = runTest {
         val s = pds.session()
-        val activity = view(bobs, ActivityRecord(Sport.RIDE, start, 3600, start), author = Did("did:plc:bob"))
+        val activity =
+            view(bobs, ActivityRecord(Sport.RIDE, startedAt = start, elapsedTime = 3600, createdAt = start), author = Did("did:plc:bob"))
         pds.served = GetActivity.Output(activity)
         pds.failPutsOf = Nsid.FEED_LIKE
         s.activities.toggleLike(activity)

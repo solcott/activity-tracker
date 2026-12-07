@@ -305,7 +305,7 @@ class GearRepositoryTest {
             uri = AtUri.of(pds.did, Nsid.FEED_ACTIVITY, rkey),
             cid = Cid("bafy$rkey"),
             author = ProfileViewBasic(did = pds.did, handle = Handle("alice.test")),
-            record = ActivityRecord(Sport.RIDE, Instant.parse("2026-10-05T07:00:00Z"), 3600, created),
+            record = ActivityRecord(Sport.RIDE, startedAt = Instant.parse("2026-10-05T07:00:00Z"), elapsedTime = 3600, createdAt = created),
             likeCount = 0,
             commentCount = 0,
             indexedAt = created,

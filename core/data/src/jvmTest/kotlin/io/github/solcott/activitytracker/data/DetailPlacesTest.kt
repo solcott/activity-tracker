@@ -58,7 +58,13 @@ class DetailPlacesTest {
             uri = uri,
             cid = Cid("bafyrec"),
             author = ProfileViewBasic(did = did, handle = Handle("alice.test")),
-            record = ActivityRecord(Sport.RUN, Instant.parse("2026-10-14T07:00:00Z"), 1800, Clock.System.now()),
+            record =
+                ActivityRecord(
+                    Sport.RUN,
+                    startedAt = Instant.parse("2026-10-14T07:00:00Z"),
+                    elapsedTime = 1800,
+                    createdAt = Clock.System.now(),
+                ),
             likeCount = 0,
             commentCount = 0,
             indexedAt = Clock.System.now(),

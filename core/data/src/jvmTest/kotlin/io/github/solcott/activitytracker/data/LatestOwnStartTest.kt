@@ -44,7 +44,14 @@ class LatestOwnStartTest {
             uri = AtUri.of(author, Nsid.FEED_ACTIVITY, rkey),
             cid = Cid("bafy$rkey"),
             author = ProfileViewBasic(did = author, handle = Handle("${author.value.substringAfterLast(':')}.test")),
-            record = ActivityRecord(Sport.RUN, Instant.parse(start), 1800, Instant.parse(start), polyline = polyline),
+            record =
+                ActivityRecord(
+                    Sport.RUN,
+                    startedAt = Instant.parse(start),
+                    elapsedTime = 1800,
+                    createdAt = Instant.parse(start),
+                    polyline = polyline,
+                ),
             likeCount = 0,
             commentCount = 0,
             indexedAt = Instant.parse(start),

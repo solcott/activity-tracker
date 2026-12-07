@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.appview.index
 
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
+import io.github.solcott.activitytracker.lexicon.app.MIN_UTC_OFFSET
 import java.time.LocalDate
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes

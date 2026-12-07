@@ -105,9 +105,9 @@ class ImportCombinePresenterTest {
             record =
                 ActivityRecord(
                     sport,
-                    from,
-                    minutes * 60L,
-                    Instant.parse("2026-09-21T00:00:00Z"),
+                    startedAt = from,
+                    elapsedTime = minutes * 60L,
+                    createdAt = Instant.parse("2026-09-21T00:00:00Z"),
                     title = title,
                     device = "Garmin Fenix 7",
                     combined = combined,

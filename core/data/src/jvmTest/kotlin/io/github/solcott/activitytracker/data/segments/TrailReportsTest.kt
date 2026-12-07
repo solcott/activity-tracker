@@ -163,7 +163,11 @@ class TrailReportsTest {
         pds.blobs["bafkfollowers"] = byteArrayOf(9, 8, 7)
         val trail = reports()
         val image =
-            ActivityMedia.Image(BlobRef(ref = BlobRef.Link("bafkfollowers"), mimeType = "image/webp", size = 3), "Berm", AspectRatio(4, 3))
+            ActivityMedia.Image(
+                BlobRef(ref = BlobRef.Link("bafkfollowers"), mimeType = "image/webp", size = 3),
+                alt = "Berm",
+                aspectRatio = AspectRatio(4, height = 3),
+            )
         val shared = ReportPhoto.Shared(image, Visibility.FOLLOWERS)
         assertTrue(shared.fromNonPublic)
         trail.post(segment, emptyList(), null, listOf(shared))

@@ -849,7 +849,8 @@ class SegmentViews(
                 ActivityMediaView.Image(
                     fullsize = media.url(row[author], photo.cid),
                     alt = photo.alt,
-                    aspectRatio = if (photo.width != null && photo.height != null) AspectRatio(photo.width, photo.height) else null,
+                    aspectRatio =
+                        if (photo.width != null && photo.height != null) AspectRatio(photo.width, height = photo.height) else null,
                 )
             OfficialPhotoView(image, photo.attribution, photo.license)
         }

@@ -39,7 +39,7 @@ object ActivityCardSamples {
     private val labeler = Did("did:plc:labeler")
 
     private fun photo(n: Int, width: Int = 4, height: Int = 3) =
-        ActivityMediaView.Image("https://cdn.example/photo$n.webp", alt = "Photo $n", aspectRatio = AspectRatio(width, height))
+        ActivityMediaView.Image("https://cdn.example/photo$n.webp", alt = "Photo $n", aspectRatio = AspectRatio(width, height = height))
 
     private fun label(value: String) = LabelView(labeler, value = value)
 
@@ -235,12 +235,12 @@ object ActivityCardSamples {
                     .copy(
                         skiRuns =
                             listOf(
-                                SkiRun(102, 412),
-                                SkiRun(130, 520),
-                                SkiRun(185, 640),
-                                SkiRun(118, 380),
-                                SkiRun(96, 350),
-                                SkiRun(140, 455),
+                                SkiRun(102, descent = 412),
+                                SkiRun(130, descent = 520),
+                                SkiRun(185, descent = 640),
+                                SkiRun(118, descent = 380),
+                                SkiRun(96, descent = 350),
+                                SkiRun(140, descent = 455),
                             ),
                         cardPreview = CardPreview.RUNS,
                     ),

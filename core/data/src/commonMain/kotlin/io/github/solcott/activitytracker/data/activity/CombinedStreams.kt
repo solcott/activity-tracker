@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.data.activity.ActivityCombiner.usualInt
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.CombinedChannel
+import io.github.solcott.activitytracker.lexicon.app.INT_CHANNELS
 import io.github.solcott.activitytracker.lexicon.app.StreamChannel
 import io.github.solcott.activitytracker.lexicon.app.TankPressure
 import kotlin.time.Instant

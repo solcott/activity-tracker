@@ -2560,9 +2560,9 @@ class ClubPresenterTest {
             record =
                 ActivityRecord(
                     sport,
-                    Clock.System.now() - 3.hours,
-                    3_600,
-                    Clock.System.now() - 2.hours,
+                    startedAt = Clock.System.now() - 3.hours,
+                    elapsedTime = 3_600,
+                    createdAt = Clock.System.now() - 2.hours,
                     title = title,
                     polyline = polyline,
                 ),

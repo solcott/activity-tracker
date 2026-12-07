@@ -22,8 +22,12 @@ import io.github.solcott.activitytracker.lexicon.app.ActivitySensor
 import io.github.solcott.activitytracker.lexicon.app.ActivityZonesRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubStatSport
 import io.github.solcott.activitytracker.lexicon.app.CombinedActivity
+import io.github.solcott.activitytracker.lexicon.app.MAX_PERCENT
+import io.github.solcott.activitytracker.lexicon.app.MAX_PREVIEW
+import io.github.solcott.activitytracker.lexicon.app.MIN_UTC_OFFSET
 import io.github.solcott.activitytracker.lexicon.app.SkiRun
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.clampText
 import io.github.solcott.activitytracker.lexicon.app.isNoWiderThan
 import io.github.solcott.activitytracker.lexicon.app.known
 import io.github.solcott.activitytracker.lexicon.app.narrowestByOrNull
@@ -195,7 +199,7 @@ private fun JdbcTransaction.upsertActivity(
                     depthProfile = boundedPreview(record.depthProfile),
                     skiRuns =
                         record.skiRuns?.take(ActivityRecord.MAX_PREVIEW)?.map { r ->
-                            SkiRun(r.elapsed.coerceAtLeast(0), r.descent.coerceAtLeast(0))
+                            SkiRun(r.elapsed.coerceAtLeast(0), descent = r.descent.coerceAtLeast(0))
                         },
                     cardPreview = record.cardPreview?.take(ActivityRecord.MAX_CARD_PREVIEW_LENGTH),
                 ),
@@ -252,7 +256,7 @@ private fun JdbcTransaction.upsertActivity(
 /** Records are untrusted: hold the sensors to the lexicon's limits before serving them. */
 private fun boundedSensors(sensors: List<ActivitySensor>?): List<ActivitySensor>? =
     sensors
-        ?.take(ActivitySensor.MAX)
+        ?.take(ActivityRecord.MAX_SENSORS)
         ?.map {
             ActivitySensor(
                 kind = it.kind.take(MAX_SENSOR_KIND_LENGTH),
@@ -287,7 +291,7 @@ private fun boundedDive(dive: ActivityDive?): ActivityDive? =
     )
 
 private fun boundedGas(gas: ActivityDiveGas) =
-    ActivityDiveGas(gas.oxygen.coerceIn(0, ActivityDiveGas.MAX_PERCENT), gas.helium.coerceIn(0, ActivityDiveGas.MAX_PERCENT))
+    ActivityDiveGas(gas.oxygen.coerceIn(0, ActivityDiveGas.MAX_PERCENT), helium = gas.helium.coerceIn(0, ActivityDiveGas.MAX_PERCENT))
 
 private const val MAX_WATER_TYPE_LENGTH = 64
 
@@ -297,11 +301,11 @@ private const val MAX_WATER_TYPE_LENGTH = 64
  */
 internal fun boundedPhotos(media: List<ActivityMedia>?): List<ActivityMedia.Image>? =
     media
-        ?.take(ActivityMedia.MAX)
+        ?.take(ActivityRecord.MAX_MEDIA)
         ?.filterIsInstance<ActivityMedia.Image>()
         ?.filter {
             it.image.mimeType in PHOTO_TYPES &&
-                it.image.size in 1..ActivityMedia.Image.MAX_BYTES &&
+                it.image.size in 1..ActivityMedia.Image.MAX_IMAGE_SIZE &&
                 ProfileDetailRules.isCid(it.image.ref.link)
         }
         ?.map { photo ->

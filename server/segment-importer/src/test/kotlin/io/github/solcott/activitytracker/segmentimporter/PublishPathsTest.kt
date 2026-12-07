@@ -178,7 +178,7 @@ class PublishPathsTest {
         val photo = assertNotNull(record.photo)
         assertEquals("Oak Vista Trail", photo.alt)
         assertEquals("Draper City GIS Division" to "CC-BY-4.0", photo.attribution to photo.license)
-        assertEquals(AspectRatio(2000, 1500), photo.aspectRatio)
+        assertEquals(AspectRatio(2000, height = 1500), photo.aspectRatio)
         assertEquals(OfficialPhoto.MIME_TYPE, photo.image.mimeType)
         assertFalse("photos.test" in repo.getValue(Nsid.FEED_PATH to "draper").toString(), "no record holds the source URL")
         assertEquals(1, fake.calls("com.atproto.repo.uploadBlob").size)
@@ -205,7 +205,7 @@ class PublishPathsTest {
         val result = publishPaths(clients, listOf(oakVista(photoUrl = "http://photos.test/oak-2.jpg")), VT, clock)
         assertEquals(listOf("draper"), result.refreshed)
         assertNotEquals(first, held("draper").photo?.image?.ref)
-        assertEquals(AspectRatio(600, 800), held("draper").photo?.aspectRatio)
+        assertEquals(AspectRatio(600, height = 800), held("draper").photo?.aspectRatio)
         assertEquals(2, fake.calls("com.atproto.repo.uploadBlob").size)
     }
 

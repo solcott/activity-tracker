@@ -120,7 +120,7 @@ class ActivityExporterTest {
     fun aDiveExportsAsUddf() = runTest {
         val s = pds.session()
         val uri = s.activities.publish(draft(ActivityType(Sport.DIVE), title = "Blue Hole", gpx = false))
-        val switches = listOf(GasSwitch(0, 21, 0), GasSwitch(60, 50, 0))
+        val switches = listOf(GasSwitch(0, oxygen = 21, helium = 0), GasSwitch(60, oxygen = 50, helium = 0))
         serveStreams(uri, ActivityStreamData(time = listOf(0, 60, 120), depth = listOf(0, 1800, 0), gasSwitches = switches))
         val dive =
             view(uri, Sport.DIVE, title = "Blue Hole").let {
@@ -129,7 +129,7 @@ class ActivityExporterTest {
                         it.record.copy(
                             distance = null,
                             device = "Shearwater Perdix 2",
-                            dive = ActivityDive(maxDepth = 1800, diveNumber = 7, gases = listOf(ActivityDiveGas(21, 0))),
+                            dive = ActivityDive(maxDepth = 1800, diveNumber = 7, gases = listOf(ActivityDiveGas(21, helium = 0))),
                         ),
                 )
             }
@@ -294,12 +294,16 @@ class ActivityExporterTest {
     fun aDiveExportsItsSwitchesAsFit() = runTest {
         val s = pds.session()
         val uri = s.activities.publish(draft(ActivityType(Sport.DIVE), gpx = false))
-        val switches = listOf(GasSwitch(0, 21, 0), GasSwitch(60, 50, 0))
+        val switches = listOf(GasSwitch(0, oxygen = 21, helium = 0), GasSwitch(60, oxygen = 50, helium = 0))
         serveStreams(uri, ActivityStreamData(time = listOf(0, 60, 120), depth = listOf(0, 1800, 0), gasSwitches = switches))
         val dive =
             view(uri, Sport.DIVE).let {
                 it.copy(
-                    record = it.record.copy(distance = null, dive = ActivityDive(maxDepth = 1800, gases = listOf(ActivityDiveGas(21, 0)))),
+                    record =
+                        it.record.copy(
+                            distance = null,
+                            dive = ActivityDive(maxDepth = 1800, gases = listOf(ActivityDiveGas(21, helium = 0))),
+                        ),
                 )
             }
 
@@ -319,7 +323,7 @@ class ActivityExporterTest {
                     record =
                         it.record.copy(
                             distance = null,
-                            dive = ActivityDive(maxDepth = 1800, diveNumber = 7, gases = listOf(ActivityDiveGas(32, 0))),
+                            dive = ActivityDive(maxDepth = 1800, diveNumber = 7, gases = listOf(ActivityDiveGas(32, helium = 0))),
                         ),
                 )
             }
@@ -372,7 +376,7 @@ class ActivityExporterTest {
 
     @Test
     fun withoutAStoredOffsetTheDevicesZoneIsUsed() {
-        val record = ActivityRecord(Sport.RUN, start, 1800, start)
+        val record = ActivityRecord(Sport.RUN, startedAt = start, elapsedTime = 1800, createdAt = start)
         assertEquals(TimeZone.currentSystemDefault(), ActivityExporter.zoneOf(record))
     }
 

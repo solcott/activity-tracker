@@ -397,7 +397,7 @@ class ActivityRepositoryTest {
                 startedAt = Instant.parse("2026-09-30T07:00:00Z"),
                 elapsed = 30.minutes,
                 streams = ActivityStreamData(time = listOf(0, 1), power = listOf(200, 210)),
-                powerZones = ZoneSnapshot(PowerZoneModel.COGGAN_6, listOf(0, 138, 188, 225, 263, 300)),
+                powerZones = ZoneSnapshot(PowerZoneModel.COGGAN_6, lows = listOf(0, 138, 188, 225, 263, 300)),
             )
 
         val uri = repo.publish(draft)
@@ -426,7 +426,7 @@ class ActivityRepositoryTest {
                 heartRate = List(hours) { 150 },
             )
         val bytes = PdsActivityStreamsStore.encode(data)
-        assertTrue(bytes.size <= ActivityStreamsRecord.MAX_DATA_BYTES)
+        assertTrue(bytes.size <= ActivityStreamsRecord.MAX_DATA_SIZE)
         val decoded = AtJson.decodeFromString(ActivityStreamData.serializer(), bytes.decodeToString())
         assertTrue(decoded.time.size < hours && decoded.power!!.size == decoded.time.size)
     }
@@ -590,7 +590,7 @@ class ActivityRepositoryTest {
         assertEquals(
             listOf(
                 ActivityMedia.Image(photoBlob("bafkold2")),
-                ActivityMedia.Image(photoBlob("bafkphoto1"), aspectRatio = AspectRatio(4, 3)),
+                ActivityMedia.Image(photoBlob("bafkphoto1"), aspectRatio = AspectRatio(4, height = 3)),
                 ActivityMedia.Unknown(video),
             ),
             record.media,

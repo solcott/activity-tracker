@@ -123,7 +123,7 @@ class FitRoundTripTest {
     fun aDivesAlertsAndSettingsComeBack() = runTest {
         val read = reader.read(write(alertingDive)).single()
         assertEquals(
-            listOf(DiveAlert(60, DiveAlertKind.NDL_REACHED), DiveAlert(100, DiveAlertKind.SAFETY_STOP_COMPLETE)),
+            listOf(DiveAlert(60, kind = DiveAlertKind.NDL_REACHED), DiveAlert(100, kind = DiveAlertKind.SAFETY_STOP_COMPLETE)),
             read.streams!!.diveAlerts,
             "every alert FIT can name",
         )
@@ -165,7 +165,15 @@ class FitRoundTripTest {
 
     @Test
     fun a1xRidesRepeatedRearGearAddsNoFrontShift() = runTest {
-        val oneBy = ride.copy(gearChanges = listOf(GearChange(2, null, 5), GearChange(4, null, 5), GearChange(6, null, 4)))
+        val oneBy =
+            ride.copy(
+                gearChanges =
+                    listOf(
+                        GearChange(2, front = null, rear = 5),
+                        GearChange(4, front = null, rear = 5),
+                        GearChange(6, front = null, rear = 4),
+                    ),
+            )
         val shifting = assertNotNull(reader.read(write(oneBy)).single().shifting)
         assertEquals(null to 3, shifting.frontShifts to shifting.rearShifts)
     }

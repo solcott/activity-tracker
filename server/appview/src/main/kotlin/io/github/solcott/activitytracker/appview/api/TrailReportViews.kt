@@ -304,7 +304,7 @@ private fun imageOf(row: ResultRow, media: MediaUrls): ActivityMediaView.Image {
     return ActivityMediaView.Image(
         fullsize = media.url(row[TrailReportBlobs.authorDid], row[TrailReportBlobs.cid]),
         alt = row[TrailReportBlobs.alt],
-        aspectRatio = if (width != null && height != null) AspectRatio(width, height) else null,
+        aspectRatio = if (width != null && height != null) AspectRatio(width, height = height) else null,
     )
 }
 

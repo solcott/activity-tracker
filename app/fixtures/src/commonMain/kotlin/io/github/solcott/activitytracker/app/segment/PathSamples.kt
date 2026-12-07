@@ -146,7 +146,7 @@ object PathSamples {
                             ActivityMediaView.Image(
                                 "https://appview.example/img/media/did:plc:importer/bafkreioak",
                                 "Ann's",
-                                AspectRatio(4, 3),
+                                AspectRatio(4, height = 3),
                             ),
                             "Draper City GIS Division",
                             "CC-BY-4.0",
@@ -369,7 +369,7 @@ object PathSamples {
                                 ActivityMediaView.Image(
                                     "https://appview.example/img/media/did:plc:importer/bafkreilime",
                                     "Limelight",
-                                    AspectRatio(4, 3),
+                                    AspectRatio(4, height = 3),
                                 ),
                                 "Draper City GIS Division",
                                 "CC-BY-4.0",

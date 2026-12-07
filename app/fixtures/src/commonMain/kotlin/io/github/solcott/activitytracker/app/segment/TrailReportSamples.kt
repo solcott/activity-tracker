@@ -46,7 +46,7 @@ object TrailReportSamples {
 
     private fun photoUrl(n: Int) = "https://appview.test/img/media/${maya.did.value}/bafkphoto$n"
 
-    private val photoAspect = AspectRatio(4, 3)
+    private val photoAspect = AspectRatio(4, height = 3)
 
     private fun image(n: Int, alt: String) = ActivityMediaView.Image(photoUrl(n), alt, photoAspect)
 

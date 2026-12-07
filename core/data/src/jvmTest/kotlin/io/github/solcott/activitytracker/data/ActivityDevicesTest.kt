@@ -25,6 +25,8 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.DeviceBattery
 import io.github.solcott.activitytracker.lexicon.app.DeviceConnection
 import io.github.solcott.activitytracker.lexicon.app.DeviceRole
+import io.github.solcott.activitytracker.lexicon.app.MAX_IDENTIFIER
+import io.github.solcott.activitytracker.lexicon.app.MAX_NAME
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.RecordingView
 import io.github.solcott.activitytracker.lexicon.app.SensorType

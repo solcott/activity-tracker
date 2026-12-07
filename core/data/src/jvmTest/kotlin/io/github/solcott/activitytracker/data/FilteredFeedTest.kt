@@ -37,7 +37,13 @@ class FilteredFeedTest {
             uri = AtUri.of(did, Nsid.FEED_ACTIVITY, rkey),
             cid = Cid("bafy$rkey"),
             author = ProfileViewBasic(did = did, handle = Handle("alice.test")),
-            record = ActivityRecord(sport, Instant.parse("2026-03-05T08:00:00Z"), 1800, Instant.parse("2026-03-05T09:00:00Z")),
+            record =
+                ActivityRecord(
+                    sport,
+                    startedAt = Instant.parse("2026-03-05T08:00:00Z"),
+                    elapsedTime = 1800,
+                    createdAt = Instant.parse("2026-03-05T09:00:00Z"),
+                ),
             likeCount = 0,
             commentCount = 0,
             indexedAt = Instant.parse("2026-03-05T09:00:00Z"),

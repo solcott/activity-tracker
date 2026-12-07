@@ -51,7 +51,7 @@ class PathMediaTest : SegmentTestBase() {
         val photo = assertNotNull(view.photo)
         assertTrue(photo.image.fullsize.endsWith("/img/media/$importer/$photoCid"), photo.image.fullsize)
         assertEquals("Oak Vista Trail", photo.image.alt)
-        assertEquals(AspectRatio(2000, 1500), photo.image.aspectRatio)
+        assertEquals(AspectRatio(2000, height = 1500), photo.image.aspectRatio)
         assertEquals("Draper City GIS Division" to "CC-BY-4.0", photo.attribution to photo.license)
 
         val noRedirects = createClient { followRedirects = false }

@@ -251,7 +251,7 @@ private class PathMedia(private val clients: Clients, private val failures: Muta
             alt = requireNotNull(photo.alt),
             attribution = source.attribution,
             license = source.license,
-            aspectRatio = AspectRatio(fresh.width, fresh.height),
+            aspectRatio = AspectRatio(fresh.width, height = fresh.height),
         )
     }
 

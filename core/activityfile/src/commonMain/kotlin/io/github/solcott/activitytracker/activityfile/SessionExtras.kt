@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.activityfile
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.CycleCount
+import io.github.solcott.activitytracker.lexicon.app.MIN_UTC_OFFSET
 import io.github.solcott.activitytracker.lexicon.app.TrainingLoad
 import kotlin.math.roundToInt
 import kotlinx.datetime.TimeZone

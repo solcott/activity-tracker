@@ -83,7 +83,13 @@ class BatchSelectionTest {
 
     @Test
     fun combineForAllImportsAnywayWhatCantCombineYet() {
-        val record = ActivityRecord(Sport.RIDE, Instant.parse("2026-09-01T09:00:00Z"), 7200, Instant.parse("2026-09-01T12:00:00Z"))
+        val record =
+            ActivityRecord(
+                Sport.RIDE,
+                startedAt = Instant.parse("2026-09-01T09:00:00Z"),
+                elapsedTime = 7200,
+                createdAt = Instant.parse("2026-09-01T12:00:00Z"),
+            )
         // Still in the outbox: no CID yet, so it can't be combined with.
         val uploading =
             ActivityMatch(DuplicateOf.Existing(OwnActivity(AtUri("at://did:plc:a/app.activitytracker.feed.activity/3k"), null, record)))

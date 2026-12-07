@@ -20,7 +20,7 @@ class SourceFile(
 ) {
     companion object {
         /** The lexicon's `maxSize` for the stored file. */
-        const val MAX_STORED_BYTES = ActivitySourceRecord.MAX_FILE_BYTES
+        const val MAX_STORED_BYTES = ActivitySourceRecord.MAX_FILE_SIZE
 
         private const val KEY_BYTES = 16
 

@@ -24,7 +24,7 @@ class ChartAttributionTest {
     private fun combined(vararg ranking: String) =
         CombinedActivity(
             members = ranking.map { uri(it) },
-            sources = listOf(ChannelSource(StreamChannel.HEART_RATE, ranking.map { uri(it) })),
+            sources = listOf(ChannelSource(StreamChannel.HEART_RATE, members = ranking.map { uri(it) })),
         )
 
     @Test
@@ -33,7 +33,10 @@ class ChartAttributionTest {
         val credits =
             ChartAttribution.of(
                 StreamChannel.POWER,
-                CombinedActivity(members.map { it.uri }, listOf(ChannelSource(StreamChannel.POWER, listOf(uri("edge"))))),
+                CombinedActivity(
+                    members.map { it.uri },
+                    sources = listOf(ChannelSource(StreamChannel.POWER, members = listOf(uri("edge")))),
+                ),
                 members,
             )
         assertEquals(listOf(Credit(uri("edge"), at("09:00"), at("11:00"))), credits)
@@ -59,7 +62,7 @@ class ChartAttributionTest {
     @Test
     fun aChannelLeftOutOrUnrankedHasNoCredit() {
         val members = listOf(member("edge", "09:00", "11:00"), member("watch", "09:00", "11:00"))
-        val excluded = CombinedActivity(members.map { it.uri }, listOf(ChannelSource(StreamChannel.POWER, emptyList())))
+        val excluded = CombinedActivity(members.map { it.uri }, sources = listOf(ChannelSource(StreamChannel.POWER, members = emptyList())))
         assertEquals(emptyList(), ChartAttribution.of(StreamChannel.POWER, excluded, members))
         assertEquals(emptyList(), ChartAttribution.of(StreamChannel.CADENCE, excluded, members))
     }
