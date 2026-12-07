@@ -52,6 +52,7 @@ import io.github.solcott.activitytracker.app.text.CardStatsText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.DayText
 import io.github.solcott.activitytracker.app.text.DiveText
+import io.github.solcott.activitytracker.app.text.DomainText
 import io.github.solcott.activitytracker.app.text.DurationText
 import io.github.solcott.activitytracker.app.text.ErrorTexts
 import io.github.solcott.activitytracker.app.text.LabelText
@@ -173,6 +174,7 @@ class SharedTextNamesTest {
                 listOf(CreatePlaceTexts.nameTitle, CreatePlaceTexts.unnamed, CreatePlaceTexts.visibilityTitle, CreatePlaceTexts.limitLine) +
                 listOf(false, true).map(CreatePlaceTexts::publish) +
                 listOf(false, true).flatMap { touch -> listOf(false, true).map { MapBrowseTexts.rowAction(it, touch) } } +
+                listOf(DomainText.badge("drapertrails.org"), DomainText.description("drapertrails.org")) +
                 // The string an unknown sensor falls back to.
                 (LabelText.sensorType("unknown") as AppText.Named).fallback!!
         assertAllExist(texts)

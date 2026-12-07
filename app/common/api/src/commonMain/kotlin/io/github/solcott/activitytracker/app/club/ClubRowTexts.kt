@@ -75,13 +75,19 @@ object ClubRowTexts {
      * Which of [AVATAR_TONES] quiet tones a club's initial sits on when it has no avatar, picked from its DID so a club keeps its tone
      * everywhere and on every platform.
      */
-    fun avatarTone(club: ClubViewBasic): Int = club.did.value.fold(0) { hash, c -> hash * HASH_STEP + c.code }.mod(AVATAR_TONES)
+    fun avatarTone(club: ClubViewBasic): Int = avatarToneOf(club.did.value)
+
+    /** [avatarTone] for the club whose DID is [did], where only that is at hand (a trail's steward line). */
+    fun avatarToneOf(did: String): Int = did.fold(0) { hash, c -> hash * HASH_STEP + c.code }.mod(AVATAR_TONES)
 
     /**
      * The colour of the tone [avatarTone] picks for [club], light or [dark], as 0xRRGGBB, for both UIs: quiet tones low in chroma so none
      * reads as violet (kept for actions) or amber (likes): sage, sand, slate and clay.
      */
-    fun avatarRgb(club: ClubViewBasic, dark: Boolean): Int = AVATAR_RGB[avatarTone(club) * 2 + if (dark) 1 else 0]
+    fun avatarRgb(club: ClubViewBasic, dark: Boolean): Int = avatarRgbOf(club.did.value, dark)
+
+    /** [avatarRgb] for the club whose DID is [did]. */
+    fun avatarRgbOf(did: String, dark: Boolean): Int = AVATAR_RGB[avatarToneOf(did) * 2 + if (dark) 1 else 0]
 
     /**
      * A row's line parts joined by " · " as a person row's are (`people_dot_pair`: the dot kept on its part's line), so a wrapped line
