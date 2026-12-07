@@ -1,7 +1,7 @@
 package io.github.solcott.activitytracker.app.login
 
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
-import io.github.solcott.activitytracker.data.auth.AuthCoordinator.Status
+import io.github.solcott.activitytracker.data.auth.AuthStatus
 import io.github.solcott.activitytracker.data.auth.HostCheck
 import io.github.solcott.activitytracker.data.auth.PrivateData
 import io.github.solcott.activitytracker.data.auth.SignUpHost
@@ -12,7 +12,7 @@ import kotlinx.collections.immutable.persistentListOf
 
 object LoginSamples {
     private fun state(
-        status: Status,
+        status: AuthStatus,
         handle: String = "alice.test",
         expired: Expiry? = null,
         signingInAgain: Boolean = false,
@@ -22,16 +22,16 @@ object LoginSamples {
     val all: Map<String, LoginState>
         get() =
             mapOf(
-                SampleKind.LOADED to state(Status.Idle, handle = ""),
-                "starting" to state(Status.Starting),
-                "failed" to state(Status.Failed(Status.Stage.Start, DataError.Network)),
-                "expired" to state(Status.Idle, expired = Expiry(recording = false)),
-                "expiredRecording" to state(Status.Idle, expired = Expiry(recording = true)),
-                "signInAgain" to state(Status.Idle, signingInAgain = true),
-                "left" to state(Status.Idle, handle = "", leftHandle = "alice.test"),
-                "waiting" to state(Status.WaitingForBrowser),
-                "expiredFailed" to state(Status.Failed(Status.Stage.Start, DataError.Network), expired = Expiry(recording = true)),
-                "signUpFailed" to state(Status.Failed(Status.Stage.FinishSignUp), handle = ""),
+                SampleKind.LOADED to state(AuthStatus.Idle, handle = ""),
+                "starting" to state(AuthStatus.Starting),
+                "failed" to state(AuthStatus.Failed(AuthStatus.Stage.Start, DataError.Network)),
+                "expired" to state(AuthStatus.Idle, expired = Expiry(recording = false)),
+                "expiredRecording" to state(AuthStatus.Idle, expired = Expiry(recording = true)),
+                "signInAgain" to state(AuthStatus.Idle, signingInAgain = true),
+                "left" to state(AuthStatus.Idle, handle = "", leftHandle = "alice.test"),
+                "waiting" to state(AuthStatus.WaitingForBrowser),
+                "expiredFailed" to state(AuthStatus.Failed(AuthStatus.Stage.Start, DataError.Network), expired = Expiry(recording = true)),
+                "signUpFailed" to state(AuthStatus.Failed(AuthStatus.Stage.FinishSignUp), handle = ""),
             )
 }
 
@@ -45,7 +45,7 @@ object CreateAccountSamples {
         typed: HostRow? = null,
         address: String = "",
         refused: Boolean = false,
-        status: Status = Status.Idle,
+        status: AuthStatus = AuthStatus.Idle,
     ) =
         CreateAccountState(
             persistentListOf(HostRow(bluesky, check)),
@@ -74,7 +74,7 @@ object CreateAccountSamples {
                         HostCheck(PrivateData.PublicOnly, SignUpMethod.InBrowser),
                         typed = HostRow(typedHost, HostCheck(PrivateData.Kept, SignUpMethod.HostPage)),
                         address = "pds.example.com",
-                        status = Status.SignUpPageOpened,
+                        status = AuthStatus.SignUpPageOpened,
                     ),
             )
 }

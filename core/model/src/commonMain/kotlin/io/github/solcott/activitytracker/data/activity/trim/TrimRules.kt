@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.data.activity.trim
 
-import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.Sport
@@ -35,11 +34,4 @@ object TrimRules {
     /** Whether [record] can be trimmed ([refusal]). */
     fun canTrim(record: ActivityRecord, isOwner: Boolean, isCombinedMember: Boolean, streams: ActivityStreamData?): Boolean =
         refusal(record, isOwner, isCombinedMember, streams) == null
-
-    /** Whether [draft], not yet saved, can be trimmed: the same rule, for an activity that isn't combined yet. */
-    fun canTrim(draft: ActivityDraft): Boolean =
-        draft.type.sport != Sport.MULTISPORT &&
-            draft.streams?.legs.isNullOrEmpty() &&
-            draft.dive == null &&
-            draft.streams?.sets.isNullOrEmpty()
 }

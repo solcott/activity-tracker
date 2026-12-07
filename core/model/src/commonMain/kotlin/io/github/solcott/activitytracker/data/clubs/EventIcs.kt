@@ -21,7 +21,7 @@ object EventIcs {
 
     /** [event] as a calendar file, stamped [now]; lines end in CRLF and are folded at 75 octets. */
     fun of(event: ClubEventView, now: Instant): String {
-        val zone = ClubEventRepository.zoneOf(event.timeZone)
+        val zone = ClubEventTimes.zoneOf(event.timeZone)
         val lines = buildList {
             add("BEGIN:VCALENDAR")
             add("VERSION:2.0")

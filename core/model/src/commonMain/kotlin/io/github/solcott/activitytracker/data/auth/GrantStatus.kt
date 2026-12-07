@@ -97,7 +97,7 @@ enum class GrantFeature {
  * the grant covers a collection and [canDeleteSpaces] whether it may delete the athlete's spaces. A PDS without Spaces wins: signing in
  * again can't fix it. Kept apart from `SessionClients` so it can be tested without a session.
  */
-internal fun grantStatusOf(
+fun grantStatusOf(
     hasSpacesScope: Boolean,
     unsupported: Boolean,
     canDeleteSpaces: Boolean,

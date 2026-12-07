@@ -4,6 +4,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.lexicon.app.Sport
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -73,3 +74,7 @@ class TrimDrafts {
         drafts.update { it - id }
     }
 }
+
+/** Whether [draft], not yet saved, can be trimmed: [TrimRules]' rule, for an activity that isn't combined yet. */
+internal fun TrimRules.canTrim(draft: ActivityDraft): Boolean =
+    draft.type.sport != Sport.MULTISPORT && draft.streams?.legs.isNullOrEmpty() && draft.dive == null && draft.streams?.sets.isNullOrEmpty()

@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.data.auth
 
-import androidx.compose.runtime.Immutable
 import co.touchlab.kermit.Logger
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
@@ -11,7 +10,6 @@ import io.github.solcott.activitytracker.atproto.oauth.SignUpUnsupportedExceptio
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.clubs.ClubSignIns
 import io.github.solcott.activitytracker.data.toDataError
-import io.github.solcott.dataresult.DataError
 import io.ktor.http.decodeURLQueryComponent
 import io.ktor.http.parseQueryString
 import io.ktor.util.flattenEntries
@@ -35,77 +33,43 @@ class AuthCoordinator(
     private val clubSignIns: ClubSignIns,
     logger: Logger,
 ) {
-    @Immutable
-    sealed interface Status {
-        data object Idle : Status
-
-        data object Starting : Status
-
-        data object WaitingForBrowser : Status
-
-        data object Completing : Status
-
-        /**
-         * The host can't sign someone up through OAuth, so its own sign-up page was opened instead (auth/create-account): the athlete comes
-         * back and signs in with their new handle.
-         */
-        data object SignUpPageOpened : Status
-
-        /** Sign-in failed at [stage], and why when the failure was classified ([reason]); the UI never shows the failure's own text. */
-        data class Failed(val stage: Stage, val reason: DataError? = null) : Status
-
-        enum class Stage {
-            /** Resolving the handle and opening the browser. */
-            Start,
-
-            /** Exchanging the redirect for tokens. */
-            Complete,
-
-            /** No account was found for the handle: a lookup answered that it points at no DID. */
-            FindAccount,
-
-            /** A sign-up came back but its account couldn't be kept; the athlete signs in with their new handle (auth/create-account). */
-            FinishSignUp,
-        }
-    }
-
     private val log = logger.withTag("AuthCoordinator")
 
-    val status: StateFlow<Status>
-        field = MutableStateFlow<Status>(Status.Idle)
+    val status: StateFlow<AuthStatus>
+        field = MutableStateFlow<AuthStatus>(AuthStatus.Idle)
 
     suspend fun signIn(handle: String) {
-        status.value = Status.Starting
+        status.value = AuthStatus.Starting
         runSuspendCatching {
             browser.open(auth.beginSignIn(handle))
-            status.value = Status.WaitingForBrowser
+            status.value = AuthStatus.WaitingForBrowser
         }
             .onFailure {
                 log.w(it) { "Could not start sign-in" }
                 status.value =
-                    if (it is HandleNotFoundException) Status.Failed(Status.Stage.FindAccount)
-                    else Status.Failed(Status.Stage.Start, it.toDataError())
+                    if (it is HandleNotFoundException) AuthStatus.Failed(AuthStatus.Stage.FindAccount)
+                    else AuthStatus.Failed(AuthStatus.Stage.Start, it.toDataError())
             }
     }
 
     /**
      * Creates an account at [host], a PDS's URL, through OAuth `prompt=create`, with the same statuses as [signIn]. A host that can't do
-     * that gets [signUpPage] opened instead ([Status.SignUpPageOpened]).
+     * that gets [signUpPage] opened instead ([AuthStatus.SignUpPageOpened]).
      */
     suspend fun signUp(host: String, signUpPage: String) {
-        status.value = Status.Starting
+        status.value = AuthStatus.Starting
         runSuspendCatching {
             try {
                 browser.open(auth.beginSignUp(host))
-                status.value = Status.WaitingForBrowser
+                status.value = AuthStatus.WaitingForBrowser
             } catch (_: SignUpUnsupportedException) {
                 browser.open(signUpPage)
-                status.value = Status.SignUpPageOpened
+                status.value = AuthStatus.SignUpPageOpened
             }
         }
             .onFailure {
                 log.w(it) { "Could not start sign-up" }
-                status.value = Status.Failed(Status.Stage.Start, it.toDataError())
+                status.value = AuthStatus.Failed(AuthStatus.Stage.Start, it.toDataError())
             }
     }
 
@@ -115,21 +79,21 @@ class AuthCoordinator(
             clubSignIns.complete(params)
             return
         }
-        status.value = Status.Completing
+        status.value = AuthStatus.Completing
         runSuspendCatching {
             auth.completeSignIn(params)
-            status.value = Status.Idle
+            status.value = AuthStatus.Idle
         }
             .onFailure {
                 log.w(it) { "Sign-in failed" }
                 status.value =
-                    if (it is SignUpNotFinishedException) Status.Failed(Status.Stage.FinishSignUp)
-                    else Status.Failed(Status.Stage.Complete, it.toDataError())
+                    if (it is SignUpNotFinishedException) AuthStatus.Failed(AuthStatus.Stage.FinishSignUp)
+                    else AuthStatus.Failed(AuthStatus.Stage.Complete, it.toDataError())
             }
     }
 
     fun cancelled() {
-        status.value = Status.Idle
+        status.value = AuthStatus.Idle
     }
 }
 

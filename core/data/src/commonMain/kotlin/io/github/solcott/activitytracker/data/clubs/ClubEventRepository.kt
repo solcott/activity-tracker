@@ -38,7 +38,6 @@ import io.github.solcott.activitytracker.lexicon.community.CalendarEventRecord
 import io.github.solcott.activitytracker.lexicon.community.CalendarEventStatus
 import io.github.solcott.activitytracker.lexicon.community.CalendarLocation
 import io.github.solcott.activitytracker.lexicon.community.CalendarRsvpRecord
-import io.github.solcott.activitytracker.lexicon.community.CalendarRsvpStatus
 import io.github.solcott.activitytracker.lexicon.community.MAX_DESCRIPTION_GRAPHEMES
 import io.github.solcott.activitytracker.lexicon.community.MAX_NAME_GRAPHEMES
 import io.github.solcott.activitytracker.lexicon.community.of
@@ -54,7 +53,6 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.DatePeriod
-import kotlinx.datetime.IllegalTimeZoneException
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atTime
@@ -116,18 +114,6 @@ data class ClubEventDraft(
 enum class SeriesScope {
     THIS,
     THIS_AND_FOLLOWING,
-}
-
-/** What a member answers an event. */
-enum class RsvpAnswer(val status: String) {
-    GOING(CalendarRsvpStatus.GOING),
-    MAYBE(CalendarRsvpStatus.INTERESTED),
-    NOT_GOING(CalendarRsvpStatus.NOT_GOING);
-
-    companion object {
-        /** The answer a `CalendarRsvpStatus` value shows as; null for none or one no one knows. */
-        fun of(status: String?): RsvpAnswer? = status?.let { s -> entries.firstOrNull { it.status == CalendarRsvpStatus.of(s) } }
-    }
 }
 
 /**
@@ -209,7 +195,7 @@ class ClubEventRepository(private val clients: SessionClients, private val sessi
     }
 
     private suspend fun create(club: Did, draft: ClubEventDraft): AtUri {
-        val zone = zoneOf(draft.timeZone)
+        val zone = ClubEventTimes.zoneOf(draft.timeZone)
         val now = clock.now()
         val seriesId = if (draft.weekly) Tid.next(clock) else null
         val starts = if (seriesId != null) weeklyStarts(draft.startsAt, zone, ClubEventDraft.SERIES_WEEKS) else listOf(draft.startsAt)
@@ -299,7 +285,7 @@ class ClubEventRepository(private val clients: SessionClients, private val sessi
         val latest = seriesDates(club, series).maxByOrNull { it.startsAt }?.takeUnless { it.cancelled }
         val (event, details) = latest?.let { stored(club, it.rkey) } ?: (null to null)
         if (latest == null || event == null || details == null) return 0
-        val zone = zoneOf(latest.timeZone)
+        val zone = ClubEventTimes.zoneOf(latest.timeZone)
         val duration = latest.endsAt - latest.startsAt
         val now = clock.now()
         var written = 0
@@ -474,14 +460,6 @@ class ClubEventRepository(private val clients: SessionClients, private val sessi
                 date.atTime(local.time).toInstant(zone)
             }
         }
-
-        /** [id] as a zone, UTC when it isn't one: an event without details, or another app's, reads in UTC. */
-        fun zoneOf(id: String): TimeZone =
-            try {
-                TimeZone.of(id)
-            } catch (_: IllegalTimeZoneException) {
-                TimeZone.UTC
-            }
 
         private fun fnv1a(text: String): Long {
             var hash = -0x340d631b7bdddcdbL

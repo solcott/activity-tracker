@@ -9,7 +9,6 @@ import io.github.solcott.activitytracker.data.activity.writeSelfRecord
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.Nsid
-import io.github.solcott.activitytracker.lexicon.app.GroupMode
 import io.github.solcott.activitytracker.lexicon.app.GroupPrefsRecord
 import io.github.solcott.activitytracker.lexicon.app.RKEY
 import io.github.solcott.activitytracker.lexicon.app.Visibility
@@ -17,24 +16,6 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-
-/** The athlete's grouping choice as read (feed/group-activities): never chosen (no record), off, or with whom. */
-enum class GroupChoice(val mode: String?) {
-    NEVER_ASKED(null),
-    OFF(GroupMode.OFF),
-    /** Grouped only with opted-in athletes they follow or who follow them. */
-    CONNECTED(GroupMode.CONNECTED),
-    /** Grouped with any opted-in athlete. */
-    ANYONE(GroupMode.ANYONE);
-
-    val isOn: Boolean
-        get() = this == CONNECTED || this == ANYONE
-
-    companion object {
-        /** The choice a stored [mode] means; an unknown one counts as [OFF]. */
-        fun of(mode: String): GroupChoice = entries.firstOrNull { it.mode == mode && it != NEVER_ASKED } ?: OFF
-    }
-}
 
 /**
  * The athlete's grouping choice: the `actor.groupPrefs` record in their `self` space. While it's on, each activity with a track gets a

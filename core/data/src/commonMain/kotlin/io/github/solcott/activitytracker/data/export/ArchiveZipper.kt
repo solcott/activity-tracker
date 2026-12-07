@@ -17,9 +17,9 @@ import no.synth.kmpzip.zip.ZipEntry
  * picked, or OPFS on the web, whose writes are asynchronous). Entries that are already compressed (gzip, images) are stored; the rest are
  * deflated. ZIP64 records are written when the archive needs them. Original files' blobs are left out: they're in `activities/`.
  */
-class ArchiveZipper(private val files: ExportFiles) {
+class ArchiveZipper(private val files: ExportFiles) : ArchiveSource {
     /** Writes export [id]'s archive, its entries dated [at] (zip times are local, with no zone), to [write]. */
-    suspend fun zip(id: String, at: LocalDateTime, write: suspend (ByteArray) -> Unit) {
+    override suspend fun zip(id: String, at: LocalDateTime, write: suspend (ByteArray) -> Unit) {
         val time = dosTime(at)
         val buffer = Buffer()
         val zip = ZipOutputStream(buffer)

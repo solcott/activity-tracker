@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.data.activity
 
-import androidx.compose.runtime.Immutable
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.activityfile.ExportActivity
@@ -28,7 +27,6 @@ import io.github.solcott.activitytracker.lexicon.app.SourceFormat
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.TrainingLoad
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
-import io.github.solcott.activitytracker.location.Gpx
 import io.github.solcott.activitytracker.location.LocationSample
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
@@ -37,30 +35,6 @@ import kotlinx.datetime.FixedOffsetTimeZone
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.toLocalDateTime
-
-/** A file format an activity exports as. */
-enum class ExportFormat(val extension: String, val mimeType: String) {
-    GPX("gpx", Gpx.MIME_TYPE),
-    TCX("tcx", "application/vnd.garmin.tcx+xml"),
-    FIT("fit", "application/vnd.ant.fit"),
-    /** Dives only. Share targets know `application/xml`; logbook apps go by the `.uddf` extension. */
-    UDDF("uddf", "application/xml"),
-}
-
-/** An exported file waiting to be handed to the platform. Equal by name, type and the very same bytes, so it's cheap to compare. */
-@Immutable
-class ExportedFile(val name: String, val mimeType: String, val bytes: ByteArray) {
-    override fun equals(other: Any?): Boolean =
-        other is ExportedFile && other.name == name && other.mimeType == mimeType && other.bytes === bytes
-
-    override fun hashCode(): Int = name.hashCode() * HASH_PRIME + mimeType.hashCode()
-
-    override fun toString(): String = "ExportedFile($name, $mimeType, ${bytes.size} bytes)"
-
-    private companion object {
-        const val HASH_PRIME = 31
-    }
-}
 
 /** The activity still has writes in the outbox, so a file built now would miss what's queued. */
 class NotSentYetException : IllegalStateException("The activity can be exported once it's sent")

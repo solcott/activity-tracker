@@ -13,8 +13,8 @@ import io.github.solcott.activitytracker.atproto.oauth.OAuthClient
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSessionManager
 import io.github.solcott.activitytracker.data.auth.AuthBrowser
 import io.github.solcott.activitytracker.data.auth.AuthCoordinator
-import io.github.solcott.activitytracker.data.auth.AuthCoordinator.Status
 import io.github.solcott.activitytracker.data.auth.AuthRepository
+import io.github.solcott.activitytracker.data.auth.AuthStatus
 import io.github.solcott.activitytracker.data.auth.InMemorySecretCipher
 import io.github.solcott.activitytracker.data.auth.RoomOAuthStore
 import io.github.solcott.activitytracker.data.auth.SignUpHostChecker
@@ -92,17 +92,17 @@ class LoginThroughHostTest {
         backgroundScope.launch { host.run(HostClock.Immediate) { error("nobody signs in here") } }
         val login = host.root.filterIsInstance<RootState.SignedOut>().first().login
         val first = login.state.filterIsInstance<LoginState>().first()
-        assertIs<Status.Idle>(first.status)
+        assertIs<AuthStatus.Idle>(first.status)
 
         // What a native field does: sets the text on the state's own field, then sends the event.
         first.handle.setTextAndPlaceCursorAtEnd("Alice.Test")
         first.eventSink(LoginEvent.Submit)
 
-        val starting = login.state.filterIsInstance<LoginState>().first { it.status is Status.Starting }
+        val starting = login.state.filterIsInstance<LoginState>().first { it.status is AuthStatus.Starting }
         assertEquals(true, starting.busy)
         answer.complete(Unit)
-        val failed = login.state.filterIsInstance<LoginState>().first { it.status is Status.Failed }
-        assertEquals(Status.Stage.FindAccount, assertIs<Status.Failed>(failed.status).stage)
+        val failed = login.state.filterIsInstance<LoginState>().first { it.status is AuthStatus.Failed }
+        assertEquals(AuthStatus.Stage.FindAccount, assertIs<AuthStatus.Failed>(failed.status).stage)
         assertEquals(listOf<String?>("alice.test"), resolved, "the presenter read the text set from outside the composition")
     }
 }

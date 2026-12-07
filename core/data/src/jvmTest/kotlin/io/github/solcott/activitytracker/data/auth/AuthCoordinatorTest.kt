@@ -6,7 +6,6 @@ import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.atproto.oauth.OAuthClient
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSessionManager
-import io.github.solcott.activitytracker.data.auth.AuthCoordinator.Status
 import io.github.solcott.activitytracker.data.clubs.testClubSessions
 import io.github.solcott.activitytracker.data.clubs.testClubSignIns
 import io.github.solcott.activitytracker.data.db.inMemoryDatabase
@@ -78,14 +77,14 @@ class AuthCoordinatorTest {
             )
         }
         coordinator.signIn("nobody.test")
-        assertEquals(Status.Failed(Status.Stage.FindAccount), coordinator.status.value)
+        assertEquals(AuthStatus.Failed(AuthStatus.Stage.FindAccount), coordinator.status.value)
     }
 
     @Test
     fun offlineFailsToStartWithANetworkReason() = runTest {
         val coordinator = coordinator { throw IOException("offline") }
         coordinator.signIn("alice.test")
-        assertEquals(Status.Failed(Status.Stage.Start, DataError.Network), coordinator.status.value)
+        assertEquals(AuthStatus.Failed(AuthStatus.Stage.Start, DataError.Network), coordinator.status.value)
     }
 
     /** A host at `pds.test` whose server lists [prompts]; its token names [sub], whose PDS is [subPds]. */
@@ -150,7 +149,7 @@ class AuthCoordinatorTest {
     fun signingUpOpensTheHostsAuthorizationPage() = runTest {
         val coordinator = coordinator(signUpHost(""""login","create""""))
         coordinator.signUp("https://pds.test", "https://pds.test/signup")
-        assertEquals(Status.WaitingForBrowser, coordinator.status.value)
+        assertEquals(AuthStatus.WaitingForBrowser, coordinator.status.value)
         assertTrue(opened.single().startsWith("https://pds.test/oauth/authorize?"))
     }
 
@@ -158,7 +157,7 @@ class AuthCoordinatorTest {
     fun aHostWithoutCreateOpensItsSignUpPage() = runTest {
         val coordinator = coordinator(signUpHost(""""login","consent""""))
         coordinator.signUp("https://pds.test", "https://pds.test/signup")
-        assertEquals(Status.SignUpPageOpened, coordinator.status.value)
+        assertEquals(AuthStatus.SignUpPageOpened, coordinator.status.value)
         assertEquals(listOf("https://pds.test/signup"), opened)
     }
 
@@ -166,7 +165,7 @@ class AuthCoordinatorTest {
     fun aHostWhoseServerCantBeReachedOpensItsSignUpPage() = runTest {
         val coordinator = coordinator { throw IOException("offline") }
         coordinator.signUp("https://pds.test", "https://pds.test/signup")
-        assertEquals(Status.SignUpPageOpened, coordinator.status.value)
+        assertEquals(AuthStatus.SignUpPageOpened, coordinator.status.value)
         assertEquals(listOf("https://pds.test/signup"), opened)
     }
 
@@ -175,8 +174,8 @@ class AuthCoordinatorTest {
         val coordinator = coordinator(signUpHost(""""create""""))
         coordinator.signUp("https://pds.test", "https://pds.test/signup")
         coordinator.handleRedirect(mapOf("error" to "access_denied", "state" to checkNotNull(parState), "iss" to "https://pds.test"))
-        val failed = assertIs<Status.Failed>(coordinator.status.value)
-        assertEquals(Status.Stage.Complete, failed.stage)
+        val failed = assertIs<AuthStatus.Failed>(coordinator.status.value)
+        assertEquals(AuthStatus.Stage.Complete, failed.stage)
     }
 
     @Test
@@ -184,7 +183,7 @@ class AuthCoordinatorTest {
         val coordinator = coordinator(signUpHost(""""create"""", subPds = "https://other.test"))
         coordinator.signUp("https://pds.test", "https://pds.test/signup")
         coordinator.handleRedirect(mapOf("code" to "c1", "state" to checkNotNull(parState), "iss" to "https://pds.test"))
-        assertEquals(Status.Failed(Status.Stage.FinishSignUp), coordinator.status.value)
+        assertEquals(AuthStatus.Failed(AuthStatus.Stage.FinishSignUp), coordinator.status.value)
     }
 
     @Test

@@ -51,7 +51,7 @@ import io.github.solcott.activitytracker.composeApp.resources.action_cancel
 import io.github.solcott.activitytracker.composeApp.resources.app_name
 import io.github.solcott.activitytracker.composeApp.resources.login_handle_label
 import io.github.solcott.activitytracker.composeApp.resources.login_waiting_for_browser
-import io.github.solcott.activitytracker.data.auth.AuthCoordinator.Status
+import io.github.solcott.activitytracker.data.auth.AuthStatus
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -140,11 +140,11 @@ private fun SignInControls(state: LoginState) {
             onKeyboardAction = { state.eventSink(LoginEvent.Submit) },
             modifier = Modifier.fillMaxWidth(),
         )
-        (state.status as? Status.Failed)?.let {
+        (state.status as? AuthStatus.Failed)?.let {
             Text(LoginTexts.failure(it).string(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
         }
         when {
-            state.status == Status.WaitingForBrowser -> {
+            state.status == AuthStatus.WaitingForBrowser -> {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(Res.string.login_waiting_for_browser), Modifier.weight(1f))
                     AppTextButton(onClick = { state.eventSink(LoginEvent.Cancel) }) { Text(stringResource(Res.string.action_cancel)) }

@@ -25,7 +25,6 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.Tid
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteView
-import io.github.solcott.activitytracker.lexicon.app.DiveSiteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.PostEmbed
 import io.github.solcott.activitytracker.lexicon.app.PostEmbedView
 import io.github.solcott.activitytracker.lexicon.app.PostProposalStatus
@@ -38,7 +37,6 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentNameViewerVote
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameVoteDirection
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameVoteRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
-import io.github.solcott.activitytracker.lexicon.app.SegmentViewBasic
 import io.github.solcott.activitytracker.lexicon.app.TimelineItem
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.mapPost
@@ -366,9 +364,6 @@ class SegmentNames(
  * the athlete's [text], and when the post was first written (null until it is).
  */
 @Immutable data class PostShare(val visibility: String, val text: String? = null, val createdAt: Instant? = null)
-
-/** What a shared proposal names, as the post shows it until the AppView lists it: a segment or a dive site. */
-@Immutable data class SharedPlace(val segment: SegmentViewBasic? = null, val diveSite: DiveSiteViewBasic? = null)
 
 /** The athlete's changes to one segment's names this session: a proposal they sent, and changes to listed proposals by URI. */
 data class SegmentNameChanges(val sent: SegmentNameProposalView? = null, val proposals: Map<String, ProposalChange> = emptyMap()) {

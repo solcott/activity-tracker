@@ -11,7 +11,7 @@ import kotlinx.datetime.toLocalDateTime
  * caller chunk by chunk, so it's never whole in memory and no second copy is kept. Equal by export id.
  */
 @Immutable
-class ExportArchive(val id: String, val name: String, private val at: LocalDateTime, private val zipper: ArchiveZipper) {
+class ExportArchive(val id: String, val name: String, private val at: LocalDateTime, private val zipper: ArchiveSource) {
     /** Writes the zip to [write], chunk by chunk. */
     suspend fun writeTo(write: suspend (ByteArray) -> Unit) = zipper.zip(id, at, write)
 
@@ -28,4 +28,10 @@ class ExportArchive(val id: String, val name: String, private val at: LocalDateT
         fun nameOf(handle: String, startedAt: Instant, zone: TimeZone): String =
             "activity-tracker-${handle.replace(Regex("""[/\\:*?"<>|]"""), "_")}-${startedAt.toLocalDateTime(zone).date}.zip"
     }
+}
+
+/** Where a finished export's zip comes from: the data layer zips its files on demand, chunk by chunk (auth/data-export). */
+fun interface ArchiveSource {
+    /** Writes export [id]'s zip, its entries dated [at], to [write], chunk by chunk. */
+    suspend fun zip(id: String, at: LocalDateTime, write: suspend (ByteArray) -> Unit)
 }

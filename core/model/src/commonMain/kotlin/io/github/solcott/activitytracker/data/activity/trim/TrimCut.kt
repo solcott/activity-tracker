@@ -7,7 +7,7 @@ import kotlin.math.min
  * become the original less the cut, so a short trim of a device's 45.12 km doesn't turn into a stream sum's 44.70 km.
  */
 @Suppress("LongParameterList") // Each total a cut takes from, and what scales the rest.
-internal class TrimCut
+class TrimCut
 private constructor(
     /** Meters cut, or null when nothing says how far the athlete went. */
     val distance: Double?,

@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.data.clubs
 
-import androidx.compose.runtime.Immutable
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.SpaceScopes
@@ -18,7 +17,6 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.Tid
 import io.github.solcott.activitytracker.lexicon.app.ClubLabelReason
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
-import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.activitytracker.lexicon.app.of
 import io.github.solcott.activitytracker.lexicon.atgrp.ALL
 import io.github.solcott.activitytracker.lexicon.atgrp.LabelerRecord
@@ -42,30 +40,6 @@ import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.github.solcott.dataresult.Outcome
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.Flow
-
-/** What a club's moderator answers a report with (clubs/club-moderation). */
-enum class ReviewAnswer {
-    /** Resolve with no label. */
-    KEEP,
-
-    /** `!hide`: collapsed behind a warning inside the club. */
-    HIDE,
-
-    /** `!takedown`: served to no one in the club but its author. */
-    TAKE_DOWN,
-
-    /** Delete the author's membership. */
-    REMOVE,
-
-    /** Keep the author's membership as `banned` alone, and label their account `banned` in the members space. */
-    BAN,
-
-    /** On a subject its author's appeal reopened: delete the club's `!takedown` and `!hide` labels on it. */
-    REVERSE,
-}
-
-/** A club the athlete moderates with open reports, for the Inbox and Manage club's banner; [view] is the club's row, when it's known. */
-@Immutable data class ClubReportsWaiting(val club: Did, val open: Int, val view: ClubViewBasic? = null)
 
 /** A club session that predates club moderation: it can't write the club's labels, so its holder signs in as the club again. */
 class ClubModerationScopeMissingException(val club: Did) : Exception("Sign in as $club again to moderate it")

@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.app.SingleFlight
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.data.auth.AuthCoordinator
 import io.github.solcott.activitytracker.data.auth.AuthRepository
+import io.github.solcott.activitytracker.data.auth.AuthStatus
 import io.github.solcott.activitytracker.data.auth.EndedSession
 import io.github.solcott.activitytracker.data.auth.HostCheck
 import io.github.solcott.activitytracker.data.auth.SignUpHost
@@ -63,7 +64,7 @@ class LoginPresenter(
                 }
 
                 LoginEvent.CreateAccount -> {
-                    if (status !is AuthCoordinator.Status.WaitingForBrowser && status !is AuthCoordinator.Status.Completing) {
+                    if (status !is AuthStatus.WaitingForBrowser && status !is AuthStatus.Completing) {
                         // A failure or an opened sign-up page from before isn't this page's to show.
                         if (!status.inFlight) coordinator.cancelled()
                         creatingAccount = true
@@ -78,7 +79,7 @@ class LoginPresenter(
      * signs up through the coordinator, one sign-up at a time.
      */
     @Composable
-    private fun presentCreateAccount(status: AuthCoordinator.Status, flights: SingleFlight, onClose: () -> Unit): CreateAccountState {
+    private fun presentCreateAccount(status: AuthStatus, flights: SingleFlight, onClose: () -> Unit): CreateAccountState {
         val checks = remember { mutableStateMapOf<String, HostCheck>() }
         LaunchedEffect(Unit) { SignUpHosts.listed.forEach { host -> launch { checks[host.url] = hostChecker.check(host) } } }
         val address = rememberTextFieldState("")
@@ -113,8 +114,5 @@ class LoginPresenter(
 }
 
 /** Whether a sign-in or sign-up is on its way, so its status isn't this page's to clear. */
-private val AuthCoordinator.Status.inFlight: Boolean
-    get() =
-        this is AuthCoordinator.Status.Starting ||
-            this is AuthCoordinator.Status.WaitingForBrowser ||
-            this is AuthCoordinator.Status.Completing
+private val AuthStatus.inFlight: Boolean
+    get() = this is AuthStatus.Starting || this is AuthStatus.WaitingForBrowser || this is AuthStatus.Completing

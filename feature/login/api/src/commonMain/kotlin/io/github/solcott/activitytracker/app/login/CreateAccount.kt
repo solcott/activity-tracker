@@ -2,7 +2,7 @@ package io.github.solcott.activitytracker.app.login
 
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.text.AppText
-import io.github.solcott.activitytracker.data.auth.AuthCoordinator.Status
+import io.github.solcott.activitytracker.data.auth.AuthStatus
 import io.github.solcott.activitytracker.data.auth.HostCheck
 import io.github.solcott.activitytracker.data.auth.PrivateData
 import io.github.solcott.activitytracker.data.auth.SignUpHost
@@ -23,12 +23,12 @@ data class CreateAccountState(
     val typed: HostRow?,
     /** The typed text isn't a host's address; nothing was opened. */
     val addressRefused: Boolean,
-    val status: Status,
+    val status: AuthStatus,
     val eventSink: (CreateAccountEvent) -> Unit,
 ) {
     /** Sign up is running or waiting for the browser, so no other may start. */
     val busy: Boolean
-        get() = status is Status.Starting || status is Status.Completing || status is Status.WaitingForBrowser
+        get() = status is AuthStatus.Starting || status is AuthStatus.Completing || status is AuthStatus.WaitingForBrowser
 }
 
 /** One host on the page: [check] is null while it's being checked. Sign up is offered whatever it found. */
@@ -91,11 +91,11 @@ object CreateAccountTexts {
         }
 
     /** A line for [status] on this page: waiting, the host's page opened, or a failure (ui/error-messages); null for none. */
-    fun status(status: Status): AppText? =
+    fun status(status: AuthStatus): AppText? =
         when (status) {
-            Status.WaitingForBrowser -> AppText.named("login_waiting_for_browser")
-            Status.SignUpPageOpened -> AppText.named("create_account_page_opened")
-            is Status.Failed -> LoginTexts.failure(status)
+            AuthStatus.WaitingForBrowser -> AppText.named("login_waiting_for_browser")
+            AuthStatus.SignUpPageOpened -> AppText.named("create_account_page_opened")
+            is AuthStatus.Failed -> LoginTexts.failure(status)
             else -> null
         }
 }

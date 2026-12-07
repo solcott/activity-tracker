@@ -98,24 +98,6 @@ internal object UploadLog {
     }
 }
 
-/** An upload queue item's state (data/upload-queue). */
-enum class UploadState {
-    /** None of its writes is sent. */
-    Waiting,
-
-    /** Some are sent, or one is being sent. */
-    Uploading,
-
-    /** All are sent. */
-    Uploaded,
-
-    /** One was refused by the server. */
-    Refused,
-
-    /** An imported file that couldn't be read again at save. */
-    Skipped,
-}
-
 /** This item's state, [sending] being the rkey whose write is being sent now ([AccountPacing.sending]). */
 fun UploadItemRow.state(sending: String?): UploadState =
     when {

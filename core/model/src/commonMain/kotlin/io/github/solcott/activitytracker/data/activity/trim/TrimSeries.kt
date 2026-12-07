@@ -11,7 +11,7 @@ import io.github.solcott.activitytracker.location.TrackMath
  * An activity as samples in time order, for measuring what a trim keeps and cuts: seconds since the start, meters from the start, meters of
  * altitude and meters per second. From its streams when they say how far or how fast it went, else from its route.
  */
-internal class TrimSeries(
+class TrimSeries(
     val time: List<Int>,
     /** Meters from the start at each sample, a missing sample carrying the last; null when neither the streams nor the route have it. */
     val distance: List<Double>?,

@@ -5,7 +5,7 @@ import io.github.solcott.activitytracker.app.segment.SegmentTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.StatText
-import io.github.solcott.activitytracker.data.clubs.ClubEventRepository
+import io.github.solcott.activitytracker.data.clubs.ClubEventTimes
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.ClubEventKind
 import io.github.solcott.activitytracker.lexicon.app.ClubEventView
@@ -40,7 +40,7 @@ object ClubEventTexts {
     fun cancelled(event: ClubEventView): Boolean = event.cancelled
 
     /** The zone [event] is written in, UTC when it names none the device knows. */
-    fun zone(event: ClubEventView): TimeZone = ClubEventRepository.zoneOf(event.timeZone)
+    fun zone(event: ClubEventView): TimeZone = ClubEventTimes.zoneOf(event.timeZone)
 
     private fun local(event: ClubEventView): LocalDateTime = event.startsAt.toLocalDateTime(zone(event))
 

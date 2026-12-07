@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.data.divesites
 
-import androidx.compose.runtime.Immutable
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.data.AREA_CAP
@@ -105,6 +104,3 @@ class DiveSiteRepository(private val clients: SessionClients) {
 
 /** The sites in an area, and whether there were more than [DiveSiteRepository.areaSites] read. */
 data class AreaSites(val sites: List<DiveSiteView>, val capped: Boolean)
-
-/** A Regulars page's meta: the viewer's own entry, null when they aren't on the board. */
-@Immutable data class RegularsMeta(val viewer: DiveSiteRegularEntry? = null)

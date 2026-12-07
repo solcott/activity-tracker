@@ -3,7 +3,7 @@ package io.github.solcott.activitytracker.app.login
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.allStringResources
-import io.github.solcott.activitytracker.data.auth.AuthCoordinator.Status
+import io.github.solcott.activitytracker.data.auth.AuthStatus
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -16,7 +16,7 @@ class LoginTextNamesTest {
         val texts =
             LoginTexts.promises.flatMap { listOfNotNull(it.title, it.line, it.more) } +
                 notices.flatMap { listOf(LoginTexts.noticeTitle(it), LoginTexts.noticeLine(it)) } +
-                Status.Stage.entries.map { LoginTexts.failure(Status.Failed(it)) } +
+                AuthStatus.Stage.entries.map { LoginTexts.failure(AuthStatus.Failed(it)) } +
                 listOf(LoginTexts.headline, LoginTexts.newToAtproto, LoginTexts.createAccount) +
                 listOf(LoginTexts.signIn(state(signingInAgain = false)), LoginTexts.signIn(state(signingInAgain = true)))
         val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources }
@@ -24,7 +24,7 @@ class LoginTextNamesTest {
     }
 
     private fun state(signingInAgain: Boolean) =
-        LoginState(textFieldStateOf(), Status.Idle, signingInAgain = signingInAgain, eventSink = {})
+        LoginState(textFieldStateOf(), AuthStatus.Idle, signingInAgain = signingInAgain, eventSink = {})
 
     private fun names(text: AppText): List<String> =
         when (text) {
