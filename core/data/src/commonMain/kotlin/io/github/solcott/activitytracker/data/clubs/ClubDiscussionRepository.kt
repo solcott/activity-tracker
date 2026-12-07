@@ -19,6 +19,7 @@ import io.github.solcott.activitytracker.data.db.ClubDiscussionSeenEntity
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
+import io.github.solcott.activitytracker.data.feed.toggleDelta
 import io.github.solcott.activitytracker.data.isPendingCid
 import io.github.solcott.activitytracker.data.outcomeFlow
 import io.github.solcott.activitytracker.data.outcomeOf
@@ -336,6 +337,6 @@ val ClubThreadView.isPending: Boolean
 fun ClubThreadView.withLikeOverrides(overrides: Map<String, AtUri?>): ClubThreadView {
     if (uri.value !in overrides) return this
     val mine = overrides[uri.value]
-    val delta = if (mine != null && viewer?.like == null) 1 else if (mine == null && viewer?.like != null) -1 else 0
+    val delta = toggleDelta(mine, reported = viewer?.like != null)
     return copy(likeCount = (likeCount + delta).coerceAtLeast(0), viewer = (viewer ?: ClubThreadViewerState()).copy(like = mine))
 }
