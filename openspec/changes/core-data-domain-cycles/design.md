@@ -57,21 +57,20 @@ The helpers `NewPhoto`, `HeldPhotos`, `SessionClients.upload` and `mediaViews` (
 
 *Alternative:* a new package such as `data.media`. That was rejected because it changes imports in about 10 files for no gain: a split package is already the norm here.
 
-### 3. `feedstate` takes the overlays and the cache-level operations activity needs
+### 3. `feedstate` takes the overlays and the cache writes; `activity` reads views through a hook
 A new `@SingleIn(SessionScope::class)` class `FeedState` in package `data.feedstate` owns:
 - `localLikes`, `localPosts`, `heldPhotos`, `rewrites`, `localStreams`, `deletes`, `localComments`, `commentMoves`, `localBlocks`, `localReposts`, `localQuotes` and `likeOverrides`;
-- the Room feed-cache writes `updateCached`, `updateCachedCounts` and `updateCachedPost`;
-- the AppView reads `activity` uses: `activity(uri)`, `streams(uri)` and the view-level range read behind `ownViewsStartedBetween`.
+- the Room feed-cache writes `updateCached`, `updateCachedCounts` and `updateCachedPost`.
 
-The `Local*` files, `CommentCountMoves`, `InteractionSubject` (with `CachedLike`, `asSubject` and `SentComment`) and `FeedDiscards` move into `feedstate`.
+The `Local*` files, `CommentCountMoves`, `InteractionSubject` and `CachedLike` move into `feedstate`. None of them uses anything in `:core-data` beyond the base.
 
-`FeedRepository` takes `FeedState`. It keeps its timeline, author, post, comment and club reads, and everything that returns `OwnActivity`. It forwards each overlay property it exposes today (`val heldPhotos get() = state.heldPhotos`, and so on) and the moved reads, so presenters keep compiling.
+The AppView reads `activity` uses, `activity(uri)`, `streams(uri)` and `ownViewsStartedBetween`, stay in `FeedRepository`. `activity(uri)` brings the comment-count lookup and block settling with it, which are the feed's own logic. `activity` declares `ActivityViews` with those three methods, and `FeedRepository` implements it with `@ContributesBinding(SessionScope::class)`.
 
-Domain code in `:core-data` that needs only the overlays or those reads takes `FeedState` in place of `FeedRepository`: `activity`, plus `profile/BlockRepository` and `RecentSearches` and `segments/SegmentNames` where that's enough.
+`FeedRepository` takes `FeedState`, and forwards each overlay property and cache write it exposes today, so presenters keep compiling. Domain code in `:core-data` that needs only the overlays or the cache writes takes `FeedState` in place of `FeedRepository`.
 
-*Rule for the implementer:* if a member that is to move needs a type from `activity` (for example, it returns `OwnActivity`), it stays in `FeedRepository`, and its caller in `activity` gets it through a hook (Decision 4). Record each such case in tasks.md.
+*Revised during apply:* the first draft moved the three reads into `FeedState` too. Keeping them in `FeedRepository` behind a hook moves far less code and keeps the comment-count logic in one place.
 
-*Alternative:* move all of `FeedRepository` below `activity`. That was rejected because its own-activity reads build `OwnActivity` from outbox rows, which is `activity`'s knowledge.
+*Alternative:* move all of `FeedRepository` below `activity`. Rejected: its own-activity reads build `OwnActivity` from outbox rows, which is `activity`'s knowledge.
 
 ### 4. Inversions from `activity`: single bindings that the higher domain contributes
 Each hook is an interface in `data.activity`, implemented in the higher domain with `@ContributesBinding(SessionScope::class)`:
