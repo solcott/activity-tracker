@@ -46,6 +46,8 @@ class ModuleBoundariesTest {
         assertNotNull(boundaryViolation(":feature-login-api", ":core-data"))
         assertNotNull(boundaryViolation(":feature-login-api", ":core-atproto"))
         assertNotNull(boundaryViolation(":app-common-api", ":core-atproto"))
+        assertNotNull(boundaryViolation(":app-common-api", ":core-data-base"))
+        assertNotNull(boundaryViolation(":feature-login-api", ":core-data-base"))
         // Their presenters and the shared presenter helpers take the repositories.
         assertNull(boundaryViolation(":feature-login-presenter", ":core-data"))
         assertNull(boundaryViolation(":app-common-presenter", ":core-data"))
@@ -56,6 +58,17 @@ class ModuleBoundariesTest {
         assertNull(boundaryViolation(":ui-designsystem", ":core-model"))
         assertNotNull(boundaryViolation(":ui-designsystem", ":core-data"))
         assertNotNull(boundaryViolation(":ui-resources", ":core-data"))
+        assertNotNull(boundaryViolation(":ui-designsystem", ":core-data-base"))
+        assertNotNull(boundaryViolation(":ui-resources", ":core-data-base"))
+    }
+
+    @Test
+    fun `the data layer's shared plumbing names no domain`() {
+        assertNotNull(boundaryViolation(":core-data-base", ":core-data"))
+        assertNull(boundaryViolation(":core-data-base", ":core-model"))
+        assertNull(boundaryViolation(":core-data-base", ":core-atproto"))
+        assertNull(boundaryViolation(":core-data", ":core-data-base"))
+        assertNull(boundaryViolation(":feature-login-presenter", ":core-data-base"))
     }
 
     @Test

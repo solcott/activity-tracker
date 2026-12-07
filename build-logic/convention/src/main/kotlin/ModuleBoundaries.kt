@@ -29,8 +29,12 @@ internal const val APP_LINKS = ":app-links"
 internal const val UI_DESIGNSYSTEM = ":ui-designsystem"
 internal const val UI_RESOURCES = ":ui-resources"
 internal const val CORE_DATA = ":core-data"
+internal const val CORE_DATA_BASE = ":core-data-base"
 internal const val CORE_MODEL = ":core-model"
 internal const val CORE_ATPROTO = ":core-atproto"
+
+/** The data layer: the domains' repositories and the plumbing they share. Kept off the same modules (dev/module-boundaries). */
+internal val DATA_LAYER = setOf(CORE_DATA, CORE_DATA_BASE)
 
 /** The only project modules the pure models (`:core-model`) may declare: no data layer, atproto client or sensors. */
 internal val CORE_MODEL_DEPENDENCIES = setOf(":core-lexicon", ":core-activityfile", ":core-location")
@@ -71,13 +75,15 @@ internal fun boundaryViolation(from: String, to: String): String? {
     val fromFeature = featureOf(from)
     val toFeature = featureOf(to)
     return when {
-        from.startsWith(":ui-") && to == CORE_DATA -> "design-system modules depend on :core-model, never on :core-data"
+        from.startsWith(":ui-") && to in DATA_LAYER -> "design-system modules depend on :core-model, never on the data layer ($to)"
+        // The shared plumbing names no domain: the domains in :core-data build on it (dev/module-boundaries).
+        from == CORE_DATA_BASE && to == CORE_DATA -> "$CORE_DATA_BASE never depends on $CORE_DATA: the domains build on it"
         from == CORE_MODEL && to !in CORE_MODEL_DEPENDENCIES ->
             "$CORE_MODEL depends only on ${CORE_MODEL_DEPENDENCIES.sorted().joinToString()}"
         fromKind == ModuleKind.Presenter && toKind == ModuleKind.Ui -> "presenter modules never depend on UI modules"
         fromKind == ModuleKind.Ui && toKind == ModuleKind.Presenter -> "UI modules never depend on presenter modules"
         // A contract carries values, never the code that loads them: its types are in :core-model (dev/module-boundaries).
-        fromKind == ModuleKind.Api && (to == CORE_DATA || to == CORE_ATPROTO) ->
+        fromKind == ModuleKind.Api && (to in DATA_LAYER || to == CORE_ATPROTO) ->
             "API modules never depend on the data layer or the atproto client: their types are in $CORE_MODEL"
         fromKind == ModuleKind.Api && toKind != ModuleKind.Api && !to.startsWith(":core-") ->
             "API modules depend only on other API modules, the shared contracts and :core-*"
