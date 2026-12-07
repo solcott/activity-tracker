@@ -59,15 +59,15 @@ struct FeedTextTests {
         let imported = try sample("imported")
         let items = imported.items.elements(as: Any.self)
         #expect(items.count == 3)
-        let card = try #require(items.first as? TimelineItem.ImportCard)
+        let card = try #require(items.first as? ImportCardView)
         #expect(imported.keyOf(item: card).hasPrefix("importCard:"))
-        #expect(items[1] is TimelineItem.Activity)
-        #expect(try sample("reposted").items.elements(as: Any.self).first is TimelineItem.Repost)
-        #expect(try sample("posts").items.elements(as: Any.self).first is TimelineItem.Post)
+        #expect(items[1] is ActivityView)
+        #expect(try sample("reposted").items.elements(as: Any.self).first is RepostedPostView)
+        #expect(try sample("posts").items.elements(as: Any.self).first is PostView)
     }
 
     @Test func anImportCardReadsItsLines() throws {
-        let card = try #require(try sample("imported").items.elements(as: Any.self).first as? TimelineItem.ImportCard).card
+        let card = try #require(try sample("imported").items.elements(as: Any.self).first as? ImportCardView)
         #expect(read(ImportCardTexts.shared.title(card: card)) == "Imported 312 activities")
         #expect(read(ImportCardTexts.shared.range(card: card, zone: clock.kotlinZone)) == "Jun 2019 – May 2026")
         #expect(read(ImportCardTexts.shared.summary(card: card, units: .Metric))?.hasPrefix("Ride 201 · Run 98 · Swim 13 · ") == true)
