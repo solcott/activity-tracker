@@ -24,15 +24,18 @@ import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.outcomeFlow
 import io.github.solcott.activitytracker.data.outcomeOf
 import io.github.solcott.activitytracker.lexicon.AtJson
+import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.NoParams
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.Tid
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
+import io.github.solcott.activitytracker.lexicon.app.ClubArea
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberView
 import io.github.solcott.activitytracker.lexicon.app.ClubProfileRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
+import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipApplicationRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubView
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
@@ -51,6 +54,7 @@ import io.github.solcott.activitytracker.lexicon.atgrp.AboutRecord
 import io.github.solcott.activitytracker.lexicon.atgrp.AtgrpScopes
 import io.github.solcott.activitytracker.lexicon.atgrp.CancelJoinRequest
 import io.github.solcott.activitytracker.lexicon.atgrp.CheckAddress
+import io.github.solcott.activitytracker.lexicon.atgrp.CheckGroupHandle
 import io.github.solcott.activitytracker.lexicon.atgrp.ConfigRecord
 import io.github.solcott.activitytracker.lexicon.atgrp.ConfirmationRecord
 import io.github.solcott.activitytracker.lexicon.atgrp.DeleteGroup
@@ -66,6 +70,7 @@ import io.github.solcott.activitytracker.lexicon.atgrp.ProvisionGroup
 import io.github.solcott.activitytracker.lexicon.atgrp.RequestJoin
 import io.github.solcott.activitytracker.lexicon.atgrp.RoleRecord
 import io.github.solcott.activitytracker.lexicon.atgrp.RuleRecord
+import io.github.solcott.activitytracker.lexicon.atgrp.UpdateGroupHandle
 import io.github.solcott.activitytracker.lexicon.atproto.DescribeServer
 import io.github.solcott.activitytracker.lexicon.atproto.GetServiceAuth
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
@@ -74,6 +79,7 @@ import io.github.solcott.activitytracker.lexicon.atproto.SpaceRecordUri
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUpdate
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.github.solcott.activitytracker.lexicon.decodeOrNull
+import io.github.solcott.activitytracker.lexicon.graphemeCount
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.toE7
 import io.github.solcott.dataresult.Outcome
@@ -126,6 +132,38 @@ class ClubDiscussionScopeMissingException(val club: Did) : Exception("Sign in as
  * (clubs/club-events): nothing was written, and they sign in as the club again.
  */
 class ClubEventsScopeMissingException(val club: Did) : Exception("Sign in as $club again to manage its events")
+
+/**
+ * The athlete's session as [club] was granted before trail stewards, so it can't write the club's stewardship application or trail updates,
+ * or create its trails space (clubs/trail-stewards): nothing was written, and they sign in as the club again.
+ */
+class ClubTrailsScopeMissingException(val club: Did) : Exception("Sign in as $club again to look after trails")
+
+/** [domain] doesn't point at the club yet, or isn't a domain the host takes as a handle: Manage club shows the record to add. */
+class ClubDomainNotPointingException(val domain: String, cause: Throwable) : Exception("$domain doesn't point at the club yet", cause)
+
+/**
+ * An organization's application to look after trails (clubs/trail-stewards): an [area] (1e-7 degrees) or [subjects] (`feed.path` and
+ * `feed.segment` URIs), or both, with who it is, its relationship to the land manager and an organization's contact.
+ */
+data class StewardshipApplicationDraft(
+    val about: String,
+    val relationship: String,
+    val contact: String,
+    val area: ClubArea? = null,
+    val subjects: List<AtUri> = emptyList(),
+) {
+    /** Whether Submit is offered: trails or an area, and each text within the lexicon's limits and not blank. */
+    val isValid: Boolean
+        get() =
+            (subjects.isNotEmpty() || area != null) &&
+                subjects.size <= ClubStewardshipApplicationRecord.MAX_SUBJECTS &&
+                fits(about, ClubStewardshipApplicationRecord.MAX_ABOUT_GRAPHEMES) &&
+                fits(relationship, ClubStewardshipApplicationRecord.MAX_RELATIONSHIP_GRAPHEMES) &&
+                fits(contact, ClubStewardshipApplicationRecord.MAX_CONTACT_GRAPHEMES)
+
+    private fun fits(text: String, max: Int) = text.isNotBlank() && graphemeCount(text.trim()) <= max
+}
 
 /** The club host creates clubs only for people it has admitted (group-host 0.10's founders), and this athlete isn't one. */
 class ClubHostClosedException : Exception("The club host creates clubs only for people it has admitted")
@@ -737,6 +775,75 @@ class ClubRepository(
     suspend fun canTurnOnEvents(club: Did): Boolean =
         sessions.scope(club)?.let { SpaceScopes.canCreate(it, Nsid.SPACE_CLUB_EVENTS) } ?: false
 
+    /**
+     * Turns [club]'s trails space on (segments/trail-updates), the first time an approved steward's owner or admin opens Our trails: made
+     * with [trailsSpacePolicy], read by anyone, and the club tells the AppView, which syncs it at once. A session as the club granted
+     * before stewards is refused first ([ClubTrailsScopeMissingException]), creating nothing; one that exists already is kept.
+     */
+    suspend fun turnOnTrails(club: Did) {
+        if (!canTurnOnTrails(club)) throw ClubTrailsScopeMissingException(club)
+        // The policy grants `steward`, and the host refuses a policy naming a role the club lacks: clubs made before stewards have none.
+        setRole(club, ClubRole.STEWARD, STEWARD_ROLE)
+        sessions.asClub(club) { it.createSpace(Nsid.SPACE_CLUB_TRAILS, SELF, trailsSpacePolicy()) }
+        notifyAsClub(club)
+    }
+
+    /** Whether the athlete's session as [club] may create its trails space: false for one granted before stewards, or with none. */
+    suspend fun canTurnOnTrails(club: Did): Boolean =
+        sessions.scope(club)?.let { SpaceScopes.canCreate(it, Nsid.SPACE_CLUB_TRAILS) } ?: false
+
+    /**
+     * Whether [domain] points at [club] yet, through its `_atproto` TXT record or `/.well-known/atproto-did` (clubs/trail-stewards): Manage
+     * club's Check, asked at the club's host as the athlete.
+     */
+    suspend fun domainReady(club: Did, domain: String): Boolean =
+        asMember(club) { it.query(CheckGroupHandle.method, CheckGroupHandle.Params(club, domain.trim().lowercase())) }.ready
+
+    /**
+     * Makes [domain] [club]'s handle, once it points at the club; the AppView shows it, with the domain badge, after its next check of the
+     * club's handle, which the club's notice asks for at once. A domain that doesn't point at the club yet is refused
+     * [ClubDomainNotPointingException], one the host won't take [ClubHandleTakenException].
+     */
+    suspend fun useDomain(club: Did, domain: String) {
+        val handle = domain.trim().lowercase()
+        try {
+            asMember(club) { it.procedure(UpdateGroupHandle.method, UpdateGroupHandle.Input(club, handle)) }
+        } catch (e: XrpcException) {
+            throw when (e.error) {
+                UpdateGroupHandle.NOT_POINTING,
+                UpdateGroupHandle.INVALID_HANDLE -> ClubDomainNotPointingException(handle, e)
+                UpdateGroupHandle.HANDLE_NOT_AVAILABLE -> ClubHandleTakenException(handle)
+                else -> e
+            }
+        }
+        if (sessions.has(club)) runSuspendCatching { notifyAsClub(club) }
+    }
+
+    /**
+     * Writes [club]'s stewardship application into its club space as the club (clubs/trail-stewards), first giving owners and admins the
+     * application's collection on a club made before it, keeping the rest of the space's policy. A session as the club granted before
+     * stewards is refused first ([ClubTrailsScopeMissingException]).
+     */
+    suspend fun applyToSteward(club: Did, application: StewardshipApplicationDraft) {
+        val space = spaceOf(club, Nsid.SPACE_CLUB)
+        val scope = sessions.scope(club)
+        if (scope == null || !SpaceScopes.canWrite(scope, Nsid.SPACE_CLUB, Nsid.CLUB_STEWARDSHIP_APPLICATION)) {
+            throw ClubTrailsScopeMissingException(club)
+        }
+        sessions.asClub(club) { it.grantClubSpaceWrite(space) }
+        val record =
+            ClubStewardshipApplicationRecord(
+                about = application.about.trim(),
+                relationship = application.relationship.trim(),
+                contact = application.contact.trim(),
+                createdAt = clock.now(),
+                area = application.area,
+                subjects = application.subjects,
+            )
+        putAsClub(club, space, Nsid.CLUB_STEWARDSHIP_APPLICATION, SELF, ClubStewardshipApplicationRecord.serializer(), record)
+        runSuspendCatching { notifyAsClub(club) }
+    }
+
     /** Takes [policy] (open, approval or invite) as the club's join policy. */
     suspend fun saveJoinPolicy(club: Did, policy: String) {
         setConfig(club, ConfigRecord(policy))
@@ -1009,6 +1116,12 @@ class ClubRepository(
         /** The host's own `admin` role's powers (group-host 0.8.0), which `owner` keeps once `admin` is narrowed. */
         /** A banned member's only role (clubs/club-moderation): it grants nothing and assigns nothing. */
         val BANNED_ROLE = RoleRecord(displayName = "Banned")
+
+        /**
+         * Members who may post trail updates as the club besides owners and admins (clubs/trail-stewards); its grant is in the trails
+         * space.
+         */
+        val STEWARD_ROLE = RoleRecord(displayName = "Steward")
 
         val OWNER_PERMISSIONS =
             listOf(

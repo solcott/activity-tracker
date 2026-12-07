@@ -1,0 +1,121 @@
+package io.github.solcott.activitytracker.data.clubs
+
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
+import io.github.solcott.activitytracker.atproto.SpaceScopes
+import io.github.solcott.activitytracker.data.activity.NewPhoto
+import io.github.solcott.activitytracker.data.di.SessionClients
+import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.outcomeFlow
+import io.github.solcott.activitytracker.lexicon.AtJson
+import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.Tid
+import io.github.solcott.activitytracker.lexicon.app.ActivityMedia
+import io.github.solcott.activitytracker.lexicon.app.AspectRatio
+import io.github.solcott.activitytracker.lexicon.app.ClubTrailUpdateRecord
+import io.github.solcott.activitytracker.lexicon.app.ClubTrailView
+import io.github.solcott.activitytracker.lexicon.app.GetClubTrails
+import io.github.solcott.activitytracker.lexicon.app.OfficialTrailState
+import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
+import io.github.solcott.dataresult.Outcome
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
+import kotlinx.coroutines.flow.Flow
+
+/**
+ * One trail update as the status sheet holds it (segments/trail-updates): [closed] null leaves the status as the club last set it,
+ * [reopensAt] only with closed, [until] when it stops showing (capped at [MAX_LIFE] from posting), and up to four [photos], already
+ * re-encoded without their metadata.
+ */
+data class TrailUpdateDraft(
+    val subjects: List<AtUri>,
+    val closed: Boolean? = null,
+    val reopensAt: Instant? = null,
+    val notice: String = "",
+    /** `feed.trailReport#conditions` tags. */
+    val conditions: List<String> = emptyList(),
+    val photos: List<NewPhoto> = emptyList(),
+    val until: Instant? = null,
+) {
+    companion object {
+        /** How long an update shows at most: the AppView reads a later expiry as this long after posting. */
+        val MAX_LIFE = 90.days
+    }
+}
+
+/** [club]'s trails space (segments/trail-updates), key `self`: the club's trail updates, which anyone may read. */
+fun clubTrailsSpace(club: Did): SpaceUri = SpaceUri.of(club, Nsid.SPACE_CLUB_TRAILS, "self")
+
+/**
+ * A steward club's trails (clubs/trail-stewards, segments/trail-updates):
+ * - from the AppView, every trail and segment the club looks after with its status ([trails]);
+ * - as the club, through the athlete's session as it ([GroupSessions]), an update to one or several of them ([post]), refused up front when
+ *   that session's grant predates stewards ([ClubTrailsScopeMissingException]). Direct, not queued: a failure shows.
+ */
+@SingleIn(SessionScope::class)
+@Inject
+class ClubTrailRepository(private val clients: SessionClients, private val sessions: GroupSessions, private val clock: Clock) {
+    /** Every trail and segment [club] looks after, closed first, then by name; `NotSteward` while it isn't an approved steward. */
+    fun trails(club: Did): Flow<Outcome<List<ClubTrailView>>> = outcomeFlow {
+        clients.appView.query(GetClubTrails.method, GetClubTrails.Params(club)).trails
+    }
+
+    /**
+     * Whether [club] has its trails space, asked as the club at its own host: the athlete's PDS would want a read grant for the club's
+     * space that only the club's session holds, and refuse the athlete's own as a missing scope.
+     */
+    suspend fun hasTrails(club: Did): Boolean = sessions.asClub(club) { it.getSpace(clubTrailsSpace(club)) } != null
+
+    /**
+     * Whether the athlete's session as [club] may write its trail updates (the widened club scope): without one, or with one granted before
+     * stewards, posting asks them to sign in as the club again.
+     */
+    suspend fun canPost(club: Did): Boolean =
+        sessions.scope(club)?.let { SpaceScopes.canWrite(it, Nsid.SPACE_CLUB_TRAILS, Nsid.CLUB_TRAIL_UPDATE) } ?: false
+
+    /** Posts [draft] as [club]: its photos uploaded as the club first, then one update naming every subject. Returns its URI. */
+    suspend fun post(club: Did, draft: TrailUpdateDraft): AtUri {
+        if (!canPost(club)) throw ClubTrailsScopeMissingException(club)
+        val now = clock.now()
+        val images =
+            draft.photos.take(ClubTrailUpdateRecord.MAX_IMAGES).map { photo ->
+                ActivityMedia.Image(
+                    image = sessions.call(club) { it.uploadBlob(photo.bytes, photo.mimeType) },
+                    aspectRatio = AspectRatio(photo.width.coerceAtLeast(1), height = photo.height.coerceAtLeast(1)),
+                )
+            }
+        val closed = draft.closed
+        val record =
+            ClubTrailUpdateRecord(
+                subjects = draft.subjects.distinct().take(ClubTrailUpdateRecord.MAX_SUBJECTS),
+                expiresAt = expiryOf(draft.until, now),
+                createdAt = now,
+                status = closed?.let { if (it) OfficialTrailState.CLOSED else OfficialTrailState.OPEN },
+                reopensAt = draft.reopensAt?.takeIf { closed == true },
+                notice = draft.notice.trim().takeIf { it.isNotEmpty() },
+                images = images,
+                conditions = draft.conditions.distinct().take(ClubTrailUpdateRecord.MAX_CONDITIONS),
+            )
+        val rkey = Tid.next(clock)
+        sessions.asClub(club) {
+            it.putRecord(
+                clubTrailsSpace(club),
+                Nsid.CLUB_TRAIL_UPDATE,
+                rkey,
+                AtJson.encodeToJsonElement(ClubTrailUpdateRecord.serializer(), record),
+            )
+        }
+        return AtUri.of(club, Nsid.CLUB_TRAIL_UPDATE, rkey)
+    }
+
+    companion object {
+        /** When an update posted [now] stops showing: [until], held between now and [TrailUpdateDraft.MAX_LIFE] from now. */
+        fun expiryOf(until: Instant?, now: Instant): Instant {
+            val latest = now + TrailUpdateDraft.MAX_LIFE
+            return until?.coerceIn(now, latest) ?: latest
+        }
+    }
+}
