@@ -41,6 +41,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentView
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewerState
 import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.groupKey
 import io.github.solcott.activitytracker.lexicon.app.of
 import io.github.solcott.activitytracker.lexicon.atproto.BlobRef
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
@@ -181,7 +182,7 @@ class SegmentRecordsTest {
         assertFalse("climb" in AtJson.encodeToJsonElement(SegmentRecord.serializer(), record.copy(climb = null)).jsonObject)
         assertEquals(null, SegmentClimbs.of("sideways"), "an unknown value reads as none")
 
-        val oneWay = PathOneWay(SegmentSportGroup.RIDE, "downhill")
+        val oneWay = PathOneWay(SegmentSportGroup.RIDE, direction = "downhill")
         val encoded = AtJson.encodeToJsonElement(PathOneWay.serializer(), oneWay).jsonObject
         assertEquals("ride", encoded["sport"]?.jsonPrimitive?.content)
         assertEquals(oneWay, AtJson.decodeFromJsonElement(PathOneWay.serializer(), encoded))
@@ -227,7 +228,7 @@ class SegmentRecordsTest {
         val uri = AtUri.of(alice, Nsid.FEED_SEGMENT, "3l2abcdefgh44")
         val effort =
             EffortView(
-                segment = SegmentViewBasic(uri, record.name, record.sport, distanceMeters = 1_200),
+                segment = SegmentViewBasic(uri, name = record.name, sport = record.sport, distanceMeters = 1_200),
                 activity = activity,
                 startOffset = 120,
                 elapsed = 611,
@@ -346,13 +347,13 @@ class SegmentRecordsTest {
         val view =
             PathView(
                 uri,
-                Cid("bafyanns"),
-                PathKind.TRAIL,
-                "Ann's",
-                listOf("_p~iF~ps|U", "_ulLnnqC"),
-                5_400,
-                "osm",
-                "ODbL-1.0",
+                cid = Cid("bafyanns"),
+                kind = PathKind.TRAIL,
+                name = "Ann's",
+                lines = listOf("_p~iF~ps|U", "_ulLnnqC"),
+                lengthMeters = 5_400,
+                source = "osm",
+                license = "ODbL-1.0",
                 sports = listOf("ride"),
                 groupCount = 3,
             )
@@ -406,10 +407,10 @@ class SegmentRecordsTest {
         val view =
             SegmentView(
                 AtUri.of(alice, Nsid.FEED_SEGMENT, "3l2abcdefgh44"),
-                Cid("bafysegment"),
-                ProfileViewBasic(did = alice, handle = Handle("alice.test")),
-                record,
-                1_200,
+                cid = Cid("bafysegment"),
+                creator = ProfileViewBasic(did = alice, handle = Handle("alice.test")),
+                record = record,
+                distanceMeters = 1_200,
             )
         val bareJson = AtJson.encodeToJsonElement(SegmentView.serializer(), view).jsonObject
         assertFalse("elevationGain" in bareJson)
@@ -440,18 +441,18 @@ class SegmentRecordsTest {
         val view =
             SegmentView(
                 uri,
-                Cid("bafysegment"),
-                ProfileViewBasic(did = alice, handle = Handle("alice.test")),
-                record,
+                cid = Cid("bafysegment"),
+                creator = ProfileViewBasic(did = alice, handle = Handle("alice.test")),
+                record = record,
                 distanceMeters = 1_200,
             )
         val effort =
             EffortView(
-                SegmentViewBasic(uri, record.name, record.sport, 1_200),
-                AtUri.of(alice, Nsid.FEED_ACTIVITY, "3l2abcdefgh22"),
-                120,
-                611,
-                "2026-10-15",
+                SegmentViewBasic(uri, name = record.name, sport = record.sport, distanceMeters = 1_200),
+                activity = AtUri.of(alice, Nsid.FEED_ACTIVITY, "3l2abcdefgh22"),
+                startOffset = 120,
+                elapsed = 611,
+                startedOn = "2026-10-15",
             )
         assertEquals(SegmentStatus.ACTIVE, SegmentStatus.of(view.status))
 
@@ -513,8 +514,8 @@ class SegmentRecordsTest {
         val segment = AtUri.of(alice, Nsid.FEED_SEGMENT, "3l2abcdefgh44")
         val effort =
             EffortView(
-                SegmentViewBasic(segment, "Hill climb", SegmentSportGroup.RIDE, 1_200),
-                activity,
+                SegmentViewBasic(segment, name = "Hill climb", sport = SegmentSportGroup.RIDE, distanceMeters = 1_200),
+                activity = activity,
                 startOffset = 120,
                 elapsed = 611,
                 startedOn = "2026-10-15",

@@ -1,6 +1,8 @@
 package io.github.solcott.activitytracker.lexicon
 
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpaceType
+import io.github.solcott.activitytracker.lexicon.app.DOUBLETRACK_CM
+import io.github.solcott.activitytracker.lexicon.app.SINGLETRACK_CM
 import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
 import io.github.solcott.activitytracker.lexicon.app.TrailDetail
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailInfo
@@ -12,6 +14,12 @@ import io.github.solcott.activitytracker.lexicon.app.TrailDog
 import io.github.solcott.activitytracker.lexicon.app.TrailSource
 import io.github.solcott.activitytracker.lexicon.app.TrailSources
 import io.github.solcott.activitytracker.lexicon.app.TrailSurface
+import io.github.solcott.activitytracker.lexicon.app.detailsOf
+import io.github.solcott.activitytracker.lexicon.app.isEmpty
+import io.github.solcott.activitytracker.lexicon.app.isSuggestion
+import io.github.solcott.activitytracker.lexicon.app.of
+import io.github.solcott.activitytracker.lexicon.app.replace
+import io.github.solcott.activitytracker.lexicon.app.valueOf
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -125,7 +133,7 @@ class TrailDetailSerializationTest {
     @Test
     fun suggestionsMustBeOneSuggestableDetailInItsVocabulary() {
         assertTrue(TrailDetail.isSuggestion(TrailDetail.DOG, TrailAttributes(dog = TrailDog.NO)))
-        assertTrue(TrailDetail.isSuggestion(TrailDetail.SURFACE, TrailAttributes(surfaces = listOf(TrailSurface("gravel", 100)))))
+        assertTrue(TrailDetail.isSuggestion(TrailDetail.SURFACE, TrailAttributes(surfaces = listOf(TrailSurface("gravel", percent = 100)))))
         assertTrue(TrailDetail.isSuggestion(TrailDetail.WIDTH, TrailAttributes(widthCm = TrailDetail.DOUBLETRACK_CM)))
         assertTrue(TrailDetail.isSuggestion(TrailDetail.SEASON, TrailAttributes(seasonal = true)))
         assertTrue(TrailDetail.isSuggestion(TrailDetail.DIFFICULTY, TrailAttributes(difficulty = TrailDifficulty.VERY_DIFFICULT)))
@@ -134,7 +142,7 @@ class TrailDetailSerializationTest {
         assertFalse(TrailDetail.isSuggestion(TrailDetail.DOG, TrailAttributes(dog = TrailDog.NO, lit = "yes")))
         assertFalse(TrailDetail.isSuggestion(TrailDetail.WEBSITE, TrailAttributes(website = "https://example.com")))
         assertFalse(TrailDetail.isSuggestion(TrailDetail.WIDTH, TrailAttributes(widthCm = 120)))
-        assertFalse(TrailDetail.isSuggestion(TrailDetail.SURFACE, TrailAttributes(surfaces = listOf(TrailSurface("gravel", 70)))))
+        assertFalse(TrailDetail.isSuggestion(TrailDetail.SURFACE, TrailAttributes(surfaces = listOf(TrailSurface("gravel", percent = 70)))))
         assertFalse(TrailDetail.isSuggestion(TrailDetail.SEASON, TrailAttributes(seasonal = true, seasons = listOf("winter"))))
         assertFalse(TrailDetail.isSuggestion(TrailDetail.SEASON, TrailAttributes(openFrom = "02-30", openUntil = "10-31")))
     }
@@ -142,6 +150,6 @@ class TrailDetailSerializationTest {
     @Test
     fun detailInfoDefaults() {
         val info = AtJson.decodeFromString(TrailDetailInfo.serializer(), """{"detail":"dog","source":"community","riders":9}""")
-        assertEquals(TrailDetailInfo(TrailDetail.DOG, TrailSource.COMMUNITY, riders = 9), info)
+        assertEquals(TrailDetailInfo(TrailDetail.DOG, source = TrailSource.COMMUNITY, riders = 9), info)
     }
 }

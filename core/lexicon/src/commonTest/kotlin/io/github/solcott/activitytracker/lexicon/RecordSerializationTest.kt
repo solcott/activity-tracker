@@ -47,6 +47,7 @@ import io.github.solcott.activitytracker.lexicon.app.narrower
 import io.github.solcott.activitytracker.lexicon.app.rank
 import io.github.solcott.activitytracker.lexicon.app.rkey
 import io.github.solcott.activitytracker.lexicon.app.sourcesOf
+import io.github.solcott.activitytracker.lexicon.app.visibilityOrPublic
 import io.github.solcott.activitytracker.lexicon.atproto.ApplyWrites
 import io.github.solcott.activitytracker.lexicon.atproto.BlobRef
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
@@ -455,10 +456,10 @@ class RecordSerializationTest {
         val shown =
             CommentView(
                 AtUri("at://did:plc:bob/${Nsid.FEED_COMMENT}/3kcom"),
-                Cid("bafy3kcom"),
-                author,
-                "Hi",
-                Instant.parse("2026-10-14T09:00:00Z"),
+                cid = Cid("bafy3kcom"),
+                author = author,
+                text = "Hi",
+                createdAt = Instant.parse("2026-10-14T09:00:00Z"),
             )
         val shownJson = AtJson.encodeToJsonElement(CommentView.serializer(), shown).jsonObject
         assertFalse("hidden" in shownJson)
@@ -476,10 +477,10 @@ class RecordSerializationTest {
         val reply =
             CommentView(
                 AtUri("at://did:plc:carol/${Nsid.FEED_COMMENT}/3krep"),
-                Cid("bafy3krep"),
-                author,
-                "Agreed",
-                Instant.parse("2026-10-14T09:00:00Z"),
+                cid = Cid("bafy3krep"),
+                author = author,
+                text = "Agreed",
+                createdAt = Instant.parse("2026-10-14T09:00:00Z"),
                 audience = Visibility.FOLLOWERS,
                 root = root,
                 parent = root,

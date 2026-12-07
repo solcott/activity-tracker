@@ -45,7 +45,7 @@ class ImportBatchSerializationTest {
             count = 40,
             earliestStartedAt = Instant.parse("2019-03-02T08:00:00Z"),
             latestStartedAt = Instant.parse("2026-09-01T08:00:00Z"),
-            sports = listOf(SportCount(Sport.RIDE, 30), SportCount(Sport.RUN, 10)),
+            sports = listOf(SportCount(Sport.RIDE, count = 30), SportCount(Sport.RUN, count = 10)),
             distance = 1_200_000,
             routes = listOf(CardRoute("_p~iF~ps|U_ulLnnqC")),
             postedAt = Instant.parse("2026-11-01T12:00:00Z"),

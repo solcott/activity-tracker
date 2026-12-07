@@ -45,7 +45,13 @@ class PostSerializationTest {
                     openedAt = Instant.parse("2026-11-06T12:00:00Z"),
                     up = 3,
                     down = 1,
-                    segment = SegmentViewBasic(AtUri("at://did:plc:bob/${Nsid.FEED_SEGMENT}/3kseg"), "Trail 214", "ride", 1200),
+                    segment =
+                        SegmentViewBasic(
+                            AtUri("at://did:plc:bob/${Nsid.FEED_SEGMENT}/3kseg"),
+                            name = "Trail 214",
+                            sport = "ride",
+                            distanceMeters = 1200,
+                        ),
                     canVote = true,
                 ),
             createdAt = Instant.parse("2026-11-06T12:00:00Z"),
@@ -145,7 +151,7 @@ class PostSerializationTest {
                 reason =
                     ReasonRepost(
                         ProfileViewBasic(did = Did("did:plc:bob"), handle = Handle("bob.test")),
-                        Instant.parse("2026-11-07T09:00:00Z"),
+                        createdAt = Instant.parse("2026-11-07T09:00:00Z"),
                         others = 2,
                     ),
             )

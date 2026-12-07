@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentSource
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewerState
+import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -79,7 +80,7 @@ class SegmentNamesSerializationTest {
                         listOf(
                             SegmentNameAdoption(
                                 "Wiggly Woods",
-                                Instant.parse("2026-09-01T00:00:00Z"),
+                                adoptedAt = Instant.parse("2026-09-01T00:00:00Z"),
                                 up = 6,
                                 down = 1,
                                 proposer = proposer,

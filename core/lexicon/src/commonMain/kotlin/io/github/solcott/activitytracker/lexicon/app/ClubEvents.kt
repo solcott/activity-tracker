@@ -1,11 +1,7 @@
 package io.github.solcott.activitytracker.lexicon.app
 
-import androidx.compose.runtime.Immutable
-import io.github.solcott.activitytracker.lexicon.AtUri
-import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.community.CalendarEventStatus
 import io.github.solcott.activitytracker.lexicon.community.of
-import kotlinx.serialization.Serializable
 
 /*
  * Club events (clubs/club-events): the community calendar's events a club writes into its events space, a `calendar.collection` space
@@ -35,6 +31,3 @@ val ClubEventView.full: Boolean
 /** The event's own key. */
 val ClubEventView.rkey: String
     get() = uri.rkey.orEmpty()
-
-/** `app.activitytracker.feed.defs#activityClubEvent`: the club event an activity is linked to. */
-@Immutable @Serializable data class ActivityClubEvent(val uri: AtUri, val name: String, val club: Did, val clubName: String)

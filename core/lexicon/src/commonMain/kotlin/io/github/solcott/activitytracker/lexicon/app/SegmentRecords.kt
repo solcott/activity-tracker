@@ -103,33 +103,10 @@ val SegmentTrackRecord.Companion.MIME_TYPE: String
 val PathRecord.Companion.MAX_PIECE_CHARS: Int
     get() = 100_000
 
-/**
- * Known values of a segment view's `status`, which the AppView derives (segments/segment-records); an open string, where null or an unknown
- * value means [ACTIVE].
- */
-object SegmentStatus {
-    /** New, and not yet ridden by enough athletes. */
-    const val PROPOSED = "proposed"
-    const val ACTIVE = "active"
-    /** Duplicates an earlier segment, named by `duplicateOf`; never matched. */
-    const val DUPLICATE = "duplicate"
-    /** Still proposed long after it was created; keeps its efforts but gets no new ones. */
-    const val ARCHIVED = "archived"
+private val NOT_ACTIVE = setOf(SegmentStatus.PROPOSED, SegmentStatus.DUPLICATE, SegmentStatus.ARCHIVED)
 
-    private val NOT_ACTIVE = setOf(PROPOSED, DUPLICATE, ARCHIVED)
-
-    /** [status] as shown, with null or an unknown value as [ACTIVE]. */
-    fun of(status: String?): String = status?.takeIf { it in NOT_ACTIVE } ?: ACTIVE
-}
-
-/** Known values of [SegmentView.elevationSource]; an open string. */
-object SegmentElevationSource {
-    /** Sampled from terrain data along the segment's line; wins wherever terrain covers the whole line. */
-    const val TERRAIN = "terrain"
-
-    /** The median of enough distinct athletes' efforts' track altitude, only for segments terrain doesn't cover. */
-    const val EFFORTS = "efforts"
-}
+/** [status] as shown, with null or an unknown value as [SegmentStatus.ACTIVE]. */
+fun SegmentStatus.of(status: String?): String = status?.takeIf { it in NOT_ACTIVE } ?: ACTIVE
 
 /** Limits of `feed.segment#features` and `feed.path#features` (segments/official-trail-status). */
 object OfficialFeatures {

@@ -35,6 +35,7 @@
     "app.activitytracker.feed.activityZones",
     "app.activitytracker.feed.comment",
     "app.activitytracker.feed.commentHide",
+    "app.activitytracker.feed.defs",
     "app.activitytracker.feed.diveSite",
     "app.activitytracker.feed.like",
     "app.activitytracker.feed.path",
@@ -995,6 +996,14 @@
         "likeCount": {
           "long": true,
           "reason": "A count the AppView totals in SQL, whose counts are Long."
+        },
+        "media[]": {
+          "union": "ActivityMediaView",
+          "reason": "The view of an activity's media, beside the record's ActivityMedia."
+        },
+        "visibility": {
+          "constants": "Visibility",
+          "reason": "Its known values, shared by every field that takes them."
         }
       }
     },
@@ -1003,6 +1012,18 @@
         "likeCount": {
           "long": true,
           "reason": "A count the AppView totals in SQL, whose counts are Long."
+        },
+        "audience": {
+          "constants": "Visibility",
+          "reason": "Its known values, shared by every field that takes them."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#detailsView": {
+      "fields": {
+        "visibility": {
+          "constants": "Visibility",
+          "reason": "Its known values, shared by every field that takes them."
         }
       }
     },
@@ -1031,6 +1052,10 @@
         "minTemperature": {
           "long": true,
           "reason": "A dive measurement, held as Long like the rest of the dive figures."
+        },
+        "months": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
         }
       }
     },
@@ -1046,6 +1071,42 @@
         }
       }
     },
+    "app.activitytracker.feed.defs#diveSiteView": {
+      "fields": {
+        "status": {
+          "constants": "SegmentStatus",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "nameHistory": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        },
+        "nameProposals": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#diveSiteViewBasic": {
+      "fields": {
+        "status": {
+          "constants": "SegmentStatus",
+          "reason": "Its known values, shared by every field that takes them."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#diveSiteViewerState": {
+      "fields": {
+        "canProposeName": {
+          "default": true,
+          "reason": "Read as the lexicon's default, false, when absent, as the hand-written view had it."
+        },
+        "canVoteOnNames": {
+          "default": true,
+          "reason": "Read as the lexicon's default, false, when absent, as the hand-written view had it."
+        }
+      }
+    },
     "app.activitytracker.feed.defs#effortView": {
       "fields": {
         "elapsed": {
@@ -1055,6 +1116,10 @@
         "startOffset": {
           "long": true,
           "reason": "A duration, held as Long like the mirror's other durations, so totals summed from it can't overflow."
+        },
+        "notRanked": {
+          "constants": "NotRanked",
+          "reason": "Its known values, under the name the code reads."
         }
       }
     },
@@ -1074,11 +1139,27 @@
         }
       }
     },
+    "app.activitytracker.feed.defs#inviteeView": {
+      "fields": {
+        "status": {
+          "constants": "InviteStatus",
+          "reason": "Its known values, under the name the code reads."
+        }
+      }
+    },
     "app.activitytracker.feed.defs#memberView": {
       "fields": {
         "elapsedTime": {
           "long": true,
           "reason": "A duration, held as Long like the mirror's other durations, so totals summed from it can't overflow."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#officialStatus": {
+      "fields": {
+        "state": {
+          "constants": "OfficialTrailState",
+          "reason": "Its known values, under the name the code reads."
         }
       }
     },
@@ -1088,13 +1169,37 @@
           "long": true,
           "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
         },
-        "groupCount": {
-          "default": true,
-          "reason": "Defaulted so fixtures and tests can build a view without it; the AppView always sends it."
-        },
         "sports": {
           "default": true,
           "reason": "Defaulted so fixtures and tests can build a view without it; the AppView always sends it."
+        },
+        "oneWays": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#postProposalEmbedView": {
+      "kotlin": "PostEmbedView.Proposal",
+      "reason": "Nested in the union it belongs to, as its members are read (PostEmbedView.Quote).",
+      "fields": {
+        "status": {
+          "constants": "PostProposalStatus",
+          "reason": "Its known values, under the name the code reads."
+        },
+        "canVote": {
+          "default": true,
+          "reason": "Read as the lexicon's default, false, when absent, as the hand-written view had it."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#postQuoteEmbedView": {
+      "kotlin": "PostEmbedView.Quote",
+      "reason": "Nested in the union it belongs to, as its members are read (PostEmbedView.Quote).",
+      "fields": {
+        "quoted": {
+          "union": "QuotedPost",
+          "reason": "The quoted post, or why it is unavailable."
         }
       }
     },
@@ -1102,19 +1207,53 @@
       "fields": {
         "commentCount": {
           "long": true,
-          "reason": "A count the AppView totals in SQL, whose counts are Long."
+          "reason": "A count the AppView totals in SQL, whose counts are Long. Read as the lexicon's default, 0, when absent, as the hand-written view had it.",
+          "default": true
         },
         "likeCount": {
           "long": true,
-          "reason": "A count the AppView totals in SQL, whose counts are Long."
+          "reason": "A count the AppView totals in SQL, whose counts are Long. Read as the lexicon's default, 0, when absent, as the hand-written view had it.",
+          "default": true
         },
         "quoteCount": {
           "long": true,
-          "reason": "A count the AppView totals in SQL, whose counts are Long."
+          "reason": "A count the AppView totals in SQL, whose counts are Long. Read as the lexicon's default, 0, when absent, as the hand-written view had it.",
+          "default": true
         },
         "repostCount": {
           "long": true,
-          "reason": "A count the AppView totals in SQL, whose counts are Long."
+          "reason": "A count the AppView totals in SQL, whose counts are Long. Read as the lexicon's default, 0, when absent, as the hand-written view had it.",
+          "default": true
+        },
+        "embed": {
+          "union": "PostEmbedView",
+          "reason": "What a post embeds, as served."
+        },
+        "visibility": {
+          "constants": "Visibility",
+          "reason": "Its known values, shared by every field that takes them."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#quotedPostLink": {
+      "kotlin": "QuotedPostEmbed.Link",
+      "reason": "Nested in the union it belongs to, as its members are read (PostEmbedView.Quote)."
+    },
+    "app.activitytracker.feed.defs#quotedPostUnavailable": {
+      "kotlin": "QuotedPost.Unavailable",
+      "reason": "Nested in the union it belongs to, as its members are read (PostEmbedView.Quote)."
+    },
+    "app.activitytracker.feed.defs#quotedPostView": {
+      "kotlin": "QuotedPost.Post",
+      "reason": "Nested in the union it belongs to, as its members are read (PostEmbedView.Quote).",
+      "fields": {
+        "embed": {
+          "union": "QuotedPostEmbed",
+          "reason": "What a quoted post embeds, cut short past one level."
+        },
+        "visibility": {
+          "constants": "Visibility",
+          "reason": "Its known values, shared by every field that takes them."
         }
       }
     },
@@ -1122,7 +1261,8 @@
       "fields": {
         "others": {
           "long": true,
-          "reason": "A count the AppView totals in SQL, whose counts are Long."
+          "reason": "A count the AppView totals in SQL, whose counts are Long. Read as the lexicon's default, 0, when absent, as the hand-written view had it.",
+          "default": true
         }
       }
     },
@@ -1139,6 +1279,34 @@
         "elevationLoss": {
           "long": true,
           "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
+        },
+        "status": {
+          "constants": "SegmentStatus",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "elevationSource": {
+          "constants": "SegmentElevationSource",
+          "reason": "Its known values, under the name the code reads."
+        },
+        "paths": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        },
+        "trailDetails": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        },
+        "trailSuggestions": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        },
+        "nameHistory": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        },
+        "nameProposals": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
         }
       }
     },
@@ -1147,6 +1315,42 @@
         "distanceMeters": {
           "long": true,
           "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
+        },
+        "status": {
+          "constants": "SegmentStatus",
+          "reason": "Its known values, shared by every field that takes them."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#segmentViewerState": {
+      "fields": {
+        "closedTrailDetails": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        },
+        "canProposeName": {
+          "default": true,
+          "reason": "Read as the lexicon's default, false, when absent, as the hand-written view had it."
+        },
+        "canVoteOnNames": {
+          "default": true,
+          "reason": "Read as the lexicon's default, false, when absent, as the hand-written view had it."
+        },
+        "canSuggestTrailDetails": {
+          "default": true,
+          "reason": "Read as the lexicon's default, false, when absent, as the hand-written view had it."
+        },
+        "canVoteOnTrailDetails": {
+          "default": true,
+          "reason": "Read as the lexicon's default, false, when absent, as the hand-written view had it."
+        },
+        "recentEffort": {
+          "default": true,
+          "reason": "Read as the lexicon's default, false, when absent, as the hand-written view had it."
+        },
+        "canReportConditions": {
+          "default": true,
+          "reason": "Read as the lexicon's default, false, when absent, as the hand-written view had it."
         }
       }
     },
@@ -1157,6 +1361,186 @@
           "reason": "A count the AppView totals in SQL, whose counts are Long."
         }
       }
+    },
+    "app.activitytracker.feed.defs#trailAttributes": {
+      "fields": {
+        "smoothness": {
+          "constants": "TrailSmoothness",
+          "reason": "Its known values, under the name the code reads."
+        },
+        "sacScale": {
+          "constants": "TrailSacScale",
+          "reason": "Its known values, under the name the code reads."
+        },
+        "pisteDifficulty": {
+          "constants": "TrailPisteDifficulty",
+          "reason": "Its known values, under the name the code reads."
+        },
+        "pisteGrooming": {
+          "constants": "TrailPisteGrooming",
+          "reason": "Its known values, under the name the code reads."
+        },
+        "difficulty": {
+          "constants": "TrailDifficulty",
+          "reason": "Its known values, under the name the code reads."
+        },
+        "visibility": {
+          "constants": "TrailVisibility",
+          "reason": "Its known values, under the name the code reads."
+        },
+        "lit": {
+          "constants": "TrailLit",
+          "reason": "Its known values, under the name the code reads."
+        },
+        "dog": {
+          "constants": "TrailDog",
+          "reason": "Its known values, under the name the code reads."
+        },
+        "horse": {
+          "constants": "TrailHorse",
+          "reason": "Its known values, under the name the code reads."
+        },
+        "wheelchair": {
+          "constants": "TrailWheelchair",
+          "reason": "Its known values, under the name the code reads."
+        },
+        "seasons[]": {
+          "constants": "TrailSeason",
+          "reason": "Its known values, under the name the code reads."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#trailConditions": {
+      "fields": {
+        "lastReportTags": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        },
+        "photos": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#trailDetailInfo": {
+      "fields": {
+        "source": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "detail": {
+          "constants": "TrailDetail",
+          "reason": "Its known values, under the name the code reads."
+        },
+        "mayHaveChanged": {
+          "default": true,
+          "reason": "Read as the lexicon's default, false, when absent, as the hand-written view had it."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#trailPhotoView": {
+      "fields": {
+        "conditions": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#trailSources": {
+      "fields": {
+        "surface": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "smoothness": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "sacScale": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "mtbScale": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "mtbScaleImba": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "mtbScaleUphill": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "pisteDifficulty": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "pisteGrooming": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "trailClass": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "difficulty": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "visibility": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "width": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "grade": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "lit": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "dog": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "horse": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "wheelchair": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "season": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "operator": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "website": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#trailSurface": {
+      "fields": {
+        "surface": {
+          "constants": "TrailSurfaces",
+          "reason": "Its known values, under the name the code reads."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#viewerState": {
+      "kotlin": "ActivityViewerState",
+      "reason": "The viewer state of an activity; the convention would name it for no subject."
     },
     "app.activitytracker.feed.diveSite": {
       "fields": {

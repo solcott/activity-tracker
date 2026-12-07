@@ -244,7 +244,7 @@ class DetailCategoryTest {
     @Test
     fun currentTiersOfASplitActivity() {
         val categories = mapOf(DetailCategory.HEART_RATE to Visibility.SELF, DetailCategory.START_TIME to Visibility.MUTUALS)
-        val details = DetailCategory.detailsFor(RIDE, URI, Visibility.PUBLIC, categories).map { (tier, d) -> DetailsView(tier, d) }
+        val details = DetailCategory.detailsFor(RIDE, URI, Visibility.PUBLIC, categories).map { (tier, d) -> DetailsView(tier, record = d) }
         val parts = DetailCategory.streamsFor(STREAMS, Visibility.PUBLIC, categories).map { (tier, data) -> TierStreams(tier, data) }
         val tiers =
             DetailCategory.currentTiers(Visibility.PUBLIC, DetailCategory.recordFor(RIDE, Visibility.PUBLIC, categories), details, parts)
@@ -284,7 +284,8 @@ class DetailCategoryTest {
             )
         val withDetails =
             view.copy(
-                details = listOf(DetailsView(Visibility.MUTUALS, ActivityDetailsRecord(URI, createdAt = RIDE.createdAt, calories = 1))),
+                details =
+                    listOf(DetailsView(Visibility.MUTUALS, record = ActivityDetailsRecord(URI, createdAt = RIDE.createdAt, calories = 1))),
             )
         val splitTiers = DetailCategory.currentTiers(Visibility.PUBLIC, withDetails, split)
         assertEquals(Visibility.FOLLOWERS, splitTiers[DetailCategory.HEART_RATE])
@@ -312,7 +313,7 @@ class DetailCategoryTest {
                 indexedAt = RIDE.createdAt,
             )
         assertNull(view.effectiveRecord().avgHeartRate)
-        assertEquals(RIDE, view.copy(details = details.map { (t, d) -> DetailsView(t, d) }).effectiveRecord())
+        assertEquals(RIDE, view.copy(details = details.map { (t, d) -> DetailsView(t, record = d) }).effectiveRecord())
     }
 
     private companion object {
