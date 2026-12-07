@@ -103,7 +103,8 @@ class RecordTextNamesTest {
                             ) +
                             t.legend(c).map { it.text } +
                             t.streams(c).flatMap { listOf(it.label, it.spoken) } +
-                            listOfNotNull(c.file, c.other).map { t.lanesLabel(c, it) }
+                            listOfNotNull(c.file, c.other).map { t.lanesLabel(c, it) } +
+                            listOfNotNull(t.lanesSpoken(c))
                     }
         val missing =
             texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources.keys || it in Res.allPluralStringResources.keys }

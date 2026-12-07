@@ -2200,6 +2200,7 @@
     <string name="compare_no_route">no route</string>
     <string name="compare_no_overlap">They don't overlap</string>
     <string name="compare_lane">%1$s: %2$s to %3$s</string>
+    <string name="compare_lanes_pair">%1$s. %2$s</string>
     <string name="compare_identical">Identical</string>
     <string name="compare_longer_by">%1$s, by %2$s</string>
     <string name="compare_climb">Climb</string>

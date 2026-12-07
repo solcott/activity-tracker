@@ -180,6 +180,15 @@ object DuplicateCompareTexts {
             AppText.Time(side.start.epochSeconds + side.elapsedSeconds, compare.file?.start?.utcOffsetMinutes),
         )
 
+    /**
+     * The lanes as a screen reader hears them, one description for the drawn lanes: the other's [lanesLabel], then the file's. Null until
+     * either has loaded.
+     */
+    fun lanesSpoken(compare: DuplicateCompare): AppText? =
+        listOfNotNull(compare.other, compare.file)
+            .map { lanesLabel(compare, it) }
+            .reduceOrNull { first, next -> AppText.named("compare_lanes_pair", first, next) }
+
     // Which is longer?
 
     /** "This file, by 0.8 km", "In your log, by 0.8 km" or "Identical": by distance, else by moving time. Null until both have loaded. */

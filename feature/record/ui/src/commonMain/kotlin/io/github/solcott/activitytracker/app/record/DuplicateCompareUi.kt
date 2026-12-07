@@ -194,8 +194,7 @@ private fun SameGroundCard(compare: DuplicateCompare, eventSink: (ImportActivity
         when {
             compare.noRoute -> {
                 DuplicateCompareTexts.lanes(compare)?.let { lanes ->
-                    val spoken =
-                        listOfNotNull(other, file).map { DuplicateCompareTexts.lanesLabel(compare, it).string() }.joinToString(". ")
+                    val spoken = DuplicateCompareTexts.lanesSpoken(compare)?.string().orEmpty()
                     CombineLaneBar(lanes, Modifier.clearAndSetSemantics { contentDescription = spoken })
                     Legend(compare, lanes = true)
                 }
