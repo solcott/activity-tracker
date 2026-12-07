@@ -58,6 +58,7 @@ listOf(
         "core/activityfile",
         "core/model",
         "core/data",
+        "core/data-auth",
         "core/data-base",
         "core/data-feedstate",
         "core/data-moderation",

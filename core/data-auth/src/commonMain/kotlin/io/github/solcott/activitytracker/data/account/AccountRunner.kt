@@ -29,7 +29,7 @@ fun interface AccountJobLauncher {
  * ([exclusive]), started through the platform's [launcher] or else in an app-wide scope, and stopped per account ([cancel]).
  */
 @OptIn(ExperimentalAtomicApi::class)
-internal class AccountRunner {
+class AccountRunner {
     @Suppress("InjectDispatcher") // App-wide work that outlives every screen and session graph.
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val locks = AtomicReference(emptyMap<Did, Mutex>())

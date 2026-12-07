@@ -152,7 +152,7 @@ class LeaveJob(
      * dropped session's clients. The leave stays recorded at its step, so it resumes when the account's session opens again, and its last
      * step, once started, finishes regardless. Nothing runs after this.
      */
-    internal fun close() = scope.cancel("The session ended")
+    fun close() = scope.cancel("The session ended")
 
     /** The background run [resume] launched last. */
     @OptIn(ExperimentalAtomicApi::class) private val running = AtomicReference<Job?>(null)

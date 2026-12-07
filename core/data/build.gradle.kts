@@ -10,6 +10,8 @@ kotlin {
             api(projects.coreActivityfile)
             api(projects.coreAtproto)
             // The database, the outbox and the session's clients, which every repository here builds on.
+            // Sign-in, the stored session and its cipher, and the account runner.
+            api(projects.coreDataAuth)
             api(projects.coreDataBase)
             // FeedState and the Local* overlays, which activity writes to and the feed reads through.
             api(projects.coreDataFeedstate)
