@@ -786,7 +786,13 @@ class ProfilePresenterTest {
             uri = AtUri.of(Did("did:plc:bob"), Nsid.FEED_ACTIVITY, "3kride"),
             cid = Cid("bafy3kride"),
             author = ProfileViewBasic(did = Did("did:plc:bob"), handle = Handle("bob.test")),
-            record = ActivityRecord("ride", Instant.parse("2026-03-05T08:00:00Z"), 1800, Instant.parse("2026-03-05T09:00:00Z")),
+            record =
+                ActivityRecord(
+                    "ride",
+                    startedAt = Instant.parse("2026-03-05T08:00:00Z"),
+                    elapsedTime = 1800,
+                    createdAt = Instant.parse("2026-03-05T09:00:00Z"),
+                ),
             likeCount = 0,
             commentCount = 0,
             indexedAt = Instant.parse("2026-03-05T09:00:00Z"),

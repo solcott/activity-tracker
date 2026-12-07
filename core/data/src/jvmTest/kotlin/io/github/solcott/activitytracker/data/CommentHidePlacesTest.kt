@@ -70,10 +70,10 @@ class CommentHidePlacesTest {
     private fun commentOn(author: Did, rkey: String) =
         CommentView(
             AtUri.of(author, Nsid.FEED_COMMENT, rkey),
-            Cid("bafy$rkey"),
-            ProfileViewBasic(did = author, handle = Handle("${author.value.substringAfterLast(':')}.test")),
-            "Nice",
-            Instant.parse("2026-10-14T08:00:00Z"),
+            cid = Cid("bafy$rkey"),
+            author = ProfileViewBasic(did = author, handle = Handle("${author.value.substringAfterLast(':')}.test")),
+            text = "Nice",
+            createdAt = Instant.parse("2026-10-14T08:00:00Z"),
         )
 
     /** One of Alice's own activities at [visibility] with [comments] counted, cached in her feed. */
@@ -126,13 +126,13 @@ class CommentHidePlacesTest {
         val public = s.alices(Visibility.PUBLIC)
         val bobs = commentOn(bob, "3kc2")
         val carols = commentOn(Did("did:plc:carol"), "3kc3")
-        served = GetActivity.Output(public, listOf(bobs, carols))
+        served = GetActivity.Output(public, comments = listOf(bobs, carols))
         s.activities.setCommentHidden(public, bobs, hidden = true)
 
         assertEquals(1, s.feed.activity(public.uri).commentCount)
         assertEquals(listOf(true, null), s.feed.localComments.applyTo(s.feed.comments(public.uri).comments).map { it.hidden })
 
-        served = GetActivity.Output(public.copy(commentCount = 1), listOf(bobs.copy(hidden = true), carols))
+        served = GetActivity.Output(public.copy(commentCount = 1), comments = listOf(bobs.copy(hidden = true), carols))
         assertEquals(1, s.feed.activity(public.uri).commentCount, "not taken off twice")
     }
 
@@ -203,7 +203,7 @@ class CommentHidePlacesTest {
         val s = session()
         val public = s.bobs(Visibility.PUBLIC, comments = 1)
         val mine = commentOn(did, "3kc1").copy(hidden = true)
-        served = GetActivity.Output(public, listOf(mine, commentOn(Did("did:plc:carol"), "3kc3")))
+        served = GetActivity.Output(public, comments = listOf(mine, commentOn(Did("did:plc:carol"), "3kc3")))
         s.activities.deleteComment(public, mine.uri, hidden = true)
         assertEquals(1, s.cached(public).commentCount)
         assertEquals(1, s.feed.activity(public.uri).commentCount)

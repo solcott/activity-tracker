@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.lexicon.app.GasSwitch
 import io.github.solcott.activitytracker.lexicon.app.GearChange
 import io.github.solcott.activitytracker.lexicon.app.Lap
 import io.github.solcott.activitytracker.lexicon.app.TankPressure
+import io.github.solcott.activitytracker.lexicon.app.channels
 import io.github.solcott.activitytracker.location.LocationSample
 import io.github.solcott.activitytracker.location.ReadingChannel
 import io.github.solcott.activitytracker.location.SensorReading
@@ -75,7 +76,7 @@ object StreamBuilder {
                 gasSwitches = gasSwitches(gasSwitches.map { seconds(it.timestampMillis) to it.gas }, gases.firstOrNull()),
                 diveAlerts =
                     diveAlerts
-                        .map { DiveAlert(seconds(it.timestampMillis).coerceAtLeast(0), it.kind) }
+                        .map { DiveAlert(seconds(it.timestampMillis).coerceAtLeast(0), kind = it.kind) }
                         .sortedBy { it.time }
                         .ifEmpty { null },
                 tankPressures =
@@ -120,7 +121,7 @@ object StreamBuilder {
         return starting.mapNotNull { (t, gas) ->
             if (gas == breathing) return@mapNotNull null
             breathing = gas
-            GasSwitch(t, gas.oxygenPercent, gas.heliumPercent)
+            GasSwitch(t, oxygen = gas.oxygenPercent, helium = gas.heliumPercent)
         }
     }
 
@@ -251,7 +252,7 @@ object StreamBuilder {
             .mapNotNull { change ->
                 val at = change.timestampMillis ?: return@mapNotNull null
                 if (change.frontGear == null && change.rearGear == null) return@mapNotNull null
-                GearChange(((at - startedAtMillis) / MILLIS_PER_SECOND).roundToInt(), change.frontGear, change.rearGear)
+                GearChange(((at - startedAtMillis) / MILLIS_PER_SECOND).roundToInt(), front = change.frontGear, rear = change.rearGear)
             }
             .sortedBy { it.time }
             .takeIf { it.isNotEmpty() }

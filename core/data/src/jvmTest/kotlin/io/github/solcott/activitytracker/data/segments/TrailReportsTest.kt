@@ -50,7 +50,15 @@ class TrailReportsTest {
             uri = segment.uri,
             cid = segment.cid,
             creator = ProfileViewBasic(did = Did("did:plc:importer"), handle = Handle("importer.test")),
-            record = SegmentRecord("Trail 214", "ride", "_p~iF~ps|U", "osm", "ODbL-1.0", Instant.parse("2026-01-01T00:00:00Z")),
+            record =
+                SegmentRecord(
+                    "Trail 214",
+                    sport = "ride",
+                    line = "_p~iF~ps|U",
+                    source = "osm",
+                    license = "ODbL-1.0",
+                    createdAt = Instant.parse("2026-01-01T00:00:00Z"),
+                ),
             distanceMeters = 1200,
         )
 
@@ -136,7 +144,7 @@ class TrailReportsTest {
                 leadRiders = 1,
                 riders = 3,
                 latestAt = now - 60.minutes,
-                tags = listOf(TrailConditionTag(TrailCondition.MUDDY, 2)),
+                tags = listOf(TrailConditionTag(TrailCondition.MUDDY, riders = 2)),
                 photoCount = 0,
             )
         trail.post(segment, listOf(TrailCondition.DOWNED_TREE), null, emptyList())
@@ -145,7 +153,7 @@ class TrailReportsTest {
         assertEquals(2, shown.leadRiders)
         assertEquals(4, shown.riders)
         assertEquals(
-            listOf(TrailConditionTag(TrailCondition.CLOSED, 1), TrailConditionTag(TrailCondition.DOWNED_TREE, 1)),
+            listOf(TrailConditionTag(TrailCondition.CLOSED, riders = 1), TrailConditionTag(TrailCondition.DOWNED_TREE, riders = 1)),
             shown.tags.sortedBy { it.value },
         )
     }
@@ -155,7 +163,11 @@ class TrailReportsTest {
         pds.blobs["bafkfollowers"] = byteArrayOf(9, 8, 7)
         val trail = reports()
         val image =
-            ActivityMedia.Image(BlobRef(ref = BlobRef.Link("bafkfollowers"), mimeType = "image/webp", size = 3), "Berm", AspectRatio(4, 3))
+            ActivityMedia.Image(
+                BlobRef(ref = BlobRef.Link("bafkfollowers"), mimeType = "image/webp", size = 3),
+                alt = "Berm",
+                aspectRatio = AspectRatio(4, height = 3),
+            )
         val shared = ReportPhoto.Shared(image, Visibility.FOLLOWERS)
         assertTrue(shared.fromNonPublic)
         trail.post(segment, emptyList(), null, listOf(shared))

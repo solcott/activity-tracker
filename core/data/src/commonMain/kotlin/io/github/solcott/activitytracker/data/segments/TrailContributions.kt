@@ -27,6 +27,8 @@ import io.github.solcott.activitytracker.lexicon.app.TrailDetailSuggestionView
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailViewerVote
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailVoteDirection
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailVoteRecord
+import io.github.solcott.activitytracker.lexicon.app.isSuggestion
+import io.github.solcott.activitytracker.lexicon.app.valueOf
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
@@ -92,7 +94,7 @@ class TrailContributions(
                 Nsid.FEED_TRAIL_DETAIL_SUGGESTION,
                 rkey,
                 TrailDetailSuggestionRecord.serializer(),
-                TrailDetailSuggestionRecord(segment, detail, value, now),
+                TrailDetailSuggestionRecord(segment, detail = detail, value = value, createdAt = now),
             )
         }
         return uri
@@ -107,7 +109,7 @@ class TrailContributions(
         val uri = current?.uri ?: voteUri(trailVoteRkey(suggestion.uri))
         write(segment, { it.copy(votes = it.votes + (suggestion.uri.value to DirectionChange(uri, direction))) }) {
             queueVote(uri, direction) { dir ->
-                TrailDetailVoteRecord(dir, clock.now(), subject = StrongRef(suggestion.uri, suggestion.cid))
+                TrailDetailVoteRecord(dir, createdAt = clock.now(), subject = StrongRef(suggestion.uri, suggestion.cid))
             }
         }
     }
@@ -121,7 +123,9 @@ class TrailContributions(
         val shown = requireNotNull(TrailDetail.valueOf(value, detail)) { "No $detail to confirm" }
         val uri = current?.uri ?: voteUri(trailConfirmationRkey(segment, detail))
         write(segment, { it.copy(confirmations = it.confirmations + (detail to DirectionChange(uri, direction, shown))) }) {
-            queueVote(uri, direction) { dir -> TrailDetailVoteRecord(dir, clock.now(), segment = segment, detail = detail, value = shown) }
+            queueVote(uri, direction) { dir ->
+                TrailDetailVoteRecord(dir, createdAt = clock.now(), segment = segment, detail = detail, value = shown)
+            }
         }
     }
 
@@ -212,7 +216,10 @@ internal fun applyTrailChanges(view: SegmentView, changes: TrailDetailChanges, n
             val before = info.viewerConfirmation?.direction
             if (before == change.direction) return@map info
             val stills = (info.confirmations ?: 0) - still(before) + still(change.direction)
-            info.copy(confirmations = stills, viewerConfirmation = change.direction?.let { TrailDetailViewerVote(change.uri, it) })
+            info.copy(
+                confirmations = stills,
+                viewerConfirmation = change.direction?.let { TrailDetailViewerVote(change.uri, direction = it) },
+            )
         }
     val closed = (view.viewer?.closedTrailDetails.orEmpty() + sent.map { it.detail }).distinct()
     return view.copy(
@@ -235,6 +242,6 @@ private fun TrailDetailSuggestionView.withVote(change: DirectionChange): TrailDe
     return copy(
         up = up - count(before, TrailDetailVoteDirection.UP) + count(after, TrailDetailVoteDirection.UP),
         down = down - count(before, TrailDetailVoteDirection.DOWN) + count(after, TrailDetailVoteDirection.DOWN),
-        viewerVote = after?.let { TrailDetailViewerVote(change.uri, it) },
+        viewerVote = after?.let { TrailDetailViewerVote(change.uri, direction = it) },
     )
 }

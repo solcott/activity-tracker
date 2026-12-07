@@ -74,7 +74,7 @@ class SegmentsTest : SegmentTestBase() {
                 header(HttpHeaders.Authorization, "Bearer ${keys.getValue(it).serviceJwt(it, service, Nsid.FEED_CHECK_SEGMENT)}")
             }
             contentType(ContentType.Application.Json)
-            setBody(AtJson.encodeToString(CheckSegment.Input.serializer(), CheckSegment.Input(sport, line)))
+            setBody(AtJson.encodeToString(CheckSegment.Input.serializer(), CheckSegment.Input(sport, line = line)))
         }
 
     private suspend fun HttpClient.checkOk(viewer: String, sport: String, line: String): CheckSegment.Output {
@@ -257,9 +257,9 @@ class SegmentsTest : SegmentTestBase() {
         fun box(cursor: String?) =
             SearchSegments.Params(
                 (sw.lat * 1e7).roundToInt(),
-                (sw.lng * 1e7).roundToInt(),
-                (ne.lat * 1e7).roundToInt(),
-                (ne.lng * 1e7).roundToInt(),
+                minLng = (sw.lng * 1e7).roundToInt(),
+                maxLat = (ne.lat * 1e7).roundToInt(),
+                maxLng = (ne.lng * 1e7).roundToInt(),
                 cursor = cursor,
             )
         // Two batches of two: four candidates a request.

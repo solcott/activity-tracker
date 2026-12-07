@@ -18,6 +18,9 @@ import io.github.solcott.activitytracker.lexicon.app.TrailSurface
 import io.github.solcott.activitytracker.lexicon.app.TrailSurfaces
 import io.github.solcott.activitytracker.lexicon.app.TrailVisibility
 import io.github.solcott.activitytracker.lexicon.app.TrailWheelchair
+import io.github.solcott.activitytracker.lexicon.app.isMonthDay
+import io.github.solcott.activitytracker.lexicon.app.isWebsite
+import io.github.solcott.activitytracker.lexicon.app.snow
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf

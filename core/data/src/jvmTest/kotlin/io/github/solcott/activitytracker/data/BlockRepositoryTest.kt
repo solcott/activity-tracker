@@ -66,10 +66,10 @@ class BlockRepositoryTest {
     private fun commentBy(author: Did, rkey: String) =
         CommentView(
             AtUri.of(author, Nsid.FEED_COMMENT, rkey),
-            Cid("bafy$rkey"),
-            basic(author),
-            "Nice",
-            Instant.parse("2026-10-14T08:00:00Z"),
+            cid = Cid("bafy$rkey"),
+            author = basic(author),
+            text = "Nice",
+            createdAt = Instant.parse("2026-10-14T08:00:00Z"),
         )
 
     private fun profile(of: Did, viewer: ProfileViewerState = ProfileViewerState()) =
@@ -147,7 +147,7 @@ class BlockRepositoryTest {
         val carols = activity(carol, "3kc", comments = 2)
         val bobs = commentBy(bob, "3kc1")
         val alices = commentBy(Did("did:plc:dave"), "3kc2")
-        pds.served = GetActivity.Output(carols, listOf(bobs, alices))
+        pds.served = GetActivity.Output(carols, comments = listOf(bobs, alices))
         pds.profiles[bob.value] = profile(bob)
         val page = s.feed.comments(carols.uri)
 
@@ -159,7 +159,7 @@ class BlockRepositoryTest {
 
         // The AppView now serves the block: it lists and counts bob's comment no more.
         pds.profiles[bob.value] = profile(bob, ProfileViewerState(blocking = AtUri.of(did, Nsid.GRAPH_BLOCK, bob.value)))
-        pds.served = GetActivity.Output(carols.copy(commentCount = 1), listOf(alices))
+        pds.served = GetActivity.Output(carols.copy(commentCount = 1), comments = listOf(alices))
         assertEquals(1, s.feed.activity(carols.uri).commentCount, "not taken off twice")
     }
 
@@ -167,11 +167,11 @@ class BlockRepositoryTest {
     fun aBlockerTheAppViewHidesSettlesToo() = runTest {
         val s = pds.session()
         val carols = activity(carol, "3kc", comments = 1)
-        pds.served = GetActivity.Output(carols, listOf(commentBy(bob, "3kc1")))
+        pds.served = GetActivity.Output(carols, comments = listOf(commentBy(bob, "3kc1")))
         s.feed.comments(carols.uri)
         s.blocks.setBlocked(bob, blocked = true)
         // Bob blocks alice too, so the AppView answers his profile as unknown, and already leaves his comment out.
-        pds.served = GetActivity.Output(carols.copy(commentCount = 0), emptyList())
+        pds.served = GetActivity.Output(carols.copy(commentCount = 0), comments = emptyList())
         assertEquals(0, s.feed.activity(carols.uri).commentCount)
     }
 

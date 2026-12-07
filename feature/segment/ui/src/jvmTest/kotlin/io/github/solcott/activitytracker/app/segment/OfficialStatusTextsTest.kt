@@ -32,14 +32,23 @@ class OfficialStatusTextsTest {
     private val zone = TimeZone.UTC
     private val checked = now - 15.minutes
 
-    private fun status(state: String, since: Instant? = null) = OfficialStatus(state, since, checked, "Draper City")
+    private fun status(state: String, since: Instant? = null) =
+        OfficialStatus(state, since = since, checkedAt = checked, source = "Draper City")
 
     private fun segment(conditions: TrailConditions? = null, official: OfficialStatus? = null) =
         SegmentView(
             uri = AtUri.of(Did("did:plc:importer"), Nsid.FEED_SEGMENT, "osm-1"),
             cid = Cid("bafyseg"),
             creator = ProfileViewBasic(did = Did("did:plc:importer"), handle = Handle("importer.test")),
-            record = SegmentRecord("Oak Vista", "ride", "_p~iF~ps|U", "osm", "ODbL-1.0", Instant.parse("2026-01-01T00:00:00Z")),
+            record =
+                SegmentRecord(
+                    "Oak Vista",
+                    sport = "ride",
+                    line = "_p~iF~ps|U",
+                    source = "osm",
+                    license = "ODbL-1.0",
+                    createdAt = Instant.parse("2026-01-01T00:00:00Z"),
+                ),
             distanceMeters = 2400,
             conditions = conditions,
             officialStatus = official,
@@ -104,9 +113,9 @@ class OfficialStatusTextsTest {
         val lone =
             GetPathConditions.SegmentConditions(
                 AtUri.of(importer, Nsid.FEED_SEGMENT, "lone"),
-                "Lone Peak",
-                TrailConditions(riders = 0, tags = emptyList(), photoCount = 0),
-                status(OfficialTrailState.CLOSED),
+                name = "Lone Peak",
+                conditions = TrailConditions(riders = 0, tags = emptyList(), photoCount = 0),
+                officialStatus = status(OfficialTrailState.CLOSED),
             )
         val card =
             assertNotNull(
@@ -129,8 +138,14 @@ class OfficialStatusTextsTest {
 
     @Test
     fun aTrailWithOnlyAnOfficialStatusStillHasACard() {
-        val card = PathConditionsTexts.card(GetPathConditions.Output(emptyList(), 6, 0), now, zone, status(OfficialTrailState.OPEN))
+        val card =
+            PathConditionsTexts.card(
+                GetPathConditions.Output(emptyList(), segmentCount = 6, photoCount = 0),
+                now,
+                zone,
+                status(OfficialTrailState.OPEN),
+            )
         assertFalse(assertNotNull(card).official!!.closed)
-        assertNull(PathConditionsTexts.card(GetPathConditions.Output(emptyList(), 6, 0), now, zone))
+        assertNull(PathConditionsTexts.card(GetPathConditions.Output(emptyList(), segmentCount = 6, photoCount = 0), now, zone))
     }
 }

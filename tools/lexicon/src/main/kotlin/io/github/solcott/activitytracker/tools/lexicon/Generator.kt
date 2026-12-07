@@ -124,7 +124,8 @@ class Generator(private val lexicons: LexiconSet, private val overrides: Overrid
         val override = overrides.forDef(id)
         when (val type = def.type) {
             is LexType.Record -> add(className(id, type), DataNode(id, type.record, type.description).also { it.typed = true })
-            is LexType.Obj -> add(className(id, type), DataNode(id, type, type.description))
+            // A union in any lexicon, generated or not, picks its members by `\$type`, so each one writes it.
+            is LexType.Obj -> add(className(id, type), DataNode(id, type, type.description).also { it.typed = memberOfAnyUnion(id) })
             is LexType.Query,
             is LexType.Procedure -> add(className(id, type), MethodNode(id, type))
             is LexType.Space -> add(className(id, type), SpaceNode(id, type))
@@ -408,7 +409,7 @@ class Generator(private val lexicons: LexiconSet, private val overrides: Overrid
             }
             val required = field in obj.required && field !in obj.nullable
             val default = fieldOverride?.takeIf { it.default }?.let { defaultOf(id, path, lex) }
-            val kotlinType = typeOf(id, path, lex).copy(nullable = !required && default == null || fieldOverride?.lenient == true)
+            val kotlinType = typeOf(id, path, lex).copy(nullable = !required && default == null || lenient(id, path))
             val parameter = ParameterSpec.builder(property, kotlinType)
             when {
                 default != null -> parameter.defaultValue(default)
@@ -619,6 +620,8 @@ class Generator(private val lexicons: LexiconSet, private val overrides: Overrid
 
     // Types and defaults.
 
+    private fun lenient(id: DefId, path: String): Boolean = overrides.forDef(id)?.fields?.get(path)?.lenient == true
+
     private fun typeOf(id: DefId, path: String, lex: LexType): TypeName {
         overrides.forDef(id)?.fields?.get(path)?.type?.let {
             return resolve(it, id.nsid)
@@ -629,7 +632,8 @@ class Generator(private val lexicons: LexiconSet, private val overrides: Overrid
             is LexType.Bool -> BOOLEAN
             is LexType.Blob -> overrides.formats["blob"]?.let(ClassName::bestGuess) ?: JSON_OBJECT
             is LexType.Unknown -> JSON_ELEMENT
-            is LexType.Array -> LIST.parameterizedBy(typeOf(id, "$path[]", lex.items))
+            // `lenient` on the items path (`x[]`) makes the items nullable: gaps in a blob's arrays.
+            is LexType.Array -> LIST.parameterizedBy(typeOf(id, "$path[]", lex.items).copy(nullable = lenient(id, "$path[]")))
             is LexType.Union ->
                 unionNames[id to path]
                     ?: run {

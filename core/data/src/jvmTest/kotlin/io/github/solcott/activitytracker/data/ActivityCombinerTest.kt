@@ -27,6 +27,7 @@ import io.github.solcott.activitytracker.lexicon.app.SwimStroke
 import io.github.solcott.activitytracker.lexicon.app.TankPressure
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.WorkoutSet
+import io.github.solcott.activitytracker.lexicon.app.sourcesOf
 import io.github.solcott.activitytracker.location.Gpx
 import io.github.solcott.activitytracker.location.LocationSample
 import io.github.solcott.activitytracker.location.TrackMath
@@ -111,7 +112,7 @@ class ActivityCombinerTest {
         val rankings =
             ActivityCombiner.rankings(
                 listOf(watch, edge),
-                listOf(ChannelSource(StreamChannel.HEART_RATE, listOf(uri("edge"), uri("gone")))),
+                listOf(ChannelSource(StreamChannel.HEART_RATE, members = listOf(uri("edge"), uri("gone")))),
             )
         assertEquals(listOf(uri("edge"), uri("watch")), rankings[StreamChannel.HEART_RATE])
     }
@@ -308,11 +309,13 @@ class ActivityCombinerTest {
                 "10:01",
                 "10:44",
                 every = 10,
-                streams = { d -> d.copy(gasSwitches = listOf(GasSwitch(0, 21, 0), GasSwitch(1200, 50, 0))) },
+                streams = { d ->
+                    d.copy(gasSwitches = listOf(GasSwitch(0, oxygen = 21, helium = 0), GasSwitch(1200, oxygen = 50, helium = 0)))
+                },
                 sport = Sport.DIVE,
             )
         val built = ActivityCombiner.combine(uri("fit"), listOf(fit, uddf), now)
-        assertEquals(listOf(GasSwitch(60, 21, 0), GasSwitch(1260, 50, 0)), built.streams!!.gasSwitches)
+        assertEquals(listOf(GasSwitch(60, oxygen = 21, helium = 0), GasSwitch(1260, oxygen = 50, helium = 0)), built.streams!!.gasSwitches)
         assertEquals(3000, built.record.dive?.maxDepth)
     }
 
@@ -450,15 +453,27 @@ class ActivityCombinerTest {
     @Test
     fun theWatchAddsLengthsLegsAndSets() {
         val strap = member("strap", "07:00", "08:00", streams = { d -> d.copy(heartRate = d.time.map { 120 }) })
-        val lengths = listOf(Length(60, 30, SwimStroke.FREESTYLE, 15), Length(90, 30, SwimStroke.FREESTYLE, 16))
+        val lengths =
+            listOf(
+                Length(60, elapsed = 30, stroke = SwimStroke.FREESTYLE, strokes = 15),
+                Length(90, elapsed = 30, stroke = SwimStroke.FREESTYLE, strokes = 16),
+            )
         val swim = member("swim", "07:00", "08:00", every = 5, sport = Sport.SWIM, streams = { d -> d.copy(lengths = lengths) })
         assertEquals(lengths, ActivityCombiner.combine(uri("strap"), listOf(strap, swim), now).streams!!.lengths)
 
-        val sets = listOf(WorkoutSet(0, 40, category = "bench_press", reps = 8, weight = 60_000), WorkoutSet(40, 60, rest = true))
+        val sets =
+            listOf(
+                WorkoutSet(0, elapsed = 40, category = "bench_press", reps = 8, weight = 60_000),
+                WorkoutSet(40, elapsed = 60, rest = true),
+            )
         val gym = member("gym", "07:00", "08:00", every = 5, streams = { d -> d.copy(sets = sets) })
         assertEquals(sets, ActivityCombiner.combine(uri("strap"), listOf(strap, gym), now).streams!!.sets)
 
-        val legs = listOf(Leg(0, 1800, Sport.RUN, distance = 5000), Leg(1800, 1800, Sport.RIDE, distance = 15000))
+        val legs =
+            listOf(
+                Leg(0, elapsed = 1800, sport = Sport.RUN, distance = 5000),
+                Leg(1800, elapsed = 1800, sport = Sport.RIDE, distance = 15000),
+            )
         val multisport = member("multi", "07:00", "08:00", every = 5, sport = Sport.MULTISPORT, streams = { d -> d.copy(legs = legs) })
         assertEquals(legs, ActivityCombiner.combine(uri("strap"), listOf(strap, multisport), now).streams!!.legs)
     }
@@ -483,16 +498,16 @@ class ActivityCombinerTest {
                 streams = { d ->
                     d.copy(
                         tankPressures = listOf(TankPressure(d.time.map { 200_000 - it * 10 })),
-                        diveAlerts = listOf(DiveAlert(1500, DiveAlertKind.MICROBUBBLES)),
-                        gasSwitches = listOf(GasSwitch(0, 21, 0), GasSwitch(1200, 50, 0)),
+                        diveAlerts = listOf(DiveAlert(1500, kind = DiveAlertKind.MICROBUBBLES)),
+                        gasSwitches = listOf(GasSwitch(0, oxygen = 21, helium = 0), GasSwitch(1200, oxygen = 50, helium = 0)),
                     )
                 },
                 sport = Sport.DIVE,
             )
         val streams = ActivityCombiner.combine(uri("fit"), listOf(fit, uddf), now).streams!!
         assertTrue(streams.ppO2!!.filterNotNull().all { it == 210 }, "the FIT keeps its own")
-        assertEquals(listOf(DiveAlert(1560, DiveAlertKind.MICROBUBBLES)), streams.diveAlerts, "shifted onto the combined start")
-        assertEquals(listOf(GasSwitch(60, 21, 0), GasSwitch(1260, 50, 0)), streams.gasSwitches)
+        assertEquals(listOf(DiveAlert(1560, kind = DiveAlertKind.MICROBUBBLES)), streams.diveAlerts, "shifted onto the combined start")
+        assertEquals(listOf(GasSwitch(60, oxygen = 21, helium = 0), GasSwitch(1260, oxygen = 50, helium = 0)), streams.gasSwitches)
         val pressure = streams.tankPressures!!.single().pressure
         assertEquals(streams.time.size, pressure.size)
         assertEquals(200_000, pressure[streams.time.indexOf(60)], "the logbook's first sample, at its own start")
@@ -512,28 +527,45 @@ class ActivityCombinerTest {
     @Test
     fun shiftingOntoALaterStartKeepsTheGasBreathedThenAtZeroAndDropsWhatEnded() {
         val gases =
-            ActivityStreamData(time = listOf(0, 10), gasSwitches = listOf(GasSwitch(0, 21, 0), GasSwitch(5, 50, 0), GasSwitch(30, 21, 0)))
-        assertEquals(listOf(GasSwitch(0, 50, 0), GasSwitch(20, 21, 0)), ActivityCombiner.shifted(gases, -10).gasSwitches)
+            ActivityStreamData(
+                time = listOf(0, 10),
+                gasSwitches =
+                    listOf(
+                        GasSwitch(0, oxygen = 21, helium = 0),
+                        GasSwitch(5, oxygen = 50, helium = 0),
+                        GasSwitch(30, oxygen = 21, helium = 0),
+                    ),
+            )
+        assertEquals(
+            listOf(GasSwitch(0, oxygen = 50, helium = 0), GasSwitch(20, oxygen = 21, helium = 0)),
+            ActivityCombiner.shifted(gases, -10).gasSwitches,
+        )
 
         val alerts =
             ActivityStreamData(
                 time = listOf(0),
-                diveAlerts = listOf(DiveAlert(1500, DiveAlertKind.MICROBUBBLES), DiveAlert(2300, DiveAlertKind.ASCENT_CRITICAL)),
+                diveAlerts =
+                    listOf(DiveAlert(1500, kind = DiveAlertKind.MICROBUBBLES), DiveAlert(2300, kind = DiveAlertKind.ASCENT_CRITICAL)),
             )
         assertEquals(
-            listOf(DiveAlert(799, DiveAlertKind.ASCENT_CRITICAL)),
+            listOf(DiveAlert(799, kind = DiveAlertKind.ASCENT_CRITICAL)),
             ActivityCombiner.shifted(alerts, -1501).diveAlerts,
             "an alert before the new start goes",
         )
 
-        val sets = ActivityStreamData(time = listOf(0), sets = listOf(WorkoutSet(0, 40), WorkoutSet(40, 60, rest = true)))
+        val sets =
+            ActivityStreamData(time = listOf(0), sets = listOf(WorkoutSet(0, elapsed = 40), WorkoutSet(40, elapsed = 60, rest = true)))
         assertEquals(
-            listOf(WorkoutSet(0, 60, rest = true)),
+            listOf(WorkoutSet(0, elapsed = 60, rest = true)),
             ActivityCombiner.shifted(sets, -40).sets,
             "a set that ended before the start goes",
         )
 
-        val laps = ActivityStreamData(time = listOf(0), laps = listOf(Lap(0, 300, distance = 1200), Lap(300, 300, distance = 1800)))
-        assertEquals(listOf(Lap(0, 300, distance = 1800)), ActivityCombiner.shifted(laps, -300).laps)
+        val laps =
+            ActivityStreamData(
+                time = listOf(0),
+                laps = listOf(Lap(0, elapsed = 300, distance = 1200), Lap(300, elapsed = 300, distance = 1800)),
+            )
+        assertEquals(listOf(Lap(0, elapsed = 300, distance = 1800)), ActivityCombiner.shifted(laps, -300).laps)
     }
 }

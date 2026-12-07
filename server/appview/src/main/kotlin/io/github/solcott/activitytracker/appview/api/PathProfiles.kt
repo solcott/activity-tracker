@@ -56,7 +56,9 @@ internal fun spanOf(uri: AtUri, line: List<GeoPoint>, pieces: List<CoveredPiece>
             .takeIf { it.size == 2 && it.all { end -> end.offMeters <= SPAN_REACH_M } }
             ?.map { it.alongMeters }
             ?.sorted()
-            ?.let { (near, far) -> GetPath.SegmentSpan(uri, piece.index, near.roundToLong(), far.roundToLong()) }
+            ?.let { (near, far) ->
+                GetPath.SegmentSpan(uri, piece = piece.index, startMeters = near.roundToLong(), endMeters = far.roundToLong())
+            }
     }
 }
 

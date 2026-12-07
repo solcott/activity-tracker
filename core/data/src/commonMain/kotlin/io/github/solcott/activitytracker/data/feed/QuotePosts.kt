@@ -22,6 +22,7 @@ import io.github.solcott.activitytracker.lexicon.app.QuotedPost
 import io.github.solcott.activitytracker.lexicon.app.QuotedPostEmbed
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.atMost
+import io.github.solcott.activitytracker.lexicon.app.visibilityOrPublic
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import kotlin.time.Clock
 import kotlinx.coroutines.sync.Mutex
@@ -92,7 +93,7 @@ class QuotePosts(
                     Nsid.FEED_POST,
                     rkey,
                     PostRecord.serializer(),
-                    PostRecord(PostEmbed.Quote(StrongRef(post.uri, post.cid)), now, trimmed),
+                    PostRecord(PostEmbed.Quote(StrongRef(post.uri, post.cid)), createdAt = now, text = trimmed),
                     space = clients.placeOf(visibility),
                 )
             }

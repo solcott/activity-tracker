@@ -45,9 +45,18 @@ class LiveSegmentStoreTest {
     private fun view(rkey: String, status: String? = null, kind: String? = null, best: Long? = null) =
         SegmentView(
             AtUri.of(Did("did:plc:carol"), Nsid.FEED_SEGMENT, rkey),
-            Cid("bafy$rkey"),
-            ProfileViewBasic(did = Did("did:plc:carol"), handle = Handle("carol.test")),
-            SegmentRecord("Climb $rkey", "ride", line, "athlete", "CC0-1.0", Instant.parse("2026-10-01T00:00:00Z"), kind = kind),
+            cid = Cid("bafy$rkey"),
+            creator = ProfileViewBasic(did = Did("did:plc:carol"), handle = Handle("carol.test")),
+            record =
+                SegmentRecord(
+                    "Climb $rkey",
+                    sport = "ride",
+                    line = line,
+                    source = "athlete",
+                    license = "CC0-1.0",
+                    createdAt = Instant.parse("2026-10-01T00:00:00Z"),
+                    kind = kind,
+                ),
             distanceMeters = 1000,
             status = status,
             viewer =
@@ -55,11 +64,11 @@ class LiveSegmentStoreTest {
                     val uri = AtUri.of(Did("did:plc:carol"), Nsid.FEED_SEGMENT, rkey)
                     SegmentViewerState(
                         EffortView(
-                            SegmentViewBasic(uri, "Climb $rkey", "ride", 1000),
-                            AtUri("at://did:plc:alice/a/b"),
-                            0,
-                            it,
-                            "2026-11-01",
+                            SegmentViewBasic(uri, name = "Climb $rkey", sport = "ride", distanceMeters = 1000),
+                            activity = AtUri("at://did:plc:alice/a/b"),
+                            startOffset = 0,
+                            elapsed = it,
+                            startedOn = "2026-11-01",
                         ),
                     )
                 },
@@ -67,7 +76,7 @@ class LiveSegmentStoreTest {
 
     private fun serve(vararg views: SegmentView) {
         pds.appViewAnswers[Nsid.FEED_SEARCH_SEGMENTS] =
-            AtJson.encodeToString(SearchSegments.Output.serializer(), SearchSegments.Output(views.toList(), null))
+            AtJson.encodeToString(SearchSegments.Output.serializer(), SearchSegments.Output(views.toList(), cursor = null))
     }
 
     private fun matching(on: Boolean) {

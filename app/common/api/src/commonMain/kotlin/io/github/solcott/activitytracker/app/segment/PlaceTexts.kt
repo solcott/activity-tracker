@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.segment
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
+import io.github.solcott.activitytracker.lexicon.app.of
 
 /**
  * What a place's page says about where it came from and what state it's in, for a segment's page and a dive site's alike

@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.lexicon.app.RepostRecord
 import io.github.solcott.activitytracker.lexicon.app.RepostedPostView
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewBasic
 import io.github.solcott.activitytracker.lexicon.app.TimelineItem
+import io.github.solcott.activitytracker.lexicon.app.posts
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -45,7 +46,13 @@ class PostSerializationTest {
                     openedAt = Instant.parse("2026-11-06T12:00:00Z"),
                     up = 3,
                     down = 1,
-                    segment = SegmentViewBasic(AtUri("at://did:plc:bob/${Nsid.FEED_SEGMENT}/3kseg"), "Trail 214", "ride", 1200),
+                    segment =
+                        SegmentViewBasic(
+                            AtUri("at://did:plc:bob/${Nsid.FEED_SEGMENT}/3kseg"),
+                            name = "Trail 214",
+                            sport = "ride",
+                            distanceMeters = 1200,
+                        ),
                     canVote = true,
                 ),
             createdAt = Instant.parse("2026-11-06T12:00:00Z"),
@@ -81,7 +88,7 @@ class PostSerializationTest {
     fun timelineCarriesPostsAndSkipsUnknown() {
         val output =
             GetTimeline.Output(
-                listOf(TimelineItem.Post(view), TimelineItem.Unknown(AtJson.parseToJsonElement("""{"${'$'}type":"x#y"}""").jsonObject)),
+                listOf(view, TimelineItem.Unknown(AtJson.parseToJsonElement("""{"${'$'}type":"x#y"}""").jsonObject)),
             )
         val json = AtJson.encodeToString(GetTimeline.Output.serializer(), output)
         val decoded = AtJson.decodeFromString(GetTimeline.Output.serializer(), json)
@@ -131,7 +138,7 @@ class PostSerializationTest {
 
     @Test
     fun repostRecordRoundTripsWithItsType() {
-        val record = RepostRecord(StrongRef(view.uri, view.cid), Instant.parse("2026-11-07T09:00:00Z"))
+        val record = RepostRecord(StrongRef(view.uri, view.cid), createdAt = Instant.parse("2026-11-07T09:00:00Z"))
         val json = AtJson.encodeToJsonElement(RepostRecord.serializer(), record).jsonObject
         assertEquals(Nsid.FEED_REPOST, json["\$type"]?.jsonPrimitive?.content)
         assertEquals(record, AtJson.decodeFromJsonElement(RepostRecord.serializer(), json))
@@ -145,11 +152,11 @@ class PostSerializationTest {
                 reason =
                     ReasonRepost(
                         ProfileViewBasic(did = Did("did:plc:bob"), handle = Handle("bob.test")),
-                        Instant.parse("2026-11-07T09:00:00Z"),
+                        createdAt = Instant.parse("2026-11-07T09:00:00Z"),
                         others = 2,
                     ),
             )
-        val output = GetTimeline.Output(listOf(TimelineItem.Repost(reposted), TimelineItem.Post(view)))
+        val output = GetTimeline.Output(listOf(reposted, view))
         val json = AtJson.encodeToJsonElement(GetTimeline.Output.serializer(), output).jsonObject
         val first = (json.getValue("feed") as kotlinx.serialization.json.JsonArray)[0].jsonObject
         assertEquals(RepostedPostView.TYPE, first["\$type"]?.jsonPrimitive?.content)
@@ -177,7 +184,12 @@ class PostSerializationTest {
 
     @Test
     fun quoteRecordRoundTrips() {
-        val quote = PostRecord(PostEmbed.Quote(StrongRef(view.uri, view.cid)), Instant.parse("2026-11-07T10:00:00Z"), text = "Yes, and…")
+        val quote =
+            PostRecord(
+                PostEmbed.Quote(StrongRef(view.uri, view.cid)),
+                createdAt = Instant.parse("2026-11-07T10:00:00Z"),
+                text = "Yes, and…",
+            )
         val json = AtJson.encodeToJsonElement(PostRecord.serializer(), quote).jsonObject
         val embed = json.getValue("embed").jsonObject
         assertEquals(PostEmbed.Quote.TYPE, embed["\$type"]?.jsonPrimitive?.content)

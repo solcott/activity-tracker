@@ -30,6 +30,7 @@ import io.github.solcott.activitytracker.lexicon.app.ReplyRef
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.StreamChannel
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.ref
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
 import io.ktor.http.HttpStatusCode
 import kotlin.test.Test
@@ -99,7 +100,7 @@ class ActivityVisibilityTest {
             commentCount = 1,
             indexedAt = Clock.System.now(),
             visibility = visibility,
-            recordings = recordings.map { RecordingView(it, Instant.parse("2026-10-14T07:00:00Z")) }.ifEmpty { null },
+            recordings = recordings.map { RecordingView(it, startedAt = Instant.parse("2026-10-14T07:00:00Z")) }.ifEmpty { null },
         )
 
     @Test
@@ -654,7 +655,7 @@ class ActivityVisibilityTest {
         assertEquals(listOf("put ${AthleteSpace.INTERACTIONS} ${Nsid.FEED_COMMENT}"), writes.map { it.substringBeforeLast('/') })
         val record = AtJson.decodeFromJsonElement(CommentRecord.serializer(), storedComment(AthleteSpace.INTERACTIONS))
         assertEquals(Visibility.FOLLOWERS, record.audience, "capped by its parent's audience")
-        assertEquals(ReplyRef(parent.ref, parent.ref), record.reply)
+        assertEquals(ReplyRef(parent.ref, parent = parent.ref), record.reply)
     }
 
     @Test
@@ -665,7 +666,7 @@ class ActivityVisibilityTest {
         assertEquals(listOf("put repo ${Nsid.FEED_COMMENT}"), writes.map { it.substringBeforeLast('/') })
         val record = AtJson.decodeFromJsonElement(CommentRecord.serializer(), storedComment(repo))
         assertNull(record.audience)
-        assertEquals(ReplyRef(parent.ref, parent.ref), record.reply)
+        assertEquals(ReplyRef(parent.ref, parent = parent.ref), record.reply)
     }
 
     @Test
@@ -721,10 +722,10 @@ class ActivityVisibilityTest {
     private fun commentOn(author: Did, rkey: String) =
         CommentView(
             AtUri.of(author, Nsid.FEED_COMMENT, rkey),
-            Cid("bafy$rkey"),
-            ProfileViewBasic(did = author, handle = Handle("${author.value.substringAfterLast(':')}.test")),
-            "Nice",
-            Instant.parse("2026-10-14T08:00:00Z"),
+            cid = Cid("bafy$rkey"),
+            author = ProfileViewBasic(did = author, handle = Handle("${author.value.substringAfterLast(':')}.test")),
+            text = "Nice",
+            createdAt = Instant.parse("2026-10-14T08:00:00Z"),
         )
 
     @Test
@@ -733,14 +734,14 @@ class ActivityVisibilityTest {
         val activity = s.bobs(Visibility.FOLLOWERS)
         val mine = commentOn(did, "3kc1")
         val bobs = commentOn(bob, "3kc2")
-        served = GetActivity.Output(activity.copy(commentCount = 2), listOf(mine, bobs))
+        served = GetActivity.Output(activity.copy(commentCount = 2), comments = listOf(mine, bobs))
         s.activities.deleteComment(activity, mine.uri)
 
         assertEquals(1, s.feed.activity(activity.uri).commentCount)
         assertEquals(listOf(bobs), s.listed(activity), "the AppView still lists it, but it's left out")
         assertEquals(1, s.cached(activity).commentCount)
 
-        served = GetActivity.Output(activity.copy(commentCount = 1), listOf(bobs))
+        served = GetActivity.Output(activity.copy(commentCount = 1), comments = listOf(bobs))
         assertEquals(listOf(bobs), s.listed(activity))
         assertEquals(1, s.feed.activity(activity.uri).commentCount, "not taken off twice once the AppView has dropped it")
     }
@@ -798,7 +799,7 @@ class ActivityVisibilityTest {
         offline = true
         s.activities.deleteComment(public, comment.uri)
         assertEquals(2, s.db.outbox().pending(did.value).size, "both deletes kept")
-        served = GetActivity.Output(public.copy(commentCount = 1), listOf(comment))
+        served = GetActivity.Output(public.copy(commentCount = 1), comments = listOf(comment))
         offline = false
         assertEquals(emptyList(), s.listed(public), "left out meanwhile")
         s.activities.sync()

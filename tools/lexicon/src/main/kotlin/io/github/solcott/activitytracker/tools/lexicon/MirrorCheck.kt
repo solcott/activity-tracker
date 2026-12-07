@@ -183,7 +183,7 @@ class MirrorCheck(
                 if (descriptor.kind != StructureKind.LIST) {
                     finding(id, path, "an array in the lexicon, $actual in Kotlin")
                 } else {
-                    compareValue(id, "$path[]", lex.items, descriptor.getElementDescriptor(0))
+                    compareItems(id, "$path[]", lex.items, descriptor.getElementDescriptor(0))
                 }
             }
             is LexType.Obj -> compareObject(id, lex, descriptor, typed = false, prefix = "$path.")
@@ -191,6 +191,12 @@ class MirrorCheck(
             is LexType.Union -> compareUnion(id, path, lex, actual)
             else -> finding(id, path, "a ${lex::class.simpleName} can't be a field")
         }
+    }
+
+    /** An array's items, nullable in Kotlin only under a `lenient` override on their path (`x[]`). */
+    private fun compareItems(id: DefId, path: String, lex: LexType, descriptor: SerialDescriptor) {
+        if (descriptor.isNullable && overrides.forDef(id)?.fields?.get(path)?.lenient == true) used += "$id.$path:lenient"
+        compareValue(id, path, lex, descriptor)
     }
 
     /** A field's own known values, held in the object of constants the overrides name. */

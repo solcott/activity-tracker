@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.Lap
 import io.github.solcott.activitytracker.lexicon.app.LapIntensity
+import io.github.solcott.activitytracker.lexicon.app.MAX_PREVIEW
 import io.github.solcott.activitytracker.lexicon.app.SkiRun
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.SubSport
@@ -73,7 +74,7 @@ class CardPreviewDataTest {
                 Lap(start = 120, elapsed = 400, intensity = LapIntensity.REST),
                 Lap(start = 520, elapsed = 90),
             )
-        assertEquals(listOf(SkiRun(120, 400), SkiRun(90, 0)), CardPreviewData.skiRuns(Sport.SKI, null, streams(laps)))
+        assertEquals(listOf(SkiRun(120, descent = 400), SkiRun(90, descent = 0)), CardPreviewData.skiRuns(Sport.SKI, null, streams(laps)))
         assertEquals(2, CardPreviewData.skiRuns(Sport.SNOWBOARD, null, streams(laps))?.size)
         assertNull(CardPreviewData.skiRuns(Sport.RUN, null, streams(laps)))
         // A backcountry day's laps are climbs and descents of its own, not a resort's runs.

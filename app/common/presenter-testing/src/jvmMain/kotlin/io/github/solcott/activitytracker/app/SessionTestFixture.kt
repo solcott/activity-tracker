@@ -421,7 +421,7 @@ class SessionTestFixture {
                             respond(
                                 AtJson.encodeToString(
                                     GetImportBatch.Output.serializer(),
-                                    GetImportBatch.Output(activities.orEmpty(), next),
+                                    GetImportBatch.Output(activities.orEmpty(), cursor = next),
                                 ),
                                 headers = json,
                             )
@@ -441,7 +441,7 @@ class SessionTestFixture {
                             respond("""{"error":"NotFound"}""", HttpStatusCode.BadRequest, json)
                         } else {
                             val uri = AtUri(requireNotNull(request.url.parameters["uri"]))
-                            val output = GetActivityStreams.Output(uri, Visibility.PUBLIC, emptyList(), data)
+                            val output = GetActivityStreams.Output(uri, visibility = Visibility.PUBLIC, channels = emptyList(), data = data)
                             respond(AtJson.encodeToString(GetActivityStreams.Output.serializer(), output), headers = json)
                         }
                     }

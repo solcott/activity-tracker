@@ -237,7 +237,7 @@ open class SegmentTestBase(terrainDir: File? = null) {
                 }
                 sample(path.last().first, path.last().second)
                 clock += 60
-                SegmentTrackPiece(lat, lng, t)
+                SegmentTrackPiece(lat, lng = lng, t = t)
             },
         )
     }

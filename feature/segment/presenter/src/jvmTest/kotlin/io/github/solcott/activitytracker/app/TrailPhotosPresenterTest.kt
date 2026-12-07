@@ -81,9 +81,9 @@ class TrailPhotosPresenterTest {
     /** The Limelight section's official photo on the path's view (segments/path-media). */
     private val sectionPhoto =
         OfficialPhotoView(
-            ActivityMediaView.Image("https://appview.test/img/media/did:plc:importer/bafkreilime", "Limelight"),
-            "Draper City GIS Division",
-            "CC-BY-4.0",
+            ActivityMediaView.Image("https://appview.test/img/media/did:plc:importer/bafkreilime", alt = "Limelight"),
+            attribution = "Draper City GIS Division",
+            license = "CC-BY-4.0",
         )
 
     /** The pages the AppView answers, by cursor (null: the first). */
@@ -99,7 +99,7 @@ class TrailPhotosPresenterTest {
 
     /** Alice's report as her PDS holds it: tagged, so removing a photo rewrites it rather than deleting it. */
     private val alicesRecord =
-        TrailReportRecord(StrongRef(segment, Cid("bafyanns")), listOf(TrailCondition.MUDDY), createdAt = now - 1.hours)
+        TrailReportRecord(StrongRef(segment, Cid("bafyanns")), conditions = listOf(TrailCondition.MUDDY), createdAt = now - 1.hours)
 
     private val http =
         HttpClient(
@@ -112,19 +112,22 @@ class TrailPhotosPresenterTest {
                         val path =
                             PathView(
                                 AtUri(request.url.parameters["uri"]!!),
-                                Cid("bafyrush"),
-                                PathKind.TRAIL,
-                                "Rush Trail",
-                                listOf("x"),
-                                5_000,
-                                "osm",
-                                "ODbL-1.0",
+                                cid = Cid("bafyrush"),
+                                kind = PathKind.TRAIL,
+                                name = "Rush Trail",
+                                lines = listOf("x"),
+                                lengthMeters = 5_000,
+                                source = "osm",
+                                license = "ODbL-1.0",
                                 sports = listOf("ride"),
                                 groupCount = 1,
                             )
-                        val section = GetPath.SectionView("Limelight", emptyList(), photo = sectionPhoto)
+                        val section = GetPath.SectionView("Limelight", segments = emptyList(), photo = sectionPhoto)
                         respond(
-                            AtJson.encodeToString(GetPath.Output.serializer(), GetPath.Output(path, emptyList(), listOf(section))),
+                            AtJson.encodeToString(
+                                GetPath.Output.serializer(),
+                                GetPath.Output(path, segments = emptyList(), sections = listOf(section)),
+                            ),
                             headers = json,
                         )
                     }
@@ -226,9 +229,9 @@ class TrailPhotosPresenterTest {
     fun aTrailsOfficialPhotoLeadsItsPhotosAndOffersNoReport() = runTest {
         official =
             OfficialPhotoView(
-                ActivityMediaView.Image("https://appview.test/img/media/did:plc:importer/bafkreioak", "Oak Vista Trail"),
-                "Draper City GIS Division",
-                "CC-BY-4.0",
+                ActivityMediaView.Image("https://appview.test/img/media/did:plc:importer/bafkreioak", alt = "Oak Vista Trail"),
+                attribution = "Draper City GIS Division",
+                license = "CC-BY-4.0",
             )
         val path = AtUri.of(Did("did:plc:importer"), Nsid.FEED_PATH, "oak")
         test(TrailPhotosScreen(path = path.value)) {
@@ -253,9 +256,9 @@ class TrailPhotosPresenterTest {
     fun aRidersPhotoOpensAfterTheOfficialOne() = runTest {
         official =
             OfficialPhotoView(
-                ActivityMediaView.Image("https://appview.test/img/media/did:plc:importer/bafkreioak", "Oak Vista Trail"),
-                "Draper City GIS Division",
-                "CC-BY-4.0",
+                ActivityMediaView.Image("https://appview.test/img/media/did:plc:importer/bafkreioak", alt = "Oak Vista Trail"),
+                attribution = "Draper City GIS Division",
+                license = "CC-BY-4.0",
             )
         val path = AtUri.of(Did("did:plc:importer"), Nsid.FEED_PATH, "oak")
         // The screen counts riders' photos only: the second rider's is the viewer's third page, behind the official photo.
@@ -272,9 +275,9 @@ class TrailPhotosPresenterTest {
     fun aSectionsPhotoLeadsBeforeTheTrails() = runTest {
         official =
             OfficialPhotoView(
-                ActivityMediaView.Image("https://appview.test/img/media/did:plc:importer/bafkreirush", "Rush Trail"),
-                "Draper City GIS Division",
-                "CC-BY-4.0",
+                ActivityMediaView.Image("https://appview.test/img/media/did:plc:importer/bafkreirush", alt = "Rush Trail"),
+                attribution = "Draper City GIS Division",
+                license = "CC-BY-4.0",
             )
         val path = AtUri.of(Did("did:plc:importer"), Nsid.FEED_PATH, "rush")
         test(TrailPhotosScreen(path = path.value, section = "Limelight", official = true)) {

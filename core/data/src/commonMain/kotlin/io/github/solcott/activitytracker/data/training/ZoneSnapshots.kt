@@ -26,5 +26,5 @@ object ZoneSnapshots {
     }
 
     private fun snapshot(model: ZoneModel, training: EffectiveTraining): ZoneSnapshot? =
-        Zones.compute(model, training)?.let { zones -> ZoneSnapshot(model.token, zones.map { it.low }) }
+        Zones.compute(model, training)?.let { zones -> ZoneSnapshot(model.token, lows = zones.map { it.low }) }
 }

@@ -21,6 +21,7 @@ import io.github.solcott.activitytracker.lexicon.app.SearchDiveSiteNames
 import io.github.solcott.activitytracker.lexicon.app.SearchDiveSites
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.ktor.client.HttpClient
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -132,7 +133,7 @@ class DiveSiteQueriesTest : DiveSiteTestBase() {
         serve()
         site("3ks")
         val (lat, lng) = e7(20.0, 0.0)
-        val input = CheckDiveSite.Input(lat, lng)
+        val input = CheckDiveSite.Input(lat, lng = lng)
         val (_, bobs) =
             client.procedure(Nsid.FEED_CHECK_DIVE_SITE, CheckDiveSite.Input.serializer(), input, CheckDiveSite.Output.serializer(), bob)
         assertEquals(listOf(siteUri("3ks")), assertNotNull(bobs).duplicates.map { it.uri.value })

@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.lexicon.app.ChannelSource
 import io.github.solcott.activitytracker.lexicon.app.CombinedChannel
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.StreamChannel
+import io.github.solcott.activitytracker.lexicon.app.sourcesOf
 import io.github.solcott.activitytracker.location.LocationSample
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -138,14 +139,15 @@ class DataKindsTest {
 
     @Test
     fun aChannelWithNoStoredEntryGetsTheDefault() {
-        val stored = listOf(ChannelSource(StreamChannel.HEART_RATE, listOf(uri("edge"))))
+        val stored = listOf(ChannelSource(StreamChannel.HEART_RATE, members = listOf(uri("edge"))))
         val rankings = ActivityCombiner.rankings(members, stored)
         assertEquals(listOf(uri("edge"), uri("watch")), rankings[StreamChannel.HEART_RATE])
         assertEquals(listOf(uri("edge")), rankings[StreamChannel.POWER])
         // A stored list naming only members that are gone falls back to the default too, unlike an empty one.
         assertEquals(
             listOf(uri("edge")),
-            ActivityCombiner.rankings(members, listOf(ChannelSource(StreamChannel.POWER, listOf(uri("gone")))))[StreamChannel.POWER],
+            ActivityCombiner.rankings(members, listOf(ChannelSource(StreamChannel.POWER, members = listOf(uri("gone")))))[
+                    StreamChannel.POWER],
         )
     }
 
@@ -179,7 +181,7 @@ class DataKindsTest {
     @Test
     fun choosingAMemberMovesItFirstForEveryChannelOfTheKind() {
         val stored = DataKinds.choose(members, emptyList(), DataKind.HeartRate, SourceChoice.Member(uri("edge")))
-        assertEquals(listOf(ChannelSource(StreamChannel.HEART_RATE, listOf(uri("edge"), uri("watch")))), stored)
+        assertEquals(listOf(ChannelSource(StreamChannel.HEART_RATE, members = listOf(uri("edge"), uri("watch")))), stored)
         val built = ActivityCombiner.combine(uri("watch"), members, now, stored)
         assertEquals(140, built.record.avgHeartRate)
     }

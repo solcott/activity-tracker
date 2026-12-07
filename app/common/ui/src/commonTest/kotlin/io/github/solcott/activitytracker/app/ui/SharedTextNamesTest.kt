@@ -462,7 +462,7 @@ class SharedTextNamesTest {
                 createdAt = start,
                 lapSpeeds = listOf(3_000, 3_100),
                 depthProfile = listOf(0, 900, 0),
-                skiRuns = List(5) { SkiRun(100, 400) },
+                skiRuns = List(5) { SkiRun(100, descent = 400) },
             )
         val texts =
             CardPreviews.options(record).map { it.label } +

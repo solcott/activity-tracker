@@ -46,7 +46,8 @@ import io.github.solcott.activitytracker.lexicon.app.Paging
 import io.github.solcott.activitytracker.lexicon.app.ProfileView
 import io.github.solcott.activitytracker.lexicon.app.RecordingView
 import io.github.solcott.activitytracker.lexicon.app.RepostedPostView
-import io.github.solcott.activitytracker.lexicon.app.TimelineItem
+import io.github.solcott.activitytracker.lexicon.app.clamp
+import io.github.solcott.activitytracker.lexicon.app.ofActivities
 import io.ktor.http.HttpStatusCode
 import kotlin.time.Instant
 import org.jetbrains.exposed.v1.core.Column
@@ -95,7 +96,7 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
         val pageSize = Paging.clamp(params.limit)
         val rows = postPage((Posts.authorDid eq did) and postRows(viewer), pageSize, params.cursor)
         val next = nextCursor(rows, pageSize) { cursorOf(it[Posts.sortAt], it[Posts.uri]) }
-        GetAuthorPosts.Output(postViews(rows, viewer, avatars), next)
+        GetAuthorPosts.Output(postViews(rows, viewer, avatars), cursor = next)
     }
 
     /** [GetPost]: one post the viewer may see, by [postRows] like every other read of posts (feed/post-page); `NotFound` otherwise. */
@@ -148,11 +149,13 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
         val authors = basicProfiles(pageCards.map { it.author }, avatars)
         val feed = page.mapNotNull { (_, key, entry) ->
             when (entry) {
-                is CardBatch -> authors[entry.author]?.let { TimelineItem.ImportCard(importCardView(entry, rows, it)) }
-                is PostRow -> postViews[key]?.let(TimelineItem::Post)
+                is CardBatch -> authors[entry.author]?.let { importCardView(entry, rows, it) }
+                is PostRow -> postViews[key]
                 is RepostRow ->
-                    postViews[entry.row[Posts.uri]]?.let { post -> reasons[key]?.let { TimelineItem.Repost(RepostedPostView(post, it)) } }
-                else -> views[key]?.let(TimelineItem::Activity)
+                    postViews[entry.row[Posts.uri]]?.let { post ->
+                        reasons[key]?.let { RepostedPostView(post, reason = it) }
+                    }
+                else -> views[key]
             }
         }
         val next =
@@ -162,7 +165,7 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
                 }
                 ?.last()
                 ?.let { cursorOf(it.first, it.second) }
-        return GetTimeline.Output(feed, next)
+        return GetTimeline.Output(feed, cursor = next)
     }
 
     suspend fun authorActivities(
@@ -173,7 +176,7 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
         val filter = feedFilter(params.type, params.since, params.until)
         val (views, cursor) =
             activityPage((Activities.authorDid eq did) and filter, params.limit, params.cursor, viewer, Activities.startedAt)
-        GetAuthorActivities.Output(views, cursor)
+        GetAuthorActivities.Output(views, cursor = cursor)
     }
 
     /**
@@ -205,7 +208,7 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
         if (!Tid.isValid(params.batch)) return@tx GetImportBatch.Output(emptyList())
         val inBatch = (Activities.authorDid eq did) and (Activities.importBatch eq params.batch)
         val (views, cursor) = activityPage(inBatch, params.limit, params.cursor, viewer, Activities.startedAt)
-        GetImportBatch.Output(views, cursor)
+        GetImportBatch.Output(views, cursor = cursor)
     }
 
     suspend fun authorActivitiesByStart(
@@ -232,7 +235,7 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
                 .limit(pageSize)
                 .toList()
         val next = nextCursor(rows, pageSize) { cursorOf(it[Activities.startedAt], it[Activities.uri]) }
-        GetAuthorActivitiesByStart.Output(hydrate(rows, viewer), next)
+        GetAuthorActivitiesByStart.Output(hydrate(rows, viewer), cursor = next)
     }
 
     /** One gear item and its usage for [viewer] (`gear/gear-usage`); `NotFound` when they may not see it. */
@@ -283,7 +286,7 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
         val pageSize = GetDiveSiteDives.clamp(params.limit)
         val rows = diveSiteDiveRows(viewer, params.site.value, pageSize, params.cursor)
         val next = nextCursor(rows, pageSize) { cursorOf(it[Activities.startedAt], it[Activities.uri]) }
-        GetDiveSiteDives.Output(hydrate(rows, viewer), next)
+        GetDiveSiteDives.Output(hydrate(rows, viewer), cursor = next)
     }
 
     /** The activity alone; its comments come from [comments]. `comments` is still written, empty, for clients from before that. */
@@ -312,7 +315,7 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
         when {
             uris != null -> {
                 val rows = listedRows(on.subject, listed and (Comments.uri inList uris.map { it.value }))
-                GetComments.Output(params.uri, commentViews(rows, on.subject, viewer, athlete, avatars))
+                GetComments.Output(params.uri, comments = commentViews(rows, on.subject, viewer, athlete, avatars))
             }
 
             root != null -> {
@@ -321,7 +324,7 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
                 val rows =
                     listedRows(on.subject, listed and replies and keysetAfter(Comments.createdAt, Comments.uri, params.cursor), pageSize)
                 val next = nextCursor(rows, pageSize, ::commentCursor)
-                GetComments.Output(params.uri, commentViews(rows, on.subject, viewer, athlete, avatars), next)
+                GetComments.Output(params.uri, comments = commentViews(rows, on.subject, viewer, athlete, avatars), cursor = next)
             }
 
             else -> threadPage(params, avatars, listed, athlete, on.subject, viewer)
@@ -349,7 +352,7 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
                 .toList()
         val next = nextCursor(rows, pageSize) { cursorOf(it[latest], it[Likes.authorDid]) }
         val profiles = basicProfiles(rows.map { it[Likes.authorDid] }, avatars)
-        GetLikes.Output(params.uri, rows.mapNotNull { profiles[it[Likes.authorDid]] }, next)
+        GetLikes.Output(params.uri, likes = rows.mapNotNull { profiles[it[Likes.authorDid]] }, cursor = next)
     }
 
     /**
@@ -372,7 +375,7 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
                 .toList()
         val next = nextCursor(rows, pageSize) { cursorOf(it[latest], it[Reposts.authorDid]) }
         val profiles = basicProfiles(rows.map { it[Reposts.authorDid] }, avatars)
-        GetReposts.Output(params.uri, rows.mapNotNull { profiles[it[Reposts.authorDid]] }, next)
+        GetReposts.Output(params.uri, reposts = rows.mapNotNull { profiles[it[Reposts.authorDid]] }, cursor = next)
     }
 
     /**
@@ -385,7 +388,7 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
         val pageSize = Paging.clamp(params.limit)
         val rows = postPage((Posts.quotedUri eq params.uri.value) and postRows(viewer), pageSize, params.cursor)
         val next = nextCursor(rows, pageSize) { cursorOf(it[Posts.sortAt], it[Posts.uri]) }
-        GetQuotes.Output(postViews(rows, viewer, avatars), next)
+        GetQuotes.Output(postViews(rows, viewer, avatars), cursor = next)
     }
 
     suspend fun profile(viewer: Did?, actor: String): ProfileView = db.tx {
@@ -510,8 +513,8 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
                     val record = AtJson.decodeFromString(ActivityRecord.serializer(), it[Activities.record])
                     RecordingView(
                         AtUri(it[Activities.uri]),
-                        Instant.fromEpochMilliseconds(it[Activities.startedAt]),
-                        record.device?.take(MAX_DEVICE_LENGTH),
+                        startedAt = Instant.fromEpochMilliseconds(it[Activities.startedAt]),
+                        device = record.device?.take(MAX_DEVICE_LENGTH),
                     )
                 }
         }

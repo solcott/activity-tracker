@@ -18,9 +18,9 @@
           "type": "object",
           "required": ["segments", "segmentCount", "photoCount"],
           "properties": {
-            "segments": { "type": "array", "items": { "type": "ref", "ref": "#segmentConditions" } },
+            "segments": { "type": "array", "items": { "type": "ref", "ref": "#segmentConditions" }, "description": "Each listed segment with current conditions or an official closure: officially closed ones first, then those riders say are closed, then newest." },
             "segmentCount": { "type": "integer", "minimum": 0, "description": "How many segments the trail lists for the viewer, for \"Reports on 3 of 8 segments\"." },
-            "photoCount": { "type": "integer", "minimum": 0 },
+            "photoCount": { "type": "integer", "minimum": 0, "description": "How many photos the trail has; photos holds the 5 newest." },
             "photos": { "type": "array", "maxLength": 5, "items": { "type": "ref", "ref": "app.activitytracker.feed.defs#trailPhotoView" }, "description": "The trail's 5 newest photos." }
           }
         }

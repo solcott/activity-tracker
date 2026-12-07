@@ -165,3 +165,6 @@ object HangarSpaceType {
 
 /** Reads a missing `items` as none. */
 @Serializable data class Bag(val items: List<String> = emptyList())
+
+/** Holds a `null` for a missing sample, which the lexicon can't declare. */
+@Serializable data class Samples(val values: List<Int?>)

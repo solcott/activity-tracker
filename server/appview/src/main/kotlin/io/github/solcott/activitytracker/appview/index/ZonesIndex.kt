@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.ActivityZonesRecord
+import io.github.solcott.activitytracker.lexicon.app.MAX_ZONES
 import io.github.solcott.activitytracker.lexicon.app.ZoneSnapshot
 import kotlinx.serialization.json.JsonObject
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction

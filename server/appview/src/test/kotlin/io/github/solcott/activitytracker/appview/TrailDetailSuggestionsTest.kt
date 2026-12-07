@@ -296,13 +296,16 @@ class TrailDetailSuggestionsTest : SegmentTestBase() {
         assertEquals(ProposalState.ADOPTED, state(uri))
         val view = view()
         assertEquals("no", view.trail?.dog)
-        assertEquals(TrailDetailInfo(TrailDetail.DOG, TrailSource.COMMUNITY, riders = 3, confirmations = 0), view.trailDetails.single())
+        assertEquals(
+            TrailDetailInfo(TrailDetail.DOG, source = TrailSource.COMMUNITY, riders = 3, confirmations = 0),
+            view.trailDetails.single(),
+        )
     }
 
     @Test
     fun anAdoptedDifficultyIsServedOverTheDatasets() {
         activeSegment(trail = """{"difficulty":"moderate","sources":{"difficulty":"local"}}""")
-        assertEquals(TrailDetailInfo(TrailDetail.DIFFICULTY, TrailSource.LOCAL, confirmations = 0), info(TrailDetail.DIFFICULTY))
+        assertEquals(TrailDetailInfo(TrailDetail.DIFFICULTY, source = TrailSource.LOCAL, confirmations = 0), info(TrailDetail.DIFFICULTY))
         efforts(alice, 5)
         val uri = suggestionUri("3kd")
         suggest("3kd", TrailDetail.DIFFICULTY, """{"difficulty":"difficult"}""")

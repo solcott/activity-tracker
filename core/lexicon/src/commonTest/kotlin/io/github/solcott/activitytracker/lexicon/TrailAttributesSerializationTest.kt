@@ -9,6 +9,9 @@ import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
 import io.github.solcott.activitytracker.lexicon.app.TrailDog
 import io.github.solcott.activitytracker.lexicon.app.TrailSurface
 import io.github.solcott.activitytracker.lexicon.app.TrailSurfaces
+import io.github.solcott.activitytracker.lexicon.app.isEmpty
+import io.github.solcott.activitytracker.lexicon.app.isMonthDay
+import io.github.solcott.activitytracker.lexicon.app.isWebsite
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -24,7 +27,7 @@ import kotlinx.serialization.json.jsonPrimitive
 class TrailAttributesSerializationTest {
     private val trail =
         TrailAttributes(
-            surfaces = listOf(TrailSurface(TrailSurfaces.PAVED, 70), TrailSurface(TrailSurfaces.GRAVEL, 30)),
+            surfaces = listOf(TrailSurface(TrailSurfaces.PAVED, percent = 70), TrailSurface(TrailSurfaces.GRAVEL, percent = 30)),
             mtbScale = 2,
             dog = TrailDog.LEASHED,
             openFrom = "06-15",

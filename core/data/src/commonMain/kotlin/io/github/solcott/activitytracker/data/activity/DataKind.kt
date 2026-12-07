@@ -93,7 +93,7 @@ object DataKinds {
 
     /** [members] as the page names them: by device, or by when each started. */
     fun views(members: List<CombineMember>): List<MemberView> = members.map {
-        MemberView(it.uri, it.start, it.record.elapsedTime, it.record.sport, it.record.device)
+        MemberView(it.uri, startedAt = it.start, elapsedTime = it.record.elapsedTime, sport = it.record.sport, device = it.record.device)
     }
 
     /**
@@ -107,11 +107,14 @@ object DataKinds {
         val chosen =
             when (choice) {
                 SourceChoice.Default -> emptyList()
-                SourceChoice.Exclude -> present.map { ChannelSource(it, emptyList()) }
+                SourceChoice.Exclude -> present.map { ChannelSource(it, members = emptyList()) }
                 is SourceChoice.Member ->
                     present.map { channel ->
                         val ranking = ranked[channel].orEmpty()
-                        ChannelSource(channel, if (choice.uri in ranking) listOf(choice.uri) + (ranking - choice.uri) else ranking)
+                        ChannelSource(
+                            channel,
+                            members = if (choice.uri in ranking) listOf(choice.uri) + (ranking - choice.uri) else ranking,
+                        )
                     }
             }
         return others + chosen

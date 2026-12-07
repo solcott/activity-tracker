@@ -72,7 +72,7 @@ class UploadLogTest {
             uri = uri,
             cid = Cid("bafyrec"),
             author = ProfileViewBasic(did = author, handle = Handle("alice.test")),
-            record = ActivityRecord(Sport.RIDE, start, 3600, start, title = "Morning ride"),
+            record = ActivityRecord(Sport.RIDE, startedAt = start, elapsedTime = 3600, createdAt = start, title = "Morning ride"),
             likeCount = 0,
             commentCount = 0,
             indexedAt = Clock.System.now(),

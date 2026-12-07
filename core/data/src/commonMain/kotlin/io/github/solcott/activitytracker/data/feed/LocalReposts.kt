@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.data.feed
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.PostView
 import io.github.solcott.activitytracker.lexicon.app.PostViewerState
+import io.github.solcott.activitytracker.lexicon.app.RepostedPostView
 import io.github.solcott.activitytracker.lexicon.app.TimelineItem
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -42,7 +43,7 @@ internal fun PostView.withToggles(likes: Map<String, AtUri?>, reposts: Map<Strin
 /** A timeline item's post, as [withToggles] leaves it; anything else as it is. */
 internal fun TimelineItem.withToggles(likes: Map<String, AtUri?>, reposts: Map<String, AtUri?>): TimelineItem =
     when (this) {
-        is TimelineItem.Post -> TimelineItem.Post(post.withToggles(likes, reposts))
-        is TimelineItem.Repost -> TimelineItem.Repost(reposted.copy(post = reposted.post.withToggles(likes, reposts)))
+        is PostView -> withToggles(likes, reposts)
+        is RepostedPostView -> copy(post = post.withToggles(likes, reposts))
         else -> this
     }

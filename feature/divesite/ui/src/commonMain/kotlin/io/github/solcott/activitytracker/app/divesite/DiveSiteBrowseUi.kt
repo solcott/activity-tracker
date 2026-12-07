@@ -28,6 +28,7 @@ import io.github.solcott.activitytracker.app.ui.rememberMapBrowseHover
 import io.github.solcott.activitytracker.app.ui.selectablePlace
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteView
+import io.github.solcott.activitytracker.lexicon.app.currentName
 
 /**
  * Dive sites around a place and sites found by name (dive-sites/site-browse), laid out by [MapBrowseLayout] as segment browse is. It has no

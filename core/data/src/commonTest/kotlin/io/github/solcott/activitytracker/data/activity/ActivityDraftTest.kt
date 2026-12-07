@@ -106,7 +106,8 @@ class ActivityDraftTest {
 
     @Test
     fun aPoolSwimsLengthsGoInTheStreamsAndItsPoolLengthOnTheRecord() {
-        val streams = ActivityStreamData(time = listOf(0, 30), lengths = listOf(Length(0, 30, SwimStroke.FREESTYLE, 15)))
+        val streams =
+            ActivityStreamData(time = listOf(0, 30), lengths = listOf(Length(0, elapsed = 30, stroke = SwimStroke.FREESTYLE, strokes = 15)))
         val swim = imported(emptyList()).copy(poolLengthCentimeters = 2500, streams = streams)
         val draft = ActivityDraft.fromImport(swim, ActivityType(Sport.SWIM, SubSport.POOL), null)
         assertEquals(streams, draft.streams)
@@ -134,7 +135,10 @@ class ActivityDraftTest {
                 )
         val record = ActivityDraft.fromImport(ride, type = ActivityType(Sport.RIDE), title = null).toRecord(createdAt = start)
         assertEquals(
-            listOf(ActivitySensor(SensorType.HEART_RATE, "Garmin", "HRM 200"), ActivitySensor(SensorType.POWER, "SRAM", null)),
+            listOf(
+                ActivitySensor(SensorType.HEART_RATE, manufacturer = "Garmin", model = "HRM 200"),
+                ActivitySensor(SensorType.POWER, manufacturer = "SRAM", model = null),
+            ),
             record.sensors,
         )
         assertNull(ActivityDraft.fromImport(imported(emptyList()), ActivityType(Sport.RUN), null).toRecord(start).sensors)
@@ -173,7 +177,7 @@ class ActivityDraftTest {
                 bottomTime = 1520,
                 surfaceInterval = 4500,
                 diveNumber = 42,
-                gases = listOf(ActivityDiveGas(32, 0), ActivityDiveGas(100, 0)),
+                gases = listOf(ActivityDiveGas(32, helium = 0), ActivityDiveGas(100, helium = 0)),
                 gradientFactorLow = 30,
                 gradientFactorHigh = 70,
                 startCns = 3,
@@ -264,7 +268,7 @@ class ActivityDraftTest {
         assertEquals(64_800L to 72_000L, dive.noFlyTime to dive.desaturationTime)
         assertEquals(1400, dive.highestPpO2)
         assertEquals(
-            listOf(ActivityDiveTank(startPressure = 200_000, endPressure = 60_000, volume = 11_100, gas = ActivityDiveGas(32, 0))),
+            listOf(ActivityDiveTank(startPressure = 200_000, endPressure = 60_000, volume = 11_100, gas = ActivityDiveGas(32, helium = 0))),
             dive.tanks,
             "milliliters, and no sensor id",
         )
@@ -418,7 +422,7 @@ class ActivityDraftTest {
         assertEquals(160, draft.maxHeartRate)
         assertEquals(readings.map { it.value }, draft.streams?.heartRate)
         assertEquals(listOf(120, 160), draft.streams?.laps?.map { it.avgHeartRate })
-        assertEquals(listOf(ActivitySensor(SensorType.HEART_RATE, "Polar Electro Oy", "H10")), draft.sensors)
+        assertEquals(listOf(ActivitySensor(SensorType.HEART_RATE, manufacturer = "Polar Electro Oy", model = "H10")), draft.sensors)
         val device = assertNotNull(draft.devices).devices.single()
         assertFalse(device.recorder, "no recorder entry: the phone isn't a device")
         assertEquals(SensorKind.HeartRate, device.kind)

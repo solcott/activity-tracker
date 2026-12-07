@@ -25,6 +25,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubThreadRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadView
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteView
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
+import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import io.github.solcott.uistate.ContentState

@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.StreamChannel
 import io.github.solcott.activitytracker.lexicon.app.SwimStroke
 import io.github.solcott.activitytracker.lexicon.app.WorkoutSet
+import io.github.solcott.activitytracker.lexicon.app.channels
 import io.github.solcott.activitytracker.location.LocationSample
 import io.github.solcott.activitytracker.location.ReadingChannel
 import io.github.solcott.activitytracker.location.SensorReading
@@ -68,7 +69,7 @@ class StreamBuilderTest {
     fun keepsGearChangesRelativeToTheStart() {
         val changes = listOf(DecodedGearChange((start + 30.seconds).toEpochMilliseconds(), rear = true, 2, null, 5, null))
         val data = assertNotNull(StreamBuilder.fromRecords(listOf(sample(0, hr = 100)), start.toEpochMilliseconds(), changes))
-        assertEquals(listOf(GearChange(30, 2, 5)), data.gears)
+        assertEquals(listOf(GearChange(30, front = 2, rear = 5)), data.gears)
     }
 
     private fun at(sec: Long) = (start + sec.seconds).toEpochMilliseconds()
@@ -204,12 +205,20 @@ class StreamBuilderTest {
         val air = DiveGas(21, 0)
         val ean50 = DiveGas(50, 0)
         assertEquals(
-            listOf(GasSwitch(0, 21, 0), GasSwitch(1920, 50, 0)),
+            listOf(GasSwitch(0, oxygen = 21, helium = 0), GasSwitch(1920, oxygen = 50, helium = 0)),
             build(records, listOf(DecodedGasSwitch(at(1920), ean50)), listOf(air, ean50)).gasSwitches,
         )
-        assertEquals(listOf(GasSwitch(0, 32, 0)), build(records, gases = listOf(DiveGas(32, 0))).gasSwitches, "a single-gas dive")
         assertEquals(
-            listOf(GasSwitch(0, 21, 0), GasSwitch(1920, 50, 0), GasSwitch(2400, 21, 0)),
+            listOf(GasSwitch(0, oxygen = 32, helium = 0)),
+            build(records, gases = listOf(DiveGas(32, 0))).gasSwitches,
+            "a single-gas dive",
+        )
+        assertEquals(
+            listOf(
+                GasSwitch(0, oxygen = 21, helium = 0),
+                GasSwitch(1920, oxygen = 50, helium = 0),
+                GasSwitch(2400, oxygen = 21, helium = 0),
+            ),
             build(
                     records,
                     listOf(DecodedGasSwitch(at(5), air), DecodedGasSwitch(at(1920), ean50), DecodedGasSwitch(at(2400), air)),
@@ -233,9 +242,9 @@ class StreamBuilderTest {
         val data = assertNotNull(StreamBuilder.fromRecords(records, at(0), emptyList(), diveAlerts = alerts))
         assertEquals(
             listOf(
-                DiveAlert(1500, DiveAlertKind.NDL_REACHED),
-                DiveAlert(1500, "someNewAlert"),
-                DiveAlert(2400, DiveAlertKind.ASCENT_CRITICAL),
+                DiveAlert(1500, kind = DiveAlertKind.NDL_REACHED),
+                DiveAlert(1500, kind = "someNewAlert"),
+                DiveAlert(2400, kind = DiveAlertKind.ASCENT_CRITICAL),
             ),
             data.diveAlerts,
         )
@@ -294,7 +303,23 @@ class StreamBuilderTest {
         val records = listOf(sample(0, hr = 140), sample(600, hr = 150))
         val laps = build(records, laps = listOf(lap(300, 300.0, 1500.0), lap(0, 300.0, 1400.0)), elapsed = 600.0).laps!!
         assertEquals(listOf(0, 300), laps.map { it.start }, "in order")
-        assertEquals(Lap(0, 300, 298, 1400, 4000, 6500, 150, 170, 210, 88, 12, 3), laps.first())
+        assertEquals(
+            Lap(
+                0,
+                elapsed = 300,
+                moving = 298,
+                distance = 1400,
+                avgSpeed = 4000,
+                maxSpeed = 6500,
+                avgHeartRate = 150,
+                maxHeartRate = 170,
+                avgPower = 210,
+                avgCadence = 88,
+                ascent = 12,
+                descent = 3,
+            ),
+            laps.first(),
+        )
         assertNull(build(records, laps = listOf(lap(0, 600.4, 3000.0)), elapsed = 600.0).laps)
         assertEquals(
             1,
@@ -322,8 +347,14 @@ class StreamBuilderTest {
                         ),
                 ),
             )
-        assertEquals(listOf(Length(0, 30, SwimStroke.FREESTYLE, 14), Length(30, 25, rest = true)), data.lengths)
-        assertEquals(listOf(WorkoutSet(0, 40, category = "bench_press", exercise = "bench_press", reps = 8, weight = 60_000)), data.sets)
+        assertEquals(
+            listOf(Length(0, elapsed = 30, stroke = SwimStroke.FREESTYLE, strokes = 14), Length(30, elapsed = 25, rest = true)),
+            data.lengths,
+        )
+        assertEquals(
+            listOf(WorkoutSet(0, elapsed = 40, category = "bench_press", exercise = "bench_press", reps = 8, weight = 60_000)),
+            data.sets,
+        )
         assertEquals(listOf(Sport.RUN, Sport.MULTISPORT, Sport.RIDE), data.legs?.map { it.sport })
         assertEquals(listOf(StreamChannel.HEART_RATE, StreamChannel.LENGTHS, StreamChannel.SETS, StreamChannel.LEGS), data.channels)
     }
@@ -339,7 +370,7 @@ class StreamBuilderTest {
                     sets = listOf(DecodedSet(at(0), null, 40.0, "rest", null, null, null, null)),
                 ),
             )
-        assertEquals(listOf(WorkoutSet(0, 40, rest = true)), data.sets)
+        assertEquals(listOf(WorkoutSet(0, elapsed = 40, rest = true)), data.sets)
         assertEquals(emptyList(), data.time)
     }
 

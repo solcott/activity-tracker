@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.lexicon.app.CombinedActivity
 import io.github.solcott.activitytracker.lexicon.app.GetActivity
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivities
 import io.github.solcott.activitytracker.lexicon.app.Paging
+import io.github.solcott.activitytracker.lexicon.app.visibilityOrPublic
 import io.github.solcott.uistate.pageOf
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -84,7 +85,11 @@ class LegacyGroupMigration(
         val activities =
             runSuspendCatching {
                 readPages { cursor ->
-                    val page = clients.appView.query(GetAuthorActivities.method, GetAuthorActivities.Params(did, Paging.MAX_LIMIT, cursor))
+                    val page =
+                        clients.appView.query(
+                            GetAuthorActivities.method,
+                            GetAuthorActivities.Params(did, limit = Paging.MAX_LIMIT, cursor = cursor),
+                        )
                     pageOf(page.activities, page.cursor)
                 }
             }

@@ -18,6 +18,8 @@ import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.segments.GroupChoice
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.ImportCardView
+import io.github.solcott.activitytracker.lexicon.app.PostView
+import io.github.solcott.activitytracker.lexicon.app.RepostedPostView
 import io.github.solcott.activitytracker.lexicon.app.TimelineItem
 import io.github.solcott.uistate.ContentState
 import io.github.solcott.uistate.isLoading
@@ -83,7 +85,7 @@ data class FeedState(
 
     /** [items]' activities, without the import cards. */
     val activities: ImmutableList<ActivityView>
-        get() = items.mapNotNull { (it as? TimelineItem.Activity)?.view }.toImmutableList()
+        get() = items.mapNotNull { (it as? ActivityView) }.toImmutableList()
 
     /** Whether the feed says it is empty ([FeedTexts.empty]): it lists nothing and isn't loading. */
     val showsEmpty: Boolean
@@ -95,10 +97,10 @@ data class FeedState(
      */
     fun keyOf(item: TimelineItem): String =
         when (item) {
-            is TimelineItem.Activity -> item.view.uri.value
-            is TimelineItem.ImportCard -> "importCard:${item.card.author.did.value}/${item.card.batch}"
-            is TimelineItem.Post -> "post:${item.post.uri.value}"
-            is TimelineItem.Repost -> "post:${item.reposted.post.uri.value}"
+            is ActivityView -> item.uri.value
+            is ImportCardView -> "importCard:${item.author.did.value}/${item.batch}"
+            is PostView -> "post:${item.uri.value}"
+            is RepostedPostView -> "post:${item.post.uri.value}"
             is TimelineItem.Unknown -> "unknown:${item.hashCode()}"
         }
 

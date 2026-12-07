@@ -73,7 +73,7 @@ class GearPresenterTest {
             uri = AtUri.of(author, Nsid.FEED_ACTIVITY, "3ride"),
             cid = Cid("bafyride"),
             author = ProfileViewBasic(did = author, handle = Handle("${author.value.substringAfterLast(':')}.test")),
-            record = ActivityRecord(Sport.RIDE, created, 3_600, created, distance = 40_000),
+            record = ActivityRecord(Sport.RIDE, startedAt = created, elapsedTime = 3_600, createdAt = created, distance = 40_000),
             likeCount = 0,
             commentCount = 0,
             indexedAt = created,

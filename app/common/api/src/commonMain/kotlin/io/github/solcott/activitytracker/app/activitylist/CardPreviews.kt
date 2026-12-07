@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.activity.CardPreviewData
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.CardPreview
+import io.github.solcott.activitytracker.lexicon.app.MAX_PREVIEW
 
 /** One choice of what a feed card shows under its map and photos: a [CardPreview] token, or null for automatic, with its name. */
 @Immutable data class CardPreviewOption(val choice: String?, val label: AppText)

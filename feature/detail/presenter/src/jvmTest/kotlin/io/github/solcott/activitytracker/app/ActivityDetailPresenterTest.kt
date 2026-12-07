@@ -312,7 +312,14 @@ class ActivityDetailPresenterTest : ActivityDetailTestBase() {
                 uri = AtUri("at://did:plc:alice/${Nsid.FEED_ACTIVITY}/3kride"),
                 cid = Cid("bafyact"),
                 author = ProfileViewBasic(did = Did("did:plc:alice"), handle = Handle("alice.test")),
-                record = ActivityRecord(Sport.RIDE, created, 3600, created, gear = listOf(bike.uri, helmet.uri)),
+                record =
+                    ActivityRecord(
+                        Sport.RIDE,
+                        startedAt = created,
+                        elapsedTime = 3600,
+                        createdAt = created,
+                        gear = listOf(bike.uri, helmet.uri),
+                    ),
                 likeCount = 0,
                 commentCount = 0,
                 indexedAt = created,

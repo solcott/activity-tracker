@@ -9,11 +9,13 @@ import io.github.solcott.activitytracker.lexicon.app.DiveAlert
 import io.github.solcott.activitytracker.lexicon.app.DiveAlertKind
 import io.github.solcott.activitytracker.lexicon.app.GasSwitch
 import io.github.solcott.activitytracker.lexicon.app.GearChange
+import io.github.solcott.activitytracker.lexicon.app.INT_CHANNELS
 import io.github.solcott.activitytracker.lexicon.app.Lap
 import io.github.solcott.activitytracker.lexicon.app.LapIntensity
 import io.github.solcott.activitytracker.lexicon.app.LapTrigger
 import io.github.solcott.activitytracker.lexicon.app.Leg
 import io.github.solcott.activitytracker.lexicon.app.Length
+import io.github.solcott.activitytracker.lexicon.app.MIME_TYPE
 import io.github.solcott.activitytracker.lexicon.app.SourceFormat
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.StreamChannel
@@ -22,6 +24,8 @@ import io.github.solcott.activitytracker.lexicon.app.TankPressure
 import io.github.solcott.activitytracker.lexicon.app.TrainingLoad
 import io.github.solcott.activitytracker.lexicon.app.WorkoutSet
 import io.github.solcott.activitytracker.lexicon.app.ZoneSnapshot
+import io.github.solcott.activitytracker.lexicon.app.channels
+import io.github.solcott.activitytracker.lexicon.app.isEmpty
 import io.github.solcott.activitytracker.lexicon.atproto.BlobRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -65,7 +69,7 @@ class ActivityStreamsSerializationTest {
                 ppO2 = listOf(210, 588, null),
                 ndl = listOf(null, 0, 0),
                 decoStopDepth = listOf(null, 600, 300),
-                gasSwitches = listOf(GasSwitch(0, 21, 0), GasSwitch(20, 50, 0)),
+                gasSwitches = listOf(GasSwitch(0, oxygen = 21, helium = 0), GasSwitch(20, oxygen = 50, helium = 0)),
                 tankPressures = listOf(TankPressure(listOf(200_000, null, 190_000))),
                 laps = listOf(Lap(start = 0, elapsed = 10, distance = 100), Lap(start = 10, elapsed = 10)),
             )
@@ -92,8 +96,8 @@ class ActivityStreamsSerializationTest {
         val dive =
             ActivityStreamData(
                 time = listOf(0, 10),
-                gasSwitches = listOf(GasSwitch(0, 21, 0)),
-                diveAlerts = listOf(DiveAlert(5, DiveAlertKind.NDL_REACHED), DiveAlert(10, "someNewerAlert")),
+                gasSwitches = listOf(GasSwitch(0, oxygen = 21, helium = 0)),
+                diveAlerts = listOf(DiveAlert(5, kind = DiveAlertKind.NDL_REACHED), DiveAlert(10, kind = "someNewerAlert")),
             )
         val json = AtJson.encodeToJsonElement(ActivityStreamData.serializer(), dive).jsonObject
         assertEquals("ndlReached", json["diveAlerts"]!!.jsonArray[0].jsonObject["kind"]!!.jsonPrimitive.content)
@@ -108,13 +112,18 @@ class ActivityStreamsSerializationTest {
             ActivityStreamData(
                 time = listOf(0, 30),
                 laps = listOf(Lap(start = 0, elapsed = 30, calories = 12, intensity = LapIntensity.REST, trigger = LapTrigger.DISTANCE)),
-                lengths = listOf(Length(0, 25, SwimStroke.FREESTYLE, strokes = 14), Length(25, 20, rest = true)),
+                lengths =
+                    listOf(Length(0, elapsed = 25, stroke = SwimStroke.FREESTYLE, strokes = 14), Length(25, elapsed = 20, rest = true)),
                 sets =
                     listOf(
-                        WorkoutSet(0, 40, category = "bench_press", exercise = "bench_press", reps = 8, weight = 60_000),
-                        WorkoutSet(40, 90, rest = true),
+                        WorkoutSet(0, elapsed = 40, category = "bench_press", exercise = "bench_press", reps = 8, weight = 60_000),
+                        WorkoutSet(40, elapsed = 90, rest = true),
                     ),
-                legs = listOf(Leg(0, 1800, Sport.SWIM, distance = 1500), Leg(1800, 120, Sport.MULTISPORT, transition = true)),
+                legs =
+                    listOf(
+                        Leg(0, elapsed = 1800, sport = Sport.SWIM, distance = 1500),
+                        Leg(1800, elapsed = 120, sport = Sport.MULTISPORT, transition = true),
+                    ),
             )
         val json = AtJson.encodeToJsonElement(ActivityStreamData.serializer(), structured).jsonObject
         assertEquals("rest", json["laps"]!!.jsonArray[0].jsonObject["intensity"]!!.jsonPrimitive.content)
@@ -143,6 +152,16 @@ class ActivityStreamsSerializationTest {
         assertTrue(full.channels.size <= ActivityStreamsRecord.MAX_CHANNELS)
         val json = AtJson.encodeToJsonElement(ActivityStreamData.serializer(), full).jsonObject
         assertEquals(tokens.toSet() + "time", json.keys, "each token is its field's JSON name")
+    }
+
+    @Test
+    fun aBlobWithAMissingSampleInEveryChannelRoundTrips() {
+        val channels = ActivityStreamData.INT_CHANNELS.joinToString(",") { """"${it.token}":[1,null]""" }
+        val blob = """{"time":[0,1],$channels,"tankPressures":[{"pressure":[null,190000]}]}"""
+        val decoded = AtJson.decodeFromString(ActivityStreamData.serializer(), blob)
+        assertTrue(ActivityStreamData.INT_CHANNELS.all { it.read(decoded) == listOf(1, null) })
+        assertEquals(listOf(null, 190_000), decoded.tankPressures!!.single().pressure)
+        assertEquals(AtJson.parseToJsonElement(blob), AtJson.encodeToJsonElement(ActivityStreamData.serializer(), decoded))
     }
 
     @Test
@@ -221,7 +240,7 @@ class ActivityStreamsSerializationTest {
             ActivityZonesRecord(
                 activity = AtUri("at://did:plc:a/${Nsid.FEED_ACTIVITY}/3k"),
                 createdAt = Instant.parse("2026-10-08T12:00:00Z"),
-                powerZones = ZoneSnapshot("coggan6", listOf(0, 138, 188, 225, 263, 300)),
+                powerZones = ZoneSnapshot("coggan6", lows = listOf(0, 138, 188, 225, 263, 300)),
             )
         val json = AtJson.encodeToJsonElement(ActivityZonesRecord.serializer(), record).jsonObject
         assertEquals(Nsid.FEED_ACTIVITY_ZONES, json["\$type"]?.jsonPrimitive?.content)

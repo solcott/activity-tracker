@@ -32,6 +32,7 @@ import io.github.solcott.activitytracker.lexicon.app.PostProposalStatus
 import io.github.solcott.activitytracker.lexicon.app.PostRecord
 import io.github.solcott.activitytracker.lexicon.app.PostView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
+import io.github.solcott.activitytracker.lexicon.app.RepostedPostView
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameProposalRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameProposalView
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameViewerVote
@@ -134,7 +135,7 @@ class SegmentNames(
                 Nsid.FEED_SEGMENT_NAME_PROPOSAL,
                 rkey,
                 SegmentNameProposalRecord.serializer(),
-                SegmentNameProposalRecord(segment, name, now),
+                SegmentNameProposalRecord(segment, name = name, createdAt = now),
             )
             if (share != null) queueShare(rkey, uri, share.copy(createdAt = now), before = null)
         }
@@ -171,7 +172,7 @@ class SegmentNames(
                 Nsid.FEED_SEGMENT_NAME_PROPOSAL,
                 requireNotNull(proposal.rkey),
                 SegmentNameProposalRecord.serializer(),
-                SegmentNameProposalRecord(segment, name, now),
+                SegmentNameProposalRecord(segment, name = name, createdAt = now),
             )
         }
     }
@@ -203,7 +204,7 @@ class SegmentNames(
                     Nsid.FEED_SEGMENT_NAME_VOTE,
                     rkey,
                     SegmentNameVoteRecord.serializer(),
-                    SegmentNameVoteRecord(StrongRef(proposal.uri, proposal.cid), direction, clock.now()),
+                    SegmentNameVoteRecord(StrongRef(proposal.uri, proposal.cid), direction = direction, createdAt = clock.now()),
                     space = interactions,
                 )
             }
@@ -235,7 +236,7 @@ class SegmentNames(
                     renamed.copy(
                         up = renamed.up - count(before, SegmentNameVoteDirection.UP) + count(after, SegmentNameVoteDirection.UP),
                         down = renamed.down - count(before, SegmentNameVoteDirection.DOWN) + count(after, SegmentNameVoteDirection.DOWN),
-                        viewerVote = after?.let { SegmentNameViewerVote(vote.uri, it) },
+                        viewerVote = after?.let { SegmentNameViewerVote(vote.uri, direction = it) },
                     )
                 }
             } ?: renamed
@@ -245,8 +246,8 @@ class SegmentNames(
     /** A timeline [item] with this session's changes laid over it when it's a post ([applyTo]). */
     fun withChanges(item: TimelineItem): TimelineItem =
         when (item) {
-            is TimelineItem.Post -> TimelineItem.Post(applyTo(item.post))
-            is TimelineItem.Repost -> TimelineItem.Repost(item.reposted.copy(post = applyTo(item.reposted.post)))
+            is PostView -> applyTo(item)
+            is RepostedPostView -> item.copy(post = applyTo(item.post))
             else -> item
         }
 
@@ -312,7 +313,11 @@ class SegmentNames(
             Nsid.FEED_POST,
             rkey,
             PostRecord.serializer(),
-            PostRecord(PostEmbed.Proposal(proposal), requireNotNull(share.createdAt), share.text?.trim()?.ifEmpty { null }),
+            PostRecord(
+                PostEmbed.Proposal(proposal),
+                createdAt = requireNotNull(share.createdAt),
+                text = share.text?.trim()?.ifEmpty { null },
+            ),
             space = place,
         )
         // A brand-new post is nowhere else yet.
@@ -444,7 +449,7 @@ private fun SegmentNameProposalView.withVote(change: VoteChange): SegmentNamePro
     return copy(
         up = up - count(before, SegmentNameVoteDirection.UP) + count(after, SegmentNameVoteDirection.UP),
         down = down - count(before, SegmentNameVoteDirection.DOWN) + count(after, SegmentNameVoteDirection.DOWN),
-        viewerVote = after?.let { SegmentNameViewerVote(change.uri, it) },
+        viewerVote = after?.let { SegmentNameViewerVote(change.uri, direction = it) },
     )
 }
 

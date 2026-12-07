@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.appview.api
 
 import io.github.solcott.activitytracker.appview.index.validPositionE7
+import io.github.solcott.activitytracker.lexicon.app.MAX_SPAN_E7
 import io.github.solcott.activitytracker.lexicon.app.SearchSegments
 import io.ktor.http.HttpStatusCode
 

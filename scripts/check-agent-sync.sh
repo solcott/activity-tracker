@@ -102,21 +102,28 @@ else
 fi
 
 echo ""
-echo "=== Checking OpenSpec Command Parity ==="
-claude_cmds="$(cd .claude/commands/opsx && find . -maxdepth 1 -name '*.md' | sed 's#^\./##; s/\.md$//' | sort)"
-gemini_cmds="$(cd .gemini/commands/opsx && find . -maxdepth 1 -name '*.toml' | sed 's#^\./##; s/\.toml$//' | sort)"
-if [[ "$claude_cmds" != "$gemini_cmds" ]]; then
-  echo "❌ Error: .claude/commands/opsx and .gemini/commands/opsx differ:"
-  diff <(echo "$claude_cmds") <(echo "$gemini_cmds") || true
+echo "=== Checking OpenSpec Skill Links ==="
+# OpenSpec installs its workflows as skills in .agents/skills (Antigravity reads them through .gemini/skills);
+# Claude Code needs one link per skill in .claude/skills.
+openspec_skills="$(cd .agents/skills && find . -maxdepth 1 -mindepth 1 -type d -name 'openspec*' | sed 's#^\./##' | sort)"
+if [[ -z "$openspec_skills" ]]; then
+  echo "❌ Error: no OpenSpec skills found in .agents/skills."
   FAILED=1
-else
-  echo "✅ opsx commands match: ${claude_cmds//$'\n'/ }"
+fi
+for skill in $openspec_skills; do
+  check_symlink ".claude/skills/$skill" "../../.agents/skills/$skill"
+done
+claude_openspec="$(cd .claude/skills && find . -maxdepth 1 -mindepth 1 -name 'openspec*' | sed 's#^\./##' | sort)"
+if [[ "$claude_openspec" != "$openspec_skills" ]]; then
+  echo "❌ Error: .agents/skills (<) and .claude/skills (>) list different OpenSpec skills:"
+  diff <(echo "$openspec_skills") <(echo "$claude_openspec") || true
+  FAILED=1
 fi
 
 echo ""
 echo "=== Checking For Machine-Specific Links ==="
 # Antigravity rewrites paths into absolute file:/// links, which break in worktrees and on other machines.
-if abs_links="$(grep -rnI 'file:///' AGENTS.md .agents .claude/skills .claude/commands .gemini/commands 2>/dev/null)"; then
+if abs_links="$(grep -rnI 'file:///' AGENTS.md .agents .claude/skills 2>/dev/null)"; then
   echo "❌ Error: absolute file:/// links found; use paths relative to the file:"
   echo "$abs_links"
   FAILED=1

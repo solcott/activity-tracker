@@ -22,6 +22,7 @@ import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.EffortView
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.activityType
+import io.github.solcott.activitytracker.lexicon.app.visibilityOrPublic
 import kotlin.time.Instant
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.datetime.TimeZone

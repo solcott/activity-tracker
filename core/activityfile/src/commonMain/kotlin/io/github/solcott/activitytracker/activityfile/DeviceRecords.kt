@@ -1,8 +1,13 @@
 package io.github.solcott.activitytracker.activityfile
 
+import io.github.solcott.activitytracker.lexicon.app.ANT_DEVICE_NUMBERS
+import io.github.solcott.activitytracker.lexicon.app.ANT_TRANSMISSION_TYPES
 import io.github.solcott.activitytracker.lexicon.app.ActivityDevice
 import io.github.solcott.activitytracker.lexicon.app.DeviceRole
 import io.github.solcott.activitytracker.lexicon.app.GearSuggestion
+import io.github.solcott.activitytracker.lexicon.app.MAX_IDENTIFIER
+import io.github.solcott.activitytracker.lexicon.app.MAX_NAME
+import io.github.solcott.activitytracker.lexicon.app.MAX_PERCENT
 import io.github.solcott.activitytracker.lexicon.app.SensorGear
 import io.github.solcott.activitytracker.lexicon.app.SensorKey
 import io.github.solcott.activitytracker.lexicon.app.of

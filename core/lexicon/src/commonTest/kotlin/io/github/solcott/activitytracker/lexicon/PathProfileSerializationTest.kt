@@ -16,7 +16,15 @@ class PathProfileSerializationTest {
             pieces = listOf(GetPath.PieceProfile(piece = 0, heights = listOf(15_000, 15_420, 15_100), lengthMeters = 100, maxGrade = 84)),
             gain = 42,
             loss = 32,
-            spans = listOf(GetPath.SegmentSpan(AtUri("at://did:plc:a/app.activitytracker.feed.segment/1"), 0, 20, 80)),
+            spans =
+                listOf(
+                    GetPath.SegmentSpan(
+                        AtUri("at://did:plc:a/app.activitytracker.feed.segment/1"),
+                        piece = 0,
+                        startMeters = 20,
+                        endMeters = 80,
+                    ),
+                ),
         )
 
     @Test

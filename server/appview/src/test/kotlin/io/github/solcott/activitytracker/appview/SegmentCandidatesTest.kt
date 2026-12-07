@@ -397,7 +397,10 @@ class SegmentCandidatesTest : SegmentTestBase() {
         start()
         val hogback =
             candidate("c-1", name = "Hogback Trail")
-                .copy(trail = TrailAttributes(surfaces = listOf(TrailSurface("gravel", 100)), mtbScale = 1, website = "javascript:x"))
+                .copy(
+                    trail =
+                        TrailAttributes(surfaces = listOf(TrailSurface("gravel", percent = 100)), mtbScale = 1, website = "javascript:x"),
+                )
         val plain = candidate("c-2", path = listOf(0.0 to 2000.0, 0.0 to 2700.0))
         assertEquals(emptyList(), stage(hogback, plain))
         suspend fun trails(): Map<String, TrailAttributes?> {
@@ -408,7 +411,11 @@ class SegmentCandidatesTest : SegmentTestBase() {
             }
         }
         val first = trails()
-        assertEquals(TrailAttributes(surfaces = listOf(TrailSurface("gravel", 100)), mtbScale = 1), first["c-1"], "the website dropped")
+        assertEquals(
+            TrailAttributes(surfaces = listOf(TrailSurface("gravel", percent = 100)), mtbScale = 1),
+            first["c-1"],
+            "the website dropped",
+        )
         assertNull(first["c-2"], "staged without attributes")
         assertEquals(emptyList(), stage(hogback.copy(trail = TrailAttributes(mtbScale = 2)), plain, revision = "r2"))
         assertEquals(TrailAttributes(mtbScale = 2), trails()["c-1"], "restaged with new attributes")
@@ -567,7 +574,7 @@ class SegmentCandidatesTest : SegmentTestBase() {
         val check =
             client.call(
                 Nsid.FEED_CHECK_SEGMENT,
-                AtJson.encodeToString(CheckSegment.Input.serializer(), CheckSegment.Input("ride", lineOf(straight))),
+                AtJson.encodeToString(CheckSegment.Input.serializer(), CheckSegment.Input("ride", line = lineOf(straight))),
                 alice,
             )
         assertEquals(HttpStatusCode.OK, check.status, check.bodyAsText())

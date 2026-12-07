@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentBoard
 import io.github.solcott.activitytracker.lexicon.app.SegmentSport
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.SubSport
+import io.github.solcott.activitytracker.lexicon.app.of
 import java.lang.reflect.Modifier
 import kotlin.test.Test
 import kotlin.test.assertEquals

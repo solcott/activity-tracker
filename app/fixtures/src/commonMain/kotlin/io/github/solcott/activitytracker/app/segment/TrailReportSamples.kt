@@ -23,6 +23,8 @@ import io.github.solcott.activitytracker.lexicon.app.TrailConditionTag
 import io.github.solcott.activitytracker.lexicon.app.TrailConditions
 import io.github.solcott.activitytracker.lexicon.app.TrailPhotoView
 import io.github.solcott.activitytracker.lexicon.app.TrailReportView
+import io.github.solcott.activitytracker.lexicon.app.onTrail
+import io.github.solcott.activitytracker.lexicon.app.surface
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
@@ -44,9 +46,9 @@ object TrailReportSamples {
 
     private fun photoUrl(n: Int) = "https://appview.test/img/media/${maya.did.value}/bafkphoto$n"
 
-    private val photoAspect = AspectRatio(4, 3)
+    private val photoAspect = AspectRatio(4, height = 3)
 
-    private fun image(n: Int, alt: String) = ActivityMediaView.Image(photoUrl(n), alt, photoAspect)
+    private fun image(n: Int, alt: String) = ActivityMediaView.Image(photoUrl(n), alt = alt, aspectRatio = photoAspect)
 
     private val mayas =
         TrailReportView(
@@ -106,7 +108,7 @@ object TrailReportSamples {
             leadRiders = 3,
             riders = 3,
             latestAt = Fixed.NOW - 2.days,
-            tags = listOf(TrailConditionTag(TrailCondition.DOWNED_TREE, 2), TrailConditionTag(TrailCondition.WET, 1)),
+            tags = listOf(TrailConditionTag(TrailCondition.DOWNED_TREE, riders = 2), TrailConditionTag(TrailCondition.WET, riders = 1)),
             latestNote = mayas,
             photoCount = 16,
             photos = (1..4).map { photo(it, position = 1) },
@@ -140,7 +142,7 @@ object TrailReportSamples {
                     leadRiders = 1,
                     riders = 2,
                     latestAt = Fixed.NOW - 1.days,
-                    tags = listOf(TrailConditionTag(TrailCondition.MUDDY, 1)),
+                    tags = listOf(TrailConditionTag(TrailCondition.MUDDY, riders = 1)),
                     latestNote =
                         mayas.copy(
                             conditions = listOf(TrailCondition.CLOSED),
@@ -170,7 +172,7 @@ object TrailReportSamples {
             OfficialTrailState.CLOSED,
             since = Fixed.NOW - 3.hours - 45.minutes,
             checkedAt = Fixed.NOW - 15.minutes,
-            "Draper City",
+            source = "Draper City",
         )
 
     /** Officially closed this morning while two riders said Dry yesterday: the city's band leads, the riders' Dry follows. */
@@ -193,7 +195,8 @@ object TrailReportSamples {
         get() =
             withConditions(
                 null,
-                official = OfficialStatus(OfficialTrailState.OPEN, since = null, checkedAt = Fixed.NOW - 15.minutes, "Draper City"),
+                official =
+                    OfficialStatus(OfficialTrailState.OPEN, since = null, checkedAt = Fixed.NOW - 15.minutes, source = "Draper City"),
             )
 
     /** [conditions] with the report sheet open: Muddy and Downed tree chosen, a note and one photo. */
@@ -353,15 +356,16 @@ object TrailReportSamples {
             fun row(name: String, lead: String, ago: kotlin.time.Duration, riders: Int, extra: List<TrailConditionTag> = emptyList()) =
                 GetPathConditions.SegmentConditions(
                     Fixed.uri(importer, Nsid.FEED_SEGMENT, name.substringBefore(' ').lowercase()),
-                    name,
-                    TrailConditions(
-                        lead = lead,
-                        leadRiders = riders,
-                        riders = riders,
-                        latestAt = Fixed.NOW - ago,
-                        tags = extra,
-                        photoCount = 0,
-                    ),
+                    name = name,
+                    conditions =
+                        TrailConditions(
+                            lead = lead,
+                            leadRiders = riders,
+                            riders = riders,
+                            latestAt = Fixed.NOW - ago,
+                            tags = extra,
+                            photoCount = 0,
+                        ),
                 )
             return GetPathConditions.Output(
                 segments =
@@ -372,7 +376,7 @@ object TrailReportSamples {
                             TrailCondition.MUDDY,
                             2.days,
                             3,
-                            listOf(TrailConditionTag(TrailCondition.DOWNED_TREE, 2)),
+                            listOf(TrailConditionTag(TrailCondition.DOWNED_TREE, riders = 2)),
                         ),
                         row("Lower Loop", TrailCondition.DRY, 5.days, 1),
                     ),
@@ -389,9 +393,9 @@ object TrailReportSamples {
             val lonePeak =
                 GetPathConditions.SegmentConditions(
                     Fixed.uri(Did("did:plc:importer"), Nsid.FEED_SEGMENT, "lone"),
-                    "Lone Peak",
-                    TrailConditions(riders = 0, tags = emptyList(), photoCount = 0),
-                    draperClosed,
+                    name = "Lone Peak",
+                    conditions = TrailConditions(riders = 0, tags = emptyList(), photoCount = 0),
+                    officialStatus = draperClosed,
                 )
             return rollUp.copy(segments = listOf(lonePeak) + rollUp.segments)
         }

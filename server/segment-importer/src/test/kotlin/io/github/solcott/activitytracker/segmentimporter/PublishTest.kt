@@ -60,7 +60,15 @@ class PublishTest {
             uri = AtUri("at://did:plc:alice/${Nsid.FEED_SEGMENT}/3kx"),
             cid = Cid("bafyseg"),
             creator = ProfileViewBasic(did = Did("did:plc:alice"), handle = Handle("alice.test")),
-            record = SegmentRecord("Climb", "ride", "line", "athlete", "CC0-1.0", Instant.parse("2026-10-01T00:00:00Z")),
+            record =
+                SegmentRecord(
+                    "Climb",
+                    sport = "ride",
+                    line = "line",
+                    source = "athlete",
+                    license = "CC0-1.0",
+                    createdAt = Instant.parse("2026-10-01T00:00:00Z"),
+                ),
             distanceMeters = 1000,
             status = SegmentStatus.ACTIVE,
         )
@@ -142,7 +150,14 @@ class PublishTest {
         assertEquals(listOf(listOf(Triple("create", Nsid.FEED_SEGMENT, "c1"))), fake.commits())
         val record = written("c1")
         assertEquals(
-            SegmentRecord("Trail c1", "ride", "line-c1", "osm", "ODbL-1.0", Instant.parse("2026-10-21T12:00:00Z")),
+            SegmentRecord(
+                "Trail c1",
+                sport = "ride",
+                line = "line-c1",
+                source = "osm",
+                license = "ODbL-1.0",
+                createdAt = Instant.parse("2026-10-21T12:00:00Z"),
+            ),
             record,
         )
         assertEquals(
@@ -156,7 +171,7 @@ class PublishTest {
         appView(listOf("c1", "trail-1"))
         publish(clients, "us-vermont", clock)
         assertEquals(
-            TrailAttributes(surfaces = listOf(TrailSurface("gravel", 100)), dog = "leashed"),
+            TrailAttributes(surfaces = listOf(TrailSurface("gravel", percent = 100)), dog = "leashed"),
             written("trail-1").trail,
         )
         assertNull(written("c1").trail, "no attributes, no trail")
@@ -195,11 +210,11 @@ class PublishTest {
         assertEquals(
             SegmentRecord(
                 "Trail usfs-1",
-                "hike",
-                "line-usfs-1",
-                "agency",
-                "CC0-1.0",
-                Instant.parse("2026-10-21T12:00:00Z"),
+                sport = "hike",
+                line = "line-usfs-1",
+                source = "agency",
+                license = "CC0-1.0",
+                createdAt = Instant.parse("2026-10-21T12:00:00Z"),
                 attribution = "USDA Forest Service",
             ),
             written("usfs-1"),

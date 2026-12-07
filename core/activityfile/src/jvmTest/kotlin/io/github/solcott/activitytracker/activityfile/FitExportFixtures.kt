@@ -101,7 +101,7 @@ object FitExportFixtures {
                     surfaceInterval = 3600,
                     diveNumber = 42,
                     closedCircuit = true,
-                    gases = listOf(ActivityDiveGas(21, 0), ActivityDiveGas(50, 0)),
+                    gases = listOf(ActivityDiveGas(21, helium = 0), ActivityDiveGas(50, helium = 0)),
                     gradientFactorLow = 30,
                     gradientFactorHigh = 70,
                     startCns = 5,
@@ -130,9 +130,9 @@ object FitExportFixtures {
                 ),
             diveAlerts =
                 listOf(
-                    DiveAlert(60, DiveAlertKind.NDL_REACHED),
-                    DiveAlert(90, DiveAlertKind.MICROBUBBLES),
-                    DiveAlert(100, DiveAlertKind.SAFETY_STOP_COMPLETE),
+                    DiveAlert(60, kind = DiveAlertKind.NDL_REACHED),
+                    DiveAlert(90, kind = DiveAlertKind.MICROBUBBLES),
+                    DiveAlert(100, kind = DiveAlertKind.SAFETY_STOP_COMPLETE),
                 ),
         )
     }
@@ -169,7 +169,12 @@ object FitExportFixtures {
                     avgAscentRate = 150,
                     maxDescentRate = 400,
                 ),
-            gasSwitches = listOf(GasSwitch(0, 21, 0), GasSwitch(60, 50, 0), GasSwitch(100, 100, 0)),
+            gasSwitches =
+                listOf(
+                    GasSwitch(0, oxygen = 21, helium = 0),
+                    GasSwitch(60, oxygen = 50, helium = 0),
+                    GasSwitch(100, oxygen = 100, helium = 0),
+                ),
         )
 
     /** [ride] as two laps of 5 s, with the record's power, calories and shifts and the zones record's training load. */
@@ -248,9 +253,9 @@ object FitExportFixtures {
         val lengths =
             (0 until POOL_LENGTHS).map { i ->
                 when {
-                    i < 20 -> Length(t, 30, SwimStroke.FREESTYLE, 15)
-                    i == 20 -> Length(t, 20, rest = true)
-                    else -> Length(t, 35, SwimStroke.BREASTSTROKE, 12)
+                    i < 20 -> Length(t, elapsed = 30, stroke = SwimStroke.FREESTYLE, strokes = 15)
+                    i == 20 -> Length(t, elapsed = 20, rest = true)
+                    else -> Length(t, elapsed = 35, stroke = SwimStroke.BREASTSTROKE, strokes = 12)
                 }.also { t += it.elapsed }
             }
         ExportActivity(
@@ -265,7 +270,8 @@ object FitExportFixtures {
             maxHeartRate = 139,
             isDive = false,
             points = points(t),
-            laps = listOf(Lap(0, 600, moving = 600, distance = 500), Lap(600, t - 600, moving = t - 600, distance = 475)),
+            laps =
+                listOf(Lap(0, elapsed = 600, moving = 600, distance = 500), Lap(600, elapsed = t - 600, moving = t - 600, distance = 475)),
             lengths = lengths,
             poolLengthCentimeters = 2500,
         )
@@ -273,8 +279,10 @@ object FitExportFixtures {
 
     /** Three 40 s sets of 8 barbell bench presses at 60 kg, with 90 s rests between. */
     val benchWorkout: ExportActivity = run {
-        fun bench(start: Int) = WorkoutSet(start, 40, category = "bench_press", exercise = "barbell_bench_press", reps = 8, weight = 60_000)
-        val sets = listOf(bench(0), WorkoutSet(40, 90, rest = true), bench(130), WorkoutSet(170, 90, rest = true), bench(260))
+        fun bench(start: Int) =
+            WorkoutSet(start, elapsed = 40, category = "bench_press", exercise = "barbell_bench_press", reps = 8, weight = 60_000)
+        val sets =
+            listOf(bench(0), WorkoutSet(40, elapsed = 90, rest = true), bench(130), WorkoutSet(170, elapsed = 90, rest = true), bench(260))
         ExportActivity(
             name = "Strength",
             sport = Sport.STRENGTH,
@@ -294,19 +302,36 @@ object FitExportFixtures {
     val triathlon: ExportActivity = run {
         val legs =
             listOf(
-                Leg(0, 1800, Sport.SWIM, SubSport.OPEN_WATER, moving = 1800, distance = 1500, avgHeartRate = 140),
-                Leg(1800, 120, Sport.MULTISPORT, transition = true, moving = 120),
-                Leg(1920, 3600, Sport.RIDE, SubSport.ROAD, moving = 3600, distance = 40_000, avgHeartRate = 150, maxHeartRate = 170),
-                Leg(5520, 90, Sport.MULTISPORT, transition = true, moving = 90),
-                Leg(5610, 2700, Sport.RUN, moving = 2700, distance = 10_000, avgHeartRate = 160, calories = 700),
+                Leg(
+                    0,
+                    elapsed = 1800,
+                    sport = Sport.SWIM,
+                    subSport = SubSport.OPEN_WATER,
+                    moving = 1800,
+                    distance = 1500,
+                    avgHeartRate = 140,
+                ),
+                Leg(1800, elapsed = 120, sport = Sport.MULTISPORT, transition = true, moving = 120),
+                Leg(
+                    1920,
+                    elapsed = 3600,
+                    sport = Sport.RIDE,
+                    subSport = SubSport.ROAD,
+                    moving = 3600,
+                    distance = 40_000,
+                    avgHeartRate = 150,
+                    maxHeartRate = 170,
+                ),
+                Leg(5520, elapsed = 90, sport = Sport.MULTISPORT, transition = true, moving = 90),
+                Leg(5610, elapsed = 2700, sport = Sport.RUN, moving = 2700, distance = 10_000, avgHeartRate = 160, calories = 700),
             )
         val laps =
             listOf(
-                Lap(0, 1800, moving = 1800, distance = 1500),
-                Lap(1800, 120, moving = 120),
-                Lap(1920, 3600, moving = 3600, distance = 40_000),
-                Lap(5520, 90, moving = 90),
-            ) + (0 until 5).map { Lap(5610 + it * 540, 540, moving = 540, distance = 2000, trigger = LapTrigger.DISTANCE) }
+                Lap(0, elapsed = 1800, moving = 1800, distance = 1500),
+                Lap(1800, elapsed = 120, moving = 120),
+                Lap(1920, elapsed = 3600, moving = 3600, distance = 40_000),
+                Lap(5520, elapsed = 90, moving = 90),
+            ) + (0 until 5).map { Lap(5610 + it * 540, elapsed = 540, moving = 540, distance = 2000, trigger = LapTrigger.DISTANCE) }
         ExportActivity(
             name = "Triathlon",
             sport = Sport.MULTISPORT,

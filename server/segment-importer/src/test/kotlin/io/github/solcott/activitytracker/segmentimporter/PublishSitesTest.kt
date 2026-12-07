@@ -70,7 +70,15 @@ class PublishSitesTest {
         assertNull(result.stoppedBy)
         assertEquals(listOf(listOf(Triple("create", Nsid.FEED_DIVE_SITE, "osm-node-1"))), fake.commits())
         assertEquals(
-            DiveSiteRecord("SS Thistlegorm", 274_000_000, 340_000_000, 150, "osm", "ODbL-1.0", Instant.parse("2026-10-21T12:00:00Z")),
+            DiveSiteRecord(
+                "SS Thistlegorm",
+                lat = 274_000_000,
+                lng = 340_000_000,
+                radius = 150,
+                source = "osm",
+                license = "ODbL-1.0",
+                createdAt = Instant.parse("2026-10-21T12:00:00Z"),
+            ),
             AtJson.decodeFromJsonElement(DiveSiteRecord.serializer(), repo.getValue(key("osm-node-1"))),
         )
         assertEquals(

@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.app.browse.ValueParts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteView
+import io.github.solcott.activitytracker.lexicon.app.currentName
 import kotlinx.collections.immutable.toImmutableList
 
 /** What dive site browse says (dive-sites/site-browse, dev/shared-display-text), chosen here for the shared and the native UI. */

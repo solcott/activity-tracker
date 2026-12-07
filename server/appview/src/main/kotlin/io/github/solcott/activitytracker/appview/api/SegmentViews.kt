@@ -90,6 +90,11 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewerState
 import io.github.solcott.activitytracker.lexicon.app.TrailCondition
 import io.github.solcott.activitytracker.lexicon.app.TrailConditions
+import io.github.solcott.activitytracker.lexicon.app.closed
+import io.github.solcott.activitytracker.lexicon.app.current
+import io.github.solcott.activitytracker.lexicon.app.isRanked
+import io.github.solcott.activitytracker.lexicon.app.of
+import io.github.solcott.activitytracker.lexicon.app.ranked
 import io.github.solcott.activitytracker.location.E7_PER_DEGREE
 import io.github.solcott.activitytracker.location.SegmentClimb
 import io.github.solcott.activitytracker.location.SegmentDirection
@@ -308,7 +313,7 @@ class SegmentViews(
                     exhausted -> null
                     else -> cursor
                 }
-            SearchSegments.Output(views(shown + groupMatesOf(shown, inArea).filter(::crossesBox), viewer), next)
+            SearchSegments.Output(views(shown + groupMatesOf(shown, inArea).filter(::crossesBox), viewer), cursor = next)
         }
     }
 
@@ -342,7 +347,7 @@ class SegmentViews(
     suspend fun searchNames(viewer: Did?, params: SearchSegmentNames.Params): SearchSegmentNames.Output {
         val box = nameSearchBox(params.minLat, params.minLng, params.maxLat, params.maxLng)
         val near = nameSearchCentre(params.nearLat, params.nearLng)
-        val q = params.q.trim().take(SearchSegmentNames.MAX_QUERY_LENGTH).lowercase()
+        val q = params.q.trim().take(SearchSegmentNames.MAX_Q_LENGTH).lowercase()
         if (q.isEmpty()) return SearchSegmentNames.Output(emptyList())
         val limit = Paging.clamp(params.limit)
         val offset = offsetOf(params.cursor)
@@ -379,7 +384,7 @@ class SegmentViews(
             val place = groups.withIndex().associate { (i, group) -> group to i }
             val ordered = members.sortedBy { place.getValue(it[Segments.groupUri] ?: it[Segments.uri]) }
             val shown = box?.let { b -> ordered.filter { crosses(it[Segments.line], b.minLat, b.minLng, b.maxLat, b.maxLng) } } ?: ordered
-            SearchSegmentNames.Output(views(shown, viewer), nextOffset(offset, limit, groups.size))
+            SearchSegmentNames.Output(views(shown, viewer), cursor = nextOffset(offset, limit, groups.size))
         }
     }
 
@@ -400,7 +405,7 @@ class SegmentViews(
                 .toList()
         GetTrailReports.Output(
             trailReportViews(rows, clock.now().toEpochMilliseconds(), avatars, media),
-            nextCursor(rows, limit) { cursorOf(it[TrailReports.indexedAt], it[TrailReports.uri]) },
+            cursor = nextCursor(rows, limit) { cursorOf(it[TrailReports.indexedAt], it[TrailReports.uri]) },
         )
     }
 
@@ -439,9 +444,9 @@ class SegmentViews(
                 .map { uri ->
                     GetPathConditions.SegmentConditions(
                         AtUri(uri),
-                        names[uri].orEmpty(),
-                        conditions[uri]?.takeIf { it.riders > 0 } ?: NO_CONDITIONS,
-                        official[uri],
+                        name = names[uri].orEmpty(),
+                        conditions = conditions[uri]?.takeIf { it.riders > 0 } ?: NO_CONDITIONS,
+                        officialStatus = official[uri],
                     )
                 }
                 .sortedWith(
@@ -487,7 +492,13 @@ class SegmentViews(
             pathProfile(params.uri.value, row[Paths.lines], segments.map { ListedLine(AtUri(it[Segments.uri]), it[Segments.line]) })
         val leaders =
             leadersOf(viewer, segments.filter { SegmentKind.isRanked(it[Segments.kind]) && it[Segments.status] == SegmentStatus.ACTIVE })
-        GetPath.Output(pathViews(viewer, listOf(row)).single(), views, sectionsOf(params.uri, views.map { it.uri }), profile, leaders)
+        GetPath.Output(
+            pathViews(viewer, listOf(row)).single(),
+            segments = views,
+            sections = sectionsOf(params.uri, views.map { it.uri }),
+            profile = profile,
+            leaders = leaders,
+        )
     }
 
     /**
@@ -509,13 +520,15 @@ class SegmentViews(
         val efforts = effortViews(viewer, SegmentEfforts.id inList chosen.values.distinct()).associateBy(::effortId)
         val profiles = basicProfiles(wanted.map { it.second }.distinct(), avatars)
         fun entry(board: BoardKey, athlete: String, rank: Int): LeaderboardEntry? =
-            chosen[board to athlete]?.let(efforts::get)?.let { LeaderboardEntry(rank, profiles[athlete] ?: unknownProfile(athlete), it) }
+            chosen[board to athlete]?.let(efforts::get)?.let {
+                LeaderboardEntry(rank, athlete = profiles[athlete] ?: unknownProfile(athlete), effort = it)
+            }
         val byUri = picks.associateBy { it.board.segment }
         return uris.mapNotNull { uri ->
             val pick = byUri[uri] ?: return@mapNotNull null
             val leader = entry(pick.board, pick.leader.first, 1) ?: return@mapNotNull null
             val own = pick.own?.let { (me, _, rank) -> entry(pick.board, me, rank) }
-            GetPath.SegmentLeader(AtUri(uri), pick.board.type, leader, own)
+            GetPath.SegmentLeader(AtUri(uri), board = pick.board.type, leader = leader, viewer = own)
         }
     }
 
@@ -616,9 +629,9 @@ class SegmentViews(
                 val row = media[section.first]
                 GetPath.SectionView(
                     section.second,
-                    uris,
-                    row?.let { officialTextOf(PathSectionMedia.media, it) },
-                    row?.let { officialPhotoOf(PathSectionMedia.media, PathSectionMedia.authorDid, it) },
+                    segments = uris,
+                    description = row?.let { officialTextOf(PathSectionMedia.media, it) },
+                    photo = row?.let { officialPhotoOf(PathSectionMedia.media, PathSectionMedia.authorDid, it) },
                 )
             }
     }
@@ -644,7 +657,7 @@ class SegmentViews(
     suspend fun searchPathNames(viewer: Did?, params: SearchPathNames.Params): SearchPathNames.Output {
         val box = nameSearchBox(params.minLat, params.minLng, params.maxLat, params.maxLng)
         val near = nameSearchCentre(params.nearLat, params.nearLng)
-        val q = params.q.trim().take(SearchPathNames.MAX_QUERY_LENGTH).lowercase()
+        val q = params.q.trim().take(SearchPathNames.MAX_Q_LENGTH).lowercase()
         if (q.isEmpty()) return SearchPathNames.Output(emptyList())
         val limit = Paging.clamp(params.limit).coerceAtMost(SearchPathNames.MAX_LIMIT)
         val offset = offsetOf(params.cursor)
@@ -762,7 +775,7 @@ class SegmentViews(
                 if (hit.path) pathViews[hit.key]?.let { SearchPathNames.Result(path = it) }
                 else members[hit.key]?.let { SearchPathNames.Result(group = views(it, viewer)) }
             }
-            SearchPathNames.Output(results, cursor)
+            SearchPathNames.Output(results, cursor = cursor)
         }
     }
 
@@ -834,7 +847,7 @@ class SegmentViews(
 
     /** A path's or section's official description in [columns] of [row] (segments/path-media); null for none. */
     private fun officialTextOf(columns: OfficialMediaColumns, row: ResultRow): OfficialTextView? =
-        columns.textOf(row)?.let { OfficialTextView(it.text, it.attribution, it.license) }
+        columns.textOf(row)?.let { OfficialTextView(it.text, attribution = it.attribution, license = it.license) }
 
     /**
      * A path's or section's official photo in [columns] of [row], of the importer [author]'s, linked through the media redirect
@@ -846,9 +859,10 @@ class SegmentViews(
                 ActivityMediaView.Image(
                     fullsize = media.url(row[author], photo.cid),
                     alt = photo.alt,
-                    aspectRatio = if (photo.width != null && photo.height != null) AspectRatio(photo.width, photo.height) else null,
+                    aspectRatio =
+                        if (photo.width != null && photo.height != null) AspectRatio(photo.width, height = photo.height) else null,
                 )
-            OfficialPhotoView(image, photo.attribution, photo.license)
+            OfficialPhotoView(image, attribution = photo.attribution, license = photo.license)
         }
 
     /** [path]'s official photo (segments/path-media); null for none or a path that isn't indexed. */
@@ -884,7 +898,7 @@ class SegmentViews(
                 val climb =
                     SegmentClimb.ofWord(SegmentClimbs.of(records.getValue(row[Segments.uri]).climb))
                         ?: servedElevation(row, activeAthletes)?.let { SegmentClimb.of(it.gain, it.loss, row[Segments.distanceM]) }
-                PathOneWay(sport, SegmentDirection.of(SegmentHeading.of(points), climb).word)
+                PathOneWay(sport, direction = SegmentDirection.of(SegmentHeading.of(points), climb).word)
             }
         }
     }
@@ -936,7 +950,7 @@ class SegmentViews(
                 limit = limit,
             )
         val next = nextCursor(efforts, limit) { cursorOf(it.elapsed, effortId(it)) }
-        GetSegmentEfforts.Output(efforts, next)
+        GetSegmentEfforts.Output(efforts, cursor = next)
     }
 
     /**
@@ -959,7 +973,7 @@ class SegmentViews(
             val shown = entries(viewer, board, (page + listOfNotNull(own)).distinctBy { it.athlete })
             val entries = page.mapNotNull { shown[it.athlete] }.sortedWith(compareBy({ it.rank }, { it.effort.startedOn }))
             val next = nextCursor(page, limit) { cursorOf(it.best, it.athlete) }
-            GetSegmentLeaderboard.Output(entries, own?.let { shown[it.athlete] }, next, served, boards)
+            GetSegmentLeaderboard.Output(entries, viewer = own?.let { shown[it.athlete] }, cursor = next, board = served, boards = boards)
         }
     }
 
@@ -984,7 +998,13 @@ class SegmentViews(
             val board = boardOf(viewer, params.segment.value, served, since, following, until, viewerSets = true) and brackets
             val page = mayorBoard.page(board, params.cursor, Paging.clamp(params.limit))
             val own = viewer?.let { mayorBoard.entryOf(board, it.value) }
-            GetSegmentMayors.Output(mayorEntries(page.entries), own?.let { mayorEntries(listOf(it)).single() }, page.next, served, boards)
+            GetSegmentMayors.Output(
+                mayorEntries(page.entries),
+                viewer = own?.let { mayorEntries(listOf(it)).single() },
+                cursor = page.next,
+                board = served,
+                boards = boards,
+            )
         }
     }
 
@@ -1002,7 +1022,7 @@ class SegmentViews(
             val rows =
                 Segments.selectAll().where { (Segments.uri inList uris) and SegmentPlace.servedTo(viewer) }.associateBy { it[Segments.uri] }
             val remaining = remainingCreations(SegmentPlace, viewer, segmentImporter, now)
-            CheckSegment.Output(views(uris.mapNotNull { rows[it] }, viewer), remaining)
+            CheckSegment.Output(views(uris.mapNotNull { rows[it] }, viewer), remaining = remaining)
         }
     }
 
@@ -1211,7 +1231,7 @@ class SegmentViews(
         return places
             .mapNotNull { (did, _, rank) ->
                 val effort = chosen[did]?.let(efforts::get) ?: return@mapNotNull null
-                did to LeaderboardEntry(rank, athletes[did] ?: unknownProfile(did), effort)
+                did to LeaderboardEntry(rank, athlete = athletes[did] ?: unknownProfile(did), effort = effort)
             }
             .toMap()
     }
@@ -1304,7 +1324,14 @@ class SegmentViews(
     /** [MayorEntry]s for [entries], with their athletes' profiles. */
     private fun JdbcTransaction.mayorEntries(entries: List<CountEntry>): List<MayorEntry> {
         val athletes = basicProfiles(entries.map { it.athlete }, avatars)
-        return entries.map { MayorEntry(it.rank, athletes[it.athlete] ?: unknownProfile(it.athlete), it.count.toInt(), it.reached) }
+        return entries.map {
+            MayorEntry(
+                it.rank,
+                athlete = athletes[it.athlete] ?: unknownProfile(it.athlete),
+                efforts = it.count.toInt(),
+                reachedOn = it.reached,
+            )
+        }
     }
 
     /**
@@ -1635,9 +1662,9 @@ private fun JdbcTransaction.hasEffortSince(segment: String, viewer: Did, since: 
 internal fun ResultRow.segmentViewBasic(): SegmentViewBasic =
     SegmentViewBasic(
         AtUri(this[Segments.uri]),
-        this[Segments.currentName],
-        this[Segments.sport],
-        this[Segments.distanceM],
+        name = this[Segments.currentName],
+        sport = this[Segments.sport],
+        distanceMeters = this[Segments.distanceM],
         status = this[Segments.status],
         kind = this[Segments.kind].takeIf { it != SegmentKind.RUN },
     )

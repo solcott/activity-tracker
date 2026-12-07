@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.GetTimeline
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
+import io.github.solcott.activitytracker.lexicon.app.ofActivities
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -37,7 +38,13 @@ class FilteredFeedTest {
             uri = AtUri.of(did, Nsid.FEED_ACTIVITY, rkey),
             cid = Cid("bafy$rkey"),
             author = ProfileViewBasic(did = did, handle = Handle("alice.test")),
-            record = ActivityRecord(sport, Instant.parse("2026-03-05T08:00:00Z"), 1800, Instant.parse("2026-03-05T09:00:00Z")),
+            record =
+                ActivityRecord(
+                    sport,
+                    startedAt = Instant.parse("2026-03-05T08:00:00Z"),
+                    elapsedTime = 1800,
+                    createdAt = Instant.parse("2026-03-05T09:00:00Z"),
+                ),
             likeCount = 0,
             commentCount = 0,
             indexedAt = Instant.parse("2026-03-05T09:00:00Z"),

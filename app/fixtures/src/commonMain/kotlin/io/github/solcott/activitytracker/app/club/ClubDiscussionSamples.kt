@@ -221,7 +221,11 @@ object ClubThreadSamples {
     private val carols = fakeComment("3kt2", fakeProfileBasic(Fixed.CAROL), "Same here.", createdAt = Fixed.NOW - 10.minutes)
 
     private val photo =
-        ActivityMediaView.Image("https://example.com/club/lonepeak/thread/photo1.webp", "The trailhead at dawn", AspectRatio(4, 3))
+        ActivityMediaView.Image(
+            "https://example.com/club/lonepeak/thread/photo1.webp",
+            alt = "The trailhead at dawn",
+            aspectRatio = AspectRatio(4, height = 3),
+        )
 
     /** Alice's thread with a photo and her ride, as Bob (a member) sees it. */
     val thread: ClubThreadView

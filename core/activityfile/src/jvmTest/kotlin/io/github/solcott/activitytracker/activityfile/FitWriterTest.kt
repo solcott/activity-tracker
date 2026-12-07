@@ -155,7 +155,15 @@ class FitWriterTest {
 
     @Test
     fun aRepeatedRearGearOnA1xIsNoFrontShift() {
-        val oneBy = ride.copy(gearChanges = listOf(GearChange(2, null, 5), GearChange(4, null, 5), GearChange(6, null, 4)))
+        val oneBy =
+            ride.copy(
+                gearChanges =
+                    listOf(
+                        GearChange(2, front = null, rear = 5),
+                        GearChange(4, front = null, rear = 5),
+                        GearChange(6, front = null, rear = 4),
+                    ),
+            )
         val gears = decode(write(oneBy)).of(MesgNum.EVENT, ::EventMesg).filter { it.eventType == EventType.MARKER }
         assertEquals(List(3) { Event.REAR_GEAR_CHANGE }, gears.map { it.event })
     }

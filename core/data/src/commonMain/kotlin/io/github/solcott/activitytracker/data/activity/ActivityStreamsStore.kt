@@ -13,9 +13,12 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamsRecord
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.GetActivityStreams
+import io.github.solcott.activitytracker.lexicon.app.INT_CHANNELS
+import io.github.solcott.activitytracker.lexicon.app.MIME_TYPE
 import io.github.solcott.activitytracker.lexicon.app.TrainingLoad
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.ZoneSnapshot
+import io.github.solcott.activitytracker.lexicon.app.channels
 import io.github.solcott.activitytracker.lexicon.app.mergeStreams
 import io.github.solcott.activitytracker.lexicon.app.narrower
 import kotlin.time.Clock
@@ -66,7 +69,7 @@ data class ActivityStreams(
             heartRateZones = heartRateZones,
             powerZones = powerZones,
             trainingLoad = trainingLoad,
-            parts = widestFirst.map { (tier, part) -> GetActivityStreams.StreamsPart(tier, part.channels) },
+            parts = widestFirst.map { (tier, part) -> GetActivityStreams.StreamsPart(tier, channels = part.channels) },
         )
     }
 }
@@ -137,7 +140,7 @@ class PdsActivityStreamsStore(
 
     companion object {
         /** Leaves room under the lexicon's limit. */
-        private const val MAX_BYTES = ActivityStreamsRecord.MAX_DATA_BYTES * 9 / 10
+        private const val MAX_BYTES = ActivityStreamsRecord.MAX_DATA_SIZE * 9 / 10
 
         /** [data] as JSON, every other sample dropped until it fits the blob limit (only multi-day activities get there). */
         fun encode(data: ActivityStreamData): ByteArray =

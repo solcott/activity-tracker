@@ -5,12 +5,15 @@ import io.github.solcott.activitytracker.appview.db.SegmentNameProposals
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.segments.ProposalState
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.GetTimeline
 import io.github.solcott.activitytracker.lexicon.app.PostProposalStatus
+import io.github.solcott.activitytracker.lexicon.app.PostView
+import io.github.solcott.activitytracker.lexicon.app.RepostedPostView
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameVoteDirection
-import io.github.solcott.activitytracker.lexicon.app.TimelineItem
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.posts
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -202,9 +205,9 @@ class PostsTest : PostTestBase() {
         val items =
             timeline(bob).feed.map {
                 when (it) {
-                    is TimelineItem.Post -> "post"
-                    is TimelineItem.Repost -> "repost"
-                    is TimelineItem.Activity -> it.view.uri.rkey
+                    is PostView -> "post"
+                    is RepostedPostView -> "repost"
+                    is ActivityView -> it.uri.rkey
                     else -> "other"
                 }
             }
@@ -221,7 +224,7 @@ class PostsTest : PostTestBase() {
         var cursor: String? = null
         do {
             val page = timeline(bob, GetTimeline.Params(limit = 2, cursor = cursor))
-            seen += page.feed.map { (it as? TimelineItem.Activity)?.view?.uri?.rkey ?: "post" }
+            seen += page.feed.map { (it as? ActivityView)?.uri?.rkey ?: "post" }
             cursor = page.cursor
         } while (cursor != null)
         assertEquals(listOf("3ka0", "post", "3ka1", "3ka2"), seen)

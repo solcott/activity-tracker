@@ -537,9 +537,9 @@ internal fun JdbcTransaction.clubEventsOf(activities: Collection<String>, viewer
             it[ClubEventActivities.activityUri] to
                 ActivityClubEvent(
                     AtUri(it[ClubEvents.uri]),
-                    it[ClubEvents.name].orEmpty(),
-                    Did(it[ClubEvents.clubDid]),
-                    it[Clubs.displayName] ?: it[Clubs.handle],
+                    name = it[ClubEvents.name].orEmpty(),
+                    club = Did(it[ClubEvents.clubDid]),
+                    clubName = it[Clubs.displayName] ?: it[Clubs.handle],
                 )
         }
 }

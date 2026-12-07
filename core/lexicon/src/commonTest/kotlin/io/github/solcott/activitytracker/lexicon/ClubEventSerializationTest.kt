@@ -211,7 +211,7 @@ class ClubEventSerializationTest {
         val params = AtJson.encodeToJsonElement(GetEvents.Params.serializer(), GetEvents.Params(Did("did:plc:club"), whenListed = "past"))
         assertEquals("past", params.jsonObject["when"]?.jsonPrimitive?.content)
         assertNull(params.jsonObject["series"])
-        val linked = ActivityClubEvent(event.uri, "Ride", Did("did:plc:club"), "Lone Peak Riders")
+        val linked = ActivityClubEvent(event.uri, name = "Ride", club = Did("did:plc:club"), clubName = "Lone Peak Riders")
         assertEquals(
             linked,
             AtJson.decodeFromString(ActivityClubEvent.serializer(), AtJson.encodeToString(ActivityClubEvent.serializer(), linked)),

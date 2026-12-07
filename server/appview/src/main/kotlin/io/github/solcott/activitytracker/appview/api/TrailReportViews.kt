@@ -20,6 +20,7 @@ import io.github.solcott.activitytracker.lexicon.app.TrailCondition
 import io.github.solcott.activitytracker.lexicon.app.TrailConditions
 import io.github.solcott.activitytracker.lexicon.app.TrailPhotoView
 import io.github.solcott.activitytracker.lexicon.app.TrailReportView
+import io.github.solcott.activitytracker.lexicon.app.known
 import kotlin.time.Instant
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.Op
@@ -229,7 +230,7 @@ internal fun JdbcTransaction.trailPhotos(
         )
     }
     val next = nextCursor(rows, limit) { cursorOf(it[TrailReports.indexedAt], it[TrailReports.uri], it[TrailReportBlobs.sortIndex]) }
-    return GetTrailPhotos.Output(photos, next)
+    return GetTrailPhotos.Output(photos, cursor = next)
 }
 
 /** Photos after a [trailPhotos] cursor: an older report, or a later photo of the same one. */
@@ -303,7 +304,7 @@ private fun imageOf(row: ResultRow, media: MediaUrls): ActivityMediaView.Image {
     return ActivityMediaView.Image(
         fullsize = media.url(row[TrailReportBlobs.authorDid], row[TrailReportBlobs.cid]),
         alt = row[TrailReportBlobs.alt],
-        aspectRatio = if (width != null && height != null) AspectRatio(width, height) else null,
+        aspectRatio = if (width != null && height != null) AspectRatio(width, height = height) else null,
     )
 }
 

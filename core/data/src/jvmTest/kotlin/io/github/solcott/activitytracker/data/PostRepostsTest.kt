@@ -15,7 +15,6 @@ import io.github.solcott.activitytracker.lexicon.app.PostProposalStatus
 import io.github.solcott.activitytracker.lexicon.app.PostView
 import io.github.solcott.activitytracker.lexicon.app.PostViewerState
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
-import io.github.solcott.activitytracker.lexicon.app.TimelineItem
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
@@ -68,7 +67,7 @@ class PostRepostsTest {
             .upsert(listOf(FeedItemEntity("timeline", "post:${view.uri.value}", 0, AtJson.encodeToString(PostView.serializer(), view))))
 
     private suspend fun Session.shown(post: PostView): PostView =
-        feed.timelineItems().first().filterIsInstance<TimelineItem.Post>().single { it.post.uri == post.uri }.post
+        feed.timelineItems().first().filterIsInstance<PostView>().single { it.uri == post.uri }
 
     @Test
     fun aRepostOfAFollowersPostGoesInTheInteractionsSpaceAndShowsAtOnce() = runTest {

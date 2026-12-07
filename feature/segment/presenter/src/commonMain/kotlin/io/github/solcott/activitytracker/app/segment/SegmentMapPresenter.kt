@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.segments.SegmentRepository
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
+import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.github.solcott.uistate.circuit.produceRetainedContentState
 
 @CircuitInject(SegmentMapScreen::class, SessionScope::class)

@@ -93,6 +93,47 @@ For each namespace marked as generated, the build SHALL produce the Kotlin mirro
 - **WHEN** a query in a generated namespace returns a list of a def from a namespace that is still hand-written
 - **THEN** the generated output type holds the existing hand-written type, and the drift check passes for both
 
+### Requirement: A namespace may be generated one lexicon at a time
+A single lexicon file SHALL be markable as generated while the rest of its namespace stays hand-written. The build SHALL then produce that lexicon's types from its JSON, with no hand-written schema types for it, and keep the namespace's other lexicons hand-written. A generated lexicon's fields that refer to still hand-written defs, in its own namespace or another, SHALL hold their existing Kotlin types.
+
+#### Scenario: One lexicon of a hand-written namespace is generated
+- **WHEN** one record lexicon of a namespace that is otherwise hand-written is marked as generated
+- **THEN** the build produces that record's types from its JSON, its other lexicons keep their hand-written types, and the drift check passes for both
+
+#### Scenario: A generated record refers to a def in its own hand-written namespace
+- **WHEN** a generated record's field refers to a def in a lexicon of the same namespace that is still hand-written
+- **THEN** the generated field holds the existing hand-written type, and its serialized form is unchanged
+
+### Requirement: Array items may be declared nullable
+An override SHALL be able to make an array field's items nullable in the generated Kotlin type, for a value the lexicon allows but can't declare, such as a missing sample inside a blob whose contents aren't validated. Items SHALL stay non-null unless such an override names the field's items.
+
+#### Scenario: A blob's array holds a missing sample
+- **WHEN** a generated def's integer array field has an override declaring its items nullable, and a document holds `null` among its items
+- **THEN** the document decodes with that item as null and encodes back unchanged
+
+#### Scenario: Items without the override
+- **WHEN** an array field has no such override
+- **THEN** the generated items are non-null, and a document holding `null` among them fails to decode
+
+### Requirement: What a generated type can't hold has a fixed home
+When a generated type replaces a hand-written one, a class nested in the hand-written type SHALL become a top-level class under the same simple name. A limit on an array field that the hand-written union or item type held SHALL be read from the record holding the array, as its generated `MAX_<FIELD>`. A member of a hand-written constants object that isn't one of its known values (a derived list, a limit, a function) SHALL become an extension on the generated object, read the same way.
+
+#### Scenario: A nested class of a replaced type
+- **WHEN** a hand-written type with a nested class is replaced by a generated type
+- **THEN** the nested class is top level under the same simple name, and its serialized form, if any, is unchanged
+
+#### Scenario: A union's limit
+- **WHEN** a hand-written open union held the maximum number of members a record's array field may list, and the union becomes generated
+- **THEN** callers read that maximum as the record's generated `MAX_<FIELD>`, with the same value
+
+#### Scenario: An item type's limit
+- **WHEN** a hand-written item type held the maximum length of the array that lists it, and the item type becomes generated
+- **THEN** callers read that maximum from the record holding the array, as its generated `MAX_<FIELD>`
+
+#### Scenario: A constants object's other members
+- **WHEN** a hand-written constants object that also holds a derived list or a function is replaced by a generated one
+- **THEN** that list or function is an extension on the generated object, and callers read it as `<Object>.<name>` as before
+
 ### Requirement: NSID names in generated namespaces come from the lexicon
 For each record, query and procedure in a generated namespace, the app's named NSID constant SHALL take its value from the generated code, which takes it from the lexicon `id`. A lexicon `id` SHALL be the only place such an NSID is written by hand.
 
@@ -105,7 +146,7 @@ For each record, query and procedure in a generated namespace, the app's named N
 - **THEN** the encoded `$type` equals the app's named NSID constant for that record
 
 ### Requirement: Generated types keep the serialized form
-Generated types SHALL serialize and deserialize exactly as the hand-written types they replace. That includes:
+Generated types SHALL serialize and deserialize exactly as the hand-written types they replace, except that a type a union lists gains the `$type` its hand-written counterpart left out. That includes:
 - unknown open-enum values and unknown union members round-trip unchanged
 - records that keep unknown fields still keep them
 - class names, package and property names stay the same.
@@ -122,15 +163,24 @@ Generated types SHALL serialize and deserialize exactly as the hand-written type
 - **WHEN** a record marked to keep unknown fields decodes a field the lexicon does not declare and is encoded again
 - **THEN** the field is written back unchanged
 
-### Requirement: Generated types change three things for dependents
-Generated types SHALL change only three things for dependents, and nothing else:
-- constructor parameters follow the lexicon's order (required first), so a call names every argument after the first, which detekt's `NameGeneratedLexiconArguments` enforces
+#### Scenario: A union member gains its type
+- **WHEN** a hand-written view that a union lists encoded no `$type`, and it becomes generated
+- **THEN** the generated view encodes `$type`, decodes JSON with or without it, and its other fields encode as before
+
+### Requirement: Generated types change only what they must for dependents
+Generated types SHALL change only these things for dependents, and nothing else:
+- constructor parameters follow the lexicon's order (required first), so a call names every argument after the first
 - helpers the hand-written types held become extensions, so their callers import them
 - `MAX_*` limits take the generated names (`MAX_<FIELD>_GRAPHEMES`, `MAX_<FIELD>_LENGTH`, `MAX_<FIELD>`)
+- a union that wrapped each member gives way to one the member types implement
 
 #### Scenario: A generated constructor call
 - **WHEN** a dependent constructs a generated type
 - **THEN** it names every argument after the first, as detekt's `NameGeneratedLexiconArguments` enforces
+
+#### Scenario: A wrapping union is generated
+- **WHEN** a hand-written union that held each member inside a wrapper class is replaced by a generated union
+- **THEN** each member type implements the union itself, callers build and match the member types with no wrapper, an unknown member still decodes as the union's unknown member, and the union's serialized form is unchanged
 
 ### Requirement: Every generated type is checked for named arguments
 The named-argument check SHALL cover every type the generator writes, including types generated into a package they share with hand-written types. It SHALL learn those types from the generator's output, so that no hand-kept list has to follow the generated namespaces. A positional argument after the first in a call to any of them SHALL fail `check`, naming the call. Calls to hand-written types in the same package SHALL not be checked.
@@ -175,3 +225,28 @@ When a type is generated, a helper that the iOS app read as a member of its hand
 #### Scenario: A helper only Kotlin reads
 - **WHEN** a helper on a generated type has no Swift reader
 - **THEN** it becomes an extension in the hand-written file beside the type, and nothing is added for Swift
+
+### Requirement: Every union member carries its type
+A generated object def that any lexicon's union lists SHALL encode `$type` as its def's full name by default. This holds whether the union itself is generated or still hand-written.
+
+#### Scenario: A member of a hand-written union
+- **WHEN** a def is generated, and the only union that lists it is in a lexicon that is still hand-written
+- **THEN** the generated type encodes `$type` as `<nsid>#<def>`, and the hand-written union decodes it by that `$type`
+
+#### Scenario: A def no union lists
+- **WHEN** a generated object def is listed by no union in any lexicon
+- **THEN** it encodes no `$type`
+
+### Requirement: Known values keep the lexicon's order
+A generated constants object SHALL list its values in the lexicon's `knownValues` order. When a client shows a list of known values in a set order, the lexicon's `knownValues` SHALL state that order.
+
+#### Scenario: A picker's order
+- **WHEN** a UI offers a field's known values in the order its constants object lists them
+- **THEN** that order is the lexicon's `knownValues` order, and reordering the lexicon reorders the picker
+
+### Requirement: Values kept for older clients aren't offered
+A known value that a lexicon keeps only so that older clients' requests are still understood SHALL stay in the lexicon's `knownValues`, after the current values. A client SHALL NOT offer it as a choice. The service SHALL keep accepting it and treat it as the current value it stands for.
+
+#### Scenario: A board period an older client sends
+- **WHEN** an older client asks for a segment leaderboard with a period value kept for older clients
+- **THEN** the service answers as for the current period it stands for, and no current client lists that value among the periods it offers

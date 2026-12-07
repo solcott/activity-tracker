@@ -4,6 +4,7 @@
 package io.github.solcott.activitytracker.app.fixtures
 
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.DEFAULT_RADIUS
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteConditions
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteMonth
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteRecord
@@ -13,6 +14,7 @@ import io.github.solcott.activitytracker.lexicon.app.DiveSiteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteViewerState
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SegmentSource
+import io.github.solcott.activitytracker.lexicon.app.currentName
 
 fun fakeDiveSiteRecord(
     name: String = "Blue Hole",
@@ -21,7 +23,8 @@ fun fakeDiveSiteRecord(
     radius: Int = DiveSiteRecord.DEFAULT_RADIUS,
     source: String = SegmentSource.ATHLETE,
     license: String = "CC0-1.0",
-): DiveSiteRecord = DiveSiteRecord(name, lat, lng, radius, source, license, Fixed.CREATED_AT)
+): DiveSiteRecord =
+    DiveSiteRecord(name, lat = lat, lng = lng, radius = radius, source = source, license = license, createdAt = Fixed.CREATED_AT)
 
 fun fakeDiveSite(
     rkey: String = "3ksite1",
@@ -41,10 +44,11 @@ fun fakeDiveSite(
         viewer = viewer,
     )
 
-fun fakeDiveSiteBasic(site: DiveSiteView = fakeDiveSite()): DiveSiteViewBasic = DiveSiteViewBasic(site.uri, site.currentName, site.status)
+fun fakeDiveSiteBasic(site: DiveSiteView = fakeDiveSite()): DiveSiteViewBasic =
+    DiveSiteViewBasic(site.uri, name = site.currentName, status = site.status)
 
 fun fakeRegularEntry(rank: Int = 1, athlete: ProfileViewBasic = fakeProfileBasic(), visits: Int = 12): DiveSiteRegularEntry =
-    DiveSiteRegularEntry(rank, athlete, visits, "2026-05-20")
+    DiveSiteRegularEntry(rank, athlete = athlete, visits = visits, reachedOn = "2026-05-20")
 
 /** Conditions over 42 dives in two months: 24 to 29 °C, 25 m visibility, 18 m median and 31 m greatest depth. */
 fun fakeDiveSiteConditions(): DiveSiteConditions =

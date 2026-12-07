@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.lexicon.app.TrailDetail
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailSuggestionRecord
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailVoteDirection
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailVoteRecord
+import io.github.solcott.activitytracker.lexicon.app.isSuggestion
 import kotlinx.serialization.json.JsonObject
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.not

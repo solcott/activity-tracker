@@ -64,8 +64,8 @@ import io.github.solcott.activitytracker.lexicon.app.PostProposalStatus
 import io.github.solcott.activitytracker.lexicon.app.PostView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SportCount
-import io.github.solcott.activitytracker.lexicon.app.TimelineItem
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.ofActivities
 import io.github.solcott.activitytracker.lexicon.atproto.Space
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.activitytracker.location.FakeLocationTracker
@@ -259,7 +259,13 @@ class FeedPresenterTest {
             uri = AtUri.of(Did("did:plc:bob"), Nsid.FEED_ACTIVITY, "3kbob"),
             cid = Cid("bafy3kbob"),
             author = ProfileViewBasic(did = Did("did:plc:bob"), handle = Handle("bob.test")),
-            record = ActivityRecord("run", Instant.parse("2026-03-05T08:00:00Z"), 1800, Instant.parse("2026-03-05T09:00:00Z")),
+            record =
+                ActivityRecord(
+                    "run",
+                    startedAt = Instant.parse("2026-03-05T08:00:00Z"),
+                    elapsedTime = 1800,
+                    createdAt = Instant.parse("2026-03-05T09:00:00Z"),
+                ),
             likeCount = 0,
             commentCount = 0,
             indexedAt = Instant.parse("2026-03-05T09:00:00Z"),
@@ -272,7 +278,13 @@ class FeedPresenterTest {
             uri = AtUri.of(Did("did:plc:alice"), Nsid.FEED_ACTIVITY, "3kride"),
             cid = Cid("bafy3kride"),
             author = ProfileViewBasic(did = Did("did:plc:alice"), handle = Handle("alice.test")),
-            record = ActivityRecord("ride", Instant.parse("2026-03-05T08:00:00Z"), 1800, Instant.parse("2026-03-05T09:00:00Z")),
+            record =
+                ActivityRecord(
+                    "ride",
+                    startedAt = Instant.parse("2026-03-05T08:00:00Z"),
+                    elapsedTime = 1800,
+                    createdAt = Instant.parse("2026-03-05T09:00:00Z"),
+                ),
             likeCount = 0,
             commentCount = 0,
             indexedAt = Instant.parse("2026-03-05T09:00:00Z"),
@@ -382,10 +394,10 @@ class FeedPresenterTest {
             sheet.text.setTextAndPlaceCursorAtEnd("Yes, and the lower half")
             sheet.eventSink(QuoteEvent.Post)
             sheet.eventSink(QuoteEvent.Post)
-            val quoted = awaitUntil { it.quote.quoting == null && it.content.data.any { item -> item is TimelineItem.Post } }
-            val mine = quoted.content.data.filterIsInstance<TimelineItem.Post>()
+            val quoted = awaitUntil { it.quote.quoting == null && it.content.data.any { item -> item is PostView } }
+            val mine = quoted.content.data.filterIsInstance<PostView>()
             assertEquals(1, mine.size, "one quote, first in the timeline")
-            assertEquals(Visibility.FOLLOWERS, mine.single().post.visibility)
+            assertEquals(Visibility.FOLLOWERS, mine.single().visibility)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -398,12 +410,12 @@ class FeedPresenterTest {
             val sheet = awaitUntil { it.quote.quoting != null }.quote
             sheet.text.setTextAndPlaceCursorAtEnd("Yes")
             sheet.eventSink(QuoteEvent.Post)
-            val quoted = awaitUntil { it.quote.quoting == null && it.content.data.any { item -> item is TimelineItem.Post } }
-            val mine = quoted.content.data.filterIsInstance<TimelineItem.Post>().single().post
+            val quoted = awaitUntil { it.quote.quoting == null && it.content.data.any { item -> item is PostView } }
+            val mine = quoted.content.data.filterIsInstance<PostView>().single()
             quoted.eventSink(FeedEvent.Post(PostEvent.Delete(mine)))
             val asking = awaitUntil { it.quote.confirmDelete != null }
             asking.quote.eventSink(QuoteEvent.ConfirmDelete(true))
-            val gone = awaitUntil { s -> s.content.data.none { it is TimelineItem.Post } || s.error != null }
+            val gone = awaitUntil { s -> s.content.data.none { it is PostView } || s.error != null }
             assertEquals(null, gone.error)
             cancelAndIgnoreRemainingEvents()
         }
@@ -692,7 +704,7 @@ class FeedPresenterTest {
                 count = 40,
                 earliestStartedAt = Instant.parse("2019-03-02T08:00:00Z"),
                 latestStartedAt = Instant.parse("2026-01-01T08:00:00Z"),
-                sports = listOf(SportCount("ride", 40)),
+                sports = listOf(SportCount("ride", count = 40)),
                 postedAt = Instant.parse("2026-10-30T12:00:00Z"),
             )
         presenterTest(navigator, UnsupportedLocationTracker()) {

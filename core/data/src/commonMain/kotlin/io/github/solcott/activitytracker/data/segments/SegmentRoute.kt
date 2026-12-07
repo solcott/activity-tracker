@@ -1,6 +1,8 @@
 package io.github.solcott.activitytracker.data.segments
 
+import io.github.solcott.activitytracker.lexicon.app.MAX_METERS
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
+import io.github.solcott.activitytracker.lexicon.app.minMeters
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.LocationSample
 import io.github.solcott.activitytracker.location.SegmentGeometry

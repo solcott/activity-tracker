@@ -15,6 +15,9 @@ import io.github.solcott.activitytracker.lexicon.app.TrailSurface
 import io.github.solcott.activitytracker.lexicon.app.TrailSurfaces
 import io.github.solcott.activitytracker.lexicon.app.TrailVisibility
 import io.github.solcott.activitytracker.lexicon.app.TrailWheelchair
+import io.github.solcott.activitytracker.lexicon.app.detailsOf
+import io.github.solcott.activitytracker.lexicon.app.isEmpty
+import io.github.solcott.activitytracker.lexicon.app.of
 import kotlin.math.floor
 import kotlin.math.min
 import kotlinx.serialization.json.JsonElement
@@ -151,7 +154,7 @@ internal object TrailAttributeCombiner {
             if (!covers(known)) return null
             return given
                 .groupBy({ it.first }, { it.second })
-                .map { (surface, meters) -> TrailSurface(surface, floor(meters.sum() / known * PERCENT + SHARE_EPSILON).toInt()) }
+                .map { (surface, meters) -> TrailSurface(surface, percent = floor(meters.sum() / known * PERCENT + SHARE_EPSILON).toInt()) }
                 .filter { it.percent >= MIN_SURFACE_PERCENT }
                 .sortedWith(compareByDescending<TrailSurface> { it.percent }.thenBy { TrailSurfaces.all.indexOf(it.surface) })
                 .take(TrailAttributes.MAX_SURFACES)

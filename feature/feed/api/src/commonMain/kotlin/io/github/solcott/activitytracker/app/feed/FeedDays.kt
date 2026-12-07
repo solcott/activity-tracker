@@ -3,6 +3,10 @@ package io.github.solcott.activitytracker.app.feed
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DayText
 import io.github.solcott.activitytracker.app.text.StartText
+import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.ImportCardView
+import io.github.solcott.activitytracker.lexicon.app.PostView
+import io.github.solcott.activitytracker.lexicon.app.RepostedPostView
 import io.github.solcott.activitytracker.lexicon.app.TimelineItem
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
 import kotlin.time.Instant
@@ -24,10 +28,10 @@ object FeedDays {
      */
     fun timeOf(item: TimelineItem): Instant? =
         when (item) {
-            is TimelineItem.Activity -> item.view.effectiveRecord().startedAt
-            is TimelineItem.ImportCard -> item.card.latestStartedAt
-            is TimelineItem.Post -> item.post.createdAt
-            is TimelineItem.Repost -> item.reposted.reason.createdAt
+            is ActivityView -> item.effectiveRecord().startedAt
+            is ImportCardView -> item.latestStartedAt
+            is PostView -> item.createdAt
+            is RepostedPostView -> item.reason.createdAt
             is TimelineItem.Unknown -> null
         }
 
@@ -36,7 +40,7 @@ object FeedDays {
      * than the card under it; the viewer's [zone] for anything else.
      */
     fun clockOf(item: TimelineItem, zone: TimeZone): TimeZone =
-        if (item is TimelineItem.Activity) StartText.clock(StartText.startValue(item.view.effectiveRecord()), zone) else zone
+        if (item is ActivityView) StartText.clock(StartText.startValue(item.effectiveRecord()), zone) else zone
 
     /** The header over each item that starts a day, by the item's key ([keyOf]), its day read on its clock ([clockOf]) beside [now]'s. */
     fun headers(items: List<TimelineItem>, keyOf: (TimelineItem) -> String, now: Instant, zone: TimeZone): Map<String, AppText> {

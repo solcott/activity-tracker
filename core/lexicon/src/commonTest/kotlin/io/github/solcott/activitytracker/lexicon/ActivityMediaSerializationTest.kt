@@ -17,7 +17,7 @@ class ActivityMediaSerializationTest {
     private val photo =
         ActivityMedia.Image(
             image = BlobRef(ref = BlobRef.Link("bafkphoto"), mimeType = "image/webp", size = 120_000),
-            aspectRatio = AspectRatio(4, 3),
+            aspectRatio = AspectRatio(4, height = 3),
         )
 
     @Test
@@ -58,7 +58,7 @@ class ActivityMediaSerializationTest {
                 .trimIndent()
         val (image, video, untyped) =
             AtJson.decodeFromString(kotlinx.serialization.builtins.ListSerializer(ActivityMediaView.serializer()), json)
-        assertEquals(ActivityMediaView.Image(fullsize = "https://av/img/media/did/cid", aspectRatio = AspectRatio(3, 4)), image)
+        assertEquals(ActivityMediaView.Image(fullsize = "https://av/img/media/did/cid", aspectRatio = AspectRatio(3, height = 4)), image)
         assertIs<ActivityMediaView.Unknown>(video)
         assertIs<JsonObject>((untyped as ActivityMediaView.Unknown).json)
     }

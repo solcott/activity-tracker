@@ -3,13 +3,17 @@ package io.github.solcott.activitytracker.appview
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivities
 import io.github.solcott.activitytracker.lexicon.app.GetImportBatch
 import io.github.solcott.activitytracker.lexicon.app.GetTimeline
 import io.github.solcott.activitytracker.lexicon.app.ImportCardView
+import io.github.solcott.activitytracker.lexicon.app.PostView
+import io.github.solcott.activitytracker.lexicon.app.RepostedPostView
 import io.github.solcott.activitytracker.lexicon.app.TimelineItem
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.importCards
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.ktor.client.HttpClient
 import io.ktor.client.statement.bodyAsText
@@ -98,10 +102,10 @@ class ImportCardsTest : ModerationTestBase() {
     private suspend fun HttpClient.items(viewer: String, query: String = ""): List<String> =
         feed(viewer, query).feed.map {
             when (it) {
-                is TimelineItem.Activity -> it.view.uri.rkey!!
-                is TimelineItem.ImportCard -> "card:${it.card.batch}"
-                is TimelineItem.Post -> "post:${it.post.uri.rkey}"
-                is TimelineItem.Repost -> "repost:${it.reposted.post.uri.rkey}"
+                is ActivityView -> it.uri.rkey!!
+                is ImportCardView -> "card:${it.batch}"
+                is PostView -> "post:${it.uri.rkey}"
+                is RepostedPostView -> "repost:${it.post.uri.rkey}"
                 is TimelineItem.Unknown -> "unknown"
             }
         }
@@ -301,10 +305,10 @@ class ImportCardsTest : ModerationTestBase() {
             seen +=
                 page.feed.map {
                     when (it) {
-                        is TimelineItem.Activity -> it.view.uri.rkey!!
-                        is TimelineItem.ImportCard -> "card"
-                        is TimelineItem.Post -> "post:${it.post.uri.rkey}"
-                        is TimelineItem.Repost -> "repost:${it.reposted.post.uri.rkey}"
+                        is ActivityView -> it.uri.rkey!!
+                        is ImportCardView -> "card"
+                        is PostView -> "post:${it.uri.rkey}"
+                        is RepostedPostView -> "repost:${it.post.uri.rkey}"
                         is TimelineItem.Unknown -> "unknown"
                     }
                 }

@@ -20,10 +20,10 @@ class ReportingTest {
         val comment =
             CommentView(
                 uri,
-                Cid("bafyc1"),
-                ProfileViewBasic(did = carol, handle = Handle("carol.test")),
-                "Nice",
-                Instant.parse("2026-11-05T10:00:00Z"),
+                cid = Cid("bafyc1"),
+                author = ProfileViewBasic(did = carol, handle = Handle("carol.test")),
+                text = "Nice",
+                createdAt = Instant.parse("2026-11-05T10:00:00Z"),
             )
         assertEquals(
             ReportingEvent.Open(ReportTarget.Comment(uri, Cid("bafyc1"), carol), "@carol.test", offerBlock = true),

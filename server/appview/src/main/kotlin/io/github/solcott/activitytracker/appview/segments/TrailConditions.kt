@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.appview.segments
 import io.github.solcott.activitytracker.appview.index.TRAIL_REPORT_CURRENT_WINDOW
 import io.github.solcott.activitytracker.lexicon.app.TrailCondition
 import io.github.solcott.activitytracker.lexicon.app.TrailConditionTag
+import io.github.solcott.activitytracker.lexicon.app.surface
 
 /** One trail report as the conditions summary reads it (segments/trail-reports): who, when it was first indexed, its tags and note. */
 internal data class ReportFacts(val uri: String, val author: String, val indexedAt: Long, val tags: List<String>, val note: String?)
@@ -47,7 +48,7 @@ internal fun summarizeConditions(reports: List<ReportFacts>, now: Long, unlisted
     val others =
         ridersByTag
             .filterKeys { it != lead }
-            .map { (tag, riders) -> TrailConditionTag(tag, riders) }
+            .map { (tag, riders) -> TrailConditionTag(tag, riders = riders) }
             .sortedWith(compareByDescending<TrailConditionTag> { it.riders }.thenBy { TrailCondition.all.indexOf(it.value) })
     val last = if (counted.isEmpty()) newestFirst.firstOrNull { it.tags.isNotEmpty() } else null
     return ConditionsSummary(

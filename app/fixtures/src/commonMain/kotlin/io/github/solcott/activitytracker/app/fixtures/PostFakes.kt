@@ -50,7 +50,8 @@ fun fakePost(
                 up = up,
                 down = down,
                 segment = fakeSegmentBasic(),
-                viewerVote = vote?.let { SegmentNameViewerVote(AtUri.of(Fixed.ALICE, Nsid.FEED_SEGMENT_NAME_VOTE, "3kvote"), it) },
+                viewerVote =
+                    vote?.let { SegmentNameViewerVote(AtUri.of(Fixed.ALICE, Nsid.FEED_SEGMENT_NAME_VOTE, "3kvote"), direction = it) },
                 canVote = canVote && status == PostProposalStatus.OPEN,
             ),
         createdAt = Fixed.NOW - 1.hours,
@@ -89,7 +90,7 @@ fun fakeRepostedPost(reposted: Boolean = false): RepostedPostView {
                 repostCount = if (reposted) 3 else 2,
                 viewer = PostViewerState(repost = AtUri.of(Fixed.ALICE, Nsid.FEED_REPOST, "3krepost").takeIf { reposted }),
             ),
-        reason = ReasonRepost(fakeProfileBasic(Fixed.BOB), Fixed.NOW - 20.minutes, others = 1),
+        reason = ReasonRepost(fakeProfileBasic(Fixed.BOB), createdAt = Fixed.NOW - 20.minutes, others = 1),
     )
 }
 

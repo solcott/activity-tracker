@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.lexicon
 
 import io.github.solcott.activitytracker.lexicon.app.CheckDiveSites
+import io.github.solcott.activitytracker.lexicon.app.DEFAULT_RADIUS
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteConditions
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteMonth
 import io.github.solcott.activitytracker.lexicon.app.DiveSitePosition
@@ -17,6 +18,8 @@ import io.github.solcott.activitytracker.lexicon.app.RegularsPeriod
 import io.github.solcott.activitytracker.lexicon.app.SegmentCandidateCheck
 import io.github.solcott.activitytracker.lexicon.app.SegmentSource
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
+import io.github.solcott.activitytracker.lexicon.app.clamp
+import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -125,7 +128,7 @@ class DiveSiteSerializationTest {
 
     @Test
     fun basicViewAndPagingBounds() {
-        val basic = DiveSiteViewBasic(siteUri, "Blue Hole", SegmentStatus.ACTIVE)
+        val basic = DiveSiteViewBasic(siteUri, name = "Blue Hole", status = SegmentStatus.ACTIVE)
         assertEquals(
             basic,
             AtJson.decodeFromString(DiveSiteViewBasic.serializer(), AtJson.encodeToString(DiveSiteViewBasic.serializer(), basic)),

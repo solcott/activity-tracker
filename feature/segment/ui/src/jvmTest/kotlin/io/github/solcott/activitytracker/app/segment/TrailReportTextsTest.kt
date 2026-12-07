@@ -42,7 +42,15 @@ class TrailReportTextsTest {
             uri = segmentUri,
             cid = Cid("bafyseg"),
             creator = ProfileViewBasic(did = Did("did:plc:importer"), handle = Handle("importer.test")),
-            record = SegmentRecord("Wiggly Woods", "ride", "_p~iF~ps|U", "osm", "ODbL-1.0", Instant.parse("2026-01-01T00:00:00Z")),
+            record =
+                SegmentRecord(
+                    "Wiggly Woods",
+                    sport = "ride",
+                    line = "_p~iF~ps|U",
+                    source = "osm",
+                    license = "ODbL-1.0",
+                    createdAt = Instant.parse("2026-01-01T00:00:00Z"),
+                ),
             distanceMeters = 2400,
             conditions = conditions,
             viewer = viewer,
@@ -132,7 +140,7 @@ class TrailReportTextsTest {
                 leadRiders = 3,
                 riders = 3,
                 latestAt = now - 2.days,
-                tags = listOf(TrailConditionTag(TrailCondition.DOWNED_TREE, 2)),
+                tags = listOf(TrailConditionTag(TrailCondition.DOWNED_TREE, riders = 2)),
                 latestNote = note,
                 photoCount = 16,
                 photos = (1..4).map(::photo),
@@ -225,8 +233,8 @@ class TrailReportTextsTest {
         fun row(name: String, lead: String, at: Instant) =
             GetPathConditions.SegmentConditions(
                 AtUri.of(Did("did:plc:importer"), Nsid.FEED_SEGMENT, name),
-                name,
-                TrailConditions(lead = lead, leadRiders = 1, riders = 1, latestAt = at, tags = emptyList(), photoCount = 0),
+                name = name,
+                conditions = TrailConditions(lead = lead, leadRiders = 1, riders = 1, latestAt = at, tags = emptyList(), photoCount = 0),
             )
         val card =
             PathConditionsTexts.card(

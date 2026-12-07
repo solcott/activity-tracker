@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
+import io.github.solcott.activitytracker.lexicon.app.currentName
 
 /**
  * What the create-segment form says (segments/segment-creation, dev/shared-display-text), chosen here for the shared and the native form.

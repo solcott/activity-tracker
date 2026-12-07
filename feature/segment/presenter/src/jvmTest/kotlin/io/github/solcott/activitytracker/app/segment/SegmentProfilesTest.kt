@@ -24,10 +24,18 @@ class SegmentProfilesTest {
                 uri = AtUri("at://did:plc:alice/${Nsid.FEED_SEGMENT}/3ks"),
                 cid = Cid("bafysegment"),
                 creator = ProfileViewBasic(did = Did("did:plc:alice"), handle = Handle("alice.test")),
-                record = SegmentRecord("Longview", "ride", "_p~iF~ps|U", "athlete", "CC0-1.0", Instant.parse("2026-10-01T00:00:00Z")),
+                record =
+                    SegmentRecord(
+                        "Longview",
+                        sport = "ride",
+                        line = "_p~iF~ps|U",
+                        source = "athlete",
+                        license = "CC0-1.0",
+                        createdAt = Instant.parse("2026-10-01T00:00:00Z"),
+                    ),
                 distanceMeters = 5_200,
             ),
-            profile,
+            elevationProfile = profile,
         )
 
     @Test

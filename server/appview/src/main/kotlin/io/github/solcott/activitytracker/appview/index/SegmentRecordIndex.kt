@@ -24,11 +24,15 @@ import io.github.solcott.activitytracker.appview.segments.statusPinOf
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.app.MAX_METERS
 import io.github.solcott.activitytracker.lexicon.app.OfficialFeatures
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
+import io.github.solcott.activitytracker.lexicon.app.isKnown
+import io.github.solcott.activitytracker.lexicon.app.minMeters
+import io.github.solcott.activitytracker.lexicon.app.of
 import io.github.solcott.activitytracker.lexicon.graphemeCount
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.SegmentCells
@@ -227,7 +231,7 @@ internal fun validKind(sport: String, kind: String?, fromImporter: Boolean): Str
 internal fun validLine(sport: String, encoded: String): List<GeoPoint> {
     require(sport in SegmentSportGroup.all) { "unknown sport group $sport" }
     // Bounded before decoding: every search and match resamples the whole line, and thousands of zero-length steps stay under 50 km.
-    require(encoded.length <= SegmentRecord.MAX_LINE_CHARS) { "a line over ${SegmentRecord.MAX_LINE_CHARS} characters" }
+    require(encoded.length <= SegmentRecord.MAX_LINE_LENGTH) { "a line over ${SegmentRecord.MAX_LINE_LENGTH} characters" }
     val line = requireNotNull(SegmentGeometry.decodePolyline(encoded)) { "a malformed line" }
     require(line.size >= 2) { "a line of ${line.size} positions" }
     require(line.all { it.lat in -MAX_LAT..MAX_LAT && it.lng in -MAX_LNG..MAX_LNG }) { "a position out of range" }

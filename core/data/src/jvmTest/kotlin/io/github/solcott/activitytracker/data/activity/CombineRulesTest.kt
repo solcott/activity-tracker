@@ -28,9 +28,9 @@ class CombineRulesTest {
             record =
                 ActivityRecord(
                     Sport.RIDE,
-                    Instant.parse("2026-10-01T07:00:00Z"),
-                    2700,
-                    Instant.parse("2026-10-01T08:00:00Z"),
+                    startedAt = Instant.parse("2026-10-01T07:00:00Z"),
+                    elapsedTime = 2700,
+                    createdAt = Instant.parse("2026-10-01T08:00:00Z"),
                     combined = if (members == 0) null else CombinedActivity((1..members).map { uri("3kmember$it") }),
                 ),
             likeCount = 0,

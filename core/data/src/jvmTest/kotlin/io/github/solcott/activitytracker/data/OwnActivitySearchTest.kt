@@ -77,12 +77,13 @@ class OwnActivitySearchTest {
                 val inRange = log.filter { it.record.startedAt >= since && it.record.startedAt < until }
                 val page = inRange.drop(offset).take(pageSize)
                 val next = (offset + pageSize).takeIf { it < inRange.size }?.toString()
-                val output = GetAuthorActivitiesByStart.Output(page, next)
+                val output = GetAuthorActivitiesByStart.Output(page, cursor = next)
                 respond(AtJson.encodeToString(GetAuthorActivitiesByStart.Output.serializer(), output), headers = json)
             },
         )
 
-    private fun record(start: Instant) = ActivityRecord(Sport.RUN, start, 3600, Instant.parse("2026-10-01T00:00:00Z"))
+    private fun record(start: Instant) =
+        ActivityRecord(Sport.RUN, startedAt = start, elapsedTime = 3600, createdAt = Instant.parse("2026-10-01T00:00:00Z"))
 
     private fun cached(view: ActivityView) =
         FeedItemEntity("timeline", view.uri.value, 0, AtJson.encodeToString(ActivityView.serializer(), view))

@@ -25,6 +25,7 @@ import io.github.solcott.activitytracker.lexicon.app.TrailDetail
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailInfo
 import io.github.solcott.activitytracker.lexicon.app.TrailDog
 import io.github.solcott.activitytracker.lexicon.app.TrailSource
+import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import kotlin.math.PI
 import kotlin.math.roundToInt
@@ -54,14 +55,14 @@ object PathSamples {
         persistentListOf(
             GetPath.SegmentLeader(
                 groups[0].shown.uri,
-                SegmentSportGroup.RIDE,
-                fakeLeaderboardEntry(1, fakeProfileBasic(Fixed.CAROL, displayName = "Kate"), 768),
+                board = SegmentSportGroup.RIDE,
+                leader = fakeLeaderboardEntry(1, fakeProfileBasic(Fixed.CAROL, displayName = "Kate"), 768),
                 viewer = fakeLeaderboardEntry(12, elapsed = 842),
             ),
             GetPath.SegmentLeader(
                 groups[1].shown.uri,
-                SegmentSportGroup.RIDE,
-                fakeLeaderboardEntry(1, elapsed = 271),
+                board = SegmentSportGroup.RIDE,
+                leader = fakeLeaderboardEntry(1, elapsed = 271),
                 viewer = fakeLeaderboardEntry(1, elapsed = 271),
             ),
         )
@@ -138,18 +139,18 @@ object PathSamples {
                             "A rolling loop through scrub oak above the valley, with views of the Wasatch from its high point. " +
                                 "Expect loose rock on the north side and sun most of the day.\n\n" +
                                 "Bring water: there is none on the trail. Dogs on leash; yield to horses.",
-                            "Draper City GIS Division",
-                            "CC-BY-4.0",
+                            attribution = "Draper City GIS Division",
+                            license = "CC-BY-4.0",
                         ),
                     photo =
                         OfficialPhotoView(
                             ActivityMediaView.Image(
                                 "https://appview.example/img/media/did:plc:importer/bafkreioak",
-                                "Ann's",
-                                AspectRatio(4, 3),
+                                alt = "Ann's",
+                                aspectRatio = AspectRatio(4, height = 3),
                             ),
-                            "Draper City GIS Division",
-                            "CC-BY-4.0",
+                            attribution = "Draper City GIS Division",
+                            license = "CC-BY-4.0",
                         ),
                 )
             return page(ContentStates.loaded(content.copy(path = path)))
@@ -196,8 +197,8 @@ object PathSamples {
                         loss = 902,
                         spans =
                             listOf(
-                                GetPath.SegmentSpan(groups[0].shown.uri, 0, 0, 8_690),
-                                GetPath.SegmentSpan(groups[1].shown.uri, 0, 3_100, 5_200),
+                                GetPath.SegmentSpan(groups[0].shown.uri, piece = 0, startMeters = 0, endMeters = 8_690),
+                                GetPath.SegmentSpan(groups[1].shown.uri, piece = 0, startMeters = 3_100, endMeters = 5_200),
                             ),
                     ),
                     SegmentBrowseSamples.annsTrail.lines,
@@ -233,7 +234,7 @@ object PathSamples {
                                 name = "Clarks",
                                 lengthMeters = 2_022,
                                 sports = listOf(SegmentSportGroup.RIDE, SegmentSportGroup.RUN, SegmentSportGroup.HIKE),
-                                oneWays = listOf(PathOneWay(SegmentSportGroup.RIDE, "uphill")),
+                                oneWays = listOf(PathOneWay(SegmentSportGroup.RIDE, direction = "uphill")),
                             ),
                         groups =
                             persistentListOf(
@@ -305,7 +306,7 @@ object PathSamples {
                     name = "Rush Trail",
                     lengthMeters = 7_564,
                     sports = listOf(SegmentSportGroup.RIDE),
-                    oneWays = listOf(PathOneWay(SegmentSportGroup.RIDE, "downhill")),
+                    oneWays = listOf(PathOneWay(SegmentSportGroup.RIDE, direction = "downhill")),
                 )
             // Rush's long rows are raced, the short section trails not yet.
             val raced =
@@ -313,8 +314,8 @@ object PathSamples {
                     .mapIndexed { i, (row, elapsed) ->
                         GetPath.SegmentLeader(
                             row.shown.uri,
-                            SegmentSportGroup.RIDE,
-                            fakeLeaderboardEntry(1, fakeProfileBasic(Fixed.BOB, displayName = "Bea Swift"), elapsed),
+                            board = SegmentSportGroup.RIDE,
+                            leader = fakeLeaderboardEntry(1, fakeProfileBasic(Fixed.BOB, displayName = "Bea Swift"), elapsed),
                             viewer = fakeLeaderboardEntry(4, elapsed = elapsed + 64).takeIf { i == 0 },
                         )
                     }
@@ -341,7 +342,7 @@ object PathSamples {
             val changed =
                 first.shown.copy(
                     trail = TrailAttributes(dog = TrailDog.NO),
-                    trailDetails = listOf(TrailDetailInfo(TrailDetail.DOG, TrailSource.COMMUNITY, riders = 9)),
+                    trailDetails = listOf(TrailDetailInfo(TrailDetail.DOG, source = TrailSource.COMMUNITY, riders = 9)),
                 )
             val rows = listOf(SegmentGroupRow.groupOf(listOf(changed) + first.members.drop(1))) + groups.drop(1)
             return trailExpanded.copy(content = ContentStates.loaded(trailExpanded.content.data.copy(groups = rows.toImmutableList())))
@@ -361,18 +362,18 @@ object PathSamples {
                                 "The Limelight Trail is a downhill only trail that is often open when other downhill biking trails are " +
                                     "closed due to wet conditions. Just under a mile long, it starts just below the BST.\n\n" +
                                     "Dogs, hikers, and horses are not allowed.",
-                                "Draper City GIS Division",
-                                "CC-BY-4.0",
+                                attribution = "Draper City GIS Division",
+                                license = "CC-BY-4.0",
                             ),
                         photo =
                             OfficialPhotoView(
                                 ActivityMediaView.Image(
                                     "https://appview.example/img/media/did:plc:importer/bafkreilime",
-                                    "Limelight",
-                                    AspectRatio(4, 3),
+                                    alt = "Limelight",
+                                    aspectRatio = AspectRatio(4, height = 3),
                                 ),
-                                "Draper City GIS Division",
-                                "CC-BY-4.0",
+                                attribution = "Draper City GIS Division",
+                                license = "CC-BY-4.0",
                             ),
                     )
             val shown = sections.content.data

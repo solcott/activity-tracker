@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.AspectRatio
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentLines
+import io.github.solcott.activitytracker.lexicon.app.MIME_TYPE
 import io.github.solcott.activitytracker.lexicon.app.OfficialPhoto
 import io.github.solcott.activitytracker.lexicon.app.OfficialText
 import io.github.solcott.activitytracker.lexicon.app.PathKind
@@ -95,7 +96,18 @@ class PublishPathsTest {
         assertEquals(listOf("anns", "pine"), result.published.sorted(), "Oak St has no segment on it")
         assertEquals(1, result.unpathed, "the segment off every path")
         val record = AtJson.decodeFromJsonElement(PathRecord.serializer(), repo.getValue(Nsid.FEED_PATH to "pine"))
-        assertEquals(PathRecord("Pine St", PathKind.ROAD, pine.lines, "osm", "ODbL-1.0", clock.now(), regions = listOf(VT)), record)
+        assertEquals(
+            PathRecord(
+                "Pine St",
+                kind = PathKind.ROAD,
+                lines = pine.lines,
+                source = "osm",
+                license = "ODbL-1.0",
+                createdAt = clock.now(),
+                regions = listOf(VT),
+            ),
+            record,
+        )
         assertEquals(
             "Bearer svc:${FakeServices.APPVIEW_DID}:${Nsid.IMPORTER_GET_SEGMENT_LINES}",
             fake.calls(Nsid.IMPORTER_GET_SEGMENT_LINES).first().auth,
@@ -133,7 +145,7 @@ class PublishPathsTest {
             "agency",
             "CC-BY-4.0",
             "Draper City GIS Division",
-            description = OfficialText(text, "Draper City GIS Division", "CC-BY-4.0"),
+            description = OfficialText(text, attribution = "Draper City GIS Division", license = "CC-BY-4.0"),
             photo = PhotoSource(photoUrl, "Draper City GIS Division", "CC-BY-4.0"),
         )
 
@@ -166,7 +178,7 @@ class PublishPathsTest {
         val photo = assertNotNull(record.photo)
         assertEquals("Oak Vista Trail", photo.alt)
         assertEquals("Draper City GIS Division" to "CC-BY-4.0", photo.attribution to photo.license)
-        assertEquals(AspectRatio(2000, 1500), photo.aspectRatio)
+        assertEquals(AspectRatio(2000, height = 1500), photo.aspectRatio)
         assertEquals(OfficialPhoto.MIME_TYPE, photo.image.mimeType)
         assertFalse("photos.test" in repo.getValue(Nsid.FEED_PATH to "draper").toString(), "no record holds the source URL")
         assertEquals(1, fake.calls("com.atproto.repo.uploadBlob").size)
@@ -193,7 +205,7 @@ class PublishPathsTest {
         val result = publishPaths(clients, listOf(oakVista(photoUrl = "http://photos.test/oak-2.jpg")), VT, clock)
         assertEquals(listOf("draper"), result.refreshed)
         assertNotEquals(first, held("draper").photo?.image?.ref)
-        assertEquals(AspectRatio(600, 800), held("draper").photo?.aspectRatio)
+        assertEquals(AspectRatio(600, height = 800), held("draper").photo?.aspectRatio)
         assertEquals(2, fake.calls("com.atproto.repo.uploadBlob").size)
     }
 
@@ -252,8 +264,8 @@ class PublishPathsTest {
                 listOf(
                     PathSection(
                         "Limelight",
-                        listOf("lime"),
-                        description = text?.let { OfficialText(it, "Draper City GIS Division", "CC-BY-4.0") },
+                        segments = listOf("lime"),
+                        description = text?.let { OfficialText(it, attribution = "Draper City GIS Division", license = "CC-BY-4.0") },
                     ),
                 ),
             sectionPhotos = photoUrl?.let { mapOf("Limelight" to PhotoSource(it, "Draper City GIS Division", "CC-BY-4.0")) },
@@ -293,7 +305,7 @@ class PublishPathsTest {
         publishPaths(clients, listOf(rush()), VT, clock)
         val result = publishPaths(clients, listOf(rush(photoUrl = null, text = null)), VT, clock)
         assertEquals(listOf("rush"), result.refreshed)
-        assertEquals(PathSection("Limelight", listOf("lime")), held("rush").sections.orEmpty().single())
+        assertEquals(PathSection("Limelight", segments = listOf("lime")), held("rush").sections.orEmpty().single())
     }
 
     @Test
@@ -331,7 +343,7 @@ class PublishPathsTest {
     fun aPathGivenTrailAttributesIsRefreshedWithThem() = runTest {
         services()
         repo[Nsid.FEED_PATH to "anns"] = pathRecord(anns, clock, listOf(VT))
-        val gravel = TrailAttributes(surfaces = listOf(TrailSurface("gravel", 100)))
+        val gravel = TrailAttributes(surfaces = listOf(TrailSurface("gravel", percent = 100)))
         val result = publishPaths(clients, listOf(anns.copy(trail = gravel)), VT, clock)
         assertEquals(listOf("anns"), result.refreshed)
         assertEquals(listOf("anns"), result.trail)
@@ -341,7 +353,7 @@ class PublishPathsTest {
     @Test
     fun equalTrailAttributesInAnotherOrderLeaveThePath() = runTest {
         services()
-        val trail = TrailAttributes(surfaces = listOf(TrailSurface("gravel", 100)), lit = "yes")
+        val trail = TrailAttributes(surfaces = listOf(TrailSurface("gravel", percent = 100)), lit = "yes")
         val held = pathRecord(anns, clock, listOf(VT))
         repo[Nsid.FEED_PATH to "anns"] =
             JsonObject(held + ("trail" to AtJson.parseToJsonElement("""{"lit":"yes","surfaces":[{"percent":100,"surface":"gravel"}]}""")))
@@ -372,7 +384,7 @@ class PublishPathsTest {
     @Test
     fun aFailedScanStillRefreshesHeldPathsKeepingTheirSections() = runTest {
         services()
-        val held = listOf(PathSection("Limelight", listOf("branch")))
+        val held = listOf(PathSection("Limelight", segments = listOf("branch")))
         repo[Nsid.FEED_PATH to "anns"] = pathRecord(anns.copy(name = "Old Ann's", sections = held), clock, listOf(VT))
         fake.on(Nsid.IMPORTER_GET_SEGMENT_LINES) { error(HttpStatusCode.BadGateway, "UpstreamFailure") }
         val result = publishPaths(clients, listOf(anns, pine), VT, clock)
@@ -404,15 +416,15 @@ class PublishPathsTest {
             anns.copy(
                 sections =
                     listOf(
-                        PathSection("Limelight", listOf("unridden")),
-                        PathSection("Through the Trees Trail", listOf("branch", "span", "unridden")),
+                        PathSection("Limelight", segments = listOf("unridden")),
+                        PathSection("Through the Trees Trail", segments = listOf("branch", "span", "unridden")),
                     ),
             )
         val result = publishPaths(clients, listOf(sectioned), VT, clock)
         assertEquals(listOf("anns"), result.refreshed, "only its sections changed")
         val record = AtJson.decodeFromJsonElement(PathRecord.serializer(), repo.getValue(Nsid.FEED_PATH to "anns"))
         assertEquals(
-            listOf(PathSection("Through the Trees Trail", listOf("branch"))),
+            listOf(PathSection("Through the Trees Trail", segments = listOf("branch"))),
             record.sections,
             "only the importer's published segments; a section with none is left out",
         )

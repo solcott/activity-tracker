@@ -59,8 +59,8 @@ class SegmentRepositoryTest {
 
     private val effort =
         EffortView(
-            SegmentViewBasic(segmentUri, "Hill", "run", 1000),
-            activityUri,
+            SegmentViewBasic(segmentUri, name = "Hill", sport = "run", distanceMeters = 1000),
+            activity = activityUri,
             startOffset = 20,
             elapsed = 200,
             startedOn = "2026-10-06",
@@ -69,17 +69,26 @@ class SegmentRepositoryTest {
     private val view =
         SegmentView(
             segmentUri,
-            Cid("bafyseg"),
-            ProfileViewBasic(did = Did("did:plc:carol"), handle = Handle("carol.test")),
-            SegmentRecord("Hill", "run", "_p~iF~ps|U", "athlete", "CC0-1.0", Instant.parse("2026-10-01T00:00:00Z")),
+            cid = Cid("bafyseg"),
+            creator = ProfileViewBasic(did = Did("did:plc:carol"), handle = Handle("carol.test")),
+            record =
+                SegmentRecord(
+                    "Hill",
+                    sport = "run",
+                    line = "_p~iF~ps|U",
+                    source = "athlete",
+                    license = "CC0-1.0",
+                    createdAt = Instant.parse("2026-10-01T00:00:00Z"),
+                ),
             distanceMeters = 1000,
             viewer = SegmentViewerState(effort),
         )
 
     private val profile = ElevationProfile(listOf(14_240, 14_500, 15_670))
 
-    private val entry = LeaderboardEntry(1, ProfileViewBasic(did = did, handle = Handle("alice.test")), effort)
-    private val mayor = MayorEntry(1, ProfileViewBasic(did = did, handle = Handle("alice.test")), efforts = 14, reachedOn = "2026-10-18")
+    private val entry = LeaderboardEntry(1, athlete = ProfileViewBasic(did = did, handle = Handle("alice.test")), effort = effort)
+    private val mayor =
+        MayorEntry(1, athlete = ProfileViewBasic(did = did, handle = Handle("alice.test")), efforts = 14, reachedOn = "2026-10-18")
     private val goneUri = AtUri.of(Did("did:plc:carol"), Nsid.FEED_SEGMENT, "3kgone")
     private val brokenUri = AtUri.of(Did("did:plc:carol"), Nsid.FEED_SEGMENT, "3kbroken")
 
@@ -103,19 +112,26 @@ class SegmentRepositoryTest {
                                         json,
                                     )
                                 brokenUri.value -> return@MockEngine respondError(HttpStatusCode.InternalServerError)
-                                else -> AtJson.encodeToString(GetSegment.Output.serializer(), GetSegment.Output(view, profile))
+                                else ->
+                                    AtJson.encodeToString(
+                                        GetSegment.Output.serializer(),
+                                        GetSegment.Output(view, elevationProfile = profile),
+                                    )
                             }
                         Nsid.FEED_GET_ACTIVITY_SEGMENTS ->
                             AtJson.encodeToString(GetActivitySegments.Output.serializer(), GetActivitySegments.Output(listOf(effort)))
                         Nsid.FEED_GET_SEGMENT_EFFORTS ->
-                            AtJson.encodeToString(GetSegmentEfforts.Output.serializer(), GetSegmentEfforts.Output(listOf(effort), "next"))
+                            AtJson.encodeToString(
+                                GetSegmentEfforts.Output.serializer(),
+                                GetSegmentEfforts.Output(listOf(effort), cursor = "next"),
+                            )
                         Nsid.FEED_GET_SEGMENT_LEADERBOARD ->
                             AtJson.encodeToString(
                                 GetSegmentLeaderboard.Output.serializer(),
                                 GetSegmentLeaderboard.Output(
                                     listOf(entry),
-                                    entry,
-                                    "200::${did.value}",
+                                    viewer = entry,
+                                    cursor = "200::${did.value}",
                                     board = "eBike",
                                     boards = listOf("ride", "eBike"),
                                 ),
@@ -125,8 +141,8 @@ class SegmentRepositoryTest {
                                 GetSegmentMayors.Output.serializer(),
                                 GetSegmentMayors.Output(
                                     listOf(mayor),
-                                    mayor,
-                                    "14::2026-10-18::${did.value}",
+                                    viewer = mayor,
+                                    cursor = "14::2026-10-18::${did.value}",
                                     board = "canoe",
                                     boards = listOf("kayak", "canoe"),
                                 ),
@@ -281,7 +297,7 @@ class SegmentRepositoryTest {
     @Test
     fun anAppViewErrorThrows() = runTest {
         val (_, _, clients) = signedInTestSession(http, did = did)
-        assertFailsWith<Exception> { SegmentRepository(clients).search(SearchSegments.Params(0, 0, 1, 1)) }
+        assertFailsWith<Exception> { SegmentRepository(clients).search(SearchSegments.Params(0, minLng = 0, maxLat = 1, maxLng = 1)) }
     }
 
     @Test
@@ -290,7 +306,7 @@ class SegmentRepositoryTest {
         val output = SegmentRepository(clients).check("ride", "_p~iF~ps|U")
         assertEquals(CheckSegment.Output(listOf(view), remaining = 8), output)
         assertEquals(
-            CheckSegment.Input("ride", "_p~iF~ps|U"),
+            CheckSegment.Input("ride", line = "_p~iF~ps|U"),
             AtJson.decodeFromString(CheckSegment.Input.serializer(), posted.getValue(Nsid.FEED_CHECK_SEGMENT)),
         )
     }

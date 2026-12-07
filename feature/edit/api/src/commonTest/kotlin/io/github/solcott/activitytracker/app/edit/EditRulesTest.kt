@@ -48,9 +48,9 @@ class EditRulesTest {
     private val ride =
         ActivityRecord(
             Sport.RIDE,
-            Instant.parse("2026-10-01T07:00:00Z"),
-            6130,
-            Instant.parse("2026-10-01T09:00:00Z"),
+            startedAt = Instant.parse("2026-10-01T07:00:00Z"),
+            elapsedTime = 6130,
+            createdAt = Instant.parse("2026-10-01T09:00:00Z"),
             title = "Morning ride",
             distance = 42300,
             polyline = "_p~iF~ps|U_ulLnnqC_mqNvxq`@",

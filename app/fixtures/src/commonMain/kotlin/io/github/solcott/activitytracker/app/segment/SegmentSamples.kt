@@ -95,7 +95,8 @@ object SegmentSamples {
                 segment.copy(
                     record = segment.record.copy(name = "Trail 214 Connector"),
                     name = "Wiggly Woods",
-                    nameHistory = listOf(SegmentNameAdoption("Wiggly Woods", Fixed.NOW - 40.days, up = 12, down = 2, proposer = bob)),
+                    nameHistory =
+                        listOf(SegmentNameAdoption("Wiggly Woods", adoptedAt = Fixed.NOW - 40.days, up = 12, down = 2, proposer = bob)),
                     nameProposals =
                         listOf(
                             SegmentNameProposalView(
@@ -109,7 +110,7 @@ object SegmentSamples {
                                 viewerVote =
                                     SegmentNameViewerVote(
                                         Fixed.uri(alice.did, Nsid.FEED_SEGMENT_NAME_VOTE, "3kvote1"),
-                                        SegmentNameVoteDirection.UP,
+                                        direction = SegmentNameVoteDirection.UP,
                                     ),
                             ),
                             SegmentNameProposalView(
@@ -196,24 +197,29 @@ object SegmentSamples {
                         trail = fakeTrailAttributes().copy(dog = TrailDog.NO),
                         trailDetails =
                             listOf(
-                                TrailDetailInfo(TrailDetail.SAC_SCALE, TrailSource.OSM),
-                                TrailDetailInfo(TrailDetail.MTB_SCALE, TrailSource.OSM),
-                                TrailDetailInfo(TrailDetail.TRAIL_CLASS, TrailSource.USFS),
-                                TrailDetailInfo(TrailDetail.SURFACE, TrailSource.OSM, confirmations = 8, confirmedMonth = "2026-10"),
-                                TrailDetailInfo(TrailDetail.SMOOTHNESS, TrailSource.OSM),
-                                TrailDetailInfo(TrailDetail.WIDTH, TrailSource.USFS),
-                                TrailDetailInfo(TrailDetail.LIT, TrailSource.OSM, mayHaveChanged = true),
+                                TrailDetailInfo(TrailDetail.SAC_SCALE, source = TrailSource.OSM),
+                                TrailDetailInfo(TrailDetail.MTB_SCALE, source = TrailSource.OSM),
+                                TrailDetailInfo(TrailDetail.TRAIL_CLASS, source = TrailSource.USFS),
+                                TrailDetailInfo(
+                                    TrailDetail.SURFACE,
+                                    source = TrailSource.OSM,
+                                    confirmations = 8,
+                                    confirmedMonth = "2026-10",
+                                ),
+                                TrailDetailInfo(TrailDetail.SMOOTHNESS, source = TrailSource.OSM),
+                                TrailDetailInfo(TrailDetail.WIDTH, source = TrailSource.USFS),
+                                TrailDetailInfo(TrailDetail.LIT, source = TrailSource.OSM, mayHaveChanged = true),
                                 TrailDetailInfo(
                                     TrailDetail.DOG,
-                                    TrailSource.COMMUNITY,
+                                    source = TrailSource.COMMUNITY,
                                     riders = 12,
                                     confirmations = 3,
                                     confirmedMonth = "2026-11",
                                 ),
-                                TrailDetailInfo(TrailDetail.HORSE, TrailSource.OSM),
-                                TrailDetailInfo(TrailDetail.SEASON, TrailSource.USFS),
-                                TrailDetailInfo(TrailDetail.OPERATOR, TrailSource.OSM),
-                                TrailDetailInfo(TrailDetail.WEBSITE, TrailSource.OSM),
+                                TrailDetailInfo(TrailDetail.HORSE, source = TrailSource.OSM),
+                                TrailDetailInfo(TrailDetail.SEASON, source = TrailSource.USFS),
+                                TrailDetailInfo(TrailDetail.OPERATOR, source = TrailSource.OSM),
+                                TrailDetailInfo(TrailDetail.WEBSITE, source = TrailSource.OSM),
                             ),
                         trailSuggestions =
                             listOf(
@@ -268,7 +274,7 @@ object SegmentSamples {
                                 TrailDetail.OPERATOR,
                                 TrailDetail.WEBSITE,
                             )
-                            .map { TrailDetailInfo(it, if (it in local) TrailSource.LOCAL else TrailSource.OSM) },
+                            .map { TrailDetailInfo(it, source = if (it in local) TrailSource.LOCAL else TrailSource.OSM) },
                 )
             return trail.copy(content = ContentStates.loaded(view), credit = SegmentCredit.Agency("CC-BY-4.0", "Draper City GIS Division"))
         }
@@ -501,7 +507,7 @@ object SegmentSamples {
                         SegmentSportGroup.HIKE to back,
                     )
                     .mapIndexed { i, (sport, way) ->
-                        GetSegment.GroupMember(fakeSegment("3kroute$i").uri, sport, name = segment.record.name, line = way)
+                        GetSegment.GroupMember(fakeSegment("3kroute$i").uri, sport = sport, name = segment.record.name, line = way)
                     }
             return loaded.copy(group = GroupSwitcher.of(segment, members))
         }
@@ -531,7 +537,7 @@ object SegmentSamples {
             val line = segment.record.line
             val back = SegmentGeometry.encodePolyline(SegmentGeometry.decodePolyline(line).orEmpty().reversed())
             val groupMembers = members.map {
-                GetSegment.GroupMember(it.uri, it.sport, name = segment.record.name, line = if (it.forward) line else back)
+                GetSegment.GroupMember(it.uri, sport = it.sport, name = segment.record.name, line = if (it.forward) line else back)
             }
             return loaded.copy(content = ContentStates.loaded(climbing), group = GroupSwitcher.of(climbing, groupMembers))
         }

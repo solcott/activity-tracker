@@ -37,6 +37,8 @@ import io.github.solcott.activitytracker.lexicon.app.InviteView
 import io.github.solcott.activitytracker.lexicon.app.InviteeView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.channels
+import io.github.solcott.activitytracker.lexicon.app.rkey
 import io.github.solcott.activitytracker.lexicon.decodeOrNull
 import io.github.solcott.activitytracker.location.LocationSample
 import io.github.solcott.activitytracker.location.TrackMath
@@ -109,7 +111,13 @@ class ActivityInvitesRepository(
         clients.requireSpacesFor(Visibility.SELF, Nsid.FEED_ACTIVITY_INVITE)
         val record = ActivityInviteRecord(subject = activity, invitee = invitee.did, createdAt = clock.now())
         writer.put(Nsid.FEED_ACTIVITY_INVITE, rkey, ActivityInviteRecord.serializer(), record, space = clients.selfSpace)
-        val view = InviteeView(AtUri.of(clients.did, Nsid.FEED_ACTIVITY_INVITE, rkey), invitee, InviteStatus.PENDING, record.createdAt)
+        val view =
+            InviteeView(
+                AtUri.of(clients.did, Nsid.FEED_ACTIVITY_INVITE, rkey),
+                invitee = invitee,
+                status = InviteStatus.PENDING,
+                createdAt = record.createdAt,
+            )
         queued.update { it + (rkey to view) }
         return view
     }
@@ -152,7 +160,7 @@ class ActivityInvitesRepository(
         val declines = if (canDecline) declines() else null
         val all =
             readPages(MAX_PAGES) { cursor ->
-                val page = clients.appView.query(GetActivityInvites.method, GetActivityInvites.Params(PAGE_SIZE, cursor))
+                val page = clients.appView.query(GetActivityInvites.method, GetActivityInvites.Params(PAGE_SIZE, cursor = cursor))
                 pageOf(page.invites, page.cursor)
             }
         val (declined, pending) = all.items.distinctBy { it.uri }.partition { it.uri in declines.orEmpty() }

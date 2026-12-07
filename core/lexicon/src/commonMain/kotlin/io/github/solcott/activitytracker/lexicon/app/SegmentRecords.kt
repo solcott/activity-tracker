@@ -1,0 +1,116 @@
+package io.github.solcott.activitytracker.lexicon.app
+
+// Helpers beside the generated place records (feed.segment, feed.path, feed.diveSite, feed.segmentTrack), and the values the AppView
+// derives for them, which no lexicon of theirs states.
+
+/** The sport groups on snow: lift-served, backcountry and nordic. */
+val SegmentSportGroup.snow: List<String>
+    get() = SNOW
+
+/** The longest a segment of any group may be along its line, in meters. */
+val SegmentSportGroup.MAX_METERS: Int
+    get() = 50_000
+
+/** The shortest a segment of [group] may be along its line, in meters; rides are longer so a short sprint isn't a segment. */
+fun SegmentSportGroup.minMeters(group: String): Int = if (group == SegmentSportGroup.RIDE) MIN_RIDE_METERS else MIN_OTHER_METERS
+
+/**
+ * The fastest average speed over a segment of [group] that leaderboards rank, in mm/s (segments/segment-leaderboards): 100 km/h for rides,
+ * 40 for runs, 30 for hikes, 120 for skiing, alpine included, and 25 for paddling. A faster effort stays on its activity but off every
+ * board.
+ */
+fun SegmentSportGroup.maxSpeedMmPerS(group: String): Int =
+    when (group) {
+        SegmentSportGroup.RIDE -> MAX_RIDE_MM_PER_S
+        SegmentSportGroup.RUN -> MAX_RUN_MM_PER_S
+        SegmentSportGroup.HIKE -> MAX_HIKE_MM_PER_S
+        SegmentSportGroup.SKI,
+        SegmentSportGroup.NORDIC,
+        SegmentSportGroup.ALPINE -> MAX_SKI_MM_PER_S
+        else -> MAX_PADDLE_MM_PER_S
+    }
+
+/**
+ * How close a track must stay to a segment of [group] and [kind] to pass it (segments/segment-efforts): within [PassTolerance.startM] of
+ * its start and [PassTolerance.endM] of its end, and [PassTolerance.corridorM] of its line. An alpine run's are wider, since skiers cross a
+ * piste's width; every other segment's, lifts included, are 25, 25 and 30 m.
+ */
+fun SegmentSportGroup.passTolerance(group: String, kind: String?): PassTolerance =
+    if (group == SegmentSportGroup.ALPINE && SegmentKind.of(kind) == SegmentKind.RUN) ALPINE_RUN_TOLERANCE else DEFAULT_TOLERANCE
+
+/** Distances in meters a pass must keep to a segment's start, end and line ([SegmentSportGroup.passTolerance]). */
+data class PassTolerance(val startM: Int, val endM: Int, val corridorM: Int)
+
+private val SNOW = with(SegmentSportGroup) { listOf(ALPINE, SKI, NORDIC) }
+private const val MIN_RIDE_METERS = 500
+private const val MIN_OTHER_METERS = 200
+private const val MAX_RIDE_MM_PER_S = 27_778
+private const val MAX_RUN_MM_PER_S = 11_111
+private const val MAX_HIKE_MM_PER_S = 8_333
+private const val MAX_SKI_MM_PER_S = 33_333
+private const val MAX_PADDLE_MM_PER_S = 6_944
+private val DEFAULT_TOLERANCE = PassTolerance(startM = 25, endM = 25, corridorM = 30)
+private val ALPINE_RUN_TOLERANCE = PassTolerance(startM = 40, endM = 40, corridorM = 50)
+
+/** [climb] when it is one of the known climbs, else null. */
+fun SegmentClimbs.of(climb: String?): String? = climb?.takeIf { it in all }
+
+/** [kind] as the AppView reads it: null as [SegmentKind.RUN], any other value unchanged. */
+fun SegmentKind.of(kind: String?): String = kind ?: SegmentKind.RUN
+
+/** Whether [kind] is one the AppView indexes: null or a known kind. */
+fun SegmentKind.isKnown(kind: String?): Boolean = of(kind) in all
+
+/**
+ * Whether segments of [kind] are ranked: on leaderboards and Mayors boards, marked as PRs and renamed by locals. Runs are; lifts never are
+ * (segments/segment-lifts). The one rule every board, name and screen asks.
+ */
+fun SegmentKind.isRanked(kind: String?): Boolean = of(kind) == SegmentKind.RUN
+
+/** The known kinds that are [isRanked], for queries. */
+val SegmentKind.ranked: List<String>
+    get() = RANKED
+
+private val RANKED = SegmentKind.all.filter { SegmentKind.isRanked(it) }
+
+/** The radius range's lower end, in meters: the lexicon's `minimum` for [DiveSiteRecord.radius]. */
+val DiveSiteRecord.Companion.MIN_RADIUS: Int
+    get() = 25
+
+/** The radius an athlete's new site starts with, in meters. */
+val DiveSiteRecord.Companion.DEFAULT_RADIUS: Int
+    get() = 100
+
+/** The radius of a site extracted from OpenStreetMap, in meters. */
+val DiveSiteRecord.Companion.OSM_RADIUS: Int
+    get() = 150
+
+/** The longest side the importer encodes, in pixels. */
+val OfficialPhoto.Companion.MAX_SIDE: Int
+    get() = 2000
+
+val OfficialPhoto.Companion.MIME_TYPE: String
+    get() = "image/jpeg"
+
+/** The record's blob field, for [SegmentTrackRecord.data]. */
+val SegmentTrackRecord.Companion.DATA_FIELD: String
+    get() = "data"
+
+val SegmentTrackRecord.Companion.MIME_TYPE: String
+    get() = "application/json"
+
+/** The lexicon's `maxLength` for each of [PathRecord.lines]. */
+val PathRecord.Companion.MAX_PIECE_CHARS: Int
+    get() = 100_000
+
+private val NOT_ACTIVE = setOf(SegmentStatus.PROPOSED, SegmentStatus.DUPLICATE, SegmentStatus.ARCHIVED)
+
+/** [status] as shown, with null or an unknown value as [SegmentStatus.ACTIVE]. */
+fun SegmentStatus.of(status: String?): String = status?.takeIf { it in NOT_ACTIVE } ?: ACTIVE
+
+/** Limits of `feed.segment#features` and `feed.path#features` (segments/official-trail-status). */
+object OfficialFeatures {
+    const val MAX_ON_SEGMENT = SegmentRecord.MAX_FEATURES
+    const val MAX_ON_PATH = PathRecord.MAX_FEATURES
+    const val MAX_LENGTH = 128
+}

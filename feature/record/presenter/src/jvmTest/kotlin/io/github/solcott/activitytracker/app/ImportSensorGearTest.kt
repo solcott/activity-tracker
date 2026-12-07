@@ -517,17 +517,21 @@ class ImportSensorGearTest {
                 fixture.servedActivities[uri.value] =
                     ActivityView(
                         uri,
-                        Cid("bafyrec"),
-                        ProfileViewBasic(did = fixture.did, handle = Handle("alice.test")),
-                        earlier,
-                        0,
-                        0,
-                        created,
+                        cid = Cid("bafyrec"),
+                        author = ProfileViewBasic(did = fixture.did, handle = Handle("alice.test")),
+                        record = earlier,
+                        likeCount = 0,
+                        commentCount = 0,
+                        indexedAt = created,
                     )
                 fixture.activityDevices[rkey] =
                     AtJson.encodeToJsonElement(
                         ActivityDevicesRecord.serializer(),
-                        ActivityDevicesRecord(AtUri.of(fixture.did, Nsid.FEED_ACTIVITY, rkey), listOf(meter), created),
+                        ActivityDevicesRecord(
+                            AtUri.of(fixture.did, Nsid.FEED_ACTIVITY, rkey),
+                            devices = listOf(meter),
+                            createdAt = created,
+                        ),
                     ) as JsonObject
             }
         }

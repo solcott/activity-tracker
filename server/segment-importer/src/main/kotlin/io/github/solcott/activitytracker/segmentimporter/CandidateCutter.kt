@@ -1,11 +1,13 @@
 package io.github.solcott.activitytracker.segmentimporter
 
 import io.github.solcott.activitytracker.atproto.crypto.base32
+import io.github.solcott.activitytracker.lexicon.app.MAX_METERS
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentSource
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
+import io.github.solcott.activitytracker.lexicon.app.minMeters
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.LocationSample
 import io.github.solcott.activitytracker.location.SegmentClimb
@@ -396,7 +398,7 @@ internal class CandidateCutter(
         fun simplified(points: List<GeoPoint>): List<GeoPoint> {
             val samples = points.map { LocationSample(it.lat, it.lng, null, null, null, Instant.DISTANT_PAST) }
             val line =
-                TrackMath.simplifyToFit(listOf(samples), TOLERANCE_M, SegmentRecord.MAX_LINE_CHARS) {
+                TrackMath.simplifyToFit(listOf(samples), TOLERANCE_M, SegmentRecord.MAX_LINE_LENGTH) {
                     SegmentGeometry.encodePolyline(it.single().map(::geoPoint))
                 }
             // As the AppView decodes it: encoding rounds each position to the polyline's precision, about a metre, which can take a line

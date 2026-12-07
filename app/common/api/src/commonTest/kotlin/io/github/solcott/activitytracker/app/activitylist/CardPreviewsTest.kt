@@ -35,7 +35,7 @@ class CardPreviewsTest {
     fun theAthletesChoiceWinsWhenTheActivityHasSomethingForIt() {
         val ski =
             record(sport = Sport.SKI, cardPreview = CardPreview.SPLITS)
-                .copy(skiRuns = listOf(SkiRun(240, 336)), lapSpeeds = listOf(10_000, 9_000))
+                .copy(skiRuns = listOf(SkiRun(240, descent = 336)), lapSpeeds = listOf(10_000, 9_000))
         assertEquals(CardPreview.SPLITS, CardPreviews.shown(ski))
         assertEquals(CardPreview.NONE, CardPreviews.shown(ski.copy(cardPreview = CardPreview.NONE)))
     }
@@ -44,7 +44,9 @@ class CardPreviewsTest {
     fun aSkiDaysRunsComeBeforeTheirLapSpeeds() =
         assertEquals(
             CardPreview.RUNS,
-            CardPreviews.shown(record(sport = Sport.SKI).copy(skiRuns = listOf(SkiRun(240, 336)), lapSpeeds = listOf(10_000, 10_000))),
+            CardPreviews.shown(
+                record(sport = Sport.SKI).copy(skiRuns = listOf(SkiRun(240, descent = 336)), lapSpeeds = listOf(10_000, 10_000)),
+            ),
         )
 
     @Test
@@ -84,7 +86,7 @@ class CardPreviewsTest {
 
     @Test
     fun aSkiDayListsItsFirstRunsAndHowManyMore() {
-        val ski = record(sport = Sport.SKI).copy(skiRuns = List(5) { SkiRun(100L + it, 400) })
+        val ski = record(sport = Sport.SKI).copy(skiRuns = List(5) { SkiRun(100L + it, descent = 400) })
         assertEquals(CardPreviewCharts.SHOWN_RUNS, CardPreviewCharts.runRows(ski, UnitSystem.Metric).size)
         assertNotNull(CardPreviewCharts.moreRuns(ski))
         assertNull(CardPreviewCharts.moreRuns(ski.copy(skiRuns = ski.skiRuns!!.take(3))))

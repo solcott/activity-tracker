@@ -33,7 +33,7 @@ class OwnActivitiesByStartTest {
     private val requests = mutableListOf<Map<String, List<String>>>()
 
     private fun record(start: String, sport: String = Sport.DIVE) =
-        ActivityRecord(sport, Instant.parse(start), 2700, Instant.parse("2026-10-01T00:00:00Z"))
+        ActivityRecord(sport, startedAt = Instant.parse(start), elapsedTime = 2700, createdAt = Instant.parse("2026-10-01T00:00:00Z"))
 
     private fun view(rkey: String, start: String) =
         ActivityView(

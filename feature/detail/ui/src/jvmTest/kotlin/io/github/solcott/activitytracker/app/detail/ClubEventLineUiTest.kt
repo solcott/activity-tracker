@@ -19,9 +19,9 @@ class ClubEventLineUiTest {
     private val linked =
         ActivityClubEvent(
             AtUri.of(Did("did:plc:lonepeak"), Nsid.CALENDAR_EVENT, "3kevent1"),
-            "Saturday dawn patrol",
-            Did("did:plc:lonepeak"),
-            "Lone Peak Riders",
+            name = "Saturday dawn patrol",
+            club = Did("did:plc:lonepeak"),
+            clubName = "Lone Peak Riders",
         )
 
     private fun page(event: ActivityClubEvent?, events: MutableList<ActivityDetailEvent>) =

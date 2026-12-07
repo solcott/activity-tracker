@@ -3,6 +3,8 @@ package io.github.solcott.activitytracker.app.edit
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.units.formatWhole
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
+import io.github.solcott.activitytracker.lexicon.app.textFits
+import io.github.solcott.activitytracker.lexicon.app.textLength
 
 /**
  * How long an activity's title and description may be, on every form that writes them (edit, import, manual entry, Record), for the shared

@@ -50,7 +50,7 @@ class TrailReportViewsTest : TrailReportTestBase() {
     }
 
     private fun reports(viewer: String? = null, cursor: String? = null, limit: Int? = null) = runBlocking {
-        views.trailReports(viewer?.let(::Did), GetTrailReports.Params(AtUri(seg), limit, cursor))
+        views.trailReports(viewer?.let(::Did), GetTrailReports.Params(AtUri(seg), limit = limit, cursor = cursor))
     }
 
     private fun interactions(did: String, collection: String, rkey: String, json: String) = runBlocking {
@@ -80,7 +80,7 @@ class TrailReportViewsTest : TrailReportTestBase() {
         assertEquals("muddy", conditions.lead)
         assertEquals(3, conditions.leadRiders)
         assertEquals(
-            listOf(TrailConditionTag("wet", 1), TrailConditionTag("downedTree", 1)),
+            listOf(TrailConditionTag("wet", riders = 1), TrailConditionTag("downedTree", riders = 1)),
             conditions.tags,
             "ties in the lexicon's tag order",
         )

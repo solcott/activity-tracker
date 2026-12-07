@@ -34,15 +34,24 @@ class DiveSiteBrowseReadsTest {
     private fun view(rkey: String) =
         DiveSiteView(
             AtUri.of(Did("did:plc:carol"), Nsid.FEED_DIVE_SITE, rkey),
-            Cid("bafy$rkey"),
-            ProfileViewBasic(did = Did("did:plc:carol"), handle = Handle("carol.test")),
-            DiveSiteRecord("Reef $rkey", 275_500_000, 338_500_000, 150, "osm", "ODbL-1.0", Instant.parse("2026-10-01T00:00:00Z")),
+            cid = Cid("bafy$rkey"),
+            creator = ProfileViewBasic(did = Did("did:plc:carol"), handle = Handle("carol.test")),
+            record =
+                DiveSiteRecord(
+                    "Reef $rkey",
+                    lat = 275_500_000,
+                    lng = 338_500_000,
+                    radius = 150,
+                    source = "osm",
+                    license = "ODbL-1.0",
+                    createdAt = Instant.parse("2026-10-01T00:00:00Z"),
+                ),
         )
 
     private val pages =
         mapOf(
-            null to SearchDiveSites.Output(listOf(view("1")), "a"),
-            "a" to SearchDiveSites.Output(listOf(view("2"), view("1")), null),
+            null to SearchDiveSites.Output(listOf(view("1")), cursor = "a"),
+            "a" to SearchDiveSites.Output(listOf(view("2"), view("1")), cursor = null),
         )
     private val requests = mutableListOf<Map<String, List<String>>>()
 
@@ -62,7 +71,7 @@ class DiveSiteBrowseReadsTest {
                         respond(
                             AtJson.encodeToString(
                                 SearchDiveSiteNames.Output.serializer(),
-                                SearchDiveSiteNames.Output(listOf(view("9")), "30"),
+                                SearchDiveSiteNames.Output(listOf(view("9")), cursor = "30"),
                             ),
                             headers = json,
                         )

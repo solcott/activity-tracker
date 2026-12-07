@@ -24,6 +24,7 @@
   "generated": [
     "app.activitytracker.actor",
     "app.activitytracker.club",
+    "app.activitytracker.feed",
     "app.activitytracker.gear",
     "app.activitytracker.graph",
     "app.activitytracker.importer",
@@ -512,6 +513,30 @@
         "work": {
           "long": true,
           "reason": "Work in kilojoules, held as Long like the mirror's other totals, so sums of it can't overflow."
+        },
+        "sport": {
+          "constants": "Sport",
+          "reason": "The sports an activity can be."
+        },
+        "subSport": {
+          "constants": "SubSport",
+          "reason": "The sub-sports of each sport."
+        },
+        "cardPreview": {
+          "constants": "CardPreview",
+          "reason": "What an activity's card shows first."
+        },
+        "media[]": {
+          "union": "ActivityMedia",
+          "reason": "Named for the activity it belongs to."
+        }
+      }
+    },
+    "app.activitytracker.feed.activity#channelSource": {
+      "fields": {
+        "channel": {
+          "constants": "CombinedChannel",
+          "reason": "The channels a combined activity takes from a member."
         }
       }
     },
@@ -521,7 +546,9 @@
           "default": true,
           "reason": "Defaulted to an empty list so callers can build one before ranking its sources; every writer sets it."
         }
-      }
+      },
+      "kotlin": "CombinedActivity",
+      "reason": "Named for what it is: an activity made of others."
     },
     "app.activitytracker.feed.activity#dive": {
       "fields": {
@@ -592,8 +619,25 @@
         "visibility": {
           "long": true,
           "reason": "A dive measurement, held as Long like the rest of the dive figures."
+        },
+        "waterType": {
+          "constants": "WaterType",
+          "reason": "The waters a dive can be in."
+        },
+        "decoModel": {
+          "constants": "DecoModel",
+          "reason": "A dive computer's decompression models; VPM-B/GFS keeps its parts apart.",
+          "names": {
+            "vpmBGfs": "VPM_B_GFS"
+          }
         }
-      }
+      },
+      "kotlin": "ActivityDive",
+      "reason": "Named for the activity it belongs to."
+    },
+    "app.activitytracker.feed.activity#diveGas": {
+      "kotlin": "ActivityDiveGas",
+      "reason": "Named for the activity it belongs to."
     },
     "app.activitytracker.feed.activity#diveTank": {
       "fields": {
@@ -613,11 +657,23 @@
           "long": true,
           "reason": "A dive measurement, held as Long like the rest of the dive figures."
         }
-      }
+      },
+      "kotlin": "ActivityDiveTank",
+      "reason": "Named for the activity it belongs to."
     },
     "app.activitytracker.feed.activity#image": {
       "kotlin": "ActivityMedia.Image",
       "reason": "Nested in the activity media union it is a member of."
+    },
+    "app.activitytracker.feed.activity#sensor": {
+      "kotlin": "ActivitySensor",
+      "reason": "Named for the activity it belongs to.",
+      "fields": {
+        "kind": {
+          "constants": "SensorType",
+          "reason": "The kinds of sensor an activity can name."
+        }
+      }
     },
     "app.activitytracker.feed.activity#skiRun": {
       "fields": {
@@ -660,8 +716,22 @@
         "operatingTime": {
           "long": true,
           "reason": "A duration, held as Long like the mirror's other durations, so totals summed from it can't overflow."
+        },
+        "role": {
+          "constants": "DeviceRole",
+          "reason": "A device's roles."
+        },
+        "connection": {
+          "constants": "DeviceConnection",
+          "reason": "How a device was connected."
+        },
+        "battery": {
+          "constants": "DeviceBattery",
+          "reason": "A device's battery states."
         }
-      }
+      },
+      "kotlin": "ActivityDevice",
+      "reason": "Named for the activity it belongs to."
     },
     "app.activitytracker.feed.activitySource": {
       "fields": {
@@ -672,6 +742,10 @@
         "file": {
           "lenient": true,
           "reason": "Null only in the outbox, which uploads the blob and fills its ref in before putRecord."
+        },
+        "format": {
+          "constants": "SourceFormat",
+          "reason": "The file formats an activity can come from."
         }
       }
     },
@@ -680,6 +754,200 @@
         "data": {
           "lenient": true,
           "reason": "Null only in the outbox, which uploads the blob and fills its ref in before putRecord."
+        },
+        "channels[]": {
+          "constants": "StreamChannel",
+          "reason": "The channels a streams blob can hold."
+        }
+      }
+    },
+    "app.activitytracker.feed.activityStreams#diveAlert": {
+      "fields": {
+        "kind": {
+          "constants": "DiveAlertKind",
+          "reason": "A dive computer's alerts."
+        }
+      }
+    },
+    "app.activitytracker.feed.activityStreams#lap": {
+      "fields": {
+        "intensity": {
+          "constants": "LapIntensity",
+          "reason": "A lap's intensities."
+        },
+        "trigger": {
+          "constants": "LapTrigger",
+          "reason": "What can end a lap."
+        }
+      }
+    },
+    "app.activitytracker.feed.activityStreams#length": {
+      "fields": {
+        "stroke": {
+          "constants": "SwimStroke",
+          "reason": "The swim strokes."
+        }
+      }
+    },
+    "app.activitytracker.feed.activityStreams#set": {
+      "kotlin": "WorkoutSet",
+      "reason": "Kotlin's Set is the collection type."
+    },
+    "app.activitytracker.feed.activityStreams#streamData": {
+      "kotlin": "ActivityStreamData",
+      "reason": "Named for the activity it belongs to.",
+      "fields": {
+        "distance[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "altitude[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "speed[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "heartRate[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "power[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "cadence[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "temperature[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "depth[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "respirationRate[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "verticalOscillation[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "stanceTime[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "stepLength[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "verticalRatio[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "stanceTimeBalance[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "leftRightBalance[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "ppO2[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "cns[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "n2Load[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "ndl[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "decoStopDepth[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "decoStopTime[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "tts[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "torqueEffectivenessLeft[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "torqueEffectivenessRight[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "pedalSmoothnessLeft[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "pedalSmoothnessRight[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "pcoLeft[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "pcoRight[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "coreTemperature[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "smO2[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "totalHemoglobin[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "ebikeBattery[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "ebikeAssistMode[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "ebikeAssistLevel[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "formPower[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "legSpringStiffness[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        }
+      }
+    },
+    "app.activitytracker.feed.activityStreams#tankPressure": {
+      "fields": {
+        "pressure[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
         }
       }
     },
@@ -691,6 +959,18 @@
         }
       }
     },
+    "app.activitytracker.feed.checkSegment": {
+      "fields": {
+        "input.sport": {
+          "constants": "SegmentSportGroup",
+          "reason": "Its known values, shared by every field that takes them."
+        }
+      }
+    },
+    "app.activitytracker.feed.comment#replyRef": {
+      "kotlin": "ReplyRef",
+      "reason": "Named for what it is; comments are the only thing replied to."
+    },
     "app.activitytracker.feed.defs#activityView": {
       "fields": {
         "commentCount": {
@@ -700,6 +980,14 @@
         "likeCount": {
           "long": true,
           "reason": "A count the AppView totals in SQL, whose counts are Long."
+        },
+        "media[]": {
+          "union": "ActivityMediaView",
+          "reason": "The view of an activity's media, beside the record's ActivityMedia."
+        },
+        "visibility": {
+          "constants": "Visibility",
+          "reason": "Its known values, shared by every field that takes them."
         }
       }
     },
@@ -708,6 +996,18 @@
         "likeCount": {
           "long": true,
           "reason": "A count the AppView totals in SQL, whose counts are Long."
+        },
+        "audience": {
+          "constants": "Visibility",
+          "reason": "Its known values, shared by every field that takes them."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#detailsView": {
+      "fields": {
+        "visibility": {
+          "constants": "Visibility",
+          "reason": "Its known values, shared by every field that takes them."
         }
       }
     },
@@ -736,6 +1036,10 @@
         "minTemperature": {
           "long": true,
           "reason": "A dive measurement, held as Long like the rest of the dive figures."
+        },
+        "months": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
         }
       }
     },
@@ -751,6 +1055,42 @@
         }
       }
     },
+    "app.activitytracker.feed.defs#diveSiteView": {
+      "fields": {
+        "status": {
+          "constants": "SegmentStatus",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "nameHistory": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        },
+        "nameProposals": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#diveSiteViewBasic": {
+      "fields": {
+        "status": {
+          "constants": "SegmentStatus",
+          "reason": "Its known values, shared by every field that takes them."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#diveSiteViewerState": {
+      "fields": {
+        "canProposeName": {
+          "default": true,
+          "reason": "Read as the lexicon's default, false, when absent, as the hand-written view had it."
+        },
+        "canVoteOnNames": {
+          "default": true,
+          "reason": "Read as the lexicon's default, false, when absent, as the hand-written view had it."
+        }
+      }
+    },
     "app.activitytracker.feed.defs#effortView": {
       "fields": {
         "elapsed": {
@@ -760,6 +1100,10 @@
         "startOffset": {
           "long": true,
           "reason": "A duration, held as Long like the mirror's other durations, so totals summed from it can't overflow."
+        },
+        "notRanked": {
+          "constants": "NotRanked",
+          "reason": "Its known values, under the name the code reads."
         }
       }
     },
@@ -779,11 +1123,27 @@
         }
       }
     },
+    "app.activitytracker.feed.defs#inviteeView": {
+      "fields": {
+        "status": {
+          "constants": "InviteStatus",
+          "reason": "Its known values, under the name the code reads."
+        }
+      }
+    },
     "app.activitytracker.feed.defs#memberView": {
       "fields": {
         "elapsedTime": {
           "long": true,
           "reason": "A duration, held as Long like the mirror's other durations, so totals summed from it can't overflow."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#officialStatus": {
+      "fields": {
+        "state": {
+          "constants": "OfficialTrailState",
+          "reason": "Its known values, under the name the code reads."
         }
       }
     },
@@ -793,13 +1153,37 @@
           "long": true,
           "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
         },
-        "groupCount": {
-          "default": true,
-          "reason": "Defaulted so fixtures and tests can build a view without it; the AppView always sends it."
-        },
         "sports": {
           "default": true,
           "reason": "Defaulted so fixtures and tests can build a view without it; the AppView always sends it."
+        },
+        "oneWays": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#postProposalEmbedView": {
+      "kotlin": "PostEmbedView.Proposal",
+      "reason": "Nested in the union it belongs to, as its members are read (PostEmbedView.Quote).",
+      "fields": {
+        "status": {
+          "constants": "PostProposalStatus",
+          "reason": "Its known values, under the name the code reads."
+        },
+        "canVote": {
+          "default": true,
+          "reason": "Read as the lexicon's default, false, when absent, as the hand-written view had it."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#postQuoteEmbedView": {
+      "kotlin": "PostEmbedView.Quote",
+      "reason": "Nested in the union it belongs to, as its members are read (PostEmbedView.Quote).",
+      "fields": {
+        "quoted": {
+          "union": "QuotedPost",
+          "reason": "The quoted post, or why it is unavailable."
         }
       }
     },
@@ -807,19 +1191,53 @@
       "fields": {
         "commentCount": {
           "long": true,
-          "reason": "A count the AppView totals in SQL, whose counts are Long."
+          "reason": "A count the AppView totals in SQL, whose counts are Long. Read as the lexicon's default, 0, when absent, as the hand-written view had it.",
+          "default": true
         },
         "likeCount": {
           "long": true,
-          "reason": "A count the AppView totals in SQL, whose counts are Long."
+          "reason": "A count the AppView totals in SQL, whose counts are Long. Read as the lexicon's default, 0, when absent, as the hand-written view had it.",
+          "default": true
         },
         "quoteCount": {
           "long": true,
-          "reason": "A count the AppView totals in SQL, whose counts are Long."
+          "reason": "A count the AppView totals in SQL, whose counts are Long. Read as the lexicon's default, 0, when absent, as the hand-written view had it.",
+          "default": true
         },
         "repostCount": {
           "long": true,
-          "reason": "A count the AppView totals in SQL, whose counts are Long."
+          "reason": "A count the AppView totals in SQL, whose counts are Long. Read as the lexicon's default, 0, when absent, as the hand-written view had it.",
+          "default": true
+        },
+        "embed": {
+          "union": "PostEmbedView",
+          "reason": "What a post embeds, as served."
+        },
+        "visibility": {
+          "constants": "Visibility",
+          "reason": "Its known values, shared by every field that takes them."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#quotedPostLink": {
+      "kotlin": "QuotedPostEmbed.Link",
+      "reason": "Nested in the union it belongs to, as its members are read (PostEmbedView.Quote)."
+    },
+    "app.activitytracker.feed.defs#quotedPostUnavailable": {
+      "kotlin": "QuotedPost.Unavailable",
+      "reason": "Nested in the union it belongs to, as its members are read (PostEmbedView.Quote)."
+    },
+    "app.activitytracker.feed.defs#quotedPostView": {
+      "kotlin": "QuotedPost.Post",
+      "reason": "Nested in the union it belongs to, as its members are read (PostEmbedView.Quote).",
+      "fields": {
+        "embed": {
+          "union": "QuotedPostEmbed",
+          "reason": "What a quoted post embeds, cut short past one level."
+        },
+        "visibility": {
+          "constants": "Visibility",
+          "reason": "Its known values, shared by every field that takes them."
         }
       }
     },
@@ -827,7 +1245,8 @@
       "fields": {
         "others": {
           "long": true,
-          "reason": "A count the AppView totals in SQL, whose counts are Long."
+          "reason": "A count the AppView totals in SQL, whose counts are Long. Read as the lexicon's default, 0, when absent, as the hand-written view had it.",
+          "default": true
         }
       }
     },
@@ -844,6 +1263,34 @@
         "elevationLoss": {
           "long": true,
           "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
+        },
+        "status": {
+          "constants": "SegmentStatus",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "elevationSource": {
+          "constants": "SegmentElevationSource",
+          "reason": "Its known values, under the name the code reads."
+        },
+        "paths": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        },
+        "trailDetails": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        },
+        "trailSuggestions": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        },
+        "nameHistory": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        },
+        "nameProposals": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
         }
       }
     },
@@ -852,6 +1299,42 @@
         "distanceMeters": {
           "long": true,
           "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
+        },
+        "status": {
+          "constants": "SegmentStatus",
+          "reason": "Its known values, shared by every field that takes them."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#segmentViewerState": {
+      "fields": {
+        "closedTrailDetails": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        },
+        "canProposeName": {
+          "default": true,
+          "reason": "Read as the lexicon's default, false, when absent, as the hand-written view had it."
+        },
+        "canVoteOnNames": {
+          "default": true,
+          "reason": "Read as the lexicon's default, false, when absent, as the hand-written view had it."
+        },
+        "canSuggestTrailDetails": {
+          "default": true,
+          "reason": "Read as the lexicon's default, false, when absent, as the hand-written view had it."
+        },
+        "canVoteOnTrailDetails": {
+          "default": true,
+          "reason": "Read as the lexicon's default, false, when absent, as the hand-written view had it."
+        },
+        "recentEffort": {
+          "default": true,
+          "reason": "Read as the lexicon's default, false, when absent, as the hand-written view had it."
+        },
+        "canReportConditions": {
+          "default": true,
+          "reason": "Read as the lexicon's default, false, when absent, as the hand-written view had it."
         }
       }
     },
@@ -863,13 +1346,265 @@
         }
       }
     },
+    "app.activitytracker.feed.defs#trailAttributes": {
+      "fields": {
+        "smoothness": {
+          "constants": "TrailSmoothness",
+          "reason": "Its known values, under the name the code reads."
+        },
+        "sacScale": {
+          "constants": "TrailSacScale",
+          "reason": "Its known values, under the name the code reads."
+        },
+        "pisteDifficulty": {
+          "constants": "TrailPisteDifficulty",
+          "reason": "Its known values, under the name the code reads."
+        },
+        "pisteGrooming": {
+          "constants": "TrailPisteGrooming",
+          "reason": "Its known values, under the name the code reads."
+        },
+        "difficulty": {
+          "constants": "TrailDifficulty",
+          "reason": "Its known values, under the name the code reads."
+        },
+        "visibility": {
+          "constants": "TrailVisibility",
+          "reason": "Its known values, under the name the code reads."
+        },
+        "lit": {
+          "constants": "TrailLit",
+          "reason": "Its known values, under the name the code reads."
+        },
+        "dog": {
+          "constants": "TrailDog",
+          "reason": "Its known values, under the name the code reads."
+        },
+        "horse": {
+          "constants": "TrailHorse",
+          "reason": "Its known values, under the name the code reads."
+        },
+        "wheelchair": {
+          "constants": "TrailWheelchair",
+          "reason": "Its known values, under the name the code reads."
+        },
+        "seasons[]": {
+          "constants": "TrailSeason",
+          "reason": "Its known values, under the name the code reads."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#trailConditions": {
+      "fields": {
+        "lastReportTags": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        },
+        "photos": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#trailDetailInfo": {
+      "fields": {
+        "source": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "detail": {
+          "constants": "TrailDetail",
+          "reason": "Its known values, under the name the code reads."
+        },
+        "mayHaveChanged": {
+          "default": true,
+          "reason": "Read as the lexicon's default, false, when absent, as the hand-written view had it."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#trailPhotoView": {
+      "fields": {
+        "conditions": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#trailSources": {
+      "fields": {
+        "surface": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "smoothness": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "sacScale": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "mtbScale": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "mtbScaleImba": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "mtbScaleUphill": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "pisteDifficulty": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "pisteGrooming": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "trailClass": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "difficulty": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "visibility": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "width": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "grade": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "lit": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "dog": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "horse": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "wheelchair": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "season": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "operator": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "website": {
+          "constants": "TrailSource",
+          "reason": "Its known values, shared by every field that takes them."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#trailSurface": {
+      "fields": {
+        "surface": {
+          "constants": "TrailSurfaces",
+          "reason": "Its known values, under the name the code reads."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#viewerState": {
+      "kotlin": "ActivityViewerState",
+      "reason": "The viewer state of an activity; the convention would name it for no subject."
+    },
+    "app.activitytracker.feed.diveSite": {
+      "fields": {
+        "source": {
+          "constants": "SegmentSource",
+          "reason": "Where a place came from, shared by segments, paths and dive sites."
+        }
+      }
+    },
+    "app.activitytracker.feed.getActivity": {
+      "fields": {
+        "output.comments": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        }
+      }
+    },
+    "app.activitytracker.feed.getActivityStreams": {
+      "fields": {
+        "output.visibility": {
+          "constants": "Visibility",
+          "reason": "Its known values, shared by every field that takes them."
+        }
+      }
+    },
+    "app.activitytracker.feed.getActivityStreams#part": {
+      "kotlin": "GetActivityStreams.StreamsPart",
+      "reason": "One streams record served; the convention's Part says nothing of what it is part of.",
+      "fields": {
+        "visibility": {
+          "constants": "Visibility",
+          "reason": "Its known values, shared by every field that takes them."
+        }
+      }
+    },
+    "app.activitytracker.feed.getDiveSiteRegulars": {
+      "fields": {
+        "params.period": {
+          "constants": "RegularsPeriod",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "params.scope": {
+          "constants": "LeaderboardScope",
+          "reason": "Its known values, shared by every field that takes them."
+        }
+      }
+    },
+    "app.activitytracker.feed.getPath": {
+      "fields": {
+        "output.sections": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        },
+        "output.leaders": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        }
+      }
+    },
+    "app.activitytracker.feed.getPath#pathProfile": {
+      "kotlin": "GetPath.PathProfile",
+      "reason": "Nested in the query it belongs to, as the hand-written mirror had it."
+    },
     "app.activitytracker.feed.getPath#pieceProfile": {
       "fields": {
         "lengthMeters": {
           "long": true,
           "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
         }
-      }
+      },
+      "kotlin": "GetPath.PieceProfile",
+      "reason": "Nested in the query it belongs to, as the hand-written mirror had it."
+    },
+    "app.activitytracker.feed.getPath#sectionView": {
+      "kotlin": "GetPath.SectionView",
+      "reason": "Nested in the query it belongs to, as the hand-written mirror had it."
+    },
+    "app.activitytracker.feed.getPath#segmentLeader": {
+      "kotlin": "GetPath.SegmentLeader",
+      "reason": "Nested in the query it belongs to, as the hand-written mirror had it."
     },
     "app.activitytracker.feed.getPath#segmentSpan": {
       "fields": {
@@ -881,13 +1616,273 @@
           "long": true,
           "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
         }
+      },
+      "kotlin": "GetPath.SegmentSpan",
+      "reason": "Nested in the query it belongs to, as the hand-written mirror had it."
+    },
+    "app.activitytracker.feed.getPathConditions": {
+      "fields": {
+        "output.photos": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        }
+      }
+    },
+    "app.activitytracker.feed.getPathConditions#segmentConditions": {
+      "kotlin": "GetPathConditions.SegmentConditions",
+      "reason": "Nested in the query it belongs to, as the hand-written mirror had it."
+    },
+    "app.activitytracker.feed.getSegment": {
+      "fields": {
+        "output.groupMembers": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        }
+      }
+    },
+    "app.activitytracker.feed.getSegment#groupMember": {
+      "fields": {
+        "sport": {
+          "constants": "SegmentSportGroup",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "kind": {
+          "constants": "SegmentKind",
+          "reason": "Its known values, shared by every field that takes them."
+        }
+      },
+      "kotlin": "GetSegment.GroupMember",
+      "reason": "Nested in the query it belongs to, as the hand-written mirror had it."
+    },
+    "app.activitytracker.feed.getSegmentLeaderboard": {
+      "fields": {
+        "params.scope": {
+          "constants": "LeaderboardScope",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "params.board": {
+          "constants": "SegmentBoard",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "params.ageGroup": {
+          "constants": "LeaderboardAgeGroup",
+          "reason": "Its known values, shared by every field that takes them.",
+          "names": {
+            "0-19": "UNDER_20",
+            "20-24": "FROM_20",
+            "25-34": "FROM_25",
+            "35-44": "FROM_35",
+            "45-54": "FROM_45",
+            "55-64": "FROM_55",
+            "65-69": "FROM_65",
+            "70-74": "FROM_70",
+            "75+": "FROM_75"
+          }
+        },
+        "params.weightClass": {
+          "constants": "LeaderboardWeightClass",
+          "reason": "Its known values, shared by every field that takes them.",
+          "names": {
+            "0-54": "UNDER_55",
+            "55-64": "FROM_55",
+            "65-74": "FROM_65",
+            "75-84": "FROM_75",
+            "85-94": "FROM_85",
+            "95-104": "FROM_95",
+            "105-114": "FROM_105",
+            "115+": "FROM_115"
+          }
+        },
+        "params.gender": {
+          "constants": "LeaderboardGender",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "params.period": {
+          "constants": "LeaderboardPeriod",
+          "reason": "Its known values, shared by every field that takes them.",
+          "names": {
+            "last90Days": "LAST_90_DAYS"
+          }
+        },
+        "output.boards": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        }
+      }
+    },
+    "app.activitytracker.feed.getSegmentMayors": {
+      "fields": {
+        "params.scope": {
+          "constants": "LeaderboardScope",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "params.board": {
+          "constants": "SegmentBoard",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "params.ageGroup": {
+          "constants": "LeaderboardAgeGroup",
+          "reason": "Its known values, shared by every field that takes them.",
+          "names": {
+            "0-19": "UNDER_20",
+            "20-24": "FROM_20",
+            "25-34": "FROM_25",
+            "35-44": "FROM_35",
+            "45-54": "FROM_45",
+            "55-64": "FROM_55",
+            "65-69": "FROM_65",
+            "70-74": "FROM_70",
+            "75+": "FROM_75"
+          }
+        },
+        "params.weightClass": {
+          "constants": "LeaderboardWeightClass",
+          "reason": "Its known values, shared by every field that takes them.",
+          "names": {
+            "0-54": "UNDER_55",
+            "55-64": "FROM_55",
+            "65-74": "FROM_65",
+            "75-84": "FROM_75",
+            "85-94": "FROM_85",
+            "95-104": "FROM_95",
+            "105-114": "FROM_105",
+            "115+": "FROM_115"
+          }
+        },
+        "params.gender": {
+          "constants": "LeaderboardGender",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "params.period": {
+          "constants": "MayorPeriod",
+          "reason": "Its known values, shared by every field that takes them.",
+          "names": {
+            "last90Days": "LAST_90_DAYS"
+          }
+        },
+        "output.boards": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        }
       }
     },
     "app.activitytracker.feed.getTimeline": {
       "fields": {
         "output.feed[]": {
-          "type": "TimelineItem",
-          "reason": "TimelineItem's serializer wraps each view and adds the $type the AppView leaves out, so its members can't be compared as the union's."
+          "union": "TimelineItem",
+          "reason": "The timeline's items, named for what they are rather than for the query's field."
+        }
+      }
+    },
+    "app.activitytracker.feed.path": {
+      "fields": {
+        "sports[]": {
+          "constants": "SegmentSportGroup",
+          "reason": "The sport groups, shared with segments."
+        },
+        "source": {
+          "constants": "SegmentSource",
+          "reason": "Where a place came from, shared by segments, paths and dive sites."
+        },
+        "kind": {
+          "constants": "PathKind",
+          "reason": "A path's kinds."
+        }
+      }
+    },
+    "app.activitytracker.feed.path#officialPhoto": {
+      "kotlin": "OfficialPhoto",
+      "reason": "Named for what it holds, shared by paths and their sections."
+    },
+    "app.activitytracker.feed.path#officialText": {
+      "kotlin": "OfficialText",
+      "reason": "Named for what it holds, shared by paths and their sections."
+    },
+    "app.activitytracker.feed.path#section": {
+      "kotlin": "PathSection",
+      "reason": "Named for the record it belongs to."
+    },
+    "app.activitytracker.feed.post": {
+      "fields": {
+        "embed": {
+          "union": "PostEmbed",
+          "reason": "Named for what it embeds in a post, as the views name theirs."
+        }
+      }
+    },
+    "app.activitytracker.feed.post#proposal": {
+      "kotlin": "PostEmbed.Proposal",
+      "reason": "Nested in the post embed union it is a member of."
+    },
+    "app.activitytracker.feed.post#quote": {
+      "kotlin": "PostEmbed.Quote",
+      "reason": "Nested in the post embed union it is a member of."
+    },
+    "app.activitytracker.feed.searchPathNames": {
+      "fields": {
+        "params.sport": {
+          "constants": "SegmentSportGroup",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "params.sports[]": {
+          "constants": "SegmentSportGroup",
+          "reason": "Its known values, shared by every field that takes them."
+        }
+      }
+    },
+    "app.activitytracker.feed.searchPathNames#result": {
+      "kotlin": "SearchPathNames.Result",
+      "reason": "Nested in the query it belongs to, as the hand-written mirror had it."
+    },
+    "app.activitytracker.feed.searchSegmentNames": {
+      "fields": {
+        "params.sport": {
+          "constants": "SegmentSportGroup",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "params.sports[]": {
+          "constants": "SegmentSportGroup",
+          "reason": "Its known values, shared by every field that takes them."
+        }
+      }
+    },
+    "app.activitytracker.feed.searchSegments": {
+      "fields": {
+        "params.sport": {
+          "constants": "SegmentSportGroup",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "params.sports[]": {
+          "constants": "SegmentSportGroup",
+          "reason": "Its known values, shared by every field that takes them."
+        }
+      }
+    },
+    "app.activitytracker.feed.segment": {
+      "fields": {
+        "sport": {
+          "constants": "SegmentSportGroup",
+          "reason": "The sport groups a segment can be in, with their rules beside them."
+        },
+        "kind": {
+          "constants": "SegmentKind",
+          "reason": "A segment's kinds, with the ranking rule beside them."
+        },
+        "climb": {
+          "constants": "SegmentClimbs",
+          "reason": "A segment's climbs."
+        },
+        "source": {
+          "constants": "SegmentSource",
+          "reason": "Where a place came from, shared by segments, paths and dive sites."
+        }
+      }
+    },
+    "app.activitytracker.feed.segmentNameVote": {
+      "fields": {
+        "direction": {
+          "constants": "SegmentNameVoteDirection",
+          "reason": "A name vote's directions."
         }
       }
     },
@@ -904,12 +1899,42 @@
         "t[]": {
           "long": true,
           "reason": "A duration, held as Long like the mirror's other durations, so totals summed from it can't overflow."
+        },
+        "alt[]": {
+          "lenient": true,
+          "reason": "A missing altitude sample is null; the blob is never validated against the lexicon."
         }
-      }
+      },
+      "kotlin": "SegmentTrackPiece",
+      "reason": "Named for the record it belongs to."
     },
     "app.activitytracker.feed.segmentTrack#trackData": {
       "kotlin": "SegmentTrackData",
       "reason": "Named for the record it belongs to."
+    },
+    "app.activitytracker.feed.trailDetailVote": {
+      "fields": {
+        "direction": {
+          "constants": "TrailDetailVoteDirection",
+          "reason": "A trail detail vote's directions."
+        }
+      }
+    },
+    "app.activitytracker.feed.trailReport": {
+      "fields": {
+        "conditions[]": {
+          "constants": "TrailCondition",
+          "reason": "The condition tags a report and its summary name."
+        },
+        "conditions": {
+          "default": true,
+          "reason": "Empty rather than null when a report names none."
+        },
+        "images": {
+          "default": true,
+          "reason": "Empty rather than null when a report has no photos."
+        }
+      }
     },
     "app.activitytracker.gear.autoAssign": {
       "kotlin": "GearAutoAssignRecord",

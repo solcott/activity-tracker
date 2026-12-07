@@ -7,6 +7,8 @@ import io.github.solcott.activitytracker.lexicon.app.ChannelSource
 import io.github.solcott.activitytracker.lexicon.app.CombinedActivity
 import io.github.solcott.activitytracker.lexicon.app.CombinedChannel
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
+import io.github.solcott.activitytracker.lexicon.app.INT_CHANNELS
+import io.github.solcott.activitytracker.lexicon.app.MIN_MEMBERS
 import io.github.solcott.activitytracker.lexicon.app.StreamChannel
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.narrower
@@ -97,7 +99,7 @@ object ActivityCombiner {
                     combined =
                         CombinedActivity(
                             members = sorted.map { it.uri },
-                            sources = rankings.map { (channel, ranked) -> ChannelSource(channel, ranked) },
+                            sources = rankings.map { (channel, ranked) -> ChannelSource(channel, members = ranked) },
                         ),
                 )
         val route = CombinedRoute.build(sorted, rankings[CombinedChannel.POSITION].orEmpty(), covered)

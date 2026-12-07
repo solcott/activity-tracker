@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.Lap
 import io.github.solcott.activitytracker.lexicon.app.LapIntensity
+import io.github.solcott.activitytracker.lexicon.app.MAX_PREVIEW
 import io.github.solcott.activitytracker.lexicon.app.SegmentSport
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SkiRun
@@ -57,6 +58,6 @@ object CardPreviewData {
         activeLaps(streams)
             .takeIf { SegmentSport.of(sport, subSport)?.group == SegmentSportGroup.ALPINE }
             ?.take(ActivityRecord.MAX_PREVIEW)
-            ?.map { SkiRun(it.elapsed.toLong(), (it.descent ?: 0).toLong().coerceAtLeast(0)) }
+            ?.map { SkiRun(it.elapsed.toLong(), descent = (it.descent ?: 0).toLong().coerceAtLeast(0)) }
             ?.ifEmpty { null }
 }

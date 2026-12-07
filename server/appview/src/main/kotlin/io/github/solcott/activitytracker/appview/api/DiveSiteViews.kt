@@ -34,6 +34,7 @@ import io.github.solcott.activitytracker.lexicon.app.DiveSiteViewerState
 import io.github.solcott.activitytracker.lexicon.app.GetDiveSite
 import io.github.solcott.activitytracker.lexicon.app.GetDiveSiteConditions
 import io.github.solcott.activitytracker.lexicon.app.GetDiveSiteRegulars
+import io.github.solcott.activitytracker.lexicon.app.MAX_DIVES
 import io.github.solcott.activitytracker.lexicon.app.Paging
 import io.github.solcott.activitytracker.lexicon.app.RegularsPeriod
 import io.github.solcott.activitytracker.lexicon.app.SearchDiveSiteNames
@@ -122,7 +123,7 @@ class DiveSiteViews(
                     .limit(limit)
                     .toList()
             val next = nextCursor(rows, limit) { cursorOf(it[DiveSites.indexedAt], it[DiveSites.uri]) }
-            SearchDiveSites.Output(diveSiteViews(rows, avatars), next)
+            SearchDiveSites.Output(diveSiteViews(rows, avatars), cursor = next)
         }
     }
 
@@ -134,7 +135,7 @@ class DiveSiteViews(
     suspend fun searchNames(viewer: Did?, params: SearchDiveSiteNames.Params): SearchDiveSiteNames.Output {
         val box = nameSearchBox(params.minLat, params.minLng, params.maxLat, params.maxLng)
         val near = nameSearchCentre(params.nearLat, params.nearLng)
-        val q = params.q.trim().take(SearchDiveSiteNames.MAX_QUERY_LENGTH).lowercase()
+        val q = params.q.trim().take(SearchDiveSiteNames.MAX_Q_LENGTH).lowercase()
         if (q.isEmpty()) return SearchDiveSiteNames.Output(emptyList())
         val limit = Paging.clamp(params.limit)
         val offset = offsetOf(params.cursor)
@@ -154,7 +155,7 @@ class DiveSiteViews(
                     .limit(limit)
                     .offset(offset.toLong())
                     .toList()
-            SearchDiveSiteNames.Output(diveSiteViews(rows, avatars), nextOffset(offset, limit, rows.size))
+            SearchDiveSiteNames.Output(diveSiteViews(rows, avatars), cursor = nextOffset(offset, limit, rows.size))
         }
     }
 
@@ -169,7 +170,7 @@ class DiveSiteViews(
             val uris = diveSiteDuplicatesOf(pointE7(input.lat, input.lng))
             val rows = servedSites(viewer, uris)
             val remaining = remainingCreations(DiveSitePlace, viewer, segmentImporter, now)
-            CheckDiveSite.Output(diveSiteViews(uris.mapNotNull { rows[it] }, avatars), remaining)
+            CheckDiveSite.Output(diveSiteViews(uris.mapNotNull { rows[it] }, avatars), remaining = remaining)
         }
     }
 
@@ -235,7 +236,11 @@ class DiveSiteViews(
             val board = regularVisits(viewer, params.site.value, since, until, following)
             val page = regularsBoard.page(board, params.cursor, Paging.clamp(params.limit))
             val own = viewer?.let { regularsBoard.entryOf(board, it.value) }
-            GetDiveSiteRegulars.Output(regularEntries(page.entries), own?.let { regularEntries(listOf(it)).single() }, page.next)
+            GetDiveSiteRegulars.Output(
+                regularEntries(page.entries),
+                viewer = own?.let { regularEntries(listOf(it)).single() },
+                cursor = page.next,
+            )
         }
     }
 
@@ -349,7 +354,8 @@ internal fun JdbcTransaction.diveSitesOf(activities: List<String>, viewer: Did?)
         .select(DiveSiteVisits.activityUri, DiveSites.uri, DiveSites.currentName, DiveSites.status)
         .where { (DiveSiteVisits.activityUri inList activities) and visitsVisibleTo(viewer) }
         .associate {
-            it[DiveSiteVisits.activityUri] to DiveSiteViewBasic(AtUri(it[DiveSites.uri]), it[DiveSites.currentName], it[DiveSites.status])
+            it[DiveSiteVisits.activityUri] to
+                DiveSiteViewBasic(AtUri(it[DiveSites.uri]), name = it[DiveSites.currentName], status = it[DiveSites.status])
         }
 }
 

@@ -55,7 +55,12 @@ class ActivityMatcherTest {
         OwnActivity(
             AtUri.of(did, Nsid.FEED_ACTIVITY, rkey),
             Cid("bafy$rkey"),
-            ActivityRecord(sport, Instant.parse(start), length.inWholeSeconds, Instant.parse("2026-10-01T00:00:00Z")),
+            ActivityRecord(
+                sport,
+                startedAt = Instant.parse(start),
+                elapsedTime = length.inWholeSeconds,
+                createdAt = Instant.parse("2026-10-01T00:00:00Z"),
+            ),
         )
 
     @Test
@@ -197,9 +202,9 @@ class ActivityMatcherTest {
             Cid("bafy$rkey"),
             ActivityRecord(
                 Sport.RIDE,
-                Instant.parse(start),
-                120.minutes.inWholeSeconds,
-                Instant.parse("2026-10-01T00:00:00Z"),
+                startedAt = Instant.parse(start),
+                elapsedTime = 120.minutes.inWholeSeconds,
+                createdAt = Instant.parse("2026-10-01T00:00:00Z"),
                 distance = meters,
                 device = device,
             ),

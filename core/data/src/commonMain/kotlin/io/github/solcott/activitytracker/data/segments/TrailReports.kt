@@ -38,6 +38,9 @@ import io.github.solcott.activitytracker.lexicon.app.TrailPhotoView
 import io.github.solcott.activitytracker.lexicon.app.TrailReportRecord
 import io.github.solcott.activitytracker.lexicon.app.TrailReportView
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.clampText
+import io.github.solcott.activitytracker.lexicon.app.known
+import io.github.solcott.activitytracker.lexicon.app.surface
 import io.github.solcott.activitytracker.lexicon.atproto.GetRecord
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.dataresult.Outcome
@@ -93,7 +96,7 @@ class TrailReports(
         val uri = AtUri.of(clients.did, Nsid.FEED_TRAIL_REPORT, rkey)
         val now = clock.now()
         val text = note?.trim()?.let { ActivityRecord.clampText(it, TrailReportRecord.MAX_NOTE_GRAPHEMES) }?.ifEmpty { null }
-        val record = TrailReportRecord(segment, known, text, images, now)
+        val record = TrailReportRecord(segment, conditions = known, note = text, images = images, createdAt = now)
         val view =
             TrailReportView(
                 uri = uri,
@@ -102,7 +105,8 @@ class TrailReports(
                 author = ProfileViewBasic(did = clients.did, handle = clients.handle),
                 conditions = known,
                 note = text,
-                images = images.map { ActivityMediaView.Image(HeldPhotos.url(it.image.ref.link), it.alt, it.aspectRatio) },
+                images =
+                    images.map { ActivityMediaView.Image(HeldPhotos.url(it.image.ref.link), alt = it.alt, aspectRatio = it.aspectRatio) },
                 indexedAt = now,
                 current = true,
             )
@@ -187,7 +191,7 @@ class TrailReports(
      * so a photo's place among them is the same in the list, on the page's strip and here.
      */
     suspend fun photosPage(segment: AtUri? = null, path: AtUri? = null, cursor: String? = null): GetTrailPhotos.Output =
-        clients.appView.query(GetTrailPhotos.method, GetTrailPhotos.Params(segment, path, cursor = cursor)).let {
+        clients.appView.query(GetTrailPhotos.method, GetTrailPhotos.Params(segment, path = path, cursor = cursor)).let {
             val pending = if (segment != null && path == null && cursor == null) pendingPhotos(segment, it.photos) else emptyList()
             it.copy(photos = applyTo(pending + it.photos))
         }
@@ -326,7 +330,7 @@ private fun TrailConditions.withPosted(report: TrailReportView, riderCounted: Bo
         tags =
             riders
                 .filter { (tag, count) -> tag != newLead && count > 0 }
-                .map { (tag, count) -> TrailConditionTag(tag, count) }
+                .map { (tag, count) -> TrailConditionTag(tag, riders = count) }
                 .sortedWith(compareByDescending<TrailConditionTag> { it.riders }.thenBy { TrailCondition.all.indexOf(it.value) }),
     )
 }
@@ -348,7 +352,16 @@ private fun TrailConditions.leadAfter(reported: List<String>, riders: Map<String
 
 /** This report's photos as the photo viewer lists them, in order. */
 private fun TrailReportView.photoViews(): List<TrailPhotoView> = images.mapIndexed { index, image ->
-    TrailPhotoView(image, uri, cid, index + 1, segment, author, conditions, indexedAt)
+    TrailPhotoView(
+        image,
+        report = uri,
+        cid = cid,
+        position = index + 1,
+        segment = segment,
+        author = author,
+        conditions = conditions,
+        indexedAt = indexedAt,
+    )
 }
 
 /** How long a posted report shows before the AppView counts it: Jetstream takes seconds, so one still uncounted was dropped. */

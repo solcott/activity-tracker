@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.data.units.UnitFactors.SECONDS_PER_MINU
 import io.github.solcott.activitytracker.lexicon.app.ActivityDive
 import io.github.solcott.activitytracker.lexicon.app.ActivityDiveGas
 import io.github.solcott.activitytracker.lexicon.app.ActivityDiveTank
+import io.github.solcott.activitytracker.lexicon.app.MAX_PERCENT
 import kotlin.math.roundToLong
 
 /** A dive's summary in the lexicon's integer units. */
@@ -83,7 +84,7 @@ object DiveSummary {
     private fun gas(gas: DiveGas) =
         ActivityDiveGas(
             gas.oxygenPercent.coerceIn(0, ActivityDiveGas.MAX_PERCENT),
-            gas.heliumPercent.coerceIn(0, ActivityDiveGas.MAX_PERCENT),
+            helium = gas.heliumPercent.coerceIn(0, ActivityDiveGas.MAX_PERCENT),
         )
 
     /** A reading the lexicon holds to zero or more: a depth just above the surface (-0.05 m) is noise, not a rejected record. */

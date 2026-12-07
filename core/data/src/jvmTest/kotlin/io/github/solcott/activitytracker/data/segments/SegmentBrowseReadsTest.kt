@@ -36,23 +36,44 @@ class SegmentBrowseReadsTest {
     private fun view(rkey: String) =
         SegmentView(
             AtUri.of(Did("did:plc:carol"), Nsid.FEED_SEGMENT, rkey),
-            Cid("bafy$rkey"),
-            ProfileViewBasic(did = Did("did:plc:carol"), handle = Handle("carol.test")),
-            SegmentRecord("Hill $rkey", "run", "_p~iF~ps|U", "athlete", "CC0-1.0", Instant.parse("2026-10-01T00:00:00Z")),
+            cid = Cid("bafy$rkey"),
+            creator = ProfileViewBasic(did = Did("did:plc:carol"), handle = Handle("carol.test")),
+            record =
+                SegmentRecord(
+                    "Hill $rkey",
+                    sport = "run",
+                    line = "_p~iF~ps|U",
+                    source = "athlete",
+                    license = "CC0-1.0",
+                    createdAt = Instant.parse("2026-10-01T00:00:00Z"),
+                ),
             distanceMeters = 1000,
         )
 
     /** Area pages by cursor: none, "a" and "b" hold one segment each, "e" holds none, and "b"'s page ends the search. */
     private val pages =
         mutableMapOf(
-            null to SearchSegments.Output(listOf(view("1")), "a"),
-            "a" to SearchSegments.Output(emptyList(), "b"),
-            "b" to SearchSegments.Output(listOf(view("2"), view("1")), null),
+            null to SearchSegments.Output(listOf(view("1")), cursor = "a"),
+            "a" to SearchSegments.Output(emptyList(), cursor = "b"),
+            "b" to SearchSegments.Output(listOf(view("2"), view("1")), cursor = null),
         )
     private val requests = mutableListOf<Map<String, List<String>>>()
 
     private val anns = AtUri.of(Did("did:plc:importer"), Nsid.FEED_PATH, "anns")
-    private val paths = listOf(PathView(anns, Cid("bafyanns"), "trail", "Ann's", listOf("_p~iF~ps|U"), 5000, "osm", "ODbL-1.0"))
+    private val paths =
+        listOf(
+            PathView(
+                anns,
+                cid = Cid("bafyanns"),
+                kind = "trail",
+                name = "Ann's",
+                lines = listOf("_p~iF~ps|U"),
+                lengthMeters = 5000,
+                source = "osm",
+                license = "ODbL-1.0",
+                groupCount = 0,
+            ),
+        )
 
     private val http =
         HttpClient(
@@ -71,7 +92,7 @@ class SegmentBrowseReadsTest {
                         respond(
                             AtJson.encodeToString(
                                 SearchSegmentNames.Output.serializer(),
-                                SearchSegmentNames.Output(listOf(view("9")), "30"),
+                                SearchSegmentNames.Output(listOf(view("9")), cursor = "30"),
                             ),
                             headers = json,
                         )
@@ -125,7 +146,7 @@ class SegmentBrowseReadsTest {
     fun anAreaBringsThePathsItsSegmentsLieOnFresh() = runTest {
         val (_, _, clients) = signedInTestSession(http, did = did)
         val repository = SegmentRepository(clients)
-        val onAnns = mapOf(null to SearchSegments.Output(listOf(view("1").copy(paths = listOf(anns))), null))
+        val onAnns = mapOf(null to SearchSegments.Output(listOf(view("1").copy(paths = listOf(anns))), cursor = null))
         pages.clear()
         pages.putAll(onAnns)
         val area = repository.areaSegments(box)

@@ -33,7 +33,7 @@ class TrailConditionsTest {
         assertEquals("muddy", summary.lead)
         assertEquals(3, summary.leadRiders)
         assertEquals(4, summary.riders)
-        assertEquals(listOf(TrailConditionTag("downedTree", 2), TrailConditionTag("wet", 1)), summary.tags)
+        assertEquals(listOf(TrailConditionTag("downedTree", riders = 2), TrailConditionTag("wet", riders = 1)), summary.tags)
         assertEquals(now - 2.days.inWholeMilliseconds, summary.latestAt)
         assertEquals("at://a/r/0", summary.latestNote)
     }
@@ -50,14 +50,14 @@ class TrailConditionsTest {
     fun reopened() {
         val summary = summarizeConditions(listOf(report("c", 2.days, "closed"), report("d", 1.days, "dry")), now)
         assertEquals("dry", summary.lead)
-        assertEquals(listOf(TrailConditionTag("closed", 1)), summary.tags)
+        assertEquals(listOf(TrailConditionTag("closed", riders = 1)), summary.tags)
     }
 
     @Test
     fun onlyTrailTags() {
         val summary = summarizeConditions(listOf(report("a", 1.days, "downedTree")), now)
         assertNull(summary.lead)
-        assertEquals(listOf(TrailConditionTag("downedTree", 1)), summary.tags)
+        assertEquals(listOf(TrailConditionTag("downedTree", riders = 1)), summary.tags)
     }
 
     @Test

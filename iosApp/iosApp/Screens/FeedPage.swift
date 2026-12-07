@@ -166,22 +166,22 @@ struct FeedPage: View {
     }
 
     @ViewBuilder private func row(_ item: Any) -> some View {
-        if let activity = item as? TimelineItem.Activity {
+        if let activity = item as? ActivityView {
             ActivityCardView(
-                activity: activity.view,
+                activity: activity,
                 viewerDid: state.viewerDid,
                 revealed: state.revealed
             ) { send(FeedEvent.Activity(event: $0)) }
-        } else if let card = item as? TimelineItem.ImportCard {
-            FeedImportCard(card: card.card) { send(FeedEvent.OpenImportBatch(card: card.card)) }
-        } else if let post = item as? TimelineItem.Post {
+        } else if let card = item as? ImportCardView {
+            FeedImportCard(card: card) { send(FeedEvent.OpenImportBatch(card: card)) }
+        } else if let post = item as? PostView {
             PostCardView(
-                content: PostCardContent.Companion.shared.of(post: post.post, viewerDid: state.viewerDid, reason: nil),
+                content: PostCardContent.Companion.shared.of(post: post, viewerDid: state.viewerDid, reason: nil),
                 send: { send(FeedEvent.Post(event: $0)) }, canReport: state.reporting.available)
-        } else if let repost = item as? TimelineItem.Repost {
+        } else if let repost = item as? RepostedPostView {
             PostCardView(
                 content: PostCardContent.Companion.shared.of(
-                    post: repost.reposted.post, viewerDid: state.viewerDid, reason: repost.reposted.reason),
+                    post: repost.post, viewerDid: state.viewerDid, reason: repost.reason),
                 send: { send(FeedEvent.Post(event: $0)) }, canReport: state.reporting.available)
         }
     }

@@ -4,7 +4,10 @@ import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
+import io.github.solcott.activitytracker.lexicon.app.DOUBLETRACK_CM
 import io.github.solcott.activitytracker.lexicon.app.PathView
+import io.github.solcott.activitytracker.lexicon.app.ROAD_WIDTH_CM
+import io.github.solcott.activitytracker.lexicon.app.SINGLETRACK_CM
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
 import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
 import io.github.solcott.activitytracker.lexicon.app.TrailDetail as Detail
@@ -25,6 +28,10 @@ import io.github.solcott.activitytracker.lexicon.app.TrailSurface
 import io.github.solcott.activitytracker.lexicon.app.TrailSurfaces
 import io.github.solcott.activitytracker.lexicon.app.TrailVisibility
 import io.github.solcott.activitytracker.lexicon.app.TrailWheelchair
+import io.github.solcott.activitytracker.lexicon.app.currentName
+import io.github.solcott.activitytracker.lexicon.app.detailsOf
+import io.github.solcott.activitytracker.lexicon.app.suggestable
+import io.github.solcott.activitytracker.lexicon.app.valueOf
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
@@ -410,7 +417,7 @@ object TrailContributionTexts {
     @Suppress("CyclomaticComplexMethod")
     fun options(key: String): List<TrailAttributes> =
         when (key) {
-            Detail.SURFACE -> TrailSurfaces.all.map { TrailAttributes(surfaces = listOf(TrailSurface(it, FULL))) }
+            Detail.SURFACE -> TrailSurfaces.all.map { TrailAttributes(surfaces = listOf(TrailSurface(it, percent = FULL))) }
             Detail.SMOOTHNESS -> TrailSmoothness.all.map { TrailAttributes(smoothness = it) }
             Detail.SAC_SCALE -> TrailSacScale.all.map { TrailAttributes(sacScale = it) }
             Detail.MTB_SCALE -> (0..TrailAttributes.MAX_MTB_SCALE).map { TrailAttributes(mtbScale = it) }

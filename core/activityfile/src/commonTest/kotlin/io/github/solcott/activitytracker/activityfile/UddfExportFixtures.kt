@@ -39,14 +39,14 @@ object UddfExportFixtures {
             ndl = seconds.map { s -> if (s < SWITCH - 2 * STEP) 600 - s / 10 else 0 },
             decoStopDepth = seconds.map { s -> if (s in (SWITCH - 2 * STEP)..(ELAPSED - STEP)) 600 else null },
             decoStopTime = seconds.map { s -> if (s in (SWITCH - 2 * STEP)..(ELAPSED - STEP)) 180 else null },
-            gasSwitches = listOf(GasSwitch(0, 21, 0), GasSwitch(SWITCH, 50, 0)),
+            gasSwitches = listOf(GasSwitch(0, oxygen = 21, helium = 0), GasSwitch(SWITCH, oxygen = 50, helium = 0)),
             // UDDF names all but the battery; the last falls between waypoints.
             diveAlerts =
                 listOf(
-                    DiveAlert(600, DiveAlertKind.MICROBUBBLES),
-                    DiveAlert(1200, DiveAlertKind.BATTERY_LOW),
-                    DiveAlert(2400, DiveAlertKind.ASCENT_CRITICAL),
-                    DiveAlert(2410, DiveAlertKind.NEAR_SURFACE),
+                    DiveAlert(600, kind = DiveAlertKind.MICROBUBBLES),
+                    DiveAlert(1200, kind = DiveAlertKind.BATTERY_LOW),
+                    DiveAlert(2400, kind = DiveAlertKind.ASCENT_CRITICAL),
+                    DiveAlert(2410, kind = DiveAlertKind.NEAR_SURFACE),
                 ),
             tankPressures =
                 listOf(
@@ -69,11 +69,11 @@ object UddfExportFixtures {
             minTemperature = 125,
             surfaceInterval = 5400,
             diveNumber = 212,
-            gases = listOf(ActivityDiveGas(21, 0), ActivityDiveGas(50, 0)),
+            gases = listOf(ActivityDiveGas(21, helium = 0), ActivityDiveGas(50, helium = 0)),
             tanks =
                 listOf(
-                    ActivityDiveTank(startPressure = 200_000, endPressure = 84_800, volume = 11_100, gas = ActivityDiveGas(21, 0)),
-                    ActivityDiveTank(startPressure = 210_000, endPressure = 162_000, volume = 5_700, gas = ActivityDiveGas(50, 0)),
+                    ActivityDiveTank(startPressure = 200_000, endPressure = 84_800, volume = 11_100, gas = ActivityDiveGas(21, helium = 0)),
+                    ActivityDiveTank(startPressure = 210_000, endPressure = 162_000, volume = 5_700, gas = ActivityDiveGas(50, helium = 0)),
                 ),
             site = "Blue Hole",
             airTemperature = 291,

@@ -50,7 +50,7 @@ class ActivityZonesTest {
     private val repo = pds.repo
     private val stored = pds.stored
 
-    private val power = ZoneSnapshot(PowerZoneModel.COGGAN_6, listOf(0, 138, 188, 225, 263, 300))
+    private val power = ZoneSnapshot(PowerZoneModel.COGGAN_6, lows = listOf(0, 138, 188, 225, 263, 300))
     private val training = TrainingDetails(functionalThresholdPower = 250)
 
     private fun zonesAt(rkey: String) = pds.placesOf(Nsid.FEED_ACTIVITY_ZONES, rkey)
@@ -105,7 +105,13 @@ class ActivityZonesTest {
             uri = uri,
             cid = Cid("bafyrec"),
             author = ProfileViewBasic(did = did, handle = Handle("alice.test")),
-            record = ActivityRecord(Sport.RIDE, Instant.parse("2026-10-14T07:00:00Z"), 1800, Clock.System.now()),
+            record =
+                ActivityRecord(
+                    Sport.RIDE,
+                    startedAt = Instant.parse("2026-10-14T07:00:00Z"),
+                    elapsedTime = 1800,
+                    createdAt = Clock.System.now(),
+                ),
             likeCount = 0,
             commentCount = 0,
             indexedAt = Clock.System.now(),

@@ -93,7 +93,7 @@ internal fun JdbcTransaction.importCardView(batch: CardBatch, rows: Op<Boolean>,
         count = members.size.toLong(),
         earliestStartedAt = Instant.fromEpochMilliseconds(members.minOf { it.first }),
         latestStartedAt = Instant.fromEpochMilliseconds(members.maxOf { it.first }),
-        sports = sports.map { SportCount(it.key, it.value.toLong()) },
+        sports = sports.map { SportCount(it.key, count = it.value.toLong()) },
         distance = distances.takeIf { it.isNotEmpty() }?.sum(),
         routes = routes.ifEmpty { null },
         postedAt = Instant.fromEpochMilliseconds(batch.postedAt),
@@ -105,7 +105,9 @@ private const val ROUTE_CANDIDATES = 20
 
 private fun routeOf(record: String): CardRoute? =
     try {
-        AtJson.decodeFromString(ActivityRecord.serializer(), record).let { r -> r.polyline?.let { CardRoute(it, r.polylineGaps) } }
+        AtJson.decodeFromString(ActivityRecord.serializer(), record).let { r ->
+            r.polyline?.let { CardRoute(it, polylineGaps = r.polylineGaps) }
+        }
     } catch (_: SerializationException) {
         null
     } catch (_: IllegalArgumentException) {

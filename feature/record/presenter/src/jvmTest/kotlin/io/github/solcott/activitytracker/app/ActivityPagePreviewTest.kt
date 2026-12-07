@@ -46,12 +46,12 @@ class ActivityPagePreviewTest {
         val streams =
             GetActivityStreams.Output(
                 uri,
-                draft.visibility,
-                emptyList(),
-                checkNotNull(draft.streams),
-                draft.heartRateZones,
-                draft.powerZones,
-                draft.trainingLoad,
+                visibility = draft.visibility,
+                channels = emptyList(),
+                data = checkNotNull(draft.streams),
+                heartRateZones = draft.heartRateZones,
+                powerZones = draft.powerZones,
+                trainingLoad = draft.trainingLoad,
             )
         val published =
             ActivityPage.build(

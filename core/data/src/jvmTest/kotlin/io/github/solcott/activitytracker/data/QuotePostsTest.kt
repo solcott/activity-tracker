@@ -20,7 +20,6 @@ import io.github.solcott.activitytracker.lexicon.app.PostRecord
 import io.github.solcott.activitytracker.lexicon.app.PostView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.QuotedPost
-import io.github.solcott.activitytracker.lexicon.app.TimelineItem
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
@@ -76,8 +75,7 @@ class QuotePostsTest {
         db.feed()
             .upsert(listOf(FeedItemEntity("timeline", "post:${view.uri.value}", 0, AtJson.encodeToString(PostView.serializer(), view))))
 
-    private suspend fun Session.timeline(): List<PostView> =
-        feed.timelineItems().first().filterIsInstance<TimelineItem.Post>().map { it.post }
+    private suspend fun Session.timeline(): List<PostView> = feed.timelineItems().first().filterIsInstance<PostView>()
 
     private fun quoteRecord(place: String): Pair<String, PostRecord> {
         val write = writes.single { it.startsWith("put ") }

@@ -25,6 +25,8 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.DeviceBattery
 import io.github.solcott.activitytracker.lexicon.app.DeviceConnection
 import io.github.solcott.activitytracker.lexicon.app.DeviceRole
+import io.github.solcott.activitytracker.lexicon.app.MAX_IDENTIFIER
+import io.github.solcott.activitytracker.lexicon.app.MAX_NAME
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.RecordingView
 import io.github.solcott.activitytracker.lexicon.app.SensorType
@@ -108,7 +110,7 @@ class ActivityDevicesTest {
             likeCount = 0,
             commentCount = 0,
             indexedAt = Clock.System.now(),
-            recordings = recordings.map { RecordingView(it, start) }.ifEmpty { null },
+            recordings = recordings.map { RecordingView(it, startedAt = start) }.ifEmpty { null },
         )
 
     private fun ownRecord(uri: AtUri): ActivityRecord =

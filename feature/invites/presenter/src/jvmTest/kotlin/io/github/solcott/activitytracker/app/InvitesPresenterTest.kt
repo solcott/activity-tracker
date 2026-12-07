@@ -19,6 +19,7 @@ import io.github.solcott.activitytracker.lexicon.app.InviteStatus
 import io.github.solcott.activitytracker.lexicon.app.InviteView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.rkey
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

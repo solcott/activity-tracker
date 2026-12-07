@@ -47,6 +47,8 @@ import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
 import io.github.solcott.activitytracker.lexicon.app.TrailSacScale
 import io.github.solcott.activitytracker.lexicon.app.TrailSurface
 import io.github.solcott.activitytracker.lexicon.app.TrailSurfaces
+import io.github.solcott.activitytracker.lexicon.app.groupKey
+import io.github.solcott.activitytracker.lexicon.app.snow
 import io.github.solcott.activitytracker.location.FakeLocationTracker
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.LocationSample
@@ -93,9 +95,18 @@ class SegmentBrowsePresenterTest {
         val line = SegmentGeometry.encodePolyline(listOf(GeoPoint(centre.lat, lng), GeoPoint(centre.lat + 0.009, lng)))
         return SegmentView(
             AtUri.of(carol, Nsid.FEED_SEGMENT, rkey),
-            Cid("bafy$rkey"),
-            ProfileViewBasic(did = carol, handle = Handle("carol.test")),
-            SegmentRecord(name, sport, line, "athlete", "CC0-1.0", Instant.parse("2026-10-01T00:00:00Z"), kind = kind),
+            cid = Cid("bafy$rkey"),
+            creator = ProfileViewBasic(did = carol, handle = Handle("carol.test")),
+            record =
+                SegmentRecord(
+                    name,
+                    sport = sport,
+                    line = line,
+                    source = "athlete",
+                    license = "CC0-1.0",
+                    createdAt = Instant.parse("2026-10-01T00:00:00Z"),
+                    kind = kind,
+                ),
             distanceMeters = 1000,
         )
     }
@@ -358,7 +369,9 @@ class SegmentBrowsePresenterTest {
     @Test
     fun aSurfaceHidesOtherRowsWithoutLoadingAgain() = runTest {
         fun surfaced(segment: SegmentView, vararg surfaces: Pair<String, Int>) =
-            segment.copy(trail = TrailAttributes(surfaces = surfaces.map { (surface, percent) -> TrailSurface(surface, percent) }))
+            segment.copy(
+                trail = TrailAttributes(surfaces = surfaces.map { (surface, percent) -> TrailSurface(surface, percent = percent) }),
+            )
         area =
             listOf(
                 surfaced(near, TrailSurfaces.PAVED to 100),
@@ -437,9 +450,9 @@ class SegmentBrowsePresenterTest {
                 record =
                     ActivityRecord(
                         Sport.RUN,
-                        Instant.parse("2026-11-01T08:00:00Z"),
-                        1800,
-                        Instant.parse("2026-11-01T08:00:00Z"),
+                        startedAt = Instant.parse("2026-11-01T08:00:00Z"),
+                        elapsedTime = 1800,
+                        createdAt = Instant.parse("2026-11-01T08:00:00Z"),
                         polyline = TrackMath.encodePolyline(listOf(sample(start.lat, start.lng), sample(start.lat + 0.01, start.lng))),
                     ),
                 likeCount = 0,
@@ -567,13 +580,13 @@ class SegmentBrowsePresenterTest {
     private val loop =
         PathView(
             AtUri.of(Did("did:plc:importer"), Nsid.FEED_PATH, "loop"),
-            Cid("bafyloop"),
-            PathKind.TRAIL,
-            "Loop Trail",
-            listOf(near.record.line),
-            1000,
-            "osm",
-            "ODbL-1.0",
+            cid = Cid("bafyloop"),
+            kind = PathKind.TRAIL,
+            name = "Loop Trail",
+            lines = listOf(near.record.line),
+            lengthMeters = 1000,
+            source = "osm",
+            license = "ODbL-1.0",
             sports = listOf("ride", "run"),
             groupCount = 1,
         )

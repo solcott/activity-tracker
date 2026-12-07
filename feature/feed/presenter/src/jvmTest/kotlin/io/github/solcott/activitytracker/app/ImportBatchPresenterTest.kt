@@ -36,7 +36,13 @@ class ImportBatchPresenterTest {
             uri = AtUri.of(bob, Nsid.FEED_ACTIVITY, rkey),
             cid = Cid("bafy$rkey"),
             author = ProfileViewBasic(did = bob, handle = Handle("bob.test")),
-            record = ActivityRecord(Sport.RIDE, Instant.parse(start), 3600, Instant.parse("2026-10-30T12:00:00Z")),
+            record =
+                ActivityRecord(
+                    Sport.RIDE,
+                    startedAt = Instant.parse(start),
+                    elapsedTime = 3600,
+                    createdAt = Instant.parse("2026-10-30T12:00:00Z"),
+                ),
             likeCount = 0,
             commentCount = 0,
             indexedAt = Instant.parse("2026-10-30T12:00:01Z"),

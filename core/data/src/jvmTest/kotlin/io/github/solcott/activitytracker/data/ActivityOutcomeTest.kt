@@ -50,7 +50,7 @@ class ActivityOutcomeTest {
         val s = pds.session()
         val cached = s.cache(view(comments = 1))
         val served = view(comments = 4)
-        pds.served = GetActivity.Output(served, emptyList())
+        pds.served = GetActivity.Output(served, comments = emptyList())
 
         val outcomes = s.feed.activityOutcome(cached.uri).toList()
 

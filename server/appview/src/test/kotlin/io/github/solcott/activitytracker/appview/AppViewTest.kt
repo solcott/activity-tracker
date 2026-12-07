@@ -32,6 +32,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetTimeline
 import io.github.solcott.activitytracker.lexicon.app.SearchActors
 import io.github.solcott.activitytracker.lexicon.app.SensorType
 import io.github.solcott.activitytracker.lexicon.app.WaterType
+import io.github.solcott.activitytracker.lexicon.app.activities
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.statement.bodyAsText
@@ -374,8 +375,8 @@ class AppViewTest {
 
         val detail = client.get("/xrpc/${GetActivity.method.nsid}?uri=$uri")
         val sensors = AtJson.decodeFromString(GetActivity.Output.serializer(), detail.bodyAsText()).activity.record.sensors!!
-        assertEquals(ActivitySensor.MAX, sensors.size)
-        assertEquals(ActivitySensor(SensorType.HEART_RATE, "Garmin", "HRM 200"), sensors.first())
+        assertEquals(ActivityRecord.MAX_SENSORS, sensors.size)
+        assertEquals(ActivitySensor(SensorType.HEART_RATE, manufacturer = "Garmin", model = "HRM 200"), sensors.first())
         assertEquals(128, sensors[1].model?.length, "an overlong model is clamped")
     }
 
@@ -432,7 +433,7 @@ class AppViewTest {
             activity.media.orEmpty().map { (it as ActivityMediaView.Image).fullsize },
             "only photos of an allowed type are served",
         )
-        assertEquals(AspectRatio(4, 3), (activity.media?.first() as ActivityMediaView.Image).aspectRatio)
+        assertEquals(AspectRatio(4, height = 3), (activity.media?.first() as ActivityMediaView.Image).aspectRatio)
         assertEquals(ActivityDive.MAX_SITE_LENGTH, activity.record.dive?.site?.length, "an overlong site is clamped")
 
         val noRedirects = createClient { followRedirects = false }
@@ -490,7 +491,7 @@ class AppViewTest {
         val dive = AtJson.decodeFromString(GetActivity.Output.serializer(), detail.bodyAsText()).activity.record.dive!!
         assertEquals(3012, dive.maxDepth)
         assertEquals(ActivityDive.MAX_GASES, dive.gases?.size)
-        assertEquals(ActivityDiveGas(100, 0), dive.gases?.first(), "out-of-range percents are clamped")
+        assertEquals(ActivityDiveGas(100, helium = 0), dive.gases?.first(), "out-of-range percents are clamped")
         assertEquals(ActivityDive.MAX_TANKS, dive.tanks?.size)
     }
 
@@ -515,7 +516,7 @@ class AppViewTest {
         assertEquals(DecoModel.ZHL16C, record.dive?.decoModel)
         assertEquals(700, record.dive?.lowSetpoint)
         assertEquals(
-            ActivityDiveTank(volume = 12_000, gas = ActivityDiveGas(100, 0)),
+            ActivityDiveTank(volume = 12_000, gas = ActivityDiveGas(100, helium = 0)),
             record.dive?.tanks?.single(),
             "a tank's gas is clamped",
         )

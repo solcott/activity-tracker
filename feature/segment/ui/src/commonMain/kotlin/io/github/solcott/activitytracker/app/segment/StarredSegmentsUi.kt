@@ -28,6 +28,7 @@ import io.github.solcott.activitytracker.composeApp.resources.segment_unstar
 import io.github.solcott.activitytracker.composeApp.resources.starred_segments_empty
 import io.github.solcott.activitytracker.composeApp.resources.starred_segments_title
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.lexicon.app.currentName
 import org.jetbrains.compose.resources.stringResource
 
 /** The athlete's starred segments, newest star first: each opens its segment, and its star unstars it. */

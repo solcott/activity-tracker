@@ -98,9 +98,9 @@ class ImportComparePresenterTest {
             record =
                 ActivityRecord(
                     Sport.RIDE,
-                    from,
-                    minutes * 60L,
-                    Instant.parse("2026-09-21T00:00:00Z"),
+                    startedAt = from,
+                    elapsedTime = minutes * 60L,
+                    createdAt = Instant.parse("2026-09-21T00:00:00Z"),
                     title = "Lunch loop",
                     device = "Apple Watch",
                 ),
@@ -271,9 +271,9 @@ class ImportComparePresenterTest {
         val record =
             ActivityRecord(
                 Sport.RIDE,
-                start,
-                1800,
-                start,
+                startedAt = start,
+                elapsedTime = 1800,
+                createdAt = start,
                 device = "Apple Watch",
                 avgHeartRate = 130,
                 avgPower = 200,

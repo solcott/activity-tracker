@@ -13,7 +13,7 @@ import kotlinx.collections.immutable.toImmutableList
 /** Sample pages of the Mosaic layout (feed/activity-page-layout), beside [ActivityDetailSamples]'. */
 object ActivityDetailMosaicSamples {
     private fun photo(n: Int, width: Int = 4, height: Int = 3) =
-        ActivityMediaView.Image("https://cdn.example/photo$n.webp", alt = "Photo $n", aspectRatio = AspectRatio(width, height))
+        ActivityMediaView.Image("https://cdn.example/photo$n.webp", alt = "Photo $n", aspectRatio = AspectRatio(width, height = height))
 
     /** The ride's cards in a ride's order, power leading (feed/activity-page-layout), and thirteen 5 km laps. */
     private val orderedRidePage: ActivityPageContent

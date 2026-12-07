@@ -24,7 +24,12 @@ class CombinePickerTextNamesTest {
             cid = Cid("bafy"),
             author = ProfileViewBasic(did = Did("did:plc:a"), handle = Handle("alice.test")),
             record =
-                ActivityRecord(Sport.RIDE, Instant.parse("2026-10-03T${start}:00Z"), minutes * 60, Instant.parse("2026-10-03T12:00:00Z")),
+                ActivityRecord(
+                    Sport.RIDE,
+                    startedAt = Instant.parse("2026-10-03T${start}:00Z"),
+                    elapsedTime = minutes * 60,
+                    createdAt = Instant.parse("2026-10-03T12:00:00Z"),
+                ),
             likeCount = 0,
             commentCount = 0,
             indexedAt = Instant.parse("2026-10-03T12:00:00Z"),

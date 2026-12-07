@@ -28,28 +28,32 @@ class TrailAttributeCombinerTest {
     @Test
     fun aMixedSurfaceIsSharedByLength() {
         val trail = combine(WayFacts(surface = "paved") to 1_400.0, WayFacts(surface = "gravel") to 600.0)
-        assertEquals(listOf(TrailSurface("paved", 70), TrailSurface("gravel", 30)), trail?.surfaces)
+        assertEquals(listOf(TrailSurface("paved", percent = 70), TrailSurface("gravel", percent = 30)), trail?.surfaces)
     }
 
     @Test
     fun sharesRoundDownAndSmallOnesAreDropped() {
         val trail =
             combine(WayFacts(surface = "dirt") to 966.0, WayFacts(surface = "rock") to 30.0, WayFacts(surface = "sand") to 4.0, none to 0.0)
-        assertEquals(listOf(TrailSurface("dirt", 96), TrailSurface("rock", 3)), trail?.surfaces, "only 0% sand dropped")
+        assertEquals(listOf(TrailSurface("dirt", percent = 96), TrailSurface("rock", percent = 3)), trail?.surfaces, "only 0% sand dropped")
     }
 
     @Test
     fun aShortStretchOfAnotherSurfaceIsKept() {
         val trail = combine(WayFacts(surface = "dirt") to 3_890.0, WayFacts(surface = "gravel") to 110.0)
-        assertEquals(listOf(TrailSurface("dirt", 97), TrailSurface("gravel", 2)), trail?.surfaces, "as its segments show it")
+        assertEquals(
+            listOf(TrailSurface("dirt", percent = 97), TrailSurface("gravel", percent = 2)),
+            trail?.surfaces,
+            "as its segments show it",
+        )
     }
 
     @Test
     fun untaggedStretchesAreNoOtherSurface() {
         val trail = combine(WayFacts(surface = "dirt") to 740.0, none to 260.0)
-        assertEquals(listOf(TrailSurface("dirt", 100)), trail?.surfaces, "shares of the known length, not the whole line")
+        assertEquals(listOf(TrailSurface("dirt", percent = 100)), trail?.surfaces, "shares of the known length, not the whole line")
         val mixed = combine(WayFacts(surface = "paved") to 300.0, WayFacts(surface = "gravel") to 100.0, none to 600.0)
-        assertEquals(listOf(TrailSurface("paved", 75), TrailSurface("gravel", 25)), mixed?.surfaces)
+        assertEquals(listOf(TrailSurface("paved", percent = 75), TrailSurface("gravel", percent = 25)), mixed?.surfaces)
     }
 
     @Test

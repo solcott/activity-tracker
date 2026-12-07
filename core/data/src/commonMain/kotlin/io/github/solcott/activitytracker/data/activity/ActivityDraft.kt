@@ -18,10 +18,15 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.DeviceConnection
 import io.github.solcott.activitytracker.lexicon.app.Lap
+import io.github.solcott.activitytracker.lexicon.app.MIN_UTC_OFFSET
 import io.github.solcott.activitytracker.lexicon.app.TrainingLoad
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.ZoneSnapshot
+import io.github.solcott.activitytracker.lexicon.app.channels
 import io.github.solcott.activitytracker.lexicon.app.heldCategories
+import io.github.solcott.activitytracker.lexicon.app.isEmpty
+import io.github.solcott.activitytracker.lexicon.app.publishedDescription
+import io.github.solcott.activitytracker.lexicon.app.publishedTitle
 import io.github.solcott.activitytracker.location.Gpx
 import io.github.solcott.activitytracker.location.LocationSample
 import io.github.solcott.activitytracker.location.ReadingChannel
@@ -192,9 +197,9 @@ data class ActivityDraft(
             polyline = polyline?.polyline,
             polylineGaps = polyline?.gaps,
             device = device,
-            sensors = sensors.take(ActivitySensor.MAX).ifEmpty { null },
+            sensors = sensors.take(ActivityRecord.MAX_SENSORS).ifEmpty { null },
             dive = dive,
-            media = media.take(ActivityMedia.MAX).ifEmpty { null },
+            media = media.take(ActivityRecord.MAX_MEDIA).ifEmpty { null },
             createdAt = createdAt,
             elevationLoss = elevationLossMeters?.roundToLong()?.coerceAtLeast(0),
             avgCadence = avgCadence,
@@ -324,7 +329,7 @@ data class ActivityDraft(
                 device = inAppRecorderName,
                 avgHeartRate = state.heart.average,
                 maxHeartRate = state.heart.max,
-                sensors = result.sensors.map { ActivitySensor(it.kind.fileKind.token, it.manufacturer, it.model) },
+                sensors = result.sensors.map { ActivitySensor(it.kind.fileKind.token, manufacturer = it.manufacturer, model = it.model) },
                 devices = recordedDevices(result.sensors),
             )
         }
@@ -403,7 +408,7 @@ data class ActivityDraft(
                 avgHeartRate = imported.avgHeartRate,
                 maxHeartRate = imported.maxHeartRate,
                 device = imported.device,
-                sensors = imported.sensors.map { ActivitySensor(it.kind.token, it.manufacturer, it.model) },
+                sensors = imported.sensors.map { ActivitySensor(it.kind.token, manufacturer = it.manufacturer, model = it.model) },
                 devices = imported.devices,
                 route = imported.samples,
                 gpx = gpxOf(imported.samples.ifEmpty { diveFixes }, title, type.sport),

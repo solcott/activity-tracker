@@ -13,7 +13,7 @@ class CombineCueTest {
     private val start = Instant.parse("2026-10-10T09:00:00Z")
 
     private fun record(after: Duration, length: Duration, sport: String = Sport.RIDE) =
-        ActivityRecord(sport, start + after, length.inWholeSeconds, start)
+        ActivityRecord(sport, startedAt = start + after, elapsedTime = length.inWholeSeconds, createdAt = start)
 
     /** About 50 m north of the trailhead per 0.00045°. */
     private val trailhead = EndPoint(46.0, 7.0, altitudeMeters = 1_200.0)

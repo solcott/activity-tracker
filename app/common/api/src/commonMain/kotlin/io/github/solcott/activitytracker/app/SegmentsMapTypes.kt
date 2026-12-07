@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app
 
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.segment.TrailRating
+import io.github.solcott.activitytracker.lexicon.app.MAX_SPAN_E7
 import io.github.solcott.activitytracker.lexicon.app.SearchSegments
 import io.github.solcott.activitytracker.location.toE7
 
@@ -39,7 +40,7 @@ data class MapViewport(
 
     companion object {
         /** One degree, as `feed.searchSegments` limits a box. */
-        const val MAX_SPAN_E7 = SearchSegments.MAX_SPAN_E7
+        val MAX_SPAN_E7: Int = SearchSegments.MAX_SPAN_E7
 
         /** What a map shows, from its box and centre in degrees, as every map reports it. */
         @Suppress("LongParameterList") // A box and a centre, as a map reports them.

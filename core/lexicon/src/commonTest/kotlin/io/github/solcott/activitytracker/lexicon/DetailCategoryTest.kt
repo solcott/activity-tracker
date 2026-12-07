@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.DetailsView
 import io.github.solcott.activitytracker.lexicon.app.GetActivityStreams
+import io.github.solcott.activitytracker.lexicon.app.INT_CHANNELS
 import io.github.solcott.activitytracker.lexicon.app.LAP_CATEGORY_FIELDS
 import io.github.solcott.activitytracker.lexicon.app.Lap
 import io.github.solcott.activitytracker.lexicon.app.Leg
@@ -14,6 +15,7 @@ import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.StreamChannel
 import io.github.solcott.activitytracker.lexicon.app.TierStreams
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.channels
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
 import io.github.solcott.activitytracker.lexicon.app.mergeStreams
 import kotlin.test.Test
@@ -242,7 +244,7 @@ class DetailCategoryTest {
     @Test
     fun currentTiersOfASplitActivity() {
         val categories = mapOf(DetailCategory.HEART_RATE to Visibility.SELF, DetailCategory.START_TIME to Visibility.MUTUALS)
-        val details = DetailCategory.detailsFor(RIDE, URI, Visibility.PUBLIC, categories).map { (tier, d) -> DetailsView(tier, d) }
+        val details = DetailCategory.detailsFor(RIDE, URI, Visibility.PUBLIC, categories).map { (tier, d) -> DetailsView(tier, record = d) }
         val parts = DetailCategory.streamsFor(STREAMS, Visibility.PUBLIC, categories).map { (tier, data) -> TierStreams(tier, data) }
         val tiers =
             DetailCategory.currentTiers(Visibility.PUBLIC, DetailCategory.recordFor(RIDE, Visibility.PUBLIC, categories), details, parts)
@@ -264,7 +266,13 @@ class DetailCategoryTest {
                 indexedAt = RIDE.createdAt,
             )
         // An AppView from before categories: no parts, one visibility.
-        val old = GetActivityStreams.Output(URI, Visibility.SELF, listOf(StreamChannel.HEART_RATE, StreamChannel.SPEED), STREAMS)
+        val old =
+            GetActivityStreams.Output(
+                URI,
+                visibility = Visibility.SELF,
+                channels = listOf(StreamChannel.HEART_RATE, StreamChannel.SPEED),
+                data = STREAMS,
+            )
         val tiers = DetailCategory.currentTiers(Visibility.PUBLIC, view, old)
         assertEquals(Visibility.SELF, tiers[DetailCategory.HEART_RATE])
         assertEquals(Visibility.SELF, tiers[DetailCategory.SPEED])
@@ -276,12 +284,15 @@ class DetailCategoryTest {
                 visibility = Visibility.PUBLIC,
                 parts =
                     listOf(
-                        GetActivityStreams.StreamsPart(Visibility.PUBLIC, listOf(StreamChannel.SPEED)),
-                        GetActivityStreams.StreamsPart(Visibility.FOLLOWERS, listOf(StreamChannel.HEART_RATE)),
+                        GetActivityStreams.StreamsPart(Visibility.PUBLIC, channels = listOf(StreamChannel.SPEED)),
+                        GetActivityStreams.StreamsPart(Visibility.FOLLOWERS, channels = listOf(StreamChannel.HEART_RATE)),
                     ),
             )
         val withDetails =
-            view.copy(details = listOf(DetailsView(Visibility.MUTUALS, ActivityDetailsRecord(URI, RIDE.createdAt, calories = 1))))
+            view.copy(
+                details =
+                    listOf(DetailsView(Visibility.MUTUALS, record = ActivityDetailsRecord(URI, createdAt = RIDE.createdAt, calories = 1))),
+            )
         val splitTiers = DetailCategory.currentTiers(Visibility.PUBLIC, withDetails, split)
         assertEquals(Visibility.FOLLOWERS, splitTiers[DetailCategory.HEART_RATE])
         assertEquals(Visibility.PUBLIC, splitTiers[DetailCategory.SPEED])
@@ -308,7 +319,7 @@ class DetailCategoryTest {
                 indexedAt = RIDE.createdAt,
             )
         assertNull(view.effectiveRecord().avgHeartRate)
-        assertEquals(RIDE, view.copy(details = details.map { (t, d) -> DetailsView(t, d) }).effectiveRecord())
+        assertEquals(RIDE, view.copy(details = details.map { (t, d) -> DetailsView(t, record = d) }).effectiveRecord())
     }
 
     private companion object {

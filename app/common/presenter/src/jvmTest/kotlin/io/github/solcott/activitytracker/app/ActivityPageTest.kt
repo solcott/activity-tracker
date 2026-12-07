@@ -455,7 +455,7 @@ class ActivityPageTest {
         )
     }
 
-    private fun record(sport: String) = ActivityRecord(sport, START, 3600, START)
+    private fun record(sport: String) = ActivityRecord(sport, startedAt = START, elapsedTime = 3600, createdAt = START)
 
     private val mtb =
         record(Sport.RIDE)

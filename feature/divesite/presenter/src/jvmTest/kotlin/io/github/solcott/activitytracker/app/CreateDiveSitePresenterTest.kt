@@ -11,9 +11,12 @@ import io.github.solcott.activitytracker.app.divesite.DiveSiteScreen
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.DEFAULT_RADIUS
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteRecord
+import io.github.solcott.activitytracker.lexicon.app.MIN_RADIUS
 import io.github.solcott.activitytracker.lexicon.app.PrivacyZone
 import io.github.solcott.activitytracker.lexicon.app.PrivacyZonesRecord
+import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.github.solcott.activitytracker.location.LocationSample
 import io.github.solcott.dataresult.DataError
 import io.github.solcott.uistate.errorOrNull

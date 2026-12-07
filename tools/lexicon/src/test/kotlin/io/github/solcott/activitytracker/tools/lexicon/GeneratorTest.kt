@@ -58,6 +58,25 @@ class GeneratorTest {
     }
 
     @Test
+    fun `a def a hand-written union lists writes its type`() {
+        lexicon("com.example.view", """{"main": {"type": "object", "properties": {"a": {"type": "string"}}}}""")
+        lexicon(
+            "org.other.list",
+            """{"main": {"type": "object", "properties": {"items": {"type": "array", "items": """ +
+                """{"type": "union", "refs": ["com.example.view"]}}}}}""",
+        )
+        val code = generate()
+        assertTrue("public val type: String = TYPE" in code && "const val TYPE: String = \"com.example.view\"" in code, code)
+    }
+
+    @Test
+    fun `a def no union lists writes no type`() {
+        lexicon("com.example.view", """{"main": {"type": "object", "properties": {"a": {"type": "string"}}}}""")
+        val code = generate()
+        assertTrue("TYPE" !in code, code)
+    }
+
+    @Test
     fun `a property named self needs another name`() {
         lexicon("com.example.thing", """{"main": {"type": "object", "properties": {"self": {"type": "string"}}}}""")
         val error = assertFailsWith<IllegalStateException> { generate() }
@@ -79,6 +98,20 @@ class GeneratorTest {
         )
         val code = generate()
         assertTrue("public val b: Boolean? = null" in code, code)
+    }
+
+    @Test
+    fun `a lenient override on an array's items makes only them nullable`() {
+        lexicon(
+            "com.example.thing",
+            """{"main": {"type": "object", "required": ["a", "b"], "properties": {
+              "a": {"type": "array", "items": {"type": "integer"}},
+              "b": {"type": "array", "items": {"type": "integer"}}
+            }}}""",
+        )
+        val code = generate("""{"com.example.thing": {"fields": {"a[]": {"lenient": true, "reason": "Gaps in a blob."}}}}""")
+        assertTrue("public val a: List<Int?>," in code, code)
+        assertTrue("public val b: List<Int>," in code, code)
     }
 
     @Test

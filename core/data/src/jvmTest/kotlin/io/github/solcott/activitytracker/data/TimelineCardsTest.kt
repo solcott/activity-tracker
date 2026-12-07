@@ -17,9 +17,12 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.GetImportBatch
 import io.github.solcott.activitytracker.lexicon.app.GetTimeline
 import io.github.solcott.activitytracker.lexicon.app.ImportCardView
+import io.github.solcott.activitytracker.lexicon.app.PostView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
+import io.github.solcott.activitytracker.lexicon.app.RepostedPostView
 import io.github.solcott.activitytracker.lexicon.app.SportCount
 import io.github.solcott.activitytracker.lexicon.app.TimelineItem
+import io.github.solcott.activitytracker.lexicon.app.ofActivities
 import io.github.solcott.dataresult.Outcome
 import io.github.solcott.uistate.Page
 import io.ktor.client.HttpClient
@@ -46,7 +49,13 @@ class TimelineCardsTest {
             uri = AtUri.of(author, Nsid.FEED_ACTIVITY, rkey),
             cid = Cid("bafy$rkey"),
             author = ProfileViewBasic(did = author, handle = Handle("${author.value.last()}.test")),
-            record = ActivityRecord("ride", Instant.parse("2026-03-05T08:00:00Z"), 1800, Instant.parse("2026-03-05T09:00:00Z")),
+            record =
+                ActivityRecord(
+                    "ride",
+                    startedAt = Instant.parse("2026-03-05T08:00:00Z"),
+                    elapsedTime = 1800,
+                    createdAt = Instant.parse("2026-03-05T09:00:00Z"),
+                ),
             likeCount = 0,
             commentCount = 0,
             indexedAt = Instant.parse("2026-03-05T09:00:00Z"),
@@ -59,7 +68,7 @@ class TimelineCardsTest {
             count = 40,
             earliestStartedAt = Instant.parse("2019-03-02T08:00:00Z"),
             latestStartedAt = Instant.parse("2026-01-01T08:00:00Z"),
-            sports = listOf(SportCount("ride", 40)),
+            sports = listOf(SportCount("ride", count = 40)),
             postedAt = Instant.parse("2026-03-06T09:00:00Z"),
         )
 
@@ -75,9 +84,9 @@ class TimelineCardsTest {
                             else
                                 GetTimeline.Output(
                                     listOf(
-                                        TimelineItem.Activity(view(did, "3ka")),
-                                        TimelineItem.ImportCard(card),
-                                        TimelineItem.Activity(view(bob, "3kb")),
+                                        view(did, "3ka"),
+                                        card,
+                                        view(bob, "3kb"),
                                     ),
                                 )
                         respond(AtJson.encodeToString(GetTimeline.Output.serializer(), output), headers = json)
@@ -99,10 +108,10 @@ class TimelineCardsTest {
 
     private fun List<TimelineItem>.keys() = map {
         when (it) {
-            is TimelineItem.Activity -> it.view.uri.rkey
-            is TimelineItem.ImportCard -> "card"
-            is TimelineItem.Post -> "post:${it.post.uri.rkey}"
-            is TimelineItem.Repost -> "repost:${it.reposted.post.uri.rkey}"
+            is ActivityView -> it.uri.rkey
+            is ImportCardView -> "card"
+            is PostView -> "post:${it.uri.rkey}"
+            is RepostedPostView -> "repost:${it.post.uri.rkey}"
             is TimelineItem.Unknown -> "unknown"
         }
     }
@@ -112,7 +121,7 @@ class TimelineCardsTest {
         val feed = feed()
         feed.refreshTimeline()
         assertEquals(listOf("3ka", "card", "3kb"), feed.timelineItems().first().keys())
-        assertEquals(card, (feed.timelineItems().first()[1] as TimelineItem.ImportCard).card)
+        assertEquals(card, (feed.timelineItems().first()[1] as ImportCardView))
         assertEquals(listOf("3ka", "3kb"), feed.timeline().first().map { it.uri.rkey }, "the activities alone")
     }
 

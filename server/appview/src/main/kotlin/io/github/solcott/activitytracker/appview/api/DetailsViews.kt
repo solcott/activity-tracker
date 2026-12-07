@@ -26,7 +26,7 @@ internal fun JdbcTransaction.detailsOf(activities: List<String>, viewer: Did?): 
                 AtJson.decodeFromString(ActivityDetailsRecord.serializer(), row[ActivityDetails.record])
             }
                 .getOrNull()
-            record?.let { row[ActivityDetails.activityUri] to DetailsView(row[ActivityDetails.visibility], it) }
+            record?.let { row[ActivityDetails.activityUri] to DetailsView(row[ActivityDetails.visibility], record = it) }
         }
         .groupBy({ it.first }, { it.second })
         .mapValues { (_, views) -> Visibility.widestFirst(views) { it.visibility } }

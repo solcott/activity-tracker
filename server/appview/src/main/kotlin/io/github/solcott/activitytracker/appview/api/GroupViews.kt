@@ -113,7 +113,7 @@ internal fun JdbcTransaction.partnersOf(
         .distinctBy { it.first to it.second.first }
         .groupBy({ it.first }) { it.second }
         .mapValues { (_, partners) ->
-            partners.take(MAX_PARTNERS).mapNotNull { (uri, author) -> authors[author]?.let { GroupPartner(it, AtUri(uri)) } }
+            partners.take(MAX_PARTNERS).mapNotNull { (uri, author) -> authors[author]?.let { GroupPartner(it, uri = AtUri(uri)) } }
         }
         .filterValues { it.isNotEmpty() }
 }

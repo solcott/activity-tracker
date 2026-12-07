@@ -73,6 +73,7 @@
     },
     "detailsView": {
       "type": "object",
+      "description": "A details record and the tier (a visibility) it is stored in.",
       "required": ["visibility", "record"],
       "properties": {
         "visibility": { "type": "string", "knownValues": ["public", "followers", "mutuals", "self"], "description": "The tier the record is stored in." },
@@ -269,9 +270,9 @@
         "widthCm": { "type": "integer", "minimum": 1, "maximum": 100000, "description": "The typical width in centimetres: the length-weighted median of the known widths." },
         "gradePercent": { "type": "integer", "minimum": 0, "maximum": 1000, "description": "An agency's typical grade in percent: the steepest along at least 50 m of the line." },
         "lit": { "type": "string", "maxLength": 16, "knownValues": ["yes", "partly", "no"], "description": "Yes when at least 90% of the line is lit, no when at least 90% is known unlit and none lit, partly otherwise when any of it is lit." },
-        "dog": { "type": "string", "maxLength": 16, "knownValues": ["yes", "leashed", "no"], "description": "The strictest known rule for dogs along the line." },
+        "dog": { "type": "string", "maxLength": 16, "knownValues": ["no", "leashed", "yes"], "description": "The strictest known rule for dogs along the line." },
         "horse": { "type": "string", "maxLength": 16, "knownValues": ["designated", "yes", "no"], "description": "The most open known rule for horses along the line, so riders know whether they may meet them." },
-        "wheelchair": { "type": "string", "maxLength": 16, "knownValues": ["yes", "limited", "no"], "description": "No or limited when any of the line is; yes only when at least 90% of it is known accessible." },
+        "wheelchair": { "type": "string", "maxLength": 16, "knownValues": ["no", "limited", "yes"], "description": "No or limited when any of the line is; yes only when at least 90% of it is known accessible." },
         "seasons": { "type": "array", "minLength": 1, "maxLength": 6, "items": { "type": "string", "maxLength": 16, "knownValues": ["spring", "summer", "autumn", "winter", "dry_season", "wet_season"] }, "description": "The seasons it is open in. Empty is not allowed; a seasonal trail with no season known has seasonal set instead." },
         "seasonal": { "type": "boolean", "description": "True when it is open only part of the year, with no seasons or dates known." },
         "openFrom": { "type": "string", "minLength": 5, "maxLength": 5, "description": "The first day it is open each year, as MM-DD. Given only with openUntil." },
@@ -312,12 +313,12 @@
       "description": "Where one served trail detail came from and how riders see it (segments/trail-detail-suggestions). Never says who confirmed it.",
       "required": ["detail", "source"],
       "properties": {
-        "detail": { "type": "string", "maxLength": 32, "knownValues": ["surface", "smoothness", "sacScale", "mtbScale", "mtbScaleImba", "mtbScaleUphill", "pisteDifficulty", "pisteGrooming", "trailClass", "difficulty", "visibility", "width", "grade", "lit", "dog", "horse", "wheelchair", "season", "operator", "website"] },
+        "detail": { "type": "string", "maxLength": 32, "knownValues": ["difficulty", "sacScale", "mtbScale", "mtbScaleUphill", "mtbScaleImba", "pisteDifficulty", "pisteGrooming", "trailClass", "visibility", "surface", "smoothness", "width", "grade", "lit", "dog", "horse", "wheelchair", "season", "operator", "website"] },
         "source": { "type": "string", "maxLength": 16, "knownValues": ["osm", "usfs", "nps", "blm", "local", "imported", "community"], "description": "community when riders adopted it, imported when the importer's source is unknown, local for a mapped city, county or state dataset (the segment's attribution names it)." },
         "riders": { "type": "integer", "minimum": 0, "description": "For a community value: the distinct riders whose up votes adopted it." },
         "confirmations": { "type": "integer", "minimum": 0, "description": "Distinct riders who said the value in effect is still right in the last 365 days. Served by getSegment only." },
         "confirmedMonth": { "type": "string", "minLength": 7, "maxLength": 7, "description": "The month of the latest of those confirmations, YYYY-MM, served only once at least 2 riders confirmed. Served by getSegment only." },
-        "mayHaveChanged": { "type": "boolean", "description": "In the last 90 days at least 3 riders said it changed, outnumbering those who said it's still right. Served by getSegment only." },
+        "mayHaveChanged": { "type": "boolean", "default": false, "description": "In the last 90 days at least 3 riders said it changed, outnumbering those who said it's still right. Served by getSegment only." },
         "viewerConfirmation": { "type": "ref", "ref": "#trailDetailViewerVote", "description": "The viewer's own counted confirmation of the value in effect. Served by getSegment only." }
       }
     },
@@ -431,7 +432,7 @@
           "type": "string",
           "maxLength": 16,
           "knownValues": ["proposed", "active", "duplicate", "archived"],
-          "description": "Derived by the AppView, never read from the record. Absent or unknown means active."
+          "description": "Derived by the AppView, never read from the record: proposed while not yet ridden by enough athletes, duplicate of an earlier segment named by duplicateOf (never matched), archived when still proposed long after it was created (it keeps its efforts but gets no new ones). Absent or unknown means active."
         },
         "duplicateOf": { "type": "string", "format": "at-uri", "description": "The earlier segment this one duplicates, when status is duplicate." },
         "group": { "type": "string", "format": "at-uri", "description": "The segment naming this one's segment group, derived by the AppView (segments/segment-groups): segments of one kind that follow the same line, in any sport group and either direction, share it. Absent from older AppViews; treat the segment as alone then." },
@@ -516,13 +517,13 @@
       "type": "object",
       "properties": {
         "best": { "type": "ref", "ref": "#effortView", "description": "The viewer's own fastest effort on the segment; absent when they have none." },
-        "canProposeName": { "type": "boolean", "description": "The viewer may propose a name now (segments/segment-names). Served by getSegment only; absent means false." },
-        "canVoteOnNames": { "type": "boolean", "description": "The viewer may vote on name proposals: they have an effort on the segment. Served by getSegment only; absent means false." },
-        "canSuggestTrailDetails": { "type": "boolean", "description": "The viewer may suggest trail detail values (segments/trail-detail-suggestions): the segment is active, not a lift, and they're a regular. Served by getSegment only; absent means false." },
+        "canProposeName": { "type": "boolean", "default": false, "description": "The viewer may propose a name now (segments/segment-names). Served by getSegment only; absent means false." },
+        "canVoteOnNames": { "type": "boolean", "default": false, "description": "The viewer may vote on name proposals: they have an effort on the segment. Served by getSegment only; absent means false." },
+        "canSuggestTrailDetails": { "type": "boolean", "default": false, "description": "The viewer may suggest trail detail values (segments/trail-detail-suggestions): the segment is active, not a lift, and they're a regular. Served by getSegment only; absent means false." },
         "closedTrailDetails": { "type": "array", "maxLength": 32, "items": { "type": "string", "maxLength": 32 }, "description": "Details the viewer may not suggest now: in a cooldown after an adoption, or holding their own open suggestion. Served by getSegment only." },
-        "canVoteOnTrailDetails": { "type": "boolean", "description": "The viewer may confirm trail details and vote on suggestions: they have an effort on the segment. Served by getSegment only; absent means false." },
-        "recentEffort": { "type": "boolean", "description": "The viewer has an effort on the segment dated in the last 14 days. Served by getSegment only; absent means false." },
-        "canReportConditions": { "type": "boolean", "description": "The viewer may post a trail report on the segment now (segments/trail-reports): it is active and not a lift, they have an effort on it that began in the last 30 days, and they haven't reached today's limit. Served by getSegment only; absent means false." },
+        "canVoteOnTrailDetails": { "type": "boolean", "default": false, "description": "The viewer may confirm trail details and vote on suggestions: they have an effort on the segment. Served by getSegment only; absent means false." },
+        "recentEffort": { "type": "boolean", "default": false, "description": "The viewer has an effort on the segment dated in the last 14 days. Served by getSegment only; absent means false." },
+        "canReportConditions": { "type": "boolean", "default": false, "description": "The viewer may post a trail report on the segment now (segments/trail-reports): it is active and not a lift, they have an effort on it that began in the last 30 days, and they haven't reached today's limit. Served by getSegment only; absent means false." },
         "lastEffortAt": { "type": "string", "format": "datetime", "description": "When the viewer's newest effort on the segment began, only when that was in the last 30 days. Served by getSegment only." }
       }
     },
@@ -695,8 +696,8 @@
     "diveSiteViewerState": {
       "type": "object",
       "properties": {
-        "canProposeName": { "type": "boolean", "description": "The viewer may propose a name now (dive-sites/site-names). Served by getDiveSite only; absent means false." },
-        "canVoteOnNames": { "type": "boolean", "description": "The viewer may vote on name proposals: they have a visit to the site. Served by getDiveSite only; absent means false." }
+        "canProposeName": { "type": "boolean", "default": false, "description": "The viewer may propose a name now (dive-sites/site-names). Served by getDiveSite only; absent means false." },
+        "canVoteOnNames": { "type": "boolean", "default": false, "description": "The viewer may vote on name proposals: they have a visit to the site. Served by getDiveSite only; absent means false." }
       }
     },
     "diveSiteViewBasic": {
@@ -735,9 +736,10 @@
     },
     "diveSiteMonth": {
       "type": "object",
+      "description": "One calendar month's dives at a site.",
       "required": ["month", "dives"],
       "properties": {
-        "month": { "type": "integer", "minimum": 1, "maximum": 12 },
+        "month": { "type": "integer", "minimum": 1, "maximum": 12, "description": "1 for January to 12 for December." },
         "dives": { "type": "integer", "minimum": 1 },
         "medianTemperature": { "type": "integer", "description": "Tenths of a degree Celsius." },
         "medianVisibility": { "type": "integer", "minimum": 0, "description": "Centimeters." }
@@ -920,7 +922,7 @@
         "up": { "type": "integer", "minimum": 0, "description": "Counted up votes; final once closed." },
         "down": { "type": "integer", "minimum": 0, "description": "Counted down votes; final once closed." },
         "viewerVote": { "type": "ref", "ref": "#segmentNameViewerVote" },
-        "canVote": { "type": "boolean", "description": "The viewer may vote now: the proposal is open and they have an effort on the segment (a visit to the site). Absent means false." }
+        "canVote": { "type": "boolean", "default": false, "description": "The viewer may vote now: the proposal is open and they have an effort on the segment (a visit to the site). Absent means false." }
       }
     },
     "importCardView": {
@@ -954,6 +956,7 @@
     },
     "cardRoute": {
       "type": "object",
+      "description": "A route as feed.activity#polyline and polylineGaps give it.",
       "required": ["polyline"],
       "properties": {
         "polyline": { "type": "string", "description": "As feed.activity#polyline." },

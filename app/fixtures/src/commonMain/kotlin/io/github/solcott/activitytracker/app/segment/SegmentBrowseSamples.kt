@@ -117,7 +117,7 @@ object SegmentBrowseSamples {
     /** Pine St, a road with an athlete's segment on it. */
     private val pineSt =
         fakePath("pine", name = "Pine St", kind = PathKind.ROAD, lengthMeters = 3_200, sports = listOf(SegmentSportGroup.RIDE))
-            .copy(trail = TrailAttributes(mtbScale = 0, surfaces = listOf(TrailSurface(TrailSurfaces.PAVED, 100))))
+            .copy(trail = TrailAttributes(mtbScale = 0, surfaces = listOf(TrailSurface(TrailSurfaces.PAVED, percent = 100))))
 
     private val sprint = fakeSegment("3ksprint", record = fakeSegmentRecord("Pine St sprint"), distanceMeters = 600)
 
@@ -224,7 +224,7 @@ object SegmentBrowseSamples {
             name = "Rush Trail",
             lengthMeters = 7_564,
             groupCount = 21,
-            oneWays = listOf(PathOneWay(SegmentSportGroup.RIDE, "downhill")),
+            oneWays = listOf(PathOneWay(SegmentSportGroup.RIDE, direction = "downhill")),
         )
 
     /** Searching "rush" here: the one-way trail Rush, saying it goes downhill only. */

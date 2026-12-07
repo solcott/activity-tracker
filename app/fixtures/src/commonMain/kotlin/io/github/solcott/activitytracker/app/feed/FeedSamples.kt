@@ -64,13 +64,13 @@ object FeedSamples {
             count = 312,
             earliestStartedAt = Fixed.NOW - (7 * 365).days,
             latestStartedAt = Fixed.NOW - 30.days,
-            sports = listOf(SportCount(Sport.RIDE, 201), SportCount(Sport.RUN, 98), SportCount(Sport.SWIM, 13)),
+            sports = listOf(SportCount(Sport.RIDE, count = 201), SportCount(Sport.RUN, count = 98), SportCount(Sport.SWIM, count = 13)),
             distance = 14_380_000,
             routes = List(4) { CardRoute(Fixed.POLYLINE) },
             postedAt = Fixed.NOW - 2.hours,
         )
 
-    private val items: ImmutableList<TimelineItem> = activities.map(TimelineItem::Activity).toImmutableList()
+    private val items: ImmutableList<TimelineItem> = activities.toImmutableList()
 
     private fun state(content: ContentState<ImmutableList<TimelineItem>>) =
         FeedState(
@@ -109,9 +109,9 @@ object FeedSamples {
             state(
                 ContentStates.loaded(
                     persistentListOf(
-                        TimelineItem.ImportCard(importCard),
-                        TimelineItem.Activity(activities[0]),
-                        TimelineItem.Activity(activities[1]),
+                        importCard,
+                        activities[0],
+                        activities[1],
                     ),
                 ),
             )
@@ -122,10 +122,10 @@ object FeedSamples {
             state(
                     ContentStates.loaded(
                         persistentListOf(
-                            TimelineItem.Post(fakePost()),
-                            TimelineItem.Activity(activities[0]),
-                            TimelineItem.Post(fakeAdoptedPost()),
-                            TimelineItem.Activity(activities[1]),
+                            fakePost(),
+                            activities[0],
+                            fakeAdoptedPost(),
+                            activities[1],
                         ),
                     ),
                 )
@@ -134,8 +134,7 @@ object FeedSamples {
     /** Loaded, with Carol's post in the timeline through Bob's repost, above an activity (feed/reposts). */
     val reposted: FeedState
         get() =
-            state(ContentStates.loaded(persistentListOf(TimelineItem.Repost(fakeRepostedPost()), TimelineItem.Activity(activities[0]))))
-                .copy(reporting = Reporting(available = true))
+            state(ContentStates.loaded(persistentListOf(fakeRepostedPost(), activities[0]))).copy(reporting = Reporting(available = true))
 
     /** Loaded, with quotes (feed/quote-posts): of a shared proposal, of another quote, and of a post that's gone. */
     val quotes: FeedState
@@ -143,9 +142,9 @@ object FeedSamples {
             state(
                     ContentStates.loaded(
                         persistentListOf(
-                            TimelineItem.Post(fakeQuote()),
-                            TimelineItem.Post(fakeQuoteOfQuote()),
-                            TimelineItem.Post(fakeUnavailableQuote()),
+                            fakeQuote(),
+                            fakeQuoteOfQuote(),
+                            fakeUnavailableQuote(),
                         ),
                     ),
                 )
@@ -177,18 +176,14 @@ object FeedSamples {
             state(
                     ContentStates.loaded(
                         persistentListOf(
-                            TimelineItem.Activity(ActivityCardSamples.mosaic),
-                            TimelineItem.Post(fakePost()),
-                            TimelineItem.Activity(ActivityCardSamples.splits),
-                            TimelineItem.Activity(
-                                ActivityCardSamples.depth.copy(
-                                    record = ActivityCardSamples.depth.record.copy(startedAt = Fixed.STARTED_AT - 1.days),
-                                ),
+                            ActivityCardSamples.mosaic,
+                            fakePost(),
+                            ActivityCardSamples.splits,
+                            ActivityCardSamples.depth.copy(
+                                record = ActivityCardSamples.depth.record.copy(startedAt = Fixed.STARTED_AT - 1.days),
                             ),
-                            TimelineItem.Activity(
-                                ActivityCardSamples.strength.copy(
-                                    record = ActivityCardSamples.strength.record.copy(startedAt = Fixed.STARTED_AT - 1.hours),
-                                ),
+                            ActivityCardSamples.strength.copy(
+                                record = ActivityCardSamples.strength.record.copy(startedAt = Fixed.STARTED_AT - 1.hours),
                             ),
                         ),
                     ),

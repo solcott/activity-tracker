@@ -47,11 +47,14 @@ class PathMediaTest : SegmentTestBase() {
         application { appView(withImporter, db, verifier, PdsLookup { "http://pds.test" }) }
         commit(importer, Nsid.FEED_PATH, "oak", oakVista())
         val view = client.xrpcOk(GetPath.method, mapOf("uri" to pathUri("oak")), viewer = carol).path
-        assertEquals(OfficialTextView("A loop above the city.\n\nBring water.", "Draper City GIS Division", "CC-BY-4.0"), view.description)
+        assertEquals(
+            OfficialTextView("A loop above the city.\n\nBring water.", attribution = "Draper City GIS Division", license = "CC-BY-4.0"),
+            view.description,
+        )
         val photo = assertNotNull(view.photo)
         assertTrue(photo.image.fullsize.endsWith("/img/media/$importer/$photoCid"), photo.image.fullsize)
         assertEquals("Oak Vista Trail", photo.image.alt)
-        assertEquals(AspectRatio(2000, 1500), photo.image.aspectRatio)
+        assertEquals(AspectRatio(2000, height = 1500), photo.image.aspectRatio)
         assertEquals("Draper City GIS Division" to "CC-BY-4.0", photo.attribution to photo.license)
 
         val noRedirects = createClient { followRedirects = false }
@@ -129,7 +132,10 @@ class PathMediaTest : SegmentTestBase() {
         val output = client.xrpcOk(GetPath.method, mapOf("uri" to pathUri("rush")), viewer = carol)
         assertNull(output.path.description, "the trail's own media are its own")
         val limelight = output.sections.single { it.name == "Limelight" }
-        assertEquals(OfficialTextView("A downhill only trail.", "Draper City GIS Division", "CC-BY-4.0"), limelight.description)
+        assertEquals(
+            OfficialTextView("A downhill only trail.", attribution = "Draper City GIS Division", license = "CC-BY-4.0"),
+            limelight.description,
+        )
         val photo = assertNotNull(limelight.photo)
         assertTrue(photo.image.fullsize.endsWith("/img/media/$importer/$photoCid"), photo.image.fullsize)
         assertEquals("Limelight", photo.image.alt)

@@ -70,6 +70,7 @@ import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SearchActors
 import io.github.solcott.activitytracker.lexicon.app.TrainingLoad
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.channels
 import io.github.solcott.activitytracker.lexicon.app.mergeStreams
 import io.github.solcott.activitytracker.lexicon.atproto.RepoErrors
 import io.github.solcott.activitytracker.lexicon.atproto.Space
@@ -594,9 +595,9 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
                                             GetActivityStreams.Output.serializer(),
                                             GetActivityStreams.Output(
                                                 uri,
-                                                visibility,
-                                                emptyList(),
-                                                streamsData[uri.rkey] ?: ActivityStreamData(time = listOf(0)),
+                                                visibility = visibility,
+                                                channels = emptyList(),
+                                                data = streamsData[uri.rkey] ?: ActivityStreamData(time = listOf(0)),
                                                 trainingLoad = streamsLoad[uri.rkey],
                                             ),
                                         ),
@@ -634,11 +635,11 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
         val tier = { t: String -> if (t == repo) Visibility.PUBLIC else t }
         return GetActivityStreams.Output(
             uri,
-            tier(parts.first().first),
-            data.channels,
-            data,
+            visibility = tier(parts.first().first),
+            channels = data.channels,
+            data = data,
             trainingLoad = streamsLoad[uri.rkey],
-            parts = parts.map { (t, d) -> GetActivityStreams.StreamsPart(tier(t), d.channels) },
+            parts = parts.map { (t, d) -> GetActivityStreams.StreamsPart(tier(t), channels = d.channels) },
         )
     }
 

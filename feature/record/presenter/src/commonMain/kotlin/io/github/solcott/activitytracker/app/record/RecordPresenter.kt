@@ -43,7 +43,7 @@ import io.github.solcott.activitytracker.data.recording.RecordFigureTiles
 import io.github.solcott.activitytracker.data.segments.LiveSegmentSource
 import io.github.solcott.activitytracker.data.sport.RecentActivityTypes
 import io.github.solcott.activitytracker.data.sport.SportCatalog
-import io.github.solcott.activitytracker.lexicon.app.ActivityMedia
+import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.Sport
@@ -202,7 +202,7 @@ fun RecordPresenter(
             description = form.description,
             diveSite = null,
             media = (taken + form.media).toImmutableList(),
-            maxMedia = ActivityMedia.MAX,
+            maxMedia = ActivityRecord.MAX_MEDIA,
             eventSink = { event ->
                 when (event) {
                     is DetailsEvent.RemoveMedia ->
@@ -213,7 +213,7 @@ fun RecordPresenter(
                             form.onEvent(DetailsEvent.RemoveMedia(event.index - photos.size))
                         }
                     is DetailsEvent.PhotosPicked -> {
-                        val room = ActivityMedia.MAX - photos.size - form.media.size
+                        val room = ActivityRecord.MAX_MEDIA - photos.size - form.media.size
                         if (room > 0) form.onEvent(DetailsEvent.PhotosPicked(event.photos.take(room).toImmutableList()))
                     }
                     else -> form.onEvent(event)
@@ -264,7 +264,7 @@ fun RecordPresenter(
                 .mapNotNull { photo -> photo.latitude?.let { lat -> photo.longitude?.let { PhotoMark(photo.id, GeoPoint(lat, it)) } } }
                 .toImmutableList(),
         photoCount = photos.size,
-        maxPhotos = ActivityMedia.MAX,
+        maxPhotos = ActivityRecord.MAX_MEDIA,
         photoJustTaken = photoJustTaken?.takeIf { id -> photos.any { it.id == id } },
         details = details,
         heart = heart.field,
@@ -321,7 +321,7 @@ fun RecordPresenter(
                     val kept =
                         recorder.addPhoto(
                             RecordingPhoto(clock.now(), photo.bytes.toByteArray(), photo.mimeType, photo.width, photo.height),
-                            maxPhotos = ActivityMedia.MAX,
+                            maxPhotos = ActivityRecord.MAX_MEDIA,
                         )
                     if (kept) photoJustTaken = recorder.photos.value.lastOrNull()?.id
                 }

@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.CardPreview
 import io.github.solcott.activitytracker.lexicon.app.GetActivity
+import io.github.solcott.activitytracker.lexicon.app.MAX_PREVIEW
 import io.github.solcott.activitytracker.lexicon.app.SkiRun
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
@@ -70,7 +71,7 @@ class FeedCardPreviewsTest {
         val served = assertNotNull(record.lapSpeeds)
         assertEquals(ActivityRecord.MAX_PREVIEW, served.size)
         assertEquals(0L, served.first(), "nothing negative")
-        assertEquals(listOf(SkiRun(0, 400)), record.skiRuns)
+        assertEquals(listOf(SkiRun(0, descent = 400)), record.skiRuns)
         assertEquals(CardPreview.RUNS, record.cardPreview)
     }
 }

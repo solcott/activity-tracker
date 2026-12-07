@@ -223,7 +223,7 @@ internal fun JdbcTransaction.threadPage(
             .toList()
     val next = nextCursor(threads, pageSize) { cursorOf(it[first], it[Comments.threadUri]) }
     val threadUris = threads.map { it[Comments.threadUri] }
-    if (threadUris.isEmpty()) return GetComments.Output(params.uri, emptyList(), next, emptyList())
+    if (threadUris.isEmpty()) return GetComments.Output(params.uri, comments = emptyList(), cursor = next, threads = emptyList())
     val isRoot = Comments.uri eq Comments.threadUri
     val rootRows = listedRows(subject, listed and (Comments.uri inList threadUris) and isRoot)
     val replyCount = Comments.uri.count()

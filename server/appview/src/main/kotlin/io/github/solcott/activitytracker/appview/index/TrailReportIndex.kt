@@ -12,6 +12,8 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.TrailCondition
 import io.github.solcott.activitytracker.lexicon.app.TrailReportRecord
+import io.github.solcott.activitytracker.lexicon.app.clampText
+import io.github.solcott.activitytracker.lexicon.app.known
 import kotlin.time.Duration.Companion.days
 import kotlinx.serialization.json.JsonObject
 import org.jetbrains.exposed.v1.core.and
@@ -47,7 +49,7 @@ internal const val TRAIL_REPORTS_PER_DAY = 5
 @Suppress("ReturnCount") // Each reason a report is dropped.
 internal fun JdbcTransaction.upsertTrailReport(json: JsonObject, author: Did, uri: AtUri, cid: String, now: Long) {
     val record = AtJson.decodeFromJsonElement(TrailReportRecord.serializer(), json)
-    val tags = TrailCondition.known(record.conditions.take(TrailCondition.MAX))
+    val tags = TrailCondition.known(record.conditions.take(TrailReportRecord.MAX_CONDITIONS))
     val photos = boundedPhotos(record.images.take(TrailReportRecord.MAX_IMAGES)).orEmpty()
     val stored =
         TrailReports.select(TrailReports.indexedAt, TrailReports.dayUtc, TrailReports.segmentUri)

@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.segment
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
+import io.github.solcott.activitytracker.lexicon.app.snow
 
 /**
  * A sport chip of Trails & roads (segments/segment-browse): one `SegmentSportGroup`, or [SNOW] for every group on snow, which [SnowKind]

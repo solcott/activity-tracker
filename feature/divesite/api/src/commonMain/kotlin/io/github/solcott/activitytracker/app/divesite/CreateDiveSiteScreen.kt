@@ -9,8 +9,10 @@ import io.github.solcott.activitytracker.app.RouteMap
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.app.DEFAULT_RADIUS
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteRecord
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteView
+import io.github.solcott.activitytracker.lexicon.app.MIN_RADIUS
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import io.github.solcott.uistate.ContentState
@@ -39,7 +41,7 @@ data class CreateDiveSiteState(
     val name: TextFieldState = textFieldStateOf(),
     /** [name] has more than spaces, and isn't longer than [DiveSiteRecord.MAX_NAME_GRAPHEMES]. */
     val named: Boolean = false,
-    /** Meters, [DiveSiteRecord.MIN_RADIUS] to [DiveSiteRecord.MAX_RADIUS]. */
+    /** Meters, [minRadius] to [maxRadius]. */
     val radius: Int = DiveSiteRecord.DEFAULT_RADIUS,
     /** The dive and its Map category are public, so the site names it as its source. */
     val namesDive: Boolean = false,
@@ -55,6 +57,14 @@ data class CreateDiveSiteState(
     val openStrip: CreateDiveSiteStrip? = CreateDiveSiteStrip.Radius,
     val eventSink: (CreateDiveSiteEvent) -> Unit = {},
 ) : CircuitUiState {
+    /** The smallest [radius] a site may have, in meters: the lexicon's minimum, which both UIs' sliders start at. */
+    val minRadius: Int
+        get() = DiveSiteRecord.MIN_RADIUS
+
+    /** The largest [radius] a site may have, in meters: the lexicon's maximum, where both UIs' sliders end. */
+    val maxRadius: Int
+        get() = DiveSiteRecord.MAX_RADIUS
+
     /** A site that can be made, a name, and nothing pending. */
     val canPublish: Boolean
         get() = unavailable == null && outline != null && named && !publishing && !limitReached

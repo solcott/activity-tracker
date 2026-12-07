@@ -6,6 +6,9 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentViewerState
 import io.github.solcott.activitytracker.lexicon.app.TrailCondition
 import io.github.solcott.activitytracker.lexicon.app.TrailConditions
 import io.github.solcott.activitytracker.lexicon.app.TrailReportRecord
+import io.github.solcott.activitytracker.lexicon.app.known
+import io.github.solcott.activitytracker.lexicon.app.onTrail
+import io.github.solcott.activitytracker.lexicon.app.surface
 import io.github.solcott.activitytracker.lexicon.atproto.BlobRef
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import kotlin.test.Test
@@ -35,7 +38,7 @@ class TrailReportSerializationTest {
                         ActivityMedia.Image(
                             image = BlobRef(ref = BlobRef.Link("bafkphoto"), mimeType = "image/webp", size = 120_000),
                             alt = "Fallen tree",
-                            aspectRatio = AspectRatio(4, 3),
+                            aspectRatio = AspectRatio(4, height = 3),
                         ),
                     ),
                 createdAt = at,

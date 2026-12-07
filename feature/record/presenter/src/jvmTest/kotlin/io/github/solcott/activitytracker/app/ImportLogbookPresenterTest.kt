@@ -80,9 +80,9 @@ class ImportLogbookPresenterTest {
             record =
                 ActivityRecord(
                     Sport.DIVE,
-                    Instant.parse(start),
-                    2400,
-                    Instant.parse("2026-09-21T00:00:00Z"),
+                    startedAt = Instant.parse(start),
+                    elapsedTime = 2400,
+                    createdAt = Instant.parse("2026-09-21T00:00:00Z"),
                     title = title,
                     device = "Garmin Descent Mk3",
                 ),

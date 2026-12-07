@@ -1,6 +1,11 @@
 package io.github.solcott.activitytracker.lexicon
 
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
+import io.github.solcott.activitytracker.lexicon.app.clampText
+import io.github.solcott.activitytracker.lexicon.app.publishedDescription
+import io.github.solcott.activitytracker.lexicon.app.publishedTitle
+import io.github.solcott.activitytracker.lexicon.app.textFits
+import io.github.solcott.activitytracker.lexicon.app.textLength
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
