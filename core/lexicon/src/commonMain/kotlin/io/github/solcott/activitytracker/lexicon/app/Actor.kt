@@ -132,7 +132,9 @@ val TrainingDetails.Companion.MAX_THRESHOLD_SPEED: Long
 
 /** The modes that let the athlete be grouped: [GroupMode.CONNECTED] and [GroupMode.ANYONE], never an unknown value. */
 val GroupMode.ON: List<String>
-    get() = listOf(GroupMode.CONNECTED, GroupMode.ANYONE)
+    get() = GROUP_MODES_ON
+
+private val GROUP_MODES_ON = listOf(GroupMode.CONNECTED, GroupMode.ANYONE)
 
 /** Whether [mode] lets the athlete be grouped: one of [ON]. */
 fun GroupMode.isOn(mode: String?): Boolean = mode in ON

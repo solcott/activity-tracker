@@ -62,11 +62,16 @@ fun TrailSources.Companion.of(byDetail: Map<String, String>): TrailSources? {
 
 /** The sources a record's [TrailSources] may name. */
 val TrailSource.imports: List<String>
-    get() = listOf(OSM, USFS, NPS, BLM, LOCAL)
+    get() = TRAIL_SOURCE_IMPORTS
+
+private val TRAIL_SOURCE_IMPORTS = listOf(TrailSource.OSM, TrailSource.USFS, TrailSource.NPS, TrailSource.BLM, TrailSource.LOCAL)
 
 /** The details riders may suggest: all but the official ([TRAIL_CLASS], [OPERATOR], [WEBSITE]) and the measured ([GRADE]). */
 val TrailDetail.suggestable: List<String>
-    get() = all - setOf(TRAIL_CLASS, GRADE, OPERATOR, WEBSITE)
+    get() = SUGGESTABLE_DETAILS
+
+private val SUGGESTABLE_DETAILS =
+    TrailDetail.all - setOf(TrailDetail.TRAIL_CLASS, TrailDetail.GRADE, TrailDetail.OPERATOR, TrailDetail.WEBSITE)
 
 /** [TrailAttributes.widthCm] a suggested width kind stores: the middle of each kind's range. */
 val TrailDetail.SINGLETRACK_CM: Int
@@ -75,6 +80,7 @@ val TrailDetail.DOUBLETRACK_CM: Int
     get() = 200
 val TrailDetail.ROAD_WIDTH_CM: Int
     get() = 400
+
 /** Where each width kind starts, as the Width row reads it (segments/trail-attributes). */
 val TrailDetail.DOUBLETRACK_FROM_CM: Int
     get() = 150

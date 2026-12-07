@@ -15,7 +15,17 @@ import kotlinx.serialization.json.JsonElement
 
 /** Every [ModReasonType], in the order a report sheet offers them. */
 val ModReasonType.ALL: List<String>
-    get() = listOf(RUDE, SPAM, VIOLATION, MISLEADING, NSFW, OTHER)
+    get() = MOD_REASON_TYPES
+
+private val MOD_REASON_TYPES =
+    listOf(
+        ModReasonType.RUDE,
+        ModReasonType.SPAM,
+        ModReasonType.VIOLATION,
+        ModReasonType.MISLEADING,
+        ModReasonType.NSFW,
+        ModReasonType.OTHER,
+    )
 
 /** `org.atgrp.internal.defs#actorView` (group-host's own): a person as a view names them. */
 @Serializable data class AtgrpActorView(val did: Did, val handle: String? = null)

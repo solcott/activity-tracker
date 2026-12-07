@@ -67,7 +67,9 @@ fun LeaderboardPeriod.current(period: String): String =
 
 /** The roles that may open subjects ([GetSubject]). */
 val GetModerationRole.MODERATOR_ROLES: Set<String>
-    get() = setOf("admin", "moderator")
+    get() = MODERATOR_ROLE_NAMES
+
+private val MODERATOR_ROLE_NAMES = setOf("admin", "moderator")
 
 /** Page size bounds shared by every paginated query. */
 object Paging {
