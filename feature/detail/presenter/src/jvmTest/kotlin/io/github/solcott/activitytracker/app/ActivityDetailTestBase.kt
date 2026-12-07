@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.app.detail.ActivityDetailPresenter
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.detail.ActivityDetailState
 import io.github.solcott.activitytracker.app.interactions.LikesList
+import io.github.solcott.uistate.isLoading
 
 /** The loaded page; null until the activity first loads. */
 internal fun ActivityDetailState.page(): ActivityDetailPage? = content.data
@@ -51,7 +52,7 @@ open class ActivityDetailTestBase : ActivityTestBase() {
 
     protected suspend fun ReceiveTurbine<ActivityDetailState>.awaitLikes(done: (LikesList) -> Boolean): ActivityDetailPage {
         var state = awaitLoaded()
-        while (state.likesList?.let { !it.isLoading && done(it) } != true) state = awaitLoaded()
+        while (state.likesList?.let { !it.content.isLoading && done(it) } != true) state = awaitLoaded()
         return state
     }
 }

@@ -565,12 +565,7 @@ object ActivityDetailSamples {
                 "likesShown" to
                     state(
                         page.copy(
-                            likesList =
-                                LikesList(
-                                    persistentListOf(fakeProfileBasic(Fixed.CAROL), fakeProfileBasic(Fixed.BOB)),
-                                    isLoading = false,
-                                    error = null,
-                                ),
+                            likesList = LikesList.of(persistentListOf(fakeProfileBasic(Fixed.CAROL), fakeProfileBasic(Fixed.BOB))),
                         ),
                     ),
                 "combineSuggestion" to

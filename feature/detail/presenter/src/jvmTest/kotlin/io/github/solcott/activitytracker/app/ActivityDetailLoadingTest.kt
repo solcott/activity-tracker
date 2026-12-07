@@ -9,6 +9,7 @@ import com.slack.circuit.retained.RetainedStateRegistry
 import io.github.solcott.activitytracker.app.detail.ActivityDetailEvent
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.detail.ActivityDetailState
+import io.github.solcott.activitytracker.app.interactions.LikesListEvent
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
@@ -226,8 +227,15 @@ class ActivityDetailLoadingTest : ActivityDetailTestBase() {
             val loaded = awaitUntil { it.settled() }.page()!!
             unreachable = true
             loaded.eventSink(ActivityDetailEvent.ToggleLikesList)
-            val failed = awaitLikes { it.error != null }.likesList!!
-            assertEquals(UiError(UiError.Kind.LoadLikes, DataError.Network), failed.error)
+            val failed = awaitLikes { it.content.errorOrNull != null }.likesList!!
+            assertEquals(
+                ContentShown.Failure(UiError(UiError.Kind.LoadLikes, DataError.Network)),
+                ContentShown.of(failed.content, failed.errorKind),
+            )
+            // Retry reads them again.
+            unreachable = false
+            failed.eventSink(LikesListEvent.Retry)
+            awaitLikes { it.content.hasLoaded }
             cancelAndIgnoreRemainingEvents()
         }
     }

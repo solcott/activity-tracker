@@ -8,6 +8,8 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.CommentView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.textfield.TextFieldState
+import io.github.solcott.dataresult.Origin
+import io.github.solcott.uistate.ContentState
 import io.github.solcott.uistate.LoadStatus
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -129,10 +131,30 @@ sealed interface RepliesState {
     data class Failed(val error: UiError) : RepliesState
 }
 
-/** Who liked a subject, or reposted a post (feed/reposts), once the viewer has shown the list. */
+/**
+ * Who liked a subject, or reposted a post (feed/reposts), once the viewer has shown the list: [content] as it loads (ui/content-loading),
+ * failing as [errorKind], read again on [LikesListEvent.Retry].
+ */
 @Immutable
 data class LikesList(
-    val athletes: ImmutableList<ProfileViewBasic>,
-    val isLoading: Boolean,
-    val error: UiError?,
-)
+    val content: ContentState<ImmutableList<ProfileViewBasic>>,
+    val errorKind: UiError.Kind = UiError.Kind.LoadLikes,
+    val eventSink: (LikesListEvent) -> Unit = {},
+) {
+    /** The athletes listed, empty until they load. */
+    val athletes: ImmutableList<ProfileViewBasic>
+        get() = content.data
+
+    companion object {
+        /** [athletes], loaded. */
+        fun of(athletes: ImmutableList<ProfileViewBasic>, errorKind: UiError.Kind = UiError.Kind.LoadLikes): LikesList =
+            LikesList(ContentState(athletes, Origin.Network, LoadStatus.Idle), errorKind)
+    }
+}
+
+/** What a [LikesList] is asked. */
+@Immutable
+sealed interface LikesListEvent {
+    /** Read the list again after it failed. */
+    data object Retry : LikesListEvent
+}

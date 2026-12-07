@@ -31,6 +31,7 @@ import io.github.solcott.activitytracker.lexicon.app.PostEmbedView
 import io.github.solcott.activitytracker.lexicon.app.PostView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.uistate.isLoading
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -146,7 +147,7 @@ class PostPagePresenterTest : ActivityTestBase() {
             state.eventSink(PostPageEvent.Post(PostEvent.Repost(state.content.data!!.post)))
             awaitPage { it.post.viewer?.repost != null }
             state.eventSink(PostPageEvent.ToggleRepostsList)
-            val listed = awaitPage { list -> list.repostsList?.let { !it.isLoading && it.athletes.size == 2 } == true }
+            val listed = awaitPage { list -> list.repostsList?.let { !it.content.isLoading && it.athletes.size == 2 } == true }
             assertEquals(listOf(alice.value, "did:plc:carol"), listed.repostsList!!.athletes.map { it.did.value })
             state.eventSink(PostPageEvent.ToggleRepostsList)
             awaitPage { it.repostsList == null }

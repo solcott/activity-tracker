@@ -543,6 +543,7 @@ typealias CommentMenuItem = InteractionsPackage.CommentMenuItem
 typealias CommentConfirmation = InteractionsPackage.CommentConfirmation
 typealias CommentAction = InteractionsPackage.CommentAction
 typealias LikesList = InteractionsPackage.LikesList
+typealias LikesListEvent = InteractionsPackage.LikesListEvent
 typealias CommentsPreview = InteractionsPackage.CommentsPreview
 typealias CommentPreviewRow = InteractionsPackage.CommentPreviewRow
 typealias CommentsPreviewEvent = InteractionsPackage.CommentsPreviewEvent

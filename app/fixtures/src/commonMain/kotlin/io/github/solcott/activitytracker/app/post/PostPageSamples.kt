@@ -57,7 +57,7 @@ object PostPageSamples {
         get() =
             PostPageState(
                 ContentStates.loaded(
-                    page.copy(likesList = LikesList(persistentListOf(fakeProfileBasic(Fixed.CAROL)), isLoading = false, error = null)),
+                    page.copy(likesList = LikesList.of(persistentListOf(fakeProfileBasic(Fixed.CAROL)))),
                 ),
                 eventSink = {},
             )
@@ -68,7 +68,7 @@ object PostPageSamples {
             val reposted =
                 post.copy(repostCount = 2, viewer = PostViewerState(repost = fakeRepostedPost(reposted = true).post.viewer?.repost))
             val list =
-                LikesList(persistentListOf(fakeProfileBasic(Fixed.ALICE), fakeProfileBasic(Fixed.CAROL)), isLoading = false, error = null)
+                LikesList.of(persistentListOf(fakeProfileBasic(Fixed.ALICE), fakeProfileBasic(Fixed.CAROL)), UiError.Kind.LoadReposts)
             return PostPageState(ContentStates.loaded(page.copy(post = reposted, repostsList = list)), eventSink = {})
         }
 

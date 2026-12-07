@@ -47,24 +47,22 @@ extension AccountRow where Trailing == EmptyView {
     }
 }
 
-/// Who liked or reposted something, under its toggle: progress while they load, why they couldn't, `empty` when no one has (a list
-/// that is only offered with likes passes none), or a row per athlete opening their profile.
+/// Who liked or reposted something, under its toggle: progress while they load, why they couldn't with Retry, `empty` when no one
+/// has (a list that is only offered with likes passes none), or a row per athlete opening their profile.
 struct LikersList: View {
     let list: LikesList
     var empty: Text?
     let open: (ProfileViewBasic) -> Void
 
     var body: some View {
-        let athletes = list.athletes.elements(as: ProfileViewBasic.self)
-        if list.isLoading {
-            AppProgress(small: true).frame(maxWidth: .infinity)
-        } else if let error = list.error {
-            ErrorMessage(error, layout: .row)
-        } else if athletes.isEmpty, let empty {
-            empty.foregroundStyle(.secondary)
-        } else {
-            ForEach(athletes, id: \.did.value) { athlete in
-                AccountRow(athlete, opens: { open(athlete) })
+        ContentStateRows(list.content, errorKind: list.errorKind, retry: { list.eventSink(LikesListEvent.Retry.shared) }) {
+            let athletes = list.athletes.elements(as: ProfileViewBasic.self)
+            if athletes.isEmpty, let empty {
+                empty.foregroundStyle(.secondary)
+            } else {
+                ForEach(athletes, id: \.did.value) { athlete in
+                    AccountRow(athlete, opens: { open(athlete) })
+                }
             }
         }
     }
