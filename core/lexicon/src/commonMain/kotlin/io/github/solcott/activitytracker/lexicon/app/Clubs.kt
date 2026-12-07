@@ -1,5 +1,9 @@
 package io.github.solcott.activitytracker.lexicon.app
 
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
+
 /*
  * Clubs (`app.activitytracker.club.*`), built on Atmosphere Groups (`lexicon.atgrp`): a club's name, description, avatar, website and
  * join policy are its `org.atgrp.about` and `config`; what's ours is its [ClubProfileRecord] and the AppView's views. The schema types
@@ -24,6 +28,14 @@ object ClubRole {
      * AppView treats its holder as a non-member.
      */
     const val BANNED = "banned"
+    /**
+     * A member a steward club lets post trail updates as the club (clubs/trail-stewards): it writes `club.trailUpdate` into the club's
+     * trails space and nothing else beyond what `member` grants.
+     */
+    const val STEWARD = "steward"
+
+    /** The roles that may post a steward club's trail updates. */
+    val TRAIL_POSTERS: Set<String> = setOf(OWNER, ADMIN, STEWARD)
 
     /** The roles that open Manage club. */
     val MANAGERS: Set<String> = setOf(OWNER, ADMIN, MODERATOR)
@@ -46,3 +58,15 @@ fun ClubLabelReason.Companion.of(reasonType: String?, rule: String?): ClubLabelR
     val title = rule?.trim()?.ifEmpty { null }?.take(ClubLabelReason.MAX_RULE_LENGTH)
     return if (type == null && title == null) null else ClubLabelReason(reasonType = type, rule = title)
 }
+
+/** The longest a trail update applies (segments/trail-updates). */
+val ClubTrailUpdateRecord.Companion.MAX_LIFETIME: Duration
+    get() = 90.days
+
+/** When a trail update stops applying: its `expiresAt`, never more than [MAX_LIFETIME] after it was created. */
+val ClubTrailUpdateRecord.effectiveExpiry: Instant
+    get() = minOf(expiresAt, createdAt + ClubTrailUpdateRecord.MAX_LIFETIME)
+
+/** [status] as a reader treats it: open or closed, else none (an unknown value is ignored). */
+val ClubTrailUpdateRecord.knownStatus: String?
+    get() = status?.takeIf { it == OfficialTrailState.OPEN || it == OfficialTrailState.CLOSED }

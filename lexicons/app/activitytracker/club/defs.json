@@ -40,6 +40,7 @@
         "memberCount": { "type": "integer", "minimum": 0, "description": "Confirmed members, the AppView never among them." },
         "access": { "type": "string", "knownValues": ["full", "limited", "unavailable"], "description": "How much of the club the AppView may read: full with its app role, limited to a publicly readable meta, or nothing." },
         "distance": { "type": "integer", "minimum": 0, "description": "Meters from the point searched near, when results are ranked by distance." },
+        "domain": { "type": "string", "format": "handle", "description": "The club's handle when it is a domain of its own that resolves back to the club (clubs/trail-stewards), shown with a domain badge. Absent otherwise." },
         "membersShown": { "type": "boolean", "description": "Whether the club shows its members to signed-in non-members (its profile's membersShown, and not Private): they see only the members who chose to be listed. Absent means no." },
         "viewer": { "type": "ref", "ref": "#viewerState" }
       }
@@ -56,7 +57,24 @@
         "homeArea": { "type": "ref", "ref": "#area" },
         "memberListVisibility": { "type": "string", "knownValues": ["anyone", "members"], "description": "anyone when the club shows its members (club.profile membersShown): non-members who may see it see the members listed there; members always see every member." },
         "rules": { "type": "array", "items": { "type": "ref", "ref": "#rule" }, "description": "In order. Empty when the viewer may not read the club's members space." },
+        "stewardship": { "type": "ref", "ref": "#stewardshipView", "description": "Its trail stewardship (clubs/trail-stewards): to anyone while it is approved or lapsing; to its owners and admins in every state. Absent when it has none to show." },
         "labelValueDefinitions": { "type": "array", "items": { "type": "ref", "ref": "com.atproto.label.defs#labelValueDefinition" }, "description": "To its confirmed members: how the club's own label values are shown, from its org.atgrp.labeler (clubs/club-moderation). A value without one is a neutral warning." }
+      }
+    },
+    "stewardshipView": {
+      "type": "object",
+      "description": "An organization club's trail stewardship (clubs/trail-stewards). An approval is the AppView's, set by an operator.",
+      "required": ["state"],
+      "properties": {
+        "state": {
+          "type": "string",
+          "knownValues": ["waiting", "approved", "lapsing", "lapsed", "rejected", "suspended"],
+          "description": "waiting: applied, not decided. approved: its updates count. lapsing: approved, but its domain has failed to verify since domainFailingSince; it still counts until 7 days after. lapsed: the domain failed for 7 days; it counts as none until it verifies again. rejected and suspended: by an operator. A client reads an unknown value as waiting."
+        },
+        "trailCount": { "type": "integer", "minimum": 0, "description": "How many trails and segments it looks after while approved or lapsing: those the approval names, and those in its area." },
+        "appliedAt": { "type": "string", "format": "datetime", "description": "When the AppView indexed the club's current application. To owners and admins only." },
+        "decidedAt": { "type": "string", "format": "datetime", "description": "When an operator last decided it. To owners and admins only." },
+        "domainFailingSince": { "type": "string", "format": "datetime", "description": "When the club's domain handle first failed to verify, while it still fails. To owners and admins only." }
       }
     },
     "rule": {

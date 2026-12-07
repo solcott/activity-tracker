@@ -386,7 +386,7 @@ class GeneratedNsidTest {
         assertEquals("any", AthleteSpaceType.KEY)
         listOf(ClubSpaceType.KEY, ClubDiscussionSpaceType.KEY).forEach { assertEquals("literal:self", it) }
         assertEquals(Nsid.ACTOR_PRIVATE_DETAILS, AthleteSpaceType.collections.first())
-        assertEquals(listOf(Nsid.CLUB_PROFILE), ClubSpaceType.collections)
+        assertEquals(listOf(Nsid.CLUB_PROFILE, Nsid.CLUB_STEWARDSHIP_APPLICATION), ClubSpaceType.collections)
     }
 
     @Test

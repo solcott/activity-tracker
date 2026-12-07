@@ -1,0 +1,47 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.club.getClubTrails",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "Our trails (clubs/club-page): every trail and segment an approved or lapsing steward club looks after, with what it and their land manager say now, the same for every viewer but for segments they may not see. Closed ones first, then open ones, each group by name.",
+      "parameters": {
+        "type": "params",
+        "required": ["club"],
+        "properties": {
+          "club": { "type": "string", "format": "did" }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["trails"],
+          "properties": {
+            "trails": { "type": "array", "maxLength": 2000, "items": { "type": "ref", "ref": "#clubTrailView" } }
+          }
+        }
+      },
+      "errors": [
+        { "name": "NotFound", "description": "The club isn't indexed, or the viewer may not see it." },
+        { "name": "NotSteward", "description": "The club has no approved or lapsing stewardship." }
+      ]
+    },
+    "clubTrailView": {
+      "type": "object",
+      "description": "One trail or segment of Our trails.",
+      "required": ["uri", "kind", "name"],
+      "properties": {
+        "uri": { "type": "string", "format": "at-uri" },
+        "cid": { "type": "string", "format": "cid", "description": "The record's CID, for a strong reference. Absent for a path." },
+        "kind": { "type": "string", "knownValues": ["path", "segment"] },
+        "name": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "Its current name." },
+        "officialStatus": { "type": "ref", "ref": "app.activitytracker.feed.defs#officialStatus" },
+        "status": { "type": "ref", "ref": "app.activitytracker.feed.defs#stewardStatus", "description": "What the club set. Absent when it set none." },
+        "notice": { "type": "ref", "ref": "app.activitytracker.feed.defs#trailNoticeView" },
+        "tags": { "type": "array", "maxLength": 10, "items": { "type": "string", "maxLength": 32 }, "description": "As feed.defs#trailStewardship's tags." },
+        "updatedAt": { "type": "string", "format": "datetime", "description": "When the club's newest update naming it was indexed. Absent when it has none." }
+      }
+    }
+  }
+}

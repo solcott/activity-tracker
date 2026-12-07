@@ -66,11 +66,18 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.ClubStatSport
       - io.github.solcott.activitytracker.lexicon.app.ClubStatsPeriod
       - io.github.solcott.activitytracker.lexicon.app.ClubStatsTotal
+      - io.github.solcott.activitytracker.lexicon.app.ClubStewardshipApplicationRecord
+      - io.github.solcott.activitytracker.lexicon.app.ClubStewardshipState
+      - io.github.solcott.activitytracker.lexicon.app.ClubStewardshipView
       - io.github.solcott.activitytracker.lexicon.app.ClubThreadEmbed
       - io.github.solcott.activitytracker.lexicon.app.ClubThreadEmbedView
       - io.github.solcott.activitytracker.lexicon.app.ClubThreadRecord
       - io.github.solcott.activitytracker.lexicon.app.ClubThreadView
       - io.github.solcott.activitytracker.lexicon.app.ClubThreadViewerState
+      - io.github.solcott.activitytracker.lexicon.app.ClubTrailKind
+      - io.github.solcott.activitytracker.lexicon.app.ClubTrailUpdateRecord
+      - io.github.solcott.activitytracker.lexicon.app.ClubTrailView
+      - io.github.solcott.activitytracker.lexicon.app.ClubTrailsSpaceType
       - io.github.solcott.activitytracker.lexicon.app.ClubView
       - io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
       - io.github.solcott.activitytracker.lexicon.app.ClubViewerState
@@ -141,6 +148,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.GetClubFeed
       - io.github.solcott.activitytracker.lexicon.app.GetClubLeaderboard
       - io.github.solcott.activitytracker.lexicon.app.GetClubStats
+      - io.github.solcott.activitytracker.lexicon.app.GetClubTrails
       - io.github.solcott.activitytracker.lexicon.app.GetClubViews
       - io.github.solcott.activitytracker.lexicon.app.GetClubs
       - io.github.solcott.activitytracker.lexicon.app.GetComments
@@ -292,6 +300,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.Sport
       - io.github.solcott.activitytracker.lexicon.app.SportCount
       - io.github.solcott.activitytracker.lexicon.app.SportTraining
+      - io.github.solcott.activitytracker.lexicon.app.StewardStatus
       - io.github.solcott.activitytracker.lexicon.app.StreamChannel
       - io.github.solcott.activitytracker.lexicon.app.SubSport
       - io.github.solcott.activitytracker.lexicon.app.SubjectHandoff
@@ -303,6 +312,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.ThresholdSource
       - io.github.solcott.activitytracker.lexicon.app.TimelineItem
       - io.github.solcott.activitytracker.lexicon.app.TrailAttributes
+      - io.github.solcott.activitytracker.lexicon.app.TrailClubView
       - io.github.solcott.activitytracker.lexicon.app.TrailCondition
       - io.github.solcott.activitytracker.lexicon.app.TrailConditionTag
       - io.github.solcott.activitytracker.lexicon.app.TrailConditions
@@ -317,6 +327,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.TrailDog
       - io.github.solcott.activitytracker.lexicon.app.TrailHorse
       - io.github.solcott.activitytracker.lexicon.app.TrailLit
+      - io.github.solcott.activitytracker.lexicon.app.TrailNoticeView
       - io.github.solcott.activitytracker.lexicon.app.TrailPhotoView
       - io.github.solcott.activitytracker.lexicon.app.TrailPisteDifficulty
       - io.github.solcott.activitytracker.lexicon.app.TrailPisteGrooming
@@ -327,10 +338,12 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.TrailSmoothness
       - io.github.solcott.activitytracker.lexicon.app.TrailSource
       - io.github.solcott.activitytracker.lexicon.app.TrailSources
+      - io.github.solcott.activitytracker.lexicon.app.TrailStewardship
       - io.github.solcott.activitytracker.lexicon.app.TrailSurface
       - io.github.solcott.activitytracker.lexicon.app.TrailSurfaces
       - io.github.solcott.activitytracker.lexicon.app.TrailVisibility
       - io.github.solcott.activitytracker.lexicon.app.TrailWheelchair
+      - io.github.solcott.activitytracker.lexicon.app.TrailWorkdayView
       - io.github.solcott.activitytracker.lexicon.app.TrainingDetails
       - io.github.solcott.activitytracker.lexicon.app.TrainingLoad
       - io.github.solcott.activitytracker.lexicon.app.TrainingSetAt

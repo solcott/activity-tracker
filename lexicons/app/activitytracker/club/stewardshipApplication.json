@@ -1,0 +1,28 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.club.stewardshipApplication",
+  "defs": {
+    "main": {
+      "type": "record",
+      "description": "An organization club's application to look after trails (clubs/trail-stewards), written as the club by an owner or admin into its app.activitytracker.space.club space, so it is as readable as the club's page. The AppView lists it for operators, who approve, narrow or reject it; an approval is the AppView's own state, never written here. Rewriting it applies again.",
+      "key": "literal:self",
+      "record": {
+        "type": "object",
+        "required": ["about", "relationship", "contact", "createdAt"],
+        "properties": {
+          "area": { "type": "ref", "ref": "app.activitytracker.club.defs#area", "description": "The box whose trails it asks to look after. Absent when it names trails instead." },
+          "subjects": {
+            "type": "array",
+            "maxLength": 500,
+            "items": { "type": "string", "format": "at-uri" },
+            "description": "The app.activitytracker.feed.path and app.activitytracker.feed.segment records it asks to look after, with or instead of area."
+          },
+          "about": { "type": "string", "maxLength": 10000, "maxGraphemes": 1000, "description": "Who the organization is." },
+          "relationship": { "type": "string", "maxLength": 10000, "maxGraphemes": 1000, "description": "Its relationship to the trails' land manager, such as an agreement with Draper City." },
+          "contact": { "type": "string", "maxLength": 2000, "maxGraphemes": 200, "description": "How an operator reaches the organization: an address or a page of its own, never a person's private one, since this is as readable as the club's page." },
+          "createdAt": { "type": "string", "format": "datetime" }
+        }
+      }
+    }
+  }
+}

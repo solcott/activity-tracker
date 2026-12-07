@@ -23,7 +23,10 @@ import io.github.solcott.activitytracker.lexicon.app.ClubPrefsRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubProfileRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubRsvpDetailsRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubSpaceType
+import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipApplicationRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadRecord
+import io.github.solcott.activitytracker.lexicon.app.ClubTrailUpdateRecord
+import io.github.solcott.activitytracker.lexicon.app.ClubTrailsSpaceType
 import io.github.solcott.activitytracker.lexicon.app.CommentHideRecord
 import io.github.solcott.activitytracker.lexicon.app.CommentRecord
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteRecord
@@ -50,6 +53,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetClub
 import io.github.solcott.activitytracker.lexicon.app.GetClubFeed
 import io.github.solcott.activitytracker.lexicon.app.GetClubLeaderboard
 import io.github.solcott.activitytracker.lexicon.app.GetClubStats
+import io.github.solcott.activitytracker.lexicon.app.GetClubTrails
 import io.github.solcott.activitytracker.lexicon.app.GetClubViews
 import io.github.solcott.activitytracker.lexicon.app.GetClubs
 import io.github.solcott.activitytracker.lexicon.app.GetComments
@@ -430,6 +434,22 @@ object Nsid {
      */
     const val SPACE_CLUB_EVENTS = CalendarCollectionSpaceType.NSID
 
+    /**
+     * What a trail organization says about trails it looks after (segments/trail-updates), written as the club into its [SPACE_CLUB_TRAILS]
+     * space and indexed only from there, so it isn't in [indexedCollections].
+     */
+    const val CLUB_TRAIL_UPDATE = ClubTrailUpdateRecord.TYPE
+
+    /**
+     * An organization club's application to look after trails (clubs/trail-stewards), written as the club into its [SPACE_CLUB] space and
+     * indexed only from there.
+     */
+    const val CLUB_STEWARDSHIP_APPLICATION = ClubStewardshipApplicationRecord.TYPE
+
+    /** Space type: an organization club's trail updates ([CLUB_TRAIL_UPDATE]), key `self`. Created by the club; anyone may read it. */
+    const val SPACE_CLUB_TRAILS = ClubTrailsSpaceType.NSID
+    const val CLUB_GET_CLUB_TRAILS = GetClubTrails.NSID
+
     /*
      * The Lexicon Community calendar (`community.lexicon.*`, mirrored in `lexicon/community`), which club events are written in. Not ours:
      * they keep their own names whatever NAMESPACE becomes, and they're indexed only from club events spaces, never the firehose.
@@ -474,6 +494,12 @@ object Nsid {
 
     /** group-host's own check that an address under its handle domain is free for a new group (`atgrp.CheckAddress`). */
     const val ATGRP_CHECK_ADDRESS = "org.atgrp.internal.checkAddress"
+
+    /** group-host's own: whether a domain handle points at a group yet (`atgrp.CheckGroupHandle`; clubs/trail-stewards). */
+    const val ATGRP_CHECK_GROUP_HANDLE = "org.atgrp.internal.checkGroupHandle"
+
+    /** group-host's own: changes a group's handle to one that points at it (`atgrp.UpdateGroupHandle`; clubs/trail-stewards). */
+    const val ATGRP_UPDATE_GROUP_HANDLE = "org.atgrp.internal.updateGroupHandle"
 
     /** group-host's own (0.10.0): redeem an invite code to become one of the founders it starts groups for (`atgrp.RedeemInviteCode`). */
     const val ATGRP_REDEEM_INVITE_CODE = "org.atgrp.internal.redeemInviteCode"

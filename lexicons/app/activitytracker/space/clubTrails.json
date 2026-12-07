@@ -1,0 +1,15 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.space.clubTrails",
+  "defs": {
+    "main": {
+      "type": "space",
+      "key": "literal:self",
+      "title": "Club trail updates",
+      "description": "An organization club's trail updates (segments/trail-updates): club.trailUpdate records written as the club with its group session. Created by the club under an org.atgrp.policy with publicRead, so anyone may read it, that lets owner, admin and steward write club.trailUpdate as the club and the AppView's app role read. Members write nothing of their own here. The AppView syncs it with its app role and applies an update only to the subjects within the club's approved stewardship.",
+      "collections": [
+        "app.activitytracker.club.trailUpdate"
+      ]
+    }
+  }
+}
