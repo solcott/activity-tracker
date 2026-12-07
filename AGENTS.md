@@ -29,7 +29,7 @@ A Kotlin Multiplatform activity tracker for athletes, backed by ATProtocol. Clie
 ./gradlew :androidApp:updateDebugScreenshotTestDefaultTestSuite   # rewrite references in androidApp/src/screenshotTestDefaultDebug/reference after an intended UI change
 scripts/gradlew-queued.sh <tasks>                 # ./gradlew once one of GRADLE_SLOTS (default 2) machine-wide build slots frees, so parallel sessions queue instead of swapping (gradle-runner uses it)
 ./gradlew :androidApp:testDebugScreenshotTestDefaultTestSuite -PscreenshotTest.forks=2   # screenshot forks sharing a 4g heap budget (default 4 x 1g)
-scripts/check-agent-sync.sh                       # Claude Code <-> Antigravity config symlinks, hook and command parity
+scripts/check-agent-sync.sh                       # Claude Code <-> Antigravity config symlinks (OpenSpec skills included) and hook parity
 scripts/check-public-safety.sh                    # no un-noted activity files, openspec/ screenshots or home-folder paths in tracked files (CI runs it)
 scripts/ci-code-changed.sh <base> <head>          # CI's build gate: false when only *.md, openspec/, .agents/ or .claude/ changed, so CI skips the Gradle job
 
