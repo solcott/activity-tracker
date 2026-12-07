@@ -49,7 +49,6 @@ import io.github.solcott.activitytracker.lexicon.community.CalendarRsvpStatus
 import io.github.solcott.activitytracker.lexicon.community.of
 import io.github.solcott.activitytracker.location.SegmentGeometry
 import io.github.solcott.activitytracker.location.TrackMath
-import io.ktor.http.HttpStatusCode
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Base64
@@ -111,7 +110,6 @@ class ClubEventViews(
         val past = params.whenListed == ClubEventsWhen.PAST
         if (params.whenListed != null && !past && params.whenListed != ClubEventsWhen.UPCOMING) invalidRequest("Unknown when")
         val pageSize = Paging.clamp(params.limit)
-        val cursor = params.cursor?.let(::parseCursor)
         val base = (ClubEvents.clubDid eq club) and ClubEvents.cid.isNotNull() and eventNotTakenDown()
         val filter =
             when {
@@ -120,10 +118,8 @@ class ClubEventViews(
                 else -> base and (ClubEvents.endsAt greater now) and seriesShownOnce(now)
             }
         val keyset =
-            cursor?.let { (start, rkey) ->
-                if (past) (ClubEvents.startsAt less start) or ((ClubEvents.startsAt eq start) and (ClubEvents.rkey less rkey))
-                else (ClubEvents.startsAt greater start) or ((ClubEvents.startsAt eq start) and (ClubEvents.rkey greater rkey))
-            } ?: Op.TRUE
+            if (past) keysetBefore(ClubEvents.startsAt, ClubEvents.rkey, params.cursor)
+            else keysetAfter(ClubEvents.startsAt, ClubEvents.rkey, params.cursor)
         val order = if (past) SortOrder.DESC else SortOrder.ASC
         val rows =
             ClubEvents.selectAll()
@@ -150,7 +146,7 @@ class ClubEventViews(
     suspend fun eventActivities(viewer: Did, params: GetEventActivities.Params): GetEventActivities.Output =
         views.eventActivities(viewer, params) {
             val (_, audience, event) = eventShownTo(params.uri, viewer)
-            if (audience != EventAudience.MEMBERS) throw XrpcError(HttpStatusCode.Forbidden.value, "NotAllowed", "Who went is for members")
+            if (audience != EventAudience.MEMBERS) notAllowed("Who went is for members")
             Activities.uri inSubQuery eventLinksShownTo(viewer, event[ClubEvents.uri])
         }
 
@@ -494,14 +490,17 @@ class ClubEventViews(
  * member of the club, which isn't taken down, and may see the activity at its partner tier ([visibleTo], which also leaves out a block).
  */
 internal fun eventLinksShownTo(viewer: Did, event: String?): Query =
-    ClubEventActivities.join(ClubEvents, JoinType.INNER, ClubEventActivities.eventUri, ClubEvents.uri)
-        .join(ClubRsvps, JoinType.INNER) {
-            (ClubRsvps.clubDid eq ClubEvents.clubDid) and
-                (ClubRsvps.eventRkey eq ClubEvents.rkey) and
-                (ClubRsvps.authorDid eq ClubEventActivities.athleteDid)
-        }
-        .select(ClubEventActivities.activityUri)
-        .where { linkShownTo(viewer) and (event?.let { ClubEventActivities.eventUri eq it } ?: Op.TRUE) }
+    linksWithAnswers().select(ClubEventActivities.activityUri).where {
+        linkShownTo(viewer) and (event?.let { ClubEventActivities.eventUri eq it } ?: Op.TRUE)
+    }
+
+/** Each event link joined to its event and its athlete's answer to it, which [linkShownTo] checks. */
+private fun linksWithAnswers() =
+    ClubEventActivities.join(ClubEvents, JoinType.INNER, ClubEventActivities.eventUri, ClubEvents.uri).join(ClubRsvps, JoinType.INNER) {
+        (ClubRsvps.clubDid eq ClubEvents.clubDid) and
+            (ClubRsvps.eventRkey eq ClubEvents.rkey) and
+            (ClubRsvps.authorDid eq ClubEventActivities.athleteDid)
+    }
 
 private fun linkShownTo(viewer: Did): Op<Boolean> =
     linkable() and
@@ -519,12 +518,7 @@ private fun linkShownTo(viewer: Did): Op<Boolean> =
  */
 internal fun JdbcTransaction.clubEventsOf(activities: Collection<String>, viewer: Did): Map<String, ActivityClubEvent> {
     if (activities.isEmpty()) return emptyMap()
-    return ClubEventActivities.join(ClubEvents, JoinType.INNER, ClubEventActivities.eventUri, ClubEvents.uri)
-        .join(ClubRsvps, JoinType.INNER) {
-            (ClubRsvps.clubDid eq ClubEvents.clubDid) and
-                (ClubRsvps.eventRkey eq ClubEvents.rkey) and
-                (ClubRsvps.authorDid eq ClubEventActivities.athleteDid)
-        }
+    return linksWithAnswers()
         .join(Clubs, JoinType.INNER, ClubEvents.clubDid, Clubs.did)
         .select(
             ClubEventActivities.activityUri,

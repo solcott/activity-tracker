@@ -432,12 +432,7 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
         sort: Column<Long> = Activities.sortAt,
     ): Pair<List<ActivityView>, String?> {
         val pageSize = Paging.clamp(limit)
-        val rows =
-            Activities.selectAll()
-                .where { filter and feedRows(viewer) and keysetBefore(sort, Activities.uri, cursor) }
-                .orderBy(sort to SortOrder.DESC, Activities.uri to SortOrder.DESC)
-                .limit(pageSize)
-                .toList()
+        val rows = Activities.selectAll().keysetPage(filter and feedRows(viewer), sort, Activities.uri, cursor, pageSize).toList()
         val next = nextCursor(rows, pageSize) { cursorOf(it[sort], it[Activities.uri]) }
         return hydrate(rows, viewer) to next
     }

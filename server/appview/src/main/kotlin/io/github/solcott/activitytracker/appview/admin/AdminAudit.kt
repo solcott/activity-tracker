@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.appview.admin
 
 import io.github.solcott.activitytracker.appview.api.cursorOf
 import io.github.solcott.activitytracker.appview.api.cursorParts
+import io.github.solcott.activitytracker.appview.api.keysetPast
 import io.github.solcott.activitytracker.appview.api.pageOf
 import io.github.solcott.activitytracker.appview.db.AdminActions
 import io.github.solcott.activitytracker.appview.db.tx
@@ -18,7 +19,6 @@ import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.less
-import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
@@ -64,7 +64,7 @@ class AdminAudit(private val db: Database, private val clock: Clock = Clock.Syst
         filter.action?.let { where = where and (AdminActions.action eq it) }
         filter.target?.let { where = where and (AdminActions.target eq it) }
         auditPosition(cursor)?.let { (at, id) ->
-            where = where and ((AdminActions.at less at) or ((AdminActions.at eq at) and (AdminActions.id less id)))
+            where = where and keysetPast(AdminActions.at, at, AdminActions.id, id, descending = true)
         }
         val rows =
             AdminActions.selectAll()

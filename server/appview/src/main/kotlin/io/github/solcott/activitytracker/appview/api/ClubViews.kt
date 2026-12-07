@@ -236,7 +236,7 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
         if (params.banned == true) return@tx bannedMembers(params, viewer)
         val actors = params.actors?.map { it.value }
         if (actors != null && actors.size > GetMembers.MAX_ACTORS) {
-            throw XrpcError(HttpStatusCode.BadRequest.value, "InvalidRequest", "At most ${GetMembers.MAX_ACTORS} actors")
+            invalidRequest("At most ${GetMembers.MAX_ACTORS} actors")
         }
         val rows =
             ClubMembers.selectAll()
@@ -271,7 +271,7 @@ class ClubViews(private val db: Database, private val avatars: AvatarUrls, priva
     private fun JdbcTransaction.bannedMembers(params: GetMembers.Params, viewer: Did?): GetMembers.Output {
         val club = params.club.value
         if (viewer == null || confirmedRolesOf(club, viewer).none { it in ClubRole.MANAGERS }) {
-            throw XrpcError(HttpStatusCode.Forbidden.value, "NotAllowed", "Only the club's moderators see who's banned")
+            notAllowed("Only the club's moderators see who's banned")
         }
         val byRole =
             ClubMembers.select(ClubMembers.memberDid)
@@ -565,8 +565,7 @@ private fun JdbcTransaction.requireClubShownTo(
     listedMayRead: Boolean = false,
 ): Pair<ResultRow, ClubAudience> {
     val row = shownClubRow(identifier, viewer) ?: throw clubNotFound(identifier)
-    val audience =
-        clubAudience(row, viewer, needFullAccess, listedMayRead) ?: throw XrpcError(HttpStatusCode.Forbidden.value, NOT_ALLOWED, refusal)
+    val audience = clubAudience(row, viewer, needFullAccess, listedMayRead) ?: notAllowed(refusal)
     return row to audience
 }
 
@@ -626,8 +625,6 @@ private fun JdbcTransaction.clubsInBlockWith(viewer: Did, rows: List<ResultRow>)
 }
 
 private const val NOT_FOUND = "ClubNotFound"
-
-private const val NOT_ALLOWED = "NotAllowed"
 
 private fun notTakenDown() = not(labelled(Clubs.did, LabelValues.TAKEDOWN))
 
@@ -689,7 +686,7 @@ internal fun JdbcTransaction.requireEventReader(club: String, viewer: Did?, memb
     val audience = eventAudience(row, viewer)?.takeIf { !membersOnly || it == EventAudience.MEMBERS }
     return EventReader(
         row,
-        audience ?: throw XrpcError(HttpStatusCode.Forbidden.value, NOT_ALLOWED, "This club's events aren't shown to you"),
+        audience ?: notAllowed("This club's events aren't shown to you"),
     )
 }
 

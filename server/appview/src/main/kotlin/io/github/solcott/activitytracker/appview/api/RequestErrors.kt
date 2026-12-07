@@ -9,6 +9,9 @@ import io.ktor.http.HttpStatusCode
 /** Refuses the request as `400 InvalidRequest`, [message] saying why. */
 internal fun invalidRequest(message: String): Nothing = throw XrpcError(HttpStatusCode.BadRequest.value, "InvalidRequest", message)
 
+/** Refuses the request as `403 NotAllowed`: the viewer may not do or see this, [message] saying why. */
+internal fun notAllowed(message: String): Nothing = throw XrpcError(HttpStatusCode.Forbidden.value, "NotAllowed", message)
+
 /** `400 NotFound`: the answer for a subject that doesn't exist and for one the viewer may not see alike, so the two can't be told apart. */
 internal fun notFound(message: String): XrpcError = XrpcError(HttpStatusCode.BadRequest.value, "NotFound", message)
 
