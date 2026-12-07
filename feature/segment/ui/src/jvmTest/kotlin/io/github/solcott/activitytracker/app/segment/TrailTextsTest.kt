@@ -38,8 +38,10 @@ class TrailTextsTest {
     @Test
     fun everyValueHasItsString() {
         val every =
-            TrailSurfaces.all.map { TrailAttributes(surfaces = listOf(TrailSurface(it, 50), TrailSurface(TrailSurfaces.DIRT, 50))) } +
-                TrailSurfaces.all.map { TrailAttributes(surfaces = listOf(TrailSurface(it, 100))) } +
+            TrailSurfaces.all.map {
+                TrailAttributes(surfaces = listOf(TrailSurface(it, percent = 50), TrailSurface(TrailSurfaces.DIRT, percent = 50)))
+            } +
+                TrailSurfaces.all.map { TrailAttributes(surfaces = listOf(TrailSurface(it, percent = 100))) } +
                 TrailSmoothness.all.map { TrailAttributes(smoothness = it) } +
                 TrailSacScale.all.map { TrailAttributes(sacScale = it) } +
                 (0..TrailAttributes.MAX_MTB_SCALE).map { TrailAttributes(mtbScale = it, mtbScaleUphill = it.coerceAtMost(5)) } +
@@ -71,7 +73,7 @@ class TrailTextsTest {
     fun aRideSegmentReadsTheSpecsExample() {
         val trail =
             TrailAttributes(
-                surfaces = listOf(TrailSurface(TrailSurfaces.PAVED, 70), TrailSurface(TrailSurfaces.GRAVEL, 30)),
+                surfaces = listOf(TrailSurface(TrailSurfaces.PAVED, percent = 70), TrailSurface(TrailSurfaces.GRAVEL, percent = 30)),
                 mtbScale = 2,
                 sacScale = TrailSacScale.HIKING,
                 dog = TrailDog.LEASHED,
@@ -169,7 +171,7 @@ class TrailTextsTest {
         val trail =
             TrailAttributes(
                 mtbScale = 2,
-                surfaces = listOf(TrailSurface(TrailSurfaces.DIRT, 100)),
+                surfaces = listOf(TrailSurface(TrailSurfaces.DIRT, percent = 100)),
                 widthCm = 100,
                 dog = TrailDog.LEASHED,
             )
@@ -200,7 +202,7 @@ class TrailTextsTest {
     fun theFoldedLineTakesUpToThreeValues() {
         val trail =
             TrailAttributes(
-                surfaces = listOf(TrailSurface(TrailSurfaces.DIRT, 100)),
+                surfaces = listOf(TrailSurface(TrailSurfaces.DIRT, percent = 100)),
                 widthCm = 100,
                 dog = TrailDog.LEASHED,
                 openFrom = "06-15",

@@ -50,6 +50,7 @@ import io.github.solcott.activitytracker.lexicon.app.ThreadView
 import io.github.solcott.activitytracker.lexicon.app.TimelineItem
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
+import io.github.solcott.activitytracker.lexicon.app.visibilityOrPublic
 import io.github.solcott.activitytracker.lexicon.decodeOrNull
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.TrackMath

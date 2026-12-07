@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.lexicon.app.GearMounts
 import io.github.solcott.activitytracker.lexicon.app.SensorKey
 import io.github.solcott.activitytracker.lexicon.app.matches
 import io.github.solcott.activitytracker.lexicon.app.of
+import io.github.solcott.activitytracker.lexicon.app.visibilityOrPublic
 
 /** An earlier import to add [gear] to: the linked item, or the top-level item it was mounted under at [activity]'s start. */
 data class PastImport(val activity: AtUri, val gear: AtUri)

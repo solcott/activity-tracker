@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.ThreadView
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.ref
 import io.github.solcott.dataresult.DataError
 import io.github.solcott.dataresult.Outcome
 import io.github.solcott.uistate.Page
@@ -57,10 +58,10 @@ class CommentPagesTest {
     private fun commentOn(author: Did, rkey: String) =
         CommentView(
             AtUri.of(author, Nsid.FEED_COMMENT, rkey),
-            Cid("bafy$rkey"),
-            ProfileViewBasic(did = author, handle = Handle("${author.value.substringAfterLast(':')}.test")),
-            "Nice",
-            Instant.parse("2026-10-14T08:00:00Z"),
+            cid = Cid("bafy$rkey"),
+            author = ProfileViewBasic(did = author, handle = Handle("${author.value.substringAfterLast(':')}.test")),
+            text = "Nice",
+            createdAt = Instant.parse("2026-10-14T08:00:00Z"),
         )
 
     /** [count] of bob's comments, `3kc000`…, with [own] (if any) in place of the one at [ownAt]. */

@@ -48,7 +48,7 @@ internal fun summarizeConditions(reports: List<ReportFacts>, now: Long, unlisted
     val others =
         ridersByTag
             .filterKeys { it != lead }
-            .map { (tag, riders) -> TrailConditionTag(tag, riders) }
+            .map { (tag, riders) -> TrailConditionTag(tag, riders = riders) }
             .sortedWith(compareByDescending<TrailConditionTag> { it.riders }.thenBy { TrailCondition.all.indexOf(it.value) })
     val last = if (counted.isEmpty()) newestFirst.firstOrNull { it.tags.isNotEmpty() } else null
     return ConditionsSummary(

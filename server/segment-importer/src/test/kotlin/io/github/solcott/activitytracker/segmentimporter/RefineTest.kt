@@ -124,7 +124,7 @@ class RefineTest {
     fun aSegmentPublishedWithoutAttributesIsBackfilled() = runTest {
         repo["c1"] = segment(fine)
         pds()
-        val dirt = TrailAttributes(surfaces = listOf(TrailSurface("dirt", 100)))
+        val dirt = TrailAttributes(surfaces = listOf(TrailSurface("dirt", percent = 100)))
 
         val result = refine(clients, file(candidate("c1").copy(trail = dirt)))
 
@@ -143,7 +143,7 @@ class RefineTest {
                     ("trail" to AtJson.parseToJsonElement("""{"dog":"leashed","surfaces":[{"percent":100,"surface":"dirt"}]}""")),
             )
         pds()
-        val trail = TrailAttributes(surfaces = listOf(TrailSurface("dirt", 100)), dog = "leashed")
+        val trail = TrailAttributes(surfaces = listOf(TrailSurface("dirt", percent = 100)), dog = "leashed")
 
         val result = refine(clients, file(candidate("c1").copy(trail = trail)))
 

@@ -17,6 +17,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.lazyCardRow
 import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.lexicon.app.currentName
 
 /**
  * The shared place row (DESIGN.md, Place row): browse's rows with their swatch and distance as value over unit, the selected one marked,

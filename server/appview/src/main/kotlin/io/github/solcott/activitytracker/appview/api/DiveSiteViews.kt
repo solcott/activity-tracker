@@ -349,7 +349,8 @@ internal fun JdbcTransaction.diveSitesOf(activities: List<String>, viewer: Did?)
         .select(DiveSiteVisits.activityUri, DiveSites.uri, DiveSites.currentName, DiveSites.status)
         .where { (DiveSiteVisits.activityUri inList activities) and visitsVisibleTo(viewer) }
         .associate {
-            it[DiveSiteVisits.activityUri] to DiveSiteViewBasic(AtUri(it[DiveSites.uri]), it[DiveSites.currentName], it[DiveSites.status])
+            it[DiveSiteVisits.activityUri] to
+                DiveSiteViewBasic(AtUri(it[DiveSites.uri]), name = it[DiveSites.currentName], status = it[DiveSites.status])
         }
 }
 

@@ -488,13 +488,19 @@ object ActivityDetailSamples {
     private val combined: ActivityDetailPage
         get() {
             val edge =
-                MemberView(Fixed.uri(Fixed.ALICE, Nsid.FEED_ACTIVITY, "3kedge"), activity.record.startedAt, 2_400, Sport.RIDE, "Edge 840")
+                MemberView(
+                    Fixed.uri(Fixed.ALICE, Nsid.FEED_ACTIVITY, "3kedge"),
+                    startedAt = activity.record.startedAt,
+                    elapsedTime = 2_400,
+                    sport = Sport.RIDE,
+                    device = "Edge 840",
+                )
             val phone =
                 MemberView(
                     Fixed.uri(Fixed.ALICE, Nsid.FEED_ACTIVITY, "3kphone"),
-                    activity.record.startedAt + kotlin.time.Duration.parse("40m"),
-                    1_200,
-                    Sport.RIDE,
+                    startedAt = activity.record.startedAt + kotlin.time.Duration.parse("40m"),
+                    elapsedTime = 1_200,
+                    sport = Sport.RIDE,
                 )
             val ridden = activity.copy(members = listOf(edge, phone))
             return page.copy(

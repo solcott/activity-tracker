@@ -704,7 +704,7 @@ class FeedPresenterTest {
                 count = 40,
                 earliestStartedAt = Instant.parse("2019-03-02T08:00:00Z"),
                 latestStartedAt = Instant.parse("2026-01-01T08:00:00Z"),
-                sports = listOf(SportCount("ride", 40)),
+                sports = listOf(SportCount("ride", count = 40)),
                 postedAt = Instant.parse("2026-10-30T12:00:00Z"),
             )
         presenterTest(navigator, UnsupportedLocationTracker()) {

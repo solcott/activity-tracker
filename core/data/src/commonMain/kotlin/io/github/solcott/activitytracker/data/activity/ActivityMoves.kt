@@ -88,7 +88,7 @@ class ActivityMoves(
         val desired = Shares.of(to, capped.tiers)
         val saved = Visibility.all.associateWith { desired[it].records(full, null, activity.uri) }
         val record = saved[to]?.activity
-        val details = Visibility.all.mapNotNull { tier -> saved[tier]?.details?.let { DetailsView(tier, it) } }.ifEmpty { null }
+        val details = Visibility.all.mapNotNull { tier -> saved[tier]?.details?.let { DetailsView(tier, record = it) } }.ifEmpty { null }
         if (record != null) feed.rewrites.set(activity.uri, record)
         for (uri in followers + activity.uri) feed.rewrites.setVisibility(uri, to)
         feed.updateCached(activity.uri) { view -> view.copy(visibility = to, record = record ?: view.record, details = details) }

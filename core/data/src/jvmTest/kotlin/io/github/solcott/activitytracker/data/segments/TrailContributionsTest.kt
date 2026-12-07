@@ -75,7 +75,7 @@ class TrailContributionsTest {
                 ),
             distanceMeters = 1200,
             trail = TrailAttributes(dog = "leashed"),
-            trailDetails = listOf(TrailDetailInfo(TrailDetail.DOG, TrailSource.OSM, confirmations = 4)),
+            trailDetails = listOf(TrailDetailInfo(TrailDetail.DOG, source = TrailSource.OSM, confirmations = 4)),
             trailSuggestions = listOf(bobs),
             viewer = SegmentViewerState(canSuggestTrailDetails = true, canVoteOnTrailDetails = true),
         )
@@ -121,7 +121,7 @@ class TrailContributionsTest {
         val shown = trail.applyTo(view).trailSuggestions.single()
         assertEquals(3 to 1, shown.up to shown.down)
         val voteUri = AtUri.of(alice, Nsid.FEED_TRAIL_DETAIL_VOTE, key.substringAfter('/'))
-        val caughtUp = bobs.copy(up = 3, viewerVote = TrailDetailViewerVote(voteUri, TrailDetailVoteDirection.UP))
+        val caughtUp = bobs.copy(up = 3, viewerVote = TrailDetailViewerVote(voteUri, direction = TrailDetailVoteDirection.UP))
         assertEquals(caughtUp, trail.applyTo(view.copy(trailSuggestions = listOf(caughtUp))).trailSuggestions.single(), "counted once")
     }
 

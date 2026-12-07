@@ -21,6 +21,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetModerationRole
 import io.github.solcott.activitytracker.lexicon.app.GetSubject
 import io.github.solcott.activitytracker.lexicon.app.MODERATOR_ROLES
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.visibilityOrPublic
 import io.ktor.http.HttpStatusCode
 import kotlin.time.Clock
 import kotlin.time.Duration

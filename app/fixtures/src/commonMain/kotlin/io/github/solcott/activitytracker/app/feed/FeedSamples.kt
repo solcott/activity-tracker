@@ -64,7 +64,7 @@ object FeedSamples {
             count = 312,
             earliestStartedAt = Fixed.NOW - (7 * 365).days,
             latestStartedAt = Fixed.NOW - 30.days,
-            sports = listOf(SportCount(Sport.RIDE, 201), SportCount(Sport.RUN, 98), SportCount(Sport.SWIM, 13)),
+            sports = listOf(SportCount(Sport.RIDE, count = 201), SportCount(Sport.RUN, count = 98), SportCount(Sport.SWIM, count = 13)),
             distance = 14_380_000,
             routes = List(4) { CardRoute(Fixed.POLYLINE) },
             postedAt = Fixed.NOW - 2.hours,

@@ -111,7 +111,13 @@ class ActivityInvitesRepository(
         clients.requireSpacesFor(Visibility.SELF, Nsid.FEED_ACTIVITY_INVITE)
         val record = ActivityInviteRecord(subject = activity, invitee = invitee.did, createdAt = clock.now())
         writer.put(Nsid.FEED_ACTIVITY_INVITE, rkey, ActivityInviteRecord.serializer(), record, space = clients.selfSpace)
-        val view = InviteeView(AtUri.of(clients.did, Nsid.FEED_ACTIVITY_INVITE, rkey), invitee, InviteStatus.PENDING, record.createdAt)
+        val view =
+            InviteeView(
+                AtUri.of(clients.did, Nsid.FEED_ACTIVITY_INVITE, rkey),
+                invitee = invitee,
+                status = InviteStatus.PENDING,
+                createdAt = record.createdAt,
+            )
         queued.update { it + (rkey to view) }
         return view
     }

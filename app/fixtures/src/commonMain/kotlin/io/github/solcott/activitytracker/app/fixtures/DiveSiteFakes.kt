@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.lexicon.app.DiveSiteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteViewerState
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SegmentSource
+import io.github.solcott.activitytracker.lexicon.app.currentName
 
 fun fakeDiveSiteRecord(
     name: String = "Blue Hole",
@@ -43,10 +44,11 @@ fun fakeDiveSite(
         viewer = viewer,
     )
 
-fun fakeDiveSiteBasic(site: DiveSiteView = fakeDiveSite()): DiveSiteViewBasic = DiveSiteViewBasic(site.uri, site.currentName, site.status)
+fun fakeDiveSiteBasic(site: DiveSiteView = fakeDiveSite()): DiveSiteViewBasic =
+    DiveSiteViewBasic(site.uri, name = site.currentName, status = site.status)
 
 fun fakeRegularEntry(rank: Int = 1, athlete: ProfileViewBasic = fakeProfileBasic(), visits: Int = 12): DiveSiteRegularEntry =
-    DiveSiteRegularEntry(rank, athlete, visits, "2026-05-20")
+    DiveSiteRegularEntry(rank, athlete = athlete, visits = visits, reachedOn = "2026-05-20")
 
 /** Conditions over 42 dives in two months: 24 to 29 °C, 25 m visibility, 18 m median and 31 m greatest depth. */
 fun fakeDiveSiteConditions(): DiveSiteConditions =

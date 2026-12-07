@@ -38,7 +38,8 @@ class PublicMapTest {
     fun aPublicActivitysMapIsPublicUnlessItsMapCategoryIsNarrower() {
         assertTrue(mapIsPublic(view(Visibility.PUBLIC, polyline = "_p~iF~ps|U_ulLnnqC")))
         assertTrue(mapIsPublic(view(null, polyline = "_p~iF~ps|U_ulLnnqC")), "an activity with no visibility is public")
-        val followersMap = DetailsView(Visibility.FOLLOWERS, ActivityDetailsRecord(activity = uri, createdAt = at, polyline = "_p~iF~ps|U"))
+        val followersMap =
+            DetailsView(Visibility.FOLLOWERS, record = ActivityDetailsRecord(activity = uri, createdAt = at, polyline = "_p~iF~ps|U"))
         assertFalse(mapIsPublic(view(Visibility.PUBLIC, polyline = null, details = listOf(followersMap))))
     }
 

@@ -459,7 +459,8 @@ class ActivityRepositoryTest {
 
     private fun ownActivity(rkey: String) = activityBy(did).copy(uri = AtUri.of(did, Nsid.FEED_ACTIVITY, rkey))
 
-    private fun recording(rkey: String) = RecordingView(AtUri.of(did, Nsid.FEED_ACTIVITY, rkey), Instant.parse("2026-09-30T07:00:00Z"))
+    private fun recording(rkey: String) =
+        RecordingView(AtUri.of(did, Nsid.FEED_ACTIVITY, rkey), startedAt = Instant.parse("2026-09-30T07:00:00Z"))
 
     @Test
     fun deletingAnActivityDeletesItsStreamsAndKeepsItOutOfTheFeedUntilTheAppViewCatchesUp() = runTest {

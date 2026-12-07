@@ -80,7 +80,7 @@ class TrailReportViewsTest : TrailReportTestBase() {
         assertEquals("muddy", conditions.lead)
         assertEquals(3, conditions.leadRiders)
         assertEquals(
-            listOf(TrailConditionTag("wet", 1), TrailConditionTag("downedTree", 1)),
+            listOf(TrailConditionTag("wet", riders = 1), TrailConditionTag("downedTree", riders = 1)),
             conditions.tags,
             "ties in the lexicon's tag order",
         )

@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.lexicon.app.TrailSmoothness
 import io.github.solcott.activitytracker.lexicon.app.TrailSurfaces
 import io.github.solcott.activitytracker.lexicon.app.TrailVisibility
 import io.github.solcott.activitytracker.lexicon.app.TrailWheelchair
+import io.github.solcott.activitytracker.lexicon.app.isWebsite
 import java.time.MonthDay
 import java.util.Locale
 import kotlin.math.roundToInt

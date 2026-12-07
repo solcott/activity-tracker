@@ -65,7 +65,7 @@ class TimelineCardsTest {
             count = 40,
             earliestStartedAt = Instant.parse("2019-03-02T08:00:00Z"),
             latestStartedAt = Instant.parse("2026-01-01T08:00:00Z"),
-            sports = listOf(SportCount("ride", 40)),
+            sports = listOf(SportCount("ride", count = 40)),
             postedAt = Instant.parse("2026-03-06T09:00:00Z"),
         )
 

@@ -105,7 +105,8 @@ class TrailReports(
                 author = ProfileViewBasic(did = clients.did, handle = clients.handle),
                 conditions = known,
                 note = text,
-                images = images.map { ActivityMediaView.Image(HeldPhotos.url(it.image.ref.link), it.alt, it.aspectRatio) },
+                images =
+                    images.map { ActivityMediaView.Image(HeldPhotos.url(it.image.ref.link), alt = it.alt, aspectRatio = it.aspectRatio) },
                 indexedAt = now,
                 current = true,
             )
@@ -329,7 +330,7 @@ private fun TrailConditions.withPosted(report: TrailReportView, riderCounted: Bo
         tags =
             riders
                 .filter { (tag, count) -> tag != newLead && count > 0 }
-                .map { (tag, count) -> TrailConditionTag(tag, count) }
+                .map { (tag, count) -> TrailConditionTag(tag, riders = count) }
                 .sortedWith(compareByDescending<TrailConditionTag> { it.riders }.thenBy { TrailCondition.all.indexOf(it.value) }),
     )
 }
@@ -351,7 +352,16 @@ private fun TrailConditions.leadAfter(reported: List<String>, riders: Map<String
 
 /** This report's photos as the photo viewer lists them, in order. */
 private fun TrailReportView.photoViews(): List<TrailPhotoView> = images.mapIndexed { index, image ->
-    TrailPhotoView(image, uri, cid, index + 1, segment, author, conditions, indexedAt)
+    TrailPhotoView(
+        image,
+        report = uri,
+        cid = cid,
+        position = index + 1,
+        segment = segment,
+        author = author,
+        conditions = conditions,
+        indexedAt = indexedAt,
+    )
 }
 
 /** How long a posted report shows before the AppView counts it: Jetstream takes seconds, so one still uncounted was dropped. */

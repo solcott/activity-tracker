@@ -63,7 +63,14 @@ fun fakeSegment(
     )
 
 fun fakeSegmentBasic(segment: SegmentView = fakeSegment()): SegmentViewBasic =
-    SegmentViewBasic(segment.uri, segment.record.name, segment.record.sport, segment.distanceMeters, segment.status, segment.record.kind)
+    SegmentViewBasic(
+        segment.uri,
+        name = segment.record.name,
+        sport = segment.record.sport,
+        distanceMeters = segment.distanceMeters,
+        status = segment.status,
+        kind = segment.record.kind,
+    )
 
 fun fakeEffort(
     segment: SegmentViewBasic = fakeSegmentBasic(),
@@ -73,13 +80,18 @@ fun fakeEffort(
     rank: Int? = null,
     best: Boolean? = null,
     startOffset: Long = 600,
-): EffortView = EffortView(segment, activity, startOffset = startOffset, elapsed = elapsed, startedOn = startedOn, best = best, rank = rank)
+): EffortView =
+    EffortView(segment, activity = activity, startOffset = startOffset, elapsed = elapsed, startedOn = startedOn, best = best, rank = rank)
 
 fun fakeLeaderboardEntry(rank: Int = 1, athlete: ProfileViewBasic = fakeProfileBasic(), elapsed: Long = 245): LeaderboardEntry =
-    LeaderboardEntry(rank, athlete, fakeEffort(activity = fakeActivity(author = athlete).uri, elapsed = elapsed, rank = rank))
+    LeaderboardEntry(
+        rank,
+        athlete = athlete,
+        effort = fakeEffort(activity = fakeActivity(author = athlete).uri, elapsed = elapsed, rank = rank),
+    )
 
 fun fakeMayorEntry(rank: Int = 1, athlete: ProfileViewBasic = fakeProfileBasic(), efforts: Int = 12): MayorEntry =
-    MayorEntry(rank, athlete, efforts, reachedOn = "2026-05-20")
+    MayorEntry(rank, athlete = athlete, efforts = efforts, reachedOn = "2026-05-20")
 
 /** A trail or road (segments/segment-paths) published by the importer, along [Fixed.POLYLINE]. */
 fun fakePath(
@@ -114,7 +126,7 @@ fun fakePath(
 @Suppress("MagicNumber") // The sample's own figures.
 fun fakeTrailAttributes(): TrailAttributes =
     TrailAttributes(
-        surfaces = listOf(TrailSurface(TrailSurfaces.PAVED, 70), TrailSurface(TrailSurfaces.GRAVEL, 30)),
+        surfaces = listOf(TrailSurface(TrailSurfaces.PAVED, percent = 70), TrailSurface(TrailSurfaces.GRAVEL, percent = 30)),
         smoothness = "bad",
         sacScale = TrailSacScale.HIKING,
         mtbScale = 2,

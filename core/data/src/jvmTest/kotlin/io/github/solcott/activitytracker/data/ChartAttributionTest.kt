@@ -19,7 +19,7 @@ class ChartAttributionTest {
     private fun at(time: String) = Instant.parse("2026-10-14T${time}:00Z")
 
     private fun member(rkey: String, from: String, to: String) =
-        MemberView(uri(rkey), at(from), (at(to) - at(from)).inWholeSeconds, device = rkey)
+        MemberView(uri(rkey), startedAt = at(from), elapsedTime = (at(to) - at(from)).inWholeSeconds, device = rkey)
 
     private fun combined(vararg ranking: String) =
         CombinedActivity(

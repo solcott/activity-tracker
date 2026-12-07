@@ -37,6 +37,7 @@ import io.github.solcott.activitytracker.lexicon.app.publishedDescription
 import io.github.solcott.activitytracker.lexicon.app.publishedTitle
 import io.github.solcott.activitytracker.lexicon.app.rank
 import io.github.solcott.activitytracker.lexicon.app.sourcesOf
+import io.github.solcott.activitytracker.lexicon.app.visibilityOrPublic
 import io.github.solcott.activitytracker.location.Gpx
 import io.github.solcott.activitytracker.location.LocationSample
 import kotlin.time.Clock

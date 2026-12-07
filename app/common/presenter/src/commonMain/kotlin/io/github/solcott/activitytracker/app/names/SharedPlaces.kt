@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.lexicon.app.DiveSiteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewBasic
+import io.github.solcott.activitytracker.lexicon.app.currentName
 
 /** [segment] as a post sharing a proposal for it shows it until the AppView lists the post (feed/posts). */
 fun sharedPlaceOf(segment: SegmentView): SharedPlace =
@@ -22,4 +23,5 @@ fun sharedPlaceOf(segment: SegmentView): SharedPlace =
     )
 
 /** [site] as a post sharing a proposal for it shows it, as for a segment. */
-fun sharedPlaceOf(site: DiveSiteView): SharedPlace = SharedPlace(diveSite = DiveSiteViewBasic(site.uri, site.currentName, site.status))
+fun sharedPlaceOf(site: DiveSiteView): SharedPlace =
+    SharedPlace(diveSite = DiveSiteViewBasic(site.uri, name = site.currentName, status = site.status))

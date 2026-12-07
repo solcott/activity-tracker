@@ -136,12 +136,13 @@ object ActivityCardSamples {
                     listOf(
                         DetailsView(
                             Visibility.SELF,
-                            ActivityDetailsRecord(
-                                activity = Fixed.uri(Fixed.ALICE, Nsid.FEED_ACTIVITY, "3kcardown"),
-                                createdAt = Fixed.CREATED_AT,
-                                avgHeartRate = 142,
-                                maxHeartRate = 171,
-                            ),
+                            record =
+                                ActivityDetailsRecord(
+                                    activity = Fixed.uri(Fixed.ALICE, Nsid.FEED_ACTIVITY, "3kcardown"),
+                                    createdAt = Fixed.CREATED_AT,
+                                    avgHeartRate = 142,
+                                    maxHeartRate = 171,
+                                ),
                         ),
                     ),
             )

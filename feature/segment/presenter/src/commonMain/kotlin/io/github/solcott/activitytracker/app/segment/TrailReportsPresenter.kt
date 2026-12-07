@@ -28,6 +28,7 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.TrailReportView
+import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.github.solcott.dataresult.mapData
 import io.github.solcott.uistate.circuit.rememberRetainedPaging
 import io.github.solcott.uistate.pageOf

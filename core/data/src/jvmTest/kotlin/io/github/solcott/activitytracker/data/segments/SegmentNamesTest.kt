@@ -28,6 +28,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentView
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewerState
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -189,16 +190,16 @@ class SegmentNamesTest {
         val shown = names.applyTo(view).nameProposals.single()
         assertEquals(4 to 1, shown.up to shown.down)
         val voteUri = AtUri.of(alice, Nsid.FEED_SEGMENT_NAME_VOTE, key.substringAfter('/'))
-        assertEquals(SegmentNameViewerVote(voteUri, SegmentNameVoteDirection.UP), shown.viewerVote)
+        assertEquals(SegmentNameViewerVote(voteUri, direction = SegmentNameVoteDirection.UP), shown.viewerVote)
 
-        val caughtUp = bobs.copy(up = 4, viewerVote = SegmentNameViewerVote(voteUri, SegmentNameVoteDirection.UP))
+        val caughtUp = bobs.copy(up = 4, viewerVote = SegmentNameViewerVote(voteUri, direction = SegmentNameVoteDirection.UP))
         assertEquals(caughtUp, names.applyTo(view.copy(nameProposals = listOf(caughtUp))).nameProposals.single(), "counted once")
     }
 
     @Test
     fun changingAVoteRewritesItsRkeyAndTakingItBackDeletesIt() = runTest {
         val names = names()
-        val current = SegmentNameViewerVote(AtUri.of(alice, Nsid.FEED_SEGMENT_NAME_VOTE, "3kvote"), SegmentNameVoteDirection.UP)
+        val current = SegmentNameViewerVote(AtUri.of(alice, Nsid.FEED_SEGMENT_NAME_VOTE, "3kvote"), direction = SegmentNameVoteDirection.UP)
         val voted = bobs.copy(viewerVote = current)
         names.vote(segment, voted, SegmentNameVoteDirection.DOWN, current)
         assertEquals(listOf("put ${AthleteSpace.INTERACTIONS} ${Nsid.FEED_SEGMENT_NAME_VOTE}/3kvote"), pds.writes)
@@ -238,7 +239,7 @@ class SegmentNamesTest {
 
     // ---------------------------------------------------------------- Sharing to the feed (feed/posts)
 
-    private val place = SharedPlace(segment = SegmentViewBasic(segment, "Trail 214", "ride", 1200))
+    private val place = SharedPlace(segment = SegmentViewBasic(segment, name = "Trail 214", sport = "ride", distanceMeters = 1200))
 
     @Test
     fun sharingWritesAPostAtTheProposalsRkeyAfterIt() = runTest {

@@ -128,7 +128,7 @@ class FeedTextsTest {
             earliestStartedAt = Instant.parse("2019-11-05T12:00:00Z"),
             // Still October in Denver.
             latestStartedAt = Instant.parse("2026-11-01T03:00:00Z"),
-            sports = listOf(SportCount("ride", 1201), SportCount("run", 111)),
+            sports = listOf(SportCount("ride", count = 1201), SportCount("run", count = 111)),
             distance = 14_380_000,
             routes = List(6) { CardRoute("abc") },
             postedAt = Instant.parse("2026-11-01T03:00:00Z"),

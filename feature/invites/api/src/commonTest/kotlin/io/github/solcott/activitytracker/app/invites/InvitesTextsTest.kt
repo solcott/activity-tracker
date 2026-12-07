@@ -56,7 +56,12 @@ class InvitesTextsTest {
         )
 
     private fun invitee(who: ProfileViewBasic, status: String) =
-        InviteeView(AtUri("at://did:plc:alice/x/${ActivityInviteRecord.rkey("3kaliceride01", who.did)}"), who, status, at)
+        InviteeView(
+            AtUri("at://did:plc:alice/x/${ActivityInviteRecord.rkey("3kaliceride01", who.did)}"),
+            invitee = who,
+            status = status,
+            createdAt = at,
+        )
 
     private val fromBob = invite(bob)
     private val fromCarol = invite(carol, title = null)

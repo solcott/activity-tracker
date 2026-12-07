@@ -66,10 +66,10 @@ class BlockRepositoryTest {
     private fun commentBy(author: Did, rkey: String) =
         CommentView(
             AtUri.of(author, Nsid.FEED_COMMENT, rkey),
-            Cid("bafy$rkey"),
-            basic(author),
-            "Nice",
-            Instant.parse("2026-10-14T08:00:00Z"),
+            cid = Cid("bafy$rkey"),
+            author = basic(author),
+            text = "Nice",
+            createdAt = Instant.parse("2026-10-14T08:00:00Z"),
         )
 
     private fun profile(of: Did, viewer: ProfileViewerState = ProfileViewerState()) =

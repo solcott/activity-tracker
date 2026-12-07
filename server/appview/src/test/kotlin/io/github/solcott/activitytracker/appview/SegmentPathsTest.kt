@@ -151,9 +151,9 @@ class SegmentPathsTest : SegmentTestBase() {
 
         val annsView = client.xrpcOk(GetPath.method, mapOf("uri" to pathUri("anns")), viewer = carol).path
         assertEquals(listOf("ride", "run"), annsView.sports)
-        assertEquals(listOf(PathOneWay("ride", "downhill")), annsView.oneWays, "run has a two-way segment, so it says nothing")
+        assertEquals(listOf(PathOneWay("ride", direction = "downhill")), annsView.oneWays, "run has a two-way segment, so it says nothing")
         val hogbackView = client.xrpcOk(GetPath.method, mapOf("uri" to pathUri("hogback")), viewer = carol).path
-        assertEquals(listOf(PathOneWay("ride", "eastbound")), hogbackView.oneWays, "by compass with no climb")
+        assertEquals(listOf(PathOneWay("ride", direction = "eastbound")), hogbackView.oneWays, "by compass with no climb")
     }
 
     /** Ann's as a path with [sections], each a name and the importer segment keys named after it. */
@@ -223,7 +223,11 @@ class SegmentPathsTest : SegmentTestBase() {
         val trail = ""","trail":{"surfaces":[{"surface":"gravel","percent":100}],"lit":"yes","website":"javascript:alert(1)"}"""
         commit(importer, Nsid.FEED_PATH, "anns", pathJson(anns).replace(",\"createdAt\"", "$trail,\"createdAt\""))
         val view = client.xrpcOk(GetPath.method, mapOf("uri" to pathUri("anns")), viewer = carol).path
-        assertEquals(TrailAttributes(surfaces = listOf(TrailSurface("gravel", 100)), lit = "yes"), view.trail, "the website dropped")
+        assertEquals(
+            TrailAttributes(surfaces = listOf(TrailSurface("gravel", percent = 100)), lit = "yes"),
+            view.trail,
+            "the website dropped",
+        )
         path("hogback", hogback, name = "Hogback")
         assertNull(client.xrpcOk(GetPath.method, mapOf("uri" to pathUri("hogback")), viewer = carol).path.trail)
     }

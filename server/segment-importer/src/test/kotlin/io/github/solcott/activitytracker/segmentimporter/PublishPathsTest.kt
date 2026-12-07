@@ -343,7 +343,7 @@ class PublishPathsTest {
     fun aPathGivenTrailAttributesIsRefreshedWithThem() = runTest {
         services()
         repo[Nsid.FEED_PATH to "anns"] = pathRecord(anns, clock, listOf(VT))
-        val gravel = TrailAttributes(surfaces = listOf(TrailSurface("gravel", 100)))
+        val gravel = TrailAttributes(surfaces = listOf(TrailSurface("gravel", percent = 100)))
         val result = publishPaths(clients, listOf(anns.copy(trail = gravel)), VT, clock)
         assertEquals(listOf("anns"), result.refreshed)
         assertEquals(listOf("anns"), result.trail)
@@ -353,7 +353,7 @@ class PublishPathsTest {
     @Test
     fun equalTrailAttributesInAnotherOrderLeaveThePath() = runTest {
         services()
-        val trail = TrailAttributes(surfaces = listOf(TrailSurface("gravel", 100)), lit = "yes")
+        val trail = TrailAttributes(surfaces = listOf(TrailSurface("gravel", percent = 100)), lit = "yes")
         val held = pathRecord(anns, clock, listOf(VT))
         repo[Nsid.FEED_PATH to "anns"] =
             JsonObject(held + ("trail" to AtJson.parseToJsonElement("""{"lit":"yes","surfaces":[{"percent":100,"surface":"gravel"}]}""")))

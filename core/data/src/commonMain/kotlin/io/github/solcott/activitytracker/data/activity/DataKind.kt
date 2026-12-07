@@ -93,7 +93,7 @@ object DataKinds {
 
     /** [members] as the page names them: by device, or by when each started. */
     fun views(members: List<CombineMember>): List<MemberView> = members.map {
-        MemberView(it.uri, it.start, it.record.elapsedTime, it.record.sport, it.record.device)
+        MemberView(it.uri, startedAt = it.start, elapsedTime = it.record.elapsedTime, sport = it.record.sport, device = it.record.device)
     }
 
     /**

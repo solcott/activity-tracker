@@ -238,7 +238,7 @@ class ActivityExporterTest {
                 pds.stored.getValue(Visibility.SELF).getValue("${Nsid.FEED_ACTIVITY_DETAILS}/${uri.rkey}"),
             )
         assertEquals(null, record.avgHeartRate)
-        val own = view(uri).copy(record = record, details = listOf(DetailsView(Visibility.SELF, details)))
+        val own = view(uri).copy(record = record, details = listOf(DetailsView(Visibility.SELF, record = details)))
 
         val fit = s.exporter.export(own, ExportFormat.FIT)
         val read = ActivityFileReader(GarminJavaFitDecoder()).read(fit.bytes).single()

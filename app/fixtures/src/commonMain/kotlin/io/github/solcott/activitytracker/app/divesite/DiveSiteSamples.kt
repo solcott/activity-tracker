@@ -28,6 +28,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentNameVoteDirection
 import io.github.solcott.activitytracker.lexicon.app.SegmentSource
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.github.solcott.activitytracker.location.siteOutline
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import io.github.solcott.uistate.ContentState
@@ -117,7 +118,8 @@ object DiveSiteSamples {
                 site.copy(
                     record = site.record.copy(name = "Ras Mohammed"),
                     name = "Shark Alley",
-                    nameHistory = listOf(SegmentNameAdoption("Shark Alley", Fixed.NOW - 40.days, up = 1_204, down = 3, proposer = bob)),
+                    nameHistory =
+                        listOf(SegmentNameAdoption("Shark Alley", adoptedAt = Fixed.NOW - 40.days, up = 1_204, down = 3, proposer = bob)),
                     nameProposals =
                         listOf(
                             SegmentNameProposalView(
@@ -131,7 +133,7 @@ object DiveSiteSamples {
                                 viewerVote =
                                     SegmentNameViewerVote(
                                         Fixed.uri(alice.did, Nsid.FEED_SEGMENT_NAME_VOTE, "3ksitevote1"),
-                                        SegmentNameVoteDirection.UP,
+                                        direction = SegmentNameVoteDirection.UP,
                                     ),
                             ),
                             SegmentNameProposalView(

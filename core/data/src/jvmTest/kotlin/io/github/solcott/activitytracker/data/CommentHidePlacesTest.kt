@@ -70,10 +70,10 @@ class CommentHidePlacesTest {
     private fun commentOn(author: Did, rkey: String) =
         CommentView(
             AtUri.of(author, Nsid.FEED_COMMENT, rkey),
-            Cid("bafy$rkey"),
-            ProfileViewBasic(did = author, handle = Handle("${author.value.substringAfterLast(':')}.test")),
-            "Nice",
-            Instant.parse("2026-10-14T08:00:00Z"),
+            cid = Cid("bafy$rkey"),
+            author = ProfileViewBasic(did = author, handle = Handle("${author.value.substringAfterLast(':')}.test")),
+            text = "Nice",
+            createdAt = Instant.parse("2026-10-14T08:00:00Z"),
         )
 
     /** One of Alice's own activities at [visibility] with [comments] counted, cached in her feed. */

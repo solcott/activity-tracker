@@ -13,6 +13,8 @@ import io.github.solcott.activitytracker.lexicon.app.TrailDetail as Detail
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailInfo
 import io.github.solcott.activitytracker.lexicon.app.TrailDog
 import io.github.solcott.activitytracker.lexicon.app.TrailSource
+import io.github.solcott.activitytracker.lexicon.app.currentName
+import io.github.solcott.activitytracker.lexicon.app.suggestable
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -52,7 +54,10 @@ class TrailContributionTextsTest {
     @Test
     fun aSuggestedOnlyDetailIsAQuestionInItsCard() {
         val bare =
-            community.copy(trail = TrailAttributes(dog = TrailDog.YES), trailDetails = listOf(TrailDetailInfo(Detail.DOG, TrailSource.OSM)))
+            community.copy(
+                trail = TrailAttributes(dog = TrailDog.YES),
+                trailDetails = listOf(TrailDetailInfo(Detail.DOG, source = TrailSource.OSM)),
+            )
         val groups = TrailContributionTexts.groups(bare, rider = true)
         val lit = groups.flatMap { it.rows }.single { it.key == Detail.LIT }
         assertTrue(lit.question)

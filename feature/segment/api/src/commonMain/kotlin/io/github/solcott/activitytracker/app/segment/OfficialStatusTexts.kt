@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DayText
 import io.github.solcott.activitytracker.lexicon.app.OfficialStatus
+import io.github.solcott.activitytracker.lexicon.app.closed
 import kotlin.time.Instant
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.TimeZone

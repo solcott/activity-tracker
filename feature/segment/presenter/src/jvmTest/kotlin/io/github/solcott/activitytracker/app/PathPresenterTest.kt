@@ -51,6 +51,7 @@ import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
 import io.github.solcott.activitytracker.lexicon.app.TrailCondition
 import io.github.solcott.activitytracker.lexicon.app.TrailConditions
 import io.github.solcott.activitytracker.lexicon.app.TrailSacScale
+import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.SegmentGeometry
 import io.github.solcott.uistate.ContentState
@@ -84,16 +85,17 @@ class PathPresenterTest {
     private fun segment(rkey: String, name: String, sport: String, meters: Double, back: Boolean = false, group: String? = null) =
         SegmentView(
             AtUri.of(carol, Nsid.FEED_SEGMENT, rkey),
-            Cid("bafy$rkey"),
-            ProfileViewBasic(did = carol, handle = Handle("carol.test")),
-            SegmentRecord(
-                name,
-                sport = sport,
-                line = line(meters, back),
-                source = "osm",
-                license = "ODbL-1.0",
-                createdAt = Instant.parse("2026-10-01T00:00:00Z"),
-            ),
+            cid = Cid("bafy$rkey"),
+            creator = ProfileViewBasic(did = carol, handle = Handle("carol.test")),
+            record =
+                SegmentRecord(
+                    name,
+                    sport = sport,
+                    line = line(meters, back),
+                    source = "osm",
+                    license = "ODbL-1.0",
+                    createdAt = Instant.parse("2026-10-01T00:00:00Z"),
+                ),
             distanceMeters = meters.toLong(),
             group = group?.let { AtUri.of(carol, Nsid.FEED_SEGMENT, it) },
         )
@@ -105,13 +107,13 @@ class PathPresenterTest {
     private val anns =
         PathView(
             AtUri.of(Did("did:plc:importer"), Nsid.FEED_PATH, "anns"),
-            Cid("bafyanns"),
-            PathKind.TRAIL,
-            "Ann's",
-            listOf(line(5_000.0)),
-            5_000,
-            "osm",
-            "ODbL-1.0",
+            cid = Cid("bafyanns"),
+            kind = PathKind.TRAIL,
+            name = "Ann's",
+            lines = listOf(line(5_000.0)),
+            lengthMeters = 5_000,
+            source = "osm",
+            license = "ODbL-1.0",
             sports = listOf("ride", "run"),
             groupCount = 2,
         )
@@ -254,8 +256,12 @@ class PathPresenterTest {
     @Test
     fun theOfficialMediaFoldAndLeadThePhotos() = runTest {
         val photo =
-            OfficialPhotoView(ActivityMediaView.Image("https://appview.test/img/media/x/bafkreioak", "Ann's"), "Draper City", "CC-BY-4.0")
-        val text = OfficialTextView("A loop.\n\nBring water.", "Draper City", "CC-BY-4.0")
+            OfficialPhotoView(
+                ActivityMediaView.Image("https://appview.test/img/media/x/bafkreioak", alt = "Ann's"),
+                attribution = "Draper City",
+                license = "CC-BY-4.0",
+            )
+        val text = OfficialTextView("A loop.\n\nBring water.", attribution = "Draper City", license = "CC-BY-4.0")
         output = GetPath.Output(anns.copy(description = text, photo = photo), listOf(stretch))
         val screen = PathScreen(anns.uri.value)
         val navigator = FakeNavigator(screen)
@@ -286,11 +292,11 @@ class PathPresenterTest {
     fun aSectionsMediaKeepItAndLeadItsPhotos() = runTest {
         val photo =
             OfficialPhotoView(
-                ActivityMediaView.Image("https://appview.test/img/media/x/bafkreilime", "Limelight"),
-                "Draper City",
-                "CC-BY-4.0",
+                ActivityMediaView.Image("https://appview.test/img/media/x/bafkreilime", alt = "Limelight"),
+                attribution = "Draper City",
+                license = "CC-BY-4.0",
             )
-        val text = OfficialTextView("Downhill only.", "Draper City", "CC-BY-4.0")
+        val text = OfficialTextView("Downhill only.", attribution = "Draper City", license = "CC-BY-4.0")
         output =
             GetPath.Output(
                 anns,
@@ -496,8 +502,15 @@ class PathPresenterTest {
         fun entry(rank: Int, elapsed: Long) =
             LeaderboardEntry(
                 rank,
-                ProfileViewBasic(did = carol, handle = Handle("carol.test")),
-                EffortView(SegmentViewBasic(stretch.uri, "Stretch", "ride", 2_100), stretch.uri, 0, elapsed, "2026-10-06"),
+                athlete = ProfileViewBasic(did = carol, handle = Handle("carol.test")),
+                effort =
+                    EffortView(
+                        SegmentViewBasic(stretch.uri, name = "Stretch", sport = "ride", distanceMeters = 2_100),
+                        activity = stretch.uri,
+                        startOffset = 0,
+                        elapsed = elapsed,
+                        startedOn = "2026-10-06",
+                    ),
             )
         val leader = GetPath.SegmentLeader(stretch.uri, "ride", entry(1, 768), viewer = entry(12, 842))
         val content = contentOf(output.copy(leaders = listOf(leader)), sport = null)

@@ -2571,7 +2571,7 @@ class ClubPresenterTest {
             likeCount = 0,
             commentCount = 0,
             indexedAt = Clock.System.now() - 2.hours,
-            diveSite = site?.let { DiveSiteViewBasic(siteUri(it), sites.getValue(it)) },
+            diveSite = site?.let { DiveSiteViewBasic(siteUri(it), name = sites.getValue(it)) },
         )
 
     /** The `club.thread` record of [put], a `space.putRecord` body. */

@@ -140,7 +140,7 @@ class TrailReportTextsTest {
                 leadRiders = 3,
                 riders = 3,
                 latestAt = now - 2.days,
-                tags = listOf(TrailConditionTag(TrailCondition.DOWNED_TREE, 2)),
+                tags = listOf(TrailConditionTag(TrailCondition.DOWNED_TREE, riders = 2)),
                 latestNote = note,
                 photoCount = 16,
                 photos = (1..4).map(::photo),

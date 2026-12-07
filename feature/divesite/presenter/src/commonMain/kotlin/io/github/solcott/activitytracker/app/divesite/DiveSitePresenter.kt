@@ -25,6 +25,8 @@ import io.github.solcott.activitytracker.lexicon.app.DiveSiteView
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardScope
 import io.github.solcott.activitytracker.lexicon.app.RegularsPeriod
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
+import io.github.solcott.activitytracker.lexicon.app.currentName
+import io.github.solcott.activitytracker.lexicon.app.of
 import io.github.solcott.activitytracker.location.siteOutline
 import io.github.solcott.dataresult.dataOrNull
 import io.github.solcott.dataresult.mapData

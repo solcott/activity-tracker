@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.lexicon.app.DiveSiteRegularEntry
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteView
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameAdoption
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameProposalView
+import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.github.solcott.uistate.ContentState
 import io.github.solcott.uistate.PagedState
 import io.github.solcott.uistate.pagedStateOf

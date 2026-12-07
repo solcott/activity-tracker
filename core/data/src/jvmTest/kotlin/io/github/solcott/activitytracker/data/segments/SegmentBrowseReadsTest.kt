@@ -36,16 +36,17 @@ class SegmentBrowseReadsTest {
     private fun view(rkey: String) =
         SegmentView(
             AtUri.of(Did("did:plc:carol"), Nsid.FEED_SEGMENT, rkey),
-            Cid("bafy$rkey"),
-            ProfileViewBasic(did = Did("did:plc:carol"), handle = Handle("carol.test")),
-            SegmentRecord(
-                "Hill $rkey",
-                sport = "run",
-                line = "_p~iF~ps|U",
-                source = "athlete",
-                license = "CC0-1.0",
-                createdAt = Instant.parse("2026-10-01T00:00:00Z"),
-            ),
+            cid = Cid("bafy$rkey"),
+            creator = ProfileViewBasic(did = Did("did:plc:carol"), handle = Handle("carol.test")),
+            record =
+                SegmentRecord(
+                    "Hill $rkey",
+                    sport = "run",
+                    line = "_p~iF~ps|U",
+                    source = "athlete",
+                    license = "CC0-1.0",
+                    createdAt = Instant.parse("2026-10-01T00:00:00Z"),
+                ),
             distanceMeters = 1000,
         )
 
@@ -59,7 +60,20 @@ class SegmentBrowseReadsTest {
     private val requests = mutableListOf<Map<String, List<String>>>()
 
     private val anns = AtUri.of(Did("did:plc:importer"), Nsid.FEED_PATH, "anns")
-    private val paths = listOf(PathView(anns, Cid("bafyanns"), "trail", "Ann's", listOf("_p~iF~ps|U"), 5000, "osm", "ODbL-1.0"))
+    private val paths =
+        listOf(
+            PathView(
+                anns,
+                cid = Cid("bafyanns"),
+                kind = "trail",
+                name = "Ann's",
+                lines = listOf("_p~iF~ps|U"),
+                lengthMeters = 5000,
+                source = "osm",
+                license = "ODbL-1.0",
+                groupCount = 0,
+            ),
+        )
 
     private val http =
         HttpClient(

@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.CommentView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.ThreadView
+import io.github.solcott.activitytracker.lexicon.app.ref
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -28,11 +29,11 @@ class LocalCommentsTest {
     private fun comment(author: Did, rkey: String, hidden: Boolean? = null) =
         CommentView(
             AtUri.of(author, Nsid.FEED_COMMENT, rkey),
-            Cid("bafy$rkey"),
-            ProfileViewBasic(did = author, handle = Handle("${author.value.substringAfterLast(':')}.test")),
-            "Hi",
-            Instant.parse("2026-10-14T08:00:00Z"),
-            hidden,
+            cid = Cid("bafy$rkey"),
+            author = ProfileViewBasic(did = author, handle = Handle("${author.value.substringAfterLast(':')}.test")),
+            text = "Hi",
+            createdAt = Instant.parse("2026-10-14T08:00:00Z"),
+            hidden = hidden,
         )
 
     private val bobs = comment(bob, "3kcb")

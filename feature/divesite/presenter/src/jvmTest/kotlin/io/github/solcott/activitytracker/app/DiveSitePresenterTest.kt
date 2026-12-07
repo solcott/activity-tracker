@@ -21,6 +21,7 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardScope
 import io.github.solcott.activitytracker.lexicon.app.RegularsPeriod
+import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.github.solcott.activitytracker.location.TrackMath
 import io.github.solcott.dataresult.DataError
 import io.github.solcott.uistate.LoadStatus

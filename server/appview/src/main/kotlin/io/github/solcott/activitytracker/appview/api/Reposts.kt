@@ -154,7 +154,7 @@ internal fun JdbcTransaction.repostReasons(
         .mapNotNull { row ->
             val by = profiles[row[Reposts.authorDid]] ?: return@mapNotNull null
             val others = reposters[row[Reposts.subjectUri]].orEmpty().count { it != row[Reposts.authorDid] }.toLong()
-            row[Reposts.uri] to ReasonRepost(by, Instant.fromEpochMilliseconds(row[Reposts.sortAt]), others)
+            row[Reposts.uri] to ReasonRepost(by, createdAt = Instant.fromEpochMilliseconds(row[Reposts.sortAt]), others = others)
         }
         .toMap()
 }

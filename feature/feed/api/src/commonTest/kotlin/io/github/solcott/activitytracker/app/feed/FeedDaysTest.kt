@@ -25,7 +25,7 @@ class FeedDaysTest {
                 count = 5,
                 earliestStartedAt = Instant.parse(at),
                 latestStartedAt = Instant.parse(at),
-                sports = listOf(SportCount("ride", 5)),
+                sports = listOf(SportCount("ride", count = 5)),
                 postedAt = Instant.parse(at),
             ),
         )

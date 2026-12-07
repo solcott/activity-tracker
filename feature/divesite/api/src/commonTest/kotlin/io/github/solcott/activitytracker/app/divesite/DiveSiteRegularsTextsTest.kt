@@ -19,7 +19,7 @@ import kotlinx.collections.immutable.persistentListOf
 class DiveSiteRegularsTextsTest {
     private val bob = ProfileViewBasic(did = Did("did:plc:bob"), handle = Handle("bob.test"), displayName = null, avatar = null)
 
-    private fun entry(rank: Int, visits: Int = 3) = DiveSiteRegularEntry(rank, bob, visits, "2026-10-26")
+    private fun entry(rank: Int, visits: Int = 3) = DiveSiteRegularEntry(rank, athlete = bob, visits = visits, reachedOn = "2026-10-26")
 
     @Test
     fun theWindowsAreAllTimeThisYearAndLastYear() {
@@ -50,7 +50,13 @@ class DiveSiteRegularsTextsTest {
 
     @Test
     fun thePinnedViewersRowIsTheirs() {
-        val alice = DiveSiteRegularEntry(9, ProfileViewBasic(did = Did("did:plc:alice"), handle = Handle("alice.test")), 2, "2026-10-20")
+        val alice =
+            DiveSiteRegularEntry(
+                9,
+                athlete = ProfileViewBasic(did = Did("did:plc:alice"), handle = Handle("alice.test")),
+                visits = 2,
+                reachedOn = "2026-10-20",
+            )
         val state = DiveSiteRegularsState("Blue Hole", viewerEntry = alice)
         assertTrue(state.isOwn(alice))
         assertFalse(state.isOwn(entry(1)))

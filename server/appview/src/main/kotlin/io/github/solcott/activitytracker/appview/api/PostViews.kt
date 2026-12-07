@@ -143,7 +143,10 @@ internal fun segmentsAmong(subjects: Collection<String>, viewer: Did?): Map<Stri
 internal fun sitesAmong(subjects: Collection<String>, viewer: Did?): Map<String, DiveSiteViewBasic> =
     DiveSites.selectAll()
         .where { (DiveSites.uri inList subjects.filter(::isDiveSiteUri)) and DiveSitePlace.servedTo(viewer) }
-        .associate { it[DiveSites.uri] to DiveSiteViewBasic(AtUri(it[DiveSites.uri]), it[DiveSites.currentName], it[DiveSites.status]) }
+        .associate {
+            it[DiveSites.uri] to
+                DiveSiteViewBasic(AtUri(it[DiveSites.uri]), name = it[DiveSites.currentName], status = it[DiveSites.status])
+        }
 
 /**
  * The embed of a post sharing [proposal]: live totals ([openTallies]) while it's open, its final ones once closed, and the viewer's vote

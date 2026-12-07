@@ -151,7 +151,9 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
                 is CardBatch -> authors[entry.author]?.let { TimelineItem.ImportCard(importCardView(entry, rows, it)) }
                 is PostRow -> postViews[key]?.let(TimelineItem::Post)
                 is RepostRow ->
-                    postViews[entry.row[Posts.uri]]?.let { post -> reasons[key]?.let { TimelineItem.Repost(RepostedPostView(post, it)) } }
+                    postViews[entry.row[Posts.uri]]?.let { post ->
+                        reasons[key]?.let { TimelineItem.Repost(RepostedPostView(post, reason = it)) }
+                    }
                 else -> views[key]?.let(TimelineItem::Activity)
             }
         }
@@ -510,8 +512,8 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
                     val record = AtJson.decodeFromString(ActivityRecord.serializer(), it[Activities.record])
                     RecordingView(
                         AtUri(it[Activities.uri]),
-                        Instant.fromEpochMilliseconds(it[Activities.startedAt]),
-                        record.device?.take(MAX_DEVICE_LENGTH),
+                        startedAt = Instant.fromEpochMilliseconds(it[Activities.startedAt]),
+                        device = record.device?.take(MAX_DEVICE_LENGTH),
                     )
                 }
         }

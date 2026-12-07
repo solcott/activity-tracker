@@ -62,7 +62,7 @@ class TimelineRepostsTest {
             repostCount = 2,
         )
 
-    private val reposted = RepostedPostView(post, ReasonRepost(profile(carol), at, others = 1))
+    private val reposted = RepostedPostView(post, reason = ReasonRepost(profile(carol), createdAt = at, others = 1))
 
     private val http =
         HttpClient(

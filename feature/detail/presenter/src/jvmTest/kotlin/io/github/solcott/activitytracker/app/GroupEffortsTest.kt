@@ -16,8 +16,13 @@ class GroupEffortsTest {
 
     private fun effort(name: String, start: Long, elapsed: Long) =
         EffortView(
-            SegmentViewBasic(AtUri("at://did:plc:importer/${Nsid.FEED_SEGMENT}/${name.hashCode().toUInt()}"), name, "ride", 1000),
-            activity,
+            SegmentViewBasic(
+                AtUri("at://did:plc:importer/${Nsid.FEED_SEGMENT}/${name.hashCode().toUInt()}"),
+                name = name,
+                sport = "ride",
+                distanceMeters = 1000,
+            ),
+            activity = activity,
             startOffset = start,
             elapsed = elapsed,
             startedOn = "2026-10-27",

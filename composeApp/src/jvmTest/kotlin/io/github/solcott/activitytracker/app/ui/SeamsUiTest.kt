@@ -47,7 +47,11 @@ class SeamsUiTest {
     @Test
     fun aDevicelessSourceIsNamedByItsStartInTheSetZone() {
         val member =
-            MemberView(Fixed.uri(Fixed.ALICE, "app.activitytracker.feed.activity", "3kmember"), Fixed.STARTED_AT, elapsedTime = 3_600)
+            MemberView(
+                Fixed.uri(Fixed.ALICE, "app.activitytracker.feed.activity", "3kmember"),
+                startedAt = Fixed.STARTED_AT,
+                elapsedTime = 3_600,
+            )
         val sources =
             DataSources(persistentListOf(DataSourceRow(DataKind.HeartRate, included = true, chosen = member, offered = persistentListOf())))
         runComposeUiTest {

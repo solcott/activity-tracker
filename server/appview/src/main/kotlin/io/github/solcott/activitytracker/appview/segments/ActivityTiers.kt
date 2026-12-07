@@ -42,7 +42,7 @@ internal class ActivityTiers(private val tx: JdbcTransaction, val row: ResultRow
                     .map {
                         DetailsView(
                             it[ActivityDetails.visibility],
-                            AtJson.decodeFromString(ActivityDetailsRecord.serializer(), it[ActivityDetails.record]),
+                            record = AtJson.decodeFromString(ActivityDetailsRecord.serializer(), it[ActivityDetails.record]),
                         )
                     }
             Visibility.widestFirst(rows) { it.visibility }

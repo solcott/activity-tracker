@@ -27,6 +27,8 @@ import io.github.solcott.activitytracker.lexicon.app.TrailDetailSuggestionView
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailViewerVote
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailVoteDirection
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailVoteRecord
+import io.github.solcott.activitytracker.lexicon.app.isSuggestion
+import io.github.solcott.activitytracker.lexicon.app.valueOf
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
@@ -214,7 +216,10 @@ internal fun applyTrailChanges(view: SegmentView, changes: TrailDetailChanges, n
             val before = info.viewerConfirmation?.direction
             if (before == change.direction) return@map info
             val stills = (info.confirmations ?: 0) - still(before) + still(change.direction)
-            info.copy(confirmations = stills, viewerConfirmation = change.direction?.let { TrailDetailViewerVote(change.uri, it) })
+            info.copy(
+                confirmations = stills,
+                viewerConfirmation = change.direction?.let { TrailDetailViewerVote(change.uri, direction = it) },
+            )
         }
     val closed = (view.viewer?.closedTrailDetails.orEmpty() + sent.map { it.detail }).distinct()
     return view.copy(
@@ -237,6 +242,6 @@ private fun TrailDetailSuggestionView.withVote(change: DirectionChange): TrailDe
     return copy(
         up = up - count(before, TrailDetailVoteDirection.UP) + count(after, TrailDetailVoteDirection.UP),
         down = down - count(before, TrailDetailVoteDirection.DOWN) + count(after, TrailDetailVoteDirection.DOWN),
-        viewerVote = after?.let { TrailDetailViewerVote(change.uri, it) },
+        viewerVote = after?.let { TrailDetailViewerVote(change.uri, direction = it) },
     )
 }

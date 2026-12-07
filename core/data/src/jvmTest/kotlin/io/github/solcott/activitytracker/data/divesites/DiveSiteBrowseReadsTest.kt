@@ -34,17 +34,18 @@ class DiveSiteBrowseReadsTest {
     private fun view(rkey: String) =
         DiveSiteView(
             AtUri.of(Did("did:plc:carol"), Nsid.FEED_DIVE_SITE, rkey),
-            Cid("bafy$rkey"),
-            ProfileViewBasic(did = Did("did:plc:carol"), handle = Handle("carol.test")),
-            DiveSiteRecord(
-                "Reef $rkey",
-                lat = 275_500_000,
-                lng = 338_500_000,
-                radius = 150,
-                source = "osm",
-                license = "ODbL-1.0",
-                createdAt = Instant.parse("2026-10-01T00:00:00Z"),
-            ),
+            cid = Cid("bafy$rkey"),
+            creator = ProfileViewBasic(did = Did("did:plc:carol"), handle = Handle("carol.test")),
+            record =
+                DiveSiteRecord(
+                    "Reef $rkey",
+                    lat = 275_500_000,
+                    lng = 338_500_000,
+                    radius = 150,
+                    source = "osm",
+                    license = "ODbL-1.0",
+                    createdAt = Instant.parse("2026-10-01T00:00:00Z"),
+                ),
         )
 
     private val pages =

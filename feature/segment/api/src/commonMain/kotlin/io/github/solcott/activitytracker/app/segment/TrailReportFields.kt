@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.lexicon.app.TrailConditions
 import io.github.solcott.activitytracker.lexicon.app.TrailPhotoView
 import io.github.solcott.activitytracker.lexicon.app.TrailReportRecord
 import io.github.solcott.activitytracker.lexicon.app.TrailReportView
+import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.github.solcott.activitytracker.lexicon.app.textFits
 import io.github.solcott.activitytracker.lexicon.app.textLength
 import io.github.solcott.activitytracker.textfield.TextFieldState

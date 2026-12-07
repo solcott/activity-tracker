@@ -18,6 +18,13 @@ import io.github.solcott.activitytracker.lexicon.app.TrailDetailInfo
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailViewerVote
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailVoteDirection
 import io.github.solcott.activitytracker.lexicon.app.TrailSource
+import io.github.solcott.activitytracker.lexicon.app.detailsOf
+import io.github.solcott.activitytracker.lexicon.app.isEmpty
+import io.github.solcott.activitytracker.lexicon.app.isSuggestion
+import io.github.solcott.activitytracker.lexicon.app.of
+import io.github.solcott.activitytracker.lexicon.app.replace
+import io.github.solcott.activitytracker.lexicon.app.suggestable
+import io.github.solcott.activitytracker.lexicon.app.valueOf
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import org.jetbrains.exposed.v1.core.Op
@@ -147,8 +154,8 @@ internal fun effectiveTrail(imported: TrailAttributes?, community: List<Communit
     val served = trail.takeUnless { it.isEmpty }
     val details =
         served?.let(TrailDetail::detailsOf).orEmpty().map { detail ->
-            riders[detail]?.let { TrailDetailInfo(detail, TrailSource.COMMUNITY, riders = it) }
-                ?: TrailDetailInfo(detail, imported?.sources?.of(detail) ?: TrailSource.IMPORTED)
+            riders[detail]?.let { TrailDetailInfo(detail, source = TrailSource.COMMUNITY, riders = it) }
+                ?: TrailDetailInfo(detail, source = imported?.sources?.of(detail) ?: TrailSource.IMPORTED)
         }
     return EffectiveTrail(served, details)
 }
@@ -307,7 +314,7 @@ internal fun JdbcTransaction.confirmationsOf(
                 own?.let {
                     TrailDetailViewerVote(
                         AtUri(it.uri),
-                        if (it.still) TrailDetailVoteDirection.STILL else TrailDetailVoteDirection.CHANGED,
+                        direction = if (it.still) TrailDetailVoteDirection.STILL else TrailDetailVoteDirection.CHANGED,
                     )
                 },
         )

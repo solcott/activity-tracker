@@ -59,8 +59,8 @@ class SegmentRepositoryTest {
 
     private val effort =
         EffortView(
-            SegmentViewBasic(segmentUri, "Hill", "run", 1000),
-            activityUri,
+            SegmentViewBasic(segmentUri, name = "Hill", sport = "run", distanceMeters = 1000),
+            activity = activityUri,
             startOffset = 20,
             elapsed = 200,
             startedOn = "2026-10-06",
@@ -69,24 +69,26 @@ class SegmentRepositoryTest {
     private val view =
         SegmentView(
             segmentUri,
-            Cid("bafyseg"),
-            ProfileViewBasic(did = Did("did:plc:carol"), handle = Handle("carol.test")),
-            SegmentRecord(
-                "Hill",
-                sport = "run",
-                line = "_p~iF~ps|U",
-                source = "athlete",
-                license = "CC0-1.0",
-                createdAt = Instant.parse("2026-10-01T00:00:00Z"),
-            ),
+            cid = Cid("bafyseg"),
+            creator = ProfileViewBasic(did = Did("did:plc:carol"), handle = Handle("carol.test")),
+            record =
+                SegmentRecord(
+                    "Hill",
+                    sport = "run",
+                    line = "_p~iF~ps|U",
+                    source = "athlete",
+                    license = "CC0-1.0",
+                    createdAt = Instant.parse("2026-10-01T00:00:00Z"),
+                ),
             distanceMeters = 1000,
             viewer = SegmentViewerState(effort),
         )
 
     private val profile = ElevationProfile(listOf(14_240, 14_500, 15_670))
 
-    private val entry = LeaderboardEntry(1, ProfileViewBasic(did = did, handle = Handle("alice.test")), effort)
-    private val mayor = MayorEntry(1, ProfileViewBasic(did = did, handle = Handle("alice.test")), efforts = 14, reachedOn = "2026-10-18")
+    private val entry = LeaderboardEntry(1, athlete = ProfileViewBasic(did = did, handle = Handle("alice.test")), effort = effort)
+    private val mayor =
+        MayorEntry(1, athlete = ProfileViewBasic(did = did, handle = Handle("alice.test")), efforts = 14, reachedOn = "2026-10-18")
     private val goneUri = AtUri.of(Did("did:plc:carol"), Nsid.FEED_SEGMENT, "3kgone")
     private val brokenUri = AtUri.of(Did("did:plc:carol"), Nsid.FEED_SEGMENT, "3kbroken")
 

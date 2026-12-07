@@ -32,7 +32,8 @@ class OfficialStatusTextsTest {
     private val zone = TimeZone.UTC
     private val checked = now - 15.minutes
 
-    private fun status(state: String, since: Instant? = null) = OfficialStatus(state, since, checked, "Draper City")
+    private fun status(state: String, since: Instant? = null) =
+        OfficialStatus(state, since = since, checkedAt = checked, source = "Draper City")
 
     private fun segment(conditions: TrailConditions? = null, official: OfficialStatus? = null) =
         SegmentView(

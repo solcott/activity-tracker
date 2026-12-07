@@ -144,7 +144,7 @@ class TrailReportsTest {
                 leadRiders = 1,
                 riders = 3,
                 latestAt = now - 60.minutes,
-                tags = listOf(TrailConditionTag(TrailCondition.MUDDY, 2)),
+                tags = listOf(TrailConditionTag(TrailCondition.MUDDY, riders = 2)),
                 photoCount = 0,
             )
         trail.post(segment, listOf(TrailCondition.DOWNED_TREE), null, emptyList())
@@ -153,7 +153,7 @@ class TrailReportsTest {
         assertEquals(2, shown.leadRiders)
         assertEquals(4, shown.riders)
         assertEquals(
-            listOf(TrailConditionTag(TrailCondition.CLOSED, 1), TrailConditionTag(TrailCondition.DOWNED_TREE, 1)),
+            listOf(TrailConditionTag(TrailCondition.CLOSED, riders = 1), TrailConditionTag(TrailCondition.DOWNED_TREE, riders = 1)),
             shown.tags.sortedBy { it.value },
         )
     }

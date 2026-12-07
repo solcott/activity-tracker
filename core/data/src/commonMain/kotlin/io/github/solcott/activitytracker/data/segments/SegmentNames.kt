@@ -235,7 +235,7 @@ class SegmentNames(
                     renamed.copy(
                         up = renamed.up - count(before, SegmentNameVoteDirection.UP) + count(after, SegmentNameVoteDirection.UP),
                         down = renamed.down - count(before, SegmentNameVoteDirection.DOWN) + count(after, SegmentNameVoteDirection.DOWN),
-                        viewerVote = after?.let { SegmentNameViewerVote(vote.uri, it) },
+                        viewerVote = after?.let { SegmentNameViewerVote(vote.uri, direction = it) },
                     )
                 }
             } ?: renamed
@@ -448,7 +448,7 @@ private fun SegmentNameProposalView.withVote(change: VoteChange): SegmentNamePro
     return copy(
         up = up - count(before, SegmentNameVoteDirection.UP) + count(after, SegmentNameVoteDirection.UP),
         down = down - count(before, SegmentNameVoteDirection.DOWN) + count(after, SegmentNameVoteDirection.DOWN),
-        viewerVote = after?.let { SegmentNameViewerVote(change.uri, it) },
+        viewerVote = after?.let { SegmentNameViewerVote(change.uri, direction = it) },
     )
 }
 

@@ -90,6 +90,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewerState
 import io.github.solcott.activitytracker.lexicon.app.TrailCondition
 import io.github.solcott.activitytracker.lexicon.app.TrailConditions
+import io.github.solcott.activitytracker.lexicon.app.closed
 import io.github.solcott.activitytracker.lexicon.app.isRanked
 import io.github.solcott.activitytracker.lexicon.app.of
 import io.github.solcott.activitytracker.lexicon.app.ranked
@@ -512,7 +513,9 @@ class SegmentViews(
         val efforts = effortViews(viewer, SegmentEfforts.id inList chosen.values.distinct()).associateBy(::effortId)
         val profiles = basicProfiles(wanted.map { it.second }.distinct(), avatars)
         fun entry(board: BoardKey, athlete: String, rank: Int): LeaderboardEntry? =
-            chosen[board to athlete]?.let(efforts::get)?.let { LeaderboardEntry(rank, profiles[athlete] ?: unknownProfile(athlete), it) }
+            chosen[board to athlete]?.let(efforts::get)?.let {
+                LeaderboardEntry(rank, athlete = profiles[athlete] ?: unknownProfile(athlete), effort = it)
+            }
         val byUri = picks.associateBy { it.board.segment }
         return uris.mapNotNull { uri ->
             val pick = byUri[uri] ?: return@mapNotNull null
@@ -837,7 +840,7 @@ class SegmentViews(
 
     /** A path's or section's official description in [columns] of [row] (segments/path-media); null for none. */
     private fun officialTextOf(columns: OfficialMediaColumns, row: ResultRow): OfficialTextView? =
-        columns.textOf(row)?.let { OfficialTextView(it.text, it.attribution, it.license) }
+        columns.textOf(row)?.let { OfficialTextView(it.text, attribution = it.attribution, license = it.license) }
 
     /**
      * A path's or section's official photo in [columns] of [row], of the importer [author]'s, linked through the media redirect
@@ -852,7 +855,7 @@ class SegmentViews(
                     aspectRatio =
                         if (photo.width != null && photo.height != null) AspectRatio(photo.width, height = photo.height) else null,
                 )
-            OfficialPhotoView(image, photo.attribution, photo.license)
+            OfficialPhotoView(image, attribution = photo.attribution, license = photo.license)
         }
 
     /** [path]'s official photo (segments/path-media); null for none or a path that isn't indexed. */
@@ -888,7 +891,7 @@ class SegmentViews(
                 val climb =
                     SegmentClimb.ofWord(SegmentClimbs.of(records.getValue(row[Segments.uri]).climb))
                         ?: servedElevation(row, activeAthletes)?.let { SegmentClimb.of(it.gain, it.loss, row[Segments.distanceM]) }
-                PathOneWay(sport, SegmentDirection.of(SegmentHeading.of(points), climb).word)
+                PathOneWay(sport, direction = SegmentDirection.of(SegmentHeading.of(points), climb).word)
             }
         }
     }
@@ -1215,7 +1218,7 @@ class SegmentViews(
         return places
             .mapNotNull { (did, _, rank) ->
                 val effort = chosen[did]?.let(efforts::get) ?: return@mapNotNull null
-                did to LeaderboardEntry(rank, athletes[did] ?: unknownProfile(did), effort)
+                did to LeaderboardEntry(rank, athlete = athletes[did] ?: unknownProfile(did), effort = effort)
             }
             .toMap()
     }
@@ -1308,7 +1311,14 @@ class SegmentViews(
     /** [MayorEntry]s for [entries], with their athletes' profiles. */
     private fun JdbcTransaction.mayorEntries(entries: List<CountEntry>): List<MayorEntry> {
         val athletes = basicProfiles(entries.map { it.athlete }, avatars)
-        return entries.map { MayorEntry(it.rank, athletes[it.athlete] ?: unknownProfile(it.athlete), it.count.toInt(), it.reached) }
+        return entries.map {
+            MayorEntry(
+                it.rank,
+                athlete = athletes[it.athlete] ?: unknownProfile(it.athlete),
+                efforts = it.count.toInt(),
+                reachedOn = it.reached,
+            )
+        }
     }
 
     /**
@@ -1639,9 +1649,9 @@ private fun JdbcTransaction.hasEffortSince(segment: String, viewer: Did, since: 
 internal fun ResultRow.segmentViewBasic(): SegmentViewBasic =
     SegmentViewBasic(
         AtUri(this[Segments.uri]),
-        this[Segments.currentName],
-        this[Segments.sport],
-        this[Segments.distanceM],
+        name = this[Segments.currentName],
+        sport = this[Segments.sport],
+        distanceMeters = this[Segments.distanceM],
         status = this[Segments.status],
         kind = this[Segments.kind].takeIf { it != SegmentKind.RUN },
     )

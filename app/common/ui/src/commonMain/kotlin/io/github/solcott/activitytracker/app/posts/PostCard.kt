@@ -54,6 +54,7 @@ import io.github.solcott.activitytracker.data.moderation.ModerationDecision
 import io.github.solcott.activitytracker.lexicon.app.PostEmbedView
 import io.github.solcott.activitytracker.lexicon.app.PostView
 import io.github.solcott.activitytracker.lexicon.app.ReasonRepost
+import io.github.solcott.activitytracker.lexicon.app.visibilityOrPublic
 import kotlinx.collections.immutable.persistentListOf
 
 /**

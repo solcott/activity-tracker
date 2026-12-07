@@ -45,9 +45,15 @@ class TrailAttributesSanitizerTest {
 
     @Test
     fun surfacesAndSeasonsAreKeptOnlyWhenTheyFit() {
-        val surfaces = listOf(TrailSurface("gravel", 30), TrailSurface("paved", 70), TrailSurface("lava", 10), TrailSurface("dirt", 20))
+        val surfaces =
+            listOf(
+                TrailSurface("gravel", percent = 30),
+                TrailSurface("paved", percent = 70),
+                TrailSurface("lava", percent = 10),
+                TrailSurface("dirt", percent = 20),
+            )
         assertEquals(
-            listOf(TrailSurface("paved", 70), TrailSurface("gravel", 30)),
+            listOf(TrailSurface("paved", percent = 70), TrailSurface("gravel", percent = 30)),
             clean(TrailAttributes(surfaces = surfaces))?.surfaces,
             "largest first, unknown dropped, and none past 100%",
         )
@@ -61,8 +67,17 @@ class TrailAttributesSanitizerTest {
             "seasonal only when nothing else is known",
         )
         assertEquals(
-            listOf(TrailSurface("paved", 60), TrailSurface("gravel", 35)),
-            clean(TrailAttributes(surfaces = listOf(TrailSurface("gravel", 5), TrailSurface("paved", 60), TrailSurface("gravel", 35))))
+            listOf(TrailSurface("paved", percent = 60), TrailSurface("gravel", percent = 35)),
+            clean(
+                    TrailAttributes(
+                        surfaces =
+                            listOf(
+                                TrailSurface("gravel", percent = 5),
+                                TrailSurface("paved", percent = 60),
+                                TrailSurface("gravel", percent = 35),
+                            ),
+                    ),
+                )
                 ?.surfaces,
             "a repeated surface keeps its largest share",
         )

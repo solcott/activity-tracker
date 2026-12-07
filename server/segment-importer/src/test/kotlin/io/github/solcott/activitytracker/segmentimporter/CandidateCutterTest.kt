@@ -658,7 +658,7 @@ class CandidateCutterTest {
         for (candidate in whole) {
             assertEquals(
                 TrailAttributes(
-                    surfaces = listOf(TrailSurface("gravel", 100)),
+                    surfaces = listOf(TrailSurface("gravel", percent = 100)),
                     mtbScale = 1,
                     sources = TrailSources(surface = TrailSource.OSM, mtbScale = TrailSource.OSM),
                 ),
@@ -683,7 +683,7 @@ class CandidateCutterTest {
         }
         val ride = candidates(data)
         val whole = ride.first { it.whole }
-        assertEquals(setOf(TrailSurface("paved", 50), TrailSurface("dirt", 50)), whole.trail?.surfaces?.toSet())
+        assertEquals(setOf(TrailSurface("paved", percent = 50), TrailSurface("dirt", percent = 50)), whole.trail?.surfaces?.toSet())
         val stretches = ride.filter { !it.whole }.map { it.trail?.surfaces?.single()?.surface }.toSet()
         assertEquals(setOf("paved", "dirt"), stretches)
     }

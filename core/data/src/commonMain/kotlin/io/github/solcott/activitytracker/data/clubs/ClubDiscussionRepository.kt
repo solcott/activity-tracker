@@ -183,7 +183,10 @@ class ClubDiscussionRepository(
                 indexedAt = now,
                 lastActivity = now,
                 text = trimmedText,
-                images = images.map { ActivityMediaView.Image(HeldPhotos.url(it.image.ref.link), it.alt, it.aspectRatio) }.ifEmpty { null },
+                images =
+                    images
+                        .map { ActivityMediaView.Image(HeldPhotos.url(it.image.ref.link), alt = it.alt, aspectRatio = it.aspectRatio) }
+                        .ifEmpty { null },
             )
         write(club, { it.copy(posted = it.posted + view) }) {
             writer.put(Nsid.CLUB_THREAD, rkey, ClubThreadRecord.serializer(), record, space = clubDiscussionSpace(club))

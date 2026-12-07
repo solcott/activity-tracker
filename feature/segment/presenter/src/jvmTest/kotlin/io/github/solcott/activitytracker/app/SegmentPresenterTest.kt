@@ -45,6 +45,7 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameVoteDirection
 import io.github.solcott.activitytracker.lexicon.app.TrailCondition
+import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.SegmentGeometry
 import io.github.solcott.activitytracker.location.TrackMath
@@ -110,7 +111,7 @@ class SegmentPresenterTest {
 
     private fun pathView(uri: String, name: String) =
         """{"uri":"$uri","cid":"bafypath","kind":"trail","name":"$name","lines":["$line"],"lengthMeters":7800,""" +
-            """"source":"osm","license":"ODbL-1.0"}"""
+            """"source":"osm","license":"ODbL-1.0","sports":["run"],"groupCount":0}"""
 
     private fun effort(rkey: String, elapsed: Int, best: Boolean = false) =
         """{"segment":{"uri":"$uri","name":"Hill","sport":"run","distanceMeters":1000},""" +

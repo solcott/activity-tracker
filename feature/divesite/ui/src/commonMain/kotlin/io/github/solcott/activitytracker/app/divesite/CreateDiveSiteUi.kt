@@ -31,6 +31,7 @@ import io.github.solcott.activitytracker.composeApp.resources.create_dive_site_l
 import io.github.solcott.activitytracker.composeApp.resources.create_dive_site_name
 import io.github.solcott.activitytracker.composeApp.resources.create_dive_site_title
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.lexicon.app.currentName
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource

@@ -30,6 +30,7 @@ import io.github.solcott.activitytracker.lexicon.app.ReplyRef
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.StreamChannel
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.ref
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
 import io.ktor.http.HttpStatusCode
 import kotlin.test.Test
@@ -99,7 +100,7 @@ class ActivityVisibilityTest {
             commentCount = 1,
             indexedAt = Clock.System.now(),
             visibility = visibility,
-            recordings = recordings.map { RecordingView(it, Instant.parse("2026-10-14T07:00:00Z")) }.ifEmpty { null },
+            recordings = recordings.map { RecordingView(it, startedAt = Instant.parse("2026-10-14T07:00:00Z")) }.ifEmpty { null },
         )
 
     @Test
@@ -721,10 +722,10 @@ class ActivityVisibilityTest {
     private fun commentOn(author: Did, rkey: String) =
         CommentView(
             AtUri.of(author, Nsid.FEED_COMMENT, rkey),
-            Cid("bafy$rkey"),
-            ProfileViewBasic(did = author, handle = Handle("${author.value.substringAfterLast(':')}.test")),
-            "Nice",
-            Instant.parse("2026-10-14T08:00:00Z"),
+            cid = Cid("bafy$rkey"),
+            author = ProfileViewBasic(did = author, handle = Handle("${author.value.substringAfterLast(':')}.test")),
+            text = "Nice",
+            createdAt = Instant.parse("2026-10-14T08:00:00Z"),
         )
 
     @Test

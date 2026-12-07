@@ -21,7 +21,13 @@ class LiftRidesTest {
     private fun uri(rkey: String) = AtUri("at://did:plc:importer/${Nsid.FEED_SEGMENT}/$rkey")
 
     private fun effort(rkey: String, name: String, start: Long, elapsed: Long, kind: String? = SegmentKind.LIFT) =
-        EffortView(SegmentViewBasic(uri(rkey), name, "alpine", 1000, kind = kind), activity, start, elapsed, "2026-12-20")
+        EffortView(
+            SegmentViewBasic(uri(rkey), name = name, sport = "alpine", distanceMeters = 1000, kind = kind),
+            activity = activity,
+            startOffset = start,
+            elapsed = elapsed,
+            startedOn = "2026-12-20",
+        )
 
     @Test
     fun eachLiftOnceInTheOrderFirstRiddenWithItsRidesAndTime() {

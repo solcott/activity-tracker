@@ -86,16 +86,30 @@ class SegmentBoardStatesTest {
     private fun time(rank: Int, did: Did, elapsed: Long) =
         LeaderboardEntry(
             rank,
-            athlete(did),
-            EffortView(SEGMENT, AtUri("at://${did.value}/app.activitytracker.feed.activity/a$rank"), 0, elapsed, "2026-05-31"),
+            athlete = athlete(did),
+            effort =
+                EffortView(
+                    SEGMENT,
+                    activity = AtUri("at://${did.value}/app.activitytracker.feed.activity/a$rank"),
+                    startOffset = 0,
+                    elapsed = elapsed,
+                    startedOn = "2026-05-31",
+                ),
         )
 
-    private fun count(rank: Int, did: Did, efforts: Int) = MayorEntry(rank, athlete(did), efforts, "2026-05-20")
+    private fun count(rank: Int, did: Did, efforts: Int) =
+        MayorEntry(rank, athlete = athlete(did), efforts = efforts, reachedOn = "2026-05-20")
 
     private companion object {
         val ALICE = Did("did:plc:alice")
         val BOB = Did("did:plc:bob")
         val CAROL = Did("did:plc:carol")
-        val SEGMENT = SegmentViewBasic(AtUri("at://did:plc:bob/app.activitytracker.feed.segment/s"), "Ridge", "ride", 1_600)
+        val SEGMENT =
+            SegmentViewBasic(
+                AtUri("at://did:plc:bob/app.activitytracker.feed.segment/s"),
+                name = "Ridge",
+                sport = "ride",
+                distanceMeters = 1_600,
+            )
     }
 }

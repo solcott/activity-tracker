@@ -51,7 +51,10 @@ internal fun JdbcTransaction.trailSuggestions(viewer: Did?, segment: String, ava
                 viewer
                     ?.let { me -> counted[me.value] }
                     ?.let { (voteUri, up) ->
-                        TrailDetailViewerVote(AtUri(voteUri), if (up) TrailDetailVoteDirection.UP else TrailDetailVoteDirection.DOWN)
+                        TrailDetailViewerVote(
+                            AtUri(voteUri),
+                            direction = if (up) TrailDetailVoteDirection.UP else TrailDetailVoteDirection.DOWN,
+                        )
                     },
         )
     }

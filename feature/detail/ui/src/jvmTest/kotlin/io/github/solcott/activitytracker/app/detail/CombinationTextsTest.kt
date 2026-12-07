@@ -18,13 +18,18 @@ class CombinationTextsTest {
     private val edge =
         MemberView(
             AtUri("at://did:plc:a/app.activitytracker.feed.activity/1"),
-            Instant.parse("2026-06-01T07:00:00Z"),
-            3_600,
-            "cycling",
-            "Edge 840",
+            startedAt = Instant.parse("2026-06-01T07:00:00Z"),
+            elapsedTime = 3_600,
+            sport = "cycling",
+            device = "Edge 840",
         )
     private val phone =
-        MemberView(AtUri("at://did:plc:a/app.activitytracker.feed.activity/2"), Instant.parse("2026-06-01T08:00:00Z"), 600, "cycling")
+        MemberView(
+            AtUri("at://did:plc:a/app.activitytracker.feed.activity/2"),
+            startedAt = Instant.parse("2026-06-01T08:00:00Z"),
+            elapsedTime = 600,
+            sport = "cycling",
+        )
 
     @Test
     fun aKindReadsFromItsSource() {
@@ -87,6 +92,7 @@ class CombinationTextsTest {
         }
 
     private object RecordingTextsSport {
-        val cycling: AppText = RecordingTexts.memberName(MemberView(AtUri("at://x/y/z"), Instant.DISTANT_PAST, 0, "cycling"))
+        val cycling: AppText =
+            RecordingTexts.memberName(MemberView(AtUri("at://x/y/z"), startedAt = Instant.DISTANT_PAST, elapsedTime = 0, sport = "cycling"))
     }
 }

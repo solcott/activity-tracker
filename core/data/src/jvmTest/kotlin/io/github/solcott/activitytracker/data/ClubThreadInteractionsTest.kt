@@ -54,10 +54,10 @@ class ClubThreadInteractionsTest {
     private val bobsComment =
         CommentView(
             AtUri.of(bob, Nsid.FEED_COMMENT, "3kbobc"),
-            Cid("bafybobc"),
-            ProfileViewBasic(did = bob, handle = Handle("bob.test")),
-            "I'm in",
-            at,
+            cid = Cid("bafybobc"),
+            author = ProfileViewBasic(did = bob, handle = Handle("bob.test")),
+            text = "I'm in",
+            createdAt = at,
         )
 
     @Test

@@ -61,7 +61,7 @@ class LegacyGroupMigrationTest {
             likeCount = 0,
             commentCount = 0,
             indexedAt = Clock.System.now(),
-            recordings = recordings.map { RecordingView(it, start) }.ifEmpty { null },
+            recordings = recordings.map { RecordingView(it, startedAt = start) }.ifEmpty { null },
             combinedInto = combinedInto,
         )
 

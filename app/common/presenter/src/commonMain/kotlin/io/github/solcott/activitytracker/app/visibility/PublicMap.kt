@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.visibility
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.visibilityOrPublic
 
 /**
  * Whether [view]'s map is public: the activity is, and so is its Map category. Only then may a public record (a segment, a dive site) name
