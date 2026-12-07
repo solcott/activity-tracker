@@ -4,7 +4,7 @@ import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.ActivityGroupPairs
 import io.github.solcott.activitytracker.appview.db.GroupPrefs
 import io.github.solcott.activitytracker.appview.db.SegmentTracks
-import io.github.solcott.activitytracker.appview.db.groupableTracks
+import io.github.solcott.activitytracker.appview.db.groupableTracksWithActivities
 import io.github.solcott.activitytracker.appview.db.groupingIn
 import io.github.solcott.activitytracker.appview.segments.SegmentJobs
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -14,7 +14,6 @@ import io.github.solcott.activitytracker.lexicon.app.GroupPrefsRecord
 import io.github.solcott.activitytracker.lexicon.app.RKEY
 import io.github.solcott.activitytracker.lexicon.app.isOn
 import kotlin.time.Duration.Companion.days
-import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greaterEq
@@ -99,8 +98,7 @@ internal fun JdbcTransaction.dropPairsBetween(a: Did, b: Did) {
  */
 internal fun JdbcTransaction.regroupRecent(a: Did, b: Did, jobs: SegmentJobs, now: Long) {
     if (a == b || !groupingOn(a) || !groupingOn(b)) return
-    groupableTracks()
-        .adjustColumnSet { join(Activities, JoinType.INNER, SegmentTracks.activityUri, Activities.uri) }
+    groupableTracksWithActivities()
         .andWhere { (SegmentTracks.authorDid eq a.value) and (Activities.startedAt greaterEq now - REGROUP_WINDOW.inWholeMilliseconds) }
         .map { it[SegmentTracks.uri] }
         .forEach { jobs.enqueueGroup(it, now) }

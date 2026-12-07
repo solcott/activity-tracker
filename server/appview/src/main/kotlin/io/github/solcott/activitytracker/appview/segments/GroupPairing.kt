@@ -1,33 +1,27 @@
 package io.github.solcott.activitytracker.appview.segments
 
 import io.github.solcott.activitytracker.appview.api.SpaceBlobs
-import io.github.solcott.activitytracker.appview.api.combinedIntoOf
 import io.github.solcott.activitytracker.appview.api.follows
 import io.github.solcott.activitytracker.appview.api.isBlocked
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.ActivityGroupPairs
 import io.github.solcott.activitytracker.appview.db.ClubEventActivities
-import io.github.solcott.activitytracker.appview.db.GroupPrefs
 import io.github.solcott.activitytracker.appview.db.SegmentTrackCells
 import io.github.solcott.activitytracker.appview.db.SegmentTracks
-import io.github.solcott.activitytracker.appview.db.groupableTracks
+import io.github.solcott.activitytracker.appview.db.activityOfTrack
+import io.github.solcott.activitytracker.appview.db.groupableTracksWithActivities
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.deletePairRows
 import io.github.solcott.activitytracker.appview.index.dropPairsOfActivities
 import io.github.solcott.activitytracker.lexicon.Did
-import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
-import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.GroupMode
-import io.github.solcott.activitytracker.lexicon.app.SegmentSport
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.isOn
-import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.github.solcott.activitytracker.location.TimedPoint
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
-import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
@@ -41,7 +35,6 @@ import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.andWhere
 import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.select
-import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 import org.slf4j.LoggerFactory
 
@@ -104,49 +97,35 @@ internal class GroupPairing(private val db: Database, private val blobs: SpaceBl
     }
 
     /** [side]'s points at absolute times, or null when its blob is gone or isn't a valid track. */
-    @Suppress("ReturnCount") // Its points, or why there are none.
     private suspend fun trackOf(side: Side): GroupMatch.Track? {
-        val space = SpaceUri.of(side.author, Nsid.SPACE_ATHLETE, AthleteSpace.SELF)
-        val blob = blobs.fetch(space, side.author, side.dataCid) ?: return null
         val pieces =
-            try {
-                segmentTrackPieces(blob.bytes)
-            } catch (e: IllegalArgumentException) {
+            blobs.segmentTrackPiecesOf(side.author, side.dataCid) { e ->
                 log.info("Segment track {} isn't a valid track, so it pairs with nothing: {}", side.trackUri, e.message)
-                return null
-            }
+            } ?: return null
         return GroupMatch.Track(pieces.map { piece -> piece.map { TimedPoint(it.lat, it.lng, side.start + it.t) } }, side.elapsed)
     }
 
     private fun JdbcTransaction.dropPairsOf(trackUri: String) {
-        SegmentTracks.select(SegmentTracks.activityUri)
-            .where { SegmentTracks.uri eq trackUri }
-            .firstOrNull()
-            ?.let { dropPairsOfActivities(listOf(it[SegmentTracks.activityUri])) }
+        activityOfTrack(trackUri)?.let { dropPairsOfActivities(listOf(it)) }
     }
 
     /** The groupable track at [trackUri], if its activity is indexed, isn't a valid member of a combined one and has a sport group. */
     @Suppress("ReturnCount") // Each reason a track can't pair.
     private fun JdbcTransaction.sideOf(trackUri: String): Side? {
-        val track = groupableTracks().andWhere { SegmentTracks.uri eq trackUri }.firstOrNull() ?: return null
-        val activity = track[SegmentTracks.activityUri]
-        val row = Activities.selectAll().where { Activities.uri eq activity }.firstOrNull() ?: return null
-        if (combinedIntoOf(listOf(activity)).isNotEmpty()) return null
-        val group = SegmentSport.of(row[Activities.sport], row[Activities.subSport])?.group ?: return null
+        val side = groupableTrackSide(trackUri) ?: return null
         // Lift-served skiing matches alpine segments but is never paired (feed/group-activities): a resort day crosses strangers' all day.
-        if (group == SegmentSportGroup.ALPINE) return null
-        val tiers = activityTiers(row)
-        val exact = tiers.exactRecord
+        if (side.group == SegmentSportGroup.ALPINE) return null
+        val exact = side.tiers.exactRecord
         return Side(
             trackUri = trackUri,
-            author = Did(track[SegmentTracks.authorDid]),
-            activity = activity,
-            dataCid = track[SegmentTracks.dataCid],
-            group = group,
-            mode = track[GroupPrefs.mode],
+            author = side.author,
+            activity = side.activity,
+            dataCid = side.dataCid,
+            group = side.group,
+            mode = side.mode,
             start = exact.startedAt.toEpochMilliseconds() / MS_PER_S,
             elapsed = exact.elapsedTime.toDouble(),
-            visibility = pairVisibility(tiers),
+            visibility = pairVisibility(side.tiers),
         )
     }
 
@@ -159,8 +138,7 @@ internal class GroupPairing(private val db: Database, private val blobs: SpaceBl
         val startMs = (me.start * MS_PER_S).toLong()
         val endMs = ((me.start + me.elapsed) * MS_PER_S).toLong()
         val myCells = SegmentTrackCells.select(SegmentTrackCells.cell).where { SegmentTrackCells.trackUri eq me.trackUri }
-        return groupableTracks()
-            .adjustColumnSet { join(Activities, JoinType.INNER, SegmentTracks.activityUri, Activities.uri) }
+        return groupableTracksWithActivities()
             .andWhere {
                 (SegmentTracks.authorDid neq me.author.value) and
                     (Activities.startedAt greaterEq startMs - START_SLACK.inWholeMilliseconds) and

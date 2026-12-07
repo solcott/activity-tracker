@@ -1,26 +1,24 @@
 package io.github.solcott.activitytracker.appview.segments
 
 import io.github.solcott.activitytracker.appview.api.SpaceBlobs
-import io.github.solcott.activitytracker.appview.api.combinedIntoOf
-import io.github.solcott.activitytracker.appview.api.confirmedMember
+import io.github.solcott.activitytracker.appview.api.confirmedMemberOf
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.ClubEventActivities
 import io.github.solcott.activitytracker.appview.db.ClubEvents
-import io.github.solcott.activitytracker.appview.db.ClubMembers
 import io.github.solcott.activitytracker.appview.db.ClubRsvps
 import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.SegmentEfforts
 import io.github.solcott.activitytracker.appview.db.SegmentTracks
-import io.github.solcott.activitytracker.appview.db.groupableTracks
+import io.github.solcott.activitytracker.appview.db.activityOfTrack
+import io.github.solcott.activitytracker.appview.db.groupableTracksWithActivities
 import io.github.solcott.activitytracker.appview.db.tx
+import io.github.solcott.activitytracker.appview.index.dropEventLinksOfActivities
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
-import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.ClubAccess
 import io.github.solcott.activitytracker.lexicon.app.ClubEventKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentSport
-import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.github.solcott.activitytracker.lexicon.community.CalendarEventStatus
 import io.github.solcott.activitytracker.lexicon.community.CalendarRsvpStatus
 import io.github.solcott.activitytracker.location.TimedPoint
@@ -46,7 +44,6 @@ import org.jetbrains.exposed.v1.jdbc.andWhere
 import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.select
-import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.slf4j.LoggerFactory
 
 /**
@@ -134,15 +131,12 @@ internal class EventLinker(private val db: Database, private val blobs: SpaceBlo
     /** [track]'s points in the first [MEETING_SPAN_S] of what it shows (after any privacy zone at its start), or none when unreadable. */
     @Suppress("ReturnCount") // Its points, or why there are none.
     private suspend fun startOf(track: Track): List<TimedPoint> {
-        val space = SpaceUri.of(track.author, Nsid.SPACE_ATHLETE, AthleteSpace.SELF)
-        val blob = blobs.fetch(space, track.author, track.dataCid) ?: return emptyList()
         val points =
-            try {
-                segmentTrackPieces(blob.bytes).flatten()
-            } catch (e: IllegalArgumentException) {
-                log.info("Segment track {} isn't a valid track, so it links to no event: {}", track.uri, e.message)
-                return emptyList()
-            }
+            blobs
+                .segmentTrackPiecesOf(track.author, track.dataCid) { e ->
+                    log.info("Segment track {} isn't a valid track, so it links to no event: {}", track.uri, e.message)
+                }
+                ?.flatten() ?: return emptyList()
         val first = points.minOfOrNull { it.t } ?: return emptyList()
         return points.filter { it.t <= first + MEETING_SPAN_S }
     }
@@ -154,31 +148,20 @@ internal class EventLinker(private val db: Database, private val blobs: SpaceBlo
             .empty()
 
     private fun JdbcTransaction.dropLinksOfTrack(trackUri: String) {
-        SegmentTracks.select(SegmentTracks.activityUri)
-            .where { SegmentTracks.uri eq trackUri }
-            .firstOrNull()
-            ?.let { row ->
-                ClubEventActivities.deleteWhere { activityUri eq row[SegmentTracks.activityUri] }
-            }
+        activityOfTrack(trackUri)?.let { dropEventLinksOfActivities(listOf(it)) }
     }
 
     /** The groupable track at [trackUri], if its activity is indexed, isn't a valid member of a combined one and has a sport group. */
-    @Suppress("ReturnCount") // Each reason a track can't link.
     private fun JdbcTransaction.trackOf(trackUri: String): Track? {
-        val track = groupableTracks().andWhere { SegmentTracks.uri eq trackUri }.firstOrNull() ?: return null
-        val activity = track[SegmentTracks.activityUri]
-        val row = Activities.selectAll().where { Activities.uri eq activity }.firstOrNull() ?: return null
-        if (combinedIntoOf(listOf(activity)).isNotEmpty()) return null
-        val group = SegmentSport.of(row[Activities.sport], row[Activities.subSport])?.group ?: return null
-        val tiers = activityTiers(row)
+        val side = groupableTrackSide(trackUri) ?: return null
         return Track(
             uri = trackUri,
-            author = Did(track[SegmentTracks.authorDid]),
-            activity = activity,
-            dataCid = track[SegmentTracks.dataCid],
-            group = group,
-            start = tiers.exactRecord.startedAt.toEpochMilliseconds(),
-            visibility = pairVisibility(tiers),
+            author = side.author,
+            activity = side.activity,
+            dataCid = side.dataCid,
+            group = side.group,
+            start = side.tiers.exactRecord.startedAt.toEpochMilliseconds(),
+            visibility = pairVisibility(side.tiers),
         )
     }
 
@@ -227,8 +210,7 @@ internal class EventLinker(private val db: Database, private val blobs: SpaceBlo
     }
 
     private fun attendeeTracks(attendees: List<String>, start: Long): List<String> =
-        groupableTracks()
-            .adjustColumnSet { join(Activities, JoinType.INNER, SegmentTracks.activityUri, Activities.uri) }
+        groupableTracksWithActivities()
             .andWhere {
                 (SegmentTracks.authorDid inList attendees) and
                     (Activities.startedAt greaterEq start - START_SLACK.inWholeMilliseconds) and
@@ -261,11 +243,7 @@ internal fun linkable(): Op<Boolean> =
         ClubEvents.sportGroup.isNotNull() and
         notCancelled() and
         (ClubRsvps.status inList EventLinker.ATTENDING) and
-        exists(
-            ClubMembers.select(ClubMembers.memberDid).where {
-                (ClubMembers.clubDid eq ClubEvents.clubDid) and (ClubMembers.memberDid eq ClubRsvps.authorDid) and confirmedMember()
-            },
-        ) and
+        confirmedMemberOf(ClubEvents.clubDid, ClubRsvps.authorDid) and
         exists(Clubs.select(Clubs.did).where { (Clubs.did eq ClubEvents.clubDid) and (Clubs.access eq ClubAccess.FULL) })
 
 /** The outer query's [ClubEvents] row isn't cancelled (an absent status reads as scheduled). */

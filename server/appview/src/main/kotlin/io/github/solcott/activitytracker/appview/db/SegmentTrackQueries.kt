@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions") // Every shared segment-track query and consent rule, in one place.
+
 package io.github.solcott.activitytracker.appview.db
 
 import io.github.solcott.activitytracker.lexicon.app.GroupMode
@@ -11,6 +13,7 @@ import org.jetbrains.exposed.v1.core.exists
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.not
 import org.jetbrains.exposed.v1.core.or
+import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.Query
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -45,6 +48,20 @@ fun groupableTracks(): Query =
     SegmentTracks.join(GroupPrefs, JoinType.INNER, SegmentTracks.authorDid, GroupPrefs.did).selectAll().where {
         groupingIn(SegmentTracks.authorDid) and not(leftGroup())
     }
+
+/** [groupableTracks] joined to their indexed activities, for filtering by the activity's columns. */
+fun groupableTracksWithActivities(): Query =
+    groupableTracks().adjustColumnSet { join(Activities, JoinType.INNER, SegmentTracks.activityUri, Activities.uri) }
+
+/** The activity of the segment track at [trackUri], or null when no such track is indexed. */
+internal fun JdbcTransaction.activityOfTrack(trackUri: String): String? =
+    SegmentTracks.select(SegmentTracks.activityUri).where { SegmentTracks.uri eq trackUri }.firstOrNull()?.get(SegmentTracks.activityUri)
+
+/** The activities of the segment tracks at [trackUris] that also meet [also], when given. */
+internal fun JdbcTransaction.activitiesOfTracks(trackUris: Collection<String>, also: Op<Boolean>? = null): List<String> =
+    SegmentTracks.select(SegmentTracks.activityUri)
+        .where { (SegmentTracks.uri inList trackUris).let { if (also == null) it else it and also } }
+        .map { it[SegmentTracks.activityUri] }
 
 /** The segment tracks some purpose may read now: [usableSegmentTracks] or [groupableTracks]. Their cells are kept for both. */
 fun heldSegmentTracks(): Query = SegmentTracks.selectAll().where { heldTrack() }
