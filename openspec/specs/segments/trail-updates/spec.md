@@ -12,11 +12,15 @@ A trail update SHALL be a `club.trailUpdate` written as the club in its trails s
 - a notice and up to 4 photos
 - condition tags
 
-It SHALL also carry an expiry at most 90 days ahead. The AppView SHALL sync it from that space as it syncs the club's other spaces.
+It SHALL also carry an expiry at most 90 days ahead; a closure with a reopening date SHALL expire at the end of that day. An update without a status SHALL leave each subject's status as the club last set it: the status sheet SHALL start from the club's own status on one trail, and with neither Open nor Closed chosen for several, writing a status only once one is chosen. The AppView SHALL sync it from that space as it syncs the club's other spaces.
 
 #### Scenario: Posting a closure
 - **WHEN** Draper Trail Alliance posts Closed until May 3 with a notice for Corner Canyon Trail
-- **THEN** a `club.trailUpdate` naming that trail is written as the club in its trails space, which anyone may read, expiring May 3
+- **THEN** a `club.trailUpdate` naming that trail is written as the club in its trails space, which anyone may read, expiring at the end of May 3
+
+#### Scenario: A notice for several trails
+- **WHEN** a steward posts a reroute notice to Corner Canyon, which it closed, and Ghost Falls, without choosing Open or Closed
+- **THEN** the update carries no status, and Corner Canyon stays closed
 
 ### Requirement: A steward's status and notice count only within its stewardship
 The AppView SHALL apply an update's status, notice and tags only to subjects within the club's approved stewardship, and ignore the rest. An admin of an organization without one SHALL post for it as a trail report of their own naming the club, accepted under the report rules and caps of `segments/trail-reports`.

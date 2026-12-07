@@ -43,8 +43,10 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.plus
 
 /** The club page's Our trails as the presenter fills [ClubState] with them, and its handler for their events. */
 internal class ClubTrails(
@@ -117,17 +119,15 @@ internal fun rememberClubTrails(
             readable?.let(trailsRepo::trails) ?: emptyFlow()
         }
     var posted by rememberRetained(did) { mutableStateOf<List<PostedUpdate>>(emptyList()) }
-    val content =
-        remember(loaded, posted) {
-            val trails = loaded.data.map { trail -> posted.fold(trail) { t, update -> update.applyTo(t) } }
-            ContentState(ClubTrailGroups.of(trails, clock.now(), zone), loaded.origin, loaded.status)
-        }
+    val trails = remember(loaded, posted) { loaded.data.map { trail -> posted.fold(trail) { t, update -> update.applyTo(t) } } }
+    val content = remember(trails, loaded) { ContentState(ClubTrailGroups.of(trails, clock.now(), zone), loaded.origin, loaded.status) }
 
     // The sheet.
     var open by rememberRetained(did) { mutableStateOf(false) }
     var subjects by rememberRetained(did) { mutableStateOf<List<String>>(emptyList()) }
     var picking by rememberRetained(did) { mutableStateOf(false) }
-    var closed by rememberRetained(did) { mutableStateOf(false) }
+    // Open or Closed as chosen, or null to leave each trail's status as the club last set it (segments/trail-updates).
+    var closed by rememberRetained(did) { mutableStateOf<Boolean?>(null) }
     var reopensOn by rememberRetained(did) { mutableStateOf<LocalDate?>(null) }
     val notice = rememberTextFieldState()
     var tags by rememberRetained(did) { mutableStateOf<Set<String>>(emptySet()) }
@@ -140,7 +140,7 @@ internal fun rememberClubTrails(
         open = false
         subjects = emptyList()
         picking = false
-        closed = false
+        closed = null
         reopensOn = null
         notice.clearText()
         tags = emptySet()
@@ -151,16 +151,17 @@ internal fun rememberClubTrails(
     fun post() {
         val clubDid = did ?: return
         val now = clock.now()
-        val reopensAt = reopensOn?.takeIf { closed }?.atStartOfDayIn(zone)
+        val reopens = reopensOn?.takeIf { closed == true }
         val draft =
             TrailUpdateDraft(
                 subjects = subjects.map(::AtUri),
                 closed = closed,
-                reopensAt = reopensAt,
+                reopensAt = reopens?.atStartOfDayIn(zone),
                 notice = notice.text.toString(),
                 conditions = TrailStatusSheet.postable(tags),
                 photos = photos.map { it.second },
-                until = reopensAt,
+                // Shown through the reopening day, so a trail reopening today still shows closed until then.
+                until = reopens?.plus(1, DateTimeUnit.DAY)?.atStartOfDayIn(zone),
             )
         sheetError = null
         flights.launch(TrailStatusEvent.Post) {
@@ -226,7 +227,7 @@ internal fun rememberClubTrails(
                 postedAs =
                     TrailStewardTexts.postedAs(
                         club.basic.displayName,
-                        reopensOn?.takeIf { closed }?.atStartOfDayIn(zone),
+                        reopensOn?.takeIf { closed == true }?.atStartOfDayIn(zone),
                         clock.now(),
                         zone,
                     ),
@@ -240,7 +241,11 @@ internal fun rememberClubTrails(
                         closed = event.closed
                         if (!event.closed) reopensOn = null
                     }
-                    is TrailStatusEvent.SetReopens -> reopensOn = event.date
+                    is TrailStatusEvent.SetReopens -> {
+                        reopensOn = event.date
+                        // A reopening date is a closed trail's.
+                        if (event.date != null) closed = true
+                    }
                     is TrailStatusEvent.Toggle -> tags = if (event.value in tags) tags - event.value else tags + event.value
                     is TrailStatusEvent.TogglePick ->
                         subjects =
@@ -267,7 +272,8 @@ internal fun rememberClubTrails(
                 if (canPost) {
                     close()
                     subjects = listOf(event.uri)
-                    closed = groups.row(event.uri)?.closed == true
+                    // The club's own status there, or none: the land manager's isn't the club's to post again.
+                    closed = trails.firstOrNull { it.uri.value == event.uri }?.status?.let { it.state == OfficialTrailState.CLOSED }
                     open = true
                 }
             ClubEvent.PostToSeveral ->

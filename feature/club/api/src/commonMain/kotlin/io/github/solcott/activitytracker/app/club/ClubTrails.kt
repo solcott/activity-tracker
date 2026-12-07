@@ -110,7 +110,8 @@ data class TrailStatusSheet(
     /** Every trail the club looks after, with the ones chosen ticked; shown first for Post to several. */
     val picks: ImmutableList<TrailPick> = persistentListOf(),
     val picking: Boolean = false,
-    val closed: Boolean = false,
+    /** Open (false) or Closed (true) as chosen, or null to leave each trail's status as the club last set it, with neither chosen. */
+    val closed: Boolean? = false,
     /** The day a closed trail is expected to reopen, or null for no date. */
     val reopensOn: LocalDate? = null,
     val notice: TextFieldState,
@@ -127,6 +128,19 @@ data class TrailStatusSheet(
     val error: UiError? = null,
     val eventSink: (TrailStatusEvent) -> Unit = {},
 ) {
+    /** The segment chosen: 0 for Open, 1 for Closed, -1 for neither (the status left as it is). */
+    val statusIndex: Int
+        get() =
+            when (closed) {
+                true -> 1
+                false -> 0
+                null -> -1
+            }
+
+    /** Whether the reopening date shows: only with Closed chosen. */
+    val showsReopens: Boolean
+        get() = closed == true
+
     /** Post needs a trail, a notice that fits, and nothing being sent. */
     val canPost: Boolean
         get() = !posting && !picking && subjects.isNotEmpty() && noticeFits

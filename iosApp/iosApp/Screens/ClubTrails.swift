@@ -176,9 +176,10 @@ struct TrailStatusSheetView: View {
                 ClubSignInRows(signingIn: sheet.posting) { send(TrailStatusEvent.SignInAsClub.shared) }
             }
             Section {
-                Picker(selection: Binding(get: { sheet.closed }, set: { send(TrailStatusEvent.SetClosed(closed: $0)) })) {
-                    Text(sheet.openLabel).tag(false)
-                    Text(sheet.closedLabel).tag(true)
+                // -1 (neither) matches no tag, so the status left as it is shows nothing chosen.
+                Picker(selection: Binding(get: { Int(sheet.statusIndex) }, set: { send(TrailStatusEvent.SetClosed(closed: $0 == 1)) })) {
+                    Text(sheet.openLabel).tag(0)
+                    Text(sheet.closedLabel).tag(1)
                 } label: {
                     EmptyView()
                 }
@@ -186,7 +187,7 @@ struct TrailStatusSheetView: View {
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
             }
-            if sheet.closed {
+            if sheet.showsReopens {
                 Section {
                     reopens
                 }

@@ -127,11 +127,11 @@ private fun StatusForm(sheet: TrailStatusSheet) {
             }
             AppSegmentedControl(
                 labels = persistentListOf(sheet.openLabel.string(), sheet.closedLabel.string()),
-                selected = if (sheet.closed) 1 else 0,
+                selected = sheet.statusIndex,
                 onSelect = { send(TrailStatusEvent.SetClosed(it == 1)) },
                 modifier = Modifier.fillMaxWidth(),
             )
-            if (sheet.closed) {
+            if (sheet.showsReopens) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(sheet.reopensLabel.string(), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                     AppTextButton(onClick = { pickingDate = true }) { Text(sheet.reopensText.string()) }

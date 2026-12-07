@@ -3522,6 +3522,55 @@ class ClubPresenterTest {
     }
 
     @Test
+    fun postingANoticeToSeveralTrailsLeavesTheirStatus() = runTest {
+        club = stewardClub()
+        clubTrails = listOf(trail("Corner Canyon"), trail("Ghost Falls"))
+        val repository = clubs()
+        actAsClub(OAuthClientConfig.CLUB_SCOPE)
+        presenterTestOf({ clubPage(repository) }) {
+            awaitUntil { it.isSteward }.eventSink(ClubEvent.SelectTab(ClubTab.Trails))
+            awaitUntil { it.trailGroups.open.size == 2 }.eventSink(ClubEvent.PostToSeveral)
+            val picking = awaitUntil { it.statusSheet?.picking == true }.statusSheet!!
+            assertNull(picking.closed, "neither Open nor Closed chosen")
+            assertEquals(-1, picking.statusIndex)
+            picking.picks.forEach { picking.eventSink(TrailStatusEvent.TogglePick(it.uri)) }
+            awaitUntil { it.statusSheet?.picks?.all { pick -> pick.picked } == true }.statusSheet!!.eventSink(TrailStatusEvent.DonePicking)
+            val sheet = awaitUntil { it.statusSheet?.canPost == true }.statusSheet!!
+            sheet.notice.edit { append("Reroute at the bridge") }
+            sheet.eventSink(TrailStatusEvent.Post)
+            awaitUntil { it.statusSheet == null }
+            val record = AtJson.parseToJsonElement(trailPuts.single()).jsonObject.getValue("record").jsonObject
+            assertFalse("status" in record, "a notice alone leaves each trail's status as it was")
+            assertEquals(2, record.getValue("subjects").jsonArray.size)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aTrailReopeningTodayStaysClosedThroughToday() = runTest {
+        club = stewardClub()
+        clubTrails = listOf(trail("Corner Canyon"))
+        val repository = clubs()
+        actAsClub(OAuthClientConfig.CLUB_SCOPE)
+        presenterTestOf({ clubPage(repository) }) {
+            awaitUntil { it.isSteward }.eventSink(ClubEvent.SelectTab(ClubTab.Trails))
+            val listed = awaitUntil { it.trailGroups.open.isNotEmpty() }
+            listed.eventSink(ClubEvent.ChangeTrailStatus(listed.trailGroups.open.single().uri))
+            val sheet = awaitUntil { it.statusSheet != null }.statusSheet!!
+            assertNull(sheet.closed, "no status of the club's own yet")
+            sheet.eventSink(TrailStatusEvent.SetReopens(Clock.System.todayIn(TimeZone.currentSystemDefault())))
+            awaitUntil { it.statusSheet?.closed == true }.statusSheet!!.eventSink(TrailStatusEvent.Post)
+            awaitUntil { it.statusSheet == null }
+            val record = AtJson.parseToJsonElement(trailPuts.single()).jsonObject.getValue("record").jsonObject
+            assertEquals("closed", record.getValue("status").jsonPrimitive.content)
+            val created = Instant.parse(record.getValue("createdAt").jsonPrimitive.content)
+            val expires = Instant.parse(record.getValue("expiresAt").jsonPrimitive.content)
+            assertTrue(expires > created, "shown until the end of the reopening day, not expired on posting")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun postingWithoutASessionAsTheClubAsksToSignInAsIt() = runTest {
         club = stewardClub()
         clubTrails = listOf(trail("Corner Canyon"))
