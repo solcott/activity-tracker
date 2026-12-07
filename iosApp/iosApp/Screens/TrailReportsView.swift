@@ -96,7 +96,12 @@ private struct TrailReportRowView: View {
             .padding(.leading, 22)
         } label: {
             HStack(spacing: 10) {
-                Avatar(url: row.avatar, name: row.author, size: 32)
+                // A club's report goes under the club's rounded square, as a club is drawn everywhere.
+                if let club = row.club, let clubDid = row.clubDid {
+                    ClubAvatar(did: clubDid, name: club, avatar: row.avatar, size: 32)
+                } else {
+                    Avatar(url: row.avatar, name: row.author, size: 32)
+                }
                 StripLabel(
                     Text(row.title)
                         .foregroundStyle(row.current ? .primary : .secondary),

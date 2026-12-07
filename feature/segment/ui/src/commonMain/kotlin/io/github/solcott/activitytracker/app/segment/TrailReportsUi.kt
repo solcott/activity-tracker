@@ -27,6 +27,7 @@ import io.github.solcott.activitytracker.app.report.BlockConfirmDialog
 import io.github.solcott.activitytracker.app.report.ReportTexts
 import io.github.solcott.activitytracker.app.report.ReportingHost
 import io.github.solcott.activitytracker.app.ui.Avatar
+import io.github.solcott.activitytracker.app.ui.ClubAvatar
 import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
@@ -92,7 +93,13 @@ private fun ReportStrip(row: TrailReportRow, state: TrailReportsState) {
         isOpen = state.isOpen(row),
         onToggle = { state.eventSink(TrailReportsEvent.ToggleReport(row.uri)) },
         rowModifier = Modifier.testTag(TrailReportsTags.strip(row.uri)),
-        leading = { Avatar(row.avatar, row.author, AVATAR_SIZE) },
+        leading = {
+            // A club's report goes under the club's rounded square, as a club is drawn everywhere.
+            val club = row.club
+            val clubDid = row.clubDid
+            if (club != null && clubDid != null) ClubAvatar(clubDid, club, row.avatar, AVATAR_SIZE)
+            else Avatar(row.avatar, row.author, AVATAR_SIZE)
+        },
         muted = !row.current,
     ) {
         if (row.tags.isNotEmpty()) {

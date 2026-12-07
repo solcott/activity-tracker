@@ -139,7 +139,7 @@ private fun rowOf(report: TrailReportView, now: Instant, zone: TimeZone, self: S
         cid = report.cid.value,
         author = report.author.shownName,
         authorDid = report.author.did.value,
-        avatar = report.author.avatar,
+        avatar = report.club.let { club -> if (club != null) club.avatar else report.author.avatar },
         age = TrailReportTexts.age(report.indexedAt, now, zone),
         tags = report.conditions.map(TrailReportTexts::tag).toImmutableList(),
         note = report.note,
@@ -147,4 +147,5 @@ private fun rowOf(report: TrailReportView, now: Instant, zone: TimeZone, self: S
         current = TrailReportTexts.isCurrent(report, now),
         own = report.author.did.value == self,
         club = report.club?.displayName,
+        clubDid = report.club?.did?.value,
     )

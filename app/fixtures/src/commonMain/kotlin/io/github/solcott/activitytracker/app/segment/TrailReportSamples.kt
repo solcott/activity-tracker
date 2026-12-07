@@ -373,6 +373,7 @@ object TrailReportSamples {
             current = report.current,
             own = own,
             club = report.club?.displayName,
+            clubDid = report.club?.did?.value,
         )
 
     private val rows: List<TrailReportRow>
