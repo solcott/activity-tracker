@@ -1,7 +1,6 @@
 package io.github.solcott.activitytracker.app.settings
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,6 +11,7 @@ import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.launchAction
+import io.github.solcott.activitytracker.app.rememberRetainedExtra
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.auth.AuthRepository
@@ -24,7 +24,6 @@ import io.github.solcott.activitytracker.data.export.DataExporter
 import io.github.solcott.activitytracker.data.export.DataExports
 import io.github.solcott.activitytracker.data.export.ExportArchive
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
-import io.github.solcott.activitytracker.lexicon.app.ProfileView
 import kotlinx.datetime.TimeZone
 
 /** The one flight for asking and ending the session, so a second tap can neither ask twice nor end it twice. */
@@ -46,8 +45,7 @@ fun AccountPresenter(
     profiles: ProfileRepository,
 ): AccountState {
     // The identity card's name and picture; the handle alone until the profile is read, or if it can't be.
-    var profile by remember { mutableStateOf<ProfileView?>(null) }
-    LaunchedEffect(Unit) { profile = runSuspendCatching { profiles.profile(clients.did.value) }.getOrNull() }
+    val profile = rememberRetainedExtra(clearOnFailure = true) { runSuspendCatching { profiles.profile(clients.did.value) }.getOrNull() }
     // The PDS's answer about Spaces can land after the page opens, and changes what the grant means.
     val support by clients.spacesSupport.collectAsState()
     val grant = remember(support) { clients.grantStatus }

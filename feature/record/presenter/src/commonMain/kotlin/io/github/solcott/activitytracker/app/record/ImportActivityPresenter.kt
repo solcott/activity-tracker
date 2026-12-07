@@ -5,7 +5,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -32,6 +31,7 @@ import io.github.solcott.activitytracker.app.detail.ActivityPage
 import io.github.solcott.activitytracker.app.detail.ActivityPageContent
 import io.github.solcott.activitytracker.app.edit.ActivityTextLimits
 import io.github.solcott.activitytracker.app.edit.rememberDetailsForm
+import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberRetainedExtra
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.trim.TrimScreen
@@ -138,7 +138,7 @@ fun ImportActivityPresenter(
     var selection by rememberRetained { mutableStateOf(BatchSelection()) }
     // The duplicate (or recording being added) compared with what it repeats (feed/duplicate-compare), by index; a retry reads it again.
     var comparing by rememberRetained { mutableStateOf<Int?>(null) }
-    var compareAttempt by rememberRetained { mutableIntStateOf(0) }
+    val compareAttempt = rememberReload()
     val typeChoice = typeChoices.produce(ActivityType(Sport.OTHER))
     val type = typeChoice.selected
     val openedType = typeChoices.produce(ActivityType(Sport.OTHER))
@@ -373,7 +373,7 @@ fun ImportActivityPresenter(
             )
         }
     }
-    val compare = rememberDuplicateCompare(compareTarget, compareAttempt)
+    val compare = rememberDuplicateCompare(compareTarget, compareAttempt.key)
 
     // The save this screen started ended: show what it saved, then what's left to offer. A failed one stays to save again.
     LaunchedEffect(savingBatch, savesRunning, saveCounts) {
@@ -614,7 +614,7 @@ fun ImportActivityPresenter(
 
             ImportActivityEvent.CloseCompare -> comparing = null
 
-            ImportActivityEvent.RetryCompare -> compareAttempt++
+            ImportActivityEvent.RetryCompare -> compareAttempt.retry()
 
             // Back from Compare goes back to the import.
             ImportActivityEvent.Back -> if (comparing != null) comparing = null else navigator.leave(event)
