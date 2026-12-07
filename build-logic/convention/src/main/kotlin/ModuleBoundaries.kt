@@ -1,6 +1,7 @@
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.Project
+import org.gradle.api.artifacts.ExternalModuleDependency
 import org.gradle.api.artifacts.ProjectDependency
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.plugins.JavaBasePlugin
@@ -27,6 +28,14 @@ internal const val APP_HOST = ":app-host"
 internal const val APP_LINKS = ":app-links"
 internal const val UI_DESIGNSYSTEM = ":ui-designsystem"
 internal const val UI_RESOURCES = ":ui-resources"
+internal const val CORE_DATA = ":core-data"
+internal const val CORE_MODEL = ":core-model"
+
+/** The only project modules the pure models (`:core-model`) may declare: no data layer, atproto client or sensors. */
+internal val CORE_MODEL_DEPENDENCIES = setOf(":core-lexicon", ":core-activityfile", ":core-location")
+
+/** Library groups `:core-model` may not declare (Room and its SQLite driver, Ktor, Metro): it holds no storage, network or injection. */
+private val CORE_MODEL_FORBIDDEN_GROUPS = setOf("androidx.room", "androidx.room3", "androidx.sqlite", "io.ktor", "dev.zacsweers.metro")
 
 /** What a client module holds, read from its path alone (dev/module-boundaries). */
 internal enum class ModuleKind {
@@ -61,6 +70,9 @@ internal fun boundaryViolation(from: String, to: String): String? {
     val fromFeature = featureOf(from)
     val toFeature = featureOf(to)
     return when {
+        from.startsWith(":ui-") && to == CORE_DATA -> "design-system modules depend on :core-model, never on :core-data"
+        from == CORE_MODEL && to !in CORE_MODEL_DEPENDENCIES ->
+            "$CORE_MODEL depends only on ${CORE_MODEL_DEPENDENCIES.sorted().joinToString()}"
         fromKind == ModuleKind.Presenter && toKind == ModuleKind.Ui -> "presenter modules never depend on UI modules"
         fromKind == ModuleKind.Ui && toKind == ModuleKind.Presenter -> "UI modules never depend on presenter modules"
         fromKind == ModuleKind.Api && toKind != ModuleKind.Api && !to.startsWith(":core-") ->
@@ -77,19 +89,28 @@ internal fun boundaryViolation(from: String, to: String): String? {
     }
 }
 
+/** Why [from] may not declare the library [coordinates] (`group:name`), or null when it may. */
+internal fun libraryViolation(from: String, coordinates: String): String? =
+    if (from == CORE_MODEL && coordinates.substringBefore(':') in CORE_MODEL_FORBIDDEN_GROUPS) {
+        "$CORE_MODEL holds no storage, network access or dependency injection"
+    } else {
+        null
+    }
+
 /**
  * Registers [CHECK_MODULE_BOUNDARIES_TASK_NAME] and wires it into `check`: fails when this module declares a project dependency that
- * [boundaryViolation] forbids. Declared dependencies only (not the resolved graph), so it's cheap and needs no resolution; a transitive
- * violation is still caught at the module that declares the forbidden edge.
+ * [boundaryViolation] forbids, or a library [libraryViolation] forbids. Declared dependencies only (not the resolved graph), so it's cheap
+ * and needs no resolution; a transitive violation is still caught at the module that declares the forbidden edge.
  */
 internal fun Project.configureModuleBoundaries() {
-    val declared = provider {
-        configurations
-            .filter { configuration -> DECLARING_CONFIGURATIONS.any { configuration.name.endsWith(it, ignoreCase = true) } }
-            .flatMap { configuration -> configuration.dependencies.withType(ProjectDependency::class.java) }
-            .map { it.path }
-            .distinct()
-            .sorted()
+    val declaring = provider {
+        configurations.filter { configuration -> DECLARING_CONFIGURATIONS.any { configuration.name.endsWith(it, ignoreCase = true) } }
+    }
+    val declared = declaring.map { all ->
+        all.flatMap { it.dependencies.withType(ProjectDependency::class.java) }.map { it.path }.distinct().sorted()
+    }
+    val libraries = declaring.map { all ->
+        all.flatMap { it.dependencies.withType(ExternalModuleDependency::class.java) }.map { "${it.group}:${it.name}" }.distinct().sorted()
     }
     val projectPath = path
     val check =
@@ -98,6 +119,7 @@ internal fun Project.configureModuleBoundaries() {
             description = "Fails when this module depends on a module the dev/module-boundaries rules forbid."
             modulePath.set(projectPath)
             dependencyPaths.set(declared)
+            libraryCoordinates.set(libraries)
             marker.set(layout.buildDirectory.file("moduleBoundaries/check.txt"))
         }
     plugins.withType(LifecycleBasePlugin::class.java) { tasks.named(LifecycleBasePlugin.CHECK_TASK_NAME) { dependsOn(check) } }
@@ -117,12 +139,17 @@ abstract class CheckModuleBoundaries : DefaultTask() {
 
     @get:Input abstract val dependencyPaths: ListProperty<String>
 
+    /** The declared libraries, as `group:name`. */
+    @get:Input abstract val libraryCoordinates: ListProperty<String>
+
     @get:OutputFile abstract val marker: RegularFileProperty
 
     @TaskAction
     fun check() {
         val from = modulePath.get()
-        val violations = dependencyPaths.get().mapNotNull { to -> boundaryViolation(from, to)?.let { "$from -> $to: $it" } }
+        val violations =
+            dependencyPaths.get().mapNotNull { to -> boundaryViolation(from, to)?.let { "$from -> $to: $it" } } +
+                libraryCoordinates.get().mapNotNull { library -> libraryViolation(from, library)?.let { "$from -> $library: $it" } }
         if (violations.isNotEmpty()) {
             throw GradleException("Module boundary violations (dev/module-boundaries):\n" + violations.joinToString("\n") { "  $it" })
         }

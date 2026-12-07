@@ -40,6 +40,35 @@ class ModuleBoundariesTest {
     }
 
     @Test
+    fun `design-system modules depend on the pure models, never on the data layer`() {
+        assertNull(boundaryViolation(":ui-designsystem", ":core-model"))
+        assertNotNull(boundaryViolation(":ui-designsystem", ":core-data"))
+        assertNotNull(boundaryViolation(":ui-resources", ":core-data"))
+    }
+
+    @Test
+    fun `the pure models depend only on the lexicon, file readers and locations`() {
+        assertNull(boundaryViolation(":core-model", ":core-lexicon"))
+        assertNull(boundaryViolation(":core-model", ":core-activityfile"))
+        assertNull(boundaryViolation(":core-model", ":core-location"))
+        assertNotNull(boundaryViolation(":core-model", ":core-data"))
+        assertNotNull(boundaryViolation(":core-model", ":core-atproto"))
+        assertNotNull(boundaryViolation(":core-model", ":core-sensors"))
+        assertNull(boundaryViolation(":core-data", ":core-model"))
+    }
+
+    @Test
+    fun `the pure models take no storage, network or injection library`() {
+        assertNotNull(libraryViolation(":core-model", "androidx.room:room-runtime"))
+        assertNotNull(libraryViolation(":core-model", "androidx.room3:room3-runtime"))
+        assertNotNull(libraryViolation(":core-model", "androidx.sqlite:sqlite-bundled"))
+        assertNotNull(libraryViolation(":core-model", "io.ktor:ktor-client-core"))
+        assertNotNull(libraryViolation(":core-model", "dev.zacsweers.metro:runtime"))
+        assertNull(libraryViolation(":core-model", "androidx.compose.runtime:runtime-annotation"))
+        assertNull(libraryViolation(":core-data", "androidx.room:room-runtime"))
+    }
+
+    @Test
     fun `the presenter host sees only contracts and core`() {
         assertNull(boundaryViolation(":app-host", ":app-common-api"))
         assertNull(boundaryViolation(":app-host", ":feature-feed-api"))
@@ -94,7 +123,7 @@ class ModuleBoundariesTest {
                     """
                     rootProject.name = "module-boundaries-test"
                     dependencyResolutionManagement { repositories { mavenCentral() } }
-                    include(":feature-x-api", ":feature-x-presenter", ":feature-x-ui")
+                    include(":feature-x-api", ":feature-x-presenter", ":feature-x-ui", ":core-model")
                     """
                         .trimIndent(),
                 )
@@ -111,11 +140,14 @@ class ModuleBoundariesTest {
             addDetektRulesStub()
             module("feature-x-api", dependsOn = emptyList())
             module("feature-x-ui", dependsOn = listOf(":feature-x-api"))
+            // Gradle refuses an included project without a directory; the tests that need these give them a build script.
+            resolve("feature-x-presenter").mkdirs()
+            resolve("core-model").mkdirs()
         }
     }
 
-    /** A module with `activitytracker.quality` and a plain `implementation` configuration holding [dependsOn]. */
-    private fun File.module(name: String, dependsOn: List<String>) {
+    /** A module with `activitytracker.quality` and a plain `implementation` configuration holding [dependsOn] and [libraries]. */
+    private fun File.module(name: String, dependsOn: List<String>, libraries: List<String> = emptyList()) {
         resolve(name).mkdirs()
         resolve("$name/build.gradle.kts")
             .writeText(
@@ -128,6 +160,7 @@ class ModuleBoundariesTest {
                 val implementation = configurations.create("implementation")
                 dependencies {
                 ${dependsOn.joinToString("\n") { "    implementation(project(\"$it\"))" }}
+                ${libraries.joinToString("\n") { "    implementation(\"$it\")" }}
                 }
                 """
                     .trimIndent(),
@@ -146,6 +179,24 @@ class ModuleBoundariesTest {
         val result = runner(":feature-x-presenter:$CHECK_MODULE_BOUNDARIES_TASK_NAME").buildAndFail()
 
         assertContains(result.output, ":feature-x-presenter -> :feature-x-ui: presenter modules never depend on UI modules")
+    }
+
+    @Test
+    fun `check fails naming the module and the library when the pure models take a database`() {
+        projectDir.module("core-model", dependsOn = emptyList(), libraries = listOf("androidx.room:room-runtime:3.0.0"))
+
+        val result = runner(":core-model:$CHECK_MODULE_BOUNDARIES_TASK_NAME").buildAndFail()
+
+        assertContains(result.output, ":core-model -> androidx.room:room-runtime: :core-model holds no storage")
+    }
+
+    @Test
+    fun `check passes the pure models with plain libraries`() {
+        projectDir.module("core-model", dependsOn = emptyList(), libraries = listOf("androidx.compose.runtime:runtime-annotation:1.0.0"))
+
+        val result = runner(":core-model:$CHECK_MODULE_BOUNDARIES_TASK_NAME").build()
+
+        assertEquals(TaskOutcome.SUCCESS, result.task(":core-model:$CHECK_MODULE_BOUNDARIES_TASK_NAME")?.outcome)
     }
 
     @Test
