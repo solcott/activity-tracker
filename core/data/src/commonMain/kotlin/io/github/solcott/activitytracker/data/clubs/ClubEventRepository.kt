@@ -4,6 +4,8 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.SpaceScopes
 import io.github.solcott.activitytracker.atproto.space.SpaceRead
+import io.github.solcott.activitytracker.atproto.xrpc.CursorPage
+import io.github.solcott.activitytracker.atproto.xrpc.collectPages
 import io.github.solcott.activitytracker.data.activity.clubEventsSpace
 import io.github.solcott.activitytracker.data.activity.requireClubEventsFor
 import io.github.solcott.activitytracker.data.di.SessionClients
@@ -352,16 +354,11 @@ class ClubEventRepository(private val clients: SessionClients, private val sessi
         clients.appView.query(GetEvents.method, GetEvents.Params(club, series = series, cursor = cursor))
     }
 
-    private suspend fun allPages(read: suspend (String?) -> GetEvents.Output): List<ClubEventView> {
-        val all = mutableListOf<ClubEventView>()
-        var cursor: String? = null
-        repeat(MAX_PAGES) {
+    private suspend fun allPages(read: suspend (String?) -> GetEvents.Output): List<ClubEventView> =
+        collectPages(MAX_PAGES) { cursor ->
             val page = read(cursor)
-            all += page.events
-            cursor = page.cursor ?: return all
+            CursorPage(page.events, page.cursor)
         }
-        return all
-    }
 
     private suspend fun put(club: Did, rkey: String, event: CalendarEventRecord, details: ClubEventDetailsRecord) {
         val space = clubEventsSpace(club)

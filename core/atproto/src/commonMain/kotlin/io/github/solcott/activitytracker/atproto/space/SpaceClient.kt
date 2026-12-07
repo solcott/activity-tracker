@@ -1,8 +1,10 @@
 package io.github.solcott.activitytracker.atproto.space
 
+import io.github.solcott.activitytracker.atproto.xrpc.CursorPage
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcBytes
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcClient
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
+import io.github.solcott.activitytracker.atproto.xrpc.collectPages
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.atproto.Space
@@ -100,15 +102,11 @@ class SpaceClient(
      * a missing space answers as [listAllRecords] does.
      */
     suspend fun listWriters(space: SpaceUri, pageSize: Int = Space.ListWriters.MAX_LIMIT): SpaceRead<List<SpaceUpdate>> = outcome {
-        val writers = mutableListOf<SpaceUpdate>()
-        var cursor: String? = null
-        do {
+        collectPages { cursor ->
             val params = Space.ListWriters.Params(space, pageSize, cursor)
             val page = member.call(space, space.authority) { it.query(Space.ListWriters.method, params) }
-            writers += page.repos
-            cursor = page.cursor?.takeIf { page.repos.isNotEmpty() }
-        } while (cursor != null)
-        writers
+            CursorPage(page.repos, page.cursor)
+        }
     }
 
     /**
