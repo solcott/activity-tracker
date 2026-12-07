@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
+import io.github.solcott.activitytracker.app.SavesChanges
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.edit.PickedPhoto
 import io.github.solcott.activitytracker.app.sport.SportTypeGroup
@@ -84,7 +85,7 @@ data class EditGearState(
     val photo: GearPhoto?,
     /** The athlete tried to save without a name. */
     val nameMissing: Boolean,
-    val saving: Boolean,
+    override val saving: Boolean,
     /** A save of this item is queued and not sent yet (data/outbox): the form shows what was saved, and says it's waiting to upload. */
     val saveWaiting: Boolean = false,
     /** Asking whether to delete, retire instead, or cancel. */
@@ -101,7 +102,7 @@ data class EditGearState(
     /** Whether the name field holds a name, which a new item's save bar asks; the presenter reads it as typed, so a native bar follows. */
     val named: Boolean = true,
     val eventSink: (EditGearEvent) -> Unit,
-) : CircuitUiState {
+) : CircuitUiState, SavesChanges {
     // What both UIs show and decide, from the fields above (dev/shared-display-text).
 
     /** "Add gear" or "Edit gear". */
@@ -117,15 +118,15 @@ data class EditGearState(
         get() = content.hasLoaded
 
     /** Save can be pressed: once loaded, not while saving, and for a saved item only with something changed. */
-    val canSave: Boolean
+    override val canSave: Boolean
         get() = showsSave && !saving && (isNew || changes.isNotEmpty())
 
     /** The save bar's first line ([EditGearTexts.changesTitle]). */
-    val changesTitle: AppText
+    override val changesTitle: AppText
         get() = EditGearTexts.changesTitle(changes, isNew)
 
     /** The save bar's second line ([EditGearTexts.changesLine]). */
-    val changesLine: AppText
+    override val changesLine: AppText
         get() = EditGearTexts.changesLine(changes, isNew, named)
 
     /** Whether Retire or Put back in use can be pressed: they save at once, so only with nothing else unsaved. */
