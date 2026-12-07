@@ -116,8 +116,7 @@ fun ClubEventPresenter(
         flights.launchAsClub(
             EventActing,
             kind,
-            isScopeMissing = { it is ClubEventsScopeMissingException },
-            needsSignIn = {
+            ClubSignInNeed({ it is ClubEventsScopeMissingException }) {
                 needsClubSignIn = it
                 if (it) pendingAction = action
             },

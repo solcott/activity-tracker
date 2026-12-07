@@ -165,8 +165,7 @@ internal fun rememberClubTrails(
         flights.launchAsClub(
             TrailStatusEvent.Post,
             UiError.Kind.PostTrailUpdate,
-            isScopeMissing = { it is ClubTrailsScopeMissingException },
-            needsSignIn = { needsClubSignIn = it },
+            ClubSignInNeed({ it is ClubTrailsScopeMissingException }) { needsClubSignIn = it },
             onError = { sheetError = it },
         ) {
             // Asked first: reading whether the trails space exists needs a session as the club at all, and without one this asks for it.
