@@ -92,7 +92,13 @@ internal fun ConditionsCard(
                 // carry it.
                 card.steward?.let { StewardCardBlock(it, onOpenWorkday) }
                 card.official?.let { OfficialBand(it) }
-                card.lead?.takeIf { card.leadLine != null }?.let { lead -> Lead(lead, card.closed, card.leadLine) }
+                // Under a steward's word the riders' lead steps down to a title, so the band stays the card's headline (DESIGN.md "The One
+                // Authority Rule").
+                card.lead
+                    ?.takeIf { card.leadLine != null }
+                    ?.let { lead ->
+                        Lead(lead, card.closed, card.leadLine, quiet = card.steward != null)
+                    }
                 card.empty?.let { empty ->
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(empty.string(), style = MaterialTheme.typography.titleSmall)
@@ -186,12 +192,13 @@ internal fun OfficialBand(band: OfficialStatusBand, modifier: Modifier = Modifie
 
 /** The lead tag in large type, Closed in the error colour behind its icon, over its riders line. */
 @Composable
-private fun Lead(lead: AppText, closed: Boolean, line: AppText?) {
+private fun Lead(lead: AppText, closed: Boolean, line: AppText?, quiet: Boolean = false) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val color = if (closed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
-            if (closed) PlatformIcon(AppIcon.Closed, null, tint = color, size = 24.dp)
-            Text(lead.string(), style = MaterialTheme.typography.headlineSmall, color = color)
+            if (closed) PlatformIcon(AppIcon.Closed, null, tint = color, size = if (quiet) 20.dp else 24.dp)
+            val style = if (quiet) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineSmall
+            Text(lead.string(), style = style, color = color)
         }
         line?.let { Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }

@@ -80,7 +80,9 @@ struct TrailConditionsSection: View {
     @ViewBuilder private var summary: some View {
         VStack(alignment: .leading, spacing: 6) {
             if let lead = card.lead {
-                ConditionLead(text: lead, closed: card.closed, font: .title2.weight(.bold))
+                // Under a steward's word the riders' lead steps down to a headline, so the band stays the card's headline (DESIGN.md
+                // "The One Authority Rule").
+                ConditionLead(text: lead, closed: card.closed, font: card.steward == nil ? .title2.weight(.bold) : .headline)
             }
             if let line = card.leadLine {
                 Text(line).font(.subheadline).foregroundStyle(.secondary)
