@@ -81,6 +81,12 @@ val TrailDetail.DOUBLETRACK_CM: Int
 val TrailDetail.ROAD_WIDTH_CM: Int
     get() = 400
 
+/** The width kinds' stored values, narrowest first, as a suggestion offers them. */
+val TrailDetail.widthKinds: List<Int>
+    get() = WIDTH_KINDS
+
+private val WIDTH_KINDS = listOf(TrailDetail.SINGLETRACK_CM, TrailDetail.DOUBLETRACK_CM, TrailDetail.ROAD_WIDTH_CM)
+
 /** Where each width kind starts, as the Width row reads it (segments/trail-attributes). */
 val TrailDetail.DOUBLETRACK_FROM_CM: Int
     get() = 150
@@ -214,7 +220,7 @@ private fun TrailDetail.fits(detail: String, v: TrailAttributes): Boolean =
         PISTE_GROOMING -> v.pisteGrooming in TrailPisteGrooming.all
         DIFFICULTY -> v.difficulty in TrailDifficulty.all
         VISIBILITY -> v.visibility in TrailVisibility.all
-        WIDTH -> v.widthCm in setOf(SINGLETRACK_CM, DOUBLETRACK_CM, ROAD_WIDTH_CM)
+        WIDTH -> v.widthCm in widthKinds
         LIT -> v.lit in TrailLit.all
         DOG -> v.dog in TrailDog.all
         HORSE -> v.horse in TrailHorse.all

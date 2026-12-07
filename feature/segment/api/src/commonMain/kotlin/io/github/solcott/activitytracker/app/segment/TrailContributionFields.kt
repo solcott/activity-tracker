@@ -4,10 +4,7 @@ import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
-import io.github.solcott.activitytracker.lexicon.app.DOUBLETRACK_CM
 import io.github.solcott.activitytracker.lexicon.app.PathView
-import io.github.solcott.activitytracker.lexicon.app.ROAD_WIDTH_CM
-import io.github.solcott.activitytracker.lexicon.app.SINGLETRACK_CM
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
 import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
 import io.github.solcott.activitytracker.lexicon.app.TrailDetail as Detail
@@ -32,6 +29,7 @@ import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.github.solcott.activitytracker.lexicon.app.detailsOf
 import io.github.solcott.activitytracker.lexicon.app.suggestable
 import io.github.solcott.activitytracker.lexicon.app.valueOf
+import io.github.solcott.activitytracker.lexicon.app.widthKinds
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
@@ -427,7 +425,7 @@ object TrailContributionTexts {
             Detail.PISTE_GROOMING -> TrailPisteGrooming.all.map { TrailAttributes(pisteGrooming = it) }
             Detail.DIFFICULTY -> TrailDifficulty.all.map { TrailAttributes(difficulty = it) }
             Detail.VISIBILITY -> TrailVisibility.all.map { TrailAttributes(visibility = it) }
-            Detail.WIDTH -> listOf(Detail.SINGLETRACK_CM, Detail.DOUBLETRACK_CM, Detail.ROAD_WIDTH_CM).map { TrailAttributes(widthCm = it) }
+            Detail.WIDTH -> Detail.widthKinds.map { TrailAttributes(widthCm = it) }
             Detail.LIT -> TrailLit.all.map { TrailAttributes(lit = it) }
             Detail.DOG -> TrailDog.all.map { TrailAttributes(dog = it) }
             Detail.HORSE -> TrailHorse.all.map { TrailAttributes(horse = it) }
