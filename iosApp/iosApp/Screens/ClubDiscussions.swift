@@ -250,7 +250,7 @@ struct ClubThreadSheet: View {
                         selection: $picked, maxSelectionCount: max(Int(draft.photosLeft), 1), matching: .images,
                         preferredItemEncoding: .current
                     ) {
-                        addTile
+                        AddPhotoTile(size: Self.tile, captioned: false, preparing: preparing)
                     }
                     .buttonStyle(.plain)
                     .disabled(preparing)
@@ -259,23 +259,6 @@ struct ClubThreadSheet: View {
             .padding(.vertical, 4)
         }
         .scrollClipDisabled()
-    }
-
-    private var addTile: some View {
-        RoundedRectangle(cornerRadius: 8, style: .continuous)
-            .strokeBorder(Color(.separator))
-            .frame(width: Self.tile, height: Self.tile)
-            .overlay {
-                if preparing {
-                    AppProgress()
-                } else {
-                    Image(.addPhoto).font(.title2).foregroundStyle(.tint)
-                }
-            }
-            .contentShape(Rectangle())
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(.detailsAddPhotos))
-            .accessibilityAddTraits(.isButton)
     }
 
     private func send(_ event: any ClubThreadDraftEvent) {

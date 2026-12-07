@@ -18,7 +18,7 @@ struct StarredSegmentsView: View {
         if let signIn = state.signInError {
             // Nothing loads for a session that must sign in again: the notice is the page, as on the shared one.
             List {
-                ErrorMessage(signIn, layout: .row).listStatusRow()
+                ListErrorRow(signIn)
             }
             .listStyle(.insetGrouped)
         } else {
@@ -27,9 +27,7 @@ struct StarredSegmentsView: View {
                 retry: { send(StarredSegmentsEvent.Retry.shared) }, loadMore: { send(StarredSegmentsEvent.LoadMore.shared) }
             ) {
                 // Why the last unstar failed, over the stars, which stay.
-                if let error = state.actionError {
-                    ErrorMessage(error, layout: .row).listStatusRow()
-                }
+                ListErrorRow(state.actionError)
             } row: { starred in
                 row(starred)
             } empty: {

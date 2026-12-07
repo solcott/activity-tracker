@@ -1,5 +1,4 @@
 import IosShell
-import MapKit
 import SwiftUI
 
 /// New event and Edit event (clubs/club-events, design "New event"), a grouped form over the states `ClubEventEditPresenter` publishes, as
@@ -105,9 +104,7 @@ private struct ClubEventEditForm: View {
     private var when: some View {
         Section {
             DatePicker(
-                selection: Binding(
-                    get: { CalendarDay(state.date).date(in: calendar) },
-                    set: { send(ClubEventEditEvent.DateChanged(date: CalendarDay($0, in: calendar).localDate)) }),
+                selection: .day(state.date, in: calendar) { send(ClubEventEditEvent.DateChanged(date: $0)) },
                 displayedComponents: .date
             ) {
                 Text(.clubEventFieldDate)
@@ -151,8 +148,8 @@ private struct ClubEventEditForm: View {
                 }
                 .buttonStyle(.plain)
             }
-            if let lat = state.pinLat, let lng = state.pinLng {
-                PinMap(lat: Double(lat) / 1e7, lng: Double(lng) / 1e7).listRowInsets(EdgeInsets())
+            if let pin = state.pin {
+                MeetingPointMap(at: pin, span: 500, height: 160).listRowInsets(EdgeInsets())
             }
             AppTextField(label: .clubEventFieldMeetingName, model: meetingName, state: state.meetingName, layout: .row)
             if changingZone {
@@ -256,33 +253,6 @@ private struct PaceGroupRow<Pace: View>: View {
         Button(role: .destructive, action: remove) {
             Text(.clubEventFieldPaceGroupRemove)
         }
-    }
-}
-
-/// The meeting point's pin on a still map; a tinted mark outside a session, so previews and snapshots load no tiles.
-private struct PinMap: View {
-    let lat: Double
-    let lng: Double
-    @Environment(\.liveMaps) private var liveMaps
-
-    var body: some View {
-        Group {
-            if liveMaps {
-                let center = CLLocationCoordinate2D(latitude: lat, longitude: lng)
-                Map(initialPosition: .region(MKCoordinateRegion(center: center, latitudinalMeters: 500, longitudinalMeters: 500))) {
-                    Marker(String(localized: .clubEventMeetHere), coordinate: center)
-                }
-                .allowsHitTesting(false)
-                .id("\(lat),\(lng)")
-            } else {
-                ZStack {
-                    Color.accentColor.opacity(0.12)
-                    Image(.place).font(.title).foregroundStyle(.tint)
-                }
-            }
-        }
-        .frame(height: 160)
-        .accessibilityHidden(true)
     }
 }
 

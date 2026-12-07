@@ -666,7 +666,7 @@ private struct RecordLiveMap: View {
             Map(position: $camera) {
                 UserAnnotation()
                 ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-                    MapPolyline(coordinates: line).stroke(Color("AccentColor"), style: RouteMarkerStyle.line)
+                    MapPolyline(coordinates: line).stroke(Color(.accent), style: RouteMarkerStyle.line)
                 }
                 // The segment the athlete is on (record/live-segments), wider in the highlight colour.
                 if let highlight = state.route?.highlight {
@@ -681,7 +681,7 @@ private struct RecordLiveMap: View {
                 }
                 ForEach(pins, id: \.id) { pin in
                     Annotation("", coordinate: pin.at.coordinate, anchor: .center) {
-                        RouteMarkerDot(fill: Color("AccentColor"), ring: .white)
+                        RouteMarkerDot(fill: Color(.accent), ring: .white)
                     }
                     .annotationTitles(.hidden)
                 }

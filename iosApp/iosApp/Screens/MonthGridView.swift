@@ -61,7 +61,7 @@ struct MonthGridView: View {
 
     private func legend(diamond: Bool, _ label: Text) -> some View {
         HStack(spacing: 6) {
-            DayMark(diamond: diamond).foregroundStyle(diamond ? Color.primary : Color("AccentColor"))
+            DayMark(diamond: diamond).foregroundStyle(diamond ? Color.primary : Color(.accent))
             label.font(.caption2).foregroundStyle(.secondary)
         }
     }
@@ -78,17 +78,17 @@ private struct DayCell: View {
             let content = VStack(spacing: 2) {
                 Text(verbatim: cell.label)
                     .font(.footnote.weight(marks == nil ? .regular : .semibold))
-                    .foregroundStyle(end ? Color("OnAccentColor") : .primary)
+                    .foregroundStyle(end ? Color(.onAccent) : .primary)
                 HStack(spacing: 2) {
-                    if marks?.dot == true { DayMark(diamond: false).foregroundStyle(end ? Color("OnAccentColor") : Color("AccentColor")) }
-                    if marks?.diamond == true { DayMark(diamond: true).foregroundStyle(end ? Color("OnAccentColor") : .primary) }
+                    if marks?.dot == true { DayMark(diamond: false).foregroundStyle(end ? Color(.onAccent) : Color(.accent)) }
+                    if marks?.diamond == true { DayMark(diamond: true).foregroundStyle(end ? Color(.onAccent) : .primary) }
                 }
                 .frame(height: 6)
             }
             .frame(maxWidth: .infinity, minHeight: 36)
             .background {
                 if end {
-                    Capsule().fill(Color("AccentColor"))
+                    Capsule().fill(Color(.accent))
                 } else if cell.inRange {
                     Capsule().fill(Color.secondaryContainer)
                 }

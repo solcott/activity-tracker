@@ -101,9 +101,7 @@ struct GearItemView: View {
             }
             // The activities' heading, with why the last action failed (a like, a collection change, an unlink) under it.
             Section {
-                if let error = state.activitiesError {
-                    ErrorMessage(error, layout: .row).listStatusRow()
-                }
+                ListErrorRow(state.activitiesError)
             } header: {
                 SectionHeader(Text(.gearPageActivities))
             }
@@ -253,9 +251,7 @@ struct GearItemView: View {
                     }
                 }
             }
-            if let error = state.componentsError {
-                ErrorMessage(error, layout: .row).listStatusRow()
-            }
+            ListErrorRow(state.componentsError)
             if state.managesComponents {
                 Button {
                     send(GearEvent.Mount.shared)
@@ -433,7 +429,7 @@ private struct GearIdentity: View {
     @ViewBuilder private var photo: some View {
         if let url = page.gear.photo {
             RemoteImage(url, maxSize: CGSize(width: 400, height: 300)) { Color(.secondarySystemFill) }
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .appCardShape()
                 .accessibilityHidden(true)
         } else {
             SportIcon(KotlinActivityType(sport: GearTexts.shared.iconSport(type: page.gear.type), subSport: nil), size: 36)

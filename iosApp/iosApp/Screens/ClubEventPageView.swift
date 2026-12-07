@@ -1,4 +1,3 @@
-import MapKit
 import SwiftUI
 
 /// A club event's page (clubs/club-events, design "Event page"), drawn from the states `ClubEventPresenter` publishes, as the shared page
@@ -65,9 +64,7 @@ struct ClubEventPageView: View {
             if state.needsClubSignIn {
                 ClubSignInRows(signingIn: state.acting) { send(ClubEventEvent.SignInAsClub.shared) }
             }
-            if let error = state.error {
-                ErrorMessage(error, layout: .row).listStatusRow()
-            }
+            ListErrorRow(state.error)
             if !state.paceGroups.isEmpty {
                 Section {
                     ForEach(state.paceGroups, id: \.id) { group in paceGroupRow(group) }
@@ -110,8 +107,8 @@ struct ClubEventPageView: View {
     private func header(_ page: ClubEventPage) -> some View {
         if state.meetingCircle == nil, let route = state.routeMap {
             RouteMapView(map: route, height: 200)
-        } else if let point = page.event.meetingPoint {
-            MeetingPointMap(lat: Double(point.lat) / 1e7, lng: Double(point.lng) / 1e7, cover: page.cover)
+        } else if let point = state.meetingPoint {
+            MeetingPointMap(at: point, span: 600, height: 200, cover: page.cover)
         } else if let cover = page.cover {
             RemoteImage(cover) { Color(.secondarySystemFill) }.frame(height: 160).clipped()
         }
@@ -270,7 +267,7 @@ struct ClubEventPageView: View {
                 AnswerButtons(
                     labels: answers.map { state.answerLabel(answer: $0) }, chosen: state.shownAnswer.flatMap { answers.firstIndex(of: $0) }
                 ) { send(ClubEventEvent.Answer(answer: answers[$0])) }
-                .disabled(state.answering || state.signInNotice != nil)
+                .disabled(!state.canAnswer)
                 if let chip = state.groupChip {
                     let ids = state.paceGroups.map(\.id)
                     let names = Dictionary(uniqueKeysWithValues: state.paceGroups.map { ($0.id, $0.name) })
@@ -286,7 +283,7 @@ struct ClubEventPageView: View {
         }
     }
 
-    private let answers = [RsvpAnswer.GOING, RsvpAnswer.MAYBE, RsvpAnswer.NOT_GOING]
+    private let answers = Array(RsvpAnswer.allCases)
 
     /// Which pace group, asked before Going or Maybe on an event with groups.
     private var groupSheet: some View {
@@ -352,38 +349,6 @@ struct ClubEventPageView: View {
 
     private func send(_ event: any ClubEventEvent) {
         state.eventSink(event)
-    }
-}
-
-/// The meeting point on MapKit's map, framed close around its marker, with the club's cover behind it outside a session, where maps load
-/// no tiles: a tinted panel with the place's pin.
-private struct MeetingPointMap: View {
-    let lat: Double
-    let lng: Double
-    let cover: String?
-    @Environment(\.liveMaps) private var liveMaps
-
-    var body: some View {
-        Group {
-            if liveMaps {
-                let center = CLLocationCoordinate2D(latitude: lat, longitude: lng)
-                Map(initialPosition: .region(MKCoordinateRegion(center: center, latitudinalMeters: 600, longitudinalMeters: 600))) {
-                    Marker(String(localized: .clubEventMeetHere), coordinate: center)
-                }
-                .allowsHitTesting(false)
-            } else {
-                ZStack {
-                    if let cover {
-                        RemoteImage(cover) { Color(.secondarySystemFill) }
-                    }
-                    Color.accentColor.opacity(0.12)
-                    Image(.place).font(.title).foregroundStyle(.tint)
-                }
-            }
-        }
-        .frame(height: 200)
-        .clipped()
-        .accessibilityHidden(true)
     }
 }
 

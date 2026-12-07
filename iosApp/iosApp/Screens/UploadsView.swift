@@ -40,9 +40,7 @@ struct UploadsView: View {
         List {
             RefreshStatusView(state: state.content, errorKind: .LoadUploads) { send(UploadsEvent.Retry.shared) }
                 .listStatusRow()
-            if let error = state.error {
-                ErrorMessage(error, layout: .row).listStatusRow()
-            }
+            ListErrorRow(state.error)
             banners(queue)
             if let current = queue.current {
                 Section {

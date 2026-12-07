@@ -310,8 +310,8 @@ struct ClubReviewAnswerBar: View {
             }
             if state.offersMenu {
                 Menu {
-                    ForEach(Self.menuOrder.filter { state.inMenu(answer: $0) }, id: \.self) { item in
-                        Button(role: item == ReviewAnswer.HIDE ? nil : .destructive) {
+                    ForEach(ReviewAnswer.allCases.filter { state.inMenu(answer: $0) }, id: \.self) { item in
+                        Button(role: state.isDestructive(answer: item) ? .destructive : nil) {
                             answer(item)
                         } label: {
                             Text(texts.answer(answer: item))
@@ -326,9 +326,6 @@ struct ClubReviewAnswerBar: View {
         .disabled(!state.canAnswer)
         .bottomBar()
     }
-
-    /// The ⋯ menu's answers in the order Kotlin's `inMenu` is asked.
-    private static let menuOrder: [ReviewAnswer] = [.HIDE, .TAKE_DOWN, .REMOVE, .BAN]
 
     private func answer(_ answer: ReviewAnswer) {
         state.eventSink(ClubReviewEvent.Answer(answer: answer))

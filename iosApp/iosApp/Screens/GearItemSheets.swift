@@ -51,18 +51,15 @@ struct UnmountSheet: View {
     let initialDay: KotlinLocalDate
     let send: (any GearEvent) -> Void
     /// The day chosen so far; `initialDay` until the athlete picks one.
-    @State private var picked: CalendarDay?
+    @State private var picked: KotlinLocalDate?
     @Environment(\.calendar) private var calendar
-
-    private var selection: Binding<Date> {
-        Binding(
-            get: { (picked ?? CalendarDay(initialDay)).date(in: calendar) },
-            set: { picked = CalendarDay($0, in: calendar) })
-    }
 
     var body: some View {
         NavigationStack {
-            DatePicker(selection: selection, in: CalendarDay(firstDay).date(in: calendar)..., displayedComponents: .date) {
+            DatePicker(
+                selection: .day(picked ?? initialDay, in: calendar) { picked = $0 }, in: CalendarDay(firstDay).date(in: calendar)...,
+                displayedComponents: .date
+            ) {
                 Text(.gearComponentUnmount)
             }
             .datePickerStyle(.graphical)
@@ -76,7 +73,7 @@ struct UnmountSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(.gearComponentUnmount) {
-                        send(GearEvent.ConfirmUnmount(date: (picked ?? CalendarDay(initialDay)).localDate))
+                        send(GearEvent.ConfirmUnmount(date: picked ?? initialDay))
                     }
                 }
             }

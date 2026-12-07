@@ -63,12 +63,7 @@ struct EditActivityView: View {
     }
 
     private func saveBar(inPane: Bool) -> some View {
-        SaveBar(
-            title: Text(state.changesTitle), line: Text(state.changesLine), saveLabel: LabelText.shared.save(saving: state.saving),
-            enabled: state.canSave, inPane: inPane
-        ) {
-            send(EditActivityEvent.Save.shared)
-        }
+        SaveBar(changes: state, inPane: inPane) { send(EditActivityEvent.Save.shared) }
     }
 
     private func send(_ event: any EditActivityEvent) {
@@ -102,18 +97,18 @@ private struct EditActivityForm: View {
                     sport: ActivityFormSport(summary: LabelText.shared.activityType(type: type), type: type) {
                         ActivityTypeRow(field: sport, enabled: enabled)
                     },
-                    isOpen: binding(Self.sportStrip), enabled: enabled)
+                    isOpen: .strip(Self.sportStrip, of: $open), enabled: enabled)
                 ActivityFormTitleStrip(
                     title: state.title, titleHint: LabelText.shared.activityType(type: type), details: details,
                     isOpen: Binding(
                         get: { open == Self.titleStrip || !state.textsFit }, set: { open = $0 ? Self.titleStrip : nil }),
                     enabled: enabled, withDiveSite: false)
-                ActivityFormPhotosStrip(fields: details, isOpen: binding(Self.photosStrip), enabled: enabled)
+                ActivityFormPhotosStrip(fields: details, isOpen: .strip(Self.photosStrip, of: $open), enabled: enabled)
                 if let gear = state.gear {
                     ActivityFormGearStrip(gear: gear, enabled: enabled)
                 }
                 if let site = details.diveSite {
-                    ActivityFormDiveSiteStrip(site: site, isOpen: binding(Self.diveSiteStrip), enabled: enabled)
+                    ActivityFormDiveSiteStrip(site: site, isOpen: .strip(Self.diveSiteStrip, of: $open), enabled: enabled)
                 }
             } header: {
                 SectionHeader(Text(EditActivityTexts.shared.aboutTitle))
@@ -140,7 +135,7 @@ private struct EditActivityForm: View {
             ChoiceStripRow(
                 title: Text(texts.activityAudienceTitle), summary: Text(LabelText.shared.visibility(visibility: fields.activity)),
                 options: texts.activityOptions(fields: fields), selected: fields.activity, enabled: canChoose,
-                isOpen: binding(Self.activityStrip)
+                isOpen: .strip(Self.activityStrip, of: $open)
             ) {
                 fields.eventSink(VisibilityEvent.ActivityChanged(visibility: $0))
             }
@@ -148,7 +143,7 @@ private struct EditActivityForm: View {
                 ChoiceStripRow(
                     title: Text(VisibilityTexts.shared.categoryName(fields: fields, category: category.category)), summary: nil,
                     options: texts.categoryOptions(fields: fields), selected: category.visibility, enabled: canChoose,
-                    isOpen: binding("category:" + category.category),
+                    isOpen: .strip("category:" + category.category, of: $open),
                     help: VisibilityTexts.shared.categoryHelp(category: category.category)
                 ) {
                     AudienceMark(visibility: category.visibility)
@@ -225,10 +220,6 @@ private struct EditActivityForm: View {
                 Text(texts.saveFirst)
             }
         }
-    }
-
-    private func binding(_ strip: String) -> Binding<Bool> {
-        Binding(get: { open == strip }, set: { open = $0 ? strip : nil })
     }
 
     private func send(_ event: any EditActivityEvent) {

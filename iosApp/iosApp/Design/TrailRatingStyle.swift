@@ -8,7 +8,7 @@ enum TrailRatingStyle {
     /// A run's line colour, or the unrated grey for nil; the accent colour for a line that isn't a trail (a dive site's outline). By
     /// name: inside a map's content a catalog colour must be looked up so, and `Color.accentColor` is the system's blue there.
     static func line(_ rating: TrailRating?, trail: Bool = true) -> Color {
-        guard trail else { return Color("AccentColor") }
+        guard trail else { return Color(.accent) }
         guard let rating else { return Color("TrailUnratedColor") }
         switch rating {
         case .EASIEST: return Color("TrailRating0Color")

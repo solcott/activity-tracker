@@ -28,12 +28,7 @@ struct EditGearCollectionView: View {
             form
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     if state.showsSave {
-                        SaveBar(
-                            title: Text(state.changesTitle), line: Text(state.changesLine),
-                            saveLabel: LabelText.shared.save(saving: state.saving), enabled: state.canSave
-                        ) {
-                            send(EditGearCollectionEvent.Save.shared)
-                        }
+                        SaveBar(changes: state) { send(EditGearCollectionEvent.Save.shared) }
                     }
                 }
         }
@@ -172,7 +167,7 @@ struct AddItemsList: View {
                     ticked.toggle(row.rkey)
                 } label: {
                     AppItemRow(Text(verbatim: row.name), lines: [Text(GearListTexts.shared.detail(row: row, showRetired: true))]) {
-                        Thumbnail(url: row.photoUrl)
+                        GearTile(type: row.type, photoUrl: row.photoUrl, size: 48)
                     }
                 }
             }

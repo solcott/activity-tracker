@@ -136,4 +136,10 @@ extension Binding where Value == Bool {
     static func strip(isOpen: @escaping () -> Bool, toggle: @escaping () -> Void) -> Binding<Bool> {
         Binding(get: isOpen, set: { open in if open != isOpen() { toggle() } })
     }
+
+    /// Whether the strip `key` is the open one of `open`, the one open strip of a card the view itself keeps: opening it closes any
+    /// other.
+    static func strip<Key: Equatable>(_ key: Key, of open: Binding<Key?>) -> Binding<Bool> {
+        Binding(get: { open.wrappedValue == key }, set: { open.wrappedValue = $0 ? key : nil })
+    }
 }

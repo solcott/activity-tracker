@@ -93,9 +93,7 @@ struct QuoteSheet: View {
                         Text(QuoteSheetTexts.shared.publicOnly)
                     }
                 }
-                if let error = fields.error {
-                    ErrorMessage(error, layout: .row).listStatusRow()
-                }
+                ListErrorRow(fields.error)
             }
             .navigationTitle(Text(QuoteSheetTexts.shared.title))
             .navigationBarTitleDisplayMode(.inline)

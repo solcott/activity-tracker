@@ -54,23 +54,18 @@ struct ZonesView: View {
                 ZoneRows.KindGroup(
                     kind: .HeartRate, model: state.heartRateModel, models: state.heartRateModels.elements(as: ZoneModel.self),
                     zones: state.heartRateZones?.elements(as: Zone.self), paceUnit: .PerKilometer, enabled: state.loaded,
-                    isExpanded: expanded(.HeartRate)
+                    isExpanded: .strip(.HeartRate, of: $open)
                 ) { send(ZonesEvent.HeartRateModelChanged(token: $0)) }
                 ZoneRows.KindGroup(
                     kind: .Power, model: state.powerModel, models: state.powerModels.elements(as: ZoneModel.self),
                     zones: state.powerZones?.elements(as: Zone.self), paceUnit: .PerKilometer, enabled: state.loaded,
-                    isExpanded: expanded(.Power)
+                    isExpanded: .strip(.Power, of: $open)
                 ) { send(ZonesEvent.PowerModelChanged(token: $0)) }
             } header: {
                 SectionHeader(.zonesSetsHeading)
             }
         }
         .disabled(state.saving)
-    }
-
-    /// Whether `kind`'s group is open: one at a time, heart rate when the page opens, as the shared form does.
-    private func expanded(_ kind: ZoneKind) -> Binding<Bool> {
-        Binding(get: { open == kind }, set: { open = $0 ? kind : nil })
     }
 
     /// A threshold's row, in the error colour while its text isn't a value it takes, and whether imports may update it.

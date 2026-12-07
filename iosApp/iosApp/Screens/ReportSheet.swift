@@ -78,7 +78,7 @@ struct ReportSheet: View {
     }
 
     /// Where a report inside a club can go, in the order Send to lists them.
-    private let destinations: [ReportDestination] = [.Club, .App]
+    private let destinations = Array(ReportDestination.allCases)
 
     /// Send to's choice, as the state has it; choosing sends `PickDestination`.
     private var destination: Binding<ReportDestination> {

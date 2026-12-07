@@ -72,11 +72,8 @@ struct SensorsView: View {
         }
         switch group.scan {
         case .Looking:
-            HStack(spacing: 12) {
-                AppProgress()
-                Text(SensorsTexts.shared.looking(kind: group.kind))
-            }
-            .accessibilityElement(children: .combine)
+            ProgressLine(SensorsTexts.shared.looking(kind: group.kind))
+                .accessibilityElement(children: .combine)
         case .Ended:
             if group.found.size == 0 {
                 Text(SensorsTexts.shared.nothingFound(kind: group.kind)).foregroundStyle(.secondary)

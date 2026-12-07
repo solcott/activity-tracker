@@ -94,10 +94,7 @@ struct LeaveView: View {
     private var export: some View {
         VStack(alignment: .leading, spacing: 8) {
             if state.export == .Running {
-                HStack(spacing: 12) {
-                    AppProgress()
-                    Text(LeaveTexts.shared.exportLine(export: state.export))
-                }
+                ProgressLine(LeaveTexts.shared.exportLine(export: state.export))
             } else {
                 Text(LeaveTexts.shared.exportLine(export: state.export))
             }
@@ -154,10 +151,7 @@ struct LeaveView: View {
                 if let error = run.error {
                     ErrorMessage(error, layout: .row)
                 } else {
-                    HStack(spacing: 12) {
-                        AppProgress()
-                        Text(LeaveTexts.shared.step(run: run)).font(.headline)
-                    }
+                    ProgressLine(Text(LeaveTexts.shared.step(run: run)).font(.headline))
                 }
                 if let deleted = LeaveTexts.shared.recordsDeleted(run: run) {
                     Text(deleted)

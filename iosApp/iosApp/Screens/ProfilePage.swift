@@ -68,9 +68,7 @@ struct ProfilePage: View {
         // The activities show their own refresh below; the header's progress shows here only when they don't.
         RefreshStatusView(state: state.content, errorKind: .LoadProfile, showsProgress: state.blocking, retry: retry)
             .listStatusRow()
-        if let error = state.error {
-            ErrorMessage(error, layout: .row).listStatusRow()
-        }
+        ListErrorRow(state.error)
         Section {
             ProfileHeader(state: state, profile: profile)
             ProfileCounts(state: state, send: send)

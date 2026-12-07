@@ -50,8 +50,7 @@ struct ManualActivityView: View {
     @ViewBuilder private var figureFields: some View {
         let enabled = !state.saving
         Picker(selection: Binding(get: { state.units }, set: { send(ManualActivityEvent.UnitsChanged(value: $0)) })) {
-            Text(.unitsMetric).tag(UnitSystem.Metric)
-            Text(.unitsImperial).tag(UnitSystem.Imperial)
+            UnitSystemChoices()
         } label: {
             EmptyView()
         }

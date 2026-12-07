@@ -82,9 +82,7 @@ struct AthleteSearchView: View {
         ) {
             // The choice is the list's first row, scrolling under the large title as the feed's filters do.
             modes.listStatusRow()
-            if let error = state.actionError {
-                ErrorMessage(error, layout: .row).listStatusRow()
-            }
+            ListErrorRow(state.actionError)
             if state.showsRecent {
                 recent
             }

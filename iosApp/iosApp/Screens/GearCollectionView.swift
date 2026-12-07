@@ -32,9 +32,7 @@ struct GearCollectionView: View {
             RefreshStatusView(state: state.content, errorKind: .LoadGearCollection) { send(GearCollectionEvent.Retry.shared) }
                 .listStatusRow()
             // Why the delete failed, over the items, which stay.
-            if let error = state.error {
-                ErrorMessage(error, layout: .row).listStatusRow()
-            }
+            ListErrorRow(state.error)
             let members = detail.members.elements(as: GearRow.self)
             Section {
                 if members.isEmpty {

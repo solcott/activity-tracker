@@ -58,13 +58,8 @@ struct CalendarFeedRows: View {
                     copied = true
                 }
                 .disabled(!feeds.canAct)
-                Button(role: .destructive) {
-                    feeds.eventSink(CalendarFeedEvent.AskReset.shared)
-                } label: {
-                    Text(texts.reset)
-                }
-                .buttonStyle(.bordered)
-                .disabled(!feeds.canAct)
+                AppDestructiveButton(inline: texts.reset) { feeds.eventSink(CalendarFeedEvent.AskReset.shared) }
+                    .disabled(!feeds.canAct)
             }
             .buttonStyle(.borderless)
             if copied {

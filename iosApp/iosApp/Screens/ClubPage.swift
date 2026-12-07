@@ -141,9 +141,7 @@ struct ClubPage: View {
                 header(club.basic).listStatusRow()
                 mainAction.listStatusRow()
             }
-            if let error = state.error {
-                ErrorMessage(error, layout: .row).listStatusRow()
-            }
+            ListErrorRow(state.error)
             if let note = state.accessNote {
                 Text(note).font(.footnote).foregroundStyle(.secondary).listStatusRow()
             }
@@ -153,8 +151,8 @@ struct ClubPage: View {
             tabPicker
                 .onScrollVisibilityChange(threshold: 0.99) { visible in pickerGone = !visible }
                 .listStatusRow()
-        } else if let error = state.error {
-            ErrorMessage(error, layout: .row).listStatusRow()
+        } else {
+            ListErrorRow(state.error)
         }
     }
 
@@ -242,7 +240,7 @@ struct ClubPage: View {
     /// one scrolled into view (as the shared `AppViewRow`), Discussions counting what's new; none when no view but About is offered.
     @ViewBuilder
     private var tabPicker: some View {
-        let tabs = [ClubTab.Feed, ClubTab.Events, ClubTab.Discussions, ClubTab.Stats, ClubTab.About].filter { state.offers(tab: $0) }
+        let tabs = ClubTab.allCases.filter { state.offers(tab: $0) }
         if !tabs.isEmpty {
             ClubViewRow(
                 titles: tabs.map { AppStrings.string(state.tabLabel(tab: $0)) }, selected: tabs.firstIndex(of: state.tab) ?? 0

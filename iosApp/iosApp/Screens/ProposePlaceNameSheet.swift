@@ -56,9 +56,7 @@ struct ProposePlaceNameSheet: View {
                 Text(texts.lead(state: state))
             }
             share
-            if let error = state.error {
-                ErrorMessage(error, layout: .row).listStatusRow()
-            }
+            ListErrorRow(state.error)
         }
     }
 

@@ -18,9 +18,7 @@ struct FollowListView: View {
             loadMore: { send(FollowListEvent.LoadMore.shared) }
         ) {
             // Why the last removal or follow failed, over the accounts, which stay.
-            if let error = state.actionError {
-                ErrorMessage(error, layout: .row).listStatusRow()
-            }
+            ListErrorRow(state.actionError)
         } row: { account in
             row(account)
         } empty: {

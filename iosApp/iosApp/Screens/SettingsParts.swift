@@ -140,9 +140,11 @@ struct SaveWaitingSection: View {
     }
 }
 
-extension Binding where Value == Bool {
-    /// Whether the strip `key` is the open one of `open`, the one open strip of a card: opening it closes any other.
-    static func strip(_ key: String, of open: Binding<String?>) -> Binding<Bool> {
-        Binding(get: { open.wrappedValue == key }, set: { open.wrappedValue = $0 ? key : nil })
+/// The units' choices for a picker of `UnitSystem` (Settings' units, the manual entry form's): Metric, then Imperial, each tagged with
+/// its system.
+struct UnitSystemChoices: View {
+    var body: some View {
+        Text(.unitsMetric).tag(UnitSystem.Metric)
+        Text(.unitsImperial).tag(UnitSystem.Imperial)
     }
 }

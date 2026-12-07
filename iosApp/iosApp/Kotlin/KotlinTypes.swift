@@ -43,6 +43,7 @@ typealias HostRecord = HostPackage.HostRecord
 typealias SettingsSplit = HostPackage.SettingsSplit
 typealias RootState = HostPackage.RootState
 typealias SessionMode = ExportedKotlinPackages.io.github.solcott.activitytracker.app.SessionMode
+typealias SavesChanges = ExportedKotlinPackages.io.github.solcott.activitytracker.app.SavesChanges
 typealias TopLevelDestination = ExportedKotlinPackages.io.github.solcott.activitytracker.app.nav.TopLevelDestination
 typealias CircuitUiState = ExportedKotlinPackages.com.slack.circuit.runtime.CircuitUiState
 
