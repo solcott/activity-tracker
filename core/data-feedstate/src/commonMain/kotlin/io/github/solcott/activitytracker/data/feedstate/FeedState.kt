@@ -124,13 +124,13 @@ class FeedState(
 }
 
 /** Where a cached post is kept in its feed (feed/posts): its URI behind a prefix, so activity updates and deletes never touch it. */
-internal const val POST_KEY = "post:"
+const val POST_KEY = "post:"
 
 /**
  * Where a post cached through a repost is kept in its feed (feed/reposts): the post's URI behind a prefix of its own, so a timeline holds
  * it once whichever way it came, and [FeedState.updateCachedPost] finds both.
  */
-internal const val REPOST_KEY = "repost:"
+const val REPOST_KEY = "repost:"
 
 /** What [FeedState.updateCachedCounts] does with the viewer's like on a cached copy: keep it, or [Set] it (null removes it). */
 sealed interface CachedLike {

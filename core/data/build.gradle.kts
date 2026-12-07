@@ -11,6 +11,12 @@ kotlin {
             api(projects.coreAtproto)
             // The database, the outbox and the session's clients, which every repository here builds on.
             api(projects.coreDataBase)
+            // FeedState and the Local* overlays, which activity writes to and the feed reads through.
+            api(projects.coreDataFeedstate)
+            // What the athlete hid and reported.
+            api(projects.coreDataModeration)
+            // The recording journal, paired sensors and record figure tiles.
+            api(projects.coreDataRecording)
             api(projects.coreLocation)
             // Pure models (units, sports, training, charts), which every dependent of this module reads too.
             api(projects.coreModel)

@@ -50,6 +50,6 @@ fun PostView.withQuoteOverrides(overrides: Map<String, QuoteCountChange>): PostV
 }
 
 /** A timeline item's post with its quote count as [withQuoteOverrides] leaves it; anything else as it is. */
-internal fun TimelineItem.withQuoteOverrides(overrides: Map<String, QuoteCountChange>): TimelineItem = mapPost {
+fun TimelineItem.withQuoteOverrides(overrides: Map<String, QuoteCountChange>): TimelineItem = mapPost {
     it.withQuoteOverrides(overrides)
 }

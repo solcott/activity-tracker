@@ -37,10 +37,10 @@ fun PostView.withRepostOverrides(overrides: Map<String, AtUri?>): PostView {
 }
 
 /** [post] as this session's likes and reposts leave it ([LocalLikes], [LocalReposts]). */
-internal fun PostView.withToggles(likes: Map<String, AtUri?>, reposts: Map<String, AtUri?>): PostView =
+fun PostView.withToggles(likes: Map<String, AtUri?>, reposts: Map<String, AtUri?>): PostView =
     withLikeOverrides(likes).withRepostOverrides(reposts)
 
 /** A timeline item's post, as [withToggles] leaves it; anything else as it is. */
-internal fun TimelineItem.withToggles(likes: Map<String, AtUri?>, reposts: Map<String, AtUri?>): TimelineItem = mapPost {
+fun TimelineItem.withToggles(likes: Map<String, AtUri?>, reposts: Map<String, AtUri?>): TimelineItem = mapPost {
     it.withToggles(likes, reposts)
 }

@@ -55,7 +55,7 @@ fun PostView.withLikeOverrides(overrides: Map<String, AtUri?>): PostView {
 }
 
 /** How far a local like or repost ([mine]) moves a count that [reported] the viewer's own or not ([LocalLikes], [LocalReposts]). */
-internal fun toggleDelta(mine: AtUri?, reported: Boolean): Int =
+fun toggleDelta(mine: AtUri?, reported: Boolean): Int =
     when {
         mine != null && !reported -> 1
         mine == null && reported -> -1
