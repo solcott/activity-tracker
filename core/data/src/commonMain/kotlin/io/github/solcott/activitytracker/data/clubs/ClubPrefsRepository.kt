@@ -1,8 +1,11 @@
 package io.github.solcott.activitytracker.data.clubs
 
+import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.data.activity.ClubFeedDefaults
+import io.github.solcott.activitytracker.data.activity.ClubFeedStart
 import io.github.solcott.activitytracker.data.activity.RejectedChange
 import io.github.solcott.activitytracker.data.activity.SelfRecordSaves
 import io.github.solcott.activitytracker.data.activity.SelfSetting
@@ -57,20 +60,15 @@ data class ClubFeedChoices(
 }
 
 /**
- * How a new activity's Show in club feeds starts (clubs/club-feed): [offered] only to an athlete in a club, and off ([hidden]) when they
- * keep activities off club feeds by default.
- */
-data class ClubFeedStart(val offered: Boolean = false, val hidden: Boolean = false)
-
-/**
  * The athlete's club feed choices: the `actor.clubPrefs` record in their `self` space. Read once per session (again after a failed read,
  * and on [refresh]). Saves are queued ([SelfRecordSaves]) and shown at once; only the clubs a save added or removed change when it's sent,
  * so a club another device turned off stays off. A session that can't write the record is refused before anything is queued.
  */
 @SingleIn(SessionScope::class)
+@ContributesBinding(SessionScope::class)
 @Inject
 @Suppress("TooManyFunctions") // One setter per club choice, over the one queued record.
-class ClubPrefsRepository(private val clients: SessionClients, private val clock: Clock, saves: SelfRecordSaves) {
+class ClubPrefsRepository(private val clients: SessionClients, private val clock: Clock, saves: SelfRecordSaves) : ClubFeedDefaults {
     private val setting =
         SelfSetting(
             clients,
@@ -120,7 +118,7 @@ class ClubPrefsRepository(private val clients: SessionClients, private val clock
     private var inClub = false
 
     /** How a new activity's Show in club feeds starts: offered in a club, and from the default. */
-    suspend fun startForNewActivity(): ClubFeedStart = ClubFeedStart(offered = inAnyClub(), hidden = load().hideByDefault)
+    override suspend fun startForNewActivity(): ClubFeedStart = ClubFeedStart(offered = inAnyClub(), hidden = load().hideByDefault)
 
     /** The choices read again, as Settings shows them on opening: another device may have changed them. */
     suspend fun refresh(): ClubFeedChoices = setting.refresh() ?: ClubFeedChoices.DEFAULT

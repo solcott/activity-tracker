@@ -3,8 +3,6 @@ package io.github.solcott.activitytracker.data.activity
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
-import io.github.solcott.activitytracker.data.clubs.ClubFeedStart
-import io.github.solcott.activitytracker.data.clubs.ClubPrefsRepository
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.di.SpacesSupport
@@ -87,7 +85,7 @@ data class VisibilityChoice(val activity: String = Visibility.PUBLIC, val detail
 @Inject
 class ActivityDefaults(
     private val clients: SessionClients,
-    private val clubPrefs: ClubPrefsRepository,
+    private val clubPrefs: ClubFeedDefaults,
     saves: SelfRecordSaves,
 ) {
     private val setting =

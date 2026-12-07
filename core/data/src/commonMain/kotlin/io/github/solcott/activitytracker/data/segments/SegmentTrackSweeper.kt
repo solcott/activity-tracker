@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.data.segments
 
 import co.touchlab.kermit.Logger
+import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
@@ -8,6 +9,7 @@ import io.github.solcott.activitytracker.data.activity.ActivityTrackStore
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.PrivacyZones
 import io.github.solcott.activitytracker.data.activity.RouteTrim
+import io.github.solcott.activitytracker.data.activity.SegmentTrackSweep
 import io.github.solcott.activitytracker.data.activity.listOwn
 import io.github.solcott.activitytracker.data.activity.placeOf
 import io.github.solcott.activitytracker.data.activity.selfSpace
@@ -38,6 +40,7 @@ import kotlinx.coroutines.sync.withLock
  * writes are sent.
  */
 @SingleIn(SessionScope::class)
+@ContributesBinding(SessionScope::class)
 @Inject
 @Suppress("LongParameterList") // Injected collaborators.
 class SegmentTrackSweeper(
@@ -51,7 +54,7 @@ class SegmentTrackSweeper(
     private val privacy: PrivacyZones,
     private val outbox: OutboxProcessor,
     logger: Logger,
-) {
+) : SegmentTrackSweep {
     private val log = logger.withTag("SegmentTrackSweeper")
     private val mutex = Mutex()
 
@@ -59,7 +62,7 @@ class SegmentTrackSweeper(
         get() = clients.selfSpace
 
     /** Writes or deletes segment tracks as the settings, read now, say. Best effort: a failure waits for the next run. */
-    suspend fun sweep() {
+    override suspend fun sweep() {
         if (!consent.canUse) return
         runSuspendCatching { mutex.withLock { sweepLocked() } }
             .onFailure { e -> log.w(e) { "Couldn't sweep the athlete's segment tracks" } }
@@ -69,7 +72,7 @@ class SegmentTrackSweeper(
      * Sweeps after every save of either setting this session ([SegmentPrefsRepository.saved], [GroupPrefsRepository.saved]), a newer save
      * replacing a sweep still running, for as long as it's collected.
      */
-    suspend fun sweepOnSave() {
+    override suspend fun sweepOnSave() {
         merge(prefs.saved.filterNotNull(), groups.saved.filterNotNull()).collectLatest { sweep() }
     }
 

@@ -8,17 +8,14 @@ import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.UploadItemEntity
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
-import io.github.solcott.activitytracker.data.feed.CachedLike
-import io.github.solcott.activitytracker.data.feed.FeedRepository
-import io.github.solcott.activitytracker.data.feed.InteractionSubject
-import io.github.solcott.activitytracker.data.feed.LocalComments
-import io.github.solcott.activitytracker.data.feed.LocalLikes
 import io.github.solcott.activitytracker.data.feed.SentComment
-import io.github.solcott.activitytracker.data.feed.asSubject
+import io.github.solcott.activitytracker.data.feedstate.CachedLike
+import io.github.solcott.activitytracker.data.feedstate.FeedState
+import io.github.solcott.activitytracker.data.feedstate.InteractionSubject
+import io.github.solcott.activitytracker.data.feedstate.LocalComments
+import io.github.solcott.activitytracker.data.feedstate.LocalLikes
+import io.github.solcott.activitytracker.data.feedstate.asSubject
 import io.github.solcott.activitytracker.data.outcomeFlow
-import io.github.solcott.activitytracker.data.segments.SegmentTrackSweeper
-import io.github.solcott.activitytracker.data.segments.SegmentTracks
-import io.github.solcott.activitytracker.data.sport.RecentActivityTypes
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -82,12 +79,12 @@ class ActivityRepository(
     private val places: ActivityPlaces,
     private val privacy: PrivacyZones,
     private val routes: RouteTrimmer,
-    private val feed: FeedRepository,
+    private val feed: FeedState,
     private val localLikes: LocalLikes,
-    private val recentTypes: RecentActivityTypes,
+    private val recentTypes: PublishedTypes,
     private val clock: Clock,
-    private val segmentTracks: SegmentTracks,
-    private val segmentSweeper: SegmentTrackSweeper,
+    private val segmentTracks: SegmentTrackWrites,
+    private val segmentSweeper: SegmentTrackSweep,
 ) {
     /** Writes still to upload: not rejected, and not held back by a rejected write (data/outbox). */
     val pendingWrites: Flow<Int> = db.outbox().pendingCount(clients.did.value)
@@ -419,7 +416,7 @@ class ActivityRepository(
      * ([interactionPlaceOf]), so one on a non-public activity needs the `space:` scope to cover `feed.commentHide` and is refused up front
      * without it. As with unliking, the activity may have changed visibility since the hide, so unhiding deletes that rkey from the repo
      * and the interactions space, the space only when the session can write `feed.commentHide` there; a delete of what isn't there counts
-     * as done. Either shows at once ([FeedRepository.localComments]), with the count, until the AppView catches up, and is taken back if it
+     * as done. Either shows at once ([FeedState.localComments]), with the count, until the AppView catches up, and is taken back if it
      * can't be queued. Returns whether anything changed.
      */
     suspend fun setCommentHidden(activity: ActivityView, comment: CommentView, hidden: Boolean): Boolean =
@@ -529,8 +526,8 @@ class ActivityRepository(
 
     /**
      * Re-trims polylines and segment tracks after every save of the zones this session ([PrivacyZones.saved]), and writes or deletes
-     * segment tracks after every save of the segment matching setting ([SegmentTrackSweeper.sweepOnSave]), a newer save replacing a sweep
-     * still running, for as long as it's collected: the session, so leaving the settings screen doesn't stop a sweep.
+     * segment tracks after every save of the segment matching setting (`segments`' `SegmentTrackSweeper.sweepOnSave`), a newer save
+     * replacing a sweep still running, for as long as it's collected: the session, so leaving the settings screen doesn't stop a sweep.
      */
     suspend fun repairRoutesOnSave(): Unit = coroutineScope {
         launch {
@@ -583,16 +580,6 @@ private const val NOT_FOUND_STATUS = 400
 
 /** The radius of a zone added from an activity's start or end; the athlete can change it in Settings. */
 const val HIDE_ROUTE_END_METERS = 400
-
-/** Runs [block], and [undo] if it throws (cancellation included), so a change shown before a write is queued is taken back with it. */
-internal inline fun <T> undoingOnFailure(undo: () -> Unit, block: () -> T): T {
-    var done = false
-    try {
-        return block().also { done = true }
-    } finally {
-        if (!done) undo()
-    }
-}
 
 /**
  * Refuses a session whose grant doesn't cover `feed.activityDetails` when any of [drafts] has a category with data narrower than its

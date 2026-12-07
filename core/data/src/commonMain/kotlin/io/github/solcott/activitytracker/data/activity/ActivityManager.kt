@@ -12,9 +12,7 @@ import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.UploadItemEntity
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
-import io.github.solcott.activitytracker.data.feed.FeedRepository
-import io.github.solcott.activitytracker.data.segments.SegmentTrackMarks
-import io.github.solcott.activitytracker.data.segments.SegmentTracks
+import io.github.solcott.activitytracker.data.feedstate.FeedState
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.Tid
@@ -45,8 +43,8 @@ import kotlinx.coroutines.flow.Flow
 
 /**
  * Edits, deletes and ungroups the signed-in athlete's activities, through the outbox like every write, at the place each one's visibility
- * says, and changes who may see them ([setVisibility], a queued move). The feed shows what changed at once ([FeedRepository.rewrites],
- * [FeedRepository.deletes]), since the AppView serves it as it was until it catches up.
+ * says, and changes who may see them ([setVisibility], a queued move). The feed shows what changed at once ([FeedState.rewrites],
+ * [FeedState.deletes]), since the AppView serves it as it was until it catches up.
  */
 @SingleIn(SessionScope::class)
 @Inject
@@ -62,11 +60,12 @@ class ActivityManager(
     private val devices: ActivityDevicesStore,
     private val moves: ActivityMoves,
     private val places: ActivityPlaces,
-    private val feed: FeedRepository,
+    private val feed: FeedState,
+    private val activityViews: ActivityViews,
     private val privacy: PrivacyZones,
     private val clock: Clock,
     private val activities: ActivityRepository,
-    private val segmentTracks: SegmentTracks,
+    private val segmentTracks: SegmentTrackWrites,
 ) {
     /**
      * Deletes [activity], its streams, its track and its original file. A main activity's other recordings go too [withRecordings], or else
@@ -87,7 +86,7 @@ class ActivityManager(
         queueDelete(activity.uri, visibility, recordingOf = activity.record.recordingOf)
         outbox.drain()
         // A member deleted on its own leaves its combined activity rebuilt without it, or split when one member would be left.
-        activity.combinedInto?.let { combined -> without(feed.activity(combined), activity.uri) }
+        activity.combinedInto?.let { combined -> without(activityViews.activity(combined), activity.uri) }
     }
 
     /**
@@ -216,7 +215,7 @@ class ActivityManager(
         require(drafts.isNotEmpty()) { "Nothing to combine" }
         requireNotNull(into.cid) { "The activity is still uploading" }
         outbox.drain()
-        val target = into.combinedInto?.let { feed.activity(it) }
+        val target = into.combinedInto?.let { activityViews.activity(it) }
         val existing = target?.record?.combined ?: into.record.combined
         val visibility = target?.visibilityOrPublic ?: into.visibility
         val stored = existing?.members ?: listOf(into.uri)
@@ -420,7 +419,7 @@ class ActivityManager(
             (combined?.sourcesOf(StreamChannel.HEART_RATE)?.firstOrNull() ?: combined?.sourcesOf(StreamChannel.POWER)?.firstOrNull())
                 ?.let { source ->
                     members.firstOrNull { it.member.uri == source }?.zones
-                        ?: feed.streams(source)?.let { LocalZones(it.heartRateZones, it.powerZones, it.trainingLoad) }
+                        ?: activityViews.streams(source)?.let { LocalZones(it.heartRateZones, it.powerZones, it.trainingLoad) }
                 }
         }
     }
@@ -439,7 +438,7 @@ class ActivityManager(
             "This activity can't be trimmed"
         }
         val route = tracks.readOrThrow(uri).orEmpty()
-        val load = runSuspendCatching { feed.streams(uri) }.getOrNull()
+        val load = runSuspendCatching { activityViews.streams(uri) }.getOrNull()
         val zones = load?.let { LocalZones(it.heartRateZones, it.powerZones, it.trainingLoad) }
         return TrimSource(activity, stored, record, route, zones, segmentTracks.marks(uri))
     }
