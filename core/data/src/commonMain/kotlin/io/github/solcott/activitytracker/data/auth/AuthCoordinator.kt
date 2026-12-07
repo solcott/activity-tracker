@@ -8,7 +8,6 @@ import io.github.solcott.activitytracker.atproto.identity.HandleNotFoundExceptio
 import io.github.solcott.activitytracker.atproto.oauth.SignUpNotFinishedException
 import io.github.solcott.activitytracker.atproto.oauth.SignUpUnsupportedException
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
-import io.github.solcott.activitytracker.data.clubs.ClubSignIns
 import io.github.solcott.activitytracker.data.toDataError
 import io.ktor.http.decodeURLQueryComponent
 import io.ktor.http.parseQueryString
@@ -30,7 +29,7 @@ fun interface AuthBrowser {
 class AuthCoordinator(
     private val auth: AuthRepository,
     private val browser: AuthBrowser,
-    private val clubSignIns: ClubSignIns,
+    private val redirects: Set<SignInRedirect>,
     logger: Logger,
 ) {
     private val log = logger.withTag("AuthCoordinator")
@@ -73,12 +72,18 @@ class AuthCoordinator(
             }
     }
 
-    /** Completes the sign-in [params] come back from: a club's (clubs/club-hosting) goes to [ClubSignIns], leaving the account's status. */
+    /**
+     * Completes the sign-in [params] come back from: one another domain owns (a club's, clubs/club-hosting) goes to its [SignInRedirect],
+     * leaving the account's status.
+     */
     suspend fun handleRedirect(params: Map<String, String>) {
-        if (clubSignIns.owns(params["state"])) {
-            clubSignIns.complete(params)
-            return
-        }
+        val state = params["state"]
+        redirects
+            .firstOrNull { it.owns(state) }
+            ?.let {
+                it.complete(params)
+                return
+            }
         status.value = AuthStatus.Completing
         runSuspendCatching {
             auth.completeSignIn(params)

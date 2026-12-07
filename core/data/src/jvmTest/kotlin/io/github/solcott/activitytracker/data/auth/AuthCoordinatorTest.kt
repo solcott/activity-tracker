@@ -35,7 +35,7 @@ class AuthCoordinatorTest {
     /** The `state` the last PAR request sent, which the redirect brings back. */
     private var parState: String? = null
 
-    private fun coordinator(network: MockRequestHandler): AuthCoordinator {
+    private fun coordinator(redirects: Set<SignInRedirect>? = null, network: MockRequestHandler): AuthCoordinator {
         val http = HttpClient(MockEngine(network)) { expectSuccess = false }
         val config =
             AtprotoConfig(
@@ -57,12 +57,11 @@ class AuthCoordinatorTest {
                 db,
                 http,
                 ActivityRecorder(FakeLocationTracker(), Clock.System),
-                testImportSaves(db),
-                testDataExports(db),
-                testClubSessions(db),
+                testAccountCleanups(db, testImportSaves(db), testDataExports(db), testClubSessions(db)),
+                Logger,
             ),
             AuthBrowser { opened += it },
-            testClubSignIns(db, http, config),
+            redirects ?: setOf(testClubSignIns(db, http, config)),
             Logger,
         )
     }
@@ -147,7 +146,7 @@ class AuthCoordinatorTest {
 
     @Test
     fun signingUpOpensTheHostsAuthorizationPage() = runTest {
-        val coordinator = coordinator(signUpHost(""""login","create""""))
+        val coordinator = coordinator(network = signUpHost(""""login","create""""))
         coordinator.signUp("https://pds.test", "https://pds.test/signup")
         assertEquals(AuthStatus.WaitingForBrowser, coordinator.status.value)
         assertTrue(opened.single().startsWith("https://pds.test/oauth/authorize?"))
@@ -155,7 +154,7 @@ class AuthCoordinatorTest {
 
     @Test
     fun aHostWithoutCreateOpensItsSignUpPage() = runTest {
-        val coordinator = coordinator(signUpHost(""""login","consent""""))
+        val coordinator = coordinator(network = signUpHost(""""login","consent""""))
         coordinator.signUp("https://pds.test", "https://pds.test/signup")
         assertEquals(AuthStatus.SignUpPageOpened, coordinator.status.value)
         assertEquals(listOf("https://pds.test/signup"), opened)
@@ -171,7 +170,7 @@ class AuthCoordinatorTest {
 
     @Test
     fun aCancelledSignUpFailsAsItselfNotAsUnfinished() = runTest {
-        val coordinator = coordinator(signUpHost(""""create""""))
+        val coordinator = coordinator(network = signUpHost(""""create""""))
         coordinator.signUp("https://pds.test", "https://pds.test/signup")
         coordinator.handleRedirect(mapOf("error" to "access_denied", "state" to checkNotNull(parState), "iss" to "https://pds.test"))
         val failed = assertIs<AuthStatus.Failed>(coordinator.status.value)
@@ -180,10 +179,30 @@ class AuthCoordinatorTest {
 
     @Test
     fun aSignUpWhoseAccountIsOnAnotherServerIsRefused() = runTest {
-        val coordinator = coordinator(signUpHost(""""create"""", subPds = "https://other.test"))
+        val coordinator = coordinator(network = signUpHost(""""create"""", subPds = "https://other.test"))
         coordinator.signUp("https://pds.test", "https://pds.test/signup")
         coordinator.handleRedirect(mapOf("code" to "c1", "state" to checkNotNull(parState), "iss" to "https://pds.test"))
         assertEquals(AuthStatus.Failed(AuthStatus.Stage.FinishSignUp), coordinator.status.value)
+    }
+
+    @Test
+    fun aRedirectAnotherDomainOwnsGoesToItAndLeavesTheAccountsStatus() = runTest {
+        val completed = mutableListOf<Map<String, String>>()
+        val club =
+            object : SignInRedirect {
+                override suspend fun owns(state: String?) = state == "club-state"
+
+                override suspend fun complete(callback: Map<String, String>) {
+                    completed += callback
+                }
+            }
+        val coordinator = coordinator(setOf(club)) { error("the account's own sign-in reached the network") }
+        val callback = mapOf("state" to "club-state", "code" to "c0de")
+
+        coordinator.handleRedirect(callback)
+
+        assertEquals(listOf(callback), completed)
+        assertEquals(AuthStatus.Idle, coordinator.status.value)
     }
 
     @Test

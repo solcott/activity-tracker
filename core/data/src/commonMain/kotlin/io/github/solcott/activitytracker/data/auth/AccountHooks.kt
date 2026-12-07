@@ -1,0 +1,52 @@
+package io.github.solcott.activitytracker.data.auth
+
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Multibinds
+import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.lexicon.Did
+
+/**
+ * What a domain keeps for an account on this device and drops when the athlete signs out (not when a session expires) or leaves. Each
+ * domain contributes one (`@ContributesIntoSet(AppScope::class)`), so `auth` names none; they run in [order], lowest first.
+ */
+interface AccountCleanup {
+    /** Where this runs among the others: lower first. A batch save stops before an export is cancelled, as leaving always did. */
+    val order: Int
+        get() = 0
+
+    /** [did] signed out or left: drop what is kept for them. */
+    suspend fun signedOut(did: Did)
+
+    /** Whether [did] has work running that leaving must wait for, since leaving would pull what it reads away from under it. */
+    suspend fun holdsLeave(did: Did): Boolean = false
+}
+
+/** What a domain would leave behind if the athlete signed out now, added to the sign-out check's summary ([SignOutCheck]). */
+fun interface PendingWorkCheck {
+    /** [work] with this domain's pending work for [did] added. */
+    suspend fun addTo(did: Did, work: PendingWork): PendingWork
+}
+
+/** A sign-in that comes back through the app's redirect but isn't the account's own (a club's), which its domain completes. */
+interface SignInRedirect {
+    /** Whether the redirect carrying [state] is this one's. */
+    suspend fun owns(state: String?): Boolean
+
+    /** Completes the sign-in [callback] came back from. */
+    suspend fun complete(callback: Map<String, String>)
+}
+
+/** Declares the app's hook sets, so an app whose domains contribute none still has them. */
+@ContributesTo(AppScope::class)
+interface AccountHookSets {
+    @Multibinds(allowEmpty = true) fun accountCleanups(): Set<AccountCleanup>
+
+    @Multibinds(allowEmpty = true) fun signInRedirects(): Set<SignInRedirect>
+}
+
+/** Declares the session's pending-work checks. */
+@ContributesTo(SessionScope::class)
+interface PendingWorkChecks {
+    @Multibinds(allowEmpty = true) fun pendingWorkChecks(): Set<PendingWorkCheck>
+}

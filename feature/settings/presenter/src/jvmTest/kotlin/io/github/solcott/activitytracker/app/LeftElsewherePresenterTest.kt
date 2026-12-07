@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.app.settings.LeftElsewhereState
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.auth.EndedSession
 import io.github.solcott.activitytracker.data.auth.SignOutCheck
+import io.github.solcott.activitytracker.data.auth.testPendingWork
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import kotlin.test.Test
@@ -32,7 +33,7 @@ class LeftElsewherePresenterTest {
             LeftElsewherePresenter(
                 repos.clients,
                 repos.leaveJob,
-                SignOutCheck(repos.uploads, repos.saves, repos.exports, repos.clients),
+                SignOutCheck(testPendingWork(repos.uploads, repos.saves, repos.exports), repos.clients),
                 repos.recorder,
             )
         }) {

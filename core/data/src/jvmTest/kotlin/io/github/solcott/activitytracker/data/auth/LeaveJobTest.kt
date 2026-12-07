@@ -50,21 +50,10 @@ class LeaveJobTest {
                 s.db,
                 pds.http,
                 ActivityRecorder(FakeLocationTracker(), Clock.System),
-                testImportSaves(s.db),
-                exports,
-                testClubSessions(s.db),
-            )
-        val job =
-            LeaveJob(
-                s.db,
-                s.clients,
-                marks,
-                auth,
-                ActivityRecorder(FakeLocationTracker(), Clock.System),
-                testImportSaves(s.db),
-                exports,
+                testAccountCleanups(s.db, testImportSaves(s.db), exports, testClubSessions(s.db)),
                 Logger,
             )
+        val job = LeaveJob(s.db, s.clients, marks, auth, ActivityRecorder(FakeLocationTracker(), Clock.System), Logger)
         return Leaving(job, auth, marks, s)
     }
 

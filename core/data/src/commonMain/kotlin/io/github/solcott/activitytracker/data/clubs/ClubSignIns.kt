@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.data.clubs
 
 import co.touchlab.kermit.Logger
 import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
@@ -13,6 +14,7 @@ import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.auth.AuthBrowser
 import io.github.solcott.activitytracker.data.auth.PENDING_SIGN_IN_FOR
 import io.github.solcott.activitytracker.data.auth.SecretCipher
+import io.github.solcott.activitytracker.data.auth.SignInRedirect
 import io.github.solcott.activitytracker.data.auth.decryptOrNull
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.KeyValueEntity
@@ -48,6 +50,7 @@ sealed interface ClubSignInResult {
  * the database under its `state`, so a web page reload or an Android process death on the way back still finds it.
  */
 @SingleIn(AppScope::class)
+@ContributesIntoSet(AppScope::class)
 @Inject
 class ClubSignIns(
     private val db: AppDatabase,
@@ -56,7 +59,7 @@ class ClubSignIns(
     private val sessions: GroupSessionStore,
     private val clock: Clock,
     logger: Logger,
-) {
+) : SignInRedirect {
     private val log = logger.withTag("ClubSignIns")
 
     /** The latest sign-in as a club to end, until the next one starts. */
@@ -74,13 +77,13 @@ class ClubSignIns(
     }
 
     /** Whether the redirect carrying [state] is a club sign-in started here. */
-    suspend fun owns(state: String?): Boolean = state != null && db.keyValue().get(keyOf(state)) != null
+    override suspend fun owns(state: String?): Boolean = state != null && db.keyValue().get(keyOf(state)) != null
 
     /**
      * Completes the club sign-in [callback] belongs to: the session goes to [GroupSessionStore] for the account that started it, once it is
      * for the club asked for. Ends in [last] either way.
      */
-    suspend fun complete(callback: Map<String, String>) {
+    override suspend fun complete(callback: Map<String, String>) {
         val pending = callback["state"]?.let { load(it) } ?: return
         db.keyValue().delete(keyOf(pending.authorization.state))
         if (clock.now().toEpochMilliseconds() - pending.startedAt > PENDING_SIGN_IN_FOR.inWholeMilliseconds) {

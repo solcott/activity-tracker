@@ -9,12 +9,9 @@ import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.db.AppDatabase
-import io.github.solcott.activitytracker.data.db.DataExportEntity
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.di.SpacesSupport
-import io.github.solcott.activitytracker.data.export.DataExports
-import io.github.solcott.activitytracker.data.importsave.ImportSaves
 import io.github.solcott.activitytracker.data.readPages
 import io.github.solcott.activitytracker.lexicon.AppCollections
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -88,8 +85,6 @@ class LeaveJob(
     private val marks: AccountMarks,
     private val auth: AuthRepository,
     private val recorder: ActivityRecorder,
-    private val saves: ImportSaves,
-    private val exports: DataExports,
     logger: Logger,
     private val clock: Clock = Clock.System,
 ) {
@@ -112,8 +107,7 @@ class LeaveJob(
     suspend fun inProgress(): Boolean = marks.leaving(did) != null
 
     /** Whether a data export of this account is running or paused, which leaving waits for (it would read records as they go). */
-    suspend fun exportRunning(): Boolean =
-        exports.current(did)?.state.let { it == DataExportEntity.STATE_RUNNING || it == DataExportEntity.STATE_PAUSED }
+    suspend fun exportRunning(): Boolean = auth.holdsLeave(did)
 
     /** [begin], run in the caller's coroutine to the end (or the refusal that stops it) rather than in the background. */
     suspend fun start() {
@@ -223,8 +217,8 @@ class LeaveJob(
         db.uploads().discardAll(did.value)
         db.keyValue().delete("uploads.importsPaused.${did.value}")
         if (recorder.state.value.status != RecordingState.Status.Idle) recorder.discard()
-        saves.signedOut(did)
-        exports.cancel(did)
+        // Batch saves stop before an export is cancelled, and the rest of what this device keeps for the account goes ([AccountCleanup]).
+        auth.discardAccount(did)
     }
 
     private suspend fun deleteSpaces() {

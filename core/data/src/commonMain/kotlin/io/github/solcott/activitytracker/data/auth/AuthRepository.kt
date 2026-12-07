@@ -1,17 +1,14 @@
 package io.github.solcott.activitytracker.data.auth
 
 import androidx.compose.runtime.Immutable
+import co.touchlab.kermit.Logger
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSession
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSessionManager
-import io.github.solcott.activitytracker.data.clubs.GroupSessionStore
+import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.db.AppDatabase
-import io.github.solcott.activitytracker.data.export.DataExports
-import io.github.solcott.activitytracker.data.importsave.ImportSaves
-import io.github.solcott.activitytracker.data.profile.RecentSearches
-import io.github.solcott.activitytracker.data.segments.LiveSegmentStore
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.location.ActivityRecorder
@@ -44,16 +41,20 @@ data class EndedSession(val did: Did, val handle: Handle, val reason: Reason) {
 
 @SingleIn(AppScope::class)
 @Inject
-@Suppress("LongParameterList") // What a sign-out ends: the session, its caches, a recording, saves, exports and club sessions.
+@Suppress("TooManyFunctions") // Each way a session starts and ends, and the account cleanup the ends share.
 class AuthRepository(
     private val sessionManager: OAuthSessionManager,
     private val db: AppDatabase,
     private val http: HttpClient,
     private val recorder: ActivityRecorder,
-    private val saves: ImportSaves,
-    private val exports: DataExports,
-    private val clubSessions: GroupSessionStore,
+    cleanups: Set<AccountCleanup>,
+    logger: Logger,
 ) {
+    private val log = logger.withTag("AuthRepository")
+
+    /** What each domain keeps for an account on this device, in the order they drop it. */
+    private val cleanups = cleanups.sortedBy { it.order }
+
     val session: StateFlow<OAuthSession?>
         get() = sessionManager.session
 
@@ -95,11 +96,7 @@ class AuthRepository(
     suspend fun left() {
         val ending = sessionManager.session.value ?: return
         withContext(NonCancellable) {
-            saves.signedOut(ending.did)
-            exports.signedOut(ending.did)
-            clubSessions.signedOut(ending.did)
-            RecentSearches.signedOut(db, ending.did)
-            LiveSegmentStore.signedOut(db, ending.did)
+            discardAccount(ending.did)
             db.clubDiscussionSeen().clear(ending.did.value)
             lastEnd.value = EndedSession(ending.did, ending.handle, EndedSession.Reason.Left)
             sessionManager.signOut(revoke = true)
@@ -107,6 +104,19 @@ class AuthRepository(
             http.pluginOrNull(HttpCache)?.clearAllCaches()
         }
     }
+
+    /**
+     * Runs every domain's [AccountCleanup] for [did] in order, as signing out and leaving do. One that fails is logged and the rest still
+     * run, so a failure never leaves another domain's data behind.
+     */
+    suspend fun discardAccount(did: Did) {
+        for (cleanup in cleanups) {
+            runSuspendCatching { cleanup.signedOut(did) }.onFailure { e -> log.w(e) { "A sign-out cleanup failed" } }
+        }
+    }
+
+    /** Whether some domain has work for [did] running that leaving must wait for ([AccountCleanup.holdsLeave]). */
+    suspend fun holdsLeave(did: Did): Boolean = cleanups.any { it.holdsLeave(did) }
 
     /** Ends each session the session manager finds expired, the way a sign-out does. Runs for as long as the app does. */
     suspend fun endExpiredSessions() {
@@ -127,16 +137,9 @@ class AuthRepository(
             // A recording in progress stops, kept on the device for this account's next sign-in. An expiry leaves it running, for the
             // athlete to sign back in to (record/gps-recording).
             recorder.suspendForSignOut()
-            // A batch save stops and its unsaved activities go (feed/batch-import); an expiry leaves it to resume after signing back in.
-            sessionManager.session.value?.did?.let { saves.signedOut(it) }
-            // A data export stops and is deleted, staged files and all (auth/data-export).
-            sessionManager.session.value?.did?.let { exports.signedOut(it) }
-            // The athlete's sessions as clubs go with their own (clubs/club-hosting); an expiry keeps them for signing back in.
-            sessionManager.session.value?.did?.let { clubSessions.signedOut(it) }
-            // Recent searches are the account's alone, on this device (graph/recent-searches).
-            sessionManager.session.value?.did?.let { RecentSearches.signedOut(db, it) }
-            // Live segments Record loaded are the account's alone, on this device (record/live-segments).
-            sessionManager.session.value?.did?.let { LiveSegmentStore.signedOut(db, it) }
+            // What each domain keeps for the account goes: batch saves, an export, club sessions, recent searches, live segments
+            // ([AccountCleanup]). An expiry leaves them, to resume after signing back in.
+            sessionManager.session.value?.did?.let { discardAccount(it) }
             // So is when they last opened each club's Discussions (clubs/club-discussions).
             sessionManager.session.value?.did?.let { db.clubDiscussionSeen().clear(it.value) }
             lastEnd.value = signingInAgain?.let { EndedSession(it.did, it.handle, EndedSession.Reason.SignInAgain) }

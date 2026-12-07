@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.data.auth.GrantFeature
 import io.github.solcott.activitytracker.data.auth.GrantStatus
 import io.github.solcott.activitytracker.data.auth.PendingWork
 import io.github.solcott.activitytracker.data.auth.SignOutCheck
+import io.github.solcott.activitytracker.data.auth.testPendingWork
 import io.github.solcott.activitytracker.data.importsave.NewImportSave
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.Sport
@@ -43,7 +44,7 @@ class AccountPresenterTest {
                 navigator,
                 repos.clients,
                 repos.auth,
-                SignOutCheck(repos.uploads, repos.saves, repos.exports, repos.clients),
+                SignOutCheck(testPendingWork(repos.uploads, repos.saves, repos.exports), repos.clients),
                 repos.exports,
                 repos.dataExporter,
                 repos.profiles,
