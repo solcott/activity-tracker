@@ -26,7 +26,7 @@ Copy a sibling: `feed/like.json` (a small record), `feed/activity.json` (a rich 
 
 - `Nsid.kt`: add the constant. For a record the AppView should index, also add it to `indexedCollections`. Missing it means Jetstream never delivers the record.
 - A record stored in the athlete's spaces: add it to `space/athlete.json`'s `collections` (the generated `AthleteSpaceType.collections` follows it, so no Kotlin edit), and give it a `GrantFeature` in `core/data`'s `GrantFeature.byCollection` (`GrantStatusTest` checks every one has one). Athletes then see on the Account page that signing in again picks it up.
-- `app/Records.kt`: a `@Serializable data class XRecord(...)` with `@SerialName("\$type") val type: String = Nsid.X` last. Optional fields are `T? = null`. Add unit KDocs.
+- A record is generated from its JSON: a new lexicon file of a namespace not yet generated gets a `generated` entry in `core/lexicon/lexicon-overrides.json` (feed's records are listed one file at a time), and needs no Kotlin type. Put the units in the field descriptions, which become its KDoc. A helper goes as an extension beside the generated types (`app/ActivityRecords.kt`), and `Nsid`'s constant aliases the record's `TYPE`. Run `:core-lexicon:generateLexiconDetektTypes` after.
 - `app/Views.kt`: view and def classes for query outputs.
 - `app/Queries.kt`: `object GetX { Params; Output; val method = XrpcQuery(Nsid.X, Params.serializer(), Output.serializer()) }`. Paginate with `limit`/`cursor` and `Paging.clamp`.
 - Test: extend `core/lexicon/src/commonTest/.../RecordSerializationTest.kt`. Assert `$type` is emitted, nulls are omitted, unknown fields are ignored, and the record round-trips.

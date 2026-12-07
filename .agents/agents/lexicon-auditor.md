@@ -16,7 +16,7 @@ Start from what the caller names. If they name nothing, run `git status --porcel
 
 - **Schema:** `lexicons/app/activitytracker/<group>/<name>.json`. `id` must equal the path.
 - **NSID:** `core/lexicon/src/commonMain/kotlin/io/github/solcott/activitytracker/lexicon/Nsid.kt`. Every indexed record collection must be in `indexedCollections`.
-- **Kotlin mirror:** `lexicon/app/Records.kt` (records), `Views.kt` (views/defs), `Queries.kt` (`XrpcQuery` descriptors with `Params`/`Output`).
+- **Kotlin mirror:** records are generated from the JSON (the overrides' `generated`, into `core/lexicon/build/generated/lexicon`), with their helpers as extensions in files beside them in `lexicon/app/` (`ActivityRecords.kt`, `SegmentRecords.kt`, …); `Views.kt` (views/defs) and `Queries.kt` (`XrpcQuery` descriptors with `Params`/`Output`) are still hand-written.
 - **AppView:** `server/appview/src/main/kotlin/io/github/solcott/activitytracker/appview/`: `index/Indexer.kt` (upsert + delete + `deleteActor`), `db/Tables.kt`, `api/Views.kt`, `api/Routes.kt`. Migrations are in `server/appview/src/main/resources/db/migration/V*.sql`.
 - **Client:** call sites in `core/data/src/commonMain/**` (`clients.appView.query(...)`, `ActivityRepository` writes).
 - **Tests:** `core/lexicon/src/commonTest/**/RecordSerializationTest.kt`, `server/appview/src/test/**/AppViewTest.kt`.
