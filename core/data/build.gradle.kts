@@ -12,6 +12,8 @@ kotlin {
             api(projects.coreActivityfile)
             api(projects.coreAtproto)
             api(projects.coreLocation)
+            // Pure models (units, sports, training, charts), which every dependent of this module reads too.
+            api(projects.coreModel)
             api(projects.coreSensors)
             api(libs.dataresult)
             // Page, which paged reads return.
@@ -29,8 +31,6 @@ kotlin {
             implementation(libs.kotlinx.datetime)
             implementation(libs.kotlinx.io.core)
             implementation(libs.kotlinx.serialization.json.io)
-            // Unicode normalization (data/text/Diacritics.kt), the same on every target.
-            implementation(libs.normalize)
         }
         nonWebMain {
             dependencies {

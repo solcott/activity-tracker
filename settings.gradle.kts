@@ -56,6 +56,7 @@ listOf(
         "core/location",
         "core/sensors",
         "core/activityfile",
+        "core/model",
         "core/data",
         "core/textfield",
         "app/common/api",
