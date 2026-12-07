@@ -36,7 +36,7 @@ class GearItemSerializationTest {
                 photo =
                     ActivityMedia.Image(
                         image = BlobRef(ref = BlobRef.Link("bafkreibike"), mimeType = "image/webp", size = 120_000),
-                        aspectRatio = AspectRatio(4, 3),
+                        aspectRatio = AspectRatio(4, height = 3),
                     ),
                 acquiredAt = Instant.parse("2024-04-12T00:00:00Z"),
                 retiredAt = Instant.parse("2026-10-21T00:00:00Z"),

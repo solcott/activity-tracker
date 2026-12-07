@@ -39,7 +39,7 @@ class PathMediaSerializationTest {
                         alt = "Oak Vista Trail",
                         attribution = "Draper City GIS Division",
                         license = "CC-BY-4.0",
-                        aspectRatio = AspectRatio(2000, 1500),
+                        aspectRatio = AspectRatio(2000, height = 1500),
                     ),
             )
         val json = AtJson.encodeToString(PathRecord.serializer(), path)
@@ -62,7 +62,7 @@ class PathMediaSerializationTest {
                         alt = "Limelight",
                         attribution = "Draper City GIS Division",
                         license = "CC-BY-4.0",
-                        aspectRatio = AspectRatio(2000, 1500),
+                        aspectRatio = AspectRatio(2000, height = 1500),
                     ),
             )
         val path =

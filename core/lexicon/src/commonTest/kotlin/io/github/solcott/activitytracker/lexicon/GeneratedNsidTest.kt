@@ -1,8 +1,15 @@
 package io.github.solcott.activitytracker.lexicon
 
 import io.github.solcott.activitytracker.lexicon.app.ActivityDefaultsRecord
+import io.github.solcott.activitytracker.lexicon.app.ActivityDetailsRecord
+import io.github.solcott.activitytracker.lexicon.app.ActivityDevicesRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityInviteDeclineRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityInviteRecord
+import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
+import io.github.solcott.activitytracker.lexicon.app.ActivitySourceRecord
+import io.github.solcott.activitytracker.lexicon.app.ActivityStreamsRecord
+import io.github.solcott.activitytracker.lexicon.app.ActivityTrackRecord
+import io.github.solcott.activitytracker.lexicon.app.ActivityZonesRecord
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpaceType
 import io.github.solcott.activitytracker.lexicon.app.BlockRecord
 import io.github.solcott.activitytracker.lexicon.app.CheckDiveSites
@@ -238,6 +245,13 @@ class GeneratedNsidTest {
                 Nsid.FEED_PATH to PathRecord.TYPE,
                 Nsid.FEED_DIVE_SITE to DiveSiteRecord.TYPE,
                 Nsid.FEED_SEGMENT_TRACK to SegmentTrackRecord.TYPE,
+                Nsid.FEED_ACTIVITY to ActivityRecord.TYPE,
+                Nsid.FEED_ACTIVITY_DETAILS to ActivityDetailsRecord.TYPE,
+                Nsid.FEED_ACTIVITY_STREAMS to ActivityStreamsRecord.TYPE,
+                Nsid.FEED_ACTIVITY_TRACK to ActivityTrackRecord.TYPE,
+                Nsid.FEED_ACTIVITY_SOURCE to ActivitySourceRecord.TYPE,
+                Nsid.FEED_ACTIVITY_DEVICES to ActivityDevicesRecord.TYPE,
+                Nsid.FEED_ACTIVITY_ZONES to ActivityZonesRecord.TYPE,
             )
         records.forEach { (name, type) -> assertEquals(name, type) }
         records.values.forEach { assertTrue(it.startsWith("${Nsid.NAMESPACE}.feed."), it) }

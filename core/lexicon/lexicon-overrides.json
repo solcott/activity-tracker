@@ -24,8 +24,15 @@
   "generated": [
     "app.activitytracker.actor",
     "app.activitytracker.club",
+    "app.activitytracker.feed.activity",
+    "app.activitytracker.feed.activityDetails",
+    "app.activitytracker.feed.activityDevices",
     "app.activitytracker.feed.activityInvite",
     "app.activitytracker.feed.activityInviteDecline",
+    "app.activitytracker.feed.activitySource",
+    "app.activitytracker.feed.activityStreams",
+    "app.activitytracker.feed.activityTrack",
+    "app.activitytracker.feed.activityZones",
     "app.activitytracker.feed.comment",
     "app.activitytracker.feed.commentHide",
     "app.activitytracker.feed.diveSite",
@@ -529,6 +536,30 @@
         "work": {
           "long": true,
           "reason": "Work in kilojoules, held as Long like the mirror's other totals, so sums of it can't overflow."
+        },
+        "sport": {
+          "constants": "Sport",
+          "reason": "The sports an activity can be."
+        },
+        "subSport": {
+          "constants": "SubSport",
+          "reason": "The sub-sports of each sport."
+        },
+        "cardPreview": {
+          "constants": "CardPreview",
+          "reason": "What an activity's card shows first."
+        },
+        "media[]": {
+          "union": "ActivityMedia",
+          "reason": "Named for the activity it belongs to."
+        }
+      }
+    },
+    "app.activitytracker.feed.activity#channelSource": {
+      "fields": {
+        "channel": {
+          "constants": "CombinedChannel",
+          "reason": "The channels a combined activity takes from a member."
         }
       }
     },
@@ -538,7 +569,9 @@
           "default": true,
           "reason": "Defaulted to an empty list so callers can build one before ranking its sources; every writer sets it."
         }
-      }
+      },
+      "kotlin": "CombinedActivity",
+      "reason": "Named for what it is: an activity made of others."
     },
     "app.activitytracker.feed.activity#dive": {
       "fields": {
@@ -609,8 +642,25 @@
         "visibility": {
           "long": true,
           "reason": "A dive measurement, held as Long like the rest of the dive figures."
+        },
+        "waterType": {
+          "constants": "WaterType",
+          "reason": "The waters a dive can be in."
+        },
+        "decoModel": {
+          "constants": "DecoModel",
+          "reason": "A dive computer's decompression models; VPM-B/GFS keeps its parts apart.",
+          "names": {
+            "vpmBGfs": "VPM_B_GFS"
+          }
         }
-      }
+      },
+      "kotlin": "ActivityDive",
+      "reason": "Named for the activity it belongs to."
+    },
+    "app.activitytracker.feed.activity#diveGas": {
+      "kotlin": "ActivityDiveGas",
+      "reason": "Named for the activity it belongs to."
     },
     "app.activitytracker.feed.activity#diveTank": {
       "fields": {
@@ -630,11 +680,23 @@
           "long": true,
           "reason": "A dive measurement, held as Long like the rest of the dive figures."
         }
-      }
+      },
+      "kotlin": "ActivityDiveTank",
+      "reason": "Named for the activity it belongs to."
     },
     "app.activitytracker.feed.activity#image": {
       "kotlin": "ActivityMedia.Image",
       "reason": "Nested in the activity media union it is a member of."
+    },
+    "app.activitytracker.feed.activity#sensor": {
+      "kotlin": "ActivitySensor",
+      "reason": "Named for the activity it belongs to.",
+      "fields": {
+        "kind": {
+          "constants": "SensorType",
+          "reason": "The kinds of sensor an activity can name."
+        }
+      }
     },
     "app.activitytracker.feed.activity#skiRun": {
       "fields": {
@@ -677,8 +739,22 @@
         "operatingTime": {
           "long": true,
           "reason": "A duration, held as Long like the mirror's other durations, so totals summed from it can't overflow."
+        },
+        "role": {
+          "constants": "DeviceRole",
+          "reason": "A device's roles."
+        },
+        "connection": {
+          "constants": "DeviceConnection",
+          "reason": "How a device was connected."
+        },
+        "battery": {
+          "constants": "DeviceBattery",
+          "reason": "A device's battery states."
         }
-      }
+      },
+      "kotlin": "ActivityDevice",
+      "reason": "Named for the activity it belongs to."
     },
     "app.activitytracker.feed.activitySource": {
       "fields": {
@@ -689,6 +765,10 @@
         "file": {
           "lenient": true,
           "reason": "Null only in the outbox, which uploads the blob and fills its ref in before putRecord."
+        },
+        "format": {
+          "constants": "SourceFormat",
+          "reason": "The file formats an activity can come from."
         }
       }
     },
@@ -697,6 +777,200 @@
         "data": {
           "lenient": true,
           "reason": "Null only in the outbox, which uploads the blob and fills its ref in before putRecord."
+        },
+        "channels[]": {
+          "constants": "StreamChannel",
+          "reason": "The channels a streams blob can hold."
+        }
+      }
+    },
+    "app.activitytracker.feed.activityStreams#diveAlert": {
+      "fields": {
+        "kind": {
+          "constants": "DiveAlertKind",
+          "reason": "A dive computer's alerts."
+        }
+      }
+    },
+    "app.activitytracker.feed.activityStreams#lap": {
+      "fields": {
+        "intensity": {
+          "constants": "LapIntensity",
+          "reason": "A lap's intensities."
+        },
+        "trigger": {
+          "constants": "LapTrigger",
+          "reason": "What can end a lap."
+        }
+      }
+    },
+    "app.activitytracker.feed.activityStreams#length": {
+      "fields": {
+        "stroke": {
+          "constants": "SwimStroke",
+          "reason": "The swim strokes."
+        }
+      }
+    },
+    "app.activitytracker.feed.activityStreams#set": {
+      "kotlin": "WorkoutSet",
+      "reason": "Kotlin's Set is the collection type."
+    },
+    "app.activitytracker.feed.activityStreams#streamData": {
+      "kotlin": "ActivityStreamData",
+      "reason": "Named for the activity it belongs to.",
+      "fields": {
+        "distance[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "altitude[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "speed[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "heartRate[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "power[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "cadence[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "temperature[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "depth[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "respirationRate[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "verticalOscillation[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "stanceTime[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "stepLength[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "verticalRatio[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "stanceTimeBalance[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "leftRightBalance[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "ppO2[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "cns[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "n2Load[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "ndl[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "decoStopDepth[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "decoStopTime[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "tts[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "torqueEffectivenessLeft[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "torqueEffectivenessRight[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "pedalSmoothnessLeft[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "pedalSmoothnessRight[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "pcoLeft[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "pcoRight[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "coreTemperature[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "smO2[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "totalHemoglobin[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "ebikeBattery[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "ebikeAssistMode[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "ebikeAssistLevel[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "formPower[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        },
+        "legSpringStiffness[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
+        }
+      }
+    },
+    "app.activitytracker.feed.activityStreams#tankPressure": {
+      "fields": {
+        "pressure[]": {
+          "lenient": true,
+          "reason": "A missing sample is null; the blob is never validated against the lexicon."
         }
       }
     },

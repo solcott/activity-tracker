@@ -38,7 +38,7 @@ class TrailReportSerializationTest {
                         ActivityMedia.Image(
                             image = BlobRef(ref = BlobRef.Link("bafkphoto"), mimeType = "image/webp", size = 120_000),
                             alt = "Fallen tree",
-                            aspectRatio = AspectRatio(4, 3),
+                            aspectRatio = AspectRatio(4, height = 3),
                         ),
                     ),
                 createdAt = at,

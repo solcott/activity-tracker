@@ -1,8 +1,15 @@
 package io.github.solcott.activitytracker.lexicon
 
 import io.github.solcott.activitytracker.lexicon.app.ActivityDefaultsRecord
+import io.github.solcott.activitytracker.lexicon.app.ActivityDetailsRecord
+import io.github.solcott.activitytracker.lexicon.app.ActivityDevicesRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityInviteDeclineRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityInviteRecord
+import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
+import io.github.solcott.activitytracker.lexicon.app.ActivitySourceRecord
+import io.github.solcott.activitytracker.lexicon.app.ActivityStreamsRecord
+import io.github.solcott.activitytracker.lexicon.app.ActivityTrackRecord
+import io.github.solcott.activitytracker.lexicon.app.ActivityZonesRecord
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpaceType
 import io.github.solcott.activitytracker.lexicon.app.BlockRecord
 import io.github.solcott.activitytracker.lexicon.app.CheckDiveSites
@@ -129,7 +136,7 @@ object Nsid {
     const val ACTOR_GET_PROFILE = GetProfile.NSID
     const val ACTOR_SEARCH_ACTORS = SearchActors.NSID
 
-    const val FEED_ACTIVITY = "$NAMESPACE.feed.activity"
+    const val FEED_ACTIVITY = ActivityRecord.TYPE
     const val FEED_LIKE = LikeRecord.TYPE
     const val FEED_COMMENT = CommentRecord.TYPE
     /** The athlete hid a comment on their own activity; keyed by the comment (`commentHideRkey` in `core/atproto`). */
@@ -155,16 +162,16 @@ object Nsid {
     const val FEED_GET_ACTIVITY = "$NAMESPACE.feed.getActivity"
     const val FEED_GET_LIKES = "$NAMESPACE.feed.getLikes"
     const val FEED_GET_COMMENTS = "$NAMESPACE.feed.getComments"
-    const val FEED_ACTIVITY_STREAMS = "$NAMESPACE.feed.activityStreams"
+    const val FEED_ACTIVITY_STREAMS = ActivityStreamsRecord.TYPE
     /**
      * An activity's summary fields in a detail category narrower than the activity, kept only in the athlete's tier space for that
      * category's visibility ([SPACE_ATHLETE]).
      */
-    const val FEED_ACTIVITY_DETAILS = "$NAMESPACE.feed.activityDetails"
+    const val FEED_ACTIVITY_DETAILS = ActivityDetailsRecord.TYPE
     /** An activity's zone snapshots, apart from its streams because they can be narrower (the training's visibility). */
-    const val FEED_ACTIVITY_ZONES = "$NAMESPACE.feed.activityZones"
+    const val FEED_ACTIVITY_ZONES = ActivityZonesRecord.TYPE
     /** An activity's full-resolution track, kept only in the athlete's `self` tier space ([SPACE_ATHLETE]) and never indexed. */
-    const val FEED_ACTIVITY_TRACK = "$NAMESPACE.feed.activityTrack"
+    const val FEED_ACTIVITY_TRACK = ActivityTrackRecord.TYPE
 
     /**
      * An activity's track trimmed by the athlete's privacy zones, for segment matching and grouping, kept only in the athlete's `self` tier
@@ -248,12 +255,12 @@ object Nsid {
     const val FEED_GET_DIVE_SITE_CONDITIONS = "$NAMESPACE.feed.getDiveSiteConditions"
     const val FEED_GET_DIVE_SITE_REGULARS = "$NAMESPACE.feed.getDiveSiteRegulars"
     /** The file an activity was imported from, kept only in the athlete's `self` tier space ([SPACE_ATHLETE]) and never indexed. */
-    const val FEED_ACTIVITY_SOURCE = "$NAMESPACE.feed.activitySource"
+    const val FEED_ACTIVITY_SOURCE = ActivitySourceRecord.TYPE
     /**
      * An imported activity's devices and their serial numbers, kept only in the athlete's `self` tier space ([SPACE_ATHLETE]) and never
      * indexed.
      */
-    const val FEED_ACTIVITY_DEVICES = "$NAMESPACE.feed.activityDevices"
+    const val FEED_ACTIVITY_DEVICES = ActivityDevicesRecord.TYPE
     /** Not a record or a query: the views' definitions, named in a union member's `$type`. */
     const val FEED_DEFS = "$NAMESPACE.feed.defs"
     const val FEED_GET_ACTIVITY_STREAMS = "$NAMESPACE.feed.getActivityStreams"

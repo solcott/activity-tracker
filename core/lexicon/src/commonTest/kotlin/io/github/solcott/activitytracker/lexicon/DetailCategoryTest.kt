@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.DetailsView
 import io.github.solcott.activitytracker.lexicon.app.GetActivityStreams
+import io.github.solcott.activitytracker.lexicon.app.INT_CHANNELS
 import io.github.solcott.activitytracker.lexicon.app.LAP_CATEGORY_FIELDS
 import io.github.solcott.activitytracker.lexicon.app.Lap
 import io.github.solcott.activitytracker.lexicon.app.Leg
@@ -14,6 +15,7 @@ import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.StreamChannel
 import io.github.solcott.activitytracker.lexicon.app.TierStreams
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.channels
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
 import io.github.solcott.activitytracker.lexicon.app.mergeStreams
 import kotlin.test.Test
@@ -281,7 +283,9 @@ class DetailCategoryTest {
                     ),
             )
         val withDetails =
-            view.copy(details = listOf(DetailsView(Visibility.MUTUALS, ActivityDetailsRecord(URI, RIDE.createdAt, calories = 1))))
+            view.copy(
+                details = listOf(DetailsView(Visibility.MUTUALS, ActivityDetailsRecord(URI, createdAt = RIDE.createdAt, calories = 1))),
+            )
         val splitTiers = DetailCategory.currentTiers(Visibility.PUBLIC, withDetails, split)
         assertEquals(Visibility.FOLLOWERS, splitTiers[DetailCategory.HEART_RATE])
         assertEquals(Visibility.PUBLIC, splitTiers[DetailCategory.SPEED])

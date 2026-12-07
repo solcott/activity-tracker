@@ -46,6 +46,7 @@ import io.github.solcott.activitytracker.lexicon.app.atMost
 import io.github.solcott.activitytracker.lexicon.app.narrower
 import io.github.solcott.activitytracker.lexicon.app.rank
 import io.github.solcott.activitytracker.lexicon.app.rkey
+import io.github.solcott.activitytracker.lexicon.app.sourcesOf
 import io.github.solcott.activitytracker.lexicon.atproto.ApplyWrites
 import io.github.solcott.activitytracker.lexicon.atproto.BlobRef
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
@@ -119,7 +120,10 @@ class RecordSerializationTest {
                     CombinedActivity(
                         members = listOf(watch, edge),
                         sources =
-                            listOf(ChannelSource("heartRate", listOf(edge, watch)), ChannelSource(CombinedChannel.POSITION, listOf(watch))),
+                            listOf(
+                                ChannelSource("heartRate", members = listOf(edge, watch)),
+                                ChannelSource(CombinedChannel.POSITION, members = listOf(watch)),
+                            ),
                     ),
             )
         val json = AtJson.encodeToString(ActivityRecord.serializer(), combined)
@@ -142,7 +146,11 @@ class RecordSerializationTest {
         val ride =
             record.copy(
                 sport = Sport.RIDE,
-                sensors = listOf(ActivitySensor(SensorType.HEART_RATE, "Garmin", "HRM 200"), ActivitySensor(SensorType.POWER, "SRAM")),
+                sensors =
+                    listOf(
+                        ActivitySensor(SensorType.HEART_RATE, manufacturer = "Garmin", model = "HRM 200"),
+                        ActivitySensor(SensorType.POWER, manufacturer = "SRAM"),
+                    ),
             )
         val json = AtJson.encodeToString(ActivityRecord.serializer(), ride)
         assertTrue("""{"kind":"power","manufacturer":"SRAM"}""" in json, "a missing model is omitted: $json")
@@ -159,7 +167,7 @@ class RecordSerializationTest {
                     ActivityDive(
                         maxDepth = 3012,
                         minTemperature = -15,
-                        gases = listOf(ActivityDiveGas(32, 0)),
+                        gases = listOf(ActivityDiveGas(32, helium = 0)),
                         tanks = listOf(ActivityDiveTank(startPressure = 200_000, endPressure = 60_000)),
                     ),
             )
@@ -186,7 +194,7 @@ class RecordSerializationTest {
                         airTemperature = -20,
                         visibility = 1500,
                         highestPpO2 = 1400,
-                        tanks = listOf(ActivityDiveTank(volume = 12_000, gas = ActivityDiveGas(32, 0))),
+                        tanks = listOf(ActivityDiveTank(volume = 12_000, gas = ActivityDiveGas(32, helium = 0))),
                     ),
             )
         val json = AtJson.encodeToString(ActivityRecord.serializer(), dive)
