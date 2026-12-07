@@ -12,7 +12,9 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityTrackRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityZonesRecord
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpaceType
 import io.github.solcott.activitytracker.lexicon.app.BlockRecord
+import io.github.solcott.activitytracker.lexicon.app.CheckDiveSite
 import io.github.solcott.activitytracker.lexicon.app.CheckDiveSites
+import io.github.solcott.activitytracker.lexicon.app.CheckSegment
 import io.github.solcott.activitytracker.lexicon.app.CheckSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.ClubDiscussionSpaceType
 import io.github.solcott.activitytracker.lexicon.app.ClubEventDetailsRecord
@@ -33,7 +35,16 @@ import io.github.solcott.activitytracker.lexicon.app.FollowRecord
 import io.github.solcott.activitytracker.lexicon.app.GearAutoAssignRecord
 import io.github.solcott.activitytracker.lexicon.app.GearCollectionRecord
 import io.github.solcott.activitytracker.lexicon.app.GearItemRecord
+import io.github.solcott.activitytracker.lexicon.app.GetActivity
+import io.github.solcott.activitytracker.lexicon.app.GetActivityInvite
+import io.github.solcott.activitytracker.lexicon.app.GetActivityInvitees
+import io.github.solcott.activitytracker.lexicon.app.GetActivityInvites
+import io.github.solcott.activitytracker.lexicon.app.GetActivitySegments
+import io.github.solcott.activitytracker.lexicon.app.GetActivityStreams
 import io.github.solcott.activitytracker.lexicon.app.GetActorGear
+import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivities
+import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivitiesByStart
+import io.github.solcott.activitytracker.lexicon.app.GetAuthorPosts
 import io.github.solcott.activitytracker.lexicon.app.GetBlocks
 import io.github.solcott.activitytracker.lexicon.app.GetCalendarFeed
 import io.github.solcott.activitytracker.lexicon.app.GetClub
@@ -42,6 +53,11 @@ import io.github.solcott.activitytracker.lexicon.app.GetClubLeaderboard
 import io.github.solcott.activitytracker.lexicon.app.GetClubStats
 import io.github.solcott.activitytracker.lexicon.app.GetClubViews
 import io.github.solcott.activitytracker.lexicon.app.GetClubs
+import io.github.solcott.activitytracker.lexicon.app.GetComments
+import io.github.solcott.activitytracker.lexicon.app.GetDiveSite
+import io.github.solcott.activitytracker.lexicon.app.GetDiveSiteConditions
+import io.github.solcott.activitytracker.lexicon.app.GetDiveSiteDives
+import io.github.solcott.activitytracker.lexicon.app.GetDiveSiteRegulars
 import io.github.solcott.activitytracker.lexicon.app.GetEvent
 import io.github.solcott.activitytracker.lexicon.app.GetEventActivities
 import io.github.solcott.activitytracker.lexicon.app.GetEvents
@@ -51,15 +67,30 @@ import io.github.solcott.activitytracker.lexicon.app.GetFollows
 import io.github.solcott.activitytracker.lexicon.app.GetGear
 import io.github.solcott.activitytracker.lexicon.app.GetGearActivities
 import io.github.solcott.activitytracker.lexicon.app.GetHandoffs
+import io.github.solcott.activitytracker.lexicon.app.GetImportBatch
+import io.github.solcott.activitytracker.lexicon.app.GetLikes
 import io.github.solcott.activitytracker.lexicon.app.GetMembers
 import io.github.solcott.activitytracker.lexicon.app.GetModerationRole
 import io.github.solcott.activitytracker.lexicon.app.GetMutes
+import io.github.solcott.activitytracker.lexicon.app.GetPath
+import io.github.solcott.activitytracker.lexicon.app.GetPathConditions
+import io.github.solcott.activitytracker.lexicon.app.GetPaths
+import io.github.solcott.activitytracker.lexicon.app.GetPost
 import io.github.solcott.activitytracker.lexicon.app.GetProfile
+import io.github.solcott.activitytracker.lexicon.app.GetQuotes
+import io.github.solcott.activitytracker.lexicon.app.GetReposts
 import io.github.solcott.activitytracker.lexicon.app.GetRiddenSegmentCandidates
+import io.github.solcott.activitytracker.lexicon.app.GetSegment
+import io.github.solcott.activitytracker.lexicon.app.GetSegmentEfforts
+import io.github.solcott.activitytracker.lexicon.app.GetSegmentLeaderboard
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentLines
+import io.github.solcott.activitytracker.lexicon.app.GetSegmentMayors
 import io.github.solcott.activitytracker.lexicon.app.GetSubject
 import io.github.solcott.activitytracker.lexicon.app.GetThread
 import io.github.solcott.activitytracker.lexicon.app.GetThreads
+import io.github.solcott.activitytracker.lexicon.app.GetTimeline
+import io.github.solcott.activitytracker.lexicon.app.GetTrailPhotos
+import io.github.solcott.activitytracker.lexicon.app.GetTrailReports
 import io.github.solcott.activitytracker.lexicon.app.GetUpcomingEvents
 import io.github.solcott.activitytracker.lexicon.app.GroupPrefsRecord
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardBracketsRecord
@@ -78,7 +109,12 @@ import io.github.solcott.activitytracker.lexicon.app.ResetCalendarFeed
 import io.github.solcott.activitytracker.lexicon.app.RouteTrimRecord
 import io.github.solcott.activitytracker.lexicon.app.SearchActors
 import io.github.solcott.activitytracker.lexicon.app.SearchClubs
+import io.github.solcott.activitytracker.lexicon.app.SearchDiveSiteNames
+import io.github.solcott.activitytracker.lexicon.app.SearchDiveSites
+import io.github.solcott.activitytracker.lexicon.app.SearchPathNames
 import io.github.solcott.activitytracker.lexicon.app.SearchPlaces
+import io.github.solcott.activitytracker.lexicon.app.SearchSegmentNames
+import io.github.solcott.activitytracker.lexicon.app.SearchSegments
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameProposalRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameVoteRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentPrefsRecord
@@ -255,6 +291,52 @@ class GeneratedNsidTest {
             )
         records.forEach { (name, type) -> assertEquals(name, type) }
         records.values.forEach { assertTrue(it.startsWith("${Nsid.NAMESPACE}.feed."), it) }
+    }
+
+    @Test
+    fun feedQueriesUseTheirNamedNsids() {
+        val queries =
+            mapOf(
+                Nsid.FEED_GET_REPOSTS to GetReposts.method.nsid,
+                Nsid.FEED_GET_QUOTES to GetQuotes.method.nsid,
+                Nsid.FEED_GET_AUTHOR_POSTS to GetAuthorPosts.method.nsid,
+                Nsid.FEED_GET_POST to GetPost.method.nsid,
+                Nsid.FEED_GET_TIMELINE to GetTimeline.method.nsid,
+                Nsid.FEED_GET_AUTHOR_ACTIVITIES to GetAuthorActivities.method.nsid,
+                Nsid.FEED_GET_AUTHOR_ACTIVITIES_BY_START to GetAuthorActivitiesByStart.method.nsid,
+                Nsid.FEED_GET_IMPORT_BATCH to GetImportBatch.method.nsid,
+                Nsid.FEED_GET_ACTIVITY to GetActivity.method.nsid,
+                Nsid.FEED_GET_LIKES to GetLikes.method.nsid,
+                Nsid.FEED_GET_COMMENTS to GetComments.method.nsid,
+                Nsid.FEED_GET_ACTIVITY_INVITES to GetActivityInvites.method.nsid,
+                Nsid.FEED_GET_ACTIVITY_INVITE to GetActivityInvite.method.nsid,
+                Nsid.FEED_GET_ACTIVITY_INVITEES to GetActivityInvitees.method.nsid,
+                Nsid.FEED_GET_TRAIL_REPORTS to GetTrailReports.method.nsid,
+                Nsid.FEED_GET_TRAIL_PHOTOS to GetTrailPhotos.method.nsid,
+                Nsid.FEED_GET_PATH_CONDITIONS to GetPathConditions.method.nsid,
+                Nsid.FEED_GET_SEGMENT to GetSegment.method.nsid,
+                Nsid.FEED_SEARCH_SEGMENTS to SearchSegments.method.nsid,
+                Nsid.FEED_SEARCH_SEGMENT_NAMES to SearchSegmentNames.method.nsid,
+                Nsid.FEED_GET_ACTIVITY_SEGMENTS to GetActivitySegments.method.nsid,
+                Nsid.FEED_GET_SEGMENT_EFFORTS to GetSegmentEfforts.method.nsid,
+                Nsid.FEED_GET_SEGMENT_LEADERBOARD to GetSegmentLeaderboard.method.nsid,
+                Nsid.FEED_GET_SEGMENT_MAYORS to GetSegmentMayors.method.nsid,
+                Nsid.FEED_CHECK_SEGMENT to CheckSegment.method.nsid,
+                Nsid.FEED_GET_PATH to GetPath.method.nsid,
+                Nsid.FEED_GET_PATHS to GetPaths.method.nsid,
+                Nsid.FEED_SEARCH_PATH_NAMES to SearchPathNames.method.nsid,
+                Nsid.FEED_GET_DIVE_SITE to GetDiveSite.method.nsid,
+                Nsid.FEED_SEARCH_DIVE_SITES to SearchDiveSites.method.nsid,
+                Nsid.FEED_SEARCH_DIVE_SITE_NAMES to SearchDiveSiteNames.method.nsid,
+                Nsid.FEED_CHECK_DIVE_SITE to CheckDiveSite.method.nsid,
+                Nsid.FEED_GET_DIVE_SITE_DIVES to GetDiveSiteDives.method.nsid,
+                Nsid.FEED_GET_DIVE_SITE_CONDITIONS to GetDiveSiteConditions.method.nsid,
+                Nsid.FEED_GET_DIVE_SITE_REGULARS to GetDiveSiteRegulars.method.nsid,
+                Nsid.FEED_GET_ACTIVITY_STREAMS to GetActivityStreams.method.nsid,
+            )
+        assertEquals(36, queries.size)
+        queries.forEach { (name, nsid) -> assertEquals(name, nsid) }
+        queries.values.forEach { assertTrue(it.startsWith("${Nsid.NAMESPACE}.feed."), it) }
     }
 
     @Test

@@ -32,7 +32,9 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.CardPreview
       - io.github.solcott.activitytracker.lexicon.app.CardRoute
       - io.github.solcott.activitytracker.lexicon.app.ChannelSource
+      - io.github.solcott.activitytracker.lexicon.app.CheckDiveSite
       - io.github.solcott.activitytracker.lexicon.app.CheckDiveSites
+      - io.github.solcott.activitytracker.lexicon.app.CheckSegment
       - io.github.solcott.activitytracker.lexicon.app.CheckSegmentCandidates
       - io.github.solcott.activitytracker.lexicon.app.ClubAccess
       - io.github.solcott.activitytracker.lexicon.app.ClubArea
@@ -123,7 +125,16 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.GearUsage
       - io.github.solcott.activitytracker.lexicon.app.GearView
       - io.github.solcott.activitytracker.lexicon.app.GearYearTotals
+      - io.github.solcott.activitytracker.lexicon.app.GetActivity
+      - io.github.solcott.activitytracker.lexicon.app.GetActivityInvite
+      - io.github.solcott.activitytracker.lexicon.app.GetActivityInvitees
+      - io.github.solcott.activitytracker.lexicon.app.GetActivityInvites
+      - io.github.solcott.activitytracker.lexicon.app.GetActivitySegments
+      - io.github.solcott.activitytracker.lexicon.app.GetActivityStreams
       - io.github.solcott.activitytracker.lexicon.app.GetActorGear
+      - io.github.solcott.activitytracker.lexicon.app.GetAuthorActivities
+      - io.github.solcott.activitytracker.lexicon.app.GetAuthorActivitiesByStart
+      - io.github.solcott.activitytracker.lexicon.app.GetAuthorPosts
       - io.github.solcott.activitytracker.lexicon.app.GetBlocks
       - io.github.solcott.activitytracker.lexicon.app.GetCalendarFeed
       - io.github.solcott.activitytracker.lexicon.app.GetClub
@@ -132,6 +143,11 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.GetClubStats
       - io.github.solcott.activitytracker.lexicon.app.GetClubViews
       - io.github.solcott.activitytracker.lexicon.app.GetClubs
+      - io.github.solcott.activitytracker.lexicon.app.GetComments
+      - io.github.solcott.activitytracker.lexicon.app.GetDiveSite
+      - io.github.solcott.activitytracker.lexicon.app.GetDiveSiteConditions
+      - io.github.solcott.activitytracker.lexicon.app.GetDiveSiteDives
+      - io.github.solcott.activitytracker.lexicon.app.GetDiveSiteRegulars
       - io.github.solcott.activitytracker.lexicon.app.GetEvent
       - io.github.solcott.activitytracker.lexicon.app.GetEventActivities
       - io.github.solcott.activitytracker.lexicon.app.GetEvents
@@ -141,15 +157,30 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.GetGear
       - io.github.solcott.activitytracker.lexicon.app.GetGearActivities
       - io.github.solcott.activitytracker.lexicon.app.GetHandoffs
+      - io.github.solcott.activitytracker.lexicon.app.GetImportBatch
+      - io.github.solcott.activitytracker.lexicon.app.GetLikes
       - io.github.solcott.activitytracker.lexicon.app.GetMembers
       - io.github.solcott.activitytracker.lexicon.app.GetModerationRole
       - io.github.solcott.activitytracker.lexicon.app.GetMutes
+      - io.github.solcott.activitytracker.lexicon.app.GetPath
+      - io.github.solcott.activitytracker.lexicon.app.GetPathConditions
+      - io.github.solcott.activitytracker.lexicon.app.GetPaths
+      - io.github.solcott.activitytracker.lexicon.app.GetPost
       - io.github.solcott.activitytracker.lexicon.app.GetProfile
+      - io.github.solcott.activitytracker.lexicon.app.GetQuotes
+      - io.github.solcott.activitytracker.lexicon.app.GetReposts
       - io.github.solcott.activitytracker.lexicon.app.GetRiddenSegmentCandidates
+      - io.github.solcott.activitytracker.lexicon.app.GetSegment
+      - io.github.solcott.activitytracker.lexicon.app.GetSegmentEfforts
+      - io.github.solcott.activitytracker.lexicon.app.GetSegmentLeaderboard
       - io.github.solcott.activitytracker.lexicon.app.GetSegmentLines
+      - io.github.solcott.activitytracker.lexicon.app.GetSegmentMayors
       - io.github.solcott.activitytracker.lexicon.app.GetSubject
       - io.github.solcott.activitytracker.lexicon.app.GetThread
       - io.github.solcott.activitytracker.lexicon.app.GetThreads
+      - io.github.solcott.activitytracker.lexicon.app.GetTimeline
+      - io.github.solcott.activitytracker.lexicon.app.GetTrailPhotos
+      - io.github.solcott.activitytracker.lexicon.app.GetTrailReports
       - io.github.solcott.activitytracker.lexicon.app.GetUpcomingEvents
       - io.github.solcott.activitytracker.lexicon.app.GroupMode
       - io.github.solcott.activitytracker.lexicon.app.GroupPartner
@@ -164,13 +195,19 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.LapIntensity
       - io.github.solcott.activitytracker.lexicon.app.LapTrigger
       - io.github.solcott.activitytracker.lexicon.app.LatestActivity
+      - io.github.solcott.activitytracker.lexicon.app.LeaderboardAgeGroup
       - io.github.solcott.activitytracker.lexicon.app.LeaderboardBracketsRecord
       - io.github.solcott.activitytracker.lexicon.app.LeaderboardEntry
+      - io.github.solcott.activitytracker.lexicon.app.LeaderboardGender
+      - io.github.solcott.activitytracker.lexicon.app.LeaderboardPeriod
+      - io.github.solcott.activitytracker.lexicon.app.LeaderboardScope
+      - io.github.solcott.activitytracker.lexicon.app.LeaderboardWeightClass
       - io.github.solcott.activitytracker.lexicon.app.Leg
       - io.github.solcott.activitytracker.lexicon.app.Length
       - io.github.solcott.activitytracker.lexicon.app.LikeRecord
       - io.github.solcott.activitytracker.lexicon.app.Location
       - io.github.solcott.activitytracker.lexicon.app.MayorEntry
+      - io.github.solcott.activitytracker.lexicon.app.MayorPeriod
       - io.github.solcott.activitytracker.lexicon.app.MemberView
       - io.github.solcott.activitytracker.lexicon.app.MuteRecord
       - io.github.solcott.activitytracker.lexicon.app.NotRanked
@@ -208,6 +245,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.QuotedPostEmbed
       - io.github.solcott.activitytracker.lexicon.app.ReasonRepost
       - io.github.solcott.activitytracker.lexicon.app.RecordingView
+      - io.github.solcott.activitytracker.lexicon.app.RegularsPeriod
       - io.github.solcott.activitytracker.lexicon.app.ReplyRef
       - io.github.solcott.activitytracker.lexicon.app.RepostRecord
       - io.github.solcott.activitytracker.lexicon.app.RepostedPostView
@@ -215,7 +253,13 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.RouteTrimRecord
       - io.github.solcott.activitytracker.lexicon.app.SearchActors
       - io.github.solcott.activitytracker.lexicon.app.SearchClubs
+      - io.github.solcott.activitytracker.lexicon.app.SearchDiveSiteNames
+      - io.github.solcott.activitytracker.lexicon.app.SearchDiveSites
+      - io.github.solcott.activitytracker.lexicon.app.SearchPathNames
       - io.github.solcott.activitytracker.lexicon.app.SearchPlaces
+      - io.github.solcott.activitytracker.lexicon.app.SearchSegmentNames
+      - io.github.solcott.activitytracker.lexicon.app.SearchSegments
+      - io.github.solcott.activitytracker.lexicon.app.SegmentBoard
       - io.github.solcott.activitytracker.lexicon.app.SegmentCandidate
       - io.github.solcott.activitytracker.lexicon.app.SegmentCandidateCheck
       - io.github.solcott.activitytracker.lexicon.app.SegmentCandidateRejection
@@ -257,6 +301,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.Threshold
       - io.github.solcott.activitytracker.lexicon.app.ThresholdEntry
       - io.github.solcott.activitytracker.lexicon.app.ThresholdSource
+      - io.github.solcott.activitytracker.lexicon.app.TimelineItem
       - io.github.solcott.activitytracker.lexicon.app.TrailAttributes
       - io.github.solcott.activitytracker.lexicon.app.TrailCondition
       - io.github.solcott.activitytracker.lexicon.app.TrailConditionTag

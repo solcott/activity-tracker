@@ -28,8 +28,8 @@
             "channels": { "type": "array", "items": { "type": "string" } },
             "heartRateZones": { "type": "ref", "ref": "app.activitytracker.feed.activityZones#zoneSnapshot" },
             "powerZones": { "type": "ref", "ref": "app.activitytracker.feed.activityZones#zoneSnapshot" },
-            "trainingLoad": { "type": "ref", "ref": "app.activitytracker.feed.activityZones#trainingLoad" },
-            "data": { "type": "ref", "ref": "app.activitytracker.feed.activityStreams#streamData" }
+            "trainingLoad": { "type": "ref", "ref": "app.activitytracker.feed.activityZones#trainingLoad", "description": "From the activity's zones record: left out, like the zones, unless the viewer may see that record." },
+            "data": { "type": "ref", "ref": "app.activitytracker.feed.activityStreams#streamData", "description": "Merged from every part, a narrower part's channels winning where both hold one." }
           }
         }
       },

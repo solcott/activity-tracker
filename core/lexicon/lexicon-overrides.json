@@ -24,31 +24,7 @@
   "generated": [
     "app.activitytracker.actor",
     "app.activitytracker.club",
-    "app.activitytracker.feed.activity",
-    "app.activitytracker.feed.activityDetails",
-    "app.activitytracker.feed.activityDevices",
-    "app.activitytracker.feed.activityInvite",
-    "app.activitytracker.feed.activityInviteDecline",
-    "app.activitytracker.feed.activitySource",
-    "app.activitytracker.feed.activityStreams",
-    "app.activitytracker.feed.activityTrack",
-    "app.activitytracker.feed.activityZones",
-    "app.activitytracker.feed.comment",
-    "app.activitytracker.feed.commentHide",
-    "app.activitytracker.feed.defs",
-    "app.activitytracker.feed.diveSite",
-    "app.activitytracker.feed.like",
-    "app.activitytracker.feed.path",
-    "app.activitytracker.feed.post",
-    "app.activitytracker.feed.repost",
-    "app.activitytracker.feed.segment",
-    "app.activitytracker.feed.segmentNameProposal",
-    "app.activitytracker.feed.segmentNameVote",
-    "app.activitytracker.feed.segmentStar",
-    "app.activitytracker.feed.segmentTrack",
-    "app.activitytracker.feed.trailDetailSuggestion",
-    "app.activitytracker.feed.trailDetailVote",
-    "app.activitytracker.feed.trailReport",
+    "app.activitytracker.feed",
     "app.activitytracker.gear",
     "app.activitytracker.graph",
     "app.activitytracker.importer",
@@ -983,6 +959,14 @@
         }
       }
     },
+    "app.activitytracker.feed.checkSegment": {
+      "fields": {
+        "input.sport": {
+          "constants": "SegmentSportGroup",
+          "reason": "Its known values, shared by every field that takes them."
+        }
+      }
+    },
     "app.activitytracker.feed.comment#replyRef": {
       "kotlin": "ReplyRef",
       "reason": "Named for what it is; comments are the only thing replied to."
@@ -1550,13 +1534,77 @@
         }
       }
     },
+    "app.activitytracker.feed.getActivity": {
+      "fields": {
+        "output.comments": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        }
+      }
+    },
+    "app.activitytracker.feed.getActivityStreams": {
+      "fields": {
+        "output.visibility": {
+          "constants": "Visibility",
+          "reason": "Its known values, shared by every field that takes them."
+        }
+      }
+    },
+    "app.activitytracker.feed.getActivityStreams#part": {
+      "kotlin": "GetActivityStreams.StreamsPart",
+      "reason": "One streams record served; the convention's Part says nothing of what it is part of.",
+      "fields": {
+        "visibility": {
+          "constants": "Visibility",
+          "reason": "Its known values, shared by every field that takes them."
+        }
+      }
+    },
+    "app.activitytracker.feed.getDiveSiteRegulars": {
+      "fields": {
+        "params.period": {
+          "constants": "RegularsPeriod",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "params.scope": {
+          "constants": "LeaderboardScope",
+          "reason": "Its known values, shared by every field that takes them."
+        }
+      }
+    },
+    "app.activitytracker.feed.getPath": {
+      "fields": {
+        "output.sections": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        },
+        "output.leaders": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        }
+      }
+    },
+    "app.activitytracker.feed.getPath#pathProfile": {
+      "kotlin": "GetPath.PathProfile",
+      "reason": "Nested in the query it belongs to, as the hand-written mirror had it."
+    },
     "app.activitytracker.feed.getPath#pieceProfile": {
       "fields": {
         "lengthMeters": {
           "long": true,
           "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
         }
-      }
+      },
+      "kotlin": "GetPath.PieceProfile",
+      "reason": "Nested in the query it belongs to, as the hand-written mirror had it."
+    },
+    "app.activitytracker.feed.getPath#sectionView": {
+      "kotlin": "GetPath.SectionView",
+      "reason": "Nested in the query it belongs to, as the hand-written mirror had it."
+    },
+    "app.activitytracker.feed.getPath#segmentLeader": {
+      "kotlin": "GetPath.SegmentLeader",
+      "reason": "Nested in the query it belongs to, as the hand-written mirror had it."
     },
     "app.activitytracker.feed.getPath#segmentSpan": {
       "fields": {
@@ -1568,13 +1616,161 @@
           "long": true,
           "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
         }
+      },
+      "kotlin": "GetPath.SegmentSpan",
+      "reason": "Nested in the query it belongs to, as the hand-written mirror had it."
+    },
+    "app.activitytracker.feed.getPathConditions": {
+      "fields": {
+        "output.photos": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        }
+      }
+    },
+    "app.activitytracker.feed.getPathConditions#segmentConditions": {
+      "kotlin": "GetPathConditions.SegmentConditions",
+      "reason": "Nested in the query it belongs to, as the hand-written mirror had it."
+    },
+    "app.activitytracker.feed.getSegment": {
+      "fields": {
+        "output.groupMembers": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        }
+      }
+    },
+    "app.activitytracker.feed.getSegment#groupMember": {
+      "fields": {
+        "sport": {
+          "constants": "SegmentSportGroup",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "kind": {
+          "constants": "SegmentKind",
+          "reason": "Its known values, shared by every field that takes them."
+        }
+      },
+      "kotlin": "GetSegment.GroupMember",
+      "reason": "Nested in the query it belongs to, as the hand-written mirror had it."
+    },
+    "app.activitytracker.feed.getSegmentLeaderboard": {
+      "fields": {
+        "params.scope": {
+          "constants": "LeaderboardScope",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "params.board": {
+          "constants": "SegmentBoard",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "params.ageGroup": {
+          "constants": "LeaderboardAgeGroup",
+          "reason": "Its known values, shared by every field that takes them.",
+          "names": {
+            "0-19": "UNDER_20",
+            "20-24": "FROM_20",
+            "25-34": "FROM_25",
+            "35-44": "FROM_35",
+            "45-54": "FROM_45",
+            "55-64": "FROM_55",
+            "65-69": "FROM_65",
+            "70-74": "FROM_70",
+            "75+": "FROM_75"
+          }
+        },
+        "params.weightClass": {
+          "constants": "LeaderboardWeightClass",
+          "reason": "Its known values, shared by every field that takes them.",
+          "names": {
+            "0-54": "UNDER_55",
+            "55-64": "FROM_55",
+            "65-74": "FROM_65",
+            "75-84": "FROM_75",
+            "85-94": "FROM_85",
+            "95-104": "FROM_95",
+            "105-114": "FROM_105",
+            "115+": "FROM_115"
+          }
+        },
+        "params.gender": {
+          "constants": "LeaderboardGender",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "params.period": {
+          "constants": "LeaderboardPeriod",
+          "reason": "Its known values, shared by every field that takes them.",
+          "names": {
+            "last90Days": "LAST_90_DAYS"
+          }
+        },
+        "output.boards": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        }
+      }
+    },
+    "app.activitytracker.feed.getSegmentMayors": {
+      "fields": {
+        "params.scope": {
+          "constants": "LeaderboardScope",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "params.board": {
+          "constants": "SegmentBoard",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "params.ageGroup": {
+          "constants": "LeaderboardAgeGroup",
+          "reason": "Its known values, shared by every field that takes them.",
+          "names": {
+            "0-19": "UNDER_20",
+            "20-24": "FROM_20",
+            "25-34": "FROM_25",
+            "35-44": "FROM_35",
+            "45-54": "FROM_45",
+            "55-64": "FROM_55",
+            "65-69": "FROM_65",
+            "70-74": "FROM_70",
+            "75+": "FROM_75"
+          }
+        },
+        "params.weightClass": {
+          "constants": "LeaderboardWeightClass",
+          "reason": "Its known values, shared by every field that takes them.",
+          "names": {
+            "0-54": "UNDER_55",
+            "55-64": "FROM_55",
+            "65-74": "FROM_65",
+            "75-84": "FROM_75",
+            "85-94": "FROM_85",
+            "95-104": "FROM_95",
+            "105-114": "FROM_105",
+            "115+": "FROM_115"
+          }
+        },
+        "params.gender": {
+          "constants": "LeaderboardGender",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "params.period": {
+          "constants": "MayorPeriod",
+          "reason": "Its known values, shared by every field that takes them.",
+          "names": {
+            "last90Days": "LAST_90_DAYS"
+          }
+        },
+        "output.boards": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        }
       }
     },
     "app.activitytracker.feed.getTimeline": {
       "fields": {
         "output.feed[]": {
-          "type": "TimelineItem",
-          "reason": "TimelineItem's serializer wraps each view and adds the $type the AppView leaves out, so its members can't be compared as the union's."
+          "union": "TimelineItem",
+          "reason": "The timeline's items, named for what they are rather than for the query's field."
         }
       }
     },
@@ -1621,6 +1817,46 @@
     "app.activitytracker.feed.post#quote": {
       "kotlin": "PostEmbed.Quote",
       "reason": "Nested in the post embed union it is a member of."
+    },
+    "app.activitytracker.feed.searchPathNames": {
+      "fields": {
+        "params.sport": {
+          "constants": "SegmentSportGroup",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "params.sports[]": {
+          "constants": "SegmentSportGroup",
+          "reason": "Its known values, shared by every field that takes them."
+        }
+      }
+    },
+    "app.activitytracker.feed.searchPathNames#result": {
+      "kotlin": "SearchPathNames.Result",
+      "reason": "Nested in the query it belongs to, as the hand-written mirror had it."
+    },
+    "app.activitytracker.feed.searchSegmentNames": {
+      "fields": {
+        "params.sport": {
+          "constants": "SegmentSportGroup",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "params.sports[]": {
+          "constants": "SegmentSportGroup",
+          "reason": "Its known values, shared by every field that takes them."
+        }
+      }
+    },
+    "app.activitytracker.feed.searchSegments": {
+      "fields": {
+        "params.sport": {
+          "constants": "SegmentSportGroup",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "params.sports[]": {
+          "constants": "SegmentSportGroup",
+          "reason": "Its known values, shared by every field that takes them."
+        }
+      }
     },
     "app.activitytracker.feed.segment": {
       "fields": {
