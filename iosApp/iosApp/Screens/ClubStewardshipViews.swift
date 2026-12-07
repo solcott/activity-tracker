@@ -14,9 +14,9 @@ struct ClubStewardshipSection: View {
         let texts = ClubStewardTexts.shared
         Section {
             if let domain = section.domain {
-                StackedRow(title: Text(texts.domainTitle), line: Text(section.domainLine)) {
-                    DomainBadge(domain: domain)
-                }
+                AppItemRow(
+                    Text(texts.domainTitle), lines: [Text(section.domainLine)], leading: { EmptyView() },
+                    trailing: { DomainBadge(domain: domain) })
             } else {
                 AppListRow(
                     Text(texts.domainTitle), summary: Text(section.domainLine),
@@ -24,40 +24,21 @@ struct ClubStewardshipSection: View {
                         send(ClubSettingsEvent.OpenDomainSetup.shared)
                     })
             }
-            StackedRow(title: Text(texts.trailsTitle), line: Text(section.trailsLine(zone: clock.kotlinZone)), warns: section.warns) {
-                if section.canApply {
-                    AppSecondaryButton(.stewardApply, small: true) { send(ClubSettingsEvent.ApplyToSteward.shared) }
+            AppItemRow(
+                Text(texts.trailsTitle), lines: [Text(section.trailsLine(zone: clock.kotlinZone))],
+                leading: { EmptyView() },
+                trailing: {
+                    if section.canApply {
+                        AppSecondaryButton(.stewardApply, small: true) { send(ClubSettingsEvent.ApplyToSteward.shared) }
+                    }
                 }
-            }
-            StackedRow(title: Text(texts.postersTitle), line: Text(texts.postersLine)) {
-                EmptyView()
-            }
+            )
+            .linesWarn(section.warns)
+            AppItemRow(Text(texts.postersTitle), lines: [Text(texts.postersLine)])
         } header: {
             SectionHeader(Text(texts.sectionTitle))
         } footer: {
             Text(texts.sectionNote)
-        }
-    }
-}
-
-/// A row whose line sits under its title, where a long one wraps, with an optional control trailing; the title and line read as one.
-private struct StackedRow<Trailing: View>: View {
-    let title: Text
-    let line: Text
-    var warns = false
-    @ViewBuilder let trailing: () -> Trailing
-
-    var body: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                title
-                line
-                    .font(.subheadline)
-                    .foregroundStyle(warns ? AnyShapeStyle(.error) : AnyShapeStyle(.secondary))
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
-            trailing()
         }
     }
 }

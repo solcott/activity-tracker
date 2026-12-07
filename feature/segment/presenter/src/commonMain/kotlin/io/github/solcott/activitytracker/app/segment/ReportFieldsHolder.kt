@@ -159,8 +159,8 @@ fun rememberReportFields(
             is ReportEvent.Toggle ->
                 if (event.value in TrailCondition.all) tags = if (event.value in tags) tags - event.value else tags + event.value
             is ReportEvent.AddPicked -> {
-                val room = TrailReportRecord.MAX_IMAGES - photos.size
-                photos = photos + event.photos.take(room.coerceAtLeast(0)).map { picked -> Picked.new("n${nextKey++}", picked) }
+                val room = ReportPhotoChoice.room(photos.size, TrailReportRecord.MAX_IMAGES)
+                photos = photos + event.photos.take(room).map { picked -> Picked.new("n${nextKey++}", picked) }
             }
             is ReportEvent.RemovePhoto -> photos = photos.filterNot { it.key == event.key }
             ReportEvent.OpenAddPhotos -> {
@@ -211,7 +211,7 @@ fun rememberReportFields(
 internal data class Picked(val key: String, val photo: ReportPhoto, val choice: ReportPhotoChoice) {
     companion object {
         fun new(key: String, picked: PickedPhoto): Picked {
-            return Picked(key, ReportPhoto.New(picked.toNewPhoto()), ReportPhotoChoice(key, null, null))
+            return Picked(key, ReportPhoto.New(picked.toNewPhoto()), ReportPhotoChoice(key, null, null, picked = picked.bytes))
         }
     }
 }

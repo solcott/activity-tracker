@@ -371,6 +371,10 @@ data class ClubState(
     val domain: String?
         get() = content.data?.basic?.domain?.value
 
+    /** The domain badge a member's compact identity row shows: only beside an approved steward's badge, unlike the full header. */
+    val compactDomain: String?
+        get() = stewardBadge?.let { domain }
+
     /** Our trails' groups, typed for Swift. */
     val trailGroups: ClubTrailGroups
         get() = trails.data

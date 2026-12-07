@@ -1,10 +1,10 @@
 package io.github.solcott.activitytracker.app.segment
 
 import androidx.compose.runtime.Immutable
+import io.github.solcott.activitytracker.app.people.PeopleTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DayText
 import io.github.solcott.activitytracker.app.text.DomainText
-import io.github.solcott.activitytracker.app.text.DurationText
 import io.github.solcott.activitytracker.lexicon.app.OfficialStatus
 import io.github.solcott.activitytracker.lexicon.app.OfficialTrailState
 import io.github.solcott.activitytracker.lexicon.app.StewardStatus
@@ -19,7 +19,6 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.offsetAt
-import kotlinx.datetime.toLocalDateTime
 
 /** One status line of a Conditions card: [title] over [source], closed or open. */
 @Immutable data class TrailStatusLine(val title: AppText, val source: AppText?, val closed: Boolean)
@@ -39,7 +38,7 @@ data class StewardLine(
 ) {
     /** The domain badge's text, or null without a verified domain. */
     val badge: AppText?
-        get() = domain?.let(TrailStewardTexts::domainBadge)
+        get() = domain?.let(DomainText::badge)
 }
 
 /** A steward's notice in the Conditions card: its [text], its photos and who posted it when ("Draper Trail Alliance · 2 days ago"). */
@@ -83,14 +82,11 @@ data class StewardCard(
 
 /**
  * The words for a trail's steward (clubs/trail-stewards, segments/trail-updates), which both UIs resolve: the steward line, the status and
- * its source, the order of a land manager's and a steward's disagreeing statuses, a segment row's line, the work day strip, an Our trails
- * row and the status sheet's posted-as line.
+ * its source, the order of a land manager's and a steward's disagreeing statuses, a segment row's line and the work day strip. Our trails'
+ * own words are `ClubStewardTexts`'.
  */
 @Suppress("TooManyFunctions") // One function per piece of steward text both UIs draw.
 object TrailStewardTexts {
-    /** How long a trail without an update reads "No update in 30 days". */
-    val QUIET = 30.days
-
     /** "Looked after by Draper Trail Alliance". */
     fun stewardLine(club: TrailClubView): AppText = AppText.named("steward_looked_after", AppText.written(club.displayName))
 
@@ -149,35 +145,25 @@ object TrailStewardTexts {
         return card.takeUnless { it.isEmpty }
     }
 
-    /** The domain badge's text: "drapertrails.org", after its check icon. */
-    fun domainBadge(domain: String): AppText = DomainText.badge(domain)
-
     /** "Closed until May 3", "Closed" or "Open", for [status] in [zone]. */
     fun statusTitle(status: StewardStatus, now: Instant, zone: TimeZone): AppText {
         val reopens = status.reopensAt
         return when {
-            status.state != OfficialTrailState.CLOSED -> AppText.named("steward_open")
-            reopens == null -> AppText.named("steward_closed")
-            else ->
-                AppText.named(
-                    "steward_closed_until",
-                    DayText.dayThisYear(reopens.toLocalDateTime(zone).date, now.toLocalDateTime(zone).date),
-                )
+            status.state != OfficialTrailState.CLOSED -> status(closed = false)
+            reopens == null -> status(closed = true)
+            else -> AppText.named("steward_closed_until", DayText.dayThisYear(reopens, now, zone))
         }
     }
 
-    /** "Until May 3" for a closure with a reopening date, as an Our trails row's line leads; null otherwise. */
-    fun until(status: StewardStatus, now: Instant, zone: TimeZone): AppText? =
-        status.reopensAt
-            ?.takeIf { status.state == OfficialTrailState.CLOSED }
-            ?.let { AppText.named("steward_until", DayText.dayThisYear(it.toLocalDateTime(zone).date, now.toLocalDateTime(zone).date)) }
+    /** "Closed" or "Open": a steward's status, as a pill or the status sheet's choice says it. */
+    fun status(closed: Boolean): AppText = AppText.named(if (closed) "steward_closed" else "steward_open")
 
     /** "Per Draper Trail Alliance · 2 days ago". */
     fun statusSource(club: TrailClubView, setAt: Instant, now: Instant): AppText =
         AppText.dotted(AppText.named("steward_per", AppText.written(club.displayName)), ago(setAt, now))
 
     /** "2 days ago". */
-    fun ago(at: Instant, now: Instant): AppText = AppText.named("steward_ago", DurationText.approximate(now - at))
+    fun ago(at: Instant, now: Instant): AppText = PeopleTexts.ago(now - at)
 
     /**
      * The Conditions card's status lines: the steward's ("Closed until May 3" over "Per Draper Trail Alliance · 2 days ago") alone, or with
@@ -227,7 +213,7 @@ object TrailStewardTexts {
         val timed =
             if (viewerZone.offsetAt(at) == offset) time
             else AppText.named("club_event_time_zone", time, AppText.Zone(zone.id, at.epochSeconds))
-        val day = DayText.dayThisYear(at.toLocalDateTime(zone).date, now.toLocalDateTime(zone).date)
+        val day = DayText.dayThisYear(at, now, zone)
         return AppText.named("steward_workday", AppText.named("page_start_value", day, timed))
     }
 
@@ -235,37 +221,5 @@ object TrailStewardTexts {
     fun workdayLine(workday: TrailWorkdayView): AppText =
         AppText.dotted(AppText.written(workday.name), AppText.count("steward_workday_going", workday.goingCount))
 
-    /**
-     * An Our trails row's line: [until] ("Until May 3") when it has one, the notice's first words, or the tags, then "updated 2d ago"; "No
-     * update in 30 days" when the last update is older or there is none.
-     */
-    fun rowLine(notice: String?, tags: List<AppText>, updatedAt: Instant?, now: Instant, until: AppText? = null): AppText {
-        if (updatedAt == null || now - updatedAt > QUIET) return AppText.named("steward_no_update")
-        val updated = AppText.named("steward_updated", DurationText.approximate(now - updatedAt))
-        val what = notice?.let { AppText.written(firstWords(it)) } ?: AppText.joined(tags)
-        return AppText.dotted(listOfNotNull(until, what, updated)) ?: updated
-    }
-
-    /** A row's accessible text: "Corner Canyon Trail, closed until May 3, updated 2 days ago". */
-    fun rowDescription(name: String, status: AppText, line: AppText): AppText =
-        AppText.named("steward_row_description", AppText.written(name), status, line)
-
-    /** The status sheet's muted line: "Posted as Draper Trail Alliance. Shows on the trail until May 3, or 90 days at most." */
-    fun postedAs(club: String, until: Instant?, now: Instant, zone: TimeZone): AppText =
-        if (until == null) AppText.named("steward_posted_as", AppText.written(club))
-        else
-            AppText.named(
-                "steward_posted_as_until",
-                AppText.written(club),
-                DayText.dayThisYear(until.toLocalDateTime(zone).date, now.toLocalDateTime(zone).date),
-            )
-
-    private const val FIRST_WORDS = 8
     private const val SECONDS_PER_MINUTE = 60
-
-    /** [text]'s first words, with an ellipsis when it goes on. */
-    fun firstWords(text: String): String {
-        val words = text.trim().split(Regex("\\s+"))
-        return if (words.size <= FIRST_WORDS) text.trim() else words.take(FIRST_WORDS).joinToString(" ") + "…"
-    }
 }

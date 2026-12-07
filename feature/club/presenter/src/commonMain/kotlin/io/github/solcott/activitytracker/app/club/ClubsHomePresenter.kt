@@ -20,7 +20,6 @@ import io.github.solcott.activitytracker.data.clubs.ClubInvite
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.outcomeFlow
-import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.activitytracker.lexicon.app.GetUpcomingEvents
 import io.github.solcott.activitytracker.lexicon.app.UpcomingClubEvent
@@ -76,10 +75,7 @@ fun ClubsHomePresenter(navigator: Navigator, clubs: ClubRepository, events: Club
         when (event) {
             is ClubsHomeEvent.Open -> navigator.goTo(ClubScreen(event.club))
             ClubsHomeEvent.OpenInvites -> navigator.goTo(InboxScreen)
-            is ClubsHomeEvent.OpenEvent -> {
-                val uri = AtUri(event.uri)
-                uri.rkey?.let { navigator.goTo(ClubEventScreen(uri.authority, it)) }
-            }
+            is ClubsHomeEvent.OpenEvent -> ClubEventScreen.of(event.uri)?.let(navigator::goTo)
             ClubsHomeEvent.Search -> {
                 chosen = ClubsView.Discover.ordinal
                 focusSearch = true

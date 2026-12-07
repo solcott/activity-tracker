@@ -6,9 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -22,9 +20,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.ClubAvatar
 import io.github.solcott.activitytracker.app.ui.DomainBadge
-import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
-import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.string
 
 // A trail organization's word on the Trail and Segment pages (segments/trail-updates): the steward line under the name, and what it
@@ -67,7 +63,7 @@ internal fun StewardCardBlock(card: StewardCard, onOpenWorkday: (String) -> Unit
         card.notice?.let { notice ->
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(notice.text, style = MaterialTheme.typography.bodyMedium)
-                if (notice.photos.isNotEmpty()) PhotoStrip(notice.photos, more = null, onOpen = {})
+                if (notice.photos.isNotEmpty()) PhotoStrip(notice.photos, more = null, onOpen = null)
                 Text(notice.byline.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -81,36 +77,7 @@ internal fun StewardCardBlock(card: StewardCard, onOpenWorkday: (String) -> Unit
 /** One status line ("Closed until May 3") as the status band draws it, its source ("Per Draper Trail Alliance · 2 days ago") muted. */
 @Composable
 private fun StatusLineBand(line: TrailStatusLine) {
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
-        shape = RoundedCornerShape(8.dp),
-        color = if (line.closed) colors.errorContainer else colors.surfaceContainerHigh,
-        contentColor = if (line.closed) colors.onErrorContainer else colors.onSurface,
-    ) {
-        Row(
-            Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            PlatformIcon(
-                if (line.closed) AppIcon.Closed else AppIcon.Check,
-                null,
-                tint = if (line.closed) colors.onErrorContainer else colors.onSurfaceVariant,
-                size = 20.dp,
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(line.title.string(), style = MaterialTheme.typography.titleSmall)
-                line.source?.let {
-                    Text(
-                        it.string(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.onSurfaceVariant,
-                    )
-                }
-            }
-        }
-    }
+    StatusBand(line.title, line.source, line.closed, detailTinted = false)
 }
 
 /** "Work day · Sat, Apr 26, 8:00 AM" over "Bridge approach · 9 going", with Help out (outlined) opening the event. */

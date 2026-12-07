@@ -108,4 +108,31 @@ class ClubStewardTextsTest {
         assertTrue(ClubStewardTexts.canApply(ClubStewardshipView(ClubStewardshipState.REJECTED), verified = true))
         assertFalse(ClubStewardTexts.canApply(ClubStewardshipView(ClubStewardshipState.SUSPENDED), verified = true))
     }
+
+    @Test
+    fun aQuietRowSaysSo() {
+        assertEquals("steward_no_update", name(ClubStewardTexts.rowLine(null, emptyList(), null, now)))
+        assertEquals("steward_no_update", name(ClubStewardTexts.rowLine("Bridge out", emptyList(), now - 31.days, now)))
+        assertEquals("text_dot_pair", name(ClubStewardTexts.rowLine("Bridge out", emptyList(), now - 2.days, now)))
+        assertEquals("steward_updated", name(ClubStewardTexts.rowLine(null, emptyList(), now - 2.days, now)))
+    }
+
+    @Test
+    fun aClosedRowsLineLeadsWithItsReopeningDate() {
+        val closing = StewardStatus(OfficialTrailState.CLOSED, setAt = now - 2.days, update = update, reopensAt = now + 3.days)
+        val reopens = ClubStewardTexts.until(closing, now, zone)
+        assertEquals("steward_until", name(reopens!!))
+        assertNull(ClubStewardTexts.until(closing.copy(reopensAt = null), now, zone))
+        val line = ClubStewardTexts.rowLine("Bridge out", emptyList(), now - 2.days, now, reopens) as AppText.Named
+        assertEquals("steward_until", name(((line.args[0] as AppText.Named).args[0])))
+    }
+
+    @Test
+    fun aLongNoticeIsCutToItsFirstWords() {
+        assertEquals(
+            "one two three four five six seven eight…",
+            ClubStewardTexts.firstWords("one two three four five six seven eight nine"),
+        )
+        assertEquals("Bridge out", ClubStewardTexts.firstWords(" Bridge out "))
+    }
 }

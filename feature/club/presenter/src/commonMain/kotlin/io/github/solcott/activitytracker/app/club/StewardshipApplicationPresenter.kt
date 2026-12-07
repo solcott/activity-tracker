@@ -1,7 +1,6 @@
 package io.github.solcott.activitytracker.app.club
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -10,9 +9,9 @@ import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.MapViewport
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.rememberSearchPaging
+import io.github.solcott.activitytracker.app.rememberShownName
 import io.github.solcott.activitytracker.app.rememberSingleFlight
-import io.github.solcott.activitytracker.app.uiErrorOf
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.clubs.ClubSignIn
 import io.github.solcott.activitytracker.data.clubs.ClubTrailsScopeMissingException
@@ -26,10 +25,8 @@ import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipApplicationR
 import io.github.solcott.activitytracker.lexicon.app.SearchPathNames
 import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
-import io.github.solcott.dataresult.dataOrNull
-import kotlin.time.Duration.Companion.milliseconds
+import io.github.solcott.uistate.LoadStatus
 import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.delay
 
 /**
  * An organization's application to look after trails (clubs/trail-stewards): trails and segments found by name and added, or the map's view
@@ -52,31 +49,22 @@ fun StewardshipApplicationPresenter(
     val about = rememberTextFieldState()
     val relationship = rememberTextFieldState()
     val contact = rememberTextFieldState()
-    var clubName by rememberRetained { mutableStateOf("") }
-    var results by rememberRetained { mutableStateOf<List<ApplicationTrail>>(emptyList()) }
     var picked by rememberRetained { mutableStateOf<List<ApplicationTrail>>(emptyList()) }
     var area by rememberRetained { mutableStateOf<ClubArea?>(null) }
     var viewport by rememberRetained { mutableStateOf<MapViewport?>(null) }
     var needsClubSignIn by rememberRetained { mutableStateOf(false) }
     var error by rememberRetained { mutableStateOf<UiError?>(null) }
-    var searching by rememberRetained { mutableStateOf(false) }
+    val clubName = rememberShownName(null, club) { clubs.club(screen.club).basic.displayName }
 
-    LaunchedEffect(club) { runSuspendCatching { clubs.club(screen.club) }.onSuccess { clubName = it.basic.displayName } }
-
-    // The search follows typing, a moment after it stops; nothing typed shows no results.
+    // The search follows typing, a moment after it stops; too little typed shows no results.
     val typed = search.text.toString().trim()
-    LaunchedEffect(typed) {
-        if (typed.length < MIN_QUERY) {
-            results = emptyList()
-            searching = false
-            return@LaunchedEffect
+    val searchable = typed.length >= MIN_QUERY
+    val found =
+        rememberSearchPaging(typed, idOf = ::resultId, enabled = searchable) { cursor ->
+            segments.pathNamesPage(SearchPathNames.Params(q = typed, limit = RESULTS, cursor = cursor))
         }
-        searching = true
-        delay(SEARCH_DELAY)
-        val page = segments.pathNamesPage(SearchPathNames.Params(q = typed, limit = RESULTS)).dataOrNull()
-        results = page?.items.orEmpty().flatMap(::trailsOf).distinctBy { it.uri }
-        searching = false
-    }
+    val results = if (searchable) found.state.items.flatMap(::trailsOf).distinctBy { it.uri } else emptyList()
+    val searching = searchable && found.state.refresh is LoadStatus.Loading
 
     fun submit() {
         val draft =
@@ -89,13 +77,15 @@ fun StewardshipApplicationPresenter(
             )
         if (!draft.isValid) return
         error = null
-        flights.launch(StewardshipApplicationEvent.Submit) {
-            runSuspendCatching { clubs.applyToSteward(club, draft) }
-                .onSuccess { navigator.pop() }
-                .onFailure {
-                    if (it is ClubTrailsScopeMissingException) needsClubSignIn = true
-                    else error = uiErrorOf(UiError.Kind.ApplyToSteward, it)
-                }
+        flights.launchAsClub(
+            StewardshipApplicationEvent.Submit,
+            UiError.Kind.ApplyToSteward,
+            isScopeMissing = { it is ClubTrailsScopeMissingException },
+            needsSignIn = { needsClubSignIn = it },
+            onError = { error = it },
+        ) {
+            clubs.applyToSteward(club, draft)
+            navigator.pop()
         }
     }
 
@@ -152,6 +142,9 @@ private fun trailsOf(result: SearchPathNames.Result): List<ApplicationTrail> =
     result.path?.let { listOf(ApplicationTrail(it.uri.value, it.name)) }
         ?: result.group.orEmpty().map { ApplicationTrail(it.uri.value, it.currentName) }
 
+/** What tells two results apart: the trail, or the group's segments. */
+private fun resultId(result: SearchPathNames.Result): String =
+    result.path?.uri?.value ?: result.group.orEmpty().joinToString(" ") { it.uri.value }
+
 private const val MIN_QUERY = 2
 private const val RESULTS = 20
-private val SEARCH_DELAY = 300.milliseconds

@@ -194,7 +194,7 @@ struct ClubPage: View {
             ClubIdentityRow(
                 club: basic, line: ClubPageTexts.shared.compactLine(state: state),
                 spoken: ClubPageTexts.shared.identitySpoken(state: state),
-                domain: state.stewardBadge != nil ? state.domain : nil, steward: state.stewardBadge
+                domain: state.compactDomain, steward: state.stewardBadge
             ) {
                 mainAction.controlSize(.small)
             }
@@ -469,14 +469,7 @@ struct ClubPage: View {
                     Text(line).font(.subheadline).foregroundStyle(.secondary)
                 }
                 // The visibility badge, an approved steward's "Steward of 14 trails" and its verified domain (clubs/trail-stewards).
-                let visibility = ClubTexts.shared.visibility(club: club)
-                if visibility != nil || state.stewardBadge != nil || state.domain != nil {
-                    FlowRow(spacing: 6, lineSpacing: 6) {
-                        if let visibility { MarkBadge(text: visibility) }
-                        if let steward = state.stewardBadge { MarkBadge(text: steward) }
-                        if let domain = state.domain { DomainBadge(domain: domain) }
-                    }
-                }
+                ClubBadges(visibility: ClubTexts.shared.visibility(club: club), steward: state.stewardBadge, domain: state.domain)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

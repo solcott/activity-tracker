@@ -34893,17 +34893,6 @@
         }
       }
     },
-    "steward_ago" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ ago"
-          }
-        }
-      }
-    },
     "steward_applied" : {
       "extractionState" : "manual",
       "localizations" : {

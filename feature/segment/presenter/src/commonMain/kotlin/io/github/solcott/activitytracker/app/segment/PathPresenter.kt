@@ -184,7 +184,7 @@ fun PathPresenter(
             is PathEvent.OpenSectionPhoto -> navigator.goTo(TrailPhotosScreen(path = screen.uri, section = event.name, official = true))
             is PathEvent.Open -> open(event.uri)
             is PathEvent.OpenClub -> navigator.goTo(ClubScreen(event.did))
-            is PathEvent.OpenWorkday -> AtUri(event.uri).let { uri -> uri.rkey?.let { navigator.goTo(ClubEventScreen(uri.authority, it)) } }
+            is PathEvent.OpenWorkday -> ClubEventScreen.of(event.uri)?.let(navigator::goTo)
             is PathEvent.TapRow ->
                 if (event.uri == selection.selected) {
                     open(event.uri)

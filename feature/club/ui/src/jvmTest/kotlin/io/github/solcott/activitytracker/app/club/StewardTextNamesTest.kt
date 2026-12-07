@@ -23,6 +23,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 
 /**
  * Every string the trail steward texts choose exists (dev/shared-display-text): the Trail and Segment pages' steward parts
@@ -74,16 +75,20 @@ class StewardTextNamesTest {
             listOfNotNull(line.text, line.spoken, line.badge, TrailStewardTexts.segmentRow(closed)) +
             listOf(
                 TrailStewardTexts.statusTitle(StewardStatus(OfficialTrailState.CLOSED, setAt = now, update = update), now, zone),
-                TrailStewardTexts.rowLine(null, emptyList(), null, now),
-                TrailStewardTexts.rowLine(null, emptyList(), now - 2.days, now),
-                TrailStewardTexts.until(
+                ClubStewardTexts.rowLine(null, emptyList(), null, now),
+                ClubStewardTexts.rowLine(null, emptyList(), now - 2.days, now),
+                ClubStewardTexts.until(
                     StewardStatus(OfficialTrailState.CLOSED, setAt = now, update = update, reopensAt = now + 3.days),
                     now,
                     zone,
                 )!!,
                 TrailStewardTexts.workdayTitle(workday, now, TimeZone.UTC),
-                TrailStewardTexts.postedAs("Draper Trail Alliance", null, now, zone),
-                TrailStewardTexts.postedAs("Draper Trail Alliance", now + 9.days, now, zone),
+                ClubStewardTexts.postedAs("Draper Trail Alliance", null, now.toLocalDateTime(zone).date),
+                ClubStewardTexts.postedAs(
+                    "Draper Trail Alliance",
+                    (now + 9.days).toLocalDateTime(zone).date,
+                    now.toLocalDateTime(zone).date,
+                ),
                 PostAsClub("did:plc:draper", "Draper Trail Alliance").label,
                 AppText.named("trail_report_from_club", AppText.written("Draper Trail Alliance")),
             )

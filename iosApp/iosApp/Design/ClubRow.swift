@@ -160,14 +160,7 @@ struct ClubIdentityRow<Trailing: View>: View {
                     if let line {
                         Text(line).font(.footnote).foregroundStyle(.secondary)
                     }
-                    if domain != nil || steward != nil {
-                        // Wrapping, so a badge moves under the other rather than being squeezed beside it.
-                        FlowRow(spacing: 6, lineSpacing: 4) {
-                            if let domain { DomainBadge(domain: domain) }
-                            if let steward { MarkBadge(text: steward) }
-                        }
-                        .padding(.top, 2)
-                    }
+                    ClubBadges(visibility: nil, steward: steward, domain: domain).padding(.top, 2)
                 }
             }
             // The name and its line take the room first; the control stays one line at the trailing edge.
@@ -176,6 +169,24 @@ struct ClubIdentityRow<Trailing: View>: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(spoken.map { Text($0) } ?? Text(verbatim: club.displayName))
             trailing().fixedSize()
+        }
+    }
+}
+
+/// A club's badges, in the one order every club header shows them: its `visibility`, an approved steward's "Steward of 14 trails" and its
+/// verified `domain`. Wrapping, so a badge moves under the others rather than being squeezed beside them; nothing when there are none.
+struct ClubBadges: View {
+    let visibility: (any AppText)?
+    let steward: (any AppText)?
+    let domain: String?
+
+    var body: some View {
+        if visibility != nil || steward != nil || domain != nil {
+            FlowRow(spacing: 6, lineSpacing: 4) {
+                if let visibility { MarkBadge(text: visibility) }
+                if let steward { MarkBadge(text: steward) }
+                if let domain { DomainBadge(domain: domain) }
+            }
         }
     }
 }

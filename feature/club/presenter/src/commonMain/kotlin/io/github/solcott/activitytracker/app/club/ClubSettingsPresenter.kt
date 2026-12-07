@@ -31,14 +31,14 @@ import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ClubAccess
-import io.github.solcott.activitytracker.lexicon.app.ClubKind
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberListVisibility
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberView
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.ClubRuleView
 import io.github.solcott.activitytracker.lexicon.app.ClubView
 import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
-import io.github.solcott.activitytracker.lexicon.app.of
+import io.github.solcott.activitytracker.lexicon.app.isOrganization
+import io.github.solcott.activitytracker.lexicon.app.viewerOwnsOrAdmins
 import io.github.solcott.activitytracker.lexicon.atgrp.RuleRecord
 import io.github.solcott.activitytracker.textfield.clearText
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
@@ -137,7 +137,7 @@ fun ClubSettingsPresenter(
             if (moderation.canReview(did)) runSuspendCatching { moderation.openReports(did).size }.onSuccess { reportsWaiting = it }
         }
         // Owners and admins turn discussions on from Club's Features; whether the club has them is asked once a load.
-        if (ClubRole.OWNER in loaded.basic.viewer?.roles.orEmpty() || ClubRole.ADMIN in loaded.basic.viewer?.roles.orEmpty()) {
+        if (loaded.basic.viewerOwnsOrAdmins) {
             runSuspendCatching { discussions.hasDiscussions(did) }.onSuccess { discussionsOn = it }
         }
     }
@@ -232,9 +232,7 @@ fun ClubSettingsPresenter(
 
     // Manage club's Stewardship section, for an organization's owners and admins.
     val typedDomain = domainField.text.toString().trim().lowercase()
-    val managesOrganization =
-        club?.basic?.kind?.let(ClubKind::of) == ClubKind.ORGANIZATION &&
-            club.basic.viewer?.roles.orEmpty().any { it == ClubRole.OWNER || it == ClubRole.ADMIN }
+    val managesOrganization = club?.basic?.let { it.isOrganization && it.viewerOwnsOrAdmins } == true
     val stewardship =
         club
             ?.takeIf { managesOrganization }
@@ -262,10 +260,8 @@ fun ClubSettingsPresenter(
         val did = club?.basic?.did ?: return
         val domain = typedDomain
         domainError = null
-        flights.launch(DomainCheck) {
-            runSuspendCatching { clubs.domainReady(did, domain) }
-                .onSuccess { checkedDomain = domain to it }
-                .onFailure { domainError = uiErrorOf(UiError.Kind.CheckDomain, it) }
+        flights.launchAction(DomainCheck, UiError.Kind.CheckDomain, { domainError = it }) {
+            checkedDomain = domain to clubs.domainReady(did, domain)
         }
     }
 

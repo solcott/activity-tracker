@@ -8,8 +8,6 @@ import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.moderation.ModerationDecision
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
-import io.github.solcott.activitytracker.lexicon.app.ClubKind
-import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
 import io.github.solcott.activitytracker.lexicon.app.TrailCondition
@@ -17,8 +15,8 @@ import io.github.solcott.activitytracker.lexicon.app.TrailConditions
 import io.github.solcott.activitytracker.lexicon.app.TrailPhotoView
 import io.github.solcott.activitytracker.lexicon.app.TrailReportRecord
 import io.github.solcott.activitytracker.lexicon.app.TrailReportView
+import io.github.solcott.activitytracker.lexicon.app.canPostTrailUpdates
 import io.github.solcott.activitytracker.lexicon.app.currentName
-import io.github.solcott.activitytracker.lexicon.app.of
 import io.github.solcott.activitytracker.lexicon.app.textFits
 import io.github.solcott.activitytracker.lexicon.app.textLength
 import io.github.solcott.activitytracker.textfield.TextFieldState
@@ -141,7 +139,7 @@ data class ReportSheet(
 
     /** How many more photos may be added, for a picker's limit. */
     val room: Int
-        get() = (TrailReportRecord.MAX_IMAGES - photos.size).coerceAtLeast(0)
+        get() = ReportPhotoChoice.room(photos.size, TrailReportRecord.MAX_IMAGES)
 
     /** Whether more photos may be added. */
     val canAddPhotos: Boolean
@@ -173,25 +171,12 @@ data class PostAsClub(val did: String, val name: String) {
          */
         fun choices(clubs: List<ClubViewBasic>): ImmutableList<PostAsClub> =
             clubs
-                .filter { club ->
-                    ClubKind.of(club.kind) == ClubKind.ORGANIZATION &&
-                        club.viewer?.let { it.member && it.banned != true && it.roles.any(ClubRole.TRAIL_POSTERS::contains) } == true
-                }
+                .filter { it.canPostTrailUpdates }
                 .sortedBy { it.displayName.lowercase() }
                 .map { PostAsClub(it.did.value, it.displayName) }
                 .toImmutableList()
     }
 }
-
-/** A condition tag in the sheet: its [value] (a [TrailCondition]), [label], whether it's [selected], and whether it's Closed ([warns]). */
-@Immutable
-data class TagToggle(val value: String, val label: AppText, val selected: Boolean = false) {
-    val warns: Boolean
-        get() = value == TrailCondition.CLOSED
-}
-
-/** A photo picked for a report: [key] names it in events, [url] shows it (a held or served URL), [alt] its text. */
-@Immutable data class ReportPhotoChoice(val key: String, val url: String?, val alt: String?, val fromNonPublic: Boolean = false)
 
 /**
  * The add-photos screen: the viewer's own [rides] that passed the segment with their photos, newest first; [picked] counts what the sheet

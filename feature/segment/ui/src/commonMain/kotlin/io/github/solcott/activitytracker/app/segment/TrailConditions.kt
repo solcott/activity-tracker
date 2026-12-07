@@ -160,12 +160,22 @@ internal fun ConditionsCard(
  */
 @Composable
 internal fun OfficialBand(band: OfficialStatusBand, modifier: Modifier = Modifier) {
+    StatusBand(band.title, band.detail, band.closed, detailTinted = true, modifier = modifier.testTag(OFFICIAL_BAND_TAG))
+}
+
+/**
+ * A status band (an official status or a steward's line): [title] over [detail], closed in the error container behind the closed icon, open
+ * one tonal step up behind the check; [detailTinted] draws the detail in the band's error colour while closed. One element to a screen
+ * reader.
+ */
+@Composable
+internal fun StatusBand(title: AppText, detail: AppText?, closed: Boolean, detailTinted: Boolean, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     Surface(
-        modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.testTag(OFFICIAL_BAND_TAG),
+        modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
         shape = BAND_SHAPE,
-        color = if (band.closed) colors.errorContainer else colors.surfaceContainerHigh,
-        contentColor = if (band.closed) colors.onErrorContainer else colors.onSurface,
+        color = if (closed) colors.errorContainer else colors.surfaceContainerHigh,
+        contentColor = if (closed) colors.onErrorContainer else colors.onSurface,
     ) {
         Row(
             Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -173,18 +183,20 @@ internal fun OfficialBand(band: OfficialStatusBand, modifier: Modifier = Modifie
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             PlatformIcon(
-                if (band.closed) AppIcon.Closed else AppIcon.Check,
+                if (closed) AppIcon.Closed else AppIcon.Check,
                 null,
-                tint = if (band.closed) colors.onErrorContainer else colors.onSurfaceVariant,
+                tint = if (closed) colors.onErrorContainer else colors.onSurfaceVariant,
                 size = 20.dp,
             )
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(band.title.string(), style = MaterialTheme.typography.titleSmall)
-                Text(
-                    band.detail.string(),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (band.closed) colors.onErrorContainer else colors.onSurfaceVariant,
-                )
+                Text(title.string(), style = MaterialTheme.typography.titleSmall)
+                detail?.let {
+                    Text(
+                        it.string(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (closed && detailTinted) colors.onErrorContainer else colors.onSurfaceVariant,
+                    )
+                }
             }
         }
     }
@@ -236,23 +248,31 @@ internal fun ConditionChip(text: AppText, modifier: Modifier = Modifier, closed:
 internal fun PhotoStrip(
     photos: ImmutableList<PhotoThumb>,
     more: AppText?,
-    onOpen: (Int) -> Unit,
+    onOpen: ((Int) -> Unit)?,
     modifier: Modifier = Modifier,
     count: Int = TrailReportTexts.STRIP,
 ) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         photos.take(count).forEachIndexed { index, photo ->
             val last = index == count - 1
-            PhotoThumbTile(photo, onOpen = { onOpen(index) }, Modifier.weight(1f).aspectRatio(1f), cover = more?.takeIf { last })
+            PhotoThumbTile(
+                photo,
+                onOpen = onOpen?.let { open -> { open(index) } },
+                Modifier.weight(1f).aspectRatio(1f),
+                cover = more?.takeIf { last },
+            )
         }
         // Keeps a short strip's tiles the size a full one's are.
         repeat(count - photos.size.coerceAtMost(count)) { Box(Modifier.weight(1f)) }
     }
 }
 
-/** A photo thumbnail that opens on a tap: blurred behind its label's reason until tapped once, with [cover] ("+13") drawn over it. */
+/**
+ * A photo thumbnail that opens on a tap (none without [onOpen]): blurred behind its label's reason until tapped once, with [cover] ("+13")
+ * drawn over it.
+ */
 @Composable
-internal fun PhotoThumbTile(photo: PhotoThumb, onOpen: () -> Unit, modifier: Modifier = Modifier, cover: AppText? = null) {
+internal fun PhotoThumbTile(photo: PhotoThumb, onOpen: (() -> Unit)?, modifier: Modifier = Modifier, cover: AppText? = null) {
     var revealed by remember(photo.url) { mutableStateOf(false) }
     BlurredMedia(
         photo.blur,
@@ -264,11 +284,18 @@ internal fun PhotoThumbTile(photo: PhotoThumb, onOpen: () -> Unit, modifier: Mod
         AsyncImage(
             photo.url,
             contentDescription = photo.alt ?: stringResource(Res.string.details_photo),
-            modifier = Modifier.fillMaxSize().clickable(role = Role.Image, onClick = onOpen).handCursor(),
+            modifier =
+                Modifier.fillMaxSize()
+                    .then(if (onOpen != null) Modifier.clickable(role = Role.Image, onClick = onOpen).handCursor() else Modifier),
             contentScale = ContentScale.Crop,
         )
         if (cover != null && (photo.blur == null || revealed)) {
-            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = COVER_ALPHA)).clickable(onClick = onOpen), Alignment.Center) {
+            Box(
+                Modifier.fillMaxSize()
+                    .background(Color.Black.copy(alpha = COVER_ALPHA))
+                    .then(if (onOpen != null) Modifier.clickable(onClick = onOpen) else Modifier),
+                Alignment.Center,
+            ) {
                 Text(cover.string(), style = MaterialTheme.typography.titleMedium, color = Color.White)
             }
         }

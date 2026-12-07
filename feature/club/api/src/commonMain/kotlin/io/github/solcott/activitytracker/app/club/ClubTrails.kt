@@ -9,18 +9,22 @@ import io.github.solcott.activitytracker.app.segment.TrailReportTexts
 import io.github.solcott.activitytracker.app.segment.TrailStewardTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
+import io.github.solcott.activitytracker.app.text.DayText
+import io.github.solcott.activitytracker.app.text.DurationText
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipState
 import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipView
 import io.github.solcott.activitytracker.lexicon.app.ClubTrailUpdateRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubTrailView
 import io.github.solcott.activitytracker.lexicon.app.OfficialTrailState
+import io.github.solcott.activitytracker.lexicon.app.StewardStatus
 import io.github.solcott.activitytracker.lexicon.app.TrailCondition
 import io.github.solcott.activitytracker.lexicon.app.closed
 import io.github.solcott.activitytracker.lexicon.app.onTrail
 import io.github.solcott.activitytracker.lexicon.app.surface
 import io.github.solcott.activitytracker.lexicon.app.textFits
 import io.github.solcott.activitytracker.textfield.TextFieldState
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -50,7 +54,7 @@ data class ClubTrailRow(
 ) {
     /** What the row reads as: "Corner Canyon Trail, Closed, Until May 3 · updated 2 days ago". */
     val spoken: AppText
-        get() = TrailStewardTexts.rowDescription(name, status, line)
+        get() = ClubStewardTexts.rowDescription(name, status, line)
 
     /** What the pill reads as for a member who may post. */
     val changeStatus: AppText
@@ -150,7 +154,7 @@ data class TrailStatusSheet(
         get() = picks.any { it.picked }
 
     val room: Int
-        get() = (ClubTrailUpdateRecord.MAX_IMAGES - photos.size).coerceAtLeast(0)
+        get() = ReportPhotoChoice.room(photos.size, ClubTrailUpdateRecord.MAX_IMAGES)
 
     val canAddPhotos: Boolean
         get() = photos.size < ClubTrailUpdateRecord.MAX_IMAGES
@@ -169,10 +173,10 @@ data class TrailStatusSheet(
 
     /** The labels the sheet's controls read. */
     val openLabel: AppText
-        get() = AppText.named("steward_open")
+        get() = TrailStewardTexts.status(closed = false)
 
     val closedLabel: AppText
-        get() = AppText.named("steward_closed")
+        get() = TrailStewardTexts.status(closed = true)
 
     val reopensLabel: AppText
         get() = AppText.named("steward_reopens")
@@ -258,17 +262,54 @@ object ClubStewardTexts {
     fun row(trail: ClubTrailView, now: Instant, zone: TimeZone): ClubTrailRow {
         val status = trail.status
         val closed = status?.state == OfficialTrailState.CLOSED || (status == null && trail.officialStatus?.closed == true)
-        val until = status?.takeIf { closed }?.let { TrailStewardTexts.until(it, now, zone) }
+        val until = status?.takeIf { closed }?.let { until(it, now, zone) }
         val notice = trail.notice?.takeIf { it.expiresAt > now }?.text
         return ClubTrailRow(
             uri = trail.uri.value,
             kind = trail.kind,
             name = trail.name,
             closed = closed,
-            status = AppText.named(if (closed) "steward_closed" else "steward_open"),
-            line = TrailStewardTexts.rowLine(notice, trail.tags.map(TrailReportTexts::tag), trail.updatedAt, now, until),
+            status = TrailStewardTexts.status(closed),
+            line = rowLine(notice, trail.tags.map(TrailReportTexts::tag), trail.updatedAt, now, until),
         )
     }
+
+    /** How long a trail without an update reads "No update in 30 days". */
+    val QUIET = 30.days
+
+    /** "Until May 3" for a closure with a reopening date, as an Our trails row's line leads; null otherwise. */
+    fun until(status: StewardStatus, now: Instant, zone: TimeZone): AppText? =
+        status.reopensAt
+            ?.takeIf { status.state == OfficialTrailState.CLOSED }
+            ?.let { AppText.named("steward_until", DayText.dayThisYear(it, now, zone)) }
+
+    /**
+     * An Our trails row's line: [until] ("Until May 3") when it has one, the notice's first words, or the tags, then "updated 2d ago"; "No
+     * update in 30 days" when the last update is older or there is none.
+     */
+    fun rowLine(notice: String?, tags: List<AppText>, updatedAt: Instant?, now: Instant, until: AppText? = null): AppText {
+        if (updatedAt == null || now - updatedAt > QUIET) return AppText.named("steward_no_update")
+        val updated = AppText.named("steward_updated", DurationText.approximate(now - updatedAt))
+        val what = notice?.let { AppText.written(firstWords(it)) } ?: AppText.joined(tags)
+        return AppText.dotted(listOfNotNull(until, what, updated)) ?: updated
+    }
+
+    /** A row's accessible text: "Corner Canyon Trail, closed until May 3, updated 2 days ago". */
+    fun rowDescription(name: String, status: AppText, line: AppText): AppText =
+        AppText.named("steward_row_description", AppText.written(name), status, line)
+
+    /** The status sheet's muted line: "Posted as Draper Trail Alliance. Shows on the trail until May 3, or 90 days at most." */
+    fun postedAs(club: String, reopensOn: LocalDate?, today: LocalDate): AppText =
+        if (reopensOn == null) AppText.named("steward_posted_as", AppText.written(club))
+        else AppText.named("steward_posted_as_until", AppText.written(club), DayText.dayThisYear(reopensOn, today))
+
+    /** [text]'s first words, with an ellipsis when it goes on. */
+    fun firstWords(text: String): String {
+        val words = text.trim().split(Regex("\\s+"))
+        return if (words.size <= FIRST_WORDS) text.trim() else words.take(FIRST_WORDS).joinToString(" ") + "…"
+    }
+
+    private const val FIRST_WORDS = 8
 
     /** The view's heading's action for posters. */
     val postToSeveral: AppText = AppText.named("steward_post_several")

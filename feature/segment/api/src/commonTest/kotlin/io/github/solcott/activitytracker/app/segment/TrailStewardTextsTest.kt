@@ -84,23 +84,6 @@ class TrailStewardTextsTest {
     }
 
     @Test
-    fun aQuietRowSaysSo() {
-        assertEquals("steward_no_update", name(TrailStewardTexts.rowLine(null, emptyList(), null, now)))
-        assertEquals("steward_no_update", name(TrailStewardTexts.rowLine("Bridge out", emptyList(), now - 31.days, now)))
-        assertEquals("text_dot_pair", name(TrailStewardTexts.rowLine("Bridge out", emptyList(), now - 2.days, now)))
-        assertEquals("steward_updated", name(TrailStewardTexts.rowLine(null, emptyList(), now - 2.days, now)))
-    }
-
-    @Test
-    fun aClosedRowsLineLeadsWithItsReopeningDate() {
-        val reopens = TrailStewardTexts.until(stewardship(OfficialTrailState.CLOSED, reopens = now + 3.days).status!!, now, zone)
-        assertEquals("steward_until", name(reopens))
-        assertNull(TrailStewardTexts.until(stewardship(OfficialTrailState.CLOSED).status!!, now, zone))
-        val line = TrailStewardTexts.rowLine("Bridge out", emptyList(), now - 2.days, now, reopens) as AppText.Named
-        assertEquals("steward_until", name(((line.args[0] as AppText.Named).args[0])))
-    }
-
-    @Test
     fun aWorkDayIsOnItsOwnClockNamingItsZoneWhenTheViewersDiffers() {
         val workday =
             TrailWorkdayView(
@@ -119,15 +102,6 @@ class TrailStewardTextsTest {
         val zoned = timed(TimeZone.UTC) as AppText.Named
         assertEquals("club_event_time_zone", zoned.name)
         assertEquals(AppText.Time(workday.startsAt.epochSeconds, -6 * 60), zoned.args[0])
-    }
-
-    @Test
-    fun aLongNoticeIsCutToItsFirstWords() {
-        assertEquals(
-            "one two three four five six seven eight…",
-            TrailStewardTexts.firstWords("one two three four five six seven eight nine"),
-        )
-        assertEquals("Bridge out", TrailStewardTexts.firstWords(" Bridge out "))
     }
 
     @Test

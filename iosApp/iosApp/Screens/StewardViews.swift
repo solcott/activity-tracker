@@ -10,13 +10,12 @@ struct StewardLineView: View {
     let open: (String) -> Void
 
     var body: some View {
-        let text = AppStrings.string(line.text)
         Button {
             open(line.club)
         } label: {
             HStack(spacing: 8) {
                 ClubAvatar(did: line.club, name: line.name, avatar: line.avatar, size: 24)
-                Text(verbatim: text).font(.subheadline).foregroundStyle(.primary)
+                Text(line.text).font(.subheadline).foregroundStyle(.primary)
                 if let domain = line.domain {
                     DomainBadge(domain: domain)
                 }
@@ -46,7 +45,7 @@ struct StewardCardRows: View {
                 Text(verbatim: notice.text).font(.subheadline)
                 let photos = notice.shownPhotos
                 if !photos.isEmpty {
-                    TrailPhotoStrip(photos: photos, more: nil, size: 72) { _ in }
+                    TrailPhotoStrip(photos: photos, more: nil, size: 72)
                 }
                 Text(notice.byline).font(.footnote).foregroundStyle(.secondary)
             }
@@ -56,15 +55,9 @@ struct StewardCardRows: View {
             Text(tags).font(.footnote).foregroundStyle(.secondary)
         }
         if let workday = card.workday {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(workday.title).font(.subheadline.weight(.semibold))
-                    Text(workday.line).font(.footnote).foregroundStyle(.secondary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .combine)
-                AppSecondaryButton(workday.helpOut) { openWorkday(workday.event) }
-            }
+            AppItemRow(
+                Text(workday.title).font(.subheadline.weight(.semibold)), lines: [Text(workday.line)],
+                leading: { EmptyView() }, trailing: { AppSecondaryButton(workday.helpOut) { openWorkday(workday.event) } })
         }
     }
 }
@@ -75,26 +68,6 @@ struct StatusLineBand: View {
     let line: TrailStatusLine
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Image(line.closed ? AppIcon.closed : AppIcon.check)
-                .foregroundStyle(line.closed ? AnyShapeStyle(.error) : AnyShapeStyle(.secondary))
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(line.title).font(.subheadline.weight(.semibold))
-                if let source = line.source {
-                    // The system's secondary label colour, not the hierarchical style, which would be the band's red dimmed.
-                    Text(source).font(.footnote).foregroundStyle(Color.secondary)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .foregroundStyle(line.closed ? AnyShapeStyle(.error) : AnyShapeStyle(.primary))
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .background(
-            line.closed ? AnyShapeStyle(Color.error.opacity(0.12)) : AnyShapeStyle(Color(.secondarySystemFill)),
-            in: RoundedRectangle(cornerRadius: 8, style: .continuous),
-        )
-        .accessibilityElement(children: .combine)
+        StatusBand(closed: line.closed, title: line.title, detail: line.source, detailTinted: false)
     }
 }

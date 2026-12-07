@@ -144,8 +144,7 @@ fun SegmentPresenter(
         when (event) {
             SegmentEvent.Back -> navigator.pop()
             is SegmentEvent.OpenClub -> navigator.goTo(ClubScreen(event.did))
-            is SegmentEvent.OpenWorkday ->
-                AtUri(event.uri).let { uri -> uri.rkey?.let { navigator.goTo(ClubEventScreen(uri.authority, it)) } }
+            is SegmentEvent.OpenWorkday -> ClubEventScreen.of(event.uri)?.let(navigator::goTo)
             SegmentEvent.Retry -> reload.retry()
             SegmentEvent.ToggleStar -> {
                 val loaded = segment

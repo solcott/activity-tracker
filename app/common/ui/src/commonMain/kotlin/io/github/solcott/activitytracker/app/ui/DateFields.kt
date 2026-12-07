@@ -17,6 +17,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.DateBounds
 import io.github.solcott.activitytracker.data.profile.CalendarDate
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.datetime.todayIn
 
 /** [this] as the date picker's milliseconds: UTC midnight at its start ([CalendarDate.pickerMillis]). */
 fun LocalDate.toPickerMillis(): Long = CalendarDate.pickerMillis(this)
@@ -73,4 +74,24 @@ fun PastDateField(
             onDismiss = { picking = false },
         )
     }
+}
+
+/**
+ * The system's date picker offering today and later days in the device's zone, opened on [initial]: [onPick] gets the day chosen, or null
+ * when confirmed with none, and [onDismiss] closes it either way.
+ */
+@Composable
+fun FutureDatePickerDialog(initial: LocalDate?, onPick: (LocalDate?) -> Unit, onDismiss: () -> Unit) {
+    val clock = LocalClock.current
+    val zone = LocalTimeZone.current
+    val future = remember(clock, zone) { DateBounds(minDateMillis = clock.todayIn(zone).toPickerMillis()) }
+    AppDatePickerDialog(
+        initialSelectedDateMillis = initial?.toPickerMillis(),
+        selectableDates = future,
+        onConfirm = { millis ->
+            onPick(millis?.let(::pickedDate))
+            onDismiss()
+        },
+        onDismiss = onDismiss,
+    )
 }

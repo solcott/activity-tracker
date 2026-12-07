@@ -1541,7 +1541,6 @@
     <string name="steward_closed_until">Closed until %1$s</string>
     <string name="steward_until">Until %1$s</string>
     <string name="steward_per">Per %1$s</string>
-    <string name="steward_ago">%1$s ago</string>
     <string name="steward_closed_per">Closed, per %1$s</string>
     <string name="steward_open_per">Open, per %1$s</string>
     <string name="steward_row_closed">Closed per %1$s</string>

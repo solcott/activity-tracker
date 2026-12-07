@@ -5,7 +5,6 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.fixtures.ContentStates
 import io.github.solcott.activitytracker.app.fixtures.Fixed
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
-import io.github.solcott.activitytracker.app.segment.TrailStewardTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Handle
@@ -30,6 +29,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 
 // Looking after trails (clubs/trail-stewards): Draper Trail Alliance's Stewardship section in each state, its domain setup, and its
 // application.
@@ -214,11 +214,10 @@ object ClubTrailsSamples {
             surface = TrailStatusSheet.surfaceToggles(setOf(TrailCondition.MUDDY)),
             onTrail = TrailStatusSheet.onTrailToggles(setOf(TrailCondition.CLOSED)),
             postedAs =
-                TrailStewardTexts.postedAs(
+                ClubStewardTexts.postedAs(
                     "Draper Trail Alliance",
-                    (Fixed.NOW + 12.days).takeIf { closed },
-                    Fixed.NOW,
-                    zone,
+                    (Fixed.NOW + 12.days).toLocalDateTime(zone).date.takeIf { closed },
+                    Fixed.NOW.toLocalDateTime(zone).date,
                 ),
         )
 

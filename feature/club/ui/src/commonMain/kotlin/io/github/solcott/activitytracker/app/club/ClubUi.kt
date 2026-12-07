@@ -37,13 +37,12 @@ import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.ClubAvatar
+import io.github.solcott.activitytracker.app.ui.ClubBadges
 import io.github.solcott.activitytracker.app.ui.ClubHeaderMosaic
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
-import io.github.solcott.activitytracker.app.ui.DomainBadge
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.ListNote
 import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
-import io.github.solcott.activitytracker.app.ui.MarkBadge
 import io.github.solcott.activitytracker.app.ui.PersonRow
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
@@ -396,14 +395,7 @@ private fun Header(club: ClubView, mosaic: ClubMosaic?, line: AppText?, steward:
                 Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             // The visibility badge, an approved steward's "Steward of 14 trails" and its verified domain (clubs/trail-stewards).
-            val visibility = ClubTexts.visibility(basic)
-            if (visibility != null || steward != null || domain != null) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    visibility?.let { MarkBadge(it.string()) }
-                    steward?.let { MarkBadge(it.string()) }
-                    domain?.let { DomainBadge(it) }
-                }
-            }
+            ClubBadges(ClubTexts.visibility(basic)?.string(), steward?.string(), domain)
         }
     }
 }

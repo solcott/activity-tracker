@@ -65,20 +65,19 @@ struct ClubTrailRowView: View {
     let changeStatus: () -> Void
 
     var body: some View {
-        AppListRow(opens: open) {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: row.name)
-                    Text(row.line).font(.subheadline).foregroundStyle(.secondary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+        // The pill is the row's trailing control, outside its own button, so it takes its own taps.
+        AppItemRow(
+            Text(verbatim: row.name), lines: [Text(row.line)], opens: open,
+            leading: { EmptyView() },
+            trailing: {
                 if canPost {
                     Button(action: changeStatus) { pill }.buttonStyle(.plain)
                 } else {
                     pill
                 }
             }
-        }
+        )
+        .disclosed()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(row.spoken))
         .accessibilityAddTraits(.isButton)
@@ -128,10 +127,6 @@ struct TrailStatusSheetView: View {
     @State private var notice: TextFieldModel
     @State private var picked: [PhotosPickerItem] = []
     @State private var preparing = false
-    @Environment(\.calendar) private var calendar
-    @Environment(\.clock) private var clock
-
-    private static let tile: CGFloat = 72
 
     init(sheet: TrailStatusSheet) {
         self.sheet = sheet
@@ -220,33 +215,13 @@ struct TrailStatusSheetView: View {
         }
     }
 
-    /// Reopens: the day picked, from today on, with No date to clear it; or No date, which picks tomorrow when tapped.
-    @ViewBuilder private var reopens: some View {
-        if let day = sheet.reopensOn {
-            DatePicker(
-                selection: .day(day, in: calendar) { send(TrailStatusEvent.SetReopens(date: $0)) },
-                in: calendar.startOfDay(for: clock.date)...,
-                displayedComponents: .date
-            ) {
-                Text(sheet.reopensLabel)
-            }
-            Button {
-                send(TrailStatusEvent.SetReopens(date: nil))
-            } label: {
-                Text(.stewardNoDate)
-            }
-        } else {
-            Button {
-                let tomorrow = calendar.date(byAdding: .day, value: 1, to: clock.date) ?? clock.date
-                send(TrailStatusEvent.SetReopens(date: CalendarDay(tomorrow, in: calendar).localDate))
-            } label: {
-                LabeledContent {
-                    Text(sheet.reopensText)
-                } label: {
-                    Text(sheet.reopensLabel).foregroundStyle(.primary)
-                }
-            }
-        }
+    /// Reopens: the day picked, from today on, with No date to clear it; or a calendar button opening the days from today.
+    private var reopens: some View {
+        OptionalDayRow(
+            label: .stewardReopens, shown: sheet.reopensOn != nil ? sheet.reopensText : nil, day: sheet.reopensOn,
+            chooseLabel: .stewardReopens, clearLabel: .stewardNoDate,
+            pick: { send(TrailStatusEvent.SetReopens(date: $0)) },
+            clear: { send(TrailStatusEvent.SetReopens(date: nil)) }, future: true)
     }
 
     /// One group of tags as chips (`ConditionTagChips`), filled while chosen.
@@ -260,47 +235,11 @@ struct TrailStatusSheetView: View {
 
     /// The photos picked so far, each with Remove; then, while the update can hold more, the library's picker.
     private var photos: some View {
-        Section {
-            let chosen = sheet.shownPhotos
-            if !chosen.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(chosen, id: \.key) { photo in
-                            RemovablePhotoTile(
-                                size: Self.tile, cornerStyle: .continuous, inset: 2,
-                                label: photo.alt.map { Text(verbatim: $0) } ?? Text(.trailPhotosTitle),
-                                removeLabel: Text(.trailReportRemovePicked)
-                            ) {
-                                send(TrailStatusEvent.RemovePhoto(key: photo.key))
-                            } picture: {
-                                RemoteImage(photo.url, maxSize: CGSize(width: Self.tile, height: Self.tile)) {
-                                    Color(.tertiarySystemFill)
-                                }
-                            }
-                        }
-                    }
-                }
-                .scrollClipDisabled()
-                .padding(.vertical, 4)
-            }
-            if sheet.canAddPhotos, sheet.room > 0 {
-                HStack {
-                    PhotosPicker(
-                        selection: $picked, maxSelectionCount: Int(sheet.room), matching: .images, preferredItemEncoding: .current
-                    ) {
-                        Label {
-                            Text(.trailAddPhotos)
-                        } icon: {
-                            Image(.photos)
-                        }
-                    }
-                    .disabled(preparing)
-                    Spacer()
-                    if preparing { AppProgress(small: true) }
-                }
-            }
-        } header: {
-            SectionHeader(Text(.trailPhotosTitle))
+        ReportPhotosSection(
+            photos: sheet.shownPhotos, room: Int(sheet.room), canAdd: sheet.canAddPhotos, picked: $picked, preparing: preparing,
+            addLabel: .trailAddPhotos, remove: { send(TrailStatusEvent.RemovePhoto(key: $0)) }
+        ) {
+            EmptyView()
         }
     }
 

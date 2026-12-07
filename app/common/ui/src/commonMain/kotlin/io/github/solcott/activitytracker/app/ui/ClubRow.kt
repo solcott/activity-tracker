@@ -139,18 +139,8 @@ fun ClubIdentityRow(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                // An approved steward's verified domain and "Steward of 14 trails" (clubs/trail-stewards), as the full header shows them.
-                if (domain != null || steward != null) {
-                    // Wrapping, so a badge moves under the other rather than being squeezed beside it.
-                    FlowRow(
-                        Modifier.padding(top = 2.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        domain?.let { DomainBadge(it) }
-                        steward?.let { MarkBadge(it) }
-                    }
-                }
+                // An approved steward's "Steward of 14 trails" and verified domain (clubs/trail-stewards), as the full header shows them.
+                ClubBadges(visibility = null, steward = steward, domain = domain, Modifier.padding(top = 2.dp))
             }
         }
         trailing()
@@ -208,5 +198,19 @@ fun ClubRowsCard(title: String?, count: Int, modifier: Modifier = Modifier, row:
     Column(modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 16.dp)) {
         title?.let { AppSectionHeader(it) }
         AppStripCard(0 until count) { index, _ -> row(index) }
+    }
+}
+
+/**
+ * A club's badges, in the one order every club header shows them: its [visibility], an approved steward's "Steward of 14 trails" and its
+ * verified [domain]. Wrapping, so a badge moves under the others rather than being squeezed beside them; nothing when there are none.
+ */
+@Composable
+fun ClubBadges(visibility: String?, steward: String?, domain: String?, modifier: Modifier = Modifier) {
+    if (visibility == null && steward == null && domain == null) return
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        visibility?.let { MarkBadge(it) }
+        steward?.let { MarkBadge(it) }
+        domain?.let { DomainBadge(it) }
     }
 }
