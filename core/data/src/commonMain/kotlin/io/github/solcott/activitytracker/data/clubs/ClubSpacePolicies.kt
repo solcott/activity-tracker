@@ -148,7 +148,16 @@ internal suspend fun OwnSpaces.grantClubSpaceWrite(space: SpaceUri) {
     val policy = AtJson.decodeFromJsonElement(GroupPolicy.serializer(), JsonObject(json.filterKeys { it != "\$type" }))
     val writers = setOf(ClubRole.OWNER, ClubRole.ADMIN)
     if (policy.grants.filter { it.role in writers }.all { CLUB_SPACE_WRITE in it.permissions.orEmpty() }) return
-    val grants = policy.grants.map { grant -> if (grant.role in writers) grant.copy(permissions = listOf(CLUB_SPACE_WRITE)) else grant }
+    // The profile-only write CLUB_SPACE_WRITE widens is replaced; every other permission a writer's grant holds stays.
+    val grants =
+        policy.grants.map { grant ->
+            if (grant.role !in writers) grant
+            else
+                grant.copy(
+                    permissions =
+                        grant.permissions.orEmpty().filter { it != PROFILE_ONLY_WRITE && it != CLUB_SPACE_WRITE } + CLUB_SPACE_WRITE,
+                )
+        }
     val updated = buildJsonObject {
         json.forEach { (key, value) -> if (key != GRANTS) put(key, value) }
         put(GRANTS, AtJson.encodeToJsonElement(ListSerializer(GroupPolicy.Grant.serializer()), grants))
@@ -157,6 +166,9 @@ internal suspend fun OwnSpaces.grantClubSpaceWrite(space: SpaceUri) {
 }
 
 private const val GRANTS = "grants"
+
+/** What owners and admins wrote in the club space before stewardship applications: the profile alone. */
+private const val PROFILE_ONLY_WRITE = "space:${Nsid.SPACE_CLUB}?collection=${Nsid.CLUB_PROFILE}"
 
 /** What the page shows of a club the AppView can't read (clubs/club-page): its handle, and nothing it would have to read. */
 internal fun unavailableClub(did: Did, handle: Handle): ClubView =
