@@ -58,6 +58,25 @@ class GeneratorTest {
     }
 
     @Test
+    fun `a def a hand-written union lists writes its type`() {
+        lexicon("com.example.view", """{"main": {"type": "object", "properties": {"a": {"type": "string"}}}}""")
+        lexicon(
+            "org.other.list",
+            """{"main": {"type": "object", "properties": {"items": {"type": "array", "items": """ +
+                """{"type": "union", "refs": ["com.example.view"]}}}}}""",
+        )
+        val code = generate()
+        assertTrue("public val type: String = TYPE" in code && "const val TYPE: String = \"com.example.view\"" in code, code)
+    }
+
+    @Test
+    fun `a def no union lists writes no type`() {
+        lexicon("com.example.view", """{"main": {"type": "object", "properties": {"a": {"type": "string"}}}}""")
+        val code = generate()
+        assertTrue("TYPE" !in code, code)
+    }
+
+    @Test
     fun `a property named self needs another name`() {
         lexicon("com.example.thing", """{"main": {"type": "object", "properties": {"self": {"type": "string"}}}}""")
         val error = assertFailsWith<IllegalStateException> { generate() }
