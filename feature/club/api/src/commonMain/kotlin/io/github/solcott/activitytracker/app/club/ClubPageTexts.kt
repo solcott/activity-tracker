@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.app.calendar.WeekDay
 import io.github.solcott.activitytracker.app.calendar.WeekStrip
 import io.github.solcott.activitytracker.app.interactions.CommentsState
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.DomainText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.units.UnitSystem
@@ -81,6 +82,7 @@ object ClubPageTexts {
             when (tab) {
                 ClubTab.Feed -> "club_tab_feed"
                 ClubTab.Events -> "club_tab_events"
+                ClubTab.Trails -> "steward_tab"
                 ClubTab.Discussions -> "club_tab_discussions"
                 ClubTab.Stats -> "club_tab_stats"
                 ClubTab.About -> "club_tab_about"
@@ -97,10 +99,14 @@ object ClubPageTexts {
             state.view?.basic?.let(ClubTexts::place)?.let { place -> AppText.dotted(place, members) } ?: members
         }
 
-    /** What the identity row reads as (design D9): "Lone Peak Riders, Draper, Utah, 37 members". */
+    /**
+     * What the identity row reads as (design D9): "Lone Peak Riders, Draper, Utah, 37 members", then an approved steward's "Verified domain
+     * drapertrails.org, Steward of 14 trails" (clubs/trail-stewards).
+     */
     fun identitySpoken(state: ClubState): AppText? =
         state.view?.basic?.displayName?.let { name ->
-            compactLine(state)?.let { AppText.named("club_identity_spoken", AppText.written(name), it) } ?: AppText.written(name)
+            val parts = listOfNotNull(compactLine(state), state.domain?.let(DomainText::description), state.stewardBadge)
+            parts.fold<AppText, AppText>(AppText.written(name)) { spoken, part -> AppText.named("club_identity_spoken", spoken, part) }
         }
 
     /** What the feed says with nothing in it. */

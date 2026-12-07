@@ -30,6 +30,7 @@ import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.clubs.ClubSignIn
 import io.github.solcott.activitytracker.data.clubs.ClubStats
 import io.github.solcott.activitytracker.data.clubs.ClubStatsRepository
+import io.github.solcott.activitytracker.data.clubs.ClubTrailRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.lexicon.Did
@@ -79,6 +80,7 @@ fun ClubPresenter(
     clock: Clock,
     listingAsks: ClubListingAsks,
     eventsRepo: ClubEventRepository,
+    trailsRepo: ClubTrailRepository,
 ): ClubState {
     val reload = rememberReload()
     val content = produceRetainedContentState<ClubView?>(null, reload.key) { clubs.clubOutcome(screen.club) }
@@ -200,6 +202,19 @@ fun ClubPresenter(
         ) {
             error = it
         }
+    // Our trails (clubs/trail-stewards) load while shown, for anyone, once the club is an approved steward.
+    val trails =
+        rememberClubTrails(
+            club,
+            shown = shell.tab == ClubTab.Trails,
+            reloadKey = reload.key,
+            navigator = navigator,
+            trailsRepo = trailsRepo,
+            clubs = clubs,
+            signIn = signIn,
+            flights = flights,
+            clock = clock,
+        )
     val week = rememberClubWeek(club?.basic?.did?.takeIf { shell.isMember }, events.eventsOn, reload.key, eventsRepo, statsRepo, clock)
     // The pages aren't cached, so a like is laid over the listed activity once it's queued.
     val activityEvents = rememberActivityListEventSink(navigator, activities, onLike = { page.showLocalLike(feed, it) }) { error = it }
@@ -291,8 +306,12 @@ fun ClubPresenter(
         seriesDates = events.seriesDates,
         week = week,
         allMembersShown = allMembersShown,
+        trails = trails.content,
+        canPostTrails = trails.canPost,
+        statusSheet = trails.sheet,
     ) { event ->
         if (discussions.on(event)) return@ClubState
+        if (trails.on(event)) return@ClubState
         if (events.on(event)) return@ClubState
         when (event) {
             ClubEvent.Back -> navigator.pop()
@@ -398,7 +417,11 @@ fun ClubPresenter(
             ClubEvent.TurnOnEvents,
             is ClubEvent.OpenSeries,
             ClubEvent.CloseSeries,
-            ClubEvent.LoadMoreSeries -> Unit
+            ClubEvent.LoadMoreSeries,
+            is ClubEvent.OpenTrail,
+            is ClubEvent.ChangeTrailStatus,
+            ClubEvent.PostToSeveral,
+            ClubEvent.RetryTrails -> Unit
         }
     }
 }

@@ -98,11 +98,13 @@ fun ClubSettingsUi(state: ClubSettingsState, modifier: Modifier = Modifier) {
                 if (state.canEditAccess) access(state, open, toggle)
                 if (state.canEditClub) rules(state, open, toggle)
                 if (state.canEditClub) features(state)
+                stewardship(state)
                 if (state.isOwner) ownership(state)
             }
         }
     }
     ClubSettingsDialogs(state)
+    state.stewardship?.setup?.let { DomainSetupSheet(it, state.eventSink) }
 }
 
 /** A strip's key in [ClubSettingsUi]'s one open strip. */

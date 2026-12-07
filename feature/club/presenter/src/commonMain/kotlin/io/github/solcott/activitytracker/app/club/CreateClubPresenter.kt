@@ -26,6 +26,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubPlace
 import io.github.solcott.activitytracker.lexicon.app.ClubProfileRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
 import io.github.solcott.activitytracker.lexicon.app.PlaceView
+import io.github.solcott.activitytracker.lexicon.app.of
 import io.github.solcott.activitytracker.lexicon.atgrp.AboutRecord
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
@@ -98,6 +99,7 @@ private fun clubForm(navigator: Navigator, clubs: ClubRepository, editing: Did?)
     var home by rememberRetained { mutableStateOf<PlaceView?>(null) }
     var homeMode by rememberSaveable { mutableStateOf(HomeMode.Search) }
     var pin by rememberRetained { mutableStateOf<Pair<Int, Int>?>(null) }
+    var kind by rememberSaveable { mutableStateOf(ClubKind.CLUB) }
     var visibility by rememberSaveable { mutableStateOf(ClubVisibility.PUBLIC) }
     var joinPolicy by rememberSaveable { mutableStateOf(JoinPolicy.APPROVAL) }
     var membersShown by rememberSaveable { mutableStateOf(false) }
@@ -128,6 +130,7 @@ private fun clubForm(navigator: Navigator, clubs: ClubRepository, editing: Did?)
                 name.setTextAndPlaceCursorAtEnd(read.about.displayName)
                 about.setTextAndPlaceCursorAtEnd(read.about.description.orEmpty())
                 sports = read.profile?.sports.orEmpty()
+                kind = ClubKind.of(read.profile?.kind)
                 home =
                     read.profile?.let { profile ->
                         profile.homeLocation?.let { PlaceView(it.name, lat = it.lat, lng = it.lng, area = profile.homeArea) }
@@ -156,6 +159,7 @@ private fun clubForm(navigator: Navigator, clubs: ClubRepository, editing: Did?)
             pinLat = pin?.first,
             pinLng = pin?.second,
             pinName = pinName,
+            kind = kind,
             visibility = visibility,
             joinPolicy = joinPolicy,
             membersShown = membersShown,
@@ -182,6 +186,7 @@ private fun clubForm(navigator: Navigator, clubs: ClubRepository, editing: Did?)
                 pin?.takeIf { state.canUsePin }
                     ?.let { (lat, lng) -> home = PlaceView(pinName.text.trim().toString(), lat = lat, lng = lng) }
             CreateClubEvent.ClearHome -> home = null
+            is CreateClubEvent.KindChanged -> kind = ClubKind.of(event.kind)
             is CreateClubEvent.VisibilityChanged -> visibility = event.visibility
             is CreateClubEvent.JoinPolicyChanged -> joinPolicy = event.joinPolicy
             is CreateClubEvent.MembersShownChanged -> membersShown = event.shown
@@ -242,6 +247,7 @@ private fun editedRecords(state: CreateClubState, read: ClubProfileEdit): Pair<A
     val profile =
         (read.profile ?: ClubProfileRecord(state.sports, createdAt = Clock.System.now(), kind = ClubKind.CLUB)).copy(
             sports = state.sports,
+            kind = state.kind,
             homeLocation = placeOf(state.home),
             homeArea = state.home?.area,
             cover = read.profile?.cover.takeIf { state.keptCover },
@@ -268,7 +274,7 @@ private fun draftOf(state: CreateClubState): ClubDraft {
                 createdAt = Clock.System.now(),
                 homeLocation = placeOf(home),
                 homeArea = home?.area,
-                kind = ClubKind.CLUB,
+                kind = state.kind,
                 unlisted = (state.visibility == ClubVisibility.UNLISTED).takeIf { it },
                 membersShown = (state.membersShown && state.offersMembersShown).takeIf { it },
             ),

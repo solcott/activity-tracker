@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.app.club.ClubThreadScreen
 import io.github.solcott.activitytracker.app.club.ClubsHomeScreen
 import io.github.solcott.activitytracker.app.club.CreateClubScreen
 import io.github.solcott.activitytracker.app.club.EditClubProfileScreen
+import io.github.solcott.activitytracker.app.club.StewardshipApplicationScreen
 import io.github.solcott.activitytracker.app.comments.CommentsScreen
 import io.github.solcott.activitytracker.app.detail.ActivityDataScreen
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
@@ -206,6 +207,8 @@ object AppLinkRoutes {
             listOf(CLUB_SETTINGS) -> listOf(ClubScreen(club), ClubSettingsScreen(club))
             listOf(CLUB_SETTINGS, CLUB_PROFILE) -> listOf(ClubScreen(club), ClubSettingsScreen(club), EditClubProfileScreen(club))
             listOf(CLUB_SETTINGS, CLUB_REVIEW) -> listOf(ClubScreen(club), ClubSettingsScreen(club), ClubReviewScreen(club))
+            listOf(CLUB_SETTINGS, CLUB_STEWARDSHIP) ->
+                listOf(ClubScreen(club), ClubSettingsScreen(club), StewardshipApplicationScreen(club))
             else -> null
         }
 
@@ -224,6 +227,7 @@ object AppLinkRoutes {
             is EditClubProfileScreen -> AppLink.of(CLUB, screen.club, CLUB_SETTINGS, CLUB_PROFILE)
             // The report it opens on is how it was reached, not where: the link opens the queue from its start.
             is ClubReviewScreen -> AppLink.of(CLUB, screen.club, CLUB_SETTINGS, CLUB_REVIEW)
+            is StewardshipApplicationScreen -> AppLink.of(CLUB, screen.club, CLUB_SETTINGS, CLUB_STEWARDSHIP)
             is ClubEventScreen -> AppLink.of(CLUB, screen.club, CLUB_EVENT, screen.rkey)
             is ClubThreadScreen ->
                 AtUri.parseOrNull(screen.thread)
@@ -548,6 +552,7 @@ object AppLinkRoutes {
     private const val CLUB_SETTINGS = "settings"
     private const val CLUB_PROFILE = "profile"
     private const val CLUB_REVIEW = "review"
+    private const val CLUB_STEWARDSHIP = "stewardship"
     private const val STARRED_SEGMENTS = "starred-segments"
     private const val FOLLOW_REQUESTS = "follow-requests"
     private const val INVITES = "invites"

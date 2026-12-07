@@ -20,6 +20,7 @@ import io.github.solcott.activitytracker.app.uiErrorOf
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.clubs.ClubDiscussionRepository
 import io.github.solcott.activitytracker.data.clubs.ClubDiscussionScopeMissingException
+import io.github.solcott.activitytracker.data.clubs.ClubDomainNotPointingException
 import io.github.solcott.activitytracker.data.clubs.ClubJoinRequest
 import io.github.solcott.activitytracker.data.clubs.ClubModerationRepository
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
@@ -30,12 +31,14 @@ import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ClubAccess
+import io.github.solcott.activitytracker.lexicon.app.ClubKind
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberListVisibility
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberView
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.ClubRuleView
 import io.github.solcott.activitytracker.lexicon.app.ClubView
 import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
+import io.github.solcott.activitytracker.lexicon.app.of
 import io.github.solcott.activitytracker.lexicon.atgrp.RuleRecord
 import io.github.solcott.activitytracker.textfield.clearText
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
@@ -66,6 +69,11 @@ fun ClubSettingsPresenter(
     val content = produceRetainedContentState<ClubView?>(null, reload.key) { clubs.clubOutcome(screen.club) }
     val club = content.data
     val memberFilter = rememberTextFieldState()
+    // Stewardship (clubs/trail-stewards): the domain setup sheet's field, and the domain its last check answered for.
+    val domainField = rememberTextFieldState()
+    var domainSetupOpen by rememberRetained { mutableStateOf(false) }
+    var checkedDomain by rememberRetained { mutableStateOf<Pair<String, Boolean>?>(null) }
+    var domainError by rememberRetained { mutableStateOf<UiError?>(null) }
     val ruleTitle = rememberTextFieldState()
     val ruleText = rememberTextFieldState()
     var part by rememberRetained { mutableStateOf(ClubSettingsPart.People) }
@@ -222,6 +230,64 @@ fun ClubSettingsPresenter(
 
     val memberQuery = memberFilter.text.toString()
 
+    // Manage club's Stewardship section, for an organization's owners and admins.
+    val typedDomain = domainField.text.toString().trim().lowercase()
+    val managesOrganization =
+        club?.basic?.kind?.let(ClubKind::of) == ClubKind.ORGANIZATION &&
+            club.basic.viewer?.roles.orEmpty().any { it == ClubRole.OWNER || it == ClubRole.ADMIN }
+    val stewardship =
+        club
+            ?.takeIf { managesOrganization }
+            ?.let { loaded ->
+                StewardshipSection(
+                    domain = loaded.basic.domain?.value,
+                    handle = loaded.basic.handle.value,
+                    stewardship = loaded.stewardship,
+                    setup =
+                        if (domainSetupOpen) {
+                            DomainSetup(
+                                club = loaded.basic.did.value,
+                                domain = domainField,
+                                typed = typedDomain,
+                                checking = flights.isRunning(DomainCheck),
+                                ready = checkedDomain?.takeIf { it.first == typedDomain }?.second,
+                                saving = flights.isRunning(DomainUse),
+                                error = domainError,
+                            )
+                        } else null,
+                )
+            }
+
+    fun checkDomain() {
+        val did = club?.basic?.did ?: return
+        val domain = typedDomain
+        domainError = null
+        flights.launch(DomainCheck) {
+            runSuspendCatching { clubs.domainReady(did, domain) }
+                .onSuccess { checkedDomain = domain to it }
+                .onFailure { domainError = uiErrorOf(UiError.Kind.CheckDomain, it) }
+        }
+    }
+
+    fun useDomain() {
+        val did = club?.basic?.did ?: return
+        val domain = typedDomain
+        domainError = null
+        flights.launch(DomainUse) {
+            runSuspendCatching { clubs.useDomain(did, domain) }
+                .onSuccess {
+                    domainSetupOpen = false
+                    domainField.clearText()
+                    checkedDomain = null
+                    reload.retry()
+                }
+                .onFailure {
+                    if (it is ClubDomainNotPointingException) checkedDomain = domain to false
+                    else domainError = uiErrorOf(UiError.Kind.UseDomain, it)
+                }
+        }
+    }
+
     return ClubSettingsState(
         content = content,
         part = part,
@@ -256,8 +322,21 @@ fun ClubSettingsPresenter(
         confirmingDelete = confirmingDelete,
         confirmingAppAccessOff = confirmingAppAccessOff,
         editingRule = editingRule,
+        stewardship = stewardship,
     ) { event ->
         when (event) {
+            ClubSettingsEvent.OpenDomainSetup -> {
+                domainSetupOpen = true
+                domainError = null
+            }
+            ClubSettingsEvent.CloseDomainSetup -> {
+                domainSetupOpen = false
+                domainError = null
+            }
+            ClubSettingsEvent.CheckDomain -> if (stewardship?.setup?.canCheck == true) checkDomain()
+            ClubSettingsEvent.UseDomain -> if (stewardship?.setup?.canUse == true) useDomain()
+            ClubSettingsEvent.ApplyToSteward ->
+                if (stewardship?.canApply == true) navigator.goTo(StewardshipApplicationScreen(club.basic.did.value))
             ClubSettingsEvent.Back -> navigator.pop()
             ClubSettingsEvent.Review -> navigator.goTo(ClubReviewScreen(screen.club))
             ClubSettingsEvent.Retry -> reload.retry()
@@ -416,6 +495,12 @@ private object HANDOVER
 
 /** Deleting the club. */
 private object DELETE
+
+/** Checking the typed domain, in flight. */
+private object DomainCheck
+
+/** Making the checked domain the club's handle, in flight. */
+private object DomainUse
 
 /** The roles that review a club's reports. */
 private val MODERATING_ROLES = setOf(ClubRole.OWNER, ClubRole.ADMIN, ClubRole.MODERATOR)

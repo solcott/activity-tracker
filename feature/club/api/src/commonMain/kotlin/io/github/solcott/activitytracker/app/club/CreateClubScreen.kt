@@ -8,10 +8,13 @@ import io.github.solcott.activitytracker.app.MapCameraRequest
 import io.github.solcott.activitytracker.app.SegmentsMap
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.ChoiceOption
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.lexicon.app.ClubKind
 import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
 import io.github.solcott.activitytracker.lexicon.app.PlaceView
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
+import io.github.solcott.activitytracker.lexicon.app.of
 import io.github.solcott.activitytracker.lexicon.atgrp.AboutRecord
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 import io.github.solcott.activitytracker.lexicon.graphemeCount
@@ -66,6 +69,8 @@ data class CreateClubState(
     val pinLng: Int? = null,
     /** The pinned place's name, typed. */
     val pinName: TextFieldState,
+    /** A [ClubKind] value: a club, or a trail organization (clubs/trail-stewards), which may apply to look after trails. */
+    val kind: String = ClubKind.CLUB,
     /** A [ClubVisibility] value; Public by default. */
     val visibility: String = ClubVisibility.PUBLIC,
     /** A [JoinPolicy] value; Approve requests by default. */
@@ -182,6 +187,8 @@ sealed interface CreateClubEvent {
 
     data object ClearHome : CreateClubEvent
 
+    data class KindChanged(val kind: String) : CreateClubEvent
+
     data class VisibilityChanged(val visibility: String) : CreateClubEvent
 
     data class JoinPolicyChanged(val joinPolicy: String) : CreateClubEvent
@@ -226,6 +233,7 @@ object CreateClubLimits {
 private val CLUB_HANDLE = Regex("^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$")
 
 /** What Create club's strips say (dev/shared-display-text). */
+@Suppress("TooManyFunctions") // One text per strip and choice.
 object CreateClubTexts {
     /** The page's title: Edit profile for a club's own profile, else Create club. */
     fun title(editing: Boolean): AppText = AppText.named(if (editing) "club_edit_profile" else "create_club_title")
@@ -270,6 +278,18 @@ object CreateClubTexts {
             state.editing -> AppText.named("create_club_bar_save_line")
             else -> AppText.dotted(AppText.written(state.fullHandle.orEmpty()), visibility(state.visibility), joinPolicy(state.joinPolicy))
         }
+
+    /** Club or Trail organization. */
+    fun kind(kind: String): AppText = AppText.named("create_club_kind_${ClubKind.of(kind)}")
+
+    /** What a kind is: a club, or a trail organization that may apply to look after trails. */
+    fun kindHelp(kind: String): AppText = AppText.named("create_club_kind_${ClubKind.of(kind)}_help")
+
+    /** The kinds, in order. */
+    val kinds: ImmutableList<String> = persistentListOf(ClubKind.CLUB, ClubKind.ORGANIZATION)
+
+    /** Each kind with what it is, keyed by a [ClubKind] value. */
+    val kindOptions: ImmutableList<ChoiceOption> = kinds.map { ChoiceOption(it, kind(it), kindHelp(it)) }.toImmutableList()
 
     /** The cover and avatar picker's actions and names (design D5). */
     fun photoAction(has: Boolean): AppText = AppText.named(if (has) "create_club_photo_change" else "create_club_photo_add")
