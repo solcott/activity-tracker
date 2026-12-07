@@ -1,8 +1,7 @@
-package io.github.solcott.activitytracker.data.streams
+package io.github.solcott.activitytracker.data.activity
 
 import io.github.solcott.activitytracker.activityfile.PerSecond
 import io.github.solcott.activitytracker.activityfile.TimedValue
-import io.github.solcott.activitytracker.data.activity.CombinedRoute
 import io.github.solcott.activitytracker.location.zoneIndex
 import kotlin.math.roundToInt
 

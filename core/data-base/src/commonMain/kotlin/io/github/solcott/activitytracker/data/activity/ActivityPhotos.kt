@@ -4,7 +4,6 @@ import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.lexicon.app.ActivityMedia
 import io.github.solcott.activitytracker.lexicon.app.ActivityMediaView
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
-import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.AspectRatio
 import io.github.solcott.activitytracker.lexicon.app.Visibility
@@ -23,34 +22,6 @@ class NewPhoto(val bytes: ByteArray, val mimeType: String, val width: Int, val h
 
     override fun hashCode(): Int = 31 * (31 * (31 * bytes.contentHashCode() + mimeType.hashCode()) + width) + height
 }
-
-/** One entry of an activity's edited media list, in order. */
-sealed interface MediaEdit {
-    /** A photo the record already has, named by its blob's CID. */
-    data class Keep(val cid: String) : MediaEdit
-
-    data class Add(val photo: NewPhoto) : MediaEdit
-}
-
-/**
- * The athlete's changes to their activity's details. Blank text clears a field; a null [diveSite] leaves the site as it is (the activity
- * isn't a dive). [cardPreview] is what its feed card shows ([ActivityRecord.cardPreview], feed/feed-cards), null for automatic. [type] is
- * its sport and sub-sport, null to leave them as they are. [clubsHidden] keeps it off club feeds (clubs/club-feed), null to leave it as it
- * is.
- */
-data class ActivityEdit(
-    val title: String,
-    val description: String,
-    val diveSite: String?,
-    val media: List<MediaEdit>,
-    val cardPreview: String? = null,
-    val type: ActivityType? = null,
-    val clubsHidden: Boolean? = null,
-)
-
-/** The blob CID of a photo the record holds, or null for a kind this client doesn't know. */
-val ActivityMedia.cid: String?
-    get() = (this as? ActivityMedia.Image)?.image?.ref?.link
 
 /**
  * The bytes of photos this device uploaded this session, by blob CID, until the AppView serves them. A non-public activity's photo lives in
@@ -101,7 +72,7 @@ fun photoCid(url: String): String = url.substringBefore('?').substringBefore('#'
  * Uploads [photo] to the athlete's PDS, as a member of [ActivityRecord.media], and [held] keeps its bytes. The record must be written soon
  * or the PDS drops it.
  */
-internal suspend fun SessionClients.upload(photo: NewPhoto, held: HeldPhotos): ActivityMedia.Image =
+suspend fun SessionClients.upload(photo: NewPhoto, held: HeldPhotos): ActivityMedia.Image =
     ActivityMedia.Image(
             image = pds.uploadBlob(photo.bytes, photo.mimeType),
             aspectRatio = AspectRatio(photo.width.coerceAtLeast(1), height = photo.height.coerceAtLeast(1)),
@@ -114,7 +85,7 @@ internal suspend fun SessionClients.upload(photo: NewPhoto, held: HeldPhotos): A
  * ([ownBlobUrl]), but a non-public one can't (the PDS's public endpoint refuses a blob only a space holds), so it keeps its held URL and
  * shows as a placeholder.
  */
-internal fun mediaViews(
+fun mediaViews(
     record: ActivityRecord,
     served: List<ActivityMediaView>?,
     visibility: String,

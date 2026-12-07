@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.data.activity
 
-import io.github.solcott.activitytracker.data.streams.StreamAnalytics
 import io.github.solcott.activitytracker.location.LocationSample
 import io.github.solcott.activitytracker.location.TrackMath
 

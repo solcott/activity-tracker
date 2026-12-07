@@ -1,4 +1,4 @@
-package io.github.solcott.activitytracker.data.streams
+package io.github.solcott.activitytracker.data.activity
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

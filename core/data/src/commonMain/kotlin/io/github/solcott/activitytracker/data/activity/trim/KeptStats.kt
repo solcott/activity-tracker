@@ -1,7 +1,7 @@
 package io.github.solcott.activitytracker.data.activity.trim
 
 import io.github.solcott.activitytracker.activityfile.PerSecond
-import io.github.solcott.activitytracker.data.streams.StreamAnalytics
+import io.github.solcott.activitytracker.data.activity.StreamAnalytics
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import kotlin.math.roundToInt
 
