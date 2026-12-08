@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.browse
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -8,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import com.slack.circuit.retained.rememberRetained
 import io.github.solcott.activitytracker.app.MapSegmentLine
 import io.github.solcott.activitytracker.app.MapViewport
 import io.github.solcott.activitytracker.app.rememberSearchPaging
@@ -222,6 +224,24 @@ fun MapBrowse.areaRequest(searching: Boolean): MapViewport? = viewport?.takeIf {
 
 /** The box a name search in [MapBrowse.scope] covers: the map's in This area when it's close enough to search, else everywhere (null). */
 fun MapBrowse.nameBox(viewport: MapViewport?): MapViewport? = viewport?.takeIf { scope == NameScope.ThisArea && !it.tooWide }
+
+/**
+ * A browse screen's [MapBrowse], retained: it opens where the athlete is, else at [fallback] (where their latest activity with a map
+ * started), else nowhere, and recentres on the athlete when asked.
+ */
+@Composable
+fun rememberMapBrowse(locator: PlaceLocator, fallback: suspend () -> GeoPoint?): MapBrowse {
+    val browse = rememberRetained { MapBrowse(locator.permission()) }
+    val latestFallback by rememberUpdatedState(fallback)
+    LaunchedEffect(browse.permission) { browse.locate(locator) { latestFallback() } }
+    LaunchedEffect(browse.recenterRequests) { browse.recenter(locator) }
+    return browse
+}
+
+/** Retry on a browse screen: the name search when one is typed ([searching]), else the area. */
+fun MapBrowse.retry(searching: Boolean, results: Paging<*, *>) {
+    if (searching) results.retry() else areaRetry++
+}
 
 /**
  * The area's content for a browse screen: [load]ed for the map's [MapBrowse.areaRequest] while no name is searched ([searching]), the map

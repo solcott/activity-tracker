@@ -1,7 +1,6 @@
 package io.github.solcott.activitytracker.app.segment
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -13,9 +12,10 @@ import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.screen.Screen
 import io.github.solcott.activitytracker.app.MapSegmentLine
 import io.github.solcott.activitytracker.app.MapViewport
-import io.github.solcott.activitytracker.app.browse.MapBrowse
 import io.github.solcott.activitytracker.app.browse.areaContent
 import io.github.solcott.activitytracker.app.browse.nameResults
+import io.github.solcott.activitytracker.app.browse.rememberMapBrowse
+import io.github.solcott.activitytracker.app.browse.retry
 import io.github.solcott.activitytracker.app.mapContent
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
@@ -51,17 +51,14 @@ fun SegmentBrowsePresenter(
     // Saveable, so the query (and with it the results) is still there on coming back from a segment.
     val query = rememberTextFieldState()
     val trimmed = query.text.trim().toString()
-    val browse = rememberRetained { MapBrowse(locator.permission()) }
+    // Where to open, once: the athlete's location, else where their latest activity with a map started, else nowhere.
+    val browse = rememberMapBrowse(locator) { feed.latestOwnStart() }
     // The sport chip (null for All), the kind of snow under Ski & snowboard, and the surface under the sports that have one.
     var filter by rememberRetained { mutableStateOf(BrowseFilter()) }
     val surface = filter.surface
     val groups = filter.groups
     // The one sport group rows are narrowed to and rated by, when only one is browsed.
     val narrowed = groups?.singleOrNull()
-
-    // Where to open, once: the athlete's location, else where their latest activity with a map started, else nowhere.
-    LaunchedEffect(browse.permission) { browse.locate(locator) { feed.latestOwnStart() } }
-    LaunchedEffect(browse.recenterRequests) { browse.recenter(locator) }
 
     // The area's segments, while no name is searched and the map is close enough. A new area keeps the last one's lines until it answers;
     // new sport groups drop them (ui/content-loading). The surface only hides rows, so changing it loads nothing.
@@ -137,7 +134,7 @@ fun SegmentBrowsePresenter(
                     open = { navigator.goTo(screenOf(event.uri, openSport(event.uri))) },
                 )
             SegmentBrowseEvent.LoadMore -> results.loadMore()
-            SegmentBrowseEvent.Retry -> if (trimmed.isNotEmpty()) results.retry() else browse.areaRetry++
+            SegmentBrowseEvent.Retry -> browse.retry(searching, results)
             is SegmentBrowseEvent.SportChanged -> filter = filter.withSport(event.sport)
             is SegmentBrowseEvent.SnowChanged -> filter = filter.withSnow(event.snow)
             is SegmentBrowseEvent.SurfaceChanged -> filter = filter.withSurface(event.surface)
