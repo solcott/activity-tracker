@@ -320,17 +320,18 @@ object SegmentPinRows : Table("segment_pins") {
 }
 
 /**
- * An accepted `feed.segmentNameProposal` (segments/segment-names), from its proposer's repo. [state] is a `ProposalState` value. An adopted
- * proposal whose record was deleted keeps its row with [recordGone] set.
+ * A table of proposals locals vote on (segments/segment-names, segments/trail-detail-suggestions): the record and the version votes count
+ * for, what it proposes for, and its lifecycle. [state] (in the column [stateColumn]) is a `ProposalState` value. An adopted proposal whose
+ * record was deleted keeps its row with [recordGone] set.
  */
-object SegmentNameProposals : Table("segment_name_proposals") {
+abstract class ProposalRows(name: String, stateColumn: String) : Table(name) {
+    /** Who proposed it. */
+    abstract val author: Column<String>
     val uri = varchar("uri", 512)
     /** The version votes count for. */
     val cid = varchar("cid", 255)
     val segmentUri = varchar("segment_uri", 512)
-    val proposerDid = varchar("proposer_did", 255)
-    val name = varchar("proposed_name", 1000)
-    val state = varchar("proposal_state", 16)
+    val state = varchar(stateColumn, 16)
     /** When it was accepted, or last edited. */
     val openedAt = long("opened_at")
     val closedAt = long("closed_at").nullable()
@@ -339,6 +340,14 @@ object SegmentNameProposals : Table("segment_name_proposals") {
     val finalDown = integer("final_down").nullable()
     val recordGone = bool("record_gone").default(false)
     override val primaryKey = PrimaryKey(uri)
+}
+
+/** An accepted `feed.segmentNameProposal` (segments/segment-names), from its proposer's repo. */
+object SegmentNameProposals : ProposalRows("segment_name_proposals", stateColumn = "proposal_state") {
+    val proposerDid = varchar("proposer_did", 255)
+    val name = varchar("proposed_name", 1000)
+    override val author: Column<String>
+        get() = proposerDid
 }
 
 /**
@@ -395,26 +404,14 @@ object SegmentNameVotes : Table("segment_name_votes") {
 }
 
 /** A `feed.trailDetailSuggestion` (segments/trail-detail-suggestions), from its author's repo. */
-object TrailDetailSuggestions : Table("trail_detail_suggestions") {
-    val uri = varchar("uri", 512)
-    /** The version votes count for. */
-    val cid = varchar("cid", 255)
-    val segmentUri = varchar("segment_uri", 512)
+object TrailDetailSuggestions : ProposalRows("trail_detail_suggestions", stateColumn = "suggestion_state") {
     val authorDid = varchar("author_did", 255)
     /** A [io.github.solcott.activitytracker.lexicon.app.TrailDetail] name. */
     val detail = varchar("detail", 32)
     /** Only the detail's fields, as a `TrailAttributes` JSON object. */
     val value = text("detail_value")
-    /** A `ProposalState` value. */
-    val state = varchar("suggestion_state", 16)
-    /** When it was accepted, or last edited. */
-    val openedAt = long("opened_at")
-    val closedAt = long("closed_at").nullable()
-    /** The counted totals when it closed. */
-    val finalUp = integer("final_up").nullable()
-    val finalDown = integer("final_down").nullable()
-    val recordGone = bool("record_gone").default(false)
-    override val primaryKey = PrimaryKey(uri)
+    override val author: Column<String>
+        get() = authorDid
 }
 
 /**

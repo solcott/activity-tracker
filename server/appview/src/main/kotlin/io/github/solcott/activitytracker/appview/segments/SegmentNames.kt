@@ -75,17 +75,7 @@ data class SegmentNameRules(
 internal val NAME_PROPOSALS =
     ProposalTable(
         table = SegmentNameProposals,
-        uri = SegmentNameProposals.uri,
-        cid = SegmentNameProposals.cid,
-        subject = SegmentNameProposals.segmentUri,
-        author = SegmentNameProposals.proposerDid,
         topic = null,
-        state = SegmentNameProposals.state,
-        openedAt = SegmentNameProposals.openedAt,
-        closedAt = SegmentNameProposals.closedAt,
-        finalUp = SegmentNameProposals.finalUp,
-        finalDown = SegmentNameProposals.finalDown,
-        recordGone = SegmentNameProposals.recordGone,
         notLabelled = ::notLabelled,
         votes =
             ProposalVotes(

@@ -80,17 +80,7 @@ data class TrailDetailRules(
 internal val TRAIL_SUGGESTIONS =
     ProposalTable(
         table = TrailDetailSuggestions,
-        uri = TrailDetailSuggestions.uri,
-        cid = TrailDetailSuggestions.cid,
-        subject = TrailDetailSuggestions.segmentUri,
-        author = TrailDetailSuggestions.authorDid,
         topic = TrailDetailSuggestions.detail,
-        state = TrailDetailSuggestions.state,
-        openedAt = TrailDetailSuggestions.openedAt,
-        closedAt = TrailDetailSuggestions.closedAt,
-        finalUp = TrailDetailSuggestions.finalUp,
-        finalDown = TrailDetailSuggestions.finalDown,
-        recordGone = TrailDetailSuggestions.recordGone,
         notLabelled = ::notLabelled,
         votes =
             ProposalVotes(

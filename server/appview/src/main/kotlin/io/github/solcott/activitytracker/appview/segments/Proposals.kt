@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.appview.api.LabelValues
 import io.github.solcott.activitytracker.appview.api.notBlocked
 import io.github.solcott.activitytracker.appview.api.notMuted
 import io.github.solcott.activitytracker.appview.api.served
+import io.github.solcott.activitytracker.appview.db.ProposalRows
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.utcDate
 import io.github.solcott.activitytracker.lexicon.Did
@@ -130,27 +131,27 @@ internal class ProposalVotes(
 )
 
 /** A proposal kind's tables, as the shared machinery reads them. */
-@Suppress("LongParameterList") // One column per shared field, named at each kind's single declaration.
 internal class ProposalTable(
-    val table: Table,
-    val uri: Column<String>,
-    /** The version votes count for. */
-    val cid: Column<String>,
-    /** The segment (or dive site) it proposes for. */
-    val subject: Column<String>,
-    val author: Column<String>,
+    val table: ProposalRows,
     /** Within a subject, what proposals compete for (a trail detail); null when every proposal on a subject competes (names). */
     val topic: Column<String>?,
-    val state: Column<String>,
-    val openedAt: Column<Long>,
-    val closedAt: Column<Long?>,
-    val finalUp: Column<Int?>,
-    val finalDown: Column<Int?>,
-    val recordGone: Column<Boolean>,
     /** No label [value] on the proposal (at whichever versions this kind checks) or on its author. */
     val notLabelled: (value: String) -> Op<Boolean>,
     val votes: ProposalVotes,
 ) {
+    val author: Column<String> = table.author
+    val uri: Column<String> = table.uri
+    /** The version votes count for. */
+    val cid: Column<String> = table.cid
+    /** The segment (or dive site) it proposes for. */
+    val subject: Column<String> = table.segmentUri
+    val state: Column<String> = table.state
+    val openedAt: Column<Long> = table.openedAt
+    val closedAt: Column<Long?> = table.closedAt
+    val finalUp: Column<Int?> = table.finalUp
+    val finalDown: Column<Int?> = table.finalDown
+    val recordGone: Column<Boolean> = table.recordGone
+
     /** Proposals with no `!hide` or `!takedown` on them or their author: only these are counted, adopted, or in effect. */
     fun unlabelled(): Op<Boolean> = notLabelled(LabelValues.HIDE) and notLabelled(LabelValues.TAKEDOWN)
 
