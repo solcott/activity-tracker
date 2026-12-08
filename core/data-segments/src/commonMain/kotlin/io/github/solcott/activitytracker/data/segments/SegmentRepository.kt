@@ -2,7 +2,7 @@ package io.github.solcott.activitytracker.data.segments
 
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
+import io.github.solcott.activitytracker.atproto.xrpc.nullWhenNotFound
 import io.github.solcott.activitytracker.data.AREA_CAP
 import io.github.solcott.activitytracker.data.AREA_MAX_REQUESTS
 import io.github.solcott.activitytracker.data.di.SessionClients
@@ -68,13 +68,7 @@ class SegmentRepository(private val clients: SessionClients) {
      * The segment at [uri], or null when the AppView no longer serves it (`NotFound`: deleted, never indexed or taken down), as a starred
      * segment's lookup reads it.
      */
-    suspend fun segmentLookup(uri: AtUri): Outcome<SegmentView?> = outcomeOf {
-        try {
-            segment(uri)
-        } catch (e: XrpcException) {
-            if (e.error == NOT_FOUND) null else throw e
-        }
-    }
+    suspend fun segmentLookup(uri: AtUri): Outcome<SegmentView?> = outcomeOf { nullWhenNotFound { segment(uri) } }
 
     /** [segment] as a stream: loading, then the segment or why it couldn't be read. Each collection reads it again. */
     fun segmentOutcome(uri: AtUri): Flow<Outcome<SegmentView>> = outcomeFlow { segment(uri) }
@@ -228,8 +222,6 @@ class SegmentRepository(private val clients: SessionClients) {
  * on (segments/segment-paths).
  */
 data class AreaSegments(val segments: List<SegmentView>, val capped: Boolean, val paths: List<PathView> = emptyList())
-
-private const val NOT_FOUND = "NotFound"
 
 /** The first segment groups of [segments], in order of their first member, while they fit in [cap] (always the first one). */
 fun wholeGroups(segments: Collection<SegmentView>, cap: Int): List<SegmentView> {

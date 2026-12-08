@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.lexicon.XrpcErrorBody
 import io.github.solcott.activitytracker.lexicon.XrpcParams
 import io.github.solcott.activitytracker.lexicon.XrpcProcedure
 import io.github.solcott.activitytracker.lexicon.XrpcQuery
+import io.github.solcott.activitytracker.lexicon.app.AppViewErrors
 import io.github.solcott.activitytracker.lexicon.atproto.BlobRef
 import io.github.solcott.activitytracker.lexicon.atproto.UploadBlob
 import io.ktor.client.HttpClient
@@ -179,6 +180,14 @@ class XrpcException(
         const val HTTP_ERROR = "HttpError"
     }
 }
+
+/** [block]'s answer, or null when the AppView answers [AppViewErrors.NOT_FOUND]: what it asked for isn't served to this viewer. */
+inline fun <T> nullWhenNotFound(block: () -> T): T? =
+    try {
+        block()
+    } catch (e: XrpcException) {
+        if (e.error == AppViewErrors.NOT_FOUND) null else throw e
+    }
 
 /** Adds credentials to outgoing requests and decides whether a failed response is retryable. */
 interface RequestAuthenticator {

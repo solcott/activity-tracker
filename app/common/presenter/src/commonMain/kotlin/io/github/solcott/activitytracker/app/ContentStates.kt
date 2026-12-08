@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import com.slack.circuit.retained.rememberRetained
+import io.github.solcott.activitytracker.lexicon.app.AppViewErrors
 import io.github.solcott.dataresult.DataError
 import io.github.solcott.dataresult.Origin
 import io.github.solcott.uistate.ContentState
@@ -18,7 +19,7 @@ inline fun <T, R> ContentState<T>.mapContent(transform: (T) -> R): ContentState<
 
 /** Whether [this] failed because the AppView answered `NotFound`: what it names doesn't exist, or the viewer may not see it. */
 val LoadStatus.isNotFound: Boolean
-    get() = this is LoadStatus.Failed && error.let { it is DataError.Api && it.code == NOT_FOUND }
+    get() = this is LoadStatus.Failed && error.let { it is DataError.Api && it.code == AppViewErrors.NOT_FOUND }
 
 /** Whether [this] never loaded and its load failed with `NotFound` ([LoadStatus.isNotFound]), so the page says so instead of an error. */
 val ContentState<*>.isNotFound: Boolean
@@ -67,5 +68,3 @@ fun <T : Any> rememberRetainedExtra(
     }
     return value
 }
-
-private const val NOT_FOUND = "NotFound"

@@ -2,7 +2,7 @@ package io.github.solcott.activitytracker.data.moderation
 
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
+import io.github.solcott.activitytracker.atproto.xrpc.nullWhenNotFound
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -32,10 +32,7 @@ class ModerationRepository(private val clients: SessionClients) {
     }
 
     /** The subject at [uri] as the AppView serves it to moderators; null when it answers `NotFound`, which means not under review. */
-    suspend fun subject(uri: AtUri): GetSubject.Output? =
-        try {
-            clients.appView.query(GetSubject.method, GetSubject.Params(uri))
-        } catch (e: XrpcException) {
-            if (e.error == "NotFound") null else throw e
-        }
+    suspend fun subject(uri: AtUri): GetSubject.Output? = nullWhenNotFound {
+        clients.appView.query(GetSubject.method, GetSubject.Params(uri))
+    }
 }
