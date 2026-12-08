@@ -2538,6 +2538,7 @@
     <string name="units_metric">Metric</string>
     <string name="units_imperial">Imperial</string>
     <string name="manual_duration_label">Duration (minutes)</string>
+    <string name="manual_publish_needs_duration">Enter a duration to save</string>
     <string name="action_save">Save</string>
     <string name="action_saving">Saving…</string>
     <string name="activity_privacy_heading">Privacy</string>

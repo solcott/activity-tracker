@@ -23695,6 +23695,17 @@
         }
       }
     },
+    "manual_publish_needs_duration" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a duration to save"
+          }
+        }
+      }
+    },
     "manual_temperature_label_c" : {
       "extractionState" : "manual",
       "localizations" : {

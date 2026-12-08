@@ -14,7 +14,9 @@ import kotlin.test.assertTrue
 class RecordTextNamesTest {
     @Test
     fun everyNameTheFormChoosesHasItsString() {
-        val texts = UnitSystem.entries.flatMap { listOf(ManualActivityTexts.distanceLabel(it), ManualActivityTexts.temperatureLabel(it)) }
+        val texts =
+            UnitSystem.entries.flatMap { listOf(ManualActivityTexts.distanceLabel(it), ManualActivityTexts.temperatureLabel(it)) } +
+                ManualActivityTexts.needsDuration
         val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources }
         assertTrue(missing.isEmpty(), "No string for $missing")
     }

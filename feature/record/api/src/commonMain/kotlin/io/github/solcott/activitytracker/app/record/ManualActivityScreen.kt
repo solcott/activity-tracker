@@ -4,10 +4,13 @@ import androidx.compose.runtime.Immutable
 import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
+import io.github.solcott.activitytracker.app.PublishesNew
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.edit.ActivityDetailsFields
+import io.github.solcott.activitytracker.app.edit.ActivityFormTexts
 import io.github.solcott.activitytracker.app.edit.ActivityTextLimits
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.units.UnitSystem
@@ -47,7 +50,7 @@ data class ManualActivityState(
      */
     val textsFit: Boolean = ActivityTextLimits.fits(title.text.toString(), details.description.text.toString()),
     val eventSink: (ManualActivityEvent) -> Unit,
-) : CircuitUiState {
+) : CircuitUiState, PublishesNew {
     val valid: Boolean
         get() = durationEntered && textsFit
 
@@ -58,10 +61,36 @@ data class ManualActivityState(
     /** The description, for Swift, whose export leaves out a member named `description` (dev/ios-swift-interop). */
     val about: TextFieldState
         get() = details.about
+
+    /** The bar (DESIGN.md "Save bar"): "Saves to your log". */
+    override val publishTitle: AppText
+        get() = ActivityFormTexts.publishTitle
+
+    /** The sport, who sees it and how many photos, or, until a duration is entered, that one is needed. */
+    override val publishLine: AppText
+        get() =
+            if (durationEntered) {
+                ActivityFormTexts.publishLine(type.selected, visibility.activity, details.media.size)
+            } else {
+                ManualActivityTexts.needsDuration
+            }
+
+    override val publishLabel: AppText
+        get() = LabelText.save(saving)
+
+    override val publishing: Boolean
+        get() = saving
+
+    override val canPublish: Boolean
+        get() = canSave
 }
 
 /** What manual entry says (dev/shared-display-text), chosen here for the shared and the native form. */
 object ManualActivityTexts {
+    /** Why Save waits: "Enter a duration to save". */
+    val needsDuration: AppText
+        get() = AppText.named("manual_publish_needs_duration")
+
     /** The distance field's label, in kilometers or miles. */
     fun distanceLabel(units: UnitSystem): AppText =
         when (units) {
