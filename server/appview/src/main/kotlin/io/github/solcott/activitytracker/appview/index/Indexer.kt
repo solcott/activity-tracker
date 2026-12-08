@@ -54,6 +54,7 @@ import io.github.solcott.activitytracker.appview.db.Paths
 import io.github.solcott.activitytracker.appview.db.Posts
 import io.github.solcott.activitytracker.appview.db.RecordShadows
 import io.github.solcott.activitytracker.appview.db.Reposts
+import io.github.solcott.activitytracker.appview.db.SegmentBoardEfforts
 import io.github.solcott.activitytracker.appview.db.SegmentCandidateRiders
 import io.github.solcott.activitytracker.appview.db.SegmentCreations
 import io.github.solcott.activitytracker.appview.db.SegmentEfforts
@@ -72,6 +73,7 @@ import io.github.solcott.activitytracker.appview.db.TrailReportBlobs
 import io.github.solcott.activitytracker.appview.db.TrailReports
 import io.github.solcott.activitytracker.appview.db.likeStartsWith
 import io.github.solcott.activitytracker.appview.db.tx
+import io.github.solcott.activitytracker.appview.segments.BoardScope
 import io.github.solcott.activitytracker.appview.segments.ClubDomains
 import io.github.solcott.activitytracker.appview.segments.SegmentJobs
 import io.github.solcott.activitytracker.appview.segments.SegmentMatcher
@@ -80,6 +82,7 @@ import io.github.solcott.activitytracker.appview.segments.SegmentPins
 import io.github.solcott.activitytracker.appview.segments.TrailDetailRules
 import io.github.solcott.activitytracker.appview.segments.UriLocks
 import io.github.solcott.activitytracker.appview.segments.recordStewardDomain
+import io.github.solcott.activitytracker.appview.segments.refreshBoardEfforts
 import io.github.solcott.activitytracker.atproto.commentHideRkey
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -260,7 +263,10 @@ class Indexer(
                 when {
                     status == DELETED -> deleteActor(did)
                     event.account.active || status in INACTIVE ->
-                        db.tx { Actors.update({ Actors.did eq did.value }) { it[Actors.status] = status } }
+                        db.tx {
+                            Actors.update({ Actors.did eq did.value }) { it[Actors.status] = status }
+                            refreshBoardEfforts(BoardScope.Author(did.value))
+                        }
                 }
             }
         }
@@ -861,6 +867,7 @@ class Indexer(
         internal val ACCOUNT_ROWS =
             listOf(
                 AccountRows(Activities, Activities.authorDid),
+                AccountRows(SegmentBoardEfforts, SegmentBoardEfforts.authorDid),
                 AccountRows(ActivityMediaBlobs, ActivityMediaBlobs.authorDid),
                 AccountRows(ActivityMembers, ActivityMembers.authorDid),
                 AccountRows(ActivityStreams, ActivityStreams.authorDid),

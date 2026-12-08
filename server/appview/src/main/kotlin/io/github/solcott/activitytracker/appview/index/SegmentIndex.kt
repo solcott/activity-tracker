@@ -8,7 +8,9 @@ import io.github.solcott.activitytracker.appview.db.SegmentTracks
 import io.github.solcott.activitytracker.appview.db.activitiesOfTracks
 import io.github.solcott.activitytracker.appview.db.leftGroup
 import io.github.solcott.activitytracker.appview.db.matchingOn
+import io.github.solcott.activitytracker.appview.segments.BoardScope
 import io.github.solcott.activitytracker.appview.segments.SegmentJobs
+import io.github.solcott.activitytracker.appview.segments.refreshBoardEfforts
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
@@ -90,6 +92,7 @@ internal fun JdbcTransaction.upsertSegmentTrack(record: SegmentTrackRecord, auth
         it[leaderboardExcluded] = record.excludeFromLeaderboards == true
         it[groupExcluded] = record.groupExcluded == true
     }
+    refreshBoardEfforts(BoardScope.Activity(record.activity.value))
     return stored != Triple(cid, revision, record.groupExcluded == true)
 }
 
@@ -106,6 +109,7 @@ internal fun JdbcTransaction.upsertSegmentPrefs(record: SegmentPrefsRecord, auth
         it[hideFromLeaderboards] = record.hideFromLeaderboards == true
     }
     if (!record.matching) dropSegmentMatching(author)
+    refreshBoardEfforts(BoardScope.Author(author.value))
 }
 
 /**
@@ -127,6 +131,7 @@ internal fun JdbcTransaction.upsertLeaderboardBrackets(record: LeaderboardBracke
 internal fun JdbcTransaction.deleteSegmentPrefs(author: Did) {
     SegmentPrefs.deleteWhere { did eq author.value }
     dropSegmentMatching(author)
+    refreshBoardEfforts(BoardScope.Author(author.value))
 }
 
 /** Whether [author]'s segment matching setting is on now. */

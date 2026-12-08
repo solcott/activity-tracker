@@ -83,6 +83,7 @@ import io.github.solcott.activitytracker.appview.segments.OfficialStatusPoller
 import io.github.solcott.activitytracker.appview.segments.SegmentJobOutcomes
 import io.github.solcott.activitytracker.appview.segments.SegmentJobs
 import io.github.solcott.activitytracker.appview.segments.SegmentMatcher
+import io.github.solcott.activitytracker.appview.segments.boardEffortsReady
 import io.github.solcott.activitytracker.appview.sync.BskyBlockBackfill
 import io.github.solcott.activitytracker.appview.sync.ClubDiscovery
 import io.github.solcott.activitytracker.appview.sync.ClubSpaces
@@ -180,7 +181,10 @@ fun main() {
                 }
             // Started before the routes are, so the health page is given them (admin/ingest-health); nothing is served until `start`.
             // Only the worker runs them, and only it mounts the admin site, whose actions drive them.
-            val supervisor = WorkerSupervisor(this, workers, ready = workerLock)
+            // Board efforts derive from the trusted labelers' labels (dev/appview-read-path): once the lock is held, and before any worker
+            // writes, they're rebuilt when those changed since the last build, or were never built.
+            val ready = boardEffortsReady(workerLock, db, config.trustedLabelers)
+            val supervisor = WorkerSupervisor(this, workers, ready = ready)
             val started =
                 startWorkers(
                     supervisor,
@@ -432,7 +436,7 @@ fun Application.appView(
     clubDomains: ClubDomains = ClubDomains(config.clubHandleDomains),
 ) {
     // Labels from these sources apply to what's served; with none configured, none do.
-    LabelSources.trusted = listOfNotNull(config.labeler?.did, config.bskyLabeler?.did)
+    LabelSources.trusted = config.trustedLabelers
     install(CallLogging)
     metrics?.let { installRequestMetrics(it) }
     installRateLimits(config.rateLimits)

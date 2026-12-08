@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.appview.db.Labels
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.segments.recomputeNamesLabelled
 import io.github.solcott.activitytracker.appview.segments.recomputeTrailsLabelled
+import io.github.solcott.activitytracker.appview.segments.refreshBoardEffortsLabelled
 import kotlin.time.Clock
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
@@ -51,6 +52,8 @@ class LabelStore(
             recomputeNamesLabelled(applied.map { it.uri }.distinct())
             // And on an adopted trail detail suggestion, a segment's trail details (segments/trail-detail-suggestions).
             recomputeTrailsLabelled(applied.map { it.uri }.distinct())
+            // And on an athlete or an activity, their board efforts (segments/BoardEfforts.kt).
+            refreshBoardEffortsLabelled(applied.map { it.uri }.distinct())
             LabelCursors.upsert {
                 it[src] = source
                 it[LabelCursors.seq] = seq
