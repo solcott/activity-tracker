@@ -5,6 +5,7 @@ import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.MapViewport
+import io.github.solcott.activitytracker.app.PublishesNew
 import io.github.solcott.activitytracker.app.SegmentsMap
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.text.AppText
@@ -144,11 +145,52 @@ data class StewardshipApplicationState(
     val signingIn: Boolean = false,
     val error: UiError? = null,
     val eventSink: (StewardshipApplicationEvent) -> Unit = {},
-) : CircuitUiState {
-    /** Submit needs trails or an area, every text filled in and within its limit, and nothing being sent. */
+) : CircuitUiState, PublishesNew {
+    /**
+     * Submit needs trails or an area, every text filled in and within its limit, the club signed in (the note at the top offers it), and
+     * nothing being sent.
+     */
     val canSubmit: Boolean
         get() =
-            !submitting && (picked.isNotEmpty() || area != null) && textsFit && picked.size <= ClubStewardshipApplicationRecord.MAX_SUBJECTS
+            !submitting &&
+                !needsClubSignIn &&
+                (picked.isNotEmpty() || area != null) &&
+                textsFit &&
+                picked.size <= ClubStewardshipApplicationRecord.MAX_SUBJECTS
+
+    /** The publish bar's title (DESIGN.md "Save bar"): "Sends your application". */
+    override val publishTitle: AppText
+        get() = AppText.named("steward_publish_title")
+
+    /**
+     * Under it, what keeps Submit back (no trail or area, too many trails, answers missing or too long, the club not signed in); else what
+     * it asks for: "3 trails · Area".
+     */
+    override val publishLine: AppText?
+        get() =
+            when {
+                picked.isEmpty() && area == null -> AppText.named("steward_publish_needs_subject")
+                picked.size > ClubStewardshipApplicationRecord.MAX_SUBJECTS ->
+                    AppText.count("steward_publish_too_many", ClubStewardshipApplicationRecord.MAX_SUBJECTS)
+                !textsFit -> AppText.named("steward_publish_needs_answers")
+                needsClubSignIn -> AppText.named("steward_publish_sign_in")
+                else ->
+                    AppText.dotted(
+                        listOfNotNull(
+                            AppText.countOrNull("steward_publish_trails", picked.size),
+                            area?.let { AppText.named("steward_apply_area") },
+                        ),
+                    )
+            }
+
+    override val publishLabel: AppText
+        get() = AppText.named("steward_apply_submit")
+
+    override val publishing: Boolean
+        get() = submitting
+
+    override val canPublish: Boolean
+        get() = canSubmit
 
     val shownResults: List<ApplicationTrail>
         get() = results.toList()

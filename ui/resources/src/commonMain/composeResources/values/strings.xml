@@ -1620,6 +1620,18 @@
     <string name="steward_apply_relationship">Your relationship to the land manager</string>
     <string name="steward_apply_contact">Contact for the app's operators</string>
     <string name="steward_apply_submit">Submit</string>
+    <string name="steward_publish_title">Sends your application</string>
+    <string name="steward_publish_needs_subject">Add a trail or an area to submit</string>
+    <plurals name="steward_publish_too_many">
+        <item quantity="one">Keep to %1$s trail to submit</item>
+        <item quantity="other">Keep to %1$s trails to submit</item>
+    </plurals>
+    <string name="steward_publish_needs_answers">Answer each question, within its limit, to submit</string>
+    <string name="steward_publish_sign_in">Sign in as the club to submit</string>
+    <plurals name="steward_publish_trails">
+        <item quantity="one">%1$s trail</item>
+        <item quantity="other">%1$s trails</item>
+    </plurals>
     <string name="steward_apply_visible">Anyone who can see your club's page can read this application. Give your organization's contact, not a person's private one.</string>
     <string name="steward_section_note">What you post shows on those trails as the club. A land manager's closure still wins.</string>
     <string name="steward_no_update">No update in 30 days</string>

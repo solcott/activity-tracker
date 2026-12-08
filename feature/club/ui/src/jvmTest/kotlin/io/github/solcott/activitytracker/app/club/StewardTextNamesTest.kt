@@ -22,6 +22,8 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
@@ -135,6 +137,8 @@ class StewardTextNamesTest {
             )
         val setup = listOf(null, true, false).map { DomainSetup("did:plc:draper", textFieldStateOf(""), ready = it) }
         val application = StewardshipApplicationState("did:plc:draper")
+        val trail = ApplicationTrail("at://did:plc:importer/app.activitytracker.feed.path/clark", "Clark's Trail", picked = true)
+        val ready = application.copy(picked = persistentListOf(trail), textsFit = true)
         return listOf(groups.closedHeading, groups.openHeading, row.spoken, row.changeStatus) +
             listOf(
                 sheet.openLabel,
@@ -150,6 +154,16 @@ class StewardTextNamesTest {
                 application.areaLine,
                 application.copy(area = io.github.solcott.activitytracker.lexicon.app.ClubArea(0, 0, 1, 1)).areaLine,
                 application.visibleNote,
+                application.publishTitle,
+                application.publishLabel,
+            ) +
+            listOfNotNull(
+                // Each reason the bar gives for holding Submit, then what a ready application asks for.
+                application.publishLine,
+                ready.copy(textsFit = false).publishLine,
+                ready.copy(needsClubSignIn = true).publishLine,
+                ready.copy(picked = List(501) { trail }.toImmutableList()).publishLine,
+                ready.publishLine,
             ) +
             STATIC.map { AppText.named(it) }
     }

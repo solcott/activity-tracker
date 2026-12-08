@@ -126,7 +126,7 @@ struct DomainSetupSheetView: View {
 
 /// The stewardship application, over Manage club: Trails (the system's search over the name search, its results ticked when added, over
 /// the trails added), Area (the map, with Use this area taking its view), then who the organization is, its relationship to the land
-/// manager and a contact, with Submit in the bar and the note that the application is as readable as the club's page.
+/// manager and a contact, with Submit in the publish bar at the bottom (`SaveBar(publishes:)`) and the note that the application is as readable as the club's page.
 struct StewardshipApplicationView: View {
     let state: StewardshipApplicationState
     @State private var search: TextFieldModel
@@ -196,11 +196,10 @@ struct StewardshipApplicationView: View {
             }
         }
         .disabled(state.submitting)
-        .pageTitle(Text(.stewardApplyTitle), subtitle: state.clubName.isEmpty ? nil : Text(verbatim: state.clubName)) {
-            AppBarAction(.stewardApplySubmit, busy: state.submitting, enabled: state.canSubmit) {
-                send(StewardshipApplicationEvent.Submit.shared)
-            }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            SaveBar(publishes: state) { send(StewardshipApplicationEvent.Submit.shared) }
         }
+        .pageTitle(Text(.stewardApplyTitle), subtitle: state.clubName.isEmpty ? nil : Text(verbatim: state.clubName))
     }
 
     /// Trails as rows, each ticked while added; a tap adds or removes it.
