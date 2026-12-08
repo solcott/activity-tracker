@@ -5,6 +5,7 @@ package io.github.solcott.activitytracker.appview.api
 import io.github.solcott.activitytracker.appview.db.Blocks
 import io.github.solcott.activitytracker.appview.db.IN_LIST_CHUNK
 import io.github.solcott.activitytracker.appview.db.Mutes
+import io.github.solcott.activitytracker.appview.db.eitherWay
 import io.github.solcott.activitytracker.appview.db.inChunks
 import io.github.solcott.activitytracker.appview.db.inChunksToSet
 import io.github.solcott.activitytracker.lexicon.Did
@@ -32,8 +33,7 @@ internal fun blocked(a: Expression<String>, b: Expression<String>): Op<Boolean> 
     exists(Blocks.select(Blocks.uri).where { blockBetween(a, b) })
 
 /** A [Blocks] row made by either of [a] and [b] against the other: the one rule [blocked] and [isBlocked] share. */
-private fun blockBetween(a: Expression<String>, b: Expression<String>): Op<Boolean> =
-    ((Blocks.authorDid eq a) and (Blocks.subjectDid eq b)) or ((Blocks.authorDid eq b) and (Blocks.subjectDid eq a))
+private fun blockBetween(a: Expression<String>, b: Expression<String>): Op<Boolean> = eitherWay(Blocks.authorDid, Blocks.subjectDid, a, b)
 
 /**
  * No block either way between [viewer] and [author], [blocked]'s rule read as two uncorrelated sets of the viewer's blocks rather than

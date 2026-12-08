@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.ActivityGroupPairs
 import io.github.solcott.activitytracker.appview.db.GroupPrefs
 import io.github.solcott.activitytracker.appview.db.SegmentTracks
+import io.github.solcott.activitytracker.appview.db.eitherWay
 import io.github.solcott.activitytracker.appview.db.groupableTracksWithActivities
 import io.github.solcott.activitytracker.appview.db.groupingIn
 import io.github.solcott.activitytracker.appview.segments.SegmentJobs
@@ -88,7 +89,7 @@ internal fun JdbcTransaction.deletePairRows(activities: Collection<String>) {
 
 /** Every pair of an activity of [a] with one of [b]'s, as a block between them calls for. */
 internal fun JdbcTransaction.dropPairsBetween(a: Did, b: Did) {
-    ActivityGroupPairs.deleteWhere { ((authorA eq a.value) and (authorB eq b.value)) or ((authorA eq b.value) and (authorB eq a.value)) }
+    ActivityGroupPairs.deleteWhere { eitherWay(authorA, authorB, a.value, b.value) }
 }
 
 /**

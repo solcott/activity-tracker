@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.appview.db.ActivityInvites
 import io.github.solcott.activitytracker.appview.db.Follows
 import io.github.solcott.activitytracker.appview.db.GROUPING_MODES
 import io.github.solcott.activitytracker.appview.db.GroupPrefs
+import io.github.solcott.activitytracker.appview.db.eitherSide
 import io.github.solcott.activitytracker.appview.db.groupingIn
 import io.github.solcott.activitytracker.appview.db.leftGroup
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -129,7 +130,7 @@ internal fun pairRuleHolds(): Op<Boolean> {
     val a = ActivityGroupPairs.authorA
     val b = ActivityGroupPairs.authorB
     val bothAnyone = modeIn(a, listOf(GroupMode.ANYONE)) and modeIn(b, listOf(GroupMode.ANYONE))
-    val followed = exists(Follows.select(Follows.uri).where { effectivelyFollows(a, b) or effectivelyFollows(b, a) })
+    val followed = exists(Follows.select(Follows.uri).where { eitherSide(a, b, ::effectivelyFollows) })
     return modeIn(a, GROUPING_MODES) and modeIn(b, GROUPING_MODES) and (bothAnyone or followed) and not(blocked(a, b))
 }
 

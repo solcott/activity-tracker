@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.appview.api.isBlocked
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.ActivityInvitePairs
 import io.github.solcott.activitytracker.appview.db.ActivityInvites
+import io.github.solcott.activitytracker.appview.db.eitherWay
 import io.github.solcott.activitytracker.appview.segments.ActivityTiers
 import io.github.solcott.activitytracker.appview.segments.activityTiers
 import io.github.solcott.activitytracker.appview.segments.pairVisibility
@@ -93,7 +94,7 @@ internal fun JdbcTransaction.dropInvitesOfAccount(author: Did) {
 /** Every invite pair between an activity of [a] and one of [b]'s, as a block between them calls for. */
 internal fun JdbcTransaction.dropInvitePairsBetween(a: Did, b: Did) {
     ActivityInvitePairs.deleteWhere {
-        ((inviterDid eq a.value) and (inviteeDid eq b.value)) or ((inviterDid eq b.value) and (inviteeDid eq a.value))
+        eitherWay(inviterDid, inviteeDid, a.value, b.value)
     }
 }
 
