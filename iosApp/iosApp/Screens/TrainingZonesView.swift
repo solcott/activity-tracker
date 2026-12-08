@@ -107,13 +107,7 @@ struct TrainingZonesView: View {
         DisclosureGroup(isExpanded: .strip(key, of: $open)) {
             Text(TrainingZonesTexts.shared.help(summary: summary)).font(.footnote).foregroundStyle(.secondary)
             ForEach(Array(TrainingZonesTexts.shared.thresholds(summary: summary).enumerated()), id: \.offset) { _, line in
-                LabeledContent {
-                    Text(line.value)
-                        .fontWeight(line.muted ? .regular : .medium)
-                        .foregroundStyle(line.muted ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
-                } label: {
-                    Text(line.label)
-                }
+                StatTableRow(Text(line.label), value: Text(line.value), muted: line.muted)
             }
             if summary.offers(kind: .Speed) {
                 kind(.Speed, model: summary.speedModel, zones: summary.speedZones?.elements(as: Zone.self), paceUnit: summary.paceUnit)

@@ -58,12 +58,8 @@ private struct CreateSegmentForm: View {
         Form {
             Section {
                 RouteMapView(map: map).listRowInsets(EdgeInsets())
-                FigureRow(
-                    figures: texts.figures(state: state, units: stats.units).map {
-                        FigureRow.Figure(value: Text($0.value), label: Text($0.label))
-                    }, columns: 2, font: .headline
-                )
-                .padding(.vertical, 4)
+                FigureRow(texts.figures(state: state, units: stats.units), columns: 2, font: .headline)
+                    .padding(.vertical, 4)
             }
             CreatePlaceNotices(
                 error: state.actionError, limit: state.limitReached ? .segmentCreateLimit : nil,

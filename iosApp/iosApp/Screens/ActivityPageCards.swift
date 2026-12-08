@@ -73,15 +73,12 @@ struct FigureRowView: View {
 
     var body: some View {
         let value = FigureValueText.string(figure.value, units: stats.units, clock: clock)
-        let row = HStack(alignment: .firstTextBaseline, spacing: 12) {
+        let row = StatTableRow(value: Text(verbatim: value)) {
             HStack(spacing: 6) {
                 Text(FigureTexts.shared.label(figure: figure))
                 MarkBadge(mark: figure.mark)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Text(verbatim: value).fontWeight(.medium).multilineTextAlignment(.trailing).monospacedDigit()
         }
-        .accessibilityElement(children: .combine)
         if let uri = FigureTexts.shared.gearUri(figure: figure), let openGear {
             Button {
                 openGear(uri)

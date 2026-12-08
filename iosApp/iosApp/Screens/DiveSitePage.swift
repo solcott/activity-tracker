@@ -148,12 +148,10 @@ private struct DiveSiteSummary: View {
     }
 
     private var figuresCard: some View {
-        FigureRow(
-            figures: figures.map { FigureRow.Figure(value: Text($0.value), label: Text($0.label)) }, columns: 3, font: .headline
-        )
-        .padding(16)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .appCardBackground()
+        FigureRow(figures, columns: 3, font: .headline)
+            .padding(16)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .appCardBackground()
     }
 
     @ViewBuilder private func cards(_ regulars: RegularsSummary) -> some View {

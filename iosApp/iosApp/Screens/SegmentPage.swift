@@ -302,7 +302,7 @@ struct EffortLine: View {
 
     var body: some View {
         let texts = EffortTexts.shared
-        HStack(spacing: 12) {
+        StatTableRow(value: Text(verbatim: texts.time(effort: effort)), alignment: .center) {
             VStack(alignment: .leading, spacing: 2) {
                 label
                 ForEach(Array([texts.notRanked(effort: effort), texts.eBike(effort: effort)].compactMap { $0 }.enumerated()), id: \.offset)
@@ -310,14 +310,13 @@ struct EffortLine: View {
                     _, note in Text(note).font(.footnote).foregroundStyle(.secondary)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+        } marks: {
             if let rank = texts.rank(effort: effort) {
                 Text(rank).font(.footnote.weight(.bold))
             }
             if let pr = texts.pr(effort: effort) {
                 Text(pr).font(.footnote.weight(.bold)).foregroundStyle(.secondary)
             }
-            Text(verbatim: texts.time(effort: effort)).fontWeight(.medium).monospacedDigit()
         }
     }
 }

@@ -30,11 +30,7 @@ struct SegmentMapView: View {
             if !figures.isEmpty || content.credit != nil {
                 EnlargedMapCard {
                     if !figures.isEmpty {
-                        FigureRow(
-                            figures: figures.map {
-                                FigureRow.Figure(value: Text($0.value), label: Text($0.label), detail: $0.detail.map(Text.init))
-                            },
-                            columns: EnlargedMapCard<EmptyView>.columns, font: .headline)
+                        FigureRow(figures, columns: EnlargedMapCard<EmptyView>.columns, font: .headline)
                     }
                     if let credit = content.credit {
                         VStack(alignment: .leading, spacing: 2) { CreditLines(credit: credit, compact: true) }
@@ -46,6 +42,15 @@ struct SegmentMapView: View {
 
     private func retry() {
         state.eventSink(SegmentMapEvent.Retry.shared)
+    }
+}
+
+extension FigureRow {
+    /// A place's figures (a segment's or a dive site's, a new segment's stretch), each with its muted line under it when it has one.
+    init(_ figures: [SegmentFigure], columns: Int? = nil, font: Font = .title3) {
+        self.init(
+            figures: figures.map { FigureRow.Figure(value: Text($0.value), label: Text($0.label), detail: $0.detail.map(Text.init)) },
+            columns: columns, font: font)
     }
 }
 

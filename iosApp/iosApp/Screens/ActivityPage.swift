@@ -563,13 +563,11 @@ private struct ActivitySections {
                     Button {
                         send(texts.openLift(lift: lift))
                     } label: {
-                        HStack(spacing: 12) {
+                        StatTableRow(value: Text(verbatim: texts.liftTime(lift: lift)), alignment: .center) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(verbatim: lift.name)
                                 Text(texts.liftRides(lift: lift)).font(.footnote).foregroundStyle(.secondary)
                             }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            Text(verbatim: texts.liftTime(lift: lift)).fontWeight(.medium).monospacedDigit()
                         }
                         .foregroundStyle(.primary)
                         .contentShape(Rectangle())
