@@ -125,6 +125,8 @@ jsoup = "1.24.1"
 thumbnailator = "0.4.21"
 # The segment importer's command line: its commands, flags and help. Apache-2.0.
 clikt = "5.2.1"
+# The segment importer's spatial indexes: STR-trees and quadtrees over line stretches, paths and candidates. EPL-2.0/EDL-1.0.
+jts = "1.20.0"
 # GeoClue over the system D-Bus, the desktop app's location on Linux (segments/segment-browse). MIT; JDK unix sockets, no native code.
 dbusJava = "5.2.2"
 
@@ -265,6 +267,7 @@ osmpbf = { module = "org.openstreetmap.pbf:osmpbf", version.ref = "osmpbf" }
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
 thumbnailator = { module = "net.coobird:thumbnailator", version.ref = "thumbnailator" }
 clikt = { module = "com.github.ajalt.clikt:clikt", version.ref = "clikt" }
+jts-core = { module = "org.locationtech.jts:jts-core", version.ref = "jts" }
 spatialk-geojson = { module = "org.maplibre.spatialk:geojson", version.ref = "spatialk" }
 
 molecule-runtime = { module = "app.cash.molecule:molecule-runtime", version.ref = "molecule" }

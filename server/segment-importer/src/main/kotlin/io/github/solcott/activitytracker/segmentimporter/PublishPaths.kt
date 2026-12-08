@@ -18,7 +18,6 @@ import io.github.solcott.activitytracker.lexicon.atproto.BlobRef
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.PathCandidate
 import io.github.solcott.activitytracker.location.PathOverlap
-import io.github.solcott.activitytracker.location.SegmentCells
 import io.github.solcott.activitytracker.location.SegmentGeometry
 import io.github.solcott.activitytracker.location.toE7
 import java.io.File
@@ -29,6 +28,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
+import org.locationtech.jts.geom.Envelope
+import org.locationtech.jts.index.strtree.STRtree
 
 /**
  * What a `publish-paths` run did: paths published new ([published]), rewritten with a changed name, line, sports, sections or trail
@@ -361,30 +362,39 @@ internal fun tilesOf(paths: List<PathEntry>): List<GetSegmentLines.Params> {
     }
 }
 
-/** [paths] by the cells their pieces pass through, to find the ones a segment may lie on without testing every path. */
+/**
+ * [paths] in an STR-tree by their pieces' boxes, to find the ones a segment may lie on without testing every path: those with a piece whose
+ * box comes within [SegmentGeometry.CORRIDOR_M] of the segment's, since a path farther from every point of it can't be credited any of it.
+ */
 internal class PathIndex(paths: List<PathEntry>) {
-    private val candidates: Map<String, PathCandidate<String>> = paths.associate { path ->
-        path.id to
-            PathCandidate(
-                path.id,
-                path.lines.mapNotNull { SegmentGeometry.decodePolyline(it)?.takeIf { p -> p.size >= 2 } },
-                path.sports.orEmpty().toSet(),
-            )
-    }
+    private val candidates: List<PathCandidate<String>> =
+        paths
+            .associate { path ->
+                path.id to
+                    PathCandidate(
+                        path.id,
+                        path.lines.mapNotNull { SegmentGeometry.decodePolyline(it)?.takeIf { p -> p.size >= 2 } },
+                        path.sports.orEmpty().toSet(),
+                    )
+            }
+            .values
+            .toList()
 
-    private val byCell: Map<Long, List<String>> =
-        candidates.values
-            .flatMap { candidate -> candidate.pieces.flatMap { SegmentCells.cellsOf(it) }.distinct().map { it to candidate.key } }
-            .groupBy({ it.first }, { it.second })
+    private val tree =
+        STRtree().apply {
+            candidates.forEachIndexed { i, candidate -> for (piece in candidate.pieces) insert(envelopeOf(piece), i) }
+            build()
+        }
 
     /** The ids of the paths [line], of the sport group [sport] and [imported] or not, lies on, as the AppView decides it among them. */
-    fun pathsUnder(line: List<GeoPoint>, sport: String?, imported: Boolean = false): Set<String> =
-        PathOverlap.pathsUnder(
-            line,
-            sport,
-            SegmentCells.cellsOf(line).flatMap { byCell[it].orEmpty() }.distinct().map(candidates::getValue),
-            imported,
-        )
+    fun pathsUnder(line: List<GeoPoint>, sport: String?, imported: Boolean = false): Set<String> {
+        if (line.isEmpty()) return emptySet()
+        val near = tree.query(NearBox.expand(envelopeOf(line), SegmentGeometry.CORRIDOR_M)).map { it as Int }.distinct().sorted()
+        return PathOverlap.pathsUnder(line, sport, near.map(candidates::get), imported)
+    }
+
+    private fun envelopeOf(points: List<GeoPoint>): Envelope =
+        Envelope().apply { for (point in points) expandToInclude(point.lng, point.lat) }
 }
 
 /** Reads [path] and publishes the paths it holds that segments need, printing what happened; throws what stopped it, after the summary. */

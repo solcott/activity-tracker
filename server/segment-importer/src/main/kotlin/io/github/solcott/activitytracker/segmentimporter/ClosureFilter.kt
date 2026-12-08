@@ -6,10 +6,10 @@ import io.github.solcott.activitytracker.location.SegmentGeometry
 /**
  * Leaves out OSM candidates that follow an agency line closed to their group (segments/trail-candidates): those whose samples, every
  * [SAMPLE_M] along the line, lie within [NEAR_M] of a line closed to the group and not within [NEAR_M] of one open to it for at least
- * [CLOSED_M] in all. Agency candidates are always kept. Lines are indexed by [StretchCells].
+ * [CLOSED_M] in all. Agency candidates are always kept. Lines are indexed by [StretchIndex].
  */
 internal class ClosureFilter(lines: List<AgencyLine>) {
-    private val cells = StretchCells(lines.map { TaggedLine(it, it.points) }, NEAR_M)
+    private val cells = StretchIndex(lines.map { TaggedLine(it, it.points) }, NEAR_M)
 
     /** How many OSM candidates of each group [keep] has left out. */
     val leftOut: Map<String, Int>
