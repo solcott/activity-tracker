@@ -96,7 +96,11 @@ class FeedRepository(
     val state: FeedState,
     logger: Logger,
 ) : ActivityViews {
-    /** For callers that build the feed by hand, such as tests: [localLikes] and [localPosts] in a [FeedState] of their own. */
+    /**
+     * For callers that build the feed by hand, such as tests: [localLikes] and [localPosts] in a [FeedState] of its own, which is [state].
+     * Hand that [state] to anything built beside it (`ActivityRepository`, `ActivityManager`), never a second [FeedState], or their changes
+     * won't show in this feed's reads.
+     */
     constructor(
         db: AppDatabase,
         clients: SessionClients,
