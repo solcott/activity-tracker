@@ -5,6 +5,7 @@ import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.units.UnitSystem
@@ -60,7 +61,7 @@ data class SettingsState(
 ) : CircuitUiState {
     /** The account card's title: the display name, else the handle. */
     val accountName: String
-        get() = displayName?.takeIf { it.isNotBlank() } ?: handle
+        get() = shownName(displayName, handle)
 }
 
 sealed interface SettingsEvent {

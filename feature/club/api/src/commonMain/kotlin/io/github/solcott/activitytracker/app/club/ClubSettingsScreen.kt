@@ -5,6 +5,7 @@ import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.ChoiceOption
 import io.github.solcott.activitytracker.data.clubs.ClubJoinRequest
@@ -319,7 +320,7 @@ data class ClubSettingsState(
     private fun ClubMemberView.matches(query: String): Boolean =
         nameOf(this).contains(query, ignoreCase = true) || actor.handle.value.contains(query, ignoreCase = true)
 
-    private fun nameOf(member: ClubMemberView): String = member.actor.displayName?.takeIf { it.isNotBlank() } ?: member.actor.handle.value
+    private fun nameOf(member: ClubMemberView): String = member.actor.shownName
 
     /** A member's place in the list: owners, then admins, then moderators, then everyone else. */
     private fun rank(member: ClubMemberView): Int = ROLE_ORDER.indexOfFirst { it in member.roles }.takeIf { it >= 0 } ?: ROLE_ORDER.size
@@ -515,7 +516,7 @@ object ClubSettingsTexts {
 
     /** The ⋯ menu's name on a member's row, for a screen reader: "Actions for Kim Marsh" (design D8). */
     fun memberActions(member: ClubMemberView): AppText =
-        AppText.named("club_settings_member_actions", AppText.written(member.actor.displayName ?: member.actor.handle.value))
+        AppText.named("club_settings_member_actions", AppText.written(member.actor.shownName))
 
     /** The page's title, naming the club once loaded: "Manage Lone Peak Riders" (design D1). */
     fun title(club: ClubView?): AppText =
@@ -615,6 +616,6 @@ object ClubSettingsTexts {
         AppText.named(
             "club_hand_over_title",
             AppText.written(club.basic.displayName),
-            AppText.written(member.actor.displayName ?: member.actor.handle.value),
+            AppText.written(member.actor.shownName),
         )
 }
