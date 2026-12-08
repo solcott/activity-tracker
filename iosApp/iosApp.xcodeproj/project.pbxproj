@@ -34,11 +34,19 @@
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		A10000000000000000000002 /* iosApp */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
 			path = iosApp;
 			sourceTree = "<group>";
 		};
 		A10000000000000000000015 /* iosAppTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
 			path = iosAppTests;
 			sourceTree = "<group>";
 		};
