@@ -236,11 +236,10 @@ struct ClubsShownToggle: View {
 
     var body: some View {
         if let shown = fields.clubsShown {
-            Toggle(isOn: Binding(get: { shown }, set: { fields.eventSink(VisibilityEvent.ClubsShownChanged(shown: $0)) })) {
-                Text(ActivityFormTexts.shared.clubsShownTitle)
-                Text(ActivityFormTexts.shared.clubsShownHelp)
-            }
-            .disabled(!enabled)
+            SettingSwitchRow(
+                title: Text(ActivityFormTexts.shared.clubsShownTitle), isOn: shown, enabled: enabled,
+                note: Text(ActivityFormTexts.shared.clubsShownHelp)
+            ) { fields.eventSink(VisibilityEvent.ClubsShownChanged(shown: $0)) }
         }
     }
 }

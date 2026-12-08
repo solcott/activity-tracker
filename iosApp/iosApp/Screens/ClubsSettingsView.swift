@@ -55,37 +55,18 @@ struct ClubsSettingsView: View {
     private func strip(_ club: ClubFeedChoiceRow) -> some View {
         let texts = ClubsSettingsTexts.shared
         return DisclosureGroup(isExpanded: .strip(club.did, of: $open)) {
-            Toggle(
-                isOn: Binding(get: { club.shown }, set: { send(ClubsSettingsEvent.ClubShownChanged(club: club.did, show: $0)) })
-            ) {
-                Text(texts.feedSwitch)
+            SettingSwitchRow(title: Text(texts.feedSwitch), isOn: club.shown, enabled: state.canChangeClubs, note: nil) {
+                send(ClubsSettingsEvent.ClubShownChanged(club: club.did, show: $0))
             }
-            // The accent, as the defaults' switches above (SettingSwitchRow).
-            .tint(.accentColor)
-            .disabled(!state.canChangeClubs)
-            Toggle(
-                isOn: Binding(
-                    get: { state.listedIn(row: club) }, set: { send(ClubsSettingsEvent.ClubListedChanged(club: club.did, listed: $0)) })
-            ) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(texts.statsSwitch)
-                    if state.listedInStats == false {
-                        Text(texts.statsOffEverywhere).font(.footnote).foregroundStyle(.secondary)
-                    }
-                }
-            }
-            .tint(.accentColor)
-            .disabled(!state.canChangeClubStats)
+            SettingSwitchRow(
+                title: Text(texts.statsSwitch), isOn: state.listedIn(row: club), enabled: state.canChangeClubStats,
+                note: state.listedInStats == false ? Text(texts.statsOffEverywhere) : nil
+            ) { send(ClubsSettingsEvent.ClubListedChanged(club: club.did, listed: $0)) }
             // Only for a club that shows its members.
             if state.offersNonMembers(row: club) {
-                Toggle(
-                    isOn: Binding(
-                        get: { club.toNonMembers }, set: { send(ClubsSettingsEvent.ClubNonMembersChanged(club: club.did, shown: $0)) })
-                ) {
-                    Text(texts.nonMembersSwitch)
+                SettingSwitchRow(title: Text(texts.nonMembersSwitch), isOn: club.toNonMembers, enabled: state.canChangeClubs, note: nil) {
+                    send(ClubsSettingsEvent.ClubNonMembersChanged(club: club.did, shown: $0))
                 }
-                .tint(.accentColor)
-                .disabled(!state.canChangeClubs)
             }
             CalendarFeedRows(feeds: state.calendarFeeds, club: club.did)
         } label: {

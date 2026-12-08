@@ -203,15 +203,9 @@ private struct EditActivityForm: View {
                 }
             }
             if let excluded = state.leaderboardExclusion {
-                Toggle(
-                    isOn: Binding(get: { excluded }, set: { send(EditActivityEvent.LeaderboardExclusionChanged(excluded: $0)) })
-                ) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(.editLeaderboardExclusion)
-                        Text(.editLeaderboardExclusionHelp).font(.footnote).foregroundStyle(.secondary)
-                    }
-                }
-                .disabled(!enabled)
+                SettingSwitchRow(
+                    title: Text(.editLeaderboardExclusion), isOn: excluded, enabled: enabled, note: Text(.editLeaderboardExclusionHelp)
+                ) { send(EditActivityEvent.LeaderboardExclusionChanged(excluded: $0)) }
             }
         } header: {
             SectionHeader(Text(texts.recordingTitle))

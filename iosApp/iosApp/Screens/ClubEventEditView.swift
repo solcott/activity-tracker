@@ -120,13 +120,9 @@ private struct ClubEventEditForm: View {
                 options: state.durationOptions.map { Int32($0) }
             ) { AppStrings.string(state.durationLabel(minutes: $0)) }
             if state.offersWeekly {
-                Toggle(isOn: Binding(get: { state.weekly }, set: { send(ClubEventEditEvent.WeeklyChanged(weekly: $0)) })) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(.clubEventFieldWeekly)
-                        Text(.clubEventFieldWeeklyLine).font(.footnote).foregroundStyle(.secondary)
-                    }
+                SettingSwitchRow(title: Text(.clubEventFieldWeekly), isOn: state.weekly, note: Text(.clubEventFieldWeeklyLine)) {
+                    send(ClubEventEditEvent.WeeklyChanged(weekly: $0))
                 }
-                .tint(.accentColor)
             }
         } header: {
             SectionHeader(.clubEventFieldWhen)
