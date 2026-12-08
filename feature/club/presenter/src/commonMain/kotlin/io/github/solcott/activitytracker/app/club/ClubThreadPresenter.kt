@@ -31,6 +31,7 @@ import io.github.solcott.activitytracker.app.report.ReportingEvent
 import io.github.solcott.activitytracker.app.report.blockReported
 import io.github.solcott.activitytracker.app.report.rememberReporting
 import io.github.solcott.activitytracker.app.segment.SegmentScreen
+import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.uiErrorOf
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
@@ -241,7 +242,7 @@ fun ClubThreadPresenter(
                                 reporting.eventSink(
                                     ReportingEvent.Open(
                                         ReportTarget.ClubThread(current.uri, current.cid, current.author.did),
-                                        current.author.displayName ?: "@${current.author.handle}",
+                                        current.author.shownName,
                                     ),
                                 )
                             }
