@@ -88,6 +88,21 @@ class ModuleBoundariesTest {
     }
 
     @Test
+    fun `the activity domain sits on the bottom layer and under the rest`() {
+        assertNotNull(boundaryViolation(":core-data-activity", ":core-data"))
+        assertNotNull(boundaryViolation(":core-data-base", ":core-data-activity"))
+        for (domain in listOf(":core-data-feedstate", ":core-data-auth", ":core-data-moderation", ":core-data-recording")) {
+            assertNotNull(boundaryViolation(domain, ":core-data-activity"))
+            assertNull(boundaryViolation(":core-data-activity", domain))
+        }
+        assertNull(boundaryViolation(":core-data-activity", ":core-data-base"))
+        assertNull(boundaryViolation(":core-data", ":core-data-activity"))
+        assertNull(boundaryViolation(":feature-login-presenter", ":core-data-activity"))
+        assertNotNull(boundaryViolation(":feature-login-api", ":core-data-activity"))
+        assertNotNull(boundaryViolation(":ui-designsystem", ":core-data-activity"))
+    }
+
+    @Test
     fun `the pure models depend only on the lexicon, file readers and locations`() {
         assertNull(boundaryViolation(":core-model", ":core-lexicon"))
         assertNull(boundaryViolation(":core-model", ":core-activityfile"))

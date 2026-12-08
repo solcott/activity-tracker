@@ -34,6 +34,7 @@ internal const val CORE_DATA_FEEDSTATE = ":core-data-feedstate"
 internal const val CORE_DATA_AUTH = ":core-data-auth"
 internal const val CORE_DATA_MODERATION = ":core-data-moderation"
 internal const val CORE_DATA_RECORDING = ":core-data-recording"
+internal const val CORE_DATA_ACTIVITY = ":core-data-activity"
 internal const val CORE_MODEL = ":core-model"
 internal const val CORE_ATPROTO = ":core-atproto"
 
@@ -41,7 +42,7 @@ internal const val CORE_ATPROTO = ":core-atproto"
 internal val DOMAIN_MODULES = setOf(CORE_DATA_FEEDSTATE, CORE_DATA_AUTH, CORE_DATA_MODERATION, CORE_DATA_RECORDING)
 
 /** The data layer: the domains' repositories and the plumbing they share. Kept off the same modules (dev/module-boundaries). */
-internal val DATA_LAYER = setOf(CORE_DATA, CORE_DATA_BASE) + DOMAIN_MODULES
+internal val DATA_LAYER = setOf(CORE_DATA, CORE_DATA_BASE, CORE_DATA_ACTIVITY) + DOMAIN_MODULES
 
 /** The only project modules the pure models (`:core-model`) may declare: no data layer, atproto client or sensors. */
 internal val CORE_MODEL_DEPENDENCIES = setOf(":core-lexicon", ":core-activityfile", ":core-location")
@@ -88,7 +89,11 @@ internal fun boundaryViolation(from: String, to: String): String? {
         // A bottom-layer domain builds on the plumbing alone: it names neither the domains above it nor its siblings.
         from in DOMAIN_MODULES && (to == CORE_DATA || (to in DOMAIN_MODULES && to != from)) ->
             "$from never depends on $to: a bottom-layer domain module builds on $CORE_DATA_BASE only"
-        from == CORE_DATA_BASE && to in DOMAIN_MODULES -> "$CORE_DATA_BASE never depends on $to: the domains build on it"
+        from == CORE_DATA_BASE && (to in DOMAIN_MODULES || to == CORE_DATA_ACTIVITY) ->
+            "$CORE_DATA_BASE never depends on $to: the domains build on it"
+        // The activity domain sits on the bottom layer and under :core-data: nothing below it names it.
+        from == CORE_DATA_ACTIVITY && to == CORE_DATA -> "$CORE_DATA_ACTIVITY never depends on $CORE_DATA: the domains above it build on it"
+        from in DOMAIN_MODULES && to == CORE_DATA_ACTIVITY -> "$from never depends on $to: the activity domain builds on the bottom layer"
         from == CORE_MODEL && to !in CORE_MODEL_DEPENDENCIES ->
             "$CORE_MODEL depends only on ${CORE_MODEL_DEPENDENCIES.sorted().joinToString()}"
         fromKind == ModuleKind.Presenter && toKind == ModuleKind.Ui -> "presenter modules never depend on UI modules"
