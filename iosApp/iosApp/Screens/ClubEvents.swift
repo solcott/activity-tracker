@@ -72,6 +72,7 @@ extension ClubPage {
 private struct ClubPastEvents: View {
     let state: ClubState
     let send: (any ClubEvent) -> Void
+    @State private var lastShown = false
 
     var body: some View {
         if state.showsPastEvents {
@@ -83,11 +84,8 @@ private struct ClubPastEvents: View {
             ForEach(Array(past.enumerated()), id: \.element.uri.value) { (index: Int, event: ClubEventView) in
                 Section {
                     ClubEventCardView(event: event, past: true) { send(ClubEvent.OpenEvent(uri: event.uri.value)) }
-                        .onAppear {
-                            if event.uri.value == past.last?.uri.value && state.pastEvents.canLoadMore {
-                                send(ClubEvent.LoadMoreEvents.shared)
-                            }
-                        }
+                        .onAppear { if event.uri.value == past.last?.uri.value { lastShown = true } }
+                        .onDisappear { if event.uri.value == past.last?.uri.value { lastShown = false } }
                 } header: {
                     if index == 0 { SectionHeader(ClubEventTexts.shared.past) }
                 }
@@ -107,6 +105,11 @@ private struct ClubPastEvents: View {
             if let below = shown.below {
                 PagedStatusRow(status: below, layout: .row) { send(ClubEvent.RetryEvents.shared) }
             }
+            // Asked for again whenever more can load while the last card shows, so a page that leaves it on screen asks for the next.
+            Color.clear.frame(height: 0).listStatusRow()
+                .onChange(of: lastShown && state.pastEvents.canLoadMore, initial: true) { _, wants in
+                    if wants { send(ClubEvent.LoadMoreEvents.shared) }
+                }
         }
     }
 }
