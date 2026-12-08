@@ -193,7 +193,7 @@ struct CustomRangeSheet: View {
     var body: some View {
         let start = range.start.map { CalendarDay($0).date(in: calendar) }
         NavigationStack {
-            DatePicker(selection: $picked, in: (start ?? .distantPast)...clock.date, displayedComponents: .date) {
+            DatePicker(selection: $picked, in: .days(from: range.start, through: clock.date, in: calendar), displayedComponents: .date) {
                 Text(.feedFilterCustom)
             }
             .datePickerStyle(.graphical)

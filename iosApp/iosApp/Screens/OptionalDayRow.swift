@@ -50,10 +50,7 @@ struct OptionalDayRow: View {
             picking = false
             pick(picked)
         }
-        if future {
-            DatePicker(selection: selection, in: calendar.startOfDay(for: clock.date)..., displayedComponents: .date) { Text(label) }
-        } else {
-            DatePicker(selection: selection, in: ...clock.date, displayedComponents: .date) { Text(label) }
-        }
+        let days: ClosedRange<Date> = future ? .days(fromDayOf: clock.date, in: calendar) : .days(through: clock.date, in: calendar)
+        DatePicker(selection: selection, in: days, displayedComponents: .date) { Text(label) }
     }
 }
