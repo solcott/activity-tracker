@@ -14,6 +14,8 @@ import io.github.solcott.activitytracker.appview.db.TrailReports
 import io.github.solcott.activitytracker.appview.db.excludedFromLeaderboards
 import io.github.solcott.activitytracker.appview.db.hidesFromLeaderboards
 import io.github.solcott.activitytracker.appview.db.inChunks
+import io.github.solcott.activitytracker.appview.db.inWindow
+import io.github.solcott.activitytracker.appview.db.onBoardsByConsent
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.DAILY_SEGMENT_LIMIT
 import io.github.solcott.activitytracker.appview.index.duplicatesOf
@@ -128,11 +130,9 @@ import org.jetbrains.exposed.v1.core.compoundOr
 import org.jetbrains.exposed.v1.core.count
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.exists
-import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.intLiteral
 import org.jetbrains.exposed.v1.core.isNull
-import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.like
 import org.jetbrains.exposed.v1.core.lowerCase
 import org.jetbrains.exposed.v1.core.max
@@ -1101,8 +1101,7 @@ class SegmentViews(
     private fun rankedSegment(): Op<Boolean> = (Segments.status eq SegmentStatus.ACTIVE) and (Segments.kind inList SegmentKind.ranked)
 
     /** [rankable] less the segment's status: what [notRankedReasons] gives a reason for failing, from the same Ops. */
-    private fun rankableEffort(): Op<Boolean> =
-        not(hidesFromLeaderboards(SegmentEfforts.authorDid)) and not(excludedFromLeaderboards()) and plausibleEffort()
+    private fun rankableEffort(): Op<Boolean> = onBoardsByConsent(SegmentEfforts.authorDid) and plausibleEffort()
 
     /**
      * The efforts on [segment]'s [board] (a [SegmentBoard] type) that [viewer] may see and that are [rankable], from [since] and before
@@ -1122,8 +1121,7 @@ class SegmentViews(
             boardType(board) and
             SegmentPlace.usesVisibleTo(viewer, viewerSets) and
             rankable() and
-            (since?.let { SegmentEfforts.startedOn greaterEq it } ?: Op.TRUE) and
-            (until?.let { SegmentEfforts.startedOn less it } ?: Op.TRUE) and
+            inWindow(SegmentEfforts.startedOn, since, until) and
             followedOrOwn(SegmentEfforts.authorDid, viewer, following)
     }
 

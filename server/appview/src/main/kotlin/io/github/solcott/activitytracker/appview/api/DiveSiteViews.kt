@@ -7,8 +7,8 @@ import io.github.solcott.activitytracker.appview.db.ActivityTierRow
 import io.github.solcott.activitytracker.appview.db.DiveSiteVisits
 import io.github.solcott.activitytracker.appview.db.DiveSites
 import io.github.solcott.activitytracker.appview.db.SegmentTracks
-import io.github.solcott.activitytracker.appview.db.excludedFromLeaderboards
-import io.github.solcott.activitytracker.appview.db.hidesFromLeaderboards
+import io.github.solcott.activitytracker.appview.db.inWindow
+import io.github.solcott.activitytracker.appview.db.onBoardsByConsent
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.diveSiteDuplicatesOf
 import io.github.solcott.activitytracker.appview.index.resolveHandoff
@@ -54,9 +54,7 @@ import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.count
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
-import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.like
 import org.jetbrains.exposed.v1.core.lowerCase
 import org.jetbrains.exposed.v1.core.max
@@ -255,10 +253,8 @@ class DiveSiteViews(
     private fun regularVisits(viewer: Did?, site: String, since: String?, until: String?, following: Boolean): Op<Boolean> {
         return (DiveSiteVisits.siteUri eq site) and
             visitsVisibleTo(viewer) and
-            not(hidesFromLeaderboards(DiveSiteVisits.authorDid)) and
-            not(excludedFromLeaderboards()) and
-            (since?.let { DiveSiteVisits.startedOn greaterEq it } ?: Op.TRUE) and
-            (until?.let { DiveSiteVisits.startedOn less it } ?: Op.TRUE) and
+            onBoardsByConsent(DiveSiteVisits.authorDid) and
+            inWindow(DiveSiteVisits.startedOn, since, until) and
             followedOrOwn(DiveSiteVisits.authorDid, viewer, following)
     }
 

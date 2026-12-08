@@ -78,6 +78,12 @@ fun hidesFromLeaderboards(author: Expression<String>): Op<Boolean> =
 /** The outer query's [SegmentTracks] row excludes its activity from leaderboards, Mayors and Regulars. */
 fun excludedFromLeaderboards(): Op<Boolean> = SegmentTracks.leaderboardExcluded eq true
 
+/**
+ * What leaderboards, Mayors and Regulars need of consent: [author] doesn't hide from them ([hidesFromLeaderboards]) and the outer query's
+ * [SegmentTracks] row doesn't exclude its activity ([excludedFromLeaderboards]).
+ */
+fun onBoardsByConsent(author: Expression<String>): Op<Boolean> = not(hidesFromLeaderboards(author)) and not(excludedFromLeaderboards())
+
 /** The outer query's [SegmentTracks] row keeps its activity out of every group (feed/group-activities). */
 fun leftGroup(): Op<Boolean> = SegmentTracks.groupExcluded eq true
 
