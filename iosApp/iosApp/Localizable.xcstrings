@@ -12992,6 +12992,17 @@
         }
       }
     },
+    "edit_profile_change_photo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo"
+          }
+        }
+      }
+    },
     "edit_profile_clear" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -1206,6 +1206,7 @@
     <string name="edit_profile_photo_remove">Remove photo</string>
     <string name="edit_profile_details_heading">Details</string>
     <string name="edit_profile_details_help_short">Each section has its own audience. Mutuals are people you follow who follow you back.</string>
+    <string name="edit_profile_change_photo">Photo</string>
     <string name="edit_profile_photo_edit">Edit photo</string>
     <string name="edit_profile_approve_followers">Approve followers</string>
     <string name="edit_profile_approve_followers_help">New followers wait until you approve them before they see what you share with Followers or Mutuals, or your activities in their feed. Everyone who follows you now stays a follower.</string>

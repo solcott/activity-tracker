@@ -4,8 +4,9 @@ import SwiftUI
 /// Edit profile (profile/private-details), drawn from the states `EditProfilePresenter` publishes and laid out like the profile it edits:
 /// the photo beside the name, then the name, bio and sports; each detail group folded to a row saying what it holds and who may see it,
 /// opening in place to edit both; then Approve followers. What it says, counts, offers and allows is Kotlin's (`EditProfileState`'s
-/// getters, `EditProfileTexts`, `GenderChoices`, `CountrySearch`), shared with the Compose form. Save is in the bar, and a failed save or
-/// the need to sign in again shows at the top. It is pushed over the athlete's own profile.
+/// getters, `EditProfileTexts`, `GenderChoices`, `CountrySearch`), shared with the Compose form. Save is in a bottom `SaveBar` naming what
+/// changed, leaving with changes asks first (`unsavedEditor`), and a failed save or the need to sign in again shows at the top. It is
+/// pushed over the athlete's own profile.
 struct EditProfileView: View {
     let state: EditProfileState
 
@@ -45,18 +46,18 @@ struct EditProfileView: View {
     var body: some View {
         ContentStateView(state.content, errorKind: .LoadProfile, retry: { send(EditProfileEvent.Retry.shared) }) {
             form
-        }
-        .pageTitle(Text(.editProfileTitle)) {
-            if state.loaded {
-                // Read here so typing, which changes no Kotlin state SwiftUI sees, redraws whether Save can be used. A view builder
-                // takes no `_ = typed`.
-                // swiftlint:disable:next redundant_discardable_let
-                let _ = typed
-                AppBarAction(LabelText.shared.save(saving: state.saving), enabled: state.canSave) {
-                    send(EditProfileEvent.Save.shared)
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    // Read here so typing, which changes no Kotlin state SwiftUI sees, redraws the bar's lines and whether Save can be
+                    // used. A view builder takes no `_ = typed`.
+                    // swiftlint:disable:next redundant_discardable_let
+                    let _ = typed
+                    SaveBar(changes: state) { send(EditProfileEvent.Save.shared) }
                 }
-            }
         }
+        .unsavedEditor(
+            title: Text(.editProfileTitle), confirmingDiscard: state.confirmDiscard, back: { send(EditProfileEvent.Back.shared) },
+            discard: { send(EditProfileEvent.Discard.shared) }, keepEditing: { send(EditProfileEvent.KeepEditing.shared) }
+        )
         .sheet(isPresented: $choosingCountry) {
             CountrySheet(countries: countries, chosen: state.country) { send(EditProfileEvent.CountryChanged(value: $0)) }
         }
@@ -74,7 +75,7 @@ struct EditProfileView: View {
     private var form: some View {
         _ = typed
         return Form {
-            // Why the save failed, or that the session must sign in again, where it is seen with Save in the bar.
+            // Why the save failed, or that the session must sign in again, at the top where it is seen.
             if let notice = state.signInAgainNotice {
                 Section {
                     SignInAgainNoticeRow(notice: notice, alignment: .leading) { send(EditProfileEvent.SignInAgain.shared) }

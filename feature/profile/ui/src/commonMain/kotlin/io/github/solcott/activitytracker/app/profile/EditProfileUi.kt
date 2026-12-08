@@ -39,11 +39,12 @@ import coil3.compose.AsyncImage
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.text.AppText
-import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.AudienceMark
 import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.AvatarFrame
+import io.github.solcott.activitytracker.app.ui.ChangesSaveBar
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
+import io.github.solcott.activitytracker.app.ui.DiscardChangesDialog
 import io.github.solcott.activitytracker.app.ui.SaveWaitingNote
 import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
 import io.github.solcott.activitytracker.app.ui.VisibilityPicker
@@ -57,7 +58,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
@@ -89,8 +89,9 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * Edit profile, laid out like the profile it edits: the photo beside the name over the name, bio and sports in one card, then each detail
  * group folded to a line saying what it holds and who may see it, opening in place to edit both (one at a time, and any whose fields don't
- * hold a valid value), then Approve followers. Save is in the bar; a failed save or the need to sign in again shows at the top, and so does
- * a note while the last save is waiting to upload.
+ * hold a valid value), then Approve followers. Save is in [ChangesSaveBar] at the bottom, naming what changed, and Back asks before
+ * dropping changes; a failed save or the need to sign in again shows at the top, and so does a note while the last save is waiting to
+ * upload.
  */
 @CircuitInject(EditProfileScreen::class, SessionScope::class)
 @Composable
@@ -103,15 +104,9 @@ fun EditProfileUi(state: EditProfileState, modifier: Modifier = Modifier) {
                 title = stringResource(Res.string.edit_profile_title),
                 onBack = { state.eventSink(EditProfileEvent.Back) },
                 scrollBehavior = scrollBehavior,
-                actions = {
-                    if (state.loaded) {
-                        AppTextButton(onClick = { state.eventSink(EditProfileEvent.Save) }, enabled = state.canSave) {
-                            Text(LabelText.save(state.saving).string())
-                        }
-                    }
-                },
             )
         },
+        bottomBar = { if (state.loaded) ChangesSaveBar(state, onSave = { state.eventSink(EditProfileEvent.Save) }) },
     ) { padding ->
         ContentStateLayout(state.content, UiError.Kind.LoadProfile, { state.eventSink(EditProfileEvent.Retry) }, contentPadding = padding) {
             ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -122,6 +117,12 @@ fun EditProfileUi(state: EditProfileState, modifier: Modifier = Modifier) {
                 AppCard { ApproveFollowers(state, Modifier.padding(horizontal = 16.dp)) }
             }
         }
+    }
+    if (state.confirmDiscard) {
+        DiscardChangesDialog(
+            onDiscard = { state.eventSink(EditProfileEvent.Discard) },
+            onKeepEditing = { state.eventSink(EditProfileEvent.KeepEditing) },
+        )
     }
 }
 
