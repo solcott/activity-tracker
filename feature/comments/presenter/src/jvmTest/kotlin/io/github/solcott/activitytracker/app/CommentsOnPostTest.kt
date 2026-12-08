@@ -29,12 +29,6 @@ class CommentsOnPostTest : CommentsTestBase() {
             """"createdAt":"2026-11-05T10:00:00Z","indexedAt":"2026-11-05T10:00:00Z",""" +
             """"likeCount":0,"commentCount":${commentsFromAppView.size},"viewer":{}}"""
 
-    private suspend fun Repos.queued(collection: String) =
-        db.outbox()
-            .pending(alice.value)
-            .filter { it.collection == collection }
-            .map { it.space?.substringAfterLast('/') to it.recordJson.orEmpty() }
-
     @Test
     fun aCommentIsWrittenForThePostsAudienceAndCountedAtOnce() = runTest {
         postFromAppView = post(visibility = "followers")
@@ -48,7 +42,7 @@ class CommentsOnPostTest : CommentsTestBase() {
             page.eventSink(CommentEvent.Send)
             val sent = awaitUntil { it.page()?.sentComments?.isNotEmpty() == true }.page()!!
             assertEquals(1, sent.count)
-            val queued = r.queued(Nsid.FEED_COMMENT).single()
+            val queued = r.awaitQueued(Nsid.FEED_COMMENT).single()
             assertEquals("interactions", queued.first)
             assertTrue(""""audience":"followers"""" in queued.second, queued.second)
             assertTrue(postUri in queued.second)
@@ -68,7 +62,7 @@ class CommentsOnPostTest : CommentsTestBase() {
             replying.draftComment.setTextAndPlaceCursorAtEnd("Me too")
             replying.eventSink(CommentEvent.Send)
             awaitUntil { it.page()?.comments?.items?.single()?.sentReplies?.isNotEmpty() == true }
-            val queued = r.queued(Nsid.FEED_COMMENT).single()
+            val queued = r.awaitQueued(Nsid.FEED_COMMENT).single()
             assertEquals("interactions", queued.first)
             assertTrue("\"reply\"" in queued.second && commentUri("did:plc:carol", "3kc1") in queued.second, queued.second)
             cancelAndIgnoreRemainingEvents()

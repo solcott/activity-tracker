@@ -22,7 +22,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 
 /** The detail screen's replies: replying, threads with their first replies, the rest a page at a time, and sent replies. */
@@ -36,7 +35,7 @@ class CommentsRepliesTest : CommentsTestBase() {
 
     /** The `reply` of the one comment Alice has queued, as (root rkey, parent rkey); null for a top-level comment. */
     private suspend fun Repos.queuedReply(): Pair<String, String>? {
-        val record = AtJson.decodeFromString(CommentRecord.serializer(), queuedComments().single().second!!)
+        val record = AtJson.decodeFromString(CommentRecord.serializer(), awaitQueued(Nsid.FEED_COMMENT).single().second)
         return record.reply?.let { it.root.uri.rkey!! to it.parent.uri.rkey!! }
     }
 
@@ -56,7 +55,6 @@ class CommentsRepliesTest : CommentsTestBase() {
             val sent = awaitUntil { it.loaded()?.comments?.items?.single()?.sentReplies?.size == 1 && it.loaded()?.replyingTo == null }
             assertEquals(4, sent.loaded()!!.count, "counted at once")
             assertEquals(emptyList(), sent.loaded()!!.sentComments, "in its thread, not after the threads")
-            r.db.outbox().count(alice.value).first { it > 0 }
             assertEquals("3kroot" to "3kroot", r.queuedReply(), "bob's comment is both its parent and its thread's root")
             cancelAndIgnoreRemainingEvents()
         }
@@ -73,7 +71,6 @@ class CommentsRepliesTest : CommentsTestBase() {
             val replying = awaitUntil { it.loaded()?.replyingTo == carols }.loaded()!!
             replying.draftComment.setTextAndPlaceCursorAtEnd("Me too")
             replying.eventSink(CommentEvent.Send)
-            r.db.outbox().count(alice.value).first { it > 0 }
             assertEquals("3kroot" to "3kr01", r.queuedReply())
             cancelAndIgnoreRemainingEvents()
         }
@@ -92,7 +89,6 @@ class CommentsRepliesTest : CommentsTestBase() {
             val cancelled = awaitUntil { it.loaded()?.replyingTo == null }.loaded()!!
             assertEquals("Half a th", cancelled.draftComment.text.toString())
             cancelled.eventSink(CommentEvent.Send)
-            r.db.outbox().count(alice.value).first { it > 0 }
             assertEquals(null, r.queuedReply(), "a top-level comment")
             cancelAndIgnoreRemainingEvents()
         }
