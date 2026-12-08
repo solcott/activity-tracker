@@ -189,6 +189,7 @@ circuitx-subcircuit = { module = "com.slack.circuit:circuitx-subcircuit", versio
 circuitx-subcircuit-test = { module = "com.slack.circuit:circuitx-subcircuit-test", version.ref = "circuit" }
 vico-multiplatform = { module = "com.patrykandpatrick.vico:multiplatform", version.ref = "vico" }
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
+coil-network-httpengine = { module = "io.coil-kt.coil3:coil-network-httpengine", version.ref = "coil" }
 coil-network-ktor3 = { module = "io.coil-kt.coil3:coil-network-ktor3", version.ref = "coil" }
 
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "composeMultiplatform" }
