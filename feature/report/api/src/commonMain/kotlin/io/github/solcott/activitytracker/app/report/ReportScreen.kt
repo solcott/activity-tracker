@@ -6,6 +6,7 @@ import com.slack.circuit.subcircuit.SubCircuitUiState
 import com.slack.circuit.subcircuit.SubScreen
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.text.ChoiceOption
+import io.github.solcott.activitytracker.data.moderation.ReportLimits
 import io.github.solcott.activitytracker.data.moderation.ReportReason
 import io.github.solcott.activitytracker.data.moderation.ReportTarget
 import io.github.solcott.activitytracker.lexicon.Did
@@ -62,7 +63,7 @@ data class ReportState(
     val authorName: String,
     /** Null until the athlete picks one. */
     val reason: ReportReason?,
-    /** Optional unless [reason] is [ReportReason.OTHER], at most `ReportRepository.MAX_NOTE_LENGTH`. */
+    /** Optional unless [reason] is [ReportReason.OTHER], at most [ReportLimits.MAX_NOTE_LENGTH]. */
     val note: TextFieldState,
     val sending: Boolean,
     /** The report went: the sheet thanks the athlete. */

@@ -20,6 +20,7 @@ import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.clubs.ClubEventDraft
 import io.github.solcott.activitytracker.data.clubs.ClubEventRepository
+import io.github.solcott.activitytracker.data.clubs.ClubEventTimes
 import io.github.solcott.activitytracker.data.clubs.ClubEventsScopeMissingException
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.clubs.ClubSignIn
@@ -155,7 +156,7 @@ fun ClubEventEditPresenter(
             description = about.text.toString(),
             kind = kind,
             sportGroup = sportGroup,
-            startsAt = local.toInstant(ClubEventRepository.zoneOf(zone)),
+            startsAt = local.toInstant(ClubEventTimes.zoneOf(zone)),
             duration = duration.minutes,
             timeZone = zone,
             meetingPoint = MeetingPointDraft(lat, lng, meetingName.text.toString()),

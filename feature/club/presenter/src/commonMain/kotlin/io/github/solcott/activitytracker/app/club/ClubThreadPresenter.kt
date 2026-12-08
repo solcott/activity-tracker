@@ -44,7 +44,7 @@ import io.github.solcott.activitytracker.data.clubs.isPending
 import io.github.solcott.activitytracker.data.clubs.withLikeOverrides
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
-import io.github.solcott.activitytracker.data.feed.asSubject
+import io.github.solcott.activitytracker.data.feedstate.asSubject
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
 import io.github.solcott.activitytracker.data.moderation.ReportTarget
 import io.github.solcott.activitytracker.data.profile.BlockRepository

@@ -88,6 +88,7 @@ import io.github.solcott.activitytracker.data.activity.PrivacyZones
 import io.github.solcott.activitytracker.data.activity.RouteTrimmer
 import io.github.solcott.activitytracker.data.auth.AuthBrowser
 import io.github.solcott.activitytracker.data.auth.AuthRepository
+import io.github.solcott.activitytracker.data.auth.testAccountCleanups
 import io.github.solcott.activitytracker.data.clubs.ClubDiscussionRepository
 import io.github.solcott.activitytracker.data.clubs.ClubEventRepository
 import io.github.solcott.activitytracker.data.clubs.ClubListingAsks
@@ -110,7 +111,7 @@ import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.divesites.DiveSiteRepository
 import io.github.solcott.activitytracker.data.export.testDataExports
 import io.github.solcott.activitytracker.data.feed.FeedRepository
-import io.github.solcott.activitytracker.data.feed.LocalLikes
+import io.github.solcott.activitytracker.data.feedstate.LocalLikes
 import io.github.solcott.activitytracker.data.importsave.testImportSaves
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
 import io.github.solcott.activitytracker.data.profile.AthleteSearchRepository
@@ -856,9 +857,8 @@ class ClubPresenterTest {
                 test.db,
                 http,
                 ActivityRecorder(FakeLocationTracker(), Clock.System),
-                testImportSaves(test.db),
-                testDataExports(test.db),
-                testClubSessions(test.db),
+                testAccountCleanups(test.db, testImportSaves(test.db), testDataExports(test.db), testClubSessions(test.db)),
+                Logger,
             )
         val likes = LocalLikes()
         feed = FeedRepository(test.db, test.clients, likes, Logger)
@@ -878,8 +878,8 @@ class ClubPresenterTest {
                 zones.store,
                 ActivityPlaces(test.clients, Clock.System, Logger),
                 privacy,
-                RouteTrimmer(test.db, test.clients, zones.writer, zones.outbox, privacy, zones.tracks, feed, Clock.System, Logger),
-                feed,
+                RouteTrimmer(test.db, test.clients, zones.writer, zones.outbox, privacy, zones.tracks, feed.state, Clock.System, Logger),
+                feed.state,
                 likes,
                 RecentActivityTypes(test.db, test.clients, feed),
                 Clock.System,
@@ -906,7 +906,7 @@ class ClubPresenterTest {
         database = test.db
         signIn = ClubSignIn(test.manager.restore()!!, testClubSignIns(test.db, http, config, store), AuthBrowser { opened += it })
         profiles = zones.profiles()
-        blocks = BlockRepository(test.clients, zones.writer, zones.outbox, feed, Clock.System)
+        blocks = BlockRepository(test.clients, zones.writer, zones.outbox, feed.state, Clock.System)
         reports = ReportRepository(test.clients)
         wireDiscussions(test.clients, test.db, sessions, zones)
         val repository = ClubRepository(test.clients, sessions, oauth, identity, http, test.db, Clock.System, config)

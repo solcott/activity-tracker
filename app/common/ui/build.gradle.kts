@@ -19,6 +19,10 @@ kotlin {
             api(projects.uiDesignsystem)
             api(libs.coil.compose)
 
+            // Data-layer code the widgets run, kept from the feature UIs (dev/module-boundaries): held photos for HeldPhotoFetcher, which
+            // only
+            // the app shells (that declare :core-data themselves) set up, and zipping a data export into the file the athlete picks.
+            implementation(projects.coreData)
             implementation(libs.circuit.codegen.annotations)
             implementation(libs.circuit.runtime)
             implementation(libs.circuitx.subcircuit)

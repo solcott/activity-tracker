@@ -30,7 +30,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_cancel
-import io.github.solcott.activitytracker.data.auth.AuthCoordinator.Status
+import io.github.solcott.activitytracker.data.auth.AuthStatus
 import org.jetbrains.compose.resources.stringResource
 
 /** Create an account (auth/create-account) as a sheet over sign-in: [CreateAccountContent] in the platform's sheet. */
@@ -66,7 +66,7 @@ fun CreateAccountContent(state: CreateAccountState, modifier: Modifier = Modifie
             Text(
                 line.string(),
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (state.status is Status.Failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                color = if (state.status is AuthStatus.Failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
             )
         }
         if (state.hosts.isNotEmpty()) {

@@ -40,7 +40,7 @@ import io.github.solcott.activitytracker.data.clubs.ClubPrefsRepository
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.feed.FeedRepository
-import io.github.solcott.activitytracker.data.feed.LocalLikes
+import io.github.solcott.activitytracker.data.feedstate.LocalLikes
 import io.github.solcott.activitytracker.data.gear.GearRepository
 import io.github.solcott.activitytracker.data.invites.ActivityInvitesRepository
 import io.github.solcott.activitytracker.data.sport.RecentActivityTypes
@@ -323,8 +323,8 @@ class EditActivityPresenterTest {
                 zones.store,
                 places,
                 privacy,
-                RouteTrimmer(db, clients, zones.writer, zones.outbox, privacy, zones.tracks, feed, Clock.System, Logger),
-                feed,
+                RouteTrimmer(db, clients, zones.writer, zones.outbox, privacy, zones.tracks, feed.state, Clock.System, Logger),
+                feed.state,
                 LocalLikes(),
                 RecentActivityTypes(db, clients, feed),
                 Clock.System,
@@ -343,6 +343,7 @@ class EditActivityPresenterTest {
                 zones.devices,
                 zones.moves(places, feed),
                 places,
+                feed.state,
                 feed,
                 privacy,
                 Clock.System,

@@ -1,7 +1,7 @@
 package io.github.solcott.activitytracker.app.login
 
 import io.github.solcott.activitytracker.app.text.AppText
-import io.github.solcott.activitytracker.data.auth.AuthCoordinator.Status
+import io.github.solcott.activitytracker.data.auth.AuthStatus
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -15,7 +15,7 @@ class LoginNoticeTest {
         expired: Expiry? = null,
         signingInAgain: Boolean = false,
         leftHandle: String? = null,
-        status: Status = Status.Idle,
+        status: AuthStatus = AuthStatus.Idle,
     ) = LoginState(textFieldStateOf(), status, expired, signingInAgain, leftHandle, eventSink = {})
 
     @Test
@@ -47,7 +47,7 @@ class LoginNoticeTest {
 
     @Test
     fun aFailureKeepsTheNotice() {
-        val failed = state(Expiry(false), status = Status.Failed(Status.Stage.Start))
+        val failed = state(Expiry(false), status = AuthStatus.Failed(AuthStatus.Stage.Start))
         assertEquals(LoginNotice.Expired(recording = false), failed.notice)
     }
 
@@ -62,8 +62,8 @@ class LoginNoticeTest {
     @Test
     fun createAccountIsNotOfferedWhileSigningIn() {
         assertTrue(state().offersCreateAccount)
-        assertTrue(state(status = Status.Failed(Status.Stage.Start)).offersCreateAccount)
-        for (status in listOf(Status.Starting, Status.WaitingForBrowser, Status.Completing)) {
+        assertTrue(state(status = AuthStatus.Failed(AuthStatus.Stage.Start)).offersCreateAccount)
+        for (status in listOf(AuthStatus.Starting, AuthStatus.WaitingForBrowser, AuthStatus.Completing)) {
             assertFalse(state(status = status).offersCreateAccount, status.toString())
         }
     }

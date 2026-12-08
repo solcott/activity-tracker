@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.auth.EndedSession
 import io.github.solcott.activitytracker.data.auth.LeaveStep
 import io.github.solcott.activitytracker.data.auth.SignOutCheck
+import io.github.solcott.activitytracker.data.auth.testPendingWork
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.Sport
@@ -47,7 +48,7 @@ class LeavePresenterTest {
                 repos.clients,
                 repos.auth,
                 repos.leaveJob,
-                SignOutCheck(repos.uploads, repos.saves, repos.exports, repos.clients),
+                SignOutCheck(testPendingWork(repos.uploads, repos.saves, repos.exports), repos.clients),
                 repos.exports,
                 repos.dataExporter,
                 repos.recorder,

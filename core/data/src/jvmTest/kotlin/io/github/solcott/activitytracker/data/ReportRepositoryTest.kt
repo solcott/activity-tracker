@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.data
 
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.di.signedInTestSession
+import io.github.solcott.activitytracker.data.moderation.ReportLimits
 import io.github.solcott.activitytracker.data.moderation.ReportReason
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
 import io.github.solcott.activitytracker.data.moderation.ReportTarget
@@ -131,7 +132,7 @@ class ReportRepositoryTest {
     @Test
     fun theNoteIsCapped() = runTest {
         reports().report(activity, ReportReason.SPAM, "x".repeat(5000))
-        assertEquals(ReportRepository.MAX_NOTE_LENGTH, sent.reason?.length)
+        assertEquals(ReportLimits.MAX_NOTE_LENGTH, sent.reason?.length)
     }
 
     @Test

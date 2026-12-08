@@ -4,8 +4,8 @@ import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.moderation.BlockTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.ChoiceOption
+import io.github.solcott.activitytracker.data.moderation.ReportLimits
 import io.github.solcott.activitytracker.data.moderation.ReportReason
-import io.github.solcott.activitytracker.data.moderation.ReportRepository
 import io.github.solcott.activitytracker.lexicon.atgrp.ModReasonType
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -81,7 +81,7 @@ object ReportTexts {
 
     /** The most characters the note holds: a longer edit is refused. */
     val noteLimit: Int
-        get() = ReportRepository.MAX_NOTE_LENGTH
+        get() = ReportLimits.MAX_NOTE_LENGTH
 
     /** What the app's moderators may see of a report, under the note. */
     val privateNote: AppText

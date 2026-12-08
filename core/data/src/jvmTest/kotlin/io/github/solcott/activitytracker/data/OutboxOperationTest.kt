@@ -8,7 +8,8 @@ import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.RejectedChange
 import io.github.solcott.activitytracker.data.activity.RejectedChanges
 import io.github.solcott.activitytracker.data.db.OutboxEntity
-import io.github.solcott.activitytracker.data.feed.LocalLikes
+import io.github.solcott.activitytracker.data.feed.FeedDiscards
+import io.github.solcott.activitytracker.data.feedstate.LocalLikes
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.atproto.RepoErrors
@@ -90,7 +91,7 @@ class OutboxOperationTest {
         val s = pds.session()
         val op = TwoWrites().apply { refuse = true }
         val outbox = OutboxProcessor(s.db, s.clients, Logger, operations = OutboxOperations.of(op))
-        val rejected = RejectedChanges(s.db, s.clients, outbox, s.feed, LocalLikes(), OutboxOperations.of(op))
+        val rejected = RejectedChanges(s.db, s.clients, outbox, setOf(FeedDiscards(s.feed, LocalLikes(), s.db)), OutboxOperations.of(op))
         s.queue(label = "Activity defaults")
 
         assertEquals(1, outbox.drain())
@@ -131,7 +132,7 @@ class OutboxOperationTest {
         val s = pds.session()
         val op = TwoWrites().apply { refuse = true }
         val outbox = OutboxProcessor(s.db, s.clients, Logger, operations = OutboxOperations.of(op))
-        val rejected = RejectedChanges(s.db, s.clients, outbox, s.feed, LocalLikes(), OutboxOperations.of(op))
+        val rejected = RejectedChanges(s.db, s.clients, outbox, setOf(FeedDiscards(s.feed, LocalLikes(), s.db)), OutboxOperations.of(op))
         val id = s.queue()
         outbox.drain()
 

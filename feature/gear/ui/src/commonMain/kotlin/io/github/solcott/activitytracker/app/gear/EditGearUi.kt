@@ -26,7 +26,6 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -40,7 +39,6 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.edit.PickedPhoto
 import io.github.solcott.activitytracker.app.text.ChoiceOption
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.ActivityTypeIcon
@@ -68,15 +66,14 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
-import io.github.solcott.activitytracker.app.ui.compressPhoto
 import io.github.solcott.activitytracker.app.ui.pickedDate
 import io.github.solcott.activitytracker.app.ui.rememberExpandedSports
 import io.github.solcott.activitytracker.app.ui.rememberOpenCategories
+import io.github.solcott.activitytracker.app.ui.rememberPhotoPicker
 import io.github.solcott.activitytracker.app.ui.sportTypeList
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.ui.toPickerMillis
 import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_cancel
 import io.github.solcott.activitytracker.composeApp.resources.gear_acquired
@@ -112,14 +109,9 @@ import io.github.solcott.activitytracker.composeApp.resources.gear_visibility_he
 import io.github.solcott.activitytracker.composeApp.resources.gear_weight
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
-import io.github.vinceglb.filekit.dialogs.FileKitType
-import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
-import io.github.vinceglb.filekit.readBytes
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
-import kotlinx.io.bytestring.ByteString
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -607,19 +599,11 @@ private fun AcquiredField(date: LocalDate?, enabled: Boolean, onChange: (LocalDa
     )
 }
 
-/** The item's photo, with buttons to pick one (compressed here, which drops its metadata) or remove it. */
+/** The item's photo, with buttons to pick one (compressed by [rememberPhotoPicker], which drops its metadata) or remove it. */
 @Composable
 private fun PhotoRow(state: EditGearState, enabled: Boolean, send: (EditGearEvent) -> Unit) {
     val photo = state.photo
-    val scope = rememberCoroutineScope()
-    val pick =
-        rememberFilePickerLauncher(type = FileKitType.Image) { file ->
-            file ?: return@rememberFilePickerLauncher
-            scope.launch {
-                runSuspendCatching { compressPhoto(file.readBytes()) }
-                    .onSuccess { send(EditGearEvent.PhotoPicked(PickedPhoto(ByteString(it.bytes), it.mimeType, it.width, it.height))) }
-            }
-        }
+    val pick = rememberPhotoPicker { send(EditGearEvent.PhotoPicked(it)) }
     Row(
         Modifier.padding(bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -627,7 +611,7 @@ private fun PhotoRow(state: EditGearState, enabled: Boolean, send: (EditGearEven
     ) {
         if (photo != null) PhotoThumb(photo, PHOTO_SIZE)
         Column {
-            AppTextButton(onClick = { pick.launch() }, enabled = enabled) { Text(state.photoAction.string()) }
+            AppTextButton(onClick = pick, enabled = enabled) { Text(state.photoAction.string()) }
             if (photo != null) {
                 AppTextButton(onClick = { send(EditGearEvent.RemovePhoto) }, enabled = enabled) {
                     Text(stringResource(Res.string.gear_photo_remove))

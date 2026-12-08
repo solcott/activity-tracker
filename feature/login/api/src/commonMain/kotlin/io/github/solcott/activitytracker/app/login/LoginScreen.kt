@@ -5,7 +5,7 @@ import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import dev.zacsweers.metro.AppScope
-import io.github.solcott.activitytracker.data.auth.AuthCoordinator.Status
+import io.github.solcott.activitytracker.data.auth.AuthStatus
 import io.github.solcott.activitytracker.textfield.TextFieldState
 
 @CircuitSerializable(AppScope::class) data object LoginScreen : Screen
@@ -13,7 +13,7 @@ import io.github.solcott.activitytracker.textfield.TextFieldState
 @Immutable
 data class LoginState(
     val handle: TextFieldState,
-    val status: Status,
+    val status: AuthStatus,
     /** Set when the last session ended because it expired, rather than the athlete signing out. */
     val expired: Expiry? = null,
     /** Set when the athlete chose Sign in again on the Account page: the handle is filled in and the screen says why. */
@@ -27,7 +27,7 @@ data class LoginState(
     val eventSink: (LoginEvent) -> Unit,
 ) : CircuitUiState {
     val busy: Boolean
-        get() = status is Status.Starting || status is Status.Completing
+        get() = status is AuthStatus.Starting || status is AuthStatus.Completing
 
     /** The one notice in the promises' place, or null for the promises (auth/oauth-session, auth/leaving). */
     val notice: LoginNotice?
@@ -35,7 +35,7 @@ data class LoginState(
 
     /** Create an account is offered: not while sign-in runs or waits for the browser (auth/create-account). */
     val offersCreateAccount: Boolean
-        get() = !busy && status !is Status.WaitingForBrowser
+        get() = !busy && status !is AuthStatus.WaitingForBrowser
 
     /** Whether Sign in is offered with the handle field as it is. */
     val canSubmit: Boolean

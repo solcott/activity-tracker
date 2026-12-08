@@ -7,7 +7,7 @@ import io.github.solcott.activitytracker.data.activity.CombineSubject
 import io.github.solcott.activitytracker.data.activity.CombineSuggestions
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.feed.FeedRepository
-import io.github.solcott.activitytracker.data.feed.LocalLikes
+import io.github.solcott.activitytracker.data.feedstate.LocalLikes
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
@@ -114,7 +114,8 @@ class CombineSuggestionsTest {
 
     private suspend fun suggestions(): CombineSuggestions {
         val (db, _, clients) = signedInTestSession(http, did = did)
-        return CombineSuggestions(db, clients, FeedRepository(db, clients, LocalLikes(), Logger), tracks, clock)
+        val feed = FeedRepository(db, clients, LocalLikes(), Logger)
+        return CombineSuggestions(db, clients, feed, tracks, clock)
     }
 
     @Test

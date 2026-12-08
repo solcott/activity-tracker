@@ -62,6 +62,25 @@ fun rememberPhotoPicks(maxItems: Int, onPick: (ImmutableList<PickedPhoto>) -> Un
     return remember(library, camera) { PhotoPicks(busy, onChoose = { library.launch() }, take = camera) }
 }
 
+/**
+ * Picks one photo from the library and hands it to [onPick] compressed ([compressPhoto], which drops its metadata): a gear item's photo.
+ * Nothing is handed on when the athlete cancels or the image can't be read. Call the result to open the picker.
+ */
+@Composable
+fun rememberPhotoPicker(onPick: (PickedPhoto) -> Unit): () -> Unit {
+    val scope = rememberCoroutineScope()
+    val sink by rememberUpdatedState(onPick)
+    val pick =
+        rememberFilePickerLauncher(type = FileKitType.Image) { file ->
+            file ?: return@rememberFilePickerLauncher
+            scope.launch {
+                runSuspendCatching { compressPhoto(file.readBytes()) }
+                    .onSuccess { sink(PickedPhoto(ByteString(it.bytes), it.mimeType, it.width, it.height)) }
+            }
+        }
+    return remember(pick) { { pick.launch() } }
+}
+
 /** Opens the camera and hands its photo to [onResult] (null when cancelled); null where the platform has no camera to open. */
 @Composable internal expect fun rememberTakePhoto(onResult: (PlatformFile?) -> Unit): (() -> Unit)?
 

@@ -15,7 +15,7 @@ import io.github.solcott.activitytracker.app.segment.SegmentTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.data.activity.ExportedFile
-import io.github.solcott.activitytracker.data.clubs.ClubEventRepository
+import io.github.solcott.activitytracker.data.clubs.ClubEventTimes
 import io.github.solcott.activitytracker.data.clubs.EventIcs
 import io.github.solcott.activitytracker.data.clubs.RsvpAnswer
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -588,7 +588,7 @@ data class ClubEventEditState(
     val zoneLine: AppText
         get() {
             val start = LocalDateTime(date, LocalTime.fromSecondOfDay((startMinute * SECONDS_PER_MINUTE).toInt()))
-            val at = start.toInstant(ClubEventRepository.zoneOf(timeZone))
+            val at = start.toInstant(ClubEventTimes.zoneOf(timeZone))
             return AppText.named("club_event_zone", AppText.Zone(timeZone, at.epochSeconds, long = true))
         }
 

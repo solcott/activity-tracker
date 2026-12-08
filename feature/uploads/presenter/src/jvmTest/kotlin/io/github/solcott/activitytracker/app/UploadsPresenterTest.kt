@@ -22,8 +22,9 @@ import io.github.solcott.activitytracker.data.db.UploadBatchEntity
 import io.github.solcott.activitytracker.data.db.UploadItemEntity
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.signedInTestSession
+import io.github.solcott.activitytracker.data.feed.FeedDiscards
 import io.github.solcott.activitytracker.data.feed.FeedRepository
-import io.github.solcott.activitytracker.data.feed.LocalLikes
+import io.github.solcott.activitytracker.data.feedstate.LocalLikes
 import io.github.solcott.activitytracker.data.importsave.testImportSaves
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.location.FakeLocationTracker
@@ -117,7 +118,13 @@ class UploadsPresenterTest {
         val (db, _, clients) = signedInTestSession(http)
         db.seed()
         val likes = LocalLikes()
-        val rejected = RejectedChanges(db, clients, OutboxProcessor(db, clients, Logger), FeedRepository(db, clients, likes, Logger), likes)
+        val rejected =
+            RejectedChanges(
+                db,
+                clients,
+                OutboxProcessor(db, clients, Logger),
+                setOf(FeedDiscards(FeedRepository(db, clients, likes, Logger), likes, db)),
+            )
         val uploads = UploadQueue(db, clients, rejected, Clock.System, testImportSaves(db))
         presenterTestOf({ UploadsPresenter(navigator, uploads, location) }) { block(db, clients) }
     }

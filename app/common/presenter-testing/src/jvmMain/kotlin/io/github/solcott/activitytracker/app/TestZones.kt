@@ -22,6 +22,7 @@ import io.github.solcott.activitytracker.data.gear.GearDefaults
 import io.github.solcott.activitytracker.data.gear.GearSaves
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.profile.ProfileSaves
+import io.github.solcott.activitytracker.data.profile.ProfileTrainingVisibility
 import kotlin.time.Clock
 
 /** A profile repository over [clients] for a test that doesn't send its saves: they're queued in a database of its own. */
@@ -37,7 +38,7 @@ class TestZones(private val db: AppDatabase, private val clients: SessionClients
         }
     val outbox = OutboxProcessor(db, clients, Logger, operations = operations)
     val writer = OutboxWriter(db, clients, Clock.System)
-    val store = ActivityZonesStore(db, writer, clients, Clock.System, Logger)
+    val store = ActivityZonesStore(db, writer, clients, Clock.System, Logger, ProfileTrainingVisibility(db, clients, Clock.System))
     val streams = PdsActivityStreamsStore(writer, clients, Clock.System, store)
     val tracks = PdsActivityTrackStore(db, writer, clients, Clock.System)
     val sources = PdsActivitySourceStore(db, writer, clients, Clock.System)
@@ -50,7 +51,7 @@ class TestZones(private val db: AppDatabase, private val clients: SessionClients
     fun profiles(): ProfileRepository = ProfileRepository(clients, Clock.System, Logger, profileSaves)
 
     /** Gear saves and deletes over [feed], which [outbox] then runs. */
-    fun gearSaves(feed: FeedRepository): GearSaves = GearSaves(db, clients, feed, Clock.System).also { kinds += it }
+    fun gearSaves(feed: FeedRepository): GearSaves = GearSaves(db, clients, feed.state, Clock.System).also { kinds += it }
 
     /** Gear defaults and links, whose changes [outbox] runs. */
     /** Saves of the one-record settings in `self`, which [outbox] runs. */
@@ -63,5 +64,5 @@ class TestZones(private val db: AppDatabase, private val clients: SessionClients
 
     /** Visibility changes over [places] and [feed], which [outbox] then runs. */
     fun moves(places: ActivityPlaces, feed: FeedRepository): ActivityMoves =
-        ActivityMoves(db, clients, places, store, feed, Clock.System).also { kinds += it }
+        ActivityMoves(db, clients, places, store, feed.state, Clock.System).also { kinds += it }
 }

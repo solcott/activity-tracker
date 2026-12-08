@@ -34,8 +34,8 @@ class FeatureApiConventionPlugin : Plugin<Project> {
 }
 
 /**
- * A feature's presenters (`:feature-<name>-presenter`): Compose runtime and no UI. Depends on its own `-api` module and the shared
- * presenter helpers; its tests get the shared presenter test fixtures.
+ * A feature's presenters (`:feature-<name>-presenter`): Compose runtime and no UI. Depends on its own `-api` module, the shared presenter
+ * helpers and the data layer; its tests get the shared presenter test fixtures.
  */
 class FeaturePresenterConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) =
@@ -48,6 +48,8 @@ class FeaturePresenterConventionPlugin : Plugin<Project> {
                 sourceSets.getByName("commonMain").dependencies {
                     api(project(siblingApiPath(PRESENTER_SUFFIX)))
                     implementation(project(APP_COMMON_PRESENTER))
+                    // The repositories a presenter reads and writes through; its contracts never see them (dev/module-boundaries).
+                    implementation(project(CORE_DATA))
                     implementation(libs.findLibrary("circuit-codegen-annotations").get())
                     implementation(libs.findLibrary("circuit-retained").get())
                     implementation(libs.findLibrary("circuit-runtime").get())

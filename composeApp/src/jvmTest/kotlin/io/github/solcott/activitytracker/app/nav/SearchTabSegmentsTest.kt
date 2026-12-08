@@ -27,7 +27,7 @@ import io.github.solcott.activitytracker.app.testProfiles
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.feed.FeedRepository
-import io.github.solcott.activitytracker.data.feed.LocalLikes
+import io.github.solcott.activitytracker.data.feedstate.LocalLikes
 import io.github.solcott.activitytracker.data.profile.AthleteSearchRepository
 import io.github.solcott.activitytracker.data.profile.RecentSearches
 import io.github.solcott.activitytracker.lexicon.Did
@@ -58,8 +58,8 @@ class SearchTabSegmentsTest {
         val session = runBlocking { signedInTestSession(http, did = Did("did:plc:alice")) }
         val athletes = AthleteSearchRepository(session.clients)
         val profiles = testProfiles(session.clients)
-        val recent =
-            RecentSearches(session.db, session.clients, FeedRepository(session.db, session.clients, LocalLikes(), Logger), Clock.System)
+        val feedState = FeedRepository(session.db, session.clients, LocalLikes(), Logger).state
+        val recent = RecentSearches(session.db, session.clients, feedState, Clock.System)
         val circuit =
             Circuit.Builder()
                 .addPresenter<AthleteSearchScreen, AthleteSearchState> { _, navigator, _ ->

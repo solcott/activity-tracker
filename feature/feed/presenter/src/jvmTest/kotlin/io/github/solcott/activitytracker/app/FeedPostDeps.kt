@@ -15,4 +15,4 @@ internal fun namesOf(db: AppDatabase, clients: SessionClients, feed: FeedReposit
     SegmentNames(clients, OutboxWriter(db, clients, Clock.System), OutboxProcessor(db, clients, Logger), Clock.System, feed.localPosts)
 
 internal fun blocksOf(db: AppDatabase, clients: SessionClients, feed: FeedRepository) =
-    BlockRepository(clients, OutboxWriter(db, clients, Clock.System), OutboxProcessor(db, clients, Logger), feed, Clock.System)
+    BlockRepository(clients, OutboxWriter(db, clients, Clock.System), OutboxProcessor(db, clients, Logger), feed.state, Clock.System)

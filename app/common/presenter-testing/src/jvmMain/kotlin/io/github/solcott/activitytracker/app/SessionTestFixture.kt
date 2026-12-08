@@ -20,6 +20,7 @@ import io.github.solcott.activitytracker.data.activity.UploadQueue
 import io.github.solcott.activitytracker.data.auth.AccountMarks
 import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.auth.LeaveJob
+import io.github.solcott.activitytracker.data.auth.testAccountCleanups
 import io.github.solcott.activitytracker.data.clubs.ClubEventRepository
 import io.github.solcott.activitytracker.data.clubs.ClubModerationRepository
 import io.github.solcott.activitytracker.data.clubs.ClubPrefsRepository
@@ -35,8 +36,9 @@ import io.github.solcott.activitytracker.data.export.DataExporter
 import io.github.solcott.activitytracker.data.export.DataExports
 import io.github.solcott.activitytracker.data.export.InMemoryExportFiles
 import io.github.solcott.activitytracker.data.export.testDataExports
+import io.github.solcott.activitytracker.data.feed.FeedDiscards
 import io.github.solcott.activitytracker.data.feed.FeedRepository
-import io.github.solcott.activitytracker.data.feed.LocalLikes
+import io.github.solcott.activitytracker.data.feedstate.LocalLikes
 import io.github.solcott.activitytracker.data.gear.GearCollections
 import io.github.solcott.activitytracker.data.gear.GearDefaults
 import io.github.solcott.activitytracker.data.gear.GearRepository
@@ -851,8 +853,8 @@ class SessionTestFixture {
                 zones.store,
                 places,
                 privacy,
-                RouteTrimmer(db, clients, zones.writer, zones.outbox, privacy, zones.tracks, feed, Clock.System, Logger),
-                feed,
+                RouteTrimmer(db, clients, zones.writer, zones.outbox, privacy, zones.tracks, feed.state, Clock.System, Logger),
+                feed.state,
                 localLikes,
                 recentTypes,
                 Clock.System,
@@ -874,6 +876,7 @@ class SessionTestFixture {
                 zones.devices,
                 zones.moves(places, feed),
                 places,
+                feed.state,
                 feed,
                 privacy,
                 Clock.System,
@@ -881,7 +884,7 @@ class SessionTestFixture {
                 testSegments(db, clients, zones.writer, zones.outbox, privacy, zones.tracks).tracks,
             )
         val recorder = ActivityRecorder(FakeLocationTracker(), Clock.System)
-        val auth = AuthRepository(manager, db, http, recorder, saves, exports, testClubSessions(db))
+        val auth = AuthRepository(manager, db, http, recorder, testAccountCleanups(db, saves, exports, testClubSessions(db)), Logger)
         val marks = AccountMarks(db)
         val clubPrefs = ClubPrefsRepository(clients, Clock.System, zones.selfRecords)
         return Repos(
@@ -895,7 +898,7 @@ class SessionTestFixture {
             privacy,
             activityManager,
             CombineSuggestions(db, clients, feed, zones.tracks, suggestionClock),
-            BlockRepository(clients, zones.writer, zones.outbox, feed, Clock.System),
+            BlockRepository(clients, zones.writer, zones.outbox, feed.state, Clock.System),
             segmentsOf(clients).prefs,
             LeaderboardBracketsRepository(clients, profiles, Clock.System, Logger, zones.selfRecords),
             segmentsOf(clients).groups,
@@ -906,7 +909,13 @@ class SessionTestFixture {
             zones.devices,
             places,
             OutboxPacer(db, clients, activities, Clock.System, Logger),
-            UploadQueue(db, clients, RejectedChanges(db, clients, zones.outbox, feed, localLikes, zones.operations), Clock.System, saves),
+            UploadQueue(
+                db,
+                clients,
+                RejectedChanges(db, clients, zones.outbox, setOf(FeedDiscards(feed, localLikes, db)), zones.operations),
+                Clock.System,
+                saves,
+            ),
             saves,
             ImportSaveStore(db, clients, KeepNothing, saves, Clock.System),
             clients,
@@ -921,7 +930,7 @@ class SessionTestFixture {
                 Logger,
             ),
             marks,
-            LeaveJob(db, clients, marks, auth, recorder, saves, exports, Logger),
+            LeaveJob(db, clients, marks, auth, recorder, Logger),
             recorder,
             RecordFigureTiles(db),
             clubs,

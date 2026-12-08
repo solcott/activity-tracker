@@ -2,9 +2,9 @@ package io.github.solcott.activitytracker.app.detail
 
 import io.github.solcott.activitytracker.activityfile.DiveAlerts
 import io.github.solcott.activitytracker.activityfile.PerSecond
+import io.github.solcott.activitytracker.data.activity.StreamAnalytics
+import io.github.solcott.activitytracker.data.activity.TimeGap
 import io.github.solcott.activitytracker.data.activity.averageSpeed
-import io.github.solcott.activitytracker.data.streams.StreamAnalytics
-import io.github.solcott.activitytracker.data.streams.TimeGap
 import io.github.solcott.activitytracker.data.training.ZoneModel
 import io.github.solcott.activitytracker.data.training.ZoneModels
 import io.github.solcott.activitytracker.data.training.ZoneSnapshots

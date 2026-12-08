@@ -3,21 +3,21 @@ package io.github.solcott.activitytracker.app.login
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.ErrorTexts
-import io.github.solcott.activitytracker.data.auth.AuthCoordinator.Status
+import io.github.solcott.activitytracker.data.auth.AuthStatus
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
 /** Sign-in's text that follows a rule, chosen here for the shared and the native UI (dev/shared-display-text). */
 object LoginTexts {
     /** The step of signing in that failed and, when the reason is one worth saying, why (ui/error-messages). */
-    fun failure(status: Status.Failed): AppText =
+    fun failure(status: AuthStatus.Failed): AppText =
         ErrorTexts.failure(
             AppText.named(
                 when (status.stage) {
-                    Status.Stage.Start -> "error_sign_in_start"
-                    Status.Stage.Complete -> "error_sign_in_complete"
-                    Status.Stage.FindAccount -> "error_sign_in_find_account"
-                    Status.Stage.FinishSignUp -> "error_sign_up_finish"
+                    AuthStatus.Stage.Start -> "error_sign_in_start"
+                    AuthStatus.Stage.Complete -> "error_sign_in_complete"
+                    AuthStatus.Stage.FindAccount -> "error_sign_in_find_account"
+                    AuthStatus.Stage.FinishSignUp -> "error_sign_up_finish"
                 },
             ),
             status.reason,

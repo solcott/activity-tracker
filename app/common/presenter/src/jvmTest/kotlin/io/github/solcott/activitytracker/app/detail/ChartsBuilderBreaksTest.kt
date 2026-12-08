@@ -1,6 +1,6 @@
 package io.github.solcott.activitytracker.app.detail
 
-import io.github.solcott.activitytracker.data.streams.TimeGap
+import io.github.solcott.activitytracker.data.activity.TimeGap
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.GetActivityStreams

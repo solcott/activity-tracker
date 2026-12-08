@@ -8,7 +8,15 @@ import io.github.solcott.activitytracker.data.clubs.ClubInboxMissingException
 import io.github.solcott.activitytracker.data.clubs.ClubMembersPrivateException
 import io.github.solcott.activitytracker.data.clubs.GroupSessionRefusedException
 import io.github.solcott.activitytracker.data.di.SpacesUnsupportedException
+import io.github.solcott.activitytracker.data.toDataError
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
+
+/**
+ * [cause] as a [UiError] of [kind]: what failed, and why as a [io.github.solcott.dataresult.DataError] (unreachable, a server's answer, an
+ * unreadable reply), never the exception's message. Here rather than beside [UiError] because classifying needs the atproto client's
+ * exceptions, which the screen contracts never see.
+ */
+fun UiError.Companion.of(kind: UiError.Kind, cause: Throwable): UiError = UiError(kind, cause.toDataError())
 
 /**
  * [cause] as a [UiError] of [kind], except that a session without access to the athlete's spaces is told to sign in again, one whose PDS

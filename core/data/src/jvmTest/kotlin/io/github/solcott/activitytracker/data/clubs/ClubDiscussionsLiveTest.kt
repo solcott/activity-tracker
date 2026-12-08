@@ -30,8 +30,9 @@ import io.github.solcott.activitytracker.data.auth.parseRedirectParams
 import io.github.solcott.activitytracker.data.db.inMemoryDatabase
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.feed.FeedRepository
-import io.github.solcott.activitytracker.data.feed.LocalLikes
-import io.github.solcott.activitytracker.data.feed.asSubject
+import io.github.solcott.activitytracker.data.feedstate.LocalLikes
+import io.github.solcott.activitytracker.data.feedstate.asSubject
+import io.github.solcott.activitytracker.data.profile.ProfileTrainingVisibility
 import io.github.solcott.activitytracker.data.sport.RecentActivityTypes
 import io.github.solcott.activitytracker.data.testSegments
 import io.github.solcott.activitytracker.lexicon.AtJson
@@ -267,7 +268,8 @@ class ClubDiscussionsLiveTest {
                 val writer = OutboxWriter(db, clients, Clock.System)
                 val likes = LocalLikes()
                 val feed = FeedRepository(db, clients, likes, Logger)
-                val zones = ActivityZonesStore(db, writer, clients, Clock.System, Logger)
+                val zones =
+                    ActivityZonesStore(db, writer, clients, Clock.System, Logger, ProfileTrainingVisibility(db, clients, Clock.System))
                 val tracks = PdsActivityTrackStore(db, writer, clients, Clock.System)
                 val privacy = PrivacyZones(clients, Clock.System, Logger)
                 val segments = testSegments(db, clients, writer, outbox, privacy, tracks)
@@ -284,8 +286,8 @@ class ClubDiscussionsLiveTest {
                         zones,
                         ActivityPlaces(clients, Clock.System, Logger),
                         privacy,
-                        RouteTrimmer(db, clients, writer, outbox, privacy, tracks, feed, Clock.System, Logger),
-                        feed,
+                        RouteTrimmer(db, clients, writer, outbox, privacy, tracks, feed.state, Clock.System, Logger),
+                        feed.state,
                         likes,
                         RecentActivityTypes(db, clients, feed),
                         Clock.System,

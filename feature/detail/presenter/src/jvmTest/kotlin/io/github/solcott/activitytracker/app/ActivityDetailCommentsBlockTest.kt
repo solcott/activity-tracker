@@ -3,7 +3,7 @@ package io.github.solcott.activitytracker.app
 import com.slack.circuit.test.FakeNavigator
 import io.github.solcott.activitytracker.app.comments.CommentsScreen
 import io.github.solcott.activitytracker.app.interactions.CommentsPreviewEvent
-import io.github.solcott.activitytracker.data.feed.asSubject
+import io.github.solcott.activitytracker.data.feedstate.asSubject
 import io.github.solcott.activitytracker.lexicon.AtUri
 import kotlin.test.Test
 import kotlin.test.assertEquals

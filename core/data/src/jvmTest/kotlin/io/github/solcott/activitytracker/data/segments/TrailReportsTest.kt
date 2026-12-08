@@ -64,7 +64,7 @@ class TrailReportsTest {
 
     private suspend fun reports(): TrailReports {
         val s = pds.session()
-        return TrailReports(s.clients, OutboxWriter(s.db, s.clients, clock), OutboxProcessor(s.db, s.clients, Logger), clock, s.feed)
+        return TrailReports(s.clients, OutboxWriter(s.db, s.clients, clock), OutboxProcessor(s.db, s.clients, Logger), clock, s.feed.state)
     }
 
     private fun stored(): Map<String, TrailReportRecord> =

@@ -27,15 +27,17 @@ import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.FeedItemEntity
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.signedInTestSession
+import io.github.solcott.activitytracker.data.feed.FeedDiscards
 import io.github.solcott.activitytracker.data.feed.FeedRepository
-import io.github.solcott.activitytracker.data.feed.LocalLikes
 import io.github.solcott.activitytracker.data.feed.fakeGetComments
+import io.github.solcott.activitytracker.data.feedstate.LocalLikes
 import io.github.solcott.activitytracker.data.gear.GearCollections
 import io.github.solcott.activitytracker.data.gear.GearDefaults
 import io.github.solcott.activitytracker.data.gear.GearSaves
 import io.github.solcott.activitytracker.data.profile.BlockRepository
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.profile.ProfileSaves
+import io.github.solcott.activitytracker.data.profile.ProfileTrainingVisibility
 import io.github.solcott.activitytracker.data.sport.RecentActivityTypes
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -101,6 +103,7 @@ import kotlinx.serialization.json.jsonPrimitive
  * A fake PDS and AppView for [did]'s session: her repo and each of her spaces as `place → collection/rkey → record`, every write in order,
  * and the AppView's answers. Shared by the data-layer tests of where records are stored.
  */
+@Suppress("LargeClass") // One fake for every place a record can be stored, the AppView's answers and the repositories over them.
 class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher: CoroutineDispatcher? = null) {
     val repo = "repo"
 
@@ -729,11 +732,11 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
         val outbox = OutboxProcessor(db, clients, Logger, clock, OutboxOperations.of { kinds })
         val likes = LocalLikes()
         val feed = FeedRepository(db, clients, likes, Logger)
-        val gearSaves = GearSaves(db, clients, feed, Clock.System).also { kinds += it }
+        val gearSaves = GearSaves(db, clients, feed.state, Clock.System).also { kinds += it }
         val writer = OutboxWriter(db, clients, Clock.System)
-        val zones = ActivityZonesStore(db, writer, clients, Clock.System, Logger)
+        val zones = ActivityZonesStore(db, writer, clients, Clock.System, Logger, ProfileTrainingVisibility(db, clients, Clock.System))
         val places = ActivityPlaces(clients, Clock.System, Logger)
-        val moves = ActivityMoves(db, clients, places, zones, feed, Clock.System).also { kinds += it }
+        val moves = ActivityMoves(db, clients, places, zones, feed.state, Clock.System).also { kinds += it }
         val profileSaves = ProfileSaves(db, clients, Clock.System, zones, Logger).also { kinds += it }
         val gearDefaults = GearDefaults(db, clients, Clock.System).also { kinds += it }
         val gearCollections = GearCollections(db, clients, Clock.System).also { kinds += it }
@@ -743,7 +746,7 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
         val sources = PdsActivitySourceStore(db, writer, clients, Clock.System)
         val devices = PdsActivityDevicesStore(db, writer, clients, Clock.System)
         val privacy = PrivacyZones(clients, Clock.System, Logger)
-        val routes = RouteTrimmer(db, clients, writer, outbox, privacy, tracks, feed, Clock.System, Logger)
+        val routes = RouteTrimmer(db, clients, writer, outbox, privacy, tracks, feed.state, Clock.System, Logger)
         val activities =
             ActivityRepository(
                 db,
@@ -758,7 +761,7 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
                 places,
                 privacy,
                 routes,
-                feed,
+                feed.state,
                 likes,
                 RecentActivityTypes(db, clients, feed),
                 Clock.System,
@@ -781,6 +784,7 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
                 devices,
                 moves,
                 places,
+                feed.state,
                 feed,
                 privacy,
                 Clock.System,
@@ -796,8 +800,8 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
             privacy,
             routes,
             ActivityExporter(db, clients, tracks, sources, feed),
-            BlockRepository(clients, writer, outbox, feed, Clock.System),
-            RejectedChanges(db, clients, outbox, feed, likes, OutboxOperations.of { kinds }),
+            BlockRepository(clients, writer, outbox, feed.state, Clock.System),
+            RejectedChanges(db, clients, outbox, setOf(FeedDiscards(feed, likes, db)), OutboxOperations.of { kinds }),
             outbox,
             gearSaves,
             profileSaves,

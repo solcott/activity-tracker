@@ -39,8 +39,9 @@ import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.OutboxEntity
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.signedInTestSession
+import io.github.solcott.activitytracker.data.feed.FeedDiscards
 import io.github.solcott.activitytracker.data.feed.FeedRepository
-import io.github.solcott.activitytracker.data.feed.LocalLikes
+import io.github.solcott.activitytracker.data.feedstate.LocalLikes
 import io.github.solcott.activitytracker.data.importsave.testImportSaves
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
@@ -134,8 +135,8 @@ class FeedPresenterTest {
                 zones.store,
                 ActivityPlaces(clients, Clock.System, Logger),
                 privacy,
-                RouteTrimmer(db, clients, zones.writer, zones.outbox, privacy, zones.tracks, feed, Clock.System, Logger),
-                feed,
+                RouteTrimmer(db, clients, zones.writer, zones.outbox, privacy, zones.tracks, feed.state, Clock.System, Logger),
+                feed.state,
                 localLikes,
                 RecentActivityTypes(db, clients, feed),
                 Clock.System,
@@ -148,7 +149,7 @@ class FeedPresenterTest {
             zones.profiles(),
             segmentsOf(clients).prefs,
             segmentsOf(clients).groups,
-            RejectedChanges(db, clients, zones.outbox, feed, localLikes),
+            RejectedChanges(db, clients, zones.outbox, setOf(FeedDiscards(feed, localLikes, db))),
             db,
             clients,
         )
@@ -315,8 +316,8 @@ class FeedPresenterTest {
                 zones.store,
                 ActivityPlaces(clients, Clock.System, Logger),
                 privacy,
-                RouteTrimmer(db, clients, zones.writer, zones.outbox, privacy, zones.tracks, feed, Clock.System, Logger),
-                feed,
+                RouteTrimmer(db, clients, zones.writer, zones.outbox, privacy, zones.tracks, feed.state, Clock.System, Logger),
+                feed.state,
                 localLikes,
                 RecentActivityTypes(db, clients, feed),
                 Clock.System,
@@ -324,7 +325,7 @@ class FeedPresenterTest {
                 testSegments(db, clients, zones.writer, zones.outbox, privacy, zones.tracks).sweeper,
             )
         val profiles = zones.profiles()
-        val rejected = RejectedChanges(db, clients, zones.outbox, feed, localLikes)
+        val rejected = RejectedChanges(db, clients, zones.outbox, setOf(FeedDiscards(feed, localLikes, db)))
         val uploads = UploadQueue(db, clients, rejected, Clock.System, testImportSaves(db))
         // The last state, marked [awayMark], stands in for the feed while another screen covers it (not [shown]).
         var last: FeedState? = null

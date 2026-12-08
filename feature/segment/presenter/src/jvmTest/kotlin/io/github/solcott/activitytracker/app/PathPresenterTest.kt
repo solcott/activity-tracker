@@ -23,7 +23,7 @@ import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.feed.FeedRepository
-import io.github.solcott.activitytracker.data.feed.LocalLikes
+import io.github.solcott.activitytracker.data.feedstate.LocalLikes
 import io.github.solcott.activitytracker.data.segments.SegmentRepository
 import io.github.solcott.activitytracker.data.segments.TrailReports
 import io.github.solcott.activitytracker.data.units.UnitSystem
@@ -182,7 +182,7 @@ class PathPresenterTest {
         val units = UnitsRepository(testProfiles(clients), Logger, UnitSystem.Metric)
         val feed = FeedRepository(db, clients, LocalLikes(), Logger)
         val reports =
-            TrailReports(clients, OutboxWriter(db, clients, Clock.System), OutboxProcessor(db, clients, Logger), Clock.System, feed)
+            TrailReports(clients, OutboxWriter(db, clients, Clock.System), OutboxProcessor(db, clients, Logger), Clock.System, feed.state)
         presenterTestOf({ PathPresenter(screen, navigator, SegmentRepository(clients), units, reports, Clock.System) }, block = block)
     }
 

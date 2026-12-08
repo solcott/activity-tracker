@@ -16,13 +16,18 @@ kotlin {
     compilerOptions { optIn.add("com.slack.circuit.subcircuit.ExperimentalSubCircuitApi") }
     sourceSets {
         commonMain.dependencies {
-            api(projects.coreData)
+            // The pure models and value types the contracts carry; never :core-data or :core-atproto (dev/module-boundaries).
+            api(projects.coreModel)
             // A State holds its text fields' state, which the presenter owns: the app's TextFieldState, which is Compose's off iOS.
             api(projects.coreTextfield)
             // Only for Screen: the SettingsPage marker that settings' pages in several features carry.
             api(libs.circuit.runtime)
             // The place-name sheet (ProposePlaceNameScreen) is a SubCircuit screen.
             api(libs.circuitx.subcircuit)
+            // UiError's reason.
+            api(libs.dataresult)
+            // ContentState and PagedState, and the shown-state rules over them (ContentShown, PagedShown, Comments).
+            api(libs.dataresult.uistate)
             api(libs.kotlinx.collections.immutable)
             api(libs.kotlinx.io.bytestring)
 

@@ -194,7 +194,7 @@ class ClubEventRepositoryTest : ClubRepositoryFixture() {
         val first = Instant.parse("2026-10-27T00:30:00Z") // Monday 26 October, 6:30 PM in Denver; standard time from 1 November.
         val starts = ClubEventRepository.weeklyStarts(first, denver, 2)
         assertEquals(Instant.parse("2026-11-03T01:30:00Z"), starts[1])
-        assertEquals(TimeZone.UTC, ClubEventRepository.zoneOf("Not/AZone"))
+        assertEquals(TimeZone.UTC, ClubEventTimes.zoneOf("Not/AZone"))
     }
 
     @Test

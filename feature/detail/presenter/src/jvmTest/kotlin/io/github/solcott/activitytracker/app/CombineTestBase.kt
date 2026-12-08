@@ -23,7 +23,7 @@ import io.github.solcott.activitytracker.data.activity.RouteTrimmer
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.divesites.DiveSiteRepository
 import io.github.solcott.activitytracker.data.feed.FeedRepository
-import io.github.solcott.activitytracker.data.feed.LocalLikes
+import io.github.solcott.activitytracker.data.feedstate.LocalLikes
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
 import io.github.solcott.activitytracker.data.profile.BlockRepository
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
@@ -289,8 +289,8 @@ open class CombineTestBase {
                 zones.store,
                 places,
                 privacy,
-                RouteTrimmer(db, clients, writer, outbox, privacy, tracks, feed, Clock.System, Logger),
-                feed,
+                RouteTrimmer(db, clients, writer, outbox, privacy, tracks, feed.state, Clock.System, Logger),
+                feed.state,
                 localLikes,
                 RecentActivityTypes(db, clients, feed),
                 Clock.System,
@@ -309,6 +309,7 @@ open class CombineTestBase {
                 zones.devices,
                 zones.moves(places, feed),
                 places,
+                feed.state,
                 feed,
                 privacy,
                 Clock.System,
@@ -322,7 +323,7 @@ open class CombineTestBase {
             manager,
             ActivityExporter(db, clients, tracks, zones.sources, feed),
             CombineSuggestions(db, clients, feed, tracks, suggestionClock),
-            BlockRepository(clients, writer, outbox, feed, Clock.System),
+            BlockRepository(clients, writer, outbox, feed.state, Clock.System),
             ReportRepository(clients),
             SegmentRepository(clients),
             segmentsOf(clients).let { OwnGroups(it.groups, it.store) },

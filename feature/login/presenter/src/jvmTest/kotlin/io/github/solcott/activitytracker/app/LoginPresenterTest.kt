@@ -16,8 +16,8 @@ import io.github.solcott.activitytracker.atproto.oauth.OAuthSessionManager
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.auth.AuthBrowser
 import io.github.solcott.activitytracker.data.auth.AuthCoordinator
-import io.github.solcott.activitytracker.data.auth.AuthCoordinator.Status
 import io.github.solcott.activitytracker.data.auth.AuthRepository
+import io.github.solcott.activitytracker.data.auth.AuthStatus
 import io.github.solcott.activitytracker.data.auth.EndedSession
 import io.github.solcott.activitytracker.data.auth.HostCheck
 import io.github.solcott.activitytracker.data.auth.InMemorySecretCipher
@@ -25,6 +25,7 @@ import io.github.solcott.activitytracker.data.auth.PrivateData
 import io.github.solcott.activitytracker.data.auth.RoomOAuthStore
 import io.github.solcott.activitytracker.data.auth.SignUpHostChecker
 import io.github.solcott.activitytracker.data.auth.SignUpMethod
+import io.github.solcott.activitytracker.data.auth.testAccountCleanups
 import io.github.solcott.activitytracker.data.clubs.testClubSessions
 import io.github.solcott.activitytracker.data.clubs.testClubSignIns
 import io.github.solcott.activitytracker.data.db.inMemoryDatabase
@@ -94,10 +95,18 @@ class LoginPresenterTest {
                 oauth = OAuthClientConfig.loopback("http://127.0.0.1:8080/"),
             )
         manager = OAuthSessionManager(OAuthClient(http, IdentityResolver(http, config), config.oauth), store)
-        auth = AuthRepository(manager, db, http, recorder, testImportSaves(db), testDataExports(db), testClubSessions(db))
+        auth =
+            AuthRepository(
+                manager,
+                db,
+                http,
+                recorder,
+                testAccountCleanups(db, testImportSaves(db), testDataExports(db), testClubSessions(db)),
+                Logger,
+            )
         val oauth = OAuthClient(http, IdentityResolver(http, config), config.oauth)
         return LoginPresenter(
-            AuthCoordinator(auth, AuthBrowser { opened += it }, testClubSignIns(db, http, config), Logger),
+            AuthCoordinator(auth, AuthBrowser { opened += it }, setOf(testClubSignIns(db, http, config)), Logger),
             auth,
             recorder,
             SignUpHostChecker(http, oauth),
@@ -269,8 +278,8 @@ class LoginPresenterTest {
             initial.eventSink(LoginEvent.Submit)
 
             var state = awaitItem()
-            while (state.status !is Status.Failed) state = awaitItem()
-            assertIs<Status.Failed>(state.status)
+            while (state.status !is AuthStatus.Failed) state = awaitItem()
+            assertIs<AuthStatus.Failed>(state.status)
             assertTrue(opened.isEmpty())
             cancelAndIgnoreRemainingEvents()
         }
@@ -284,8 +293,8 @@ class LoginPresenterTest {
             initial.eventSink(LoginEvent.Submit)
 
             var state = awaitItem()
-            while (state.status !is Status.Failed) state = awaitItem()
-            assertEquals(Status.Failed(Status.Stage.FindAccount), state.status)
+            while (state.status !is AuthStatus.Failed) state = awaitItem()
+            assertEquals(AuthStatus.Failed(AuthStatus.Stage.FindAccount), state.status)
             assertEquals(listOf<String?>("nobody.test"), resolvedHandles)
             cancelAndIgnoreRemainingEvents()
         }
@@ -343,7 +352,7 @@ class LoginPresenterTest {
             val host = state.createAccount!!.hosts.first().host
             state.createAccount!!.eventSink(CreateAccountEvent.SignUp(host))
             state.createAccount!!.eventSink(CreateAccountEvent.SignUp(host))
-            while (state.status !is Status.SignUpPageOpened) state = awaitItem()
+            while (state.status !is AuthStatus.SignUpPageOpened) state = awaitItem()
             // The host's server can't be reached, so the one sign-up opens its page; a second would have asked again.
             assertEquals(1, signUpStarts())
             assertEquals(listOf(host.signUpPage), opened)

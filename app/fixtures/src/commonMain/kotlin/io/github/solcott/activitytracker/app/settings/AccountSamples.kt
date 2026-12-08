@@ -5,25 +5,9 @@ import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.data.auth.GrantFeature
 import io.github.solcott.activitytracker.data.auth.GrantStatus
 import io.github.solcott.activitytracker.data.auth.PendingWork
-import io.github.solcott.activitytracker.data.export.ArchiveZipper
+import io.github.solcott.activitytracker.data.export.ArchiveSource
 import io.github.solcott.activitytracker.data.export.ExportArchive
-import io.github.solcott.activitytracker.data.export.ExportFiles
 import kotlinx.datetime.LocalDateTime
-
-/** No staged files: a sample's archive is only ever shown, never written. */
-private object NoExportFiles : ExportFiles {
-    override suspend fun write(exportId: String, path: String, bytes: ByteArray) = Unit
-
-    override suspend fun read(exportId: String, path: String): ByteArray? = null
-
-    override suspend fun list(exportId: String): List<String> = emptyList()
-
-    override suspend fun delete(exportId: String) = Unit
-
-    override suspend fun exportIds(): List<String> = emptyList()
-
-    override suspend fun freeBytes(): Long? = null
-}
 
 object AccountSamples {
     private val archive =
@@ -31,7 +15,8 @@ object AccountSamples {
             "3kexport",
             "activity-tracker-alice.test-2026-11-05.zip",
             LocalDateTime(2026, 11, 5, 12, 0),
-            ArchiveZipper(NoExportFiles),
+            // A sample's archive is only ever shown, never written.
+            ArchiveSource { _, _, _ -> },
         )
 
     val default: AccountState

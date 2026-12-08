@@ -17,7 +17,7 @@ import io.github.solcott.activitytracker.app.profile.BlockListState
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.feed.FeedRepository
-import io.github.solcott.activitytracker.data.feed.LocalLikes
+import io.github.solcott.activitytracker.data.feedstate.LocalLikes
 import io.github.solcott.activitytracker.data.profile.BlockRepository
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
@@ -112,7 +112,7 @@ class BlockListPresenterTest {
             if (scope == null) signedInTestSession(http, did = alice) else signedInTestSession(http, did = alice, scope = scope)
         val feed = FeedRepository(db, clients, LocalLikes(), Logger)
         val zones = TestZones(db, clients)
-        return BlockRepository(clients, zones.writer, zones.outbox, feed, Clock.System)
+        return BlockRepository(clients, zones.writer, zones.outbox, feed.state, Clock.System)
     }
 
     private suspend fun presenter(kind: BlockListKind, scope: String? = null): @Composable () -> BlockListState {
