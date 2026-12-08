@@ -9,11 +9,8 @@ struct SegmentMapView: View {
     @Environment(\.stats) private var stats
 
     var body: some View {
-        ContentStateView(state.content, errorKind: .LoadSegment, retry: retry) {
-            // Read through a cast, since Swift export erases the content's type.
-            if let content = state.content.data as? SegmentMapContent {
-                loaded(content)
-            }
+        ContentStateView(state.content, as: SegmentMapContent.self, errorKind: .LoadSegment, retry: retry) { content in
+            loaded(content)
         }
         .pageTitle(Text(verbatim: (state.content.data as? SegmentMapContent)?.name ?? ""))
     }

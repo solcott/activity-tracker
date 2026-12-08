@@ -8,11 +8,11 @@ struct ActivityRouteMapView: View {
     @Environment(\.stats) private var stats
 
     var body: some View {
-        ContentStateView(state.content, errorKind: .LoadActivity, retry: retry) {
+        ContentStateView(state.content, as: RouteMapContent.self, errorKind: .LoadActivity, retry: retry) { content in
             let figures = state.figures(units: stats.units)
             VStack(spacing: 0) {
                 ZStack(alignment: .top) {
-                    if let content = state.content.data as? RouteMapContent, let map = RouteMapTexts.shared.routeMap(content: content) {
+                    if let map = RouteMapTexts.shared.routeMap(content: content) {
                         RouteMapView(map: map, height: nil, interactive: true)
                     }
                     RefreshStatusView(state: state.content, errorKind: .LoadActivity, retry: retry).padding(8)
