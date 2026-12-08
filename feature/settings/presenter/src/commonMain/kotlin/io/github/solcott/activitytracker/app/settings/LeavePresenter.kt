@@ -125,7 +125,7 @@ fun LeavePresenter(
                     error = null
                     flights.launch(StartLeave) {
                         runSuspendCatching {
-                            check(!job.exportRunning()) { "An export is running" }
+                            check(!job.leaveHeld()) { "An export is running" }
                             // The PDS must answer before anything is discarded; the counts may have changed since, too.
                             places = job.sharedPlaces().summary()
                             job.begin()

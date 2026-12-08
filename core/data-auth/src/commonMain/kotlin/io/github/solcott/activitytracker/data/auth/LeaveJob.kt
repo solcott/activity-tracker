@@ -106,8 +106,11 @@ class LeaveJob(
     /** Whether a leave of this account started on this device and hasn't finished. */
     suspend fun inProgress(): Boolean = marks.leaving(did) != null
 
-    /** Whether a data export of this account is running or paused, which leaving waits for (it would read records as they go). */
-    suspend fun exportRunning(): Boolean = auth.holdsLeave(did)
+    /**
+     * Whether some domain has work for this account running that leaving waits for ([AccountCleanup.holdsLeave]): today a data export
+     * running or paused, which would read records as they go.
+     */
+    suspend fun leaveHeld(): Boolean = auth.holdsLeave(did)
 
     /** [begin], run in the caller's coroutine to the end (or the refusal that stops it) rather than in the background. */
     suspend fun start() {
@@ -129,7 +132,7 @@ class LeaveJob(
         if (marks.leaving(did) != null) return
         // Nothing is discarded unless the leave can run: an export would read records as they go, and an unreachable PDS would leave this
         // device's work discarded with nothing deleted. Each throws before the leave is recorded.
-        if (exportRunning()) throw ExportRunningException()
+        if (leaveHeld()) throw ExportRunningException()
         clients.pds.query(DescribeRepo.method, DescribeRepo.Params(did.value))
         marks.setLeaving(did, LeaveStep.Discard.name)
     }
