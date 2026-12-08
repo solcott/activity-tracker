@@ -1,12 +1,9 @@
 package io.github.solcott.activitytracker.app.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,7 +21,7 @@ import io.github.solcott.activitytracker.app.MapFrame
 import io.github.solcott.activitytracker.app.RouteEnds
 import io.github.solcott.activitytracker.app.RouteMap
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppMapButton
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.map_expand
 import io.github.solcott.activitytracker.composeApp.resources.map_recenter
@@ -34,7 +31,6 @@ import io.github.solcott.activitytracker.location.RouteCurve
 import io.github.solcott.activitytracker.location.TrackMath
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.expressions.dsl.const
@@ -175,41 +171,38 @@ fun ActivityMap(
                 when {
                     interactive ->
                         Column(buttonModifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            MapButton(
+                            AppMapButton(
                                 AppIcon.Recenter,
-                                Res.string.map_recenter,
+                                stringResource(Res.string.map_recenter),
                                 onClick = {
                                     size?.let {
                                         scope.launch { mapState.animateCamera(frame(it).toCameraUpdate(), CameraAnimation.Fly.Standard) }
                                     }
                                 },
                             )
-                            MapButton(AppIcon.ZoomIn, Res.string.map_zoom_in, onClick = { scope.launch { mapState.zoomBy(1.0) } })
-                            MapButton(AppIcon.ZoomOut, Res.string.map_zoom_out, onClick = { scope.launch { mapState.zoomBy(-1.0) } })
+                            AppMapButton(
+                                AppIcon.ZoomIn,
+                                stringResource(Res.string.map_zoom_in),
+                                onClick = { scope.launch { mapState.zoomBy(1.0) } },
+                            )
+                            AppMapButton(
+                                AppIcon.ZoomOut,
+                                stringResource(Res.string.map_zoom_out),
+                                onClick = { scope.launch { mapState.zoomBy(-1.0) } },
+                            )
                         }
                     onExpand != null ->
-                        MapButton(AppIcon.Expand, Res.string.map_expand, onClick = { currentOnExpand?.invoke() }, buttonModifier)
+                        AppMapButton(
+                            AppIcon.Expand,
+                            stringResource(Res.string.map_expand),
+                            onClick = { currentOnExpand?.invoke() },
+                            buttonModifier,
+                        )
                 }
             }
         },
     )
 }
-
-/** A button over the map, on a disc so it reads over any tiles. */
-@Composable
-internal fun MapButton(icon: AppIcon, label: StringResource, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    MapButton(icon, stringResource(label), onClick, modifier)
-}
-
-/** A button over the map, on a disc so it reads over any tiles, labelled [label]. */
-@Composable
-internal fun MapButton(icon: AppIcon, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Box(modifier.background(MaterialTheme.colorScheme.surface.copy(alpha = BUTTON_ALPHA), CircleShape)) {
-        AppIconButton(icon, contentDescription = label, onClick = onClick, tint = MaterialTheme.colorScheme.onSurface)
-    }
-}
-
-private const val BUTTON_ALPHA = 0.9f
 
 /** OpenFreeMap styles: free, no API key or request limits. Swap the URLs to change tile provider. */
 internal object MapStyles {

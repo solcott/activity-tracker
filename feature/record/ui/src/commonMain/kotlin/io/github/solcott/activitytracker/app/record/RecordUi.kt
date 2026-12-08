@@ -11,9 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.NonRestartableComposable
@@ -44,7 +42,8 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGpsStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppHeartStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppMapButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppMapSurface
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStatusPill
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
@@ -186,15 +185,9 @@ internal fun TopRow(state: RecordState, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface, shadowElevation = 2.dp) {
-            AppIconButton(
-                AppIcon.Back,
-                contentDescription = stringResource(Res.string.action_back),
-                onClick = { state.eventSink(RecordEvent.Back) },
-            )
-        }
+        AppMapButton(AppIcon.Back, stringResource(Res.string.action_back), onClick = { state.eventSink(RecordEvent.Back) })
         if (state.phase != RecordPhase.Ready) {
-            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface, shadowElevation = 2.dp) {
+            AppMapSurface {
                 Text(
                     activityTypeLabel(state.type.selected),
                     Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
@@ -234,9 +227,7 @@ internal fun MapActions(
 
 @Composable
 internal fun MapAction(icon: AppIcon, label: String, onClick: () -> Unit, enabled: Boolean = true) {
-    Surface(Modifier.size(MAP_ACTION), shape = CircleShape, color = MaterialTheme.colorScheme.surface, shadowElevation = 2.dp) {
-        Box(contentAlignment = Alignment.Center) { AppIconButton(icon, contentDescription = label, onClick = onClick, enabled = enabled) }
-    }
+    AppMapButton(icon, label, onClick, Modifier.size(MAP_ACTION), enabled = enabled)
 }
 
 /**

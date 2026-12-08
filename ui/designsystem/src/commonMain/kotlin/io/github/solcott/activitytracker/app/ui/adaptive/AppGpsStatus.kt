@@ -7,9 +7,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,7 +72,7 @@ fun AppGpsStatus(state: GpsGlyph, modifier: Modifier = Modifier, size: Dp = GLYP
  */
 @Composable
 fun AppStatusPill(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
-    Surface(modifier, shape = CircleShape, color = MaterialTheme.colorScheme.surface, shadowElevation = 2.dp) {
+    AppMapSurface(modifier) {
         Row(
             Modifier.heightIn(min = PILL_HEIGHT).padding(horizontal = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -90,16 +88,12 @@ fun AppStatusPill(modifier: Modifier = Modifier, content: @Composable RowScope.(
  */
 @Composable
 fun AppStatusPill(onClick: () -> Unit, label: String, modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
-    Surface(
+    AppMapSurface(
+        modifier.clearAndSetSemantics {
+            contentDescription = label
+            role = Role.Button
+        },
         onClick = onClick,
-        modifier =
-            modifier.clearAndSetSemantics {
-                contentDescription = label
-                role = Role.Button
-            },
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 2.dp,
     ) {
         Row(
             Modifier.heightIn(min = PILL_HEIGHT).padding(horizontal = 12.dp),
