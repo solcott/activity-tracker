@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
+import io.github.solcott.activitytracker.app.SignInAgainNotice
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -32,7 +33,7 @@ data class StarredSegmentsState(
 ) : CircuitUiState {
     /** Why the stars can't show: the session must sign in again; null when it needn't. */
     val signInError: UiError?
-        get() = if (needsSignIn) UiError(UiError.Kind.SignInAgain) else null
+        get() = SignInAgainNotice.of(null, needsSignIn)?.error
 
     /** Whether an empty list says so: not while the session must sign in again, which says why there is nothing. */
     val showsEmpty: Boolean

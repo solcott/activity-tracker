@@ -15,6 +15,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.SignInAgainNotice
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.asksSignInAgain
 import io.github.solcott.activitytracker.app.ui.adaptive.AppNotice
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -73,7 +74,7 @@ fun LazyListScope.signInAgainItem(
  */
 @Composable
 fun SignInAgainNoticeUi(notice: SignInAgainNotice, onSignInAgain: () -> Unit, modifier: Modifier = Modifier, more: String? = null) {
-    if (notice.error.kind == UiError.Kind.SignInAgain || notice.error.kind == UiError.Kind.ClubSignInAgain) {
+    if (notice.error.asksSignInAgain) {
         SignInAgainCard(notice.error, onSignInAgain, modifier, more ?: errorText(notice.error))
     } else {
         Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
