@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.appview.db.GearItems
 import io.github.solcott.activitytracker.appview.db.Origins
 import io.github.solcott.activitytracker.appview.db.Posts
 import io.github.solcott.activitytracker.appview.db.RecordShadows
+import io.github.solcott.activitytracker.appview.db.placeTierRow
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
@@ -180,7 +181,7 @@ private fun JdbcTransaction.upsertActivity(
     Activities.upsert {
         it[Activities.uri] = uri.value
         it[Activities.cid] = cid
-        it[authorDid] = author.value
+        it.placeTierRow(Activities, author, placement)
         it[Activities.record] =
             AtJson.encodeToString(
                 ActivityRecord.serializer(),
@@ -209,8 +210,6 @@ private fun JdbcTransaction.upsertActivity(
         it[startedAt] = record.startedAt.toEpochMilliseconds()
         it.setPosition(record, now)
         it[indexedAt] = now
-        it[visibility] = placement.visibility
-        it[origin] = placement.origin
         it.setSummary(ActivitySummary.of(record))
         // Untrusted: a recording links only to another of its author's activities, and must fit the column.
         it[recordingOf] =

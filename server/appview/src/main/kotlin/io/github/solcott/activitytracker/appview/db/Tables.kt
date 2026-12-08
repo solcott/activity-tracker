@@ -41,10 +41,10 @@ object Actors : Table("actors") {
     override val primaryKey = PrimaryKey(did)
 }
 
-object Activities : Table("activities") {
+object Activities : Table("activities"), PlacedRow {
     val uri = varchar("uri", 512)
     val cid = varchar("cid", 255)
-    val authorDid = varchar("author_did", 255)
+    override val authorDid = varchar("author_did", 255)
     val record = text("record")
     val sport = varchar("sport", 64)
     val subSport = varchar("sub_sport", 64).nullable()
@@ -65,9 +65,9 @@ object Activities : Table("activities") {
     /** Its `clubsHidden`: kept off every club feed (clubs/club-feed). */
     val clubsHidden = bool("clubs_hidden").default(false)
     /** The [io.github.solcott.activitytracker.lexicon.app.Visibility] it's served at: its tier space's key, or public for the repo. */
-    val visibility = varchar("visibility", 16).default(Visibility.PUBLIC)
+    override val visibility = varchar("visibility", 16).default(Visibility.PUBLIC)
     /** Where the row came from: [Origins.REPO] or the tier space's URI. Only that origin's delete removes it. */
-    val origin = varchar("origin", 512).default(Origins.REPO)
+    override val origin = varchar("origin", 512).default(Origins.REPO)
     // The record's core summary fields gear usage totals (`index/ActivitySummary`); nullable only for rows from before V36.
     /** Seconds. */
     val elapsedTime = long("elapsed_time").nullable()
@@ -345,10 +345,10 @@ object SegmentNameProposals : Table("segment_name_proposals") {
  * A `feed.post` (feed/posts), from its author's repo or their followers or mutuals space; the narrowest copy is the row, as for
  * [Activities]. [proposalUri] is the proposal it shares, joined when served, so a post is served only while that proposal is indexed.
  */
-object Posts : Table("posts") {
+object Posts : Table("posts"), PlacedRow {
     val uri = varchar("uri", 512)
     val cid = varchar("cid", 255)
-    val authorDid = varchar("author_did", 255)
+    override val authorDid = varchar("author_did", 255)
     val record = text("record")
     /** The shared proposal; null on a quote. */
     val proposalUri = varchar("proposal_uri", 512).nullable()
@@ -361,9 +361,9 @@ object Posts : Table("posts") {
     /** The feed position (feed/timeline-order): [createdAt] capped at when it was first indexed. */
     val sortAt = long("sort_at")
     val indexedAt = long("indexed_at")
-    val visibility = varchar("visibility", 16).default(Visibility.PUBLIC)
+    override val visibility = varchar("visibility", 16).default(Visibility.PUBLIC)
     /** [Origins.REPO] or the tier space's URI. */
-    val origin = varchar("origin", 512).default(Origins.REPO)
+    override val origin = varchar("origin", 512).default(Origins.REPO)
     override val primaryKey = PrimaryKey(uri)
 }
 
@@ -1015,7 +1015,7 @@ object JetstreamCursor : Table("jetstream_cursor") {
 }
 
 /** `feed.activityStreams` records, which share their activity's rkey. Who may see one is enforced in `ActivityStreamsViews`. */
-object ActivityStreams : Table("activity_streams"), ActivityTierRow {
+object ActivityStreams : Table("activity_streams"), ActivityTierRow, PlacedRow {
     val uri = varchar("uri", 512)
     val cid = varchar("cid", 255)
     override val authorDid = varchar("author_did", 255)
@@ -1026,7 +1026,7 @@ object ActivityStreams : Table("activity_streams"), ActivityTierRow {
     val blobCid = varchar("blob_cid", 255)
     val indexedAt = long("indexed_at")
     /** As [Activities.origin]. */
-    val origin = varchar("origin", 512).default(Origins.REPO)
+    override val origin = varchar("origin", 512).default(Origins.REPO)
     /** The raw record JSON; null on rows indexed before V15. */
     val record = text("record").nullable()
     /** An activity has one streams record per tier holding its channels, all under one URI, so each origin's copy is a row. */
@@ -1038,10 +1038,10 @@ object ActivityStreams : Table("activity_streams"), ActivityTierRow {
  * activity's rkey, so each origin's copy is a row. Indexed only from tier spaces, and served at [visibility], where the record is stored
  * (`Views.hydrate`).
  */
-object ActivityDetails : Table("activity_details"), ActivityTierRow {
+object ActivityDetails : Table("activity_details"), ActivityTierRow, PlacedRow {
     val uri = varchar("uri", 512)
     /** As [Activities.origin]; never [Origins.REPO]. */
-    val origin = varchar("origin", 512)
+    override val origin = varchar("origin", 512)
     val cid = varchar("cid", 255)
     override val authorDid = varchar("author_did", 255)
     override val activityUri = varchar("activity_uri", 512)
@@ -1056,14 +1056,14 @@ object ActivityDetails : Table("activity_details"), ActivityTierRow {
  * `feed.activityZones` records, which share their activity's rkey. Served at [visibility], where the record is stored, and only alongside
  * streams the viewer may see (`ActivityStreamsViews`).
  */
-object ActivityZones : Table("activity_zones"), ActivityTierRow {
+object ActivityZones : Table("activity_zones"), ActivityTierRow, PlacedRow {
     val uri = varchar("uri", 512)
     val cid = varchar("cid", 255)
     override val authorDid = varchar("author_did", 255)
     override val activityUri = varchar("activity_uri", 512)
     override val visibility = varchar("visibility", 16)
     /** As [Activities.origin]. */
-    val origin = varchar("origin", 512)
+    override val origin = varchar("origin", 512)
     /** `activityZones#zoneSnapshot` as JSON. */
     val heartRateZones = text("heart_rate_zones").nullable()
     val powerZones = text("power_zones").nullable()
@@ -1077,10 +1077,10 @@ object ActivityZones : Table("activity_zones"), ActivityTierRow {
  * `gear.item` records, from repos and tier spaces, placed by origin like [Activities]: one row per item at its canonical URI, the narrower
  * copy mid-move, the other in [RecordShadows]. Served as `gearView`s on activities that list them ([ActivityGear]) and with their usage.
  */
-object GearItems : Table("gear_items"), TierRow {
+object GearItems : Table("gear_items"), TierRow, PlacedRow {
     val uri = varchar("uri", 512)
     /** As [Activities.origin]. */
-    val origin = varchar("origin", 512)
+    override val origin = varchar("origin", 512)
     val cid = varchar("cid", 255)
     override val authorDid = varchar("author_did", 255)
     override val visibility = varchar("visibility", 16)

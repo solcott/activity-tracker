@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.appview.index
 import io.github.solcott.activitytracker.appview.db.PostQuoteChains
 import io.github.solcott.activitytracker.appview.db.Posts
 import io.github.solcott.activitytracker.appview.db.likeStartsWith
+import io.github.solcott.activitytracker.appview.db.placeTierRow
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
@@ -75,7 +76,7 @@ internal fun JdbcTransaction.upsertPost(author: Did, uri: AtUri, cid: String, js
         Posts.upsert(onUpdateExclude = listOf(Posts.sortAt, Posts.indexedAt)) {
             it[Posts.uri] = uri.value
             it[Posts.cid] = cid
-            it[authorDid] = author.value
+            it.placeTierRow(Posts, author, placement)
             it[Posts.record] = AtJson.encodeToString(JsonObject.serializer(), json)
             it[proposalUri] = proposal?.value
             it[quotedUri] = quoted?.subject?.uri?.value
@@ -84,8 +85,6 @@ internal fun JdbcTransaction.upsertPost(author: Did, uri: AtUri, cid: String, js
             it[createdAt] = record.createdAt.toEpochMilliseconds()
             it[sortAt] = minOf(record.createdAt.toEpochMilliseconds(), now)
             it[indexedAt] = now
-            it[visibility] = placement.visibility
-            it[origin] = placement.origin
         }
         rebuildQuoteChains(uri, quoted?.subject?.uri)
     }

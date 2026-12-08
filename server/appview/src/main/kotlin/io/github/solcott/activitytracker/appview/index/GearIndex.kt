@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.appview.index
 import io.github.solcott.activitytracker.appview.db.ActivityGear
 import io.github.solcott.activitytracker.appview.db.GearItems
 import io.github.solcott.activitytracker.appview.db.GearMountRows
+import io.github.solcott.activitytracker.appview.db.placeTierRow
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
@@ -37,10 +38,8 @@ internal fun JdbcTransaction.upsertGear(author: Did, uri: AtUri, cid: String, js
     place(Nsid.GEAR_ITEM, uri, cid, json, placement, placement.visibility, now) {
         GearItems.upsert {
             it[GearItems.uri] = uri.value
-            it[origin] = placement.origin
             it[GearItems.cid] = cid
-            it[authorDid] = author.value
-            it[visibility] = placement.visibility
+            it.placeTierRow(GearItems, author, placement)
             it[name] = record.name
             it[type] = record.type
             it[kind] = record.kind?.take(MAX_GEAR_TOKEN_LENGTH)

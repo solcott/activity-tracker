@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.appview.ProfileDetailRules
 import io.github.solcott.activitytracker.appview.db.ActivityStreamData as StreamDataCache
 import io.github.solcott.activitytracker.appview.db.ActivityStreamFetchFailures
 import io.github.solcott.activitytracker.appview.db.ActivityStreams
+import io.github.solcott.activitytracker.appview.db.placeTierRow
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
@@ -44,10 +45,7 @@ internal fun JdbcTransaction.upsertStreams(
     ActivityStreams.upsert {
         it[ActivityStreams.uri] = uri.value
         it[ActivityStreams.cid] = cid
-        it[authorDid] = author.value
-        it[activityUri] = activity.value
-        it[ActivityStreams.visibility] = placement.visibility
-        it[ActivityStreams.origin] = placement.origin
+        it.placeTierRow(ActivityStreams, author, activity, placement)
         it[ActivityStreams.record] = AtJson.encodeToString(JsonObject.serializer(), json)
         it[channels] =
             AtJson.encodeToString(
