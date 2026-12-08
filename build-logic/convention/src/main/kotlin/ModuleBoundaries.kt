@@ -37,13 +37,22 @@ internal const val CORE_DATA_RECORDING = ":core-data-recording"
 internal const val CORE_DATA_ACTIVITY = ":core-data-activity"
 internal const val CORE_DATA_FEED = ":core-data-feed"
 internal const val CORE_DATA_PROFILE = ":core-data-profile"
+internal const val CORE_DATA_UNITS = ":core-data-units"
+internal const val CORE_DATA_CLUBS = ":core-data-clubs"
+internal const val CORE_DATA_DIVESITES = ":core-data-divesites"
+internal const val CORE_DATA_EXPORT = ":core-data-export"
+internal const val CORE_DATA_GEAR = ":core-data-gear"
+internal const val CORE_DATA_IMPORTSAVE = ":core-data-importsave"
+internal const val CORE_DATA_INVITES = ":core-data-invites"
+internal const val CORE_DATA_SEGMENTS = ":core-data-segments"
+internal const val CORE_DATA_SPORT = ":core-data-sport"
 internal const val CORE_MODEL = ":core-model"
 internal const val CORE_ATPROTO = ":core-atproto"
 
 /**
- * The data layer's modules by layer, from the bottom (dev/module-boundaries): the shared plumbing, the bottom layer of the domains, then
- * one domain per module above it, and `:core-data` with the domains not yet moved out on top. A data module depends only on modules of a
- * lower layer, so none of them names its siblings or anything above it.
+ * The data layer's modules by layer, from the bottom (dev/module-boundaries): the shared plumbing, the bottom layer of the domains, one
+ * domain per module above it (`units` beneath the other top-layer domains), and `:core-data`, which holds no domain and exposes them all,
+ * on top. A data module depends only on modules of a lower layer, so none of them names its siblings or anything above it.
  */
 internal val DATA_MODULE_LAYERS: Map<String, Int> =
     mapOf(
@@ -55,6 +64,15 @@ internal val DATA_MODULE_LAYERS: Map<String, Int> =
         CORE_DATA_ACTIVITY to 3,
         CORE_DATA_FEED to 4,
         CORE_DATA_PROFILE to 5,
+        CORE_DATA_UNITS to 6,
+        CORE_DATA_CLUBS to 7,
+        CORE_DATA_DIVESITES to 7,
+        CORE_DATA_EXPORT to 7,
+        CORE_DATA_GEAR to 7,
+        CORE_DATA_IMPORTSAVE to 7,
+        CORE_DATA_INVITES to 7,
+        CORE_DATA_SEGMENTS to 7,
+        CORE_DATA_SPORT to 7,
         CORE_DATA to Int.MAX_VALUE,
     )
 

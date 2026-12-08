@@ -9,9 +9,10 @@ import kotlin.test.fail
 
 /**
  * Holds the data layer's domains to one order (dev/module-boundaries): a file may import another domain's declarations only from a lower
- * layer, whether the domain is in `:core-data` or in a module beneath it (`:core-data-feedstate`, `-auth`, `-moderation`, `-recording`).
- * Imports are resolved against those modules' own top-level declarations, since packages are split across modules (`data.activity` is also
- * in `:core-data-base`): an import that resolves elsewhere is not a domain edge.
+ * layer, never its own, across every domain module beneath `:core-data` (`:core-data-feedstate` up to `:core-data-units` and the eight
+ * above it) and `:core-data`'s test helpers, which sit above them all. Imports are resolved against those modules' own top-level
+ * declarations, since packages are split across modules (`data.activity` is also in `:core-data-base`): an import that resolves elsewhere
+ * is not a domain edge.
  */
 class DomainLayersTest {
     @Test
@@ -19,7 +20,6 @@ class DomainLayersTest {
         val found = DomainLayers.check(DomainLayers.loadAll(File("..")))
         val problems =
             found.unknownDomains.map { "a domain package the layer table doesn't list: $it" } +
-                found.cycles.map { "a cycle among layer ${DomainLayers.TOP_DOMAINS} domains: ${it.joinToString(" -> ")}" } +
                 found.violations.map {
                     "${it.file} imports ${it.import} (${it.from}, layer ${it.fromLayer}) -> (${it.to}, layer ${it.toLayer})"
                 }
@@ -62,10 +62,24 @@ class DomainLayersTest {
     }
 
     @Test
-    fun cycleAmongTopDomainsFails() {
-        val found = check("gear" to "import $DATA.invites.Invite\nclass Gear", "invites" to "import $DATA.gear.Gear\nclass Invite")
-        assertTrue(found.violations.isEmpty(), found.violations.toString())
-        assertEquals(1, found.cycles.size)
+    fun topLayerImportingItsOwnLayerFails() {
+        val found = check("invites" to "import $DATA.clubs.ClubRepository", "clubs" to "class ClubRepository")
+        assertEquals(listOf("invites" to "clubs"), found.violations.map { it.from to it.to })
+    }
+
+    @Test
+    fun unitsModuleImportingSegmentsFails() {
+        val root = Files.createTempDirectory("data-layers").toFile()
+        try {
+            fun write(module: String, path: String, text: String) =
+                File(root, "$module/src/commonMain/kotlin/$path").apply { parentFile.mkdirs() }.writeText(text)
+            write("data-segments", "a/Segments.kt", "package $DATA.segments\n\nclass SegmentRepository\n")
+            write("data-units", "b/Units.kt", "package $DATA.units\n\nimport $DATA.segments.SegmentRepository\n\nclass UnitsRepository\n")
+            val found = DomainLayers.check(DomainLayers.loadAll(root))
+            assertEquals(listOf("units" to "segments"), found.violations.map { it.from to it.to })
+        } finally {
+            root.deleteRecursively()
+        }
     }
 
     @Test
@@ -155,23 +169,20 @@ internal object DomainLayers {
             "activity" to 3,
             "feed" to 4,
             "profile" to 5,
-            "clubs" to 6,
-            "divesites" to 6,
-            "export" to 6,
-            "gear" to 6,
-            "importsave" to 6,
-            "invites" to 6,
-            "segments" to 6,
-            "sport" to 6,
+            "clubs" to 7,
+            "divesites" to 7,
+            "export" to 7,
+            "gear" to 7,
+            "importsave" to 7,
+            "invites" to 7,
+            "segments" to 7,
+            "sport" to 7,
             "units" to 6,
             "di" to TEST_SUPPORT,
         )
 
-    /** The layer whose domains may use each other, as long as they don't form a cycle. */
-    const val TOP_DOMAINS = 6
-
     /** The test-support graphs' layer, which also holds `jvmMain`'s `Test*` helpers whatever their package. */
-    private const val TEST_SUPPORT = 7
+    private const val TEST_SUPPORT = 8
 
     private fun isTestSupport(path: String): Boolean = path.startsWith("jvmMain/") && path.substringAfterLast('/').startsWith("Test")
 
@@ -184,7 +195,7 @@ internal object DomainLayers {
         var toLayer = 0
     }
 
-    data class Found(val violations: Set<Violation>, val unknownDomains: Set<String>, val cycles: List<List<String>>)
+    data class Found(val violations: Set<Violation>, val unknownDomains: Set<String>)
 
     private const val DATA = "io.github.solcott.activitytracker.data."
     private val PACKAGE = Regex("""^package\s+([\w.]+)""", RegexOption.MULTILINE)
@@ -225,7 +236,6 @@ internal object DomainLayers {
             DECLARATION.findAll(source.text).forEach { declared.getOrPut(pkg) { mutableSetOf() } += it.groupValues[1] }
         }
         val violations = mutableSetOf<Violation>()
-        val topEdges = HashMap<String, MutableSet<String>>()
         val placed = sources.mapNotNull { source ->
             val from = domainOf(packageOf.getValue(source.path))
             val fromLayer = if (isTestSupport(source.path)) TEST_SUPPORT else LAYERS[from]
@@ -234,21 +244,19 @@ internal object DomainLayers {
         for ((source, from, fromLayer) in placed) {
             val edges = IMPORT.findAll(source.text).mapNotNull { edgeOf(it.groupValues[1], declared) }.filter { it.to != from }
             for (edge in edges) {
-                when {
-                    edge.toLayer < fromLayer -> Unit
-                    edge.toLayer == fromLayer && fromLayer >= TOP_DOMAINS -> topEdges.getOrPut(from) { mutableSetOf() } += edge.to
-                    else ->
-                        violations +=
-                            Violation(source.path, edge.import).also {
-                                it.from = from
-                                it.to = edge.to
-                                it.fromLayer = fromLayer
-                                it.toLayer = edge.toLayer
-                            }
+                // The test helpers sit above every domain and may use each other.
+                if (edge.toLayer > fromLayer || (edge.toLayer == fromLayer && fromLayer != TEST_SUPPORT)) {
+                    violations +=
+                        Violation(source.path, edge.import).also {
+                            it.from = from
+                            it.to = edge.to
+                            it.fromLayer = fromLayer
+                            it.toLayer = edge.toLayer
+                        }
                 }
             }
         }
-        return Found(violations, packageOf.values.mapNotNull(::domainOf).toSet() - LAYERS.keys, cycles(topEdges))
+        return Found(violations, packageOf.values.mapNotNull(::domainOf).toSet() - LAYERS.keys)
     }
 
     /** An import of another domain's declaration: what it names and that domain with its layer. */
@@ -271,20 +279,5 @@ internal object DomainLayers {
             if (parts[i] in declared[pkg].orEmpty()) return pkg
         }
         return null
-    }
-
-    private fun cycles(edges: Map<String, Set<String>>): List<List<String>> {
-        val found = mutableListOf<List<String>>()
-        val done = mutableSetOf<String>()
-        fun visit(node: String, path: List<String>) {
-            if (node in path) {
-                found += path.dropWhile { it != node } + node
-                return
-            }
-            if (!done.add(node)) return
-            edges[node].orEmpty().forEach { visit(it, path + node) }
-        }
-        edges.keys.sorted().forEach { visit(it, emptyList()) }
-        return found
     }
 }

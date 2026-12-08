@@ -140,6 +140,48 @@ class ModuleBoundariesTest {
     }
 
     @Test
+    fun `the top-layer domains sit on the rest, units beneath the other eight`() {
+        val top =
+            listOf(
+                ":core-data-clubs",
+                ":core-data-divesites",
+                ":core-data-export",
+                ":core-data-gear",
+                ":core-data-importsave",
+                ":core-data-invites",
+                ":core-data-segments",
+                ":core-data-sport",
+            )
+        val below =
+            listOf(
+                ":core-data-base",
+                ":core-data-feedstate",
+                ":core-data-auth",
+                ":core-data-moderation",
+                ":core-data-recording",
+                ":core-data-activity",
+                ":core-data-feed",
+                ":core-data-profile",
+            )
+        for (module in top + ":core-data-units") {
+            assertNotNull(boundaryViolation(module, ":core-data"))
+            assertNull(boundaryViolation(":core-data", module))
+            assertNull(boundaryViolation(":feature-club-presenter", module))
+            assertNotNull(boundaryViolation(":feature-club-api", module))
+            assertNotNull(boundaryViolation(":ui-designsystem", module))
+            for (lower in below) {
+                assertNotNull(boundaryViolation(lower, module))
+                assertNull(boundaryViolation(module, lower))
+            }
+        }
+        for (module in top) {
+            assertNull(boundaryViolation(module, ":core-data-units"))
+            assertNotNull(boundaryViolation(":core-data-units", module))
+            for (sibling in top - module) assertNotNull(boundaryViolation(module, sibling))
+        }
+    }
+
+    @Test
     fun `the pure models depend only on the lexicon, file readers and locations`() {
         assertNull(boundaryViolation(":core-model", ":core-lexicon"))
         assertNull(boundaryViolation(":core-model", ":core-activityfile"))
