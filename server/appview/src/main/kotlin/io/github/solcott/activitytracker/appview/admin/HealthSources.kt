@@ -5,6 +5,11 @@ import io.github.solcott.activitytracker.appview.db.LabelCursors
 import io.github.solcott.activitytracker.appview.db.SpaceSync
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.ops.WorkerSupervisor
+import io.github.solcott.activitytracker.appview.segments.BoardDrift
+import io.github.solcott.activitytracker.appview.segments.boardBuild
+import io.github.solcott.activitytracker.appview.segments.boardDrift
+import io.github.solcott.activitytracker.appview.segments.boardEffortCount
+import io.github.solcott.activitytracker.appview.segments.rebuildBoardEfforts
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Instant
@@ -107,6 +112,24 @@ class HealthSources(
             }
     }
 
+    /** How the board efforts table stands (dev/appview-read-path): its rows, its last full build, and the drift found in a sample. */
+    data class BoardEfforts(val rows: Long, val builtAt: Instant?, val labelers: String?, val drift: List<BoardDrift>, val sampled: Int)
+
+    /** [BoardEfforts], with a drift check over [sample] random segments. */
+    suspend fun boardEfforts(sample: Int = DRIFT_SAMPLE): BoardEfforts = db.tx {
+        val build = boardBuild()
+        BoardEfforts(
+            rows = boardEffortCount(),
+            builtAt = build?.builtAt?.let(Instant::fromEpochMilliseconds),
+            labelers = build?.labelers,
+            drift = boardDrift(sample),
+            sampled = sample,
+        )
+    }
+
+    /** Rebuilds every board effort in one transaction ([rebuildBoardEfforts]); how many rows it wrote. */
+    suspend fun rebuildBoards(): Int = db.tx { rebuildBoardEfforts(clock.now().toEpochMilliseconds()) }
+
     /** The labeler [did]'s stored cursor `seq`, or null before its first. */
     suspend fun labelCursor(did: String): Long? = db.tx {
         LabelCursors.selectAll().where { LabelCursors.src eq did }.singleOrNull()?.get(LabelCursors.seq)
@@ -114,5 +137,6 @@ class HealthSources(
 
     companion object {
         const val FAILING_SPACES = 50
+        const val DRIFT_SAMPLE = 50
     }
 }
