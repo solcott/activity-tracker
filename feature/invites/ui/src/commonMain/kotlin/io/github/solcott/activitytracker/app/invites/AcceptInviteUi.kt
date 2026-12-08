@@ -23,9 +23,9 @@ import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.PersonRow
+import io.github.solcott.activitytracker.app.ui.PublishBar
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.RoutePreview
-import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
@@ -55,6 +55,10 @@ fun AcceptInviteUi(state: AcceptInviteState, modifier: Modifier = Modifier) {
                 scrollBehavior = scrollBehavior,
             )
         },
+        // Join in the publish bar (DESIGN.md "Save bar"): "Adds your copy" over the activity and who will see the copy.
+        bottomBar = {
+            if (state.invite != null) PublishBar(state, onPublish = { state.eventSink(AcceptInviteEvent.Accept) })
+        },
     ) { padding ->
         val retry = { state.eventSink(AcceptInviteEvent.Retry) }
         ContentStateLayout(state.content, UiError.Kind.LoadActivityInvite, retry, contentPadding = padding) { invite ->
@@ -65,9 +69,24 @@ fun AcceptInviteUi(state: AcceptInviteState, modifier: Modifier = Modifier) {
                     Text(AcceptInviteTexts.gone.string())
                     return@ReadableScrollColumn
                 }
-                // Who added the athlete, as their person row (graph/people-lists).
+                // Who added the athlete, as their person row (graph/people-lists), with Decline beside it: the decline is about the invite.
                 AppStripCard {
-                    PersonRow(invite.inviter, onClick = null, badge = state.inviterBadge, activity = AcceptInviteTexts.addedYou)
+                    PersonRow(
+                        invite.inviter,
+                        onClick = null,
+                        badge = state.inviterBadge,
+                        activity = AcceptInviteTexts.addedYou,
+                        trailing =
+                            if (state.canDecline) {
+                                {
+                                    AppTextButton(onClick = { state.eventSink(AcceptInviteEvent.Decline) }, enabled = !busy) {
+                                        Text(AcceptInviteTexts.decline.string())
+                                    }
+                                }
+                            } else {
+                                null
+                            },
+                    )
                 }
                 Explanation(AcceptInviteTexts.introLine, AcceptInviteTexts.introMore)
                 // The overlap is a decision, so it stays a visible notice rather than folding under More.
@@ -96,14 +115,6 @@ fun AcceptInviteUi(state: AcceptInviteState, modifier: Modifier = Modifier) {
                         AppSecondaryButton(onClick = { state.eventSink(AcceptInviteEvent.SignInAgain) }) {
                             Text(stringResource(Res.string.action_sign_in_again))
                         }
-                    }
-                }
-                AppButton(onClick = { state.eventSink(AcceptInviteEvent.Accept) }, Modifier.fillMaxWidth(), enabled = !busy) {
-                    Text(AcceptInviteTexts.accept(state.accepting).string())
-                }
-                if (state.canDecline) {
-                    AppTextButton(onClick = { state.eventSink(AcceptInviteEvent.Decline) }, Modifier.fillMaxWidth(), enabled = !busy) {
-                        Text(AcceptInviteTexts.decline.string())
                     }
                 }
             }

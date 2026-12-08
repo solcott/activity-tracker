@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.StatText
+import io.github.solcott.activitytracker.app.visibility.VisibilityFields
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
@@ -71,6 +72,35 @@ class InvitesTextsTest {
         assertEquals(AppText.written("Gravel loop"), ActivityInvitesTexts.title(fromBob))
         assertEquals(LabelText.activityType(ActivityType("ride", null)), ActivityInvitesTexts.title(fromCarol))
         assertEquals(AppText.named("activity_invites_from", AppText.written("Bob")), ActivityInvitesTexts.from(fromBob))
+    }
+
+    @Test
+    fun joiningsBarSaysItAddsYourCopyOfTheActivityAndWhoWillSeeIt() {
+        val state = AcceptInviteState(content = ContentState(fromBob), visibility = VisibilityFields())
+        assertEquals(AcceptInviteTexts.publishTitle, state.publishTitle)
+        assertEquals(
+            AppText.dotted(AppText.written("Gravel loop"), LabelText.visibility(state.visibility.activity)),
+            state.publishLine,
+        )
+        assertEquals(AcceptInviteTexts.accept(false), state.publishLabel)
+        assertTrue(state.canPublish)
+        assertFalse(state.publishing)
+    }
+
+    @Test
+    fun anUntitledInvitesBarNamesOnlyTheAudience() {
+        val state = AcceptInviteState(content = ContentState(fromCarol), visibility = VisibilityFields())
+        assertEquals(LabelText.visibility(state.visibility.activity), state.publishLine)
+    }
+
+    @Test
+    fun joiningHoldsTheBarWhileItRunsOrDeclines() {
+        val joining = AcceptInviteState(content = ContentState(fromBob), accepting = true)
+        assertTrue(joining.publishing)
+        assertFalse(joining.canPublish)
+        assertEquals(AcceptInviteTexts.accept(true), joining.publishLabel)
+        assertFalse(AcceptInviteState(content = ContentState(fromBob), declining = true).canPublish)
+        assertFalse(AcceptInviteState(content = ContentState<InviteView?>(null)).canPublish)
     }
 
     @Test

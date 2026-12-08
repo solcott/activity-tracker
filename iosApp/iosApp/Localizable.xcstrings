@@ -122,6 +122,17 @@
         }
       }
     },
+    "accept_invite_publish_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adds your copy"
+          }
+        }
+      }
+    },
     "accept_invite_title" : {
       "extractionState" : "manual",
       "localizations" : {

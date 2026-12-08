@@ -1,15 +1,23 @@
 package io.github.solcott.activitytracker.app.invites
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.app.ui.ActivityFormTags
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSaveBarTags
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -39,6 +47,27 @@ class InvitesUiTest {
             onNodeWithTag(ActivityFormTags.GEAR).assertDoesNotExist()
             onNodeWithText("Join").assertExists()
             onNodeWithText("Decline").assertExists()
+        }
+
+    @Test
+    fun joinIsTheBarsActionSayingWhatItAddsAndDeclineSitsByTheInviter() {
+        var sent: AcceptInviteEvent? = null
+        show({ AcceptInviteUi(AcceptInviteSamples.all.getValue(SampleKind.LOADED).copy(eventSink = { sent = it })) }) {
+            onNodeWithTag(AppSaveBarTags.BAR, useUnmergedTree = true).assert(hasAnyDescendant(hasText("Adds your copy")))
+            onNodeWithText("Gravel loop · Public").assertExists()
+            onNode(hasText("Join") and hasAnyAncestor(hasTestTag(AppSaveBarTags.BAR))).performSemanticsAction(SemanticsActions.OnClick)
+            assertEquals(AcceptInviteEvent.Accept, sent)
+            onNode(hasText("Decline") and hasAnyAncestor(hasTestTag(AppSaveBarTags.BAR))).assertDoesNotExist()
+            onNodeWithText("Decline").performSemanticsAction(SemanticsActions.OnClick)
+            assertEquals(AcceptInviteEvent.Decline, sent)
+        }
+    }
+
+    @Test
+    fun withoutDeclineTheInviterRowHasNoAction() =
+        show({ AcceptInviteUi(AcceptInviteSamples.signInAgain) }) {
+            onNodeWithText("Decline").assertDoesNotExist()
+            onNodeWithText("Join").assertExists()
         }
 
     @Test

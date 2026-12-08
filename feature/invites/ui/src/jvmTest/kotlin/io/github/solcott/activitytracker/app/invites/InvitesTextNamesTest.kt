@@ -23,6 +23,7 @@ class InvitesTextNamesTest {
                     AcceptInviteTexts.accept(false),
                     AcceptInviteTexts.accept(true),
                     AcceptInviteTexts.decline,
+                    AcceptInviteTexts.publishTitle,
                 ) +
                 listOf(InviteStatus.PENDING, InviteStatus.JOINED).flatMap {
                     val invitee = fakeInvitee(status = it)

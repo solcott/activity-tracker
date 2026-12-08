@@ -86,6 +86,7 @@
     <string name="accept_invite_intro_more">Your copy keeps its route, time, distance and speed, but none of their heart rate, power, photos or notes. You can edit it afterward like any of your activities.</string>
     <string name="accept_invite_more">More</string>
     <string name="accept_invite_less">Less</string>
+    <string name="accept_invite_publish_title">Adds your copy</string>
     <string name="accept_invite_join">Join</string>
     <string name="accept_invite_joining">Joining…</string>
     <string name="accept_invite_decline">Decline</string>
