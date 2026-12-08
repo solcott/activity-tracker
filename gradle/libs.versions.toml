@@ -29,7 +29,7 @@ android-minSdk = "29"
 android-targetSdk = "37"
 
 circuit = "0.40.0"
-coil = "3.6.3"
+coil = "3.7.0"
 # Charts (line/area/column, axes, markers) on every client target.
 vico = "2.5.2"
 kotlinxCoroutines = "1.11.0"
@@ -72,7 +72,7 @@ xmlutil = "1.0.2.1"
 # Google encoded polylines (core/location). The spatialk line maplibre-compose already pulls in.
 spatialk = "0.8.0"
 # Bluetooth Low Energy on the phones (core/sensors mobileMain): heart rate straps (record/sensors).
-kable = "0.46.0"
+kable = "0.46.1"
 # CSV parsing (Strava export activities.csv, core/activityfile).
 kotlinCsv = "2.1.0"
 # Kotlin source emitter for the lexicon generator (tools/lexicon).
