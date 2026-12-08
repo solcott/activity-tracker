@@ -8,8 +8,7 @@ import SwiftUI
 /// `content` draws the loaded value and places `RefreshStatusView` where a failed or running refresh should show over it. The value
 /// reaches Swift untyped, since Swift export erases the state's type parameter, so the view names the type it expects.
 struct ContentStateView<Value, Content: View>: View {
-    private let state: KotlinContentState
-    private let errorKind: UiError.Kind
+    private let shown: ContentShown
     private let retry: () -> Void
     private let content: () -> Content?
 
@@ -17,14 +16,13 @@ struct ContentStateView<Value, Content: View>: View {
         _ state: KotlinContentState, as value: Value.Type = Value.self, errorKind: UiError.Kind, retry: @escaping () -> Void,
         @ViewBuilder content: @escaping (Value) -> Content
     ) {
-        self.state = state
-        self.errorKind = errorKind
+        self.shown = ContentShown.Companion.shared.of(state: state, errorKind: errorKind)
         self.retry = retry
         self.content = { (state.data as? Value).map(content) }
     }
 
     var body: some View {
-        switch ContentShown.Companion.shared.of(state: state, errorKind: errorKind).sealedType() {
+        switch shown.sealedType() {
         case .progress:
             FirstLoadStatus(error: nil, retry: retry)
         case .failure(let failure):
@@ -41,8 +39,12 @@ extension ContentStateView where Value == Void {
     /// Content whose value is a list, which `content` reads from a typed getter on its state: through the erased value a list arrives
     /// as a Swift array, and an empty one can't be read at all (the roadmap's phase 4 probes, gear pages). This form never reads it.
     init(_ state: KotlinContentState, errorKind: UiError.Kind, retry: @escaping () -> Void, @ViewBuilder content: @escaping () -> Content) {
-        self.state = state
-        self.errorKind = errorKind
+        self.init(ContentShown.Companion.shared.of(state: state, errorKind: errorKind), retry: retry, content: content)
+    }
+
+    /// Content whose `ContentShown` its state already gives (a review's queue, the Inbox's page), which `content` reads from typed getters.
+    init(_ shown: ContentShown, retry: @escaping () -> Void, @ViewBuilder content: @escaping () -> Content) {
+        self.shown = shown
         self.retry = retry
         self.content = content
     }
@@ -53,20 +55,23 @@ extension ContentStateView where Value == Void {
 /// `content`'s rows, which place `RefreshStatusView` where they want it. Which of the three is Kotlin's `ContentShown`, as for
 /// `ContentStateView`; `content` reads the loaded value from its state's typed getters.
 struct ContentStateRows<Content: View>: View {
-    private let state: KotlinContentState
-    private let errorKind: UiError.Kind
+    private let shown: ContentShown
     private let retry: () -> Void
     private let content: () -> Content
 
     init(_ state: KotlinContentState, errorKind: UiError.Kind, retry: @escaping () -> Void, @ViewBuilder content: @escaping () -> Content) {
-        self.state = state
-        self.errorKind = errorKind
+        self.init(ContentShown.Companion.shared.of(state: state, errorKind: errorKind), retry: retry, content: content)
+    }
+
+    /// Rows over a `ContentShown` its state already gives.
+    init(_ shown: ContentShown, retry: @escaping () -> Void, @ViewBuilder content: @escaping () -> Content) {
+        self.shown = shown
         self.retry = retry
         self.content = content
     }
 
     var body: some View {
-        switch ContentShown.Companion.shared.of(state: state, errorKind: errorKind).sealedType() {
+        switch shown.sealedType() {
         case .progress:
             FirstLoadStatus(error: nil, inList: true, retry: retry)
         case .failure(let failure):
@@ -80,13 +85,23 @@ struct ContentStateRows<Content: View>: View {
 /// Over loaded content: why the last refresh failed, with Retry, or a small spinner while one runs (unless `showsProgress` is off,
 /// for a pull to refresh that shows its own). Nothing once it settles, or before anything has loaded.
 struct RefreshStatusView: View {
-    let state: KotlinContentState
-    let errorKind: UiError.Kind
-    var showsProgress = true
-    let retry: () -> Void
+    private let shown: ContentShown
+    private let showsProgress: Bool
+    private let retry: () -> Void
+
+    init(state: KotlinContentState, errorKind: UiError.Kind, showsProgress: Bool = true, retry: @escaping () -> Void) {
+        self.init(ContentShown.Companion.shared.of(state: state, errorKind: errorKind), showsProgress: showsProgress, retry: retry)
+    }
+
+    /// Over content whose `ContentShown` its state already gives.
+    init(_ shown: ContentShown, showsProgress: Bool = true, retry: @escaping () -> Void) {
+        self.shown = shown
+        self.showsProgress = showsProgress
+        self.retry = retry
+    }
 
     var body: some View {
-        if case .content(let content) = ContentShown.Companion.shared.of(state: state, errorKind: errorKind).sealedType() {
+        if case .content(let content) = shown.sealedType() {
             if let error = content.value.refreshError {
                 ErrorMessage(error, layout: .row, retry: retry)
             } else if content.value.refreshing, showsProgress {
@@ -99,8 +114,21 @@ struct RefreshStatusView: View {
 /// Whether a page's loaded content is refreshing (`ContentShown`'s rule), for `pullToRefresh(refreshing:refresh:)` over a `ContentState`.
 @MainActor
 func refreshing(_ content: KotlinContentState, _ errorKind: UiError.Kind) -> Bool {
-    if case .content(let shown) = ContentShown.Companion.shared.of(state: content, errorKind: errorKind).sealedType() {
-        return shown.value.refreshing
+    refreshing(ContentShown.Companion.shared.of(state: content, errorKind: errorKind))
+}
+
+/// Whether loaded content whose `ContentShown` its state already gives is refreshing.
+@MainActor
+func refreshing(_ shown: ContentShown) -> Bool {
+    if case .content(let content) = shown.sealedType() {
+        return content.value.refreshing
     }
     return false
+}
+
+extension ContentShown {
+    /// Whether the content shows: it has loaded, whatever a refresh is doing.
+    var showsContent: Bool {
+        if case .content = sealedType() { true } else { false }
+    }
 }

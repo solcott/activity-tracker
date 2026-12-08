@@ -22,12 +22,8 @@ struct InboxView: View {
     /// banner and sections; otherwise the list (ui/content-loading).
     @ViewBuilder private var page: some View {
         if let shown = state.pageShown {
-            switch shown.sealedType() {
-            case .failure(let failure):
-                FirstLoadStatus(error: failure.value.error) { send(InboxEvent.Retry.shared) }
-            default:
-                FirstLoadStatus(error: nil) { send(InboxEvent.Retry.shared) }
-            }
+            // Never content: Kotlin gives the page's status only while neither section shows.
+            ContentStateView(shown, retry: { send(InboxEvent.Retry.shared) }) { EmptyView() }
         } else {
             list
         }
@@ -200,7 +196,7 @@ struct InboxView: View {
     @ViewBuilder private func refreshStatus(_ shown: ContentShown, retry: @escaping () -> Void) -> some View {
         if let error = state.sectionRefreshError(shown: shown) {
             ErrorMessage(error, layout: .row, retry: retry)
-        } else if case .content(let content) = shown.sealedType(), content.value.refreshing, state.pageRefreshError == nil {
+        } else if refreshing(shown), state.pageRefreshError == nil {
             AppProgress(small: true).frame(maxWidth: .infinity)
         }
     }
