@@ -1,13 +1,14 @@
 import CoreGraphics
 import Foundation
 import ImageIO
+import Nuke
 import OrgJetbrainsKotlinxKotlinxIoBytestring
 import Testing
 import UniformTypeIdentifiers
 
 @testable import ActivityTracker
 
-/// A picked photo's preview, decoded by ImageIO only as large as it is drawn.
+/// A picked photo's preview, which Nuke decodes only as large as it is drawn and caches by its bytes.
 struct PickedPhotoThumbnailTests {
     private func jpeg(width: Int, height: Int) throws -> Data {
         let sRGB = try #require(CGColorSpace(name: CGColorSpace.sRGB))
@@ -25,27 +26,43 @@ struct PickedPhotoThumbnailTests {
         return data as Data
     }
 
+    private func thumbnail(_ data: Data, filling pixels: CGFloat) throws -> CGSize? {
+        let options = try #require(PickedPhotoThumbnails.request(for: data.kotlinByteString, filling: pixels).thumbnail)
+        return options.makeThumbnail(with: data)?.size
+    }
+
     @Test func pickedThumbnailFillsTheSquareWithItsShorterSide() throws {
-        let image = try #require(PickedPhotoThumbnails.thumbnail(of: try jpeg(width: 2000, height: 1000), filling: 216))
-        #expect(image.size == CGSize(width: 432, height: 216))
+        let size = try thumbnail(try jpeg(width: 2000, height: 1000), filling: 216)
+        #expect(size == CGSize(width: 432, height: 216))
     }
 
     @Test func pickedThumbnailNeverScalesUp() throws {
-        let image = try #require(PickedPhotoThumbnails.thumbnail(of: try jpeg(width: 100, height: 50), filling: 216))
-        #expect(image.size == CGSize(width: 100, height: 50))
+        let size = try thumbnail(try jpeg(width: 100, height: 50), filling: 216)
+        #expect(size == CGSize(width: 100, height: 50))
     }
 
-    @Test func pickedThumbnailOfBytesThatAreNotAPicture() {
-        #expect(PickedPhotoThumbnails.thumbnail(of: Data("not a picture".utf8), filling: 216) == nil)
+    @Test func pickedThumbnailOfBytesThatAreNotAPicture() throws {
+        #expect(try thumbnail(Data("not a picture".utf8), filling: 216) == nil)
     }
 
     @Test func pickedThumbnailIsMadeOncePerPhotoAndSize() throws {
+        let data = try jpeg(width: 320, height: 240)
+        // Two Kotlin byte strings of the same bytes, as a state rebuilt by the presenter hands over.
+        let made = try #require(PickedPhotoThumbnails.thumbnail(of: data.kotlinByteString, filling: 216))
+        #expect(PickedPhotoThumbnails.thumbnail(of: data.kotlinByteString, filling: 216) === made)
+        #expect(PickedPhotoThumbnails.thumbnail(of: data.kotlinByteString, filling: 264) !== made)
+    }
+
+    @Test func pickedThumbnailIsCachedOncePerPhotoAndSize() throws {
         let data = try jpeg(width: 640, height: 480)
         // Two Kotlin byte strings of the same bytes, as a state rebuilt by the presenter hands over.
-        let first = data.kotlinByteString
-        let second = data.kotlinByteString
-        let made = try #require(PickedPhotoThumbnails.thumbnail(of: first, filling: 216))
-        #expect(PickedPhotoThumbnails.thumbnail(of: second, filling: 216) === made)
-        #expect(PickedPhotoThumbnails.thumbnail(of: first, filling: 264) !== made)
+        let first = PickedPhotoThumbnails.request(for: data.kotlinByteString, filling: 216)
+        let second = PickedPhotoThumbnails.request(for: data.kotlinByteString, filling: 216)
+        let larger = PickedPhotoThumbnails.request(for: data.kotlinByteString, filling: 264)
+        let other = PickedPhotoThumbnails.request(for: try jpeg(width: 64, height: 48).kotlinByteString, filling: 216)
+        let keys = ImagePipeline.shared.cache
+        #expect(keys.makeImageCacheKey(for: first) == keys.makeImageCacheKey(for: second))
+        #expect(keys.makeImageCacheKey(for: first) != keys.makeImageCacheKey(for: larger))
+        #expect(keys.makeImageCacheKey(for: first) != keys.makeImageCacheKey(for: other))
     }
 }
