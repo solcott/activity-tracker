@@ -35,14 +35,29 @@ internal const val CORE_DATA_AUTH = ":core-data-auth"
 internal const val CORE_DATA_MODERATION = ":core-data-moderation"
 internal const val CORE_DATA_RECORDING = ":core-data-recording"
 internal const val CORE_DATA_ACTIVITY = ":core-data-activity"
+internal const val CORE_DATA_FEED = ":core-data-feed"
 internal const val CORE_MODEL = ":core-model"
 internal const val CORE_ATPROTO = ":core-atproto"
 
-/** The bottom layer of the domains, each a module of its own beneath :core-data (dev/module-boundaries). */
-internal val DOMAIN_MODULES = setOf(CORE_DATA_FEEDSTATE, CORE_DATA_AUTH, CORE_DATA_MODERATION, CORE_DATA_RECORDING)
+/**
+ * The data layer's modules by layer, from the bottom (dev/module-boundaries): the shared plumbing, the bottom layer of the domains, then
+ * one domain per module above it, and `:core-data` with the domains not yet moved out on top. A data module depends only on modules of a
+ * lower layer, so none of them names its siblings or anything above it.
+ */
+internal val DATA_MODULE_LAYERS: Map<String, Int> =
+    mapOf(
+        CORE_DATA_BASE to 1,
+        CORE_DATA_FEEDSTATE to 2,
+        CORE_DATA_AUTH to 2,
+        CORE_DATA_MODERATION to 2,
+        CORE_DATA_RECORDING to 2,
+        CORE_DATA_ACTIVITY to 3,
+        CORE_DATA_FEED to 4,
+        CORE_DATA to Int.MAX_VALUE,
+    )
 
 /** The data layer: the domains' repositories and the plumbing they share. Kept off the same modules (dev/module-boundaries). */
-internal val DATA_LAYER = setOf(CORE_DATA, CORE_DATA_BASE, CORE_DATA_ACTIVITY) + DOMAIN_MODULES
+internal val DATA_LAYER: Set<String> = DATA_MODULE_LAYERS.keys
 
 /** The only project modules the pure models (`:core-model`) may declare: no data layer, atproto client or sensors. */
 internal val CORE_MODEL_DEPENDENCIES = setOf(":core-lexicon", ":core-activityfile", ":core-location")
@@ -84,16 +99,12 @@ internal fun boundaryViolation(from: String, to: String): String? {
     val toFeature = featureOf(to)
     return when {
         from.startsWith(":ui-") && to in DATA_LAYER -> "design-system modules depend on :core-model, never on the data layer ($to)"
-        // The shared plumbing names no domain: the domains in :core-data build on it (dev/module-boundaries).
-        from == CORE_DATA_BASE && to == CORE_DATA -> "$CORE_DATA_BASE never depends on $CORE_DATA: the domains build on it"
-        // A bottom-layer domain builds on the plumbing alone: it names neither the domains above it nor its siblings.
-        from in DOMAIN_MODULES && (to == CORE_DATA || (to in DOMAIN_MODULES && to != from)) ->
-            "$from never depends on $to: a bottom-layer domain module builds on $CORE_DATA_BASE only"
-        from == CORE_DATA_BASE && (to in DOMAIN_MODULES || to == CORE_DATA_ACTIVITY) ->
-            "$CORE_DATA_BASE never depends on $to: the domains build on it"
-        // The activity domain sits on the bottom layer and under :core-data: nothing below it names it.
-        from == CORE_DATA_ACTIVITY && to == CORE_DATA -> "$CORE_DATA_ACTIVITY never depends on $CORE_DATA: the domains above it build on it"
-        from in DOMAIN_MODULES && to == CORE_DATA_ACTIVITY -> "$from never depends on $to: the activity domain builds on the bottom layer"
+        // The plumbing names no domain, and each domain module names only the layers below it (dev/module-boundaries).
+        from in DATA_MODULE_LAYERS &&
+            to in DATA_MODULE_LAYERS &&
+            from != to &&
+            DATA_MODULE_LAYERS.getValue(to) >= DATA_MODULE_LAYERS.getValue(from) ->
+            "$from never depends on $to: a data module depends only on the layers below it"
         from == CORE_MODEL && to !in CORE_MODEL_DEPENDENCIES ->
             "$CORE_MODEL depends only on ${CORE_MODEL_DEPENDENCIES.sorted().joinToString()}"
         fromKind == ModuleKind.Presenter && toKind == ModuleKind.Ui -> "presenter modules never depend on UI modules"

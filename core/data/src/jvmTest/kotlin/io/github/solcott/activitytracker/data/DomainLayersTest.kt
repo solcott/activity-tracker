@@ -104,6 +104,21 @@ class DomainLayersTest {
         }
     }
 
+    @Test
+    fun feedModuleImportingProfileFails() {
+        val root = Files.createTempDirectory("data-layers").toFile()
+        try {
+            fun write(module: String, path: String, text: String) =
+                File(root, "$module/src/commonMain/kotlin/$path").apply { parentFile.mkdirs() }.writeText(text)
+            write("data", "a/Profile.kt", "package $DATA.profile\n\nclass ProfileRepository\n")
+            write("data-feed", "b/Feed.kt", "package $DATA.feed\n\nimport $DATA.profile.ProfileRepository\n\nclass FeedRepository\n")
+            val found = DomainLayers.check(DomainLayers.loadAll(root))
+            assertEquals(listOf("feed" to "profile"), found.violations.map { it.from to it.to })
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
     private fun check(vararg sources: Pair<String, String>) =
         DomainLayers.check(sources.map { (domain, body) -> DomainLayers.Source("$domain/F.kt", "package $DATA.$domain\n\n$body\n") })
 
