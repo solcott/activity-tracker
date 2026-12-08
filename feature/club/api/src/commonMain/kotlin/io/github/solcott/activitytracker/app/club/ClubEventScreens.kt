@@ -6,6 +6,7 @@ import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.MapBounds
 import io.github.solcott.activitytracker.app.MapCircle
+import io.github.solcott.activitytracker.app.PublishesNew
 import io.github.solcott.activitytracker.app.RouteMap
 import io.github.solcott.activitytracker.app.SignInAgainNotice
 import io.github.solcott.activitytracker.app.UiError
@@ -14,6 +15,7 @@ import io.github.solcott.activitytracker.app.moderation.Revealed
 import io.github.solcott.activitytracker.app.segment.SegmentTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.data.activity.ExportedFile
 import io.github.solcott.activitytracker.data.clubs.ClubEventTimes
 import io.github.solcott.activitytracker.data.clubs.EventIcs
@@ -445,7 +447,7 @@ data class ClubEventEditState(
     /** Whether Save waits for the organiser to sign in as the club again. */
     val needsClubSignIn: Boolean = false,
     val eventSink: (ClubEventEditEvent) -> Unit = {},
-) : CircuitUiState {
+) : CircuitUiState, PublishesNew {
     /** Every sport group, in the app's order. */
     val sportOptions: ImmutableList<String>
         get() = SegmentSportGroup.all.toImmutableList()
@@ -487,16 +489,33 @@ data class ClubEventEditState(
 
     /** Save is enabled within the limits, once loaded, with a meeting point, while it isn't already saving. */
     val canSave: Boolean
+        get() = loaded && held == null && !saving
+
+    /**
+     * What keeps Save back, in the form's order, for the bar to say: the title, the description, a workout's sport, the duration, the
+     * meeting point, the cap and the pace groups. Null once the form can post.
+     */
+    val held: AppText?
         get() =
-            loaded &&
-                titleValid &&
-                aboutValid &&
-                paceGroupsValid &&
-                hasMeetingPoint &&
-                durationMinutes > 0 &&
-                (cap == null || cap in ClubEventDetailsRecord.MIN_CAP..ClubEventDetailsRecord.MAX_CAP) &&
-                (kind != ClubEventKind.WORKOUT || sportGroup != null) &&
-                !saving
+            when {
+                titleLength == 0 -> AppText.named("club_event_held_title")
+                !titleValid -> AppText.named("club_event_held_title_long")
+                !aboutValid -> AppText.named("club_event_held_about_long")
+                kind == ClubEventKind.WORKOUT && sportGroup == null -> AppText.named("club_event_held_sport")
+                durationMinutes <= 0 -> AppText.named("club_event_held_duration")
+                pinLat == null || pinLng == null -> AppText.named("club_event_held_meeting_point")
+                meetingName.text.isBlank() -> AppText.named("club_event_held_meeting_name")
+                cap != null && cap !in ClubEventDetailsRecord.MIN_CAP..ClubEventDetailsRecord.MAX_CAP ->
+                    AppText.named(
+                        "club_event_held_cap",
+                        AppText.whole(ClubEventDetailsRecord.MIN_CAP),
+                        AppText.whole(ClubEventDetailsRecord.MAX_CAP),
+                    )
+                paceGroups.size > ClubEventDetailsRecord.MAX_PACE_GROUPS ->
+                    AppText.count("club_event_held_pace_groups_many", ClubEventDetailsRecord.MAX_PACE_GROUPS)
+                !paceGroupsValid -> AppText.named("club_event_held_pace_group_names")
+                else -> null
+            }
 
     /** The weekly toggle is offered only for a new event. */
     val offersWeekly: Boolean
@@ -506,22 +525,32 @@ data class ClubEventEditState(
     val pageTitle: AppText
         get() = AppText.named(if (editing) "club_event_edit_title" else "club_event_new_title")
 
-    /** The Save bar's line: "Posts the event". */
-    val publishLine: AppText
+    /** The publish bar's title (DESIGN.md "Save bar"): "Posts the event". */
+    override val publishTitle: AppText
         get() = AppText.named("club_event_publish")
 
-    /** The Save bar's button: "Save". */
-    val saveLabel: AppText
-        get() = AppText.named("club_event_save")
-
-    /** The Save bar's parts: "Sat, Dec 6 · 2 pace groups · for members". */
-    val publishParts: AppText
+    /** The bar's line: what it posts, "Sat, Dec 6 · 2 pace groups · for members", or what keeps Save back ([held]) once loaded. */
+    override val publishLine: AppText
         get() {
+            if (loaded)
+                held?.let {
+                    return it
+                }
             val day = DateText.weekdayDate(date)
             val groups = paceGroups.size.takeIf { it > 0 }?.let { AppText.count("club_event_pace_group_count", it) }
             val forMembers = AppText.named("club_event_for_members")
             return AppText.dotted(listOfNotNull(day, groups, forMembers)) ?: forMembers
         }
+
+    /** Save, or Saving… while it posts. */
+    override val publishLabel: AppText
+        get() = LabelText.save(saving)
+
+    override val publishing: Boolean
+        get() = saving
+
+    override val canPublish: Boolean
+        get() = canSave
 
     /** The duration: "45 min", "2 h", "1 h 30 min". */
     val durationText: AppText

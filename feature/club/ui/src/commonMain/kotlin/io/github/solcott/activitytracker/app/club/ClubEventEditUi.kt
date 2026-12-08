@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.app.club
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -8,7 +7,6 @@ import androidx.compose.foundation.layout.FlexBox
 import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.MaterialTheme
@@ -34,9 +32,9 @@ import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.FutureDatePickerDialog
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.MenuField
+import io.github.solcott.activitytracker.app.ui.PublishBar
 import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog
-import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
@@ -81,7 +79,6 @@ import io.github.solcott.activitytracker.composeApp.resources.club_event_field_w
 import io.github.solcott.activitytracker.composeApp.resources.club_event_field_weekly_line
 import io.github.solcott.activitytracker.composeApp.resources.club_event_field_when
 import io.github.solcott.activitytracker.composeApp.resources.club_event_field_zone
-import io.github.solcott.activitytracker.composeApp.resources.club_event_save
 import io.github.solcott.activitytracker.composeApp.resources.club_event_scope_title
 import io.github.solcott.activitytracker.composeApp.resources.club_event_zone_change
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -103,7 +100,7 @@ fun ClubEventEditUi(state: ClubEventEditState, modifier: Modifier = Modifier) {
     AppScaffold(
         modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
         topBar = { AppTopBar(title = state.pageTitle.string(), onBack = { send(ClubEventEditEvent.Back) }, scrollBehavior = scroll) },
-        bottomBar = { SaveBar(state) },
+        bottomBar = { PublishBar(state, onPublish = { send(ClubEventEditEvent.Save) }) },
     ) { padding ->
         val shown = ContentShown.of(state.content, UiError.Kind.LoadClubEvent)
         if (shown !is ContentShown.Content) {
@@ -443,25 +440,3 @@ private const val MEETING = "meeting"
 private const val ROUTE = "route"
 private const val PACE = "pace"
 private const val CAP = "cap"
-
-/** Save, naming what it posts: "Sat, Dec 6 · 2 pace groups · for members". */
-@Composable
-private fun SaveBar(state: ClubEventEditState) {
-    Row(
-        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer).navigationBarsPadding().padding(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(state.publishLine.string(), style = MaterialTheme.typography.titleSmall)
-            Text(
-                state.publishParts.string(),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        AppButton(onClick = { state.eventSink(ClubEventEditEvent.Save) }, enabled = state.canSave) {
-            Text(stringResource(Res.string.club_event_save))
-        }
-    }
-}

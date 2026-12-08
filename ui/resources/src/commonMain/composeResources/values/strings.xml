@@ -3614,7 +3614,19 @@
     <string name="club_event_edit_title">Edit event</string>
     <string name="club_event_new_title">New event</string>
     <string name="club_event_publish">Posts the event</string>
-    <string name="club_event_save">Save</string>
+    <string name="club_event_held_title">Add a title to post</string>
+    <string name="club_event_held_title_long">Shorten the title to post</string>
+    <string name="club_event_held_about_long">Shorten the description to post</string>
+    <string name="club_event_held_sport">Choose a sport to post a workout</string>
+    <string name="club_event_held_duration">Set a duration to post</string>
+    <string name="club_event_held_meeting_point">Choose a meeting point to post</string>
+    <string name="club_event_held_meeting_name">Name the meeting point to post</string>
+    <string name="club_event_held_cap">Set a cap from %1$s to %2$s to post</string>
+    <plurals name="club_event_held_pace_groups_many">
+        <item quantity="one">Keep to %1$s pace group to post</item>
+        <item quantity="other">Keep to %1$s pace groups to post</item>
+    </plurals>
+    <string name="club_event_held_pace_group_names">Name each pace group to post</string>
     <string name="club_event_field_title">Title</string>
     <string name="club_event_field_description">Description</string>
     <string name="club_event_field_kind">Kind</string>

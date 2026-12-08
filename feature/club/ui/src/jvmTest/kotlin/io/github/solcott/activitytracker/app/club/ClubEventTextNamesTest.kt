@@ -8,8 +8,11 @@ import io.github.solcott.activitytracker.composeApp.resources.allStringResources
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.ClubEventKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
+import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.TimeZone
 
 /** Every string the club event texts choose exists (dev/shared-display-text), for the Events tab, the event page and the form. */
@@ -79,36 +82,55 @@ class ClubEventTextNamesTest {
                 ClubEventConfirm.entries.flatMap { listOf(page.confirmTitle(it), page.confirmBody(it)) }
         }
 
+    /** Each reason the bar gives for holding Save back, from a filled form with one piece wrong. */
+    private fun heldTexts(): List<AppText> {
+        val ready = ClubEventSamples.filled()
+        return listOfNotNull(
+            ready.copy(title = textFieldStateOf("")).held,
+            ready.copy(title = textFieldStateOf("x".repeat(1_000))).held,
+            ready.copy(about = textFieldStateOf("x".repeat(10_000))).held,
+            ready.copy(sportGroup = null).held,
+            ready.copy(durationMinutes = 0).held,
+            ready.copy(pinLat = null).held,
+            ready.copy(meetingName = textFieldStateOf("")).held,
+            ready.copy(cap = 0).held,
+            ready.copy(paceGroups = List(50) { ready.paceGroups.first() }.toImmutableList()).held,
+            ready.copy(paceGroups = persistentListOf(ready.paceGroups.first().copy(name = textFieldStateOf("")))).held,
+        )
+    }
+
     private fun formTexts(): List<AppText> =
-        ClubEventSamples.edit.values.flatMap { form ->
-            listOf(
-                form.pageTitle,
-                form.publishLine,
-                form.publishParts,
-                form.durationText,
-                form.zoneLine,
-                form.kindSummary,
-                form.copy(sportGroup = SegmentSportGroup.RIDE).kindSummary,
-                form.whenSummary,
-                form.meetingSummary,
-                form.paceGroupsSummary,
-                form.capText,
-                form.routeText,
-                form.routeNone,
-                form.capNone,
-                form.startText,
-                form.dateText,
-                form.durationLabel(45),
-                form.durationLabel(90),
-            ) +
-                form.scopeLabels +
-                UnitSystem.entries.flatMap { units ->
-                    listOf(form.paceLabel(null, units)) +
-                        listOf(SegmentSportGroup.RIDE, SegmentSportGroup.RUN).map { sport ->
-                            form.copy(sportGroup = sport).paceLabel(form.copy(sportGroup = sport).paceOptions(units).first(), units)
-                        }
-                }
-        }
+        heldTexts() +
+            ClubEventSamples.edit.values.flatMap { form ->
+                listOf(
+                    form.pageTitle,
+                    form.publishTitle,
+                    form.publishLine,
+                    form.publishLabel,
+                    form.durationText,
+                    form.zoneLine,
+                    form.kindSummary,
+                    form.copy(sportGroup = SegmentSportGroup.RIDE).kindSummary,
+                    form.whenSummary,
+                    form.meetingSummary,
+                    form.paceGroupsSummary,
+                    form.capText,
+                    form.routeText,
+                    form.routeNone,
+                    form.capNone,
+                    form.startText,
+                    form.dateText,
+                    form.durationLabel(45),
+                    form.durationLabel(90),
+                ) +
+                    form.scopeLabels +
+                    UnitSystem.entries.flatMap { units ->
+                        listOf(form.paceLabel(null, units)) +
+                            listOf(SegmentSportGroup.RIDE, SegmentSportGroup.RUN).map { sport ->
+                                form.copy(sportGroup = sport).paceLabel(form.copy(sportGroup = sport).paceOptions(units).first(), units)
+                            }
+                    }
+            }
 
     private fun notes(): List<AppText> =
         ClubEventSamples.variants.values.mapNotNull { it.eventsNote } +

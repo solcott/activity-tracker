@@ -113,10 +113,14 @@ class ClubEventUiTest {
     @Test
     fun saveWaitsForATitleAndAMeetingPointAndASeriesDateAsksWhichDates() {
         show({ ClubEventEditUi(ClubEventSamples.edit.getValue("empty")) }) {
+            // The bar says what's missing first (adopt-save-bar, A create form held).
+            onNodeWithText("Add a title to post").assertExists()
             onAllNodesWithText("Save").filter(hasClickAction()).onFirst().assertIsNotEnabled()
         }
         val sent = mutableListOf<ClubEventEditEvent>()
         show({ ClubEventEditUi(ClubEventSamples.edit.getValue(SampleKind.LOADED).copy(eventSink = { sent += it })) }) {
+            // The shared publish bar (adopt-save-bar): what it posts over its parts, then Save.
+            onNodeWithText("Posts the event").assertExists()
             onAllNodesWithText("Save").filter(hasClickAction()).onFirst().assertIsEnabled().performClick()
         }
         assertEquals(ClubEventEditEvent.Save, sent.last())

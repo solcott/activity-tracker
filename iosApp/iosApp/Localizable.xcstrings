@@ -3378,6 +3378,138 @@
         }
       }
     },
+    "club_event_held_about_long" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shorten the description to post"
+          }
+        }
+      }
+    },
+    "club_event_held_cap" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set a cap from %1$@ to %2$@ to post"
+          }
+        }
+      }
+    },
+    "club_event_held_duration" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set a duration to post"
+          }
+        }
+      }
+    },
+    "club_event_held_meeting_name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name the meeting point to post"
+          }
+        }
+      }
+    },
+    "club_event_held_meeting_point" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a meeting point to post"
+          }
+        }
+      }
+    },
+    "club_event_held_pace_group_names" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name each pace group to post"
+          }
+        }
+      }
+    },
+    "club_event_held_pace_groups_many" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Keep to %2$@ pace group to post"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Keep to %2$@ pace groups to post"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "club_event_held_sport" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a sport to post a workout"
+          }
+        }
+      }
+    },
+    "club_event_held_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a title to post"
+          }
+        }
+      }
+    },
+    "club_event_held_title_long" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shorten the title to post"
+          }
+        }
+      }
+    },
     "club_event_hours" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3649,17 +3781,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Not going"
-          }
-        }
-      }
-    },
-    "club_event_save" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Save"
           }
         }
       }
