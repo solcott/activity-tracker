@@ -226,11 +226,7 @@ struct TrailStatusSheetView: View {
 
     /// One group of tags as chips (`ConditionTagChips`), filled while chosen.
     private func tagSection(_ title: LocalizedStringResource, tags: [TagToggle]) -> some View {
-        Section {
-            ConditionTagChips(tags: tags) { send(TrailStatusEvent.Toggle(value: $0)) }
-        } header: {
-            SectionHeader(Text(title))
-        }
+        ConditionTagSection(title: title, tags: tags) { send(TrailStatusEvent.Toggle(value: $0)) }
     }
 
     /// The photos picked so far, each with Remove; then, while the update can hold more, the library's picker.

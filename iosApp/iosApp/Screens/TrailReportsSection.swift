@@ -364,11 +364,7 @@ struct TrailReportSheetView: View {
 
     /// One group of tags as chips (`ConditionTagChips`), filled while chosen.
     private func tagSection(_ title: LocalizedStringResource, tags: [TagToggle]) -> some View {
-        Section {
-            ConditionTagChips(tags: tags) { send(TrailReportEvent.Toggle(value: $0)) }
-        } header: {
-            SectionHeader(Text(title))
-        }
+        ConditionTagSection(title: title, tags: tags) { send(TrailReportEvent.Toggle(value: $0)) }
     }
 
     /// The photos picked so far, each with Remove; then, while the report can hold more, the library's picker and the viewer's rides.
@@ -496,6 +492,21 @@ struct ConditionTagChips: View {
             }
         }
         .padding(.vertical, 4)
+    }
+}
+
+/// A sheet's section of one group of condition tags (Surface, On the trail) under its heading, as `ConditionTagChips`.
+struct ConditionTagSection: View {
+    let title: LocalizedStringResource
+    let tags: [TagToggle]
+    let toggle: (String) -> Void
+
+    var body: some View {
+        Section {
+            ConditionTagChips(tags: tags, toggle: toggle)
+        } header: {
+            SectionHeader(Text(title))
+        }
     }
 }
 
