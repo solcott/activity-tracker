@@ -91,7 +91,7 @@ fun EditActivityUi(state: EditActivityState, modifier: Modifier = Modifier) {
         content = state.content,
         loadError = UiError.Kind.LoadActivity,
         onRetry = { state.eventSink(EditActivityEvent.Retry) },
-        showsSaveBar = state.content.data != null && state.details != null,
+        showsSaveBar = state.showsSaveBar,
         saveBar = { inPane -> SaveBar(state, inPane) },
         modifier = modifier,
         pane = { state.preview?.let { Preview(it) } },

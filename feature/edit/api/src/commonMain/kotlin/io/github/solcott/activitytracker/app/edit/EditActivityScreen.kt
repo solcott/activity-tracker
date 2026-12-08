@@ -19,6 +19,7 @@ import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.known
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import io.github.solcott.uistate.ContentState
+import io.github.solcott.uistate.hasLoaded
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
@@ -81,6 +82,10 @@ data class EditActivityState(
     /** Save can be pressed: the activity has loaded, something changed, nothing is saving, and the title and description fit. */
     override val canSave: Boolean
         get() = details != null && changes.isNotEmpty() && !saving && textsFit
+
+    /** Whether the save bar shows: the activity has loaded and its form is seeded. */
+    val showsSaveBar: Boolean
+        get() = content.hasLoaded && details != null
 
     /** Whether The recording card shows: it offers a row, or the leaderboard switch. */
     val showsRecording: Boolean
