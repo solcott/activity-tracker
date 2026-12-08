@@ -9,6 +9,10 @@ import io.github.solcott.activitytracker.lexicon.Did
 /**
  * What a domain keeps for an account on this device and drops when the athlete signs out (not when a session expires) or leaves. Each
  * domain contributes one (`@ContributesIntoSet(AppScope::class)`), so `auth` names none; they run in [order], lowest first.
+ *
+ * Leaving (auth/leaving) runs every one in its first step, before the athlete's spaces and repo are deleted, and a failure stops the leave
+ * there to run again ([AuthRepository.discardAccountOrThrow]); it runs them once more as the session ends. So [signedOut] must drop only
+ * what this device keeps, never anything a later leave step reads, and must be safe to run twice.
  */
 interface AccountCleanup {
     /** Where this runs among the others: lower first. A batch save stops before an export is cancelled, as leaving always did. */
