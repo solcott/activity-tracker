@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.app.calendar.RangePick
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -159,19 +160,31 @@ class BatchCalendarTest {
         assertEquals(11, batch.newToSave)
         assertEquals(2, batch.combinedToSave)
         assertEquals(1, batch.ignoredCount)
+        // The publish bar (adopt-save-bar): "13 to save" over the rest, and "Save 13".
+        assertEquals(AppText.count("import_summary_to_save", 13), ImportActivityTexts.batchSaveTitle(batch))
         assertEquals(
             AppText.dotted(
-                AppText.dotted(
-                    AppText.dotted(
-                        AppText.count("import_summary_to_save", 13),
-                        AppText.count("import_summary_new", 11),
-                    ),
-                    AppText.count("import_summary_combined", 2),
-                ),
+                AppText.dotted(AppText.count("import_summary_new", 11), AppText.count("import_summary_combined", 2)),
                 AppText.count("import_summary_ignored", 1),
             ),
-            BatchCalendar.saveSummary(batch),
+            ImportActivityTexts.batchSaveParts(batch),
         )
+        val state =
+            ImportActivityState(
+                reading = false,
+                preview = null,
+                type = ActivityTypeField(ActivityType(Sport.RIDE), persistentListOf()),
+                title = textFieldStateOf(),
+                defaultTitle = null,
+                saving = false,
+                error = null,
+                batch = batch,
+                eventSink = {},
+            )
+        assertEquals(ImportActivityTexts.batchSaveTitle(batch), state.publishTitle)
+        assertEquals(ImportActivityTexts.batchSaveParts(batch), state.publishLine)
+        assertEquals(AppText.count("import_batch_save", 13), state.publishLabel)
+        assertTrue(state.canPublish)
 
         val anyway =
             ImportBatch(

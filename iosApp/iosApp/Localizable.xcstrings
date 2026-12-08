@@ -20511,7 +20511,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Saved %1$@ of %2$@. The rest weren't saved: %3$@ Save again to save them."
+            "value" : "Saved %1$@ of %2$@. Save again to save the rest. %3$@"
           }
         }
       }
@@ -21282,6 +21282,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choose other files"
+          }
+        }
+      }
+    },
+    "import_publish_adds_recording" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adds to the activity"
+          }
+        }
+      }
+    },
+    "import_publish_checking" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking your log first…"
+          }
+        }
+      }
+    },
+    "import_publish_ignored" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set to ignore as a duplicate"
+          }
+        }
+      }
+    },
+    "import_publish_too_far" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starts too far from that activity to add"
           }
         }
       }

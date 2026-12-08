@@ -1921,7 +1921,7 @@
     <string name="import_dives_none">Import</string>
     <string name="import_batch_saving">Saving %1$s of %2$s…</string>
     <!-- A batch save that stopped partway (feed/batch-import): activities saved, then all selected, then why. -->
-    <string name="import_batch_save_failed">Saved %1$s of %2$s. The rest weren't saved: %3$s Save again to save them.</string>
+    <string name="import_batch_save_failed">Saved %1$s of %2$s. Save again to save the rest. %3$s</string>
     <!-- Import opened again while an earlier batch save runs on its own (feed/batch-import). -->
     <string name="import_saving_title">Saving imported activities</string>
     <string name="import_saving_progress">%1$s of %2$s saved. This goes on even if you leave.</string>
@@ -1970,6 +1970,10 @@
     <string name="duplicate_action_combine">Combine</string>
     <string name="import_add_recording_title">Add a recording</string>
     <string name="import_adding_to">Adds this file as another recording of: %1$s</string>
+    <string name="import_publish_adds_recording">Adds to the activity</string>
+    <string name="import_publish_too_far">Starts too far from that activity to add</string>
+    <string name="import_publish_checking">Checking your log first…</string>
+    <string name="import_publish_ignored">Set to ignore as a duplicate</string>
     <string name="import_too_far">This file starts more than 12 hours from that activity, so it can't be another recording of it.</string>
     <string name="import_combine_explained">Keeps both recordings as one activity: your feed shows it once, built from the best of each, and each recording still opens on its own.</string>
     <string name="import_combine_uploading">Combine is available once that activity has finished uploading.</string>

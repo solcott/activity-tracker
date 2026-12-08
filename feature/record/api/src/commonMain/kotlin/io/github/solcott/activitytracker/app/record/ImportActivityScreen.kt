@@ -7,11 +7,14 @@ import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.activityfile.ExportKind
 import io.github.solcott.activitytracker.activityfile.ImportSource
 import io.github.solcott.activitytracker.activityfile.SkipReason
+import io.github.solcott.activitytracker.app.PublishesNew
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.calendar.RangePick
 import io.github.solcott.activitytracker.app.detail.ActivityPageContent
 import io.github.solcott.activitytracker.app.edit.ActivityDetailsFields
+import io.github.solcott.activitytracker.app.edit.ActivityFormTexts
 import io.github.solcott.activitytracker.app.edit.ActivityTextLimits
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.TextSource
 import io.github.solcott.activitytracker.app.text.resolve
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
@@ -121,7 +124,7 @@ data class ImportActivityState(
     /** A duplicate, or the recording being added, opened beside what it repeats (feed/duplicate-compare); null when none is. */
     val compare: DuplicateCompare? = null,
     val eventSink: (ImportActivityEvent) -> Unit,
-) : CircuitUiState {
+) : CircuitUiState, PublishesNew {
     /** Files have been read: the screen offers Choose other files, and errors are saving's. */
     val picked: Boolean
         get() = preview != null || batch != null
@@ -156,6 +159,46 @@ data class ImportActivityState(
                 !tooFarFromTarget &&
                 (!addsRecording || addingTo != null) &&
                 textsFit
+
+    /**
+     * The bar (DESIGN.md "Save bar"): a batch's count to save ("13 to save"), else what saving one file does, "Saves to your log" or "Adds
+     * to the activity".
+     */
+    override val publishTitle: AppText
+        get() =
+            when {
+                panel == ImportPanel.Batch && batch != null -> ImportActivityTexts.batchSaveTitle(batch)
+                addsRecording -> ImportActivityTexts.addsRecording
+                else -> ActivityFormTexts.publishTitle
+            }
+
+    /**
+     * Under it, a batch's other counts ("11 new · 2 combined · 1 ignored"; its failure shows under the bar). For one file, why Save waits
+     * (the file too far from the activity it's for, the log still being checked, a duplicate set to be ignored), else what it saves: the
+     * sport, who sees it and its photos, or the activity a recording joins.
+     */
+    override val publishLine: AppText?
+        get() =
+            when {
+                panel == ImportPanel.Batch -> batch?.let(ImportActivityTexts::batchSaveParts)
+                tooFarFromTarget -> ImportActivityTexts.publishTooFar
+                duplicateCheck == DuplicateCheck.Checking -> ImportActivityTexts.publishChecking
+                preview?.duplicate?.action == DuplicateAction.Ignore -> ImportActivityTexts.publishIgnored
+                addsRecording -> addingTo?.title?.let(AppText::written)
+                else -> ActivityFormTexts.publishLine(type.selected, visibility.activity, details?.media?.size ?: 0)
+            }
+
+    /** "Save 13" and a batch's progress, or one file's Save. */
+    override val publishLabel: AppText
+        get() =
+            if (panel == ImportPanel.Batch && batch != null) ImportActivityTexts.saveBatch(this, batch)
+            else ImportActivityTexts.save(saving)
+
+    override val publishing: Boolean
+        get() = saving
+
+    override val canPublish: Boolean
+        get() = if (panel == ImportPanel.Batch) canSaveBatch else canSave
 
     /** A batch can be saved: something selected, nothing being read, saved or checked. */
     val canSaveBatch: Boolean
