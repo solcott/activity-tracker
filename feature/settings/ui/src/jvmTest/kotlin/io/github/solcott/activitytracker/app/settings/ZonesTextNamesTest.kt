@@ -25,6 +25,7 @@ class ZonesTextNamesTest {
         val texts =
             ZoneKind.entries.flatMap { kind -> PaceUnit.entries.flatMap { unit -> zones.map { ZoneTexts.range(it, kind, unit) } } } +
                 ZoneKind.entries.map(ZoneTexts::heading) +
+                ZoneThreshold.entries.map(ZoneTexts::thresholdName) +
                 ZoneBasis.entries.flatMap { listOf(ZoneTexts.basis(it), ZoneTexts.missing(it), ZoneTexts.needs(it)) } +
                 ZoneModels.heartRate.flatMap { listOf(ZoneTexts.kindSummary(it, zones), ZoneTexts.kindSummary(it, null)) } +
                 zones.map(ZoneTexts::label) +

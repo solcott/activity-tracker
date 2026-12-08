@@ -3,7 +3,10 @@ package io.github.solcott.activitytracker.app.settings
 import androidx.compose.runtime.Immutable
 import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.serialization.CircuitSerializable
+import io.github.solcott.activitytracker.app.ChangeTexts
+import io.github.solcott.activitytracker.app.SavesChanges
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.training.EffectiveTraining
 import io.github.solcott.activitytracker.data.training.PaceUnit
@@ -15,6 +18,7 @@ import io.github.solcott.activitytracker.textfield.TextFieldState
 import io.github.solcott.uistate.ContentState
 import io.github.solcott.uistate.hasLoaded
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 
 /** One sport's own thresholds and zone models, overriding the defaults on [ZonesScreen]. [sport] is a `Sport` value. */
 @CircuitSerializable(SessionScope::class) data class SportZonesScreen(val sport: String) : SettingsPage
@@ -50,11 +54,15 @@ data class SportZonesState(
     val saved: Boolean,
     /** The saved values the form is filled from: loading or failed until it is, then loaded. */
     val content: ContentState<Unit>,
-    val saving: Boolean,
+    override val saving: Boolean,
     /** Why a save failed. */
     val error: UiError?,
+    /** What's unsaved, by name ([ZoneChanges]): each changed threshold, then each zone kind whose model changed. */
+    val changes: ImmutableList<AppText> = persistentListOf(),
+    /** Asking whether to drop [changes] before leaving. */
+    val confirmDiscard: Boolean = false,
     val eventSink: (SportZonesEvent) -> Unit,
-) : CircuitUiState {
+) : CircuitUiState, SavesChanges {
     /** False until the form is filled from the saved values, so a save can't blank values the athlete never saw. */
     val loaded: Boolean
         get() = content.hasLoaded
@@ -68,16 +76,29 @@ data class SportZonesState(
                 ThresholdInput.isValidPower(functionalThresholdPower.text.toString()) &&
                 ThresholdInput.isValidPace(thresholdPace.text.toString(), paceUnit)
 
-    /** Whether Save can be tapped: the saved values are in, every field holds a value it takes, and no save is running. */
-    val canSave: Boolean
-        get() = loaded && valid && !saving
+    /**
+     * Whether Save can be tapped: the saved values are in, something changed, every field holds a value it takes, and no save is running.
+     */
+    override val canSave: Boolean
+        get() = loaded && changes.isNotEmpty() && valid && !saving
+
+    override val changesTitle: AppText
+        get() = ChangeTexts.title(changes.size)
+
+    override val changesLine: AppText
+        get() = ChangeTexts.line(changes)
 
     /** Whether [text] is blank or a value [threshold] takes, a pace per [paceUnit]. A UI asks with the text it shows. */
     fun isValid(threshold: ZoneThreshold, text: String): Boolean = threshold.isValid(text, paceUnit)
 }
 
 sealed interface SportZonesEvent {
+    /** Leaves, or asks first ([SportZonesState.confirmDiscard]) when there are unsaved changes. */
     data object Back : SportZonesEvent
+
+    data object Discard : SportZonesEvent
+
+    data object KeepEditing : SportZonesEvent
 
     /** Loads the saved values again after a failed first load. */
     data object Retry : SportZonesEvent

@@ -3,7 +3,8 @@ import SwiftUI
 /// A sport's own zones form (ui/settings-layout), drawn from the states `SportZonesPresenter` publishes: the thresholds its zone kinds
 /// use, each blank one showing the default it falls back to, each kind's model with its zones, and Remove for a sport that has its
 /// own. What it says, limits and enables is Kotlin's (`SportZonesTexts`, `ZoneThreshold`, `ZoneTexts`, the state's getters), shared
-/// with the Compose form. Save is in the bar, a failed save shows at the top, and saving or removing returns to Training zones.
+/// with the Compose form. Save is in a bottom `SaveBar` naming what changed, a failed save shows at the top, and saving or removing
+/// returns to Training zones. Leaving with changes asks first (`unsavedEditor`).
 struct SportZonesView: View {
     let state: SportZonesState
 
@@ -24,18 +25,19 @@ struct SportZonesView: View {
     }
 
     var body: some View {
-        // Read so that each keystroke redraws Save, whose condition reads the Kotlin fields SwiftUI doesn't observe.
+        // Read so that each keystroke redraws the save bar, whose lines and condition read the Kotlin fields SwiftUI doesn't observe.
         let _ = (pace.text, thresholdHeartRate.text, maxHeartRate.text, power.text)
         ContentStateView(state.content, errorKind: .LoadProfile, retry: { send(SportZonesEvent.Retry.shared) }) {
             form
-        }
-        .pageTitle(Text(SportZonesTexts.shared.title(sport: state.sport)), back: { send(SportZonesEvent.Back.shared) }) {
-            if state.loaded {
-                AppBarAction(LabelText.shared.save(saving: state.saving), enabled: state.canSave) {
-                    send(SportZonesEvent.Save.shared)
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    SaveBar(changes: state) { send(SportZonesEvent.Save.shared) }
                 }
-            }
         }
+        .unsavedEditor(
+            title: Text(SportZonesTexts.shared.title(sport: state.sport)), confirmingDiscard: state.confirmDiscard,
+            back: { send(SportZonesEvent.Back.shared) }, discard: { send(SportZonesEvent.Discard.shared) },
+            keepEditing: { send(SportZonesEvent.KeepEditing.shared) }
+        )
     }
 
     private var form: some View {

@@ -3,8 +3,8 @@ import SwiftUI
 /// The default zones' form (ui/settings-layout), drawn from the states `ZonesPresenter` publishes: the thresholds, each with whether
 /// imports may update it, under the Thresholds heading, then the heart rate and power zones, each folded to its model and opening to its
 /// picker, bar and zones. What it says, limits and enables is Kotlin's
-/// (`ZoneThreshold`, `ZoneTexts`, the state's getters), shared with the Compose form. Save is in the bar, a failed save shows at the
-/// top, and a save that succeeds returns to Training zones.
+/// (`ZoneThreshold`, `ZoneTexts`, the state's getters), shared with the Compose form. Save is in a bottom `SaveBar` naming what changed,
+/// a failed save shows at the top, and a save that succeeds returns to Training zones. Leaving with changes asks first (`unsavedEditor`).
 ///
 /// Beside Settings' list it is the column's second page, with a back button to Training zones.
 struct ZonesView: View {
@@ -25,16 +25,18 @@ struct ZonesView: View {
     }
 
     var body: some View {
-        // Read so that each keystroke redraws Save, whose condition reads the Kotlin fields SwiftUI doesn't observe.
+        // Read so that each keystroke redraws the save bar, whose lines and condition read the Kotlin fields SwiftUI doesn't observe.
         let _ = (thresholdHeartRate.text, maxHeartRate.text, restingHeartRate.text, power.text)
         ContentStateView(state.content, errorKind: .LoadProfile, retry: { send(ZonesEvent.Retry.shared) }) {
             form
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    SaveBar(changes: state) { send(ZonesEvent.Save.shared) }
+                }
         }
-        .pageTitle(Text(.zonesDefaultTitle), back: { send(ZonesEvent.Back.shared) }) {
-            if state.loaded {
-                AppBarAction(LabelText.shared.save(saving: state.saving), enabled: state.canSave) { send(ZonesEvent.Save.shared) }
-            }
-        }
+        .unsavedEditor(
+            title: Text(.zonesDefaultTitle), confirmingDiscard: state.confirmDiscard, back: { send(ZonesEvent.Back.shared) },
+            discard: { send(ZonesEvent.Discard.shared) }, keepEditing: { send(ZonesEvent.KeepEditing.shared) }
+        )
     }
 
     private var form: some View {

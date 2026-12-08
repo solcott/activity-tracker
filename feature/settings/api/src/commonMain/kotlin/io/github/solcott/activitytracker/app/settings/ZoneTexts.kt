@@ -65,6 +65,18 @@ object ZoneTexts {
             },
         )
 
+    /** A threshold's name in a change line, with no unit: "Max heart rate". */
+    fun thresholdName(threshold: ZoneThreshold): AppText =
+        AppText.named(
+            when (threshold) {
+                ZoneThreshold.ThresholdHeartRate -> "zones_summary_threshold_heart_rate"
+                ZoneThreshold.MaxHeartRate -> "zones_summary_max_heart_rate"
+                ZoneThreshold.RestingHeartRate -> "zones_summary_resting_heart_rate"
+                ZoneThreshold.Power -> "zones_summary_threshold_power"
+                ZoneThreshold.Pace -> "zones_summary_threshold_pace"
+            },
+        )
+
     /** A zone model's name, by its token; one another client saved that the app has no name for shows as its token. */
     fun model(model: ZoneModel): AppText = modelChoice(model.token)
 

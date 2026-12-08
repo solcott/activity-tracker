@@ -28,8 +28,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.text.LabelText
+import io.github.solcott.activitytracker.app.ui.ChangesSaveBar
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
+import io.github.solcott.activitytracker.app.ui.DiscardChangesDialog
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.MenuField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
@@ -41,7 +42,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
@@ -72,6 +72,10 @@ import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
+/**
+ * The default thresholds and the zones they give, with Save in [ChangesSaveBar] at the bottom naming what changed (DESIGN.md "Save bar").
+ * Back asks before dropping changes.
+ */
 @CircuitInject(ZonesScreen::class, SessionScope::class)
 @Composable
 fun ZonesUi(state: ZonesState, modifier: Modifier = Modifier) {
@@ -83,15 +87,9 @@ fun ZonesUi(state: ZonesState, modifier: Modifier = Modifier) {
                 title = stringResource(Res.string.zones_default_title),
                 onBack = { state.eventSink(ZonesEvent.Back) },
                 scrollBehavior = scrollBehavior,
-                actions = {
-                    if (state.loaded) {
-                        AppTextButton(onClick = { state.eventSink(ZonesEvent.Save) }, enabled = state.canSave) {
-                            Text(LabelText.save(state.saving).string())
-                        }
-                    }
-                },
             )
         },
+        bottomBar = { if (state.loaded) ChangesSaveBar(state, onSave = { state.eventSink(ZonesEvent.Save) }) },
     ) { padding ->
         ContentStateLayout(state.content, UiError.Kind.LoadProfile, { state.eventSink(ZonesEvent.Retry) }, contentPadding = padding) {
             ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -142,6 +140,12 @@ fun ZonesUi(state: ZonesState, modifier: Modifier = Modifier) {
                 }
             }
         }
+    }
+    if (state.confirmDiscard) {
+        DiscardChangesDialog(
+            onDiscard = { state.eventSink(ZonesEvent.Discard) },
+            onKeepEditing = { state.eventSink(ZonesEvent.KeepEditing) },
+        )
     }
 }
 

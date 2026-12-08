@@ -16,8 +16,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.text.LabelText
+import io.github.solcott.activitytracker.app.ui.ChangesSaveBar
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
+import io.github.solcott.activitytracker.app.ui.DiscardChangesDialog
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
@@ -50,15 +51,9 @@ fun SportZonesUi(state: SportZonesState, modifier: Modifier = Modifier) {
                 title = SportZonesTexts.title(state.sport).string(),
                 onBack = { state.eventSink(SportZonesEvent.Back) },
                 scrollBehavior = scrollBehavior,
-                actions = {
-                    if (state.loaded) {
-                        AppTextButton(onClick = { state.eventSink(SportZonesEvent.Save) }, enabled = state.canSave) {
-                            Text(LabelText.save(state.saving).string())
-                        }
-                    }
-                },
             )
         },
+        bottomBar = { if (state.loaded) ChangesSaveBar(state, onSave = { state.eventSink(SportZonesEvent.Save) }) },
     ) { padding ->
         ContentStateLayout(state.content, UiError.Kind.LoadProfile, { state.eventSink(SportZonesEvent.Retry) }, contentPadding = padding) {
             ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -113,6 +108,12 @@ fun SportZonesUi(state: SportZonesState, modifier: Modifier = Modifier) {
                 }
             }
         }
+    }
+    if (state.confirmDiscard) {
+        DiscardChangesDialog(
+            onDiscard = { state.eventSink(SportZonesEvent.Discard) },
+            onKeepEditing = { state.eventSink(SportZonesEvent.KeepEditing) },
+        )
     }
 }
 
