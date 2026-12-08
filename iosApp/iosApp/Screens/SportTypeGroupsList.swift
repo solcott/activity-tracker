@@ -72,8 +72,3 @@ struct SportTypeGroupsList<Header: View, Row: View>: View {
             set: { open in if open { expanded.insert(sport) } else { expanded.remove(sport) } })
     }
 }
-
-/// The categories of `groups` holding a type `isChosen` picks, which a folding picker opens with.
-func categoriesHolding(_ groups: [SportTypeGroup], _ isChosen: (KotlinActivityType) -> Bool) -> Set<SportCategory> {
-    Set(groups.filter { $0.types.elements(as: KotlinActivityType.self).contains(where: isChosen) }.map(\.category))
-}

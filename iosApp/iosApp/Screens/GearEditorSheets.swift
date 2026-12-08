@@ -64,7 +64,10 @@ struct TypeChoiceList: View {
         self.groups = groups
         self.isChosen = isChosen
         self.toggle = toggle
-        _openCategories = State(initialValue: categoriesHolding(groups, isChosen))
+        let picked = groups.flatMap { $0.types.elements(as: KotlinActivityType.self) }.filter(isChosen)
+        _openCategories = State(
+            initialValue: Set(
+                groups.map(\.category).filter { SportTypeGroups.shared.startsOpen(category: $0, groups: groups, picked: picked) }))
     }
 
     var body: some View {
@@ -82,8 +85,7 @@ struct TypeChoiceList: View {
         return AppCheckRow(checked: chosen, spacing: 12) {
             toggle(type)
         } label: {
-            SportIcon(type).foregroundStyle(.tint)
-            Text(LabelText.shared.activityType(type: type)).foregroundStyle(.primary)
+            SportTypeLabel(type: type)
         }
     }
 }

@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.app.sport.SportTypeGroups
 import io.github.solcott.activitytracker.app.sport.SportTypeSearch
 import io.github.solcott.activitytracker.app.text.TextSource
 import io.github.solcott.activitytracker.data.sport.SportCatalog
+import io.github.solcott.activitytracker.data.sport.SportCategory
 import io.github.solcott.activitytracker.data.sport.SportUsage
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.Sport
@@ -55,6 +56,10 @@ data class ActivityTypeField(
     /** [groups] for [query] ([SportTypeSearch.matches], the labels read by [source]): every type while nothing is typed. */
     fun groups(query: String, source: TextSource, outdoorOnly: Boolean): ImmutableList<SportTypeGroup> =
         groups(outdoorOnly) { SportTypeSearch.matches(it, query, source) }
+
+    /** Whether the folded picker opens [category] at first: the one holding the [selected] type ([SportTypeGroups.startsOpen]). */
+    fun startsOpen(category: SportCategory, outdoorOnly: Boolean): Boolean =
+        SportTypeGroups.startsOpen(category, groups(outdoorOnly) { true }) { it == selected }
 }
 
 private const val RECENT_CHOICES = 4

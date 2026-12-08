@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.sport.SportTypeGroup
+import io.github.solcott.activitytracker.app.sport.SportTypeGroups
 import io.github.solcott.activitytracker.app.sport.nestsIn
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
@@ -162,8 +163,8 @@ fun rememberOpenCategories(startsOpen: (SportCategory) -> Boolean): MutableState
 /** The open categories for [sportTypeList]'s folding, seeded with those of [groups] holding a type [isPicked] picks. */
 @Composable
 fun rememberOpenCategories(groups: ImmutableList<SportTypeGroup>, isPicked: (ActivityType) -> Boolean): MutableState<Set<SportCategory>> =
-    rememberOpenCategories { category ->
-        groups.any { it.category == category && it.types.any(isPicked) }
+    rememberOpenCategories {
+        SportTypeGroups.startsOpen(it, groups, isPicked)
     }
 
 /** The pickers' "Quick" row: a chip per type, selected per [isSelected]. */

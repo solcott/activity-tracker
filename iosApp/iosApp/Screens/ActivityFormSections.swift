@@ -267,78 +267,44 @@ struct ActivityTypeSheet: View {
     let field: ActivityTypeField
     /// Leaves out types that can't use GPS, quick types included, for recording.
     var outdoorOnly = false
-    @State private var query: String
-    @State private var expanded: Set<String>
-    @State private var openCategories: Set<SportCategory>
+    private let query: String
+    private let expanded: Set<String>
     @Environment(\.dismiss) private var dismiss
 
     /// `query` starts the search typed and `expanded` the sports disclosed (by their token), for a preview or snapshot.
     init(field: ActivityTypeField, outdoorOnly: Bool = false, query: String = "", expanded: Set<String> = []) {
         self.field = field
         self.outdoorOnly = outdoorOnly
-        _query = State(initialValue: query)
-        _expanded = State(initialValue: expanded)
-        let all = field.groups(query: "", source: CatalogText.shared, outdoorOnly: outdoorOnly).elements(as: SportTypeGroup.self)
-        let selected = field.selected.key
-        _openCategories = State(initialValue: categoriesHolding(all) { $0.key == selected })
+        self.query = query
+        self.expanded = expanded
     }
 
     var body: some View {
-        let searching = SportTypeSearch.shared.searching(query: query)
-        let groups = field.groups(query: query, source: CatalogText.shared, outdoorOnly: outdoorOnly)
-            .elements(as: SportTypeGroup.self)
-        NavigationStack {
-            List {
-                if !searching {
-                    Section {
-                        ForEach(quickTypes, id: \.key) { choice($0) }
-                    } header: {
-                        SectionHeader(Text(.sportPickerQuick))
-                    }
-                }
-                if groups.isEmpty {
-                    Text(.sportPickerNoMatches).foregroundStyle(.secondary)
-                }
-                SportTypeGroupsList(
-                    groups: groups, searching: searching, expanded: $expanded, openCategories: $openCategories,
-                    foldedTitle: Text(.sportPickerAllTypes)
-                ) { group in
-                    Text(group.label)
-                } row: { type, collapsed in
-                    choice(type, hidden: hiddenChoice(in: collapsed))
-                }
-            }
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text(.sportPickerSearch))
-            .navigationTitle(Text(.sportPickerLabel))
-            .navigationBarTitleDisplayMode(.inline)
-            .appToolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(.actionCancel) { dismiss() } }
-            }
+        SportTypeSearchList(
+            title: Text(.sportPickerLabel), foldedTitle: Text(.sportPickerAllTypes),
+            quickTypes: field.offeredQuickTypes(outdoorOnly: outdoorOnly),
+            openCategories: field.groups(query: "", source: CatalogText.shared, outdoorOnly: outdoorOnly).elements(as: SportTypeGroup.self)
+                .map(\.category).filter { field.startsOpen(category: $0, outdoorOnly: outdoorOnly) },
+            query: query, expanded: expanded,
+            groups: { field.groups(query: $0, source: CatalogText.shared, outdoorOnly: outdoorOnly).elements(as: SportTypeGroup.self) }
+        ) { type in
+            choice(type)
+        } header: { group, _ in
+            Text(group.label)
+        } row: { type, collapsed in
+            choice(type, hidden: collapsed.first { $0.key == field.selected.key })
+        } toolbar: {
+            ToolbarItem(placement: .cancellationAction) { Button(.actionCancel) { dismiss() } }
         }
     }
 
-    private var quickTypes: [KotlinActivityType] {
-        field.offeredQuickTypes(outdoorOnly: outdoorOnly)
-    }
-
-    /// The chosen type when it is one of `nested`, which a collapsed sport names under its label.
-    private func hiddenChoice(in nested: [KotlinActivityType]) -> KotlinActivityType? {
-        nested.first { $0.key == field.selected.key }
-    }
-
+    /// A type to choose, ticked while chosen; `hidden` is the chosen type when a collapsed sport holds it, named under its label.
     private func choice(_ type: KotlinActivityType, hidden: KotlinActivityType? = nil) -> some View {
-        let chosen = type.key == field.selected.key
-        return AppCheckRow(checked: chosen, spacing: 12) {
+        AppCheckRow(checked: type.key == field.selected.key, spacing: 12) {
             field.eventSink(ActivityTypeEvent.Select(type: type))
             dismiss()
         } label: {
-            SportIcon(type).foregroundStyle(.tint)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(LabelText.shared.activityType(type: type)).foregroundStyle(.primary)
-                if let hidden {
-                    Text(LabelText.shared.activityType(type: hidden)).font(.footnote).foregroundStyle(.tint)
-                }
-            }
+            SportTypeLabel(type: type, hidden: hidden)
         }
     }
 }
