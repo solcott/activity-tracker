@@ -484,7 +484,7 @@
 			repositoryURL = "https://github.com/kean/Nuke.git";
 			requirement = {
 				kind = exactVersion;
-				version = 13.2.3;
+				version = 14.0.0;
 			};
 		};
 		A100000000000000000000B0 /* XCRemoteSwiftPackageReference "libwebp-Xcode" */ = {

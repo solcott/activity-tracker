@@ -17,7 +17,7 @@ struct RemoteImageTests {
     @Test func heldPhotoRequestResizesToo() throws {
         let request = try #require(RemoteImages.request(for: "heldphoto:abc", maxSize: CGSize(width: 48, height: 48), scale: 2))
         #expect(request.processors.count == 1)
-        #expect(request.imageId == "heldphoto:abc")
+        #expect(request.imageID == "heldphoto:abc")
     }
 
     @Test func remoteRequestWithoutSizeKeepsFullSize() throws {
