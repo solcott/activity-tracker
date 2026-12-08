@@ -15,6 +15,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
@@ -27,13 +28,15 @@ import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
  * A feed card's author line (activities, import batches, posts): [author]'s avatar, blurred when their account's labels say so (the card's
  * own labels blur only its media, never the avatar), beside their name, anything [beside] it (a visibility badge), and the lines [below] it
  * (when, and with whom). [detail] instead follows the name on its line, muted and wrapping under it ("· Today at 7:12 AM · with Carol"
- * after "Bob", feed/feed-cards). With [onClick] the line opens the athlete.
+ * after "Bob", feed/feed-cards). With [onClick] the line opens the athlete. [avatarSize] is the avatar's: 32dp on a card, smaller in a
+ * byline under what someone wrote (a club report's subject), larger heading a thread.
  */
 @Composable
 fun AuthorHeader(
     author: ProfileViewBasic,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    avatarSize: Dp = 32.dp,
     beside: @Composable RowScope.() -> Unit = {},
     detail: String? = null,
     below: @Composable ColumnScope.() -> Unit = {},
@@ -50,7 +53,7 @@ fun AuthorHeader(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Avatar(author.avatar, name, 32.dp, blur = ModerationDecision.mediaOf(null, author.labels))
+        Avatar(author.avatar, name, avatarSize, blur = ModerationDecision.mediaOf(null, author.labels))
         Column(Modifier.weight(1f, fill = false)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (detail == null) {
