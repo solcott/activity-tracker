@@ -67,49 +67,24 @@ extension ClubPage {
     }
 }
 
-/// Past, once every upcoming event has loaded: each date its own muted card, the next page asked for as the last shows while more can
-/// load, and a failed page said with Retry.
+/// Past, once every upcoming event has loaded: each date its own muted card under the Past heading, a page at a time (`PagedRows`), with
+/// "No past events" once it answers with none.
 private struct ClubPastEvents: View {
     let state: ClubState
     let send: (any ClubEvent) -> Void
-    @State private var lastShown = false
 
     var body: some View {
         if state.showsPastEvents {
-            let past = state.pastEventItems
-            // What the past list shows around its cards: a failed refresh above, a failed next page or its spinner below, as the shared
-            // list's `pagedFooter` lays them out.
-            let shown = PagedShown.Companion.shared.of(state: state.pastEvents, errorKind: .LoadClubEvents)
-            // The heading rides on the first card's section (or the empty line's), a heading's gap above it.
-            ForEach(Array(past.enumerated()), id: \.element.uri.value) { (index: Int, event: ClubEventView) in
-                Section {
-                    ClubEventCardView(event: event, past: true) { send(ClubEvent.OpenEvent(uri: event.uri.value)) }
-                        .onAppear { if event.uri.value == past.last?.uri.value { lastShown = true } }
-                        .onDisappear { if event.uri.value == past.last?.uri.value { lastShown = false } }
-                } header: {
-                    if index == 0 { SectionHeader(ClubEventTexts.shared.past) }
-                }
+            PagedRows(
+                state.pastEvents, items: state.pastEventItems, errorKind: .LoadClubEvents, id: { $0.uri.value },
+                retry: { send(ClubEvent.RetryEvents.shared) }, loadMore: { send(ClubEvent.LoadMoreEvents.shared) }
+            ) {
+                SectionHeader(ClubEventTexts.shared.past)
+            } row: { event in
+                ClubEventCardView(event: event, past: true) { send(ClubEvent.OpenEvent(uri: event.uri.value)) }
+            } empty: {
+                EmptyMessage(ClubEventTexts.shared.pastEmpty)
             }
-            if past.isEmpty {
-                Section {
-                    if state.pastEventsEmpty {
-                        EmptyMessage(ClubEventTexts.shared.pastEmpty).listStatusRow()
-                    }
-                } header: {
-                    SectionHeader(ClubEventTexts.shared.past)
-                }
-            }
-            if let above = shown.above {
-                PagedStatusRow(status: above, layout: .row) { send(ClubEvent.RetryEvents.shared) }
-            }
-            if let below = shown.below {
-                PagedStatusRow(status: below, layout: .row) { send(ClubEvent.RetryEvents.shared) }
-            }
-            // Asked for again whenever more can load while the last card shows, so a page that leaves it on screen asks for the next.
-            Color.clear.frame(height: 0).listStatusRow()
-                .onChange(of: lastShown && state.pastEvents.canLoadMore, initial: true) { _, wants in
-                    if wants { send(ClubEvent.LoadMoreEvents.shared) }
-                }
         }
     }
 }

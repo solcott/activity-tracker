@@ -14,7 +14,6 @@ struct ClubEventPageView: View {
     @Environment(\.stats) private var shownStats
     @Environment(\.openURL) private var openURL
     @State private var sharing = false
-    @State private var lastActivityShown = false
 
     var body: some View {
         Group {
@@ -223,28 +222,14 @@ struct ClubEventPageView: View {
             } header: {
                 SectionHeader(.clubEventWhoWent, help: .clubEventWhoWentNote)
             }
-            let activities = state.activityItems
-            let shown = PagedShown.Companion.shared.of(state: state.activities, errorKind: .LoadEventActivities)
-            if let above = shown.above {
-                PagedStatusRow(status: above, layout: .row) { send(ClubEventEvent.RetryActivities.shared) }
-            }
-            ForEach(activities, id: \.uri.value) { activity in
-                Section {
-                    ActivityCardView(activity: activity, viewerDid: state.viewerDid, revealed: state.revealed) {
-                        send(ClubEventEvent.Activity(event: $0))
-                    }
+            PagedRows(
+                state.activities, items: state.activityItems, errorKind: .LoadEventActivities, id: { $0.uri.value },
+                retry: { send(ClubEventEvent.RetryActivities.shared) }, loadMore: { send(ClubEventEvent.LoadMoreActivities.shared) }
+            ) { activity in
+                ActivityCardView(activity: activity, viewerDid: state.viewerDid, revealed: state.revealed) {
+                    send(ClubEventEvent.Activity(event: $0))
                 }
-                .onAppear { if activity.uri.value == activities.last?.uri.value { lastActivityShown = true } }
-                .onDisappear { if activity.uri.value == activities.last?.uri.value { lastActivityShown = false } }
             }
-            if let below = shown.below {
-                PagedStatusRow(status: below, layout: .row) { send(ClubEventEvent.RetryActivities.shared) }
-            }
-            // Asked for again whenever more can load while the last card shows, so a page that leaves it on screen asks for the next.
-            Color.clear.frame(height: 0).listStatusRow()
-                .onChange(of: lastActivityShown && state.activities.canLoadMore, initial: true) { _, wants in
-                    if wants { send(ClubEventEvent.LoadMoreActivities.shared) }
-                }
         }
     }
 
