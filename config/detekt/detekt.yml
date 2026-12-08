@@ -75,6 +75,9 @@ activitytracker:
   # UIs (*Ui.kt) read LocalClock and LocalTimeZone, not the system clock or time zone, so previews and tests can fix them.
   NoSystemClockInUi:
     active: true
+  # A form commits from its save bar (DESIGN.md "Save bar"), so an AppTopBar's actions hold no Save, Submit or Publish; sheet headers pass.
+  NoSaveInTopBar:
+    active: true
   # Pair and Triple stay out of non-private signatures: a data class names what the values are, and Swift export can bridge it.
   NoPairInApi:
     active: true
