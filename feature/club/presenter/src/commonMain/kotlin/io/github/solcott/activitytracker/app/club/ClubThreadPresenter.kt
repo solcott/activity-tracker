@@ -252,10 +252,9 @@ fun ClubThreadPresenter(
                 confirmDelete = false
                 thread?.let { current ->
                     error = null
-                    flights.launch(ACTING) {
-                        runSuspendCatching { discussions.deleteThread(current) }
-                            .onSuccess { navigator.pop() }
-                            .onFailure { error = uiErrorOf(UiError.Kind.DeleteClubThread, it) }
+                    flights.launchAction(ACTING, UiError.Kind.DeleteClubThread, onError = { error = it }) {
+                        discussions.deleteThread(current)
+                        navigator.pop()
                     }
                 }
             }

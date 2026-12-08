@@ -1,7 +1,6 @@
 package io.github.solcott.activitytracker.app.detail
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -9,6 +8,7 @@ import com.slack.circuit.retained.rememberRetained
 import io.github.solcott.activitytracker.app.SingleFlight
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.launchAction
+import io.github.solcott.activitytracker.app.rememberRetainedExtra
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.segments.OwnGroups
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -45,11 +45,13 @@ internal class OwnGroup(val state: OwnGroupState?, private val set: (Boolean) ->
 @Composable
 internal fun rememberOwnGroup(activity: AtUri?, loadKey: Int, groups: OwnGroups, flights: SingleFlight): OwnGroup {
     // As stored, read for the owner's own activity; null when it can't be offered.
-    var stored by rememberRetained(activity) { mutableStateOf<Boolean?>(null) }
+    val stored =
+        rememberRetainedExtra(activity, loadKey, enabled = activity != null, clearOnFailure = true) {
+            activity?.let { runSuspendCatching { groups.left(it) }.getOrNull() }
+        }
     // As chosen here, over the stored value until the page is reloaded.
     var chosen by rememberRetained(activity) { mutableStateOf<Boolean?>(null) }
     var error by rememberRetained(activity) { mutableStateOf<UiError?>(null) }
-    LaunchedEffect(activity, loadKey) { stored = activity?.let { runSuspendCatching { groups.left(it) }.getOrNull() } }
     val key = ActivityDetailEvent.LeaveGroup
     val left = chosen ?: stored
     if (activity == null || left == null) return OwnGroup(null) {}
