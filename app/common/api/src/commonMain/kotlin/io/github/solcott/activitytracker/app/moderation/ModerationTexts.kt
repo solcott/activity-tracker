@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.moderation.BlurReason
 import io.github.solcott.activitytracker.data.moderation.ModerationDecision
 import io.github.solcott.activitytracker.data.moderation.WarnReason
+import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 
 /** A line a labeled subject shows above its content (`moderation/labels`): its words, and whether it reads as an error (a takedown). */
 @Immutable data class NoticeText(val text: AppText, val isError: Boolean)
@@ -12,6 +13,12 @@ import io.github.solcott.activitytracker.data.moderation.WarnReason
 /** How labels read (`moderation/labels`, dev/shared-display-text): their names, and the notices a labeled subject shows. */
 object ModerationTexts {
     /** A media label's name, as a blurred photo or avatar shows it. */
+    /**
+     * Whether [account]'s avatar shows blurred: a media label on the account itself, wherever the avatar shows (a record's own labels never
+     * blur it).
+     */
+    fun avatarBlurred(account: ProfileViewBasic): Boolean = ModerationDecision.mediaOf(null, account.labels) != null
+
     fun blur(reason: BlurReason): AppText =
         AppText.named(
             when (reason) {

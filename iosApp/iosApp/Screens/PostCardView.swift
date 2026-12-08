@@ -72,6 +72,7 @@ struct PostCardView: View {
         } label: {
             CardAuthorHeader(
                 avatar: post.author.avatar, name: content.author(),
+                blurred: ModerationTexts.shared.avatarBlurred(account: post.author),
                 detail: clock.text(content.authorDetail(now: clock.now, zone: clock.kotlinZone))
             ) {
                 MarkBadge(text: content.badge(), description: content.badgeDescription())
@@ -227,9 +228,9 @@ private struct QuotedAvatar: View {
     let author: ProfileViewBasic
 
     var body: some View {
-        let blurred = ModerationDecision.Companion.shared.mediaOf(labels: nil, authorLabels: author.labels) != nil
-        Avatar(url: author.avatar, name: AppStrings.string(LabelText.shared.shownName(account: author)), size: 24)
-            .blur(radius: blurred ? 4 : 0)
+        Avatar(
+            url: author.avatar, name: AppStrings.string(LabelText.shared.shownName(account: author)), size: 24,
+            blurred: ModerationTexts.shared.avatarBlurred(account: author))
     }
 }
 
