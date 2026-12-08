@@ -87,7 +87,14 @@ internal fun served(viewer: Expression<String>?, author: Column<String>, record:
  * (`index/Handoffs.kt`), where a deactivated creator's work still may.
  */
 internal fun takenDownByLabel(author: Column<String>, record: Column<String>, cid: Column<String>): Op<Boolean> =
-    labelled(record, LabelValues.TAKEDOWN, cid) or labelled(author, LabelValues.TAKEDOWN)
+    labelledOnRecordOrAuthor(LabelValues.TAKEDOWN, record, author, cid)
+
+/**
+ * A trusted [value] label on the record [record] or on its [author]'s account ([labelled]). With [cid], a label naming a version counts
+ * only at that version; without, a label on any version counts, as callers that keep a CID across same-value rewrites need.
+ */
+internal fun labelledOnRecordOrAuthor(value: String, record: Column<String>, author: Column<String>, cid: Column<String>?): Op<Boolean> =
+    labelled(record, value, cid) or labelled(author, value)
 
 /** [served] to everyone, signed out included: the account is served and the record isn't taken down, with no author's exemption. */
 internal fun servedToAll(author: Column<String>, record: Column<String>? = null, cid: Column<String>? = null): Op<Boolean> =

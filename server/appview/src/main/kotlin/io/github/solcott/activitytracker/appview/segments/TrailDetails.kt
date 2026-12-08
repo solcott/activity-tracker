@@ -3,7 +3,7 @@
 package io.github.solcott.activitytracker.appview.segments
 
 import io.github.solcott.activitytracker.appview.api.TrailAttributesSanitizer
-import io.github.solcott.activitytracker.appview.api.labelled
+import io.github.solcott.activitytracker.appview.api.labelledOnRecordOrAuthor
 import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.db.TrailDetailSuggestions
 import io.github.solcott.activitytracker.appview.db.TrailDetailVotes
@@ -183,7 +183,7 @@ internal fun unlabelledSuggestion(): Op<Boolean> = TRAIL_SUGGESTIONS.unlabelled(
  * count), nor on its author.
  */
 private fun notLabelled(value: String): Op<Boolean> =
-    not(labelled(TrailDetailSuggestions.uri, value)) and not(labelled(TrailDetailSuggestions.authorDid, value))
+    not(labelledOnRecordOrAuthor(value, TrailDetailSuggestions.uri, TrailDetailSuggestions.authorDid, cid = null))
 
 /** Whether [segment] may take trail detail suggestions: an active run segment, never a lift (as names, [nameable]). */
 internal fun JdbcTransaction.suggestable(segment: String): Boolean =
