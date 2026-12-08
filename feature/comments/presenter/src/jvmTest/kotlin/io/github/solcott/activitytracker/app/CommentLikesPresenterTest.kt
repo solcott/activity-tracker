@@ -31,7 +31,9 @@ class CommentLikesPresenterTest : CommentsTestBase() {
      * drain lets go of the outbox's lock on the test thread in the same step that ends the flight, so the lock is free only after it.
      */
     private suspend fun Repos.awaitLikeToggled() {
-        db.outbox().count(alice.value).first { db.outbox().pending(alice.value).any { it.collection == Nsid.FEED_LIKE && it.attempts > 0 } }
+        db.outbox().count(alice.value).first { _ ->
+            db.outbox().pending(alice.value).any { it.collection == Nsid.FEED_LIKE && it.attempts > 0 }
+        }
         clients.pacing.lock.withLock {}
     }
 
