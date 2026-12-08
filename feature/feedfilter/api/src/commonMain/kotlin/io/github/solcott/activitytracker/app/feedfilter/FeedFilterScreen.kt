@@ -39,9 +39,13 @@ sealed interface DateRange {
  */
 @Immutable
 data class FeedFilter(val types: ImmutableSet<ActivityType> = persistentSetOf(), val range: DateRange? = null) {
+    /** Whether a type filter narrows the list: the types chip shows filled. */
+    val narrowsTypes: Boolean
+        get() = types.isNotEmpty()
+
     /** Whether a type or date filter narrows the list. */
     val isNarrowed: Boolean
-        get() = types.isNotEmpty() || range != null
+        get() = narrowsTypes || range != null
 
     companion object {
         val Default = FeedFilter()

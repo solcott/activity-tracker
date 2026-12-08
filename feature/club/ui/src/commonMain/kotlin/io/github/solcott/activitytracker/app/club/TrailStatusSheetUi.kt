@@ -107,7 +107,7 @@ private fun StatusForm(sheet: TrailStatusSheet) {
             AppSegmentedControl(
                 labels = persistentListOf(sheet.openLabel.string(), sheet.closedLabel.string()),
                 selected = sheet.statusIndex,
-                onSelect = { send(TrailStatusEvent.SetClosed(it == 1)) },
+                onSelect = { send(TrailStatusEvent.SetClosed(sheet.closesAt(it))) },
                 modifier = Modifier.fillMaxWidth(),
             )
             if (sheet.showsReopens) {

@@ -29,6 +29,10 @@ data class ActivityDetailsFields(
     val canAddMedia: Boolean
         get() = media.size < maxMedia
 
+    /** How many more photos the activity can hold, which one pick may add at most. */
+    val photosLeft: Int
+        get() = maxMedia - media.size
+
     /** [description] for Swift, whose export leaves out a member named `description` (dev/ios-swift-interop). */
     val about: TextFieldState
         get() = description

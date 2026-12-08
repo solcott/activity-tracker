@@ -17,7 +17,7 @@ struct FeedFilterBar: View {
             if let leading {
                 leading
             }
-            AppChip(filled: filter.types.size > 0) {
+            AppChip(filled: filter.narrowsTypes) {
                 state.eventSink(FeedFilterEvent.OpenTypes.shared)
             } label: {
                 HStack(spacing: 4) {

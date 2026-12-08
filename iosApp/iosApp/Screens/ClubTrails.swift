@@ -172,7 +172,11 @@ struct TrailStatusSheetView: View {
             }
             Section {
                 // -1 (neither) matches no tag, so the status left as it is shows nothing chosen.
-                Picker(selection: Binding(get: { Int(sheet.statusIndex) }, set: { send(TrailStatusEvent.SetClosed(closed: $0 == 1)) })) {
+                Picker(
+                    selection: Binding(
+                        get: { Int(sheet.statusIndex) }, set: { send(TrailStatusEvent.SetClosed(closed: sheet.closesAt(index: Int32($0)))) }
+                    )
+                ) {
                     Text(sheet.openLabel).tag(0)
                     Text(sheet.closedLabel).tag(1)
                 } label: {

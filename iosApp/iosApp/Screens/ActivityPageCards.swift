@@ -214,7 +214,7 @@ struct MetricCardRows: View {
         }
         if !zones.isEmpty {
             ZoneTimesView(heading: ZoneTimeRows.shared.heading(section: card.section), rows: zones)
-        } else if missingZones, card.section == .HeartRate || card.section == .Power {
+        } else if card.asksThresholds(missingZones: missingZones) {
             HStack(spacing: 12) {
                 Text(ZoneTimeRows.shared.missing).font(.footnote).foregroundStyle(.secondary).frame(
                     maxWidth: .infinity, alignment: .leading)

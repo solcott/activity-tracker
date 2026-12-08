@@ -82,7 +82,7 @@ struct ActivityPhotoTiles: View {
             }
             if fields.canAddMedia {
                 PhotosPicker(
-                    selection: $picked, maxSelectionCount: max(Int(fields.maxMedia) - media.count, 1), matching: .images,
+                    selection: $picked, maxSelectionCount: max(Int(fields.photosLeft), 1), matching: .images,
                     preferredItemEncoding: .current
                 ) {
                     AddPhotoTile(size: Self.tile, preparing: preparing)
