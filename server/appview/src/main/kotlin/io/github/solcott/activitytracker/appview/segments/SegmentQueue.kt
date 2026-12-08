@@ -1,8 +1,10 @@
 package io.github.solcott.activitytracker.appview.segments
 
 import io.github.solcott.activitytracker.appview.api.cursorOf
-import io.github.solcott.activitytracker.appview.api.cursorParts
+import io.github.solcott.activitytracker.appview.api.keysetKey
+import io.github.solcott.activitytracker.appview.api.keysetPast
 import io.github.solcott.activitytracker.appview.api.pageOf
+import io.github.solcott.activitytracker.appview.api.parseCursor
 import io.github.solcott.activitytracker.appview.db.SegmentJobFailures
 import io.github.solcott.activitytracker.appview.db.SegmentMatchJobs
 import io.github.solcott.activitytracker.appview.db.Segments
@@ -16,12 +18,10 @@ import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.count
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.greater
 import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.intLiteral
 import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.core.isNull
-import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.core.longLiteral
 import org.jetbrains.exposed.v1.core.min
@@ -273,18 +273,23 @@ class SegmentQueue(private val db: Database, private val jobs: SegmentJobs, priv
 
         /** Rows after this position in ascending order of [at], [kind], [subject]. */
         fun after(at: Column<Long?>, kind: Column<String>, subject: Column<String>): Op<Boolean> =
-            (at greater this.at) or
-                ((at eq this.at) and ((kind greater this.kind) or ((kind eq this.kind) and (subject greater this.subject))))
+            keysetPast(listOf(keysetKey(at, this.at), keysetKey(kind, this.kind), keysetKey(subject, this.subject)))
 
         /** Rows after this position in descending order of [at], [kind], [subject]. */
         fun before(at: Column<Long>, kind: Column<String>, subject: Column<String>): Op<Boolean> =
-            (at less this.at) or ((at eq this.at) and ((kind less this.kind) or ((kind eq this.kind) and (subject less this.subject))))
+            keysetPast(
+                listOf(
+                    keysetKey(at, this.at, descending = true),
+                    keysetKey(kind, this.kind, descending = true),
+                    keysetKey(subject, this.subject, descending = true),
+                ),
+            )
 
         companion object {
-            fun parse(text: String?): Cursor? {
-                val parts = text?.let { cursorParts(it, 3) } ?: return null
-                return parts[0].toLongOrNull()?.let { Cursor(it, parts[1], parts[2]) }
-            }
+            /** A cursor's parts: time, kind and subject. */
+            private const val PARTS = 3
+
+            fun parse(text: String?): Cursor? = parseCursor(text, PARTS) { Cursor(long(0), string(1), string(2)) }
         }
     }
 

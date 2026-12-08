@@ -40,7 +40,6 @@ import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.count
 import org.jetbrains.exposed.v1.core.countDistinct
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.greater
 import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNotNull
@@ -350,10 +349,13 @@ internal fun JdbcTransaction.actorGearPage(author: String, viewer: Did?, cursor:
 internal fun actorGearCursor(row: ResultRow): String =
     cursorOf(if (row[GearItems.retiredAt] == null) 0 else 1, row[GearItems.uri], row[GearItems.name])
 
+/** A gear cursor's parts: in use or retired, URI and name. */
+private const val GEAR_CURSOR_PARTS = 3
+
 private fun gearAfter(cursor: String?): Op<Boolean> {
-    val parts = cursor?.let { cursorParts(it, 3) }?.takeIf { it[0] in setOf("0", "1") } ?: return Op.TRUE
-    val (flag, uri, name) = parts
-    val later = (GearItems.name greater name) or ((GearItems.name eq name) and (GearItems.uri greater uri))
+    val (flag, uri, name) =
+        parseCursor(cursor, GEAR_CURSOR_PARTS) { listOf(oneOf(0, setOf("0", "1")), string(1), string(2)) } ?: return Op.TRUE
+    val later = keysetPast(listOf(keysetKey(GearItems.name, name), keysetKey(GearItems.uri, uri)))
     return if (flag == "0") (GearItems.retiredAt.isNull() and later) or GearItems.retiredAt.isNotNull()
     else GearItems.retiredAt.isNotNull() and later
 }

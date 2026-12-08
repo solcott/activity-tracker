@@ -8,10 +8,7 @@ import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.greater
-import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.not
-import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.jdbc.Query
 import org.jetbrains.exposed.v1.jdbc.select
 
@@ -65,19 +62,11 @@ internal class CountBoard(
      * athlete when [withAthlete] (without it, athletes equal on every other key count as equal).
      */
     private fun after(place: Place, orEqual: Boolean, withAthlete: Boolean = true): Op<Boolean> {
-        // Each term: every earlier key equal, this one past the place's.
-        var equal: Op<Boolean> = this.count eq place.count
-        var past: Op<Boolean> = (this.count less place.count) or (equal and (reached greater place.reached))
-        equal = equal and (reached eq place.reached)
-        tieBreaks.zip(place.tieBreaks).forEach { (key, value) ->
-            past = past or (equal and (key greater value))
-            equal = equal and (key eq value)
-        }
-        if (withAthlete) {
-            past = past or (equal and (athlete greater place.athlete))
-            equal = equal and (athlete eq place.athlete)
-        }
-        return if (orEqual) past or equal else past
+        val keys =
+            listOf(keysetKey(count, place.count, descending = true), keysetKey(reached, place.reached)) +
+                tieBreaks.zip(place.tieBreaks).map { (key, value) -> keysetKey(key, value) } +
+                listOfNotNull(keysetKey(athlete, place.athlete).takeIf { withAthlete })
+        return keysetPast(keys, orEqual)
     }
 
     /** The athletes strictly before [place] on the board: those [after] it never are, nor it. */
@@ -98,10 +87,8 @@ internal class CountBoard(
 
     /** Splits a cursor into a place; null when it is malformed. */
     private fun parseCursor(cursor: String): Place? =
-        cursorParts(cursor, FIXED_PARTS + tieBreaks.size)?.let { parts ->
-            val count = parts.first().toLongOrNull()
-            val keys = parts.subList(2, 2 + tieBreaks.size).mapNotNull(String::toLongOrNull)
-            if (count == null || keys.size != tieBreaks.size) null else Place(parts.last(), count, parts[1], keys)
+        parseCursor(cursor, FIXED_PARTS + tieBreaks.size) {
+            Place(string(FIXED_PARTS + tieBreaks.size - 1), long(0), string(1), tieBreaks.indices.map { long(2 + it) })
         }
 
     /** The cursor after [place]. */
