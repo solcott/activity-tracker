@@ -21,6 +21,8 @@ kotlin {
             api(projects.coreDataFeedstate)
             // What the athlete hid and reported.
             api(projects.coreDataModeration)
+            // The profile domain: profiles, follows, follow requests, blocks, athlete search and training thresholds.
+            api(projects.coreDataProfile)
             // The recording journal, paired sensors and record figure tiles.
             api(projects.coreDataRecording)
             api(projects.coreLocation)

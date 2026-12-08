@@ -64,6 +64,7 @@ listOf(
         "core/data-feed",
         "core/data-feedstate",
         "core/data-moderation",
+        "core/data-profile",
         "core/data-recording",
         "core/textfield",
         "app/common/api",
