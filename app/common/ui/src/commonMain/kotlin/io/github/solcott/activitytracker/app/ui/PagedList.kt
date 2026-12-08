@@ -156,6 +156,25 @@ fun <T : Any> LazyListScope.pagedRows(
     if (empty != null) pagedFooter(state, errorKind, onRetry, empty)
 }
 
+/**
+ * A paged list whose items are one card of rows split by hairlines (DESIGN.md "Card rows"), as a club's threads and leaderboard and a block
+ * list's people are: its [pagedRefreshStatus], then, once it has items, the one lazy item [key] that [card] draws them in, then its
+ * [pagedFooter] with [empty].
+ */
+@Suppress("LongParameterList") // A paged list's state, its error and retry, and the pieces a screen fills in.
+fun <T> LazyListScope.pagedCard(
+    state: PagedState<T, *>,
+    errorKind: UiError.Kind,
+    onRetry: () -> Unit,
+    key: String,
+    empty: @Composable () -> Unit,
+    card: @Composable (items: List<T>) -> Unit,
+) {
+    pagedRefreshStatus(state, errorKind, onRetry)
+    if (state.items.isNotEmpty()) item(key = key, contentType = key) { card(state.items) }
+    pagedFooter(state, errorKind, onRetry, empty)
+}
+
 @Composable
 private fun Spinner(small: Boolean, tag: String) {
     Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
