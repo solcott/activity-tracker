@@ -602,9 +602,15 @@
       "name": "Save Bar",
       "kind": "bar",
       "refersTo": "",
-      "description": "A form that edits something already saved keeps Save at thumb height beside what changed (AppSaveBar in ui/adaptive; iOS SaveBar in a bottom safeAreaInset): a semibold count (\"2 changes\") over the changed groups in ink muted (\"Title, Who sees it\"), and a large filled Save at the trailing edge, Ridgeline Violet. An undone change leaves the count. With nothing changed Save is unavailable and the line says \"Nothing to save yet\". On a phone it is a bar on the surface with a top hairline; in a wide window its content sits in a card at the top of the side pane. The text changes in place with no animation of its own. The top bar keeps only the way out (Back; Cancel on iOS). Trim uses it with what the cut removes and Trim (Done before the activity is saved).",
+      "description": "Every full-screen form commits from one bar at thumb height (AppSaveBar in ui/adaptive, drawn through SaveBar or PublishBar; iOS SaveBar(changes:) or SaveBar(publishes:) in a bottom safeAreaInset), with a semibold title over a line in ink muted and one large filled action at the trailing edge, Ridgeline Violet, with its progress inside while it commits. Editing something saved: \"2 changes\" over \"Title, Who sees it\" (at most three names, then \"and 1 more\"); an undone change leaves the count; with nothing changed Save is unavailable and the line says \"Nothing to save yet\"; while a field can't take its value Save is unavailable, the line names it (\"Fix Threshold pace to save\") and the field says what it takes; Back asks before dropping changes. Making something new: what it makes over its parts (\"Saves to your log\" over \"Ride · Followers · 2 photos\"; \"13 to save\" over \"11 new · 2 combined · 1 ignored\"; \"Adds your copy\" over \"Gravel loop · Public\"; \"Publishes the site\"), the action named for what it does (Save, Save 13, Join, Submit, Publish), unavailable with the reason on its line while it can't commit (\"Enter a duration to save\"). On a phone it is a bar on the surface with a top hairline; with a side pane its content sits in a card at the top of the pane. The text changes in place with no animation of its own. The top bar keeps only the way out (Back; Cancel on iOS): Save is never in it, nor after the form's last field. Trim uses it with what the cut removes and Trim (Done before the activity is saved).",
       "html": "<div class=\"ds-sb\"><div class=\"ds-sb-t\"><b>2 changes</b><span>Title, Who sees it</span></div><button class=\"ds-sb-b\">Save</button></div>",
       "css": ".ds-sb { font-family: Inter, system-ui, sans-serif; width: 360px; display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: #FAFAFA; border-top: 1px solid #C6C6C6; color: #1C1C1C; } .ds-sb-t { flex: 1; display: flex; flex-direction: column; } .ds-sb-t b { font-size: 16px; font-weight: 600; line-height: 24px; } .ds-sb-t span { font-size: 14px; line-height: 20px; color: #474747; } .ds-sb-b { height: 48px; padding: 0 24px; border: none; border-radius: 9999px; background: #5B3FC4; color: #FFFFFF; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; } .ds-sb-b:focus-visible { outline: 2px solid #5B3FC4; outline-offset: 2px; } .ds-sb-b:disabled { background: #E3E3E3; color: #8A8A8A; }"
+    },
+    {
+      "name": "Sheet Header",
+      "kind": "bar",
+      "refersTo": "",
+      "description": "A sheet that sends or saves something (Report, Propose a name, a quote, a trail report, a thread's post, a trail's status, an appeal) commits from its header, not a bar (AppSheetHeader; iOS the toolbar's cancellationAction and confirmationAction): Cancel at the leading end, the title in the middle, and the one confirm action at the trailing end, unavailable until it can act."
     },
     {
       "name": "Media Mosaic",
@@ -786,7 +792,7 @@
       "Do replace a page's intro with a notice when the athlete is there for a reason, and keep the field and action where they were.",
       "Do state on sign-in, and after a report, only what the app guarantees.",
       "Do number steps with the grey numeral disc only when there are two or more.",
-      "Do keep Save at thumb height in the Save Bar on a form that edits something already saved, naming what changed."
+      "Do commit every full-screen form from the Save Bar: an edit names what changed, a new thing says what it makes or why it can't yet."
     ],
     "donts": [
       "Don't colour static text violet or amber: sport labels, ranks, notes, change figures, warnings.",
@@ -803,7 +809,8 @@
       "Don't squeeze long or many choices into a segmented control.",
       "Don't draw a privacy zone in the brand colour or show where the athlete chose it: only the stored circle, dashed in ink.",
       "Don't put a filled button on every row of a list; one filled action per card or region.",
-      "Don't fill a destructive action, or colour a notice that isn't a failure in the error colour."
+      "Don't fill a destructive action, or colour a notice that isn't a failure in the error colour.",
+      "Don't put Save in a top bar or after a form's last field: a form commits from its Save Bar, and a sheet from its header."
     ]
   }
 }

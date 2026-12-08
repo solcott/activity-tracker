@@ -441,9 +441,25 @@ Changing a saved activity is three headed cards of folded strips and rows, by wh
 No map and figures card: the page already shows them. In a wide window the side pane shows the activity as its audience will see it ("As followers see it").
 
 ### Save bar
-A form that edits something already saved keeps Save at thumb height, beside what changed: "2 changes" over "Title, Who sees it", a change undone leaving the count (`AppSaveBar` in `ui/adaptive`; iOS `SaveBar` in a bottom `safeAreaInset`). A phone or narrow window has it at the bottom; a wide one puts it at the top of the side pane. With nothing changed, Save is unavailable and the line says so. The top bar keeps only the way out (Back; Cancel on iOS), which asks before dropping changes; Save is never in the top bar too. Used by Edit activity, Edit gear and Edit collection; other edit forms take it when they're redesigned.
+Every full-screen form commits from one bar at thumb height: at the bottom on a phone or narrow window, or at the top of the side pane when the page has one (Edit activity, a one-file import). The top bar keeps only the way out (Back; Cancel on iOS). Save is never in the top bar and never after the form's last field. The bar is `AppSaveBar` (`ui/adaptive`), drawn from a state through `SaveBar` or `PublishBar` (`:app-common-ui`), or given its lines directly (Trim, Create club and Edit club profile, Create dive site and Create segment); on iOS it's `SaveBar(changes:)` or `SaveBar(publishes:)` in a bottom `safeAreaInset`. It shows its progress inside the button while it commits.
 
-A create form takes the same bar to publish: what it makes public over its parts ("Publishes the site" over "Ring, centre, name · for anyone to reuse") and one filled Publish, unavailable with the reason on its line ("Name the site to publish"), with progress while publishing. Used by Create dive site and Create segment.
+**Editing something saved** (`SavesChanges`): Save sits beside what changed, "2 changes" over "Title, Who sees it". The line names at most three, then "and 1 more", and undoing a change takes it off the count. With nothing changed, Save is unavailable and the line says so. While a field holds a value it can't take, Save is unavailable too, the line names the field to fix ("Fix Threshold pace to save"), and the field says under it what it takes ("Enter minutes and seconds, like 4:30"). Back asks before dropping changes. Used by Edit activity, Edit gear, Edit collection, Trim, Edit profile, the default zones and a sport's zones.
+
+**Making something new** (`PublishesNew`): what it makes over its parts, beside one filled action named for what it does. While the form can't commit yet, the action is unavailable and the line gives the reason in its place.
+
+| Form | Title over line | Action | Held, for example |
+|---|---|---|---|
+| Record's Save step, Add activity, a one-file import | "Saves to your log" over "Ride · Followers · 2 photos" | Save | "Enter a duration to save" |
+| A batch import | "13 to save" over "11 new · 2 combined · 1 ignored" | Save 13 | nothing selected |
+| Join activity | "Adds your copy" over "Gravel loop · Public" | Join | |
+| An event | "Posts the event" over its parts | Save | "Add a title to post" |
+| A stewardship application | "Sends your application" over its trails and area | Submit | "Sign in as the club to submit" |
+| Create dive site, Create segment, Create club | "Publishes the site" over "Ring, centre, name · for anyone to reuse" | Publish | "Name the site to publish" |
+
+A batch's failure sits in a row just above its bar. Join activity's Decline is a quiet action beside the inviter, not a second action in the bar.
+
+### Sheet header
+A sheet that sends or saves something (Report, Propose a name, a quote, a trail report, a thread's post, a trail's status, an appeal) commits from its header, not a bar. Cancel sits at the leading end, the title in the middle, and the one confirm action at the trailing end, unavailable until it can act (`AppSheetHeader`). On iOS these are the toolbar's `.cancellationAction` and `.confirmationAction`.
 
 ### Gear item row
 Every list of gear (the gear list, a collection, Edit collection) draws an item one way (`GearItemRow` in `:app-common-ui`; `GearItemRow` in `iosApp/iosApp/Design`): a 44px thumbnail (the type's icon on a tonal tile without a photo), the name, its kind with the owner's audience mark, and its main total trailing, value over unit. Retired items carry the small Retired badge.
@@ -644,3 +660,4 @@ A large, semibold value with a small muted label and unit, laid out in rows or g
 - **Don't** draw a privacy zone in the brand colour or show where the athlete chose it: only the stored circle, dashed in ink.
 - **Don't** put a filled button on every row of a list; one filled action per card or region.
 - **Don't** fill a destructive action, or colour a notice that isn't a failure in the error colour.
+- **Don't** put Save in a top bar or after a form's last field: a form commits from its save bar, and a sheet from its header.
