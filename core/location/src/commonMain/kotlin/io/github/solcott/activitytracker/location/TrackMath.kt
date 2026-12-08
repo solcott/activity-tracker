@@ -8,6 +8,8 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import org.maplibre.spatialk.geojson.Position
 import org.maplibre.spatialk.polyline.PolylineEncoding
+import org.maplibre.spatialk.turf.transformation.circle
+import org.maplibre.spatialk.units.extensions.meters
 
 @Suppress("TooManyFunctions") // Distances, simplification and the polyline format, each with its helpers.
 object TrackMath {
@@ -156,20 +158,18 @@ object TrackMath {
     }
 
     /**
-     * A circle of [radiusMeters] on the ground around [center] as [steps] points, the first repeated last so a line through them closes. A
-     * flat offset per degree: exact enough for the small circles maps draw (a privacy zone, a dive site), kept finite near a pole.
+     * A circle of [radiusMeters] on the ground around [center] as [steps] points (four or more), the first repeated last so a line through
+     * them closes: turf's circle, for the small circles maps draw (a privacy zone, a dive site). A circle of no radius is its center.
      */
     fun circleRing(center: GeoPoint, radiusMeters: Double, steps: Int): List<GeoPoint> {
-        val latitudeSpan = radiusMeters / EARTH_RADIUS_M * DEGREES_PER_HALF_TURN / kotlin.math.PI
-        val longitudeSpan = latitudeSpan / cos(center.lat.toRadians()).coerceAtLeast(MIN_RING_COS)
-        return (0..steps).map { step ->
-            val angle = kotlin.math.PI * 2 * step / steps
-            GeoPoint(center.lat + latitudeSpan * sin(angle), center.lng + longitudeSpan * cos(angle))
-        }
+        if (radiusMeters <= 0) return List(steps + 1) { center }
+        // Turf's ring repeats its closing point once more; keep one copy.
+        return circle(Position(longitude = center.lng, latitude = center.lat), radiusMeters.meters, steps)
+            .coordinates
+            .single()
+            .take(steps + 1)
+            .map { GeoPoint(it.latitude, it.longitude) }
     }
-
-    /** Near a pole the degrees of longitude a metre spans grow without bound; this keeps a ring there finite. */
-    private const val MIN_RING_COS = 0.01
 
     private fun Double.toRadians() = this * kotlin.math.PI / DEGREES_PER_HALF_TURN
 }
