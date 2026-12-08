@@ -134,8 +134,9 @@ jobs:
         run: ./gradlew lintSwift
 
       # The iPhone simulator the tests run on, of the newest runtime the runner has that the app supports. Picked before the build, which
-      # builds for it: a build for the generic destination isn't reused by a test on a device, so `test` built everything again.
-      - name: Pick a simulator
+      # builds for it: a build for the generic destination isn't reused by a test on a device, so `test` built everything again. It
+      # starts booting here, which takes the runner minutes the first time, so that it boots while the app builds.
+      - name: Pick and boot a simulator
         run: |
           udid=$(xcrun simctl list devices available --json | jq -r '
             .devices | to_entries
@@ -145,6 +146,7 @@ jobs:
             | sort_by(.key) | last | .value[0].udid')
           echo "Simulator: $udid"
           echo "IOS_SIMULATOR=$udid" >> "$GITHUB_ENV"
+          xcrun simctl boot "$udid"
 
       # The app and its tests, built once. Its build phase runs :iosExport:embedSwiftExportForXcode and :iosExport:checkSwiftExportStubs,
       # then Xcode compiles the generated Swift and the app's own. The ad-hoc signature needs no team and no secret.
@@ -155,8 +157,9 @@ jobs:
             -destination "platform=iOS Simulator,id=$IOS_SIMULATOR" CODE_SIGN_IDENTITY=- build-for-testing
 
       # The app's Swift unit tests (Swift Testing, in iosApp/iosAppTests), from the build above. They run inside the app, so the app is
-      # signed as above.
+      # signed as above. The simulator's boot is waited for on its own first, so the log shows how much of it the build didn't cover.
       - name: Run the iOS app's Swift tests
         run: |
+          time xcrun simctl bootstatus "$IOS_SIMULATOR"
           xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -sdk iphonesimulator \
             -destination "platform=iOS Simulator,id=$IOS_SIMULATOR" CODE_SIGN_IDENTITY=- test-without-building
