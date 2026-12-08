@@ -66,7 +66,7 @@ suspend fun FeedRepository.ownActivitiesAround(
 }
 
 /** The padded [spans] merged into windows, oldest first, each at most [maxWindow] long unless one padded span is longer by itself. */
-internal fun windows(spans: List<MatchSpan>, margin: Duration, maxWindow: Duration): List<OpenEndRange<Instant>> {
+fun windows(spans: List<MatchSpan>, margin: Duration, maxWindow: Duration): List<OpenEndRange<Instant>> {
     val padded = spans.map { (it.startedAt - margin)..<(it.startedAt + it.elapsed + margin) }.sortedBy { it.start }
     val merged = mutableListOf<OpenEndRange<Instant>>()
     for (range in padded) {

@@ -376,7 +376,7 @@ class FeedRepository(
      * alongside, which of those it lists ([LocalComments.lookup]), so the count moves only by the changes it hasn't caught up with; and a
      * block or mute it already serves no longer moves it.
      */
-    internal suspend fun <V> withCommentCount(
+    suspend fun <V> withCommentCount(
         uri: AtUri,
         read: suspend () -> V,
         count: (V) -> Long,

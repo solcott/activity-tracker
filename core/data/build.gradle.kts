@@ -15,6 +15,8 @@ kotlin {
             // Sign-in, the stored session and its cipher, and the account runner.
             api(projects.coreDataAuth)
             api(projects.coreDataBase)
+            // The feed domain: the timeline, posts, quotes and own-activity search.
+            api(projects.coreDataFeed)
             // FeedState and the Local* overlays, which activity writes to and the feed reads through.
             api(projects.coreDataFeedstate)
             // What the athlete hid and reported.

@@ -61,6 +61,7 @@ listOf(
         "core/data-activity",
         "core/data-auth",
         "core/data-base",
+        "core/data-feed",
         "core/data-feedstate",
         "core/data-moderation",
         "core/data-recording",
