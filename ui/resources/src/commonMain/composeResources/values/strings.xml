@@ -947,6 +947,11 @@
     <string name="threshold_threshold_heart_rate">Threshold heart rate</string>
     <string name="threshold_resting_heart_rate">Resting heart rate</string>
     <string name="zones_auto_update">Update from imported activities</string>
+    <string name="zones_auto_update_named">Update %1$s from imported activities</string>
+    <string name="zones_invalid_heart_rate">Enter a whole number from %1$s to %2$s</string>
+    <string name="zones_invalid_power">Enter a whole number up to %1$s</string>
+    <string name="zones_invalid_pace">Enter minutes and seconds, like 4:30</string>
+    <string name="zones_fix_to_save">Fix %1$s to save</string>
     <string name="zones_auto_update_help">Updates use your device's settings when it recorded the activity, and only from activities newer than the value.</string>
     <string name="zones_heart_rate_heading">Heart rate zones</string>
     <string name="zones_power_heading">Power zones</string>
@@ -1108,6 +1113,9 @@
     <string name="sport_zones_threshold_power">Threshold power (W)</string>
     <string name="sport_zones_threshold_pace">Threshold pace (m:ss %1$s)</string>
     <string name="sport_zones_remove">Remove %1$s zones</string>
+    <string name="sport_zones_remove_title">Remove %1$s zones?</string>
+    <string name="sport_zones_remove_body">%1$s activities will use your default zones again.</string>
+    <string name="sport_zones_remove_confirm">Remove</string>
     <string name="zone_model_frielRunning">Joe Friel Running (7)</string>
     <string name="zone_model_frielCycling">Joe Friel Cycling (7)</string>
     <string name="zone_model_cogganHeartRate">Andy Coggan (5)</string>

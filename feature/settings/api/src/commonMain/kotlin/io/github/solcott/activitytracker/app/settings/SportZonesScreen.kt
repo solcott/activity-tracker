@@ -61,6 +61,8 @@ data class SportZonesState(
     val changes: ImmutableList<AppText> = persistentListOf(),
     /** Asking whether to drop [changes] before leaving. */
     val confirmDiscard: Boolean = false,
+    /** Asking whether to remove the sport's own zones ([SportZonesEvent.Remove]). */
+    val confirmRemove: Boolean = false,
     val eventSink: (SportZonesEvent) -> Unit,
 ) : CircuitUiState, SavesChanges {
     /** False until the form is filled from the saved values, so a save can't blank values the athlete never saw. */
@@ -85,11 +87,32 @@ data class SportZonesState(
     override val changesTitle: AppText
         get() = ChangeTexts.title(changes.size)
 
+    /** The changes by name, or, while a field holds Save back, which one to fix ("Fix Threshold pace to save"). */
     override val changesLine: AppText
-        get() = ChangeTexts.line(changes)
+        get() = invalidThreshold?.let(ZoneTexts::fixToSave) ?: ChangeTexts.line(changes)
+
+    /** The first field, in the form's order, whose text isn't a value it takes; null when every one is. */
+    val invalidThreshold: ZoneThreshold?
+        get() =
+            listOf(ZoneThreshold.Pace, ZoneThreshold.ThresholdHeartRate, ZoneThreshold.MaxHeartRate, ZoneThreshold.Power).firstOrNull {
+                !isValid(it, text(it))
+            }
+
+    /** [threshold]'s text as typed; blank for resting heart rate, which a sport's zones don't take. */
+    private fun text(threshold: ZoneThreshold): String =
+        when (threshold) {
+            ZoneThreshold.Pace -> thresholdPace.text.toString()
+            ZoneThreshold.ThresholdHeartRate -> thresholdHeartRate.text.toString()
+            ZoneThreshold.MaxHeartRate -> maxHeartRate.text.toString()
+            ZoneThreshold.Power -> functionalThresholdPower.text.toString()
+            ZoneThreshold.RestingHeartRate -> ""
+        }
 
     /** Whether [text] is blank or a value [threshold] takes, a pace per [paceUnit]. A UI asks with the text it shows. */
     fun isValid(threshold: ZoneThreshold, text: String): Boolean = threshold.isValid(text, paceUnit)
+
+    /** What [threshold]'s field takes, shown under it while [text] isn't a value it takes; null while it is. */
+    fun problem(threshold: ZoneThreshold, text: String): AppText? = if (isValid(threshold, text)) null else ZoneTexts.invalid(threshold)
 }
 
 sealed interface SportZonesEvent {
@@ -111,6 +134,9 @@ sealed interface SportZonesEvent {
 
     data object Save : SportZonesEvent
 
-    /** Drop the sport's own thresholds, so it uses the defaults again. */
+    /** Asks ([SportZonesState.confirmRemove]) whether to drop the sport's own thresholds, so it uses the defaults again. */
     data object Remove : SportZonesEvent
+
+    /** Answers [Remove]: [yes] drops the sport's own thresholds and leaves. */
+    data class ConfirmRemove(val yes: Boolean) : SportZonesEvent
 }

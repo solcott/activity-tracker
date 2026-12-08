@@ -62,6 +62,7 @@ fun SportZonesPresenter(
     val flights = rememberSingleFlight()
     val saving = flights.isRunning(SportZonesEvent.Save) || flights.isRunning(SportZonesEvent.Remove)
     val discard = rememberDiscardGuard(navigator)
+    var confirmRemove by remember { mutableStateOf(false) }
 
     // As saved when the form was filled, for the defaults.
     val saved =
@@ -112,6 +113,7 @@ fun SportZonesPresenter(
         error = error,
         changes = changes.toImmutableList(),
         confirmDiscard = discard.confirming,
+        confirmRemove = confirmRemove,
     ) { event ->
         when (event) {
             SportZonesEvent.Back -> {
@@ -139,11 +141,27 @@ fun SportZonesPresenter(
                 write(SportZonesEvent.Save) { current -> current.withOverride(sport, entry.settingTimes(current.override(sport), now)) }
             }
 
-            SportZonesEvent.Remove -> {
-                write(SportZonesEvent.Remove) { it.withOverride(sport, null) }
+            SportZonesEvent.Remove,
+            is SportZonesEvent.ConfirmRemove -> {
+                confirmRemove =
+                    answerRemove(event, canRemove = saved?.override(sport) != null) {
+                        write(SportZonesEvent.Remove) { it.withOverride(sport, null) }
+                    }
             }
         }
     }
+}
+
+/**
+ * Whether to ask about removing after [event]: Remove asks while the sport has zones of its own ([canRemove]); the answer closes the
+ * question, and a yes runs [remove].
+ */
+private fun answerRemove(event: SportZonesEvent, canRemove: Boolean, remove: () -> Unit): Boolean {
+    if (event is SportZonesEvent.ConfirmRemove) {
+        if (event.yes) remove()
+        return false
+    }
+    return canRemove
 }
 
 /** The sport's thresholds as typed and its picked models, saved across configuration changes. A model is a token, or empty to inherit. */

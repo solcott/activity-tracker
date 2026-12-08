@@ -71,11 +71,31 @@ data class ZonesState(
     override val changesTitle: AppText
         get() = ChangeTexts.title(changes.size)
 
+    /** The changes by name, or, while a field holds Save back, which one to fix ("Fix Max heart rate to save"). */
     override val changesLine: AppText
-        get() = ChangeTexts.line(changes)
+        get() = invalidThreshold?.let(ZoneTexts::fixToSave) ?: ChangeTexts.line(changes)
+
+    /** The first field, in the form's order, whose text isn't a value it takes; null when every one is. */
+    val invalidThreshold: ZoneThreshold?
+        get() =
+            listOf(ZoneThreshold.ThresholdHeartRate, ZoneThreshold.MaxHeartRate, ZoneThreshold.RestingHeartRate, ZoneThreshold.Power)
+                .firstOrNull { !isValid(it, text(it)) }
+
+    /** [threshold]'s text as typed; blank for pace, which the default zones don't take. */
+    private fun text(threshold: ZoneThreshold): String =
+        when (threshold) {
+            ZoneThreshold.ThresholdHeartRate -> thresholdHeartRate.text.toString()
+            ZoneThreshold.MaxHeartRate -> maxHeartRate.text.toString()
+            ZoneThreshold.RestingHeartRate -> restingHeartRate.text.toString()
+            ZoneThreshold.Power -> functionalThresholdPower.text.toString()
+            ZoneThreshold.Pace -> ""
+        }
 
     /** Whether [text] is blank or a value [threshold] takes. A UI asks with the text it shows, which can be ahead of the state's. */
     fun isValid(threshold: ZoneThreshold, text: String): Boolean = threshold.isValid(text, PaceUnit.PerKilometer)
+
+    /** What [threshold]'s field takes, shown under it while [text] isn't a value it takes; null while it is. */
+    fun problem(threshold: ZoneThreshold, text: String): AppText? = if (isValid(threshold, text)) null else ZoneTexts.invalid(threshold)
 
     /** Whether imported activities may update [threshold]. */
     fun autoUpdates(threshold: ZoneThreshold): Boolean = threshold.token in autoUpdate

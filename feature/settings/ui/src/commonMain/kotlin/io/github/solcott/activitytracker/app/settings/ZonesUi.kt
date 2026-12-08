@@ -24,6 +24,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
@@ -165,14 +167,18 @@ private fun ThresholdField(
             enabled = state.loaded,
             label = stringResource(label),
             isError = !state.isValid(threshold, field.text.toString()),
+            supportingText = state.problem(threshold, field.text.toString())?.string(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             lineLimits = TextFieldLineLimits.SingleLine,
         )
         val checked = state.autoUpdates(threshold)
+        // Named by its threshold for a screen reader, which otherwise hears four switches called the same.
+        val name = ZoneTexts.autoUpdateName(threshold).string()
         AppSwitchRow(
             stringResource(Res.string.zones_auto_update),
             checked,
             { state.eventSink(ZonesEvent.AutoUpdateChanged(threshold.token, it)) },
+            modifier = Modifier.semantics { contentDescription = name },
             enabled = state.loaded,
             placement = HighlightPlacement.Bleed,
         )
@@ -224,7 +230,7 @@ internal fun ZoneKindsCard(modifier: Modifier = Modifier, strips: ZoneKindsScope
             val name = strip.kind.name
             AppSummaryStrip(
                 title = ZoneTexts.heading(strip.kind).string(),
-                summary = ZoneTexts.kindSummary(strip.model, strip.zones).string(),
+                summary = ZoneTexts.kindSummary(strip.model, strip.zones, open = open == name).string(),
                 isOpen = open == name,
                 onToggle = { open = if (open == name) null else name },
             ) {

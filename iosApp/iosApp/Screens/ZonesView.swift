@@ -70,12 +70,14 @@ struct ZonesView: View {
         .disabled(state.saving)
     }
 
-    /// A threshold's row, in the error colour while its text isn't a value it takes, and whether imports may update it.
+    /// A threshold's row, in the error colour with what it takes under it while its text isn't a value it takes, and whether imports may
+    /// update it.
     @ViewBuilder private func threshold(
         _ threshold: ZoneThreshold, label: LocalizedStringResource, model: TextFieldModel, field: KotlinTextFieldState
     ) -> some View {
         AppTextField(
             label: label, model: model, state: field, layout: .row, options: ThresholdFields.options(threshold),
+            supportingText: state.problem(threshold: threshold, text: model.text).map { AppStrings.string($0) },
             isError: !state.isValid(threshold: threshold, text: model.text))
         Toggle(
             isOn: Binding(
@@ -84,6 +86,8 @@ struct ZonesView: View {
         ) {
             Text(.zonesAutoUpdate)
         }
+        // Named by its threshold, so VoiceOver tells the four switches apart.
+        .accessibilityLabel(Text(ZoneTexts.shared.autoUpdateName(threshold: threshold)))
         .disabled(!state.loaded)
     }
 

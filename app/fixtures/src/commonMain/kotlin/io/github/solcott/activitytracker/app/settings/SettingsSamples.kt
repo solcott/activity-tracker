@@ -644,7 +644,8 @@ object SportZonesSamples {
 
     /**
      * States beside [all]: running saved with its own pace zones and max heart rate, so it can be removed (`saved`), swimming per 100 m
-     * (`swim`), saving (`saving`), a failed save (`saveFailed`), and Back asking before dropping the changes (`confirmDiscard`).
+     * (`swim`), saving (`saving`), a failed save (`saveFailed`), Back asking before dropping the changes (`confirmDiscard`), and Remove
+     * asking first (`confirmRemove`).
      */
     val variants: Map<String, SportZonesState>
         get() {
@@ -673,6 +674,7 @@ object SportZonesSamples {
                 "saving" to loaded.copy(saving = true),
                 "saveFailed" to loaded.copy(error = UiError(UiError.Kind.SaveZones)),
                 "confirmDiscard" to loaded.copy(confirmDiscard = true),
+                "confirmRemove" to saved.copy(confirmRemove = true),
             )
         }
 }

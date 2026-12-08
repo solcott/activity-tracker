@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -21,10 +20,11 @@ import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.DiscardChangesDialog
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
+import io.github.solcott.activitytracker.app.ui.adaptive.AppDestructiveButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
@@ -98,16 +98,27 @@ fun SportZonesUi(state: SportZonesState, modifier: Modifier = Modifier) {
                     }
                 }
                 if (state.saved) {
-                    AppTextButton(
+                    // DESIGN.md "Destructive": the outlined pill, and a confirm saying what removing leaves.
+                    AppDestructiveButton(
                         onClick = { state.eventSink(SportZonesEvent.Remove) },
                         modifier = Modifier.align(Alignment.CenterHorizontally),
                         enabled = !state.saving,
                     ) {
-                        Text(SportZonesTexts.remove(state.sport).string(), color = MaterialTheme.colorScheme.error)
+                        Text(SportZonesTexts.remove(state.sport).string())
                     }
                 }
             }
         }
+    }
+    if (state.confirmRemove) {
+        AppConfirmDialog(
+            title = SportZonesTexts.removeTitle(state.sport).string(),
+            message = SportZonesTexts.removeBody(state.sport).string(),
+            confirmLabel = SportZonesTexts.removeConfirm.string(),
+            destructive = true,
+            onConfirm = { state.eventSink(SportZonesEvent.ConfirmRemove(yes = true)) },
+            onDismiss = { state.eventSink(SportZonesEvent.ConfirmRemove(yes = false)) },
+        )
     }
     if (state.confirmDiscard) {
         DiscardChangesDialog(
@@ -165,6 +176,7 @@ private fun SportThresholdField(
         label = label,
         placeholder = SportZonesTexts.defaultHint(state, threshold)?.string(),
         isError = !state.isValid(threshold, field.text.toString()),
+        supportingText = state.problem(threshold, field.text.toString())?.string(),
         keyboardOptions = KeyboardOptions(keyboardType = keyboard),
         lineLimits = TextFieldLineLimits.SingleLine,
     )

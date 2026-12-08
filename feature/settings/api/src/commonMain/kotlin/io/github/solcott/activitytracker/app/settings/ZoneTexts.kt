@@ -8,7 +8,10 @@ import io.github.solcott.activitytracker.data.training.Zone
 import io.github.solcott.activitytracker.data.training.ZoneBasis
 import io.github.solcott.activitytracker.data.training.ZoneKind
 import io.github.solcott.activitytracker.data.training.ZoneModel
+import io.github.solcott.activitytracker.lexicon.app.MAX_HEART_RATE
+import io.github.solcott.activitytracker.lexicon.app.MIN_HEART_RATE
 import io.github.solcott.activitytracker.lexicon.app.PrivacyZone
+import io.github.solcott.activitytracker.lexicon.app.TrainingDetails
 
 /**
  * What a zone's row says that follows a rule, chosen here for the shared and the native UI (dev/shared-display-text).
@@ -77,6 +80,34 @@ object ZoneTexts {
             },
         )
 
+    /**
+     * What [threshold]'s field takes, under it while its text isn't a value it takes: "Enter a whole number from 30 to 250" for a heart
+     * rate, "Enter a whole number up to 2500" for power, "Enter minutes and seconds, like 4:30" for a pace.
+     */
+    fun invalid(threshold: ZoneThreshold): AppText =
+        when (threshold) {
+            ZoneThreshold.ThresholdHeartRate,
+            ZoneThreshold.MaxHeartRate,
+            ZoneThreshold.RestingHeartRate ->
+                AppText.named(
+                    "zones_invalid_heart_rate",
+                    AppText.written(TrainingDetails.MIN_HEART_RATE.toString()),
+                    AppText.written(TrainingDetails.MAX_HEART_RATE.toString()),
+                )
+            ZoneThreshold.Power ->
+                AppText.named("zones_invalid_power", AppText.written(TrainingDetails.MAX_FUNCTIONAL_THRESHOLD_POWER.toString()))
+            ZoneThreshold.Pace -> AppText.named("zones_invalid_pace")
+        }
+
+    /** The save bar's line while [threshold] holds Save back (DESIGN.md "Save bar"): "Fix Threshold pace to save". */
+    fun fixToSave(threshold: ZoneThreshold): AppText = AppText.named("zones_fix_to_save", thresholdName(threshold))
+
+    /**
+     * The "Update from imported activities" switch under [threshold]'s field as a screen reader names it: "Update Max heart rate from
+     * imported activities", so the four switches on the default zones tell apart.
+     */
+    fun autoUpdateName(threshold: ZoneThreshold): AppText = AppText.named("zones_auto_update_named", thresholdName(threshold))
+
     /** A zone model's name, by its token; one another client saved that the app has no name for shows as its token. */
     fun model(model: ZoneModel): AppText = modelChoice(model.token)
 
@@ -108,11 +139,11 @@ object ZoneTexts {
         )
 
     /**
-     * A kind of zone's strip folded: the model it comes from ("Andy Coggan (5)"), and what it still needs when it has no zones yet ("Andy
-     * Coggan (5) · Needs threshold power").
+     * A kind of zone's strip: the model it comes from ("Andy Coggan (5)"), and, folded, what it still needs when it has no zones yet ("Andy
+     * Coggan (5) · Needs threshold power"). Open, it names the model alone, since the zones under it say what's missing ([missing]).
      */
-    fun kindSummary(model: ZoneModel, zones: List<Zone>?): AppText =
-        if (zones != null) model(model) else AppText.dotted(model(model), needs(model.basis))
+    fun kindSummary(model: ZoneModel, zones: List<Zone>?, open: Boolean): AppText =
+        if (zones != null || open) model(model) else AppText.dotted(model(model), needs(model.basis))
 
     /** What a model still needs, in brief: "Needs threshold power". */
     fun needs(basis: ZoneBasis): AppText =

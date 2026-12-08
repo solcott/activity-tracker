@@ -4,6 +4,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -39,5 +40,13 @@ class ZonesUiTest {
         onNodeWithText("Discard your changes?").assertExists()
         onNode(hasText("Discard") and hasClickAction()).performClick()
         assertEquals(listOf<ZonesEvent>(ZonesEvent.Discard), events)
+    }
+
+    @Test
+    fun eachImportSwitchIsNamedByItsThreshold() = runComposeUiTest {
+        setContent { AppPreview { ZonesUi(ZonesSamples.all.getValue("loaded")) } }
+        listOf("Threshold heart rate", "Max heart rate", "Resting heart rate", "Threshold power").forEach {
+            onNode(hasContentDescription("Update $it from imported activities")).assertExists()
+        }
     }
 }

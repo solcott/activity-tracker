@@ -34211,6 +34211,39 @@
         }
       }
     },
+    "sport_zones_remove_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ activities will use your default zones again."
+          }
+        }
+      }
+    },
+    "sport_zones_remove_confirm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove"
+          }
+        }
+      }
+    },
+    "sport_zones_remove_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove %1$@ zones?"
+          }
+        }
+      }
+    },
     "sport_zones_threshold_pace" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -43176,6 +43209,17 @@
         }
       }
     },
+    "zones_auto_update_named" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update %1$@ from imported activities"
+          }
+        }
+      }
+    },
     "zones_basis_ftp" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -43249,6 +43293,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Default zones"
+          }
+        }
+      }
+    },
+    "zones_fix_to_save" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fix %1$@ to save"
           }
         }
       }
@@ -43634,6 +43689,39 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "zones_invalid_heart_rate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a whole number from %1$@ to %2$@"
+          }
+        }
+      }
+    },
+    "zones_invalid_pace" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter minutes and seconds, like 4:30"
+          }
+        }
+      }
+    },
+    "zones_invalid_power" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a whole number up to %1$@"
           }
         }
       }
