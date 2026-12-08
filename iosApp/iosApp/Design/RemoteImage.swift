@@ -54,6 +54,14 @@ enum RemoteImages {
     /// The scheme of a photo the session holds (Kotlin's `HeldPhotos.SCHEME`).
     static let heldScheme = "heldphoto:"
 
+    /// Sets up Nuke's shared pipeline, once, before any picture loads. Every picture is drawn still (`LazyImage`'s `phase.image`, a
+    /// `UIImageView`) and our photos are static WebP and JPEG, so Nuke 14's animated-image parsing, which would read every animated
+    /// image's frames only for a player we never show, is off; with no player, its frame pool stays empty. Pictures stay in the HTTP
+    /// cache (`URLCache`, the default), so `storeEncodedImages` keeping animated originals doesn't apply.
+    static func configurePipeline() {
+        ImagePipeline.shared = ImagePipeline { $0.isAnimatedImageParsingEnabled = false }
+    }
+
     /// What Nuke is asked for to show `url`: the held bytes for a held photo, the URL otherwise; nil for no URL or one that isn't one.
     /// With `maxSize` (points, drawn at `scale` pixels a point) the picture is scaled down to fill it, keeping its shape.
     static func request(for url: String?, maxSize: CGSize? = nil, scale: CGFloat = 1) -> ImageRequest? {

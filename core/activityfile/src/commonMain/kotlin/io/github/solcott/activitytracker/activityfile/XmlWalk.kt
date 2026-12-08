@@ -38,7 +38,8 @@ internal fun walkXml(
                 EventType.ENTITY_REF -> texts.lastOrNull()?.append(reader.text)
                 EventType.END_ELEMENT -> {
                     onEnd(path, texts.removeLast().toString().trim())
-                    path.removeLast()
+                    // Not removeLast(): see NoListRemoveFirstLast.
+                    path.removeAt(path.lastIndex)
                 }
                 else -> Unit
             }

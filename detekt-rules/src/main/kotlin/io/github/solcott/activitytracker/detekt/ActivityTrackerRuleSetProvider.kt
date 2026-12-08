@@ -20,6 +20,7 @@ class ActivityTrackerRuleSetProvider : RuleSetProvider {
                 ::NoPairInApi,
                 ::NoDirectPdsWrites,
                 ::NameGeneratedLexiconArguments,
+                ::NoListRemoveFirstLast,
             ),
         )
 }

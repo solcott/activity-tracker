@@ -29,7 +29,7 @@ android-minSdk = "29"
 android-targetSdk = "37"
 
 circuit = "0.40.0"
-coil = "3.6.3"
+coil = "3.7.0"
 # Charts (line/area/column, axes, markers) on every client target.
 vico = "2.5.2"
 kotlinxCoroutines = "1.11.0"
@@ -72,7 +72,7 @@ xmlutil = "1.0.2.1"
 # Google encoded polylines (core/location). The spatialk line maplibre-compose already pulls in.
 spatialk = "0.8.0"
 # Bluetooth Low Energy on the phones (core/sensors mobileMain): heart rate straps (record/sensors).
-kable = "0.46.0"
+kable = "0.46.1"
 # CSV parsing (Strava export activities.csv, core/activityfile).
 kotlinCsv = "2.1.0"
 # Kotlin source emitter for the lexicon generator (tools/lexicon).
@@ -115,7 +115,7 @@ h2 = "2.5.252"
 # The AppView's admin site (admin/admin-site): partial page updates without a client build. 2.x: 4.0 changes the attribute API.
 htmx = "2.0.11"
 # The AppView's club calendar feeds (clubs/club-events): iCalendar writing with its escaping and line folding.
-ical4j = "4.1.1"
+ical4j = "4.5.0"
 # OSM-Binary: the PBF parser osmosis uses, for the segment importer (LGPL-3.0, used unmodified as a library).
 osmpbf = "1.8.0"
 # A trail's official description from a mapped dataset, its HTML turned into plain text, for the segment importer (segments/path-media).
@@ -189,6 +189,7 @@ circuitx-subcircuit = { module = "com.slack.circuit:circuitx-subcircuit", versio
 circuitx-subcircuit-test = { module = "com.slack.circuit:circuitx-subcircuit-test", version.ref = "circuit" }
 vico-multiplatform = { module = "com.patrykandpatrick.vico:multiplatform", version.ref = "vico" }
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
+coil-network-httpengine = { module = "io.coil-kt.coil3:coil-network-httpengine", version.ref = "coil" }
 coil-network-ktor3 = { module = "io.coil-kt.coil3:coil-network-ktor3", version.ref = "coil" }
 
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "composeMultiplatform" }

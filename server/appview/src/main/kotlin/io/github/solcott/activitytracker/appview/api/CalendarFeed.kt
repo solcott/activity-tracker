@@ -10,6 +10,7 @@ import kotlin.time.Instant
 import kotlin.time.toJavaInstant
 import net.fortuna.ical4j.data.CalendarOutputter
 import net.fortuna.ical4j.model.Calendar
+import net.fortuna.ical4j.model.TimeZone
 import net.fortuna.ical4j.model.TimeZoneRegistryFactory
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.property.Description
@@ -58,8 +59,9 @@ internal object CalendarFeed {
         calendar.add<Calendar>(XProperty("X-WR-CALNAME", calendarName))
         val zones = mutableSetOf<String>()
         for (event in events) {
-            val zone = knownZone(event.timeZone)
-            if (zone != null && zones.add(zone)) calendar.add<Calendar>(registry.getTimeZone(zone).vTimeZone)
+            val known = knownZone(event.timeZone)
+            val zone = known?.let { event.timeZone }
+            if (known != null && zones.add(event.timeZone)) calendar.add<Calendar>(known.vTimeZone)
             val vevent = VEvent(at(event.start, zone), at(event.end, zone), event.name)
             vevent.add<VEvent>(Uid(event.uid))
             vevent.add<VEvent>(DtStamp(stamp.toJavaInstant()))
@@ -81,10 +83,10 @@ internal object CalendarFeed {
     private fun at(instant: Instant, zone: String?): Temporal =
         if (zone == null) instant.toJavaInstant() else ZonedDateTime.ofInstant(instant.toJavaInstant(), ZoneId.of(zone))
 
-    /** [zone] when it's a zone other than UTC that ical4j has data for, else null. */
-    private fun knownZone(zone: String): String? =
+    /** ical4j's [TimeZone] for [zone] when it's a zone other than UTC that both ical4j and java.time know, else null. */
+    private fun knownZone(zone: String): TimeZone? =
         try {
-            zone.takeIf { it != "UTC" && registry.getTimeZone(it) != null && ZoneId.of(it) != null }
+            if (zone == "UTC") null else registry.getTimeZone(zone)?.takeIf { ZoneId.of(zone) != null }
         } catch (_: DateTimeException) {
             null
         }

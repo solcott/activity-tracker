@@ -95,13 +95,18 @@ jobs:
   # The iOS app, built for the simulator as a developer builds it (dev/ios-swift-interop). Nothing in `check` compiles iOS code, so this
   # is the only place a contract that no longer exports to Swift, a stub the stub check rejects or a broken Swift file fails. Beside
   # `check`, not after it, and skipped with it. It then runs the app's Swift unit tests on a simulator (ui/ios-native-shell).
+  # On the Xcode 27 image, since Nuke 14 needs Swift 6.4 (Xcode 27) and macos-26 has only Xcode 26. The Xcode is named, not the image's
+  # default, so a new default doesn't change the toolchain under us: the one developers build with.
   ios:
     needs: preflight
     if: needs.preflight.outputs.code == 'true'
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_27.1.app
 
       - uses: actions/setup-java@v6
         with:

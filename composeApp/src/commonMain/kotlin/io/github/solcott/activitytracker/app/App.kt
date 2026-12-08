@@ -126,13 +126,21 @@ private fun ImportsActive(sessionGraph: SessionGraph, onImportsActive: (Boolean)
 }
 
 /**
- * Makes the app's image loader one that also serves `heldphoto:` URLs from the signed-in session's uploads ([HeldPhotoFetcher]). The loader
- * is app-wide and set once; every composition that draws the app's screens calls this, since whichever draws first sets it.
+ * Makes the app's image loader one that also serves `heldphoto:` URLs from the signed-in session's uploads ([HeldPhotoFetcher]) and loads
+ * network images with the platform's own client where it has one ([addPlatformNetworkFetcher]). The loader is app-wide and set once; every
+ * composition that draws the app's screens calls this, since whichever draws first sets it.
  */
 @Composable
 @ReadOnlyComposable
 internal fun UseHeldPhotoImageLoader() {
-    setSingletonImageLoaderFactory { context -> ImageLoader.Builder(context).components { add(HeldPhotoFetcher.Factory()) }.build() }
+    setSingletonImageLoaderFactory { context ->
+        ImageLoader.Builder(context)
+            .components {
+                add(HeldPhotoFetcher.Factory())
+                addPlatformNetworkFetcher()
+            }
+            .build()
+    }
 }
 
 /** The signed-in app: the navigable screens in the shell, from the feed. */
