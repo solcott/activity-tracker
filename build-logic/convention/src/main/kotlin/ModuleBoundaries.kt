@@ -36,6 +36,7 @@ internal const val CORE_DATA_MODERATION = ":core-data-moderation"
 internal const val CORE_DATA_RECORDING = ":core-data-recording"
 internal const val CORE_DATA_ACTIVITY = ":core-data-activity"
 internal const val CORE_DATA_FEED = ":core-data-feed"
+internal const val CORE_DATA_PROFILE = ":core-data-profile"
 internal const val CORE_MODEL = ":core-model"
 internal const val CORE_ATPROTO = ":core-atproto"
 
@@ -53,6 +54,7 @@ internal val DATA_MODULE_LAYERS: Map<String, Int> =
         CORE_DATA_RECORDING to 2,
         CORE_DATA_ACTIVITY to 3,
         CORE_DATA_FEED to 4,
+        CORE_DATA_PROFILE to 5,
         CORE_DATA to Int.MAX_VALUE,
     )
 

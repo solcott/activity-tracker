@@ -117,6 +117,29 @@ class ModuleBoundariesTest {
     }
 
     @Test
+    fun `the profile domain sits on feed and activity and under the rest`() {
+        assertNotNull(boundaryViolation(":core-data-profile", ":core-data"))
+        val below =
+            listOf(
+                ":core-data-base",
+                ":core-data-feedstate",
+                ":core-data-auth",
+                ":core-data-moderation",
+                ":core-data-recording",
+                ":core-data-activity",
+                ":core-data-feed",
+            )
+        for (module in below) {
+            assertNotNull(boundaryViolation(module, ":core-data-profile"))
+            assertNull(boundaryViolation(":core-data-profile", module))
+        }
+        assertNull(boundaryViolation(":core-data", ":core-data-profile"))
+        assertNull(boundaryViolation(":feature-login-presenter", ":core-data-profile"))
+        assertNotNull(boundaryViolation(":feature-login-api", ":core-data-profile"))
+        assertNotNull(boundaryViolation(":ui-designsystem", ":core-data-profile"))
+    }
+
+    @Test
     fun `the pure models depend only on the lexicon, file readers and locations`() {
         assertNull(boundaryViolation(":core-model", ":core-lexicon"))
         assertNull(boundaryViolation(":core-model", ":core-activityfile"))
