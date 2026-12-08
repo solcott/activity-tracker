@@ -36,6 +36,7 @@ import io.github.solcott.activitytracker.app.ui.LiveMap
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.MapSheetDetent
 import io.github.solcott.activitytracker.app.ui.MapSheetLayout
+import io.github.solcott.activitytracker.app.ui.PublishBar
 import io.github.solcott.activitytracker.app.ui.activityTypeLabel
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
@@ -46,7 +47,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppMapButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMapSurface
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStatusPill
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.GpsGlyph
 import io.github.solcott.activitytracker.app.ui.adaptive.HeartGlyph
@@ -232,7 +232,7 @@ internal fun MapAction(icon: AppIcon, label: String, onClick: () -> Unit, enable
 
 /**
  * The Save step: the shared activity form for the recording (its map and figures, the photos taken on the way, and the sport, title and
- * description, gear and who sees it), Save in the bar; back returns to the Finish question.
+ * description, gear and who sees it), and [PublishBar] at the bottom saying what it saves beside Save; back returns to the Finish question.
  */
 @Composable
 internal fun SaveStep(state: RecordState, modifier: Modifier = Modifier) {
@@ -245,13 +245,9 @@ internal fun SaveStep(state: RecordState, modifier: Modifier = Modifier) {
                 title = RecordTexts.saveStepTitle.string(),
                 onBack = { state.eventSink(RecordEvent.Back) },
                 scrollBehavior = scrollBehavior,
-                actions = {
-                    AppTextButton(onClick = { state.eventSink(RecordEvent.Save) }, enabled = state.enabled(RecordAction.Save)) {
-                        Text(LabelText.save(state.saving).string())
-                    }
-                },
             )
         },
+        bottomBar = { PublishBar(state, onPublish = { state.eventSink(RecordEvent.Save) }) },
     ) { padding ->
         ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             state.error?.let { ErrorText(it) }

@@ -4,12 +4,16 @@ import androidx.compose.runtime.Immutable
 import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
+import io.github.solcott.activitytracker.app.PublishesNew
 import io.github.solcott.activitytracker.app.RouteMap
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.detail.ZoneRow
 import io.github.solcott.activitytracker.app.edit.ActivityDetailsFields
+import io.github.solcott.activitytracker.app.edit.ActivityFormTexts
 import io.github.solcott.activitytracker.app.edit.PickedPhoto
 import io.github.solcott.activitytracker.app.sensors.SensorsSheet
+import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.location.GeoPoint
@@ -209,7 +213,7 @@ data class RecordState(
     /** The Save step's strip of sensors the recording used that aren't linked to gear yet (gear/gear-sensors). */
     val newDevices: NewDevicesFields = NewDevicesFields(),
     val eventSink: (RecordEvent) -> Unit,
-) : CircuitUiState {
+) : CircuitUiState, PublishesNew {
     /** Where the recording is, which decides what the sheet holds. */
     val phase: RecordPhase
         get() =
@@ -241,6 +245,23 @@ data class RecordState(
     /** [details]' description, for Swift, whose export leaves out a member named `description`. */
     val about: TextFieldState
         get() = details.about
+
+    /** The Save step's bar (DESIGN.md "Save bar"): "Saves to your log". */
+    override val publishTitle: AppText
+        get() = ActivityFormTexts.publishTitle
+
+    /** The sport, who sees it and how many photos: "Ride · Followers · 2 photos". */
+    override val publishLine: AppText
+        get() = ActivityFormTexts.publishLine(type.selected, visibility.activity, details.media.size)
+
+    override val publishLabel: AppText
+        get() = LabelText.save(saving)
+
+    override val publishing: Boolean
+        get() = saving
+
+    override val canPublish: Boolean
+        get() = enabled(RecordAction.Save)
 }
 
 sealed interface RecordEvent {
