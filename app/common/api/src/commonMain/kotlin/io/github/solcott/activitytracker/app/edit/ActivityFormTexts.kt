@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.edit
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
+import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.known
 
@@ -63,4 +64,19 @@ object ActivityFormTexts {
     /** The Dive site strip's line: the site, or "Not named" while it's blank. */
     fun diveSiteSummary(site: String): AppText =
         site.trim().takeIf { it.isNotEmpty() }?.let(AppText::written) ?: AppText.named("activity_form_no_dive_site")
+
+    /** The form's bar (DESIGN.md "Save bar", a create form): its first line, the same for every sport. */
+    val publishTitle: AppText = AppText.named("activity_form_publish_title")
+
+    /** The bar's second line: the sport, who sees it and, when there are any, how many photos ("Ride · Followers · 2 photos"). */
+    fun publishLine(type: ActivityType, activityVisibility: String, photos: Int): AppText =
+        checkNotNull(
+            AppText.dotted(
+                listOfNotNull(
+                    LabelText.activityType(type),
+                    LabelText.visibility(activityVisibility),
+                    AppText.countOrNull("activity_form_publish_photos", photos),
+                ),
+            ),
+        )
 }

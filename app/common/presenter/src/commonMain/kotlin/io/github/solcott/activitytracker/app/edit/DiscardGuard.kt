@@ -33,6 +33,11 @@ class DiscardGuard internal constructor(private val navigator: Navigator) {
     fun keepEditing() {
         confirming = false
     }
+
+    /** The question's answer: [discard] when [discarding], else [keepEditing]. */
+    fun answer(discarding: Boolean) {
+        if (discarding) discard() else keepEditing()
+    }
 }
 
 /** The [DiscardGuard] for a form that leaves through [navigator]. */

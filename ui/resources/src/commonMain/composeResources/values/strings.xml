@@ -2374,6 +2374,15 @@
         <item quantity="one">%1$d change</item>
         <item quantity="other">%1$d changes</item>
     </plurals>
+    <plurals name="edit_changes_and_more">
+        <item quantity="one">%1$s and %2$d more</item>
+        <item quantity="other">%1$s and %2$d more</item>
+    </plurals>
+    <string name="activity_form_publish_title">Saves to your log</string>
+    <plurals name="activity_form_publish_photos">
+        <item quantity="one">%1$d photo</item>
+        <item quantity="other">%1$d photos</item>
+    </plurals>
     <string name="edit_no_changes">No changes</string>
     <string name="edit_nothing_to_save">Nothing to save yet</string>
     <string name="edit_about_it">About it</string>

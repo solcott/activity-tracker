@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.app.ui
 
+import io.github.solcott.activitytracker.app.ChangeTexts
 import io.github.solcott.activitytracker.app.FailureReason
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.CardPreviewCharts
@@ -76,6 +77,7 @@ import io.github.solcott.activitytracker.data.training.ZoneName
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
+import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.CardPreview
 import io.github.solcott.activitytracker.lexicon.app.DecoModel
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
@@ -310,6 +312,12 @@ class SharedTextNamesTest {
                 ActivityTextLimits.titleCounter("x".repeat(ActivityTextLimits.TITLE)),
                 ActivityFormTexts.diveSiteSummary(""),
                 ActivityFormTexts.photosTitle,
+                ActivityFormTexts.publishTitle,
+                ActivityFormTexts.publishLine(ActivityType(Sport.RIDE), Visibility.FOLLOWERS, 2),
+                ChangeTexts.title(0),
+                ChangeTexts.title(2),
+                ChangeTexts.line(emptyList()),
+                ChangeTexts.line(List(5) { AppText.written("x") }),
             )
         assertAllExist(texts)
     }
