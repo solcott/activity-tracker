@@ -146,12 +146,15 @@ class Harness(private val config: LoadTestConfig, private val dataSource: DataSo
             add(Read("getSegmentLeaderboard ageGroup", "average", board, seg + ("ageGroup" to "35-44"), s.average))
             add(Read("getSegmentMayors", "logged out", GetSegmentMayors.method.nsid, seg))
             add(Read("getSegmentMayors", "average", GetSegmentMayors.method.nsid, seg, s.average))
+            add(Read("getSegmentMayors following", "heavy", GetSegmentMayors.method.nsid, seg + ("scope" to "following"), s.heavy))
+            add(Read("getSegmentLeaderboard thisYear", "average", board, seg + ("period" to "thisYear"), s.average))
             add(Read("searchSegments city box", "logged out", SearchSegments.method.nsid, city))
             add(Read("searchSegments city box", "average", SearchSegments.method.nsid, city, s.average))
             add(Read("searchSegments 1° box", "average", SearchSegments.method.nsid, degree, s.average))
             val activitySegments = GetActivitySegments.method.nsid
             add(Read("getActivitySegments", "author", activitySegments, mapOf("activity" to s.effortActivity), s.effortAuthor))
             add(Read("getActivitySegments", "stranger", activitySegments, mapOf("activity" to s.effortActivity), s.stranger))
+            add(Read("getActivitySegments", "logged out", activitySegments, mapOf("activity" to s.effortActivity)))
             val club = mapOf("club" to s.club)
             add(Read("getClubFeed", "member", GetClubFeed.method.nsid, club, s.clubMember))
             add(Read("getClubStats", "member", GetClubStats.method.nsid, club, s.clubMember))
@@ -182,6 +185,7 @@ class Harness(private val config: LoadTestConfig, private val dataSource: DataSo
 
     private suspend fun measure(client: HttpClient, read: Read): Result {
         val first = get(client, read)
+        saveBody(read, first.second)
         if (first.first != HttpStatusCode.OK) {
             return Result(read, 0.0, 0.0, 0, 0.0, "", emptyList(), "${first.first.value} ${first.second.take(ERROR_CHARS)}")
         }
@@ -215,6 +219,12 @@ class Harness(private val config: LoadTestConfig, private val dataSource: DataSo
             slowest = medians.sortedByDescending { it.second }.take(SLOWEST_KEPT),
             error = null,
         )
+    }
+
+    /** Keeps each read's first response body, so two runs on one seed can be compared (`diff -r <out>/bodies <out2>/bodies`). */
+    private fun saveBody(read: Read, body: String) {
+        val name = "${read.name}-${read.viewer}".replace(Regex("[^A-Za-z0-9._-]+"), "_")
+        File(File(config.outDir, "bodies").apply { mkdirs() }, "$name.json").writeText(body)
     }
 
     /** How many items the response held, so a fast read that returned nothing stands out. */

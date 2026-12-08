@@ -1,9 +1,11 @@
 package io.github.solcott.activitytracker.appview.loadtest
 
+import io.github.solcott.activitytracker.appview.api.LabelSources
 import io.github.solcott.activitytracker.appview.db.DatabaseFactory
 import io.github.solcott.activitytracker.appview.index.HandleLookup
 import io.github.solcott.activitytracker.appview.index.Indexer
 import io.github.solcott.activitytracker.appview.index.JetstreamEvent
+import io.github.solcott.activitytracker.appview.segments.rebuildBoardEfforts
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -33,6 +35,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import org.jetbrains.exposed.v1.jdbc.Database
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 
 /**
  * Fills a throwaway PostgreSQL with the load harness's data: drops its schema, applies the real Flyway migrations, then runs the set-based
@@ -60,6 +63,10 @@ class Seeder(
             step("segments (indexed)") { indexSegments(indexer) }
             runSql(connection, "seed-efforts.sql")
             step("posts (indexed)") { indexPosts(indexer) }
+            step("board efforts (rebuild)") {
+                LabelSources.trusted = listOf(LABELER)
+                transaction(db) { rebuildBoardEfforts() }
+            }
             runSql(connection, "seed-final.sql")
         }
         println("Seeded in %.1f s".format(Locale.ROOT, (System.nanoTime() - started) / NANOS_PER_SECOND))

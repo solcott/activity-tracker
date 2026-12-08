@@ -2,9 +2,9 @@
 
 Measured on 2026-12-03 on a throwaway PostgreSQL 17 (`postgres:17-alpine`, the image `docker/compose.yaml`'s `appview-db` uses), seeded
 with about 10,000 athletes, then read through the real routes. The goal was to find which reads slow down first as data grows, and why.
-It proposed fixes to be landed separately; problems 1, 3, 4, 5 and 6 and timeline reposts (problem 7) have since been fixed, and problem
-2 for Mayors (see "After fixes 1, 4 and 5", "After fix 3", "After fix 2 for Mayors" and "After the reposts, board list and activity
-ranks batch").
+It proposed fixes to be landed separately; problems 1, 3, 4, 5 and 6 and timeline reposts (problem 7) have since been fixed, problem
+2 for Mayors, and every board's privacy checks through a ranked-efforts table (see "After fixes 1, 4 and 5", "After fix 3", "After fix 2
+for Mayors", "After the reposts, board list and activity ranks batch" and "After board efforts").
 
 ## Summary
 
@@ -142,7 +142,55 @@ estimates, which is problem 2's trap. So the board list keeps the per-row checks
 30 to 70) had first suggested a 2-times gain; reads the change didn't touch were 2 times slower in that run too, so it was discarded.
 
 What's left: the board list and the board still each read every effort on the segment with its privacy checks (about 190 ms for a
-signed-in viewer here); fix B (denormalized bests) is the way to remove that.
+signed-in viewer here); fix B (denormalized bests) is the way to remove that. Done in "After board efforts", as a ranked-efforts table.
+
+## After board efforts
+
+Every segment board reads one table, `segment_board_efforts` (dev/appview-read-path, `segments/BoardEfforts.kt`): one row per effort the
+boards may rank, holding its board type, elapsed time, dates, author, the narrowest tier it's visible at as a level, and until when a
+label or the account's status withholds it. The leaderboard, its board list, Mayors, Regulars, an activity's ranks and the Trail page's
+leaders all filter it with one per-athlete test (the tier level against the viewer's follow and follower sets, blocks, withheld) instead
+of the per-row privacy chain. Every writer of what a row derives from refreshes the row's scope in its own transaction, the worker
+rebuilds the table at startup when the trusted labelers change, and operators can check drift and rebuild it on the admin Health page.
+
+Measured on 2026-12-08 on one seed (434,700 board rows from 460,650 efforts), the baseline and then this change, each a warm run with
+`LOADTEST_SKIP_SEED`. The machine was busy (load average 50 to 85 from other work), so absolute times are inflated; reads the change
+doesn't touch (the timeline pages) agree within 15% between the two runs. Every response body was identical between them, boards,
+Mayors and activity segments included (p50 ms, slowest statement ms in brackets; 12 statements per board, 10 for Mayors, both runs):
+
+| Read | Viewer | Before | After |
+|---|---|---:|---:|
+| getSegmentLeaderboard all-time | logged out | 159 | 165 |
+| getSegmentLeaderboard all-time | average | 375 | 151 |
+| getSegmentLeaderboard following | average | 287 | 137 |
+| getSegmentLeaderboard following | heavy | 344 (215) | 200 (57) |
+| getSegmentLeaderboard ageGroup | average | 373 | 110 |
+| getSegmentLeaderboard thisYear | average | 374 | 113 |
+| getSegmentMayors | logged out | 214 | 101 |
+| getSegmentMayors | average | 413 | 140 |
+| getSegmentMayors following | heavy | 491 (267) | 220 (48) |
+| getActivitySegments (3 efforts) | author | 49 | 69 |
+| getActivitySegments (3 efforts) | logged out | 22 | 23 |
+
+A second pair, taken as the load fell (84 during the baseline, 22 to 43 during the change), gave the same picture with every board under
+125 ms and activity segments at 6 to 25 ms; it isn't tabled because its baseline ran under twice the load. The heavy follower's boards
+are faster, not slower, so the follow and follower sets stay uncorrelated `IN` subqueries. The board list (`boardsOf`) is no longer the
+slowest statement on a board: it reads the same table.
+
+The seeder fills the table with one full rebuild after seeding: 17.9 s for those 434,700 rows, which is also about how long the worker's
+startup rebuild takes at this size.
+
+**Author pages by sets (fix 2A).** `getAuthorActivities` and `getAuthorActivitiesByStart` were tried with `viewerSets = true`. Bodies were
+identical, but every author page was slower in the paired run (own 19 to 77 ms, followed 100 to 173 ms, a popular athlete's for a
+follower 110 to 207 ms), so the change was reverted and author pages keep the per-row checks.
+
+**Measuring.** The harness now saves each read's first response body under `<out>/bodies`, so two runs can be compared with
+`diff -r`. Compare them on one seed only: the seeder's record keys come from the clock, so two seeds pick different subjects (hot segment,
+activities) and every body differs. Seed once, then run each side with `LOADTEST_SKIP_SEED=true`, and check `statements.txt` to be sure
+which code ran.
+
+What's left on boards: nothing structural. A board reads its segment's rows through `(segment_uri, board, elapsed_s)` and the viewer's
+follow sets.
 
 ## How to rerun it
 
