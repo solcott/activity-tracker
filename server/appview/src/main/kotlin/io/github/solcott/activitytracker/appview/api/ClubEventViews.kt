@@ -156,11 +156,8 @@ class ClubEventViews(
         val limit = Paging.clamp(params.limit, max = GetUpcomingEvents.MAX_LIMIT)
         val now = clock.now().toEpochMilliseconds()
         val clubRows =
-            ClubMembers.select(ClubMembers.clubDid)
-                .where {
-                    (ClubMembers.memberDid eq viewer.value) and confirmedMember()
-                }
-                .mapNotNull { clubShownTo(it[ClubMembers.clubDid], viewer) }
+            confirmedClubsOf(viewer)
+                .mapNotNull { shownClubRow(it[ClubMembers.clubDid], viewer) }
                 .filter { eventAudience(it, viewer) == EventAudience.MEMBERS }
                 .associateBy { it[Clubs.did] }
         if (clubRows.isEmpty()) return@tx GetUpcomingEvents.Output(emptyList())
@@ -209,7 +206,7 @@ class ClubEventViews(
      */
     suspend fun ics(club: String, token: String?): String? = db.tx {
         if (!club.startsWith("did:")) return@tx null
-        val row = clubShownTo(club, viewer = null) ?: return@tx null
+        val row = shownClubRow(club, viewer = null) ?: return@tx null
         if (row[Clubs.access] != ClubAccessFull) return@tx null
         val admitted =
             if (token == null) {
@@ -220,7 +217,7 @@ class ClubEventViews(
                         .where { (ClubCalendarTokens.clubDid eq club) and (ClubCalendarTokens.tokenHash eq CalendarFeedTokens.hash(token)) }
                         .singleOrNull()
                         ?.get(ClubCalendarTokens.memberDid)
-                member != null && isConfirmedMemberOf(club, Did(member)) && clubShownTo(club, Did(member)) != null
+                member != null && isConfirmedMember(club, Did(member)) && shownClubRow(club, Did(member)) != null
             }
         if (!admitted) return@tx null
         val now = clock.now().toEpochMilliseconds()
@@ -265,7 +262,7 @@ class ClubEventViews(
     @Suppress("ReturnCount") // The event, or the first reason it isn't shown.
     private fun JdbcTransaction.findEvent(uri: AtUri, viewer: Did): Triple<ResultRow, EventAudience, ResultRow>? {
         val rkey = uri.rkey?.takeIf { uri.collection == Nsid.CALENDAR_EVENT } ?: return null
-        val club = clubShownTo(uri.authority, viewer) ?: return null
+        val club = shownClubRow(uri.authority, viewer) ?: return null
         val audience = eventAudience(club, viewer) ?: return null
         return ClubEvents.selectAll()
             .where {
@@ -391,7 +388,7 @@ class ClubEventViews(
     private fun JdbcTransaction.attendeesOf(club: String, rkey: String, cap: Int?, viewer: Did): List<ClubEventAttendee> {
         val answers = answersOf(club, listOf(rkey))[rkey].orEmpty()
         // An account the club took down is listed to no one but itself (clubs/club-moderation); like a block, its place still counts.
-        val blocking = blockedAmong(viewer.value, answers.map { it.author }) + (takenDownAccounts(club) - viewer.value)
+        val blocking = clubHiddenFrom(viewer, club, answers.map { it.author })
         val (going, waiting) = goingAndWaiting(answers, cap)
         val maybe = answers.filter { it.status == CalendarRsvpStatus.INTERESTED }
         val shown =
@@ -497,7 +494,7 @@ internal fun JdbcTransaction.clubEventsOf(activities: Collection<String>, viewer
         )
         .where { (ClubEventActivities.activityUri inList activities) and linkShownTo(viewer) }
         .orderBy(ClubEvents.startsAt to SortOrder.DESC)
-        .filter { clubShownTo(it[ClubEvents.clubDid], viewer) != null }
+        .filter { shownClubRow(it[ClubEvents.clubDid], viewer) != null }
         .distinctBy { it[ClubEventActivities.activityUri] }
         .associate {
             it[ClubEventActivities.activityUri] to
@@ -560,7 +557,7 @@ internal fun JdbcTransaction.shownGoing(
 ): Map<String, List<EventAnswer>> {
     val going = caps.mapValues { (rkey, cap) -> goingAndWaiting(answers[rkey].orEmpty(), cap).first }
     val authors = going.values.flatten().map { it.author }
-    val hidden = viewer?.let { blockedAmong(it.value, authors) }.orEmpty() + takenDownAccounts(club)
+    val hidden = clubHiddenFrom(viewer, club, authors)
     return going.mapValues { (_, inCap) -> inCap.filter { it.author !in hidden || it.author == viewer?.value } }
 }
 

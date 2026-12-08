@@ -174,7 +174,7 @@ class TrailStewardViews(
             events
                 .map { it[ClubEvents.clubDid] }
                 .distinct()
-                .filter { club -> clubShownTo(club, viewer)?.let { eventAudience(it, viewer) } != null }
+                .filter { club -> shownClubRow(club, viewer)?.let { eventAudience(it, viewer) } != null }
                 .toSet()
         val visible = events.filter { it[ClubEvents.clubDid] in shown }
         val next =
@@ -256,7 +256,7 @@ class TrailStewardViews(
      */
     suspend fun clubTrails(viewer: Did?, params: GetClubTrails.Params): GetClubTrails.Output = db.tx {
         val club = params.club.value
-        clubShownTo(club, viewer) ?: throw XrpcError(HttpStatusCode.BadRequest.value, GetClubTrails.NOT_FOUND, "No such club: $club")
+        shownClubRow(club, viewer) ?: throw XrpcError(HttpStatusCode.BadRequest.value, GetClubTrails.NOT_FOUND, "No such club: $club")
         val active =
             stewardshipStanding(club, clock.now().toEpochMilliseconds())?.active
                 ?: throw XrpcError(HttpStatusCode.BadRequest.value, GetClubTrails.NOT_STEWARD, "This club looks after no trails")
