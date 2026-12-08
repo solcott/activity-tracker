@@ -57,7 +57,7 @@ data class EditGearCollectionState(
 
     /** Save can be pressed: once loaded, not while saving, and for a saved collection only with something changed. */
     override val canSave: Boolean
-        get() = showsSave && !saving && (isNew || changes.isNotEmpty())
+        get() = GearFormRules.canSave(showsSave, saving, isNew, changes)
 
     /** The save bar's first line. */
     override val changesTitle: AppText
@@ -69,7 +69,7 @@ data class EditGearCollectionState(
 
     /** Whether Name and notes opens by itself: on a new collection, and after a save refused for want of a name. */
     val opensName: Boolean
-        get() = isNew || nameMissing
+        get() = GearFormRules.opensName(isNew, nameMissing)
 
     /** Whether Add items is offered: while the collection has room. */
     val canAdd: Boolean
