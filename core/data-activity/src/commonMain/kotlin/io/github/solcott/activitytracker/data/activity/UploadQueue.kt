@@ -278,7 +278,7 @@ private const val MIN_PACE_SAMPLES = 2
  * About how long [left] takes (data/upload-queue): the later of what the stated [limits] allow (each at [BULK_SHARE] per window, a blob
  * limit counting [BulkLeft.blobs], a write limit every write) and the pace of [sent] at [now]; null with neither, or nothing left.
  */
-internal fun timeLeft(left: BulkLeft, limits: Collection<RateLimit>, sent: List<Instant>, now: Instant): Duration? {
+fun timeLeft(left: BulkLeft, limits: Collection<RateLimit>, sent: List<Instant>, now: Instant): Duration? {
     if (left.writes == 0) return null
     val byLimits =
         limits

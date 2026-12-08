@@ -73,7 +73,7 @@ class ActivityExporter(
      * [track], for a data export (auth/data-export); null when there's nothing to write (no track, no streams) or no record. Reads nothing:
      * the training load, which only the AppView serves, is left out.
      */
-    internal suspend fun rebuiltFit(stored: StoredActivity, track: List<LocationSample>?): ExportedFile? {
+    suspend fun rebuiltFit(stored: StoredActivity, track: List<LocationSample>?): ExportedFile? {
         val record = stored.full ?: return null
         val data = stored.data
         val fits = ExportFormat.FIT in formats(track, data != null, record.sport == Sport.DIVE)

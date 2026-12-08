@@ -10,6 +10,8 @@ kotlin {
             api(projects.coreActivityfile)
             api(projects.coreAtproto)
             // The database, the outbox and the session's clients, which every repository here builds on.
+            // The activity domain: recording, publishing, editing, trimming, combining and the upload queue.
+            api(projects.coreDataActivity)
             // Sign-in, the stored session and its cipher, and the account runner.
             api(projects.coreDataAuth)
             api(projects.coreDataBase)
@@ -49,6 +51,7 @@ kotlin {
         // The desktop app's secret key lives in the OS credential store (DesktopSecretCipher).
         jvmMain.dependencies { implementation(libs.java.keyring) }
         wasmJsMain.dependencies { implementation(projects.webSqliteWorker) }
+        commonTest { kotlin.srcDir("../data-activity/src/sharedTestFixtures/kotlin") }
         commonTest.dependencies {
             implementation(libs.kermit.test)
             implementation(libs.ktor.client.mock)

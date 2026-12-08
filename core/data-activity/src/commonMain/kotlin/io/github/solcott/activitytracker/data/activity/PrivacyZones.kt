@@ -119,7 +119,7 @@ sealed interface RouteTrim {
 }
 
 /** How a publish trims its routes: [trim], and whether that was read fresh just now rather than a fallback. */
-class PublishTrim(val trim: RouteTrim, internal val fresh: Boolean)
+class PublishTrim(val trim: RouteTrim, val fresh: Boolean)
 
 /**
  * An activity published this session without a fresh read of the zones, kept so it can be trimmed again once they're read: at [visibility],
@@ -166,7 +166,7 @@ class PrivacyZones(private val clients: SessionClients, private val clock: Clock
     private val stale = mutableMapOf<String, StaleRoute>()
 
     /** Random for new zones' offsets; replaced in tests. */
-    internal var random: Random = Random.Default
+    var random: Random = Random.Default
 
     /** The last settings read or saved this session; null until one has been. */
     val current: StateFlow<PrivacySettings?>
@@ -253,7 +253,7 @@ class PrivacyZones(private val clients: SessionClients, private val clock: Clock
     }
 
     /** The zones as the PDS holds them now; null when they can't be read (offline, or a record that doesn't decode). */
-    internal suspend fun readFresh(): RouteTrim.Known? = mutex.withLock { read().takeIf { it.fresh }?.trim as? RouteTrim.Known }
+    suspend fun readFresh(): RouteTrim.Known? = mutex.withLock { read().takeIf { it.fresh }?.trim as? RouteTrim.Known }
 
     /**
      * Saves [settings] (clamped) under a new revision and returns them. Zones keep the centers they have; add new ones with [add], which

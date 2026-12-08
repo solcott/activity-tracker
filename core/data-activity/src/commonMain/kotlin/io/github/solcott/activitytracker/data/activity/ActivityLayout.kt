@@ -84,7 +84,7 @@ data class ActivityLayout(
 }
 
 /** What one place holds of an activity: its record, details record and streams data, each null when it holds none. */
-internal data class PlaceRecords(
+data class PlaceRecords(
     val activity: ActivityRecord? = null,
     val details: ActivityDetailsRecord? = null,
     val streams: ActivityStreamData? = null,
@@ -97,7 +97,7 @@ internal data class PlaceRecords(
  * Which of an activity's data one place holds: the activity record ([record]), the summary fields of [summary]'s categories (on the record
  * if it's here, else on a details record), the channels and lap and leg fields of [channels]' categories, and the core channels ([core]).
  */
-internal data class PlaceShare(
+data class PlaceShare(
     val record: Boolean = false,
     val summary: Set<String> = emptySet(),
     val channels: Set<String> = emptySet(),
@@ -121,7 +121,7 @@ internal data class PlaceShare(
 }
 
 /** What every place holds of an activity, by tier ([Visibility.all]). */
-internal data class Shares(val byTier: Map<String, PlaceShare>) {
+data class Shares(val byTier: Map<String, PlaceShare>) {
     operator fun get(tier: String): PlaceShare = byTier[tier] ?: PlaceShare()
 
     infix fun union(other: Shares) = Shares(Visibility.all.associateWith { this[it] union other[it] })
@@ -152,7 +152,7 @@ internal data class Shares(val byTier: Map<String, PlaceShare>) {
  * The signed-in athlete's activity as stored now, read from every place ([places], by tier), straight from their PDS rather than the
  * AppView, which may lag a write.
  */
-internal class StoredActivity(val uri: AtUri, val places: Map<String, PlaceRecords>) {
+class StoredActivity(val uri: AtUri, val places: Map<String, PlaceRecords>) {
     /** The whole activity: its narrowest record with every details record laid over it, widest first. Null when no place holds it. */
     val full: ActivityRecord? =
         Visibility.all
@@ -259,7 +259,7 @@ class ActivityPlaces(private val clients: SessionClients, private val clock: Clo
     }
 
     /** [uri] as every place holds it now. A session without access to its spaces reads only the repo. */
-    internal suspend fun read(uri: AtUri): StoredActivity = coroutineScope {
+    suspend fun read(uri: AtUri): StoredActivity = coroutineScope {
         val rkey = requireNotNull(uri.rkey)
         val tiers = if (clients.canUseSpaces) Visibility.all else listOf(Visibility.PUBLIC)
         val places =
