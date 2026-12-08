@@ -31,6 +31,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
@@ -51,7 +52,6 @@ import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_cancel
 import io.github.solcott.activitytracker.composeApp.resources.action_done
-import io.github.solcott.activitytracker.composeApp.resources.details_photo
 import io.github.solcott.activitytracker.composeApp.resources.details_preparing_photos
 import io.github.solcott.activitytracker.composeApp.resources.trail_add_photos
 import io.github.solcott.activitytracker.composeApp.resources.trail_photos_choose
@@ -241,7 +241,7 @@ private fun RidePhotoTile(photo: RidePhoto, onToggle: () -> Unit) {
     ) {
         AsyncImage(
             photo.url,
-            contentDescription = photo.alt ?: stringResource(Res.string.details_photo),
+            contentDescription = LabelText.photoDescription(photo.alt).string(),
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop,
         )

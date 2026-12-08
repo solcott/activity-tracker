@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.BlurCover
 import io.github.solcott.activitytracker.app.ui.BlurredMedia
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
@@ -46,7 +47,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
-import io.github.solcott.activitytracker.composeApp.resources.details_photo
 import io.github.solcott.activitytracker.composeApp.resources.trail_add_photos
 import io.github.solcott.activitytracker.composeApp.resources.trail_conditions_title
 import io.github.solcott.activitytracker.composeApp.resources.trail_report_conditions
@@ -283,7 +283,7 @@ internal fun PhotoThumbTile(photo: PhotoThumb, onOpen: (() -> Unit)?, modifier: 
     ) {
         AsyncImage(
             photo.url,
-            contentDescription = photo.alt ?: stringResource(Res.string.details_photo),
+            contentDescription = LabelText.photoDescription(photo.alt).string(),
             modifier =
                 Modifier.fillMaxSize()
                     .then(if (onOpen != null) Modifier.clickable(role = Role.Image, onClick = onOpen).handCursor() else Modifier),

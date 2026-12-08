@@ -249,7 +249,7 @@ struct TrailPhotosView: View {
     }
 
     private func photoDescription(_ page: TrailPhotoPage) -> Text {
-        page.alt.map { Text(verbatim: $0) } ?? Text(.trailPhotosTitle)
+        Text(LabelText.shared.photoDescription(alt: page.alt))
     }
 
     private func retry() {

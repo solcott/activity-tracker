@@ -278,7 +278,7 @@ struct TrailPhotoStrip: View {
                     covered.accessibilityElement(children: .ignore)
                 }
             }
-            .accessibilityLabel(photo.alt.map { Text(verbatim: $0) } ?? Text(.trailPhotosTitle))
+            .accessibilityLabel(Text(LabelText.shared.photoDescription(alt: photo.alt)))
             .accessibilityValue(last ? (more.map { Text($0) } ?? Text(verbatim: "")) : Text(verbatim: ""))
             .accessibilityAddTraits(.isImage)
         }
@@ -470,7 +470,7 @@ struct TrailAddPhotosView: View {
         }
         .buttonStyle(.borderless)
         .disabled(!photo.enabled)
-        .accessibilityLabel(photo.alt.map { Text(verbatim: $0) } ?? Text(.trailPhotosTitle))
+        .accessibilityLabel(Text(LabelText.shared.photoDescription(alt: photo.alt)))
         .accessibilityAddTraits(photo.selected ? .isSelected : [])
     }
 }
@@ -550,7 +550,7 @@ struct ReportPhotosSection<More: View, Footer: View>: View {
     private func tile(_ photo: ReportPhotoChoice) -> some View {
         RemovablePhotoTile(
             size: tile, cornerStyle: .continuous, inset: 2,
-            label: photo.alt.map { Text(verbatim: $0) } ?? Text(.trailPhotosTitle), removeLabel: Text(.trailReportRemovePicked)
+            label: Text(LabelText.shared.photoDescription(alt: photo.alt)), removeLabel: Text(.trailReportRemovePicked)
         ) {
             remove(photo.key)
         } picture: {
