@@ -39,7 +39,7 @@ class ClubEventTextNamesTest {
                 ClubEventTexts.answerBadge(event),
                 ClubEventTexts.seriesEvery(event),
                 ClubEventTexts.moreDates(event),
-            ) + ClubEventTexts.badges(event)
+            ) + ClubEventTexts.badges(event).map { it.text }
         }
     }
 
@@ -77,7 +77,7 @@ class ClubEventTextNamesTest {
                 page.meetingCircle?.label,
             ) +
                 page.answerLabels +
-                page.badges +
+                page.badges.map { it.text } +
                 page.attendeeSections.mapNotNull { it.title } +
                 ClubEventConfirm.entries.flatMap { listOf(page.confirmTitle(it), page.confirmBody(it)) }
         }

@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.app.segment.SegmentTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.LabelText
+import io.github.solcott.activitytracker.app.ui.StatusMark
 import io.github.solcott.activitytracker.data.activity.ExportedFile
 import io.github.solcott.activitytracker.data.clubs.ClubEventTimes
 import io.github.solcott.activitytracker.data.clubs.EventIcs
@@ -221,8 +222,8 @@ data class ClubEventState(
     val dateLine: AppText?
         get() = event?.let(ClubEventTexts::dateLine)
 
-    /** The event's badges. */
-    val badges: List<AppText>
+    /** The event's states (Cancelled, Time changed, Full), as status badges. */
+    val badges: List<StatusMark>
         get() = event?.let(ClubEventTexts::badges).orEmpty()
 
     /** The kind with its sport, "Workout · Ride". */

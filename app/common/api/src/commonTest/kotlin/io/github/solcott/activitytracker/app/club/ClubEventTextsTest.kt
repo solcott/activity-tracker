@@ -1,5 +1,7 @@
 package io.github.solcott.activitytracker.app.club
 
+import io.github.solcott.activitytracker.app.ui.StatusKind
+import io.github.solcott.activitytracker.app.ui.StatusMark
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
@@ -7,6 +9,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubEventKind
 import io.github.solcott.activitytracker.lexicon.app.ClubEventView
 import io.github.solcott.activitytracker.lexicon.community.CalendarEventStatus
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Instant
@@ -36,5 +39,19 @@ class ClubEventTextsTest {
         assertTrue(ClubEventTexts.cancelled(event(CalendarEventStatus.CANCELLED)))
         assertFalse(ClubEventTexts.cancelled(event(CalendarEventStatus.SCHEDULED)))
         assertFalse(ClubEventTexts.cancelled(event(CalendarEventStatus.RESCHEDULED)))
+    }
+
+    @Test
+    fun anEventsStatesAreStatusBadgesNoneAnAlert() {
+        val cancelled = ClubEventTexts.badges(event(CalendarEventStatus.CANCELLED))
+        assertEquals(listOf(StatusKind.Cancelled), cancelled.map { it.kind })
+        val moved = ClubEventTexts.badges(event(CalendarEventStatus.RESCHEDULED))
+        assertEquals(listOf(StatusKind.TimeChanged), moved.map { it.kind })
+        assertFalse((cancelled + moved).any { it.alert }, "only a closed trail takes the error tint")
+    }
+
+    @Test
+    fun onlyAClosedTrailIsAnAlert() {
+        assertEquals(listOf(StatusKind.Closed), StatusKind.entries.filter { StatusMark(ClubEventTexts.cancelled, it).alert })
     }
 }

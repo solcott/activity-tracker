@@ -42,8 +42,8 @@ import io.github.solcott.activitytracker.app.ui.AudienceMark
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
-import io.github.solcott.activitytracker.app.ui.MarkBadge
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
+import io.github.solcott.activitytracker.app.ui.StatusBadge
 import io.github.solcott.activitytracker.app.ui.activityItems
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCardColors
@@ -65,7 +65,6 @@ import io.github.solcott.activitytracker.composeApp.resources.gear_page_activiti
 import io.github.solcott.activitytracker.composeApp.resources.gear_page_by_year
 import io.github.solcott.activitytracker.composeApp.resources.gear_page_edit
 import io.github.solcott.activitytracker.composeApp.resources.gear_page_no_activities
-import io.github.solcott.activitytracker.composeApp.resources.gear_retired
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import kotlinx.collections.immutable.toImmutableList
@@ -241,7 +240,7 @@ private fun Marks(page: GearPage) {
                 VisibilityTexts.markIcon(it),
             )
         }
-        if (page.retired) MarkBadge(stringResource(Res.string.gear_retired))
+        if (page.retired) StatusBadge(GearTexts.retired)
     }
 }
 

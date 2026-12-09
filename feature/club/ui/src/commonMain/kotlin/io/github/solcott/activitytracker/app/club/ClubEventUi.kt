@@ -46,10 +46,10 @@ import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
-import io.github.solcott.activitytracker.app.ui.MarkBadge
 import io.github.solcott.activitytracker.app.ui.PersonRow
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
+import io.github.solcott.activitytracker.app.ui.StatusBadge
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
@@ -283,7 +283,7 @@ private fun TitleBlock(state: ClubEventState, event: ClubEventView, modifier: Mo
         val badges = state.badges
         if (badges.isNotEmpty()) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                badges.forEach { MarkBadge(it.string()) }
+                badges.forEach { StatusBadge(it) }
             }
         }
         val point = event.meetingPoint

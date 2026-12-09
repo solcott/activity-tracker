@@ -87,7 +87,14 @@ fun ClubRow(
         onClick = onClick,
         placement = placement,
         leading = { ClubAvatar(club, CLUB_AVATAR) },
-        trailing = { if (trailing != null) trailing() else ClubRowTexts.rowBadge(club, kind)?.let { MarkBadge(it.string()) } },
+        trailing = {
+            when {
+                trailing != null -> trailing()
+                else ->
+                    ClubRowTexts.rowStatus(club, kind)?.let { StatusBadge(it) }
+                        ?: ClubRowTexts.rowBadge(club, kind)?.let { MarkBadge(it.string()) }
+            }
+        },
     ) {
         Text(
             ClubRowTexts.rowLine(club, kind, units, ranked).string(),

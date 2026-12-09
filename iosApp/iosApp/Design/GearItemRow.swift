@@ -36,7 +36,7 @@ struct GearItemRow<Trailing: View>: View {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(verbatim: name).font(.body.weight(.semibold)).foregroundStyle(.primary).lineLimit(2)
                     if retired {
-                        MarkBadge(.gearRetired)
+                        StatusBadge(mark: GearTexts.shared.retired)
                     }
                 }
                 HStack(spacing: 8) {

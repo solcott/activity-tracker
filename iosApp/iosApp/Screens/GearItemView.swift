@@ -445,7 +445,7 @@ private struct GearIdentity: View {
                         AudienceMark(visibility: visibility)
                     }
                     if page.retired {
-                        MarkBadge(.gearRetired)
+                        StatusBadge(mark: GearTexts.shared.retired)
                     }
                 }
             }

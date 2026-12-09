@@ -1,6 +1,8 @@
 package io.github.solcott.activitytracker.app.club
 
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.ui.StatusKind
+import io.github.solcott.activitytracker.app.ui.StatusMark
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
@@ -62,6 +64,15 @@ class ClubRowTextsTest {
     fun aRequestWaitsForApprovalMarkedPending() {
         assertEquals(AppText.named("club_waiting_approval"), line(club(roles = null), ClubRowKind.Requested))
         assertEquals(AppText.named("club_pending"), ClubRowTexts.rowBadge(club(roles = null), ClubRowKind.Requested))
+    }
+
+    @Test
+    fun pendingIsAStatusAndARoleIsNot() {
+        assertEquals(
+            StatusMark(AppText.named("club_pending"), StatusKind.Pending),
+            ClubRowTexts.rowStatus(club(roles = null), ClubRowKind.Requested),
+        )
+        assertNull(ClubRowTexts.rowStatus(club(), ClubRowKind.Member), "Owner stays a plain role badge")
     }
 
     @Test

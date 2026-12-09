@@ -72,7 +72,7 @@ struct ClubEventCardView: View {
             let badges = texts.badges(event: event)
             if !badges.isEmpty {
                 FlowRow(spacing: 6) {
-                    ForEach(badges.indices, id: \.self) { MarkBadge(text: badges[$0]) }
+                    ForEach(badges.indices, id: \.self) { StatusBadge(mark: badges[$0]) }
                 }
             }
             Text(verbatim: clock.string(texts.timeSpan(event: event))).font(.subheadline)
@@ -150,7 +150,7 @@ struct ClubEventDateRow: View {
                     Text(verbatim: clock.string(texts.timeSpan(event: event)))
                     let badges = texts.badges(event: event)
                     if !badges.isEmpty {
-                        HStack(spacing: 6) { ForEach(badges.indices, id: \.self) { MarkBadge(text: badges[$0]) } }
+                        HStack(spacing: 6) { ForEach(badges.indices, id: \.self) { StatusBadge(mark: badges[$0]) } }
                     }
                     if let own = texts.ownTime(event: event, viewerZone: clock.kotlinZone) {
                         Text(verbatim: clock.string(own)).font(.footnote).foregroundStyle(.secondary)

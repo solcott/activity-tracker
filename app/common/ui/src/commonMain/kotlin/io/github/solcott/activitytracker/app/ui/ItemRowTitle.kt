@@ -13,10 +13,10 @@ import androidx.compose.ui.unit.dp
 
 /**
  * A listed thing's title in its item row (DESIGN.md, Person row and Gear item row): [title] in semibold over at most two lines, and the
- * small [badge] beside it (a relationship, Retired), which goes under a long title rather than squeezing it.
+ * small [badge] beside it (a relationship) or its [status] (Retired), which goes under a long title rather than squeezing it.
  */
 @Composable
-fun ItemRowTitle(title: String, badge: String?, modifier: Modifier = Modifier) {
+fun ItemRowTitle(title: String, badge: String?, modifier: Modifier = Modifier, status: StatusMark? = null) {
     // FlowRow, not FlexBox: a FlexBox item never shrinks below its longest word, so a long title would run under the row's trailing
     // control instead of ending in an ellipsis.
     FlowRow(
@@ -33,5 +33,6 @@ fun ItemRowTitle(title: String, badge: String?, modifier: Modifier = Modifier) {
             overflow = TextOverflow.Ellipsis,
         )
         badge?.let { MarkBadge(it) }
+        status?.let { StatusBadge(it) }
     }
 }
