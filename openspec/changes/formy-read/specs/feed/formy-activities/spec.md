@@ -69,7 +69,7 @@ A shared activity SHALL NOT be served while the same athlete has an `app.activit
 - **THEN** neither is listed
 
 ### Requirement: Hide shared activities that repeat one of ours
-A shared activity SHALL NOT be served while the for-my.space same-workout rules pair it with one of the athlete's own activities, compared at that activity's public form. Only a unique match both ways SHALL pair. The rules are: the same original file hash, then the same source service and id, then time overlap and stats by start precision.
+A shared activity SHALL NOT be served while the for-my.space same-workout rules pair it with one of the athlete's own activities, compared at that activity's full precision (its exact start and elapsed time from every tier), which is never served. Only a unique match both ways SHALL pair. The rules are: the same original file hash, then the same source service and id, then time overlap and stats by start precision.
 
 #### Scenario: Same race logged in both apps
 - **GIVEN** an athlete's activity here from 9:00 AM to 12:30 PM and a shared record from another app starting 9:00 AM with the same elapsed time
