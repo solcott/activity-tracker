@@ -21,29 +21,38 @@ The user chose a **bolder "trailhead board" identity** for these pages over refi
 
 ## What Changes
 
-**A decision round** with mockups, using the Impeccable surface flow, for one place-page skeleton shared by the segment, the trail (path) and the dive site.
-- **Order:** map-led, then a trailhead-sign figures header (difficulty on its Trail Rating Line, the length or depth figures, status), then today's conditions, then the leader cards, then the rest as strips.
-- **The brief** sets the open questions: what the sign looks like, how much it may borrow from real trailhead signage without breaking the Sign Colours rule, and how a lift or a dive site adapts it.
+**The direction**, chosen in an Impeccable decision round (mockups in `.impeccable/mocks/decision/`, the final one `routed-final.html`): every place page is its map with a sheet over it, and the sheet's head is the place's sign.
 
-**The chosen direction is built on Compose and SwiftUI:**
-- `SegmentScreen`, `PathScreen` and `DiveSiteScreen`.
-- iOS `SegmentPage`, `PathPage` and `DiveSitePage`.
-- Wide windows follow Map browse's split.
+**The sign** is a solid panel, edge to edge: a kicker line, the place's mark, its name, its status badge and its figures. It takes one of three looks by the kind of place:
+- **Trail sign** (dirt, mixed or unknown surface): park brown with cream lettering, a routed inset border, and the rating shape on a cream tile.
+- **Paved sign** (paved, or a road of unknown surface): asphalt with white edge lines and a dashed yellow centre line, laid out as its own row between the name and the figures so a long name never covers it.
+- **Dive sign:** navy, led by a large red-and-white diver-down flag.
 
-**Titles collapse into the bar:** the bar carries no title until the headline scrolls away, then takes it. No page shows its name twice. This rule goes into DESIGN.md for every page with a headline.
+**Each page answers its first question right under the sign:**
+- **Segment:** "How do I stack up?" The boards row and the viewer's efforts come first, then conditions.
+- **Trail:** "Should I go today?" The Conditions card comes first, as it does now.
+- **Dive site:** "Should I go today?" A Conditions card (no longer a strip), then photos from the dives the viewer may see, then the leader cards. It moves from a scrolling page to the map and sheet.
 
-**Docs:** DESIGN.md's Place page, Trail Rating Line and North Star sections are updated to the result, and the surface brief is persisted.
+**Titles move into the bar only once the page's own name is off screen.** Place pages keep the name on the sign, so their bars stay untitled. The rule joins `ui/card-pages` and DESIGN.md for every page with a headline.
+
+**Built on Compose and SwiftUI:**
+- Compose: `SegmentScreen`, `PathScreen` and `DiveSiteScreen`, over the shared `MapSheetLayout`.
+- iOS: `SegmentPage`, `PathPage` and `DiveSitePage`.
+- Wide windows put the sheet's parts in a pane beside the map.
+
+**Docs:** DESIGN.md's North Star, Colors (the sign palettes and their rule), Place page and Trail Rating Line sections are updated, and the surface brief is persisted.
 
 ## Capabilities
 
 ### New Capabilities
-- None expected.
+- None.
 
 ### Modified Capabilities
-- `segments/segment-page`: the page's order and header.
-- `segments/path-page`: the trail page's layout.
-- `dive-sites/site-visits` and `dive-sites/site-conditions` (or the dive site page's owning spec, confirmed in planning): the dive site page's layout.
-- `ui/card-pages`: the collapsing title.
+- `ui/card-pages`: the place sign, its three looks and their colours, and the title rule.
+- `segments/segment-page`: the sheet, its order, and the heading and figures on the sign.
+- `segments/path-page`: the sign heading the sheet, and its figures.
+- `dive-sites/site-records`: the dive site page as a sheet over its map, the dive sign, the strips, and photos from its dives.
+- `dive-sites/site-conditions`: conditions as a card under the sign.
 
 ## Impact
 
@@ -51,6 +60,6 @@ The user chose a **bolder "trailhead board" identity** for these pages over refi
 - **iOS:** the matching pages, plus `iosApp/iosApp/Design` additions for the sign header.
 - **Also:** fixtures, screenshot references, snapshots, DESIGN.md and `.impeccable/surfaces`.
 
-Data and behaviour are unchanged.
+No lexicon, AppView or presenter data changes: the surface, rating, conditions and dives the pages need are already in their states.
 
 Planned after the "patterns first" changes (`adopt-save-bar`, `unify-action-row` and `align-actions-and-badges`), so it builds on their rules. Its direction informs `trailhead-activity-page`.
