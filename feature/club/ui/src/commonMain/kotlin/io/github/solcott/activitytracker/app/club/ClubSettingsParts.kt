@@ -120,9 +120,10 @@ internal fun LazyListScope.requests(state: ClubSettingsState) {
 private fun JoinRequestCard(state: ClubSettingsState, request: ClubJoinRequest, modifier: Modifier = Modifier) {
     val did = request.requester.did.value
     DecisionCard(
-        lead = { PersonRow(request.requester, onClick = null) },
+        lead = {
+            PersonRow(request.requester, onClick = null, status = ClubModerationTexts.bannedBadge.takeIf { state.isBanned(request) })
+        },
         asks = ClubSettingsTexts.asks(request).string(),
-        detail = ClubModerationTexts.bannedBadge.string().takeIf { state.isBanned(request) },
         enabled = state.canAct,
         declineLabel = stringResource(Res.string.club_settings_deny),
         onDecline = { state.eventSink(ClubSettingsEvent.Deny(did)) },

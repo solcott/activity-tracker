@@ -17,6 +17,18 @@ object PathTexts {
     /** What the path is: "Trail" or "Road". */
     fun kind(path: PathView): AppText = AppText.named(if (path.kind == PathKind.ROAD) "path_kind_road" else "path_kind_trail")
 
+    /** The sign's kicker (segments/path-page): what it is and its sport groups, as its summary names them: "Trail · Ride, Run, Hike". */
+    fun signKicker(path: PathView): AppText =
+        pathSportParts(path, path.sports).fold(kind(path)) { line, part -> AppText.dotted(line, part) }
+
+    /** The sign's figures in [units]: its length, its listed segments, and how many of them are [closed] when any are. */
+    fun signFigures(path: PathView, closed: Int, units: UnitSystem): List<SignFigure> =
+        listOfNotNull(
+            SignFigure(StatText.distance(path.lengthMeters.toDouble(), units), AppText.named("path_figure_length")),
+            SignFigure(AppText.whole(path.groupCount), AppText.named("path_figure_segments")),
+            closed.takeIf { it > 0 }?.let { SignFigure(AppText.whole(it), AppText.named("path_figure_closed")) },
+        )
+
     /**
      * The line under the path's name: its kind, length, how much it climbs and descends when it has a [profile] (segments/path-profile),
      * and its sport groups, with which go it one way only as a trail's row says (segments/path-page): "Trail · 5.40 mi · Ride, Run, Hike",

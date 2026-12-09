@@ -30,4 +30,13 @@ object SportZonesTexts {
 
     /** "Remove Run zones". */
     fun remove(sport: String): AppText = AppText.named("sport_zones_remove", LabelText.sport(sport))
+
+    /** The confirm's title: "Remove Run zones?". */
+    fun removeTitle(sport: String): AppText = AppText.named("sport_zones_remove_title", LabelText.sport(sport))
+
+    /** What removing leaves: "Run activities will use your default zones again." */
+    fun removeBody(sport: String): AppText = AppText.named("sport_zones_remove_body", LabelText.sport(sport))
+
+    /** The confirm's action: "Remove". */
+    val removeConfirm: AppText = AppText.named("sport_zones_remove_confirm")
 }

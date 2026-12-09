@@ -37,6 +37,14 @@ struct SaveBar: View {
             enabled: changes.canSave, inPane: inPane, save: save)
     }
 
+    /// A create form's bar over Kotlin's `PublishesNew` (the activity form, an import, Join activity, an event, a stewardship
+    /// application): what it makes or why it can't yet, and its one action with progress while it runs.
+    init(publishes: any PublishesNew, inPane: Bool = false, save: @escaping () -> Void) {
+        self.init(
+            title: Text(publishes.publishTitle), line: publishes.publishLine.map { Text($0) }, saveLabel: publishes.publishLabel,
+            enabled: publishes.canPublish, inPane: inPane, busy: publishes.publishing, save: save)
+    }
+
     var body: some View {
         if inPane {
             AppCard { content }

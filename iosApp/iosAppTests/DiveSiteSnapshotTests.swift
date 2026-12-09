@@ -12,11 +12,11 @@ import Testing
 struct DiveSiteSnapshotTests {
     nonisolated private static let samples = ["loading", "failed", "loaded", "refreshing", "refreshFailed", "proposed"]
     nonisolated private static let variants = [
-        "renamed", "votingUnavailable", "duplicate", "conditionsOpen", "namesOpen", "aboutOpen", "noViewerDives", "noConditions",
+        "renamed", "votingUnavailable", "duplicate", "namesOpen", "aboutOpen", "noViewerDives", "noConditions", "noPhotos",
         "proposedAbout", "duplicateAbout",
     ]
-    /// Tall enough for the whole page down to its cards.
-    private static let tall = CGSize(width: 393, height: 2_000)
+    /// A phone's screen: the map filling it under the sheet headed by the sign, open halfway (ui/card-pages).
+    private static let tall = CGSize(width: 393, height: 852)
 
     private func page(_ state: DiveSiteState) -> some View {
         NavigationStack { DiveSitePage(state: state) }.environment(\.clock, Samples.clock)
@@ -34,7 +34,7 @@ struct DiveSiteSnapshotTests {
         assertAppSnapshot(of: page(state), size: Self.tall, named: sample)
     }
 
-    /// At an iPad's width: one centred column, the leader cards side by side.
+    /// At an iPad's width: the sign and the list in a column beside the map.
     @Test func diveSiteIPad() throws {
         let state = try #require(Samples.diveSite["loaded"])
         assertAppSnapshot(

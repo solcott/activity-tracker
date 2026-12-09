@@ -5,6 +5,8 @@ import io.github.solcott.activitytracker.app.segment.SegmentTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.StatText
+import io.github.solcott.activitytracker.app.ui.StatusKind
+import io.github.solcott.activitytracker.app.ui.StatusMark
 import io.github.solcott.activitytracker.data.clubs.ClubEventTimes
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.ClubEventKind
@@ -93,10 +95,10 @@ object ClubEventTexts {
     }
 
     /** The badges under an event's name, in order: Cancelled, Time changed and Full; neutral, never violet or amber. */
-    fun badges(event: ClubEventView): List<AppText> = buildList {
-        if (event.cancelled) add(cancelled)
-        if (event.rescheduled && !event.cancelled) add(AppText.named("club_event_time_changed"))
-        if (event.full && !event.cancelled) add(AppText.named("club_event_full"))
+    fun badges(event: ClubEventView): List<StatusMark> = buildList {
+        if (event.cancelled) add(StatusMark(cancelled, StatusKind.Cancelled))
+        if (event.rescheduled && !event.cancelled) add(StatusMark(AppText.named("club_event_time_changed"), StatusKind.TimeChanged))
+        if (event.full && !event.cancelled) add(StatusMark(AppText.named("club_event_full"), StatusKind.Full))
     }
 
     /** "Cancelled", the badge and a series date's mark. */

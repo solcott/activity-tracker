@@ -48,8 +48,8 @@ struct ActivityCardTextTests {
         let stats = content.stats(units: .Metric).map { (read($0.label) ?? "", read($0.value) ?? "") }
         #expect(stats.map(\.0) == ["Distance", "Time", "Speed"])
         #expect(stats[1].1 == "1:00:00")
-        #expect(read(content.likes().spoken) == "3 likes" && read(content.likes().value) == "3")
-        #expect(read(content.comments().spoken) == "1 comment" && read(content.comments().value) == "1")
+        #expect(read(content.likes()?.spoken) == "3 likes" && read(content.likes()?.value) == "3")
+        #expect(read(content.comments()?.spoken) == "1 comment" && read(content.comments()?.value) == "1")
         #expect(content.offersLike && !content.liked)
         #expect(content.notices().isEmpty && content.locks().isEmpty)
     }

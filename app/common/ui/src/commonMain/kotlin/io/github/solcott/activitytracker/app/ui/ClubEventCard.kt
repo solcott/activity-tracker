@@ -116,7 +116,7 @@ fun ClubEventCardBody(
                     val badges = ClubEventTexts.badges(event)
                     if (badges.isNotEmpty()) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            badges.forEach { MarkBadge(it.string()) }
+                            badges.forEach { StatusBadge(it) }
                         }
                     }
                     Text(ClubEventTexts.timeSpan(event).string(), style = MaterialTheme.typography.bodyMedium)
@@ -224,7 +224,7 @@ fun ClubEventDateRow(
         ClubEventTexts.badges(event)
             .takeIf { it.isNotEmpty() }
             ?.let { badges ->
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { badges.forEach { MarkBadge(it.string()) } }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { badges.forEach { StatusBadge(it) } }
             }
         ClubEventTexts.ownTime(event, LocalTimeZone.current)?.let {
             Text(it.string(), style = MaterialTheme.typography.bodySmall, color = muted)

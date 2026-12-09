@@ -164,8 +164,12 @@ private constructor(
     val key: String
         get() = fixedKey ?: "$polyline|$gaps|$start|$end" + secondLine?.let { "|$it|$secondGaps" }.orEmpty()
 
-    /** The camera that frames the route in a map [width] by [height], with [top] kept clear along the top. */
-    fun frame(width: Double, height: Double, top: Double = 0.0): MapFrame = MapFrame.fit(bounds, width, height, top = top)
+    /**
+     * The camera that frames the route in a map [width] by [height], with [top] kept clear along the top and [bottom] along the bottom
+     * (what a place page's resting sheet covers).
+     */
+    fun frame(width: Double, height: Double, top: Double = 0.0, bottom: Double = 0.0): MapFrame =
+        MapFrame.fit(bounds, width, height, top = top, bottom = bottom)
 
     /** The route as the line preview draws it on a tile [width] by [height] with [pad] kept clear, with this map's markers. */
     fun sketch(width: Double, height: Double, pad: Double): RouteShape? =

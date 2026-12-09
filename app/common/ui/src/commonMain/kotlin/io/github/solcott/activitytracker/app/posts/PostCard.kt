@@ -9,12 +9,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,6 +34,7 @@ import io.github.solcott.activitytracker.app.ui.AuthorHeader
 import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.CardAction
 import io.github.solcott.activitytracker.app.ui.CardActionRow
+import io.github.solcott.activitytracker.app.ui.CountTap
 import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.TestTags
@@ -65,7 +68,7 @@ import kotlinx.collections.immutable.persistentListOf
  * (feed/quote-posts) the quoted post one level deep in an outlined card that opens it; then one quiet action row: Like, the comment count
  * (which opens the Comments screen), Repost and Quote, each with its count, Like and Repost only on someone else's post, amber once given,
  * and a trailing ⋯ with Report on someone else's post ([canReport]) or Delete on the viewer's own quote. A tap anywhere else opens the post
- * page (feed/post-page). Without [showCounts] (the post page, whose social card counts) the actions stand without their numbers.
+ * page (feed/post-page). Without [showActions] (the post page, whose social card holds the row) the card ends with its text and tiles.
  */
 @Composable
 fun PostCard(
@@ -75,7 +78,7 @@ fun PostCard(
     onEvent: (PostEvent) -> Unit,
     modifier: Modifier = Modifier,
     reason: ReasonRepost? = null,
-    showCounts: Boolean = true,
+    showActions: Boolean = true,
 ) {
     val content = remember(post, viewerDid, reason) { PostCardContent.of(post, viewerDid, reason) }
     val openLabel = PostCardContent.open().string()
@@ -95,7 +98,7 @@ fun PostCard(
                     )
                 }
             }
-            Actions(content, canReport, onEvent, showCounts)
+            if (showActions) Actions(content, canReport, onEvent, Modifier.padding(top = 4.dp)) else Spacer(Modifier.height(12.dp))
         }
     }
 }
@@ -118,64 +121,110 @@ private fun RepostedBy(content: PostCardContent, text: String, onEvent: (PostEve
 }
 
 /**
- * The card's one quiet row (feed/feed-cards): Like, the comment count, Repost and Quote, each an icon with its count unless not
- * [showCounts]; a button only where it's offered (Like and Repost on someone else's post, Quote once the post is listed), its count alone
- * otherwise; then ⋯ with Report or Delete when the card offers either.
+ * [post]'s action row (DESIGN.md "Action row"), where the post page's social card draws it: as on its card, with the like, repost, quote
+ * and comment counts as targets of their own ([likes], [reposts], [quotes], [comments]) that open their lists.
  */
 @Composable
-private fun Actions(content: PostCardContent, canReport: Boolean, onEvent: (PostEvent) -> Unit, showCounts: Boolean) {
+@Suppress("LongParameterList") // The post, the viewer, and each count's own tap.
+fun PostActionRow(
+    post: PostView,
+    viewerDid: String,
+    canReport: Boolean,
+    onEvent: (PostEvent) -> Unit,
+    modifier: Modifier = Modifier,
+    likes: CountTap? = null,
+    comments: CountTap? = null,
+    reposts: CountTap? = null,
+    quotes: CountTap? = null,
+) {
+    val content = remember(post, viewerDid) { PostCardContent.of(post, viewerDid, null) }
+    Actions(content, canReport, onEvent, modifier, PostCountTaps(likes, comments, reposts, quotes))
+}
+
+/** The counts that open their lists on the post page; none on a card. */
+@Immutable private class PostCountTaps(val likes: CountTap?, val comments: CountTap?, val reposts: CountTap?, val quotes: CountTap?)
+
+/**
+ * The post's one quiet row (feed/feed-cards): Like, the comment count, Repost and Quote, each an icon with its count (none at zero); a
+ * button only where it's offered (Like and Repost on someone else's post, Quote once the post is listed), its count alone otherwise; then ⋯
+ * with Report or Delete when the card offers either. With [taps] (the post page) each count opens its list.
+ */
+@Composable
+private fun Actions(
+    content: PostCardContent,
+    canReport: Boolean,
+    onEvent: (PostEvent) -> Unit,
+    modifier: Modifier = Modifier,
+    taps: PostCountTaps? = null,
+) {
     val post = content.post
-    CardActionRow(Modifier.padding(top = 4.dp)) {
-        CardAction(
-            AppIcon.Like,
-            content.likes().takeIf { showCounts },
-            PostCardContent.like().string(),
-            ({ onEvent(PostEvent.Like(post)) }).takeIf { content.offersLike },
-            Modifier.testTag(TestTags.POST_LIKE),
-            given = content.liked,
-        )
-        CardAction(
-            AppIcon.Comment,
-            content.comments().takeIf { showCounts },
-            PostCardContent.openComments().string(),
-            { onEvent(PostEvent.OpenComments(post)) },
-            Modifier.testTag(TestTags.CARD_COMMENTS),
-        )
-        CardAction(
-            AppIcon.Repost,
-            content.reposts().takeIf { showCounts },
-            content.repostLabel().string(),
-            ({ onEvent(PostEvent.Repost(post)) }).takeIf { content.offersRepost },
-            Modifier.testTag(TestTags.POST_REPOST),
-            given = content.reposted,
-        )
-        CardAction(
-            AppIcon.Quote,
-            content.quotes().takeIf { showCounts },
-            PostCardContent.quote().string(),
-            ({ onEvent(PostEvent.Quote(post)) }).takeIf { content.offersQuote },
-            Modifier.testTag(TestTags.POST_QUOTE),
-        )
-        Spacer(Modifier.weight(1f))
+    CardActionRow(
+        like = {
+            CardAction(
+                AppIcon.Like,
+                content.likes(),
+                PostCardContent.like().string(),
+                ({ onEvent(PostEvent.Like(post)) }).takeIf { content.offersLike },
+                Modifier.testTag(TestTags.POST_LIKE),
+                given = content.liked,
+                countTap = taps?.likes,
+            )
+        },
+        comment = {
+            CardAction(
+                AppIcon.Comment,
+                content.comments(),
+                PostCardContent.openComments().string(),
+                { onEvent(PostEvent.OpenComments(post)) },
+                Modifier.testTag(TestTags.CARD_COMMENTS),
+                countTap = taps?.comments,
+            )
+        },
+        repost = {
+            CardAction(
+                AppIcon.Repost,
+                content.reposts(),
+                content.repostLabel().string(),
+                ({ onEvent(PostEvent.Repost(post)) }).takeIf { content.offersRepost },
+                Modifier.testTag(TestTags.POST_REPOST),
+                given = content.reposted,
+                countTap = taps?.reposts,
+            )
+        },
+        quote = {
+            CardAction(
+                AppIcon.Quote,
+                content.quotes(),
+                PostCardContent.quote().string(),
+                ({ onEvent(PostEvent.Quote(post)) }).takeIf { content.offersQuote },
+                Modifier.testTag(TestTags.POST_QUOTE),
+                countTap = taps?.quotes,
+            )
+        },
         // Delete only on the viewer's own quote (feed/quote-posts), Report only on someone else's post.
-        if (content.offersMenu(canReport)) {
-            Box {
-                var open by remember { mutableStateOf(false) }
-                AppIconButton(AppIcon.More, PostCardContent.more().string(), onClick = { open = true })
-                val label = content.menuItem().string()
-                AppMenu(
-                    expanded = open,
-                    onDismiss = { open = false },
-                    items =
-                        persistentListOf(
-                            AppMenuItem(label) {
-                                open = false
-                                onEvent(content.menuEvent())
-                            },
-                        ),
-                )
-            }
-        }
+        menu = if (content.offersMenu(canReport)) ({ PostMenu(content, onEvent) }) else null,
+        modifier = modifier,
+    )
+}
+
+/** The post's ⋯: Report on someone else's post, Delete on the viewer's own quote. */
+@Composable
+private fun PostMenu(content: PostCardContent, onEvent: (PostEvent) -> Unit) {
+    Box {
+        var open by remember { mutableStateOf(false) }
+        AppIconButton(AppIcon.More, PostCardContent.more().string(), onClick = { open = true })
+        val label = content.menuItem().string()
+        AppMenu(
+            expanded = open,
+            onDismiss = { open = false },
+            items =
+                persistentListOf(
+                    AppMenuItem(label) {
+                        open = false
+                        onEvent(content.menuEvent())
+                    },
+                ),
+        )
     }
 }
 

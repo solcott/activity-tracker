@@ -5,6 +5,9 @@ import com.slack.circuit.test.FakeNavigator
 import io.github.solcott.activitytracker.app.settings.SportZonesEvent
 import io.github.solcott.activitytracker.app.settings.SportZonesPresenter
 import io.github.solcott.activitytracker.app.settings.SportZonesScreen
+import io.github.solcott.activitytracker.app.settings.ZoneTexts
+import io.github.solcott.activitytracker.app.settings.ZoneThreshold
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.training.PaceUnit
 import io.github.solcott.activitytracker.data.training.ZoneKind
 import io.github.solcott.activitytracker.data.training.ZoneModels
@@ -124,6 +127,35 @@ class SportZonesPresenterTest {
     }
 
     @Test
+    fun aSavedPaceIsntAChangeUntilEdited() = runTest {
+        fixture.privateDetails = saved
+        val repos = fixture.repos(defaultUnits = UnitSystem.Imperial)
+        val navigator = FakeNavigator(SportZonesScreen(Sport.RUN))
+        presenterTestOf({ SportZonesPresenter(SportZonesScreen(Sport.RUN), navigator, repos.profiles, repos.units, clock) }) {
+            val loaded = awaitUntil { it.loaded }
+            assertEquals(emptyList(), loaded.changes, "the pace, rounded through 8:12, is as saved")
+            assertFalse(loaded.canSave)
+
+            loaded.thresholdPace.setTextAndPlaceCursorAtEnd("8:00")
+            loaded.eventSink(SportZonesEvent.HeartRateModelChanged(HeartRateZoneModel.PERCENT_MAX))
+            val two = awaitUntil { it.changes.size == 2 }
+            assertEquals(
+                listOf(AppText.named("zones_summary_threshold_pace"), AppText.named("zones_heart_rate_heading")),
+                two.changes,
+            )
+            assertTrue(two.canSave)
+
+            two.eventSink(SportZonesEvent.Back)
+            awaitUntil { it.confirmDiscard }.eventSink(SportZonesEvent.KeepEditing)
+            awaitUntil { !it.confirmDiscard }.thresholdPace.setTextAndPlaceCursorAtEnd("8:12")
+            awaitUntil { it.changes.size == 1 }.eventSink(SportZonesEvent.Back)
+            awaitUntil { it.confirmDiscard }.eventSink(SportZonesEvent.Discard)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun aNewSportStartsEmptyAndOffersOnlyItsZones() = runTest {
         fixture.privateDetails = saved
         val repos = fixture.repos(defaultUnits = UnitSystem.Metric)
@@ -188,12 +220,47 @@ class SportZonesPresenterTest {
         val navigator = FakeNavigator(SportZonesScreen(Sport.RUN))
         presenterTestOf({ SportZonesPresenter(SportZonesScreen(Sport.RUN), navigator, repos.profiles, repos.units, clock) }) {
             awaitUntil { it.loaded }.eventSink(SportZonesEvent.Remove)
+            awaitUntil { it.confirmRemove }.eventSink(SportZonesEvent.ConfirmRemove(yes = true))
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
         assertEquals(0, repos.activities.sync(), "the queued save is sent")
         val training = fixture.privateDetailsPuts.single().getValue("details").jsonObject.getValue("training").jsonObject
         assertEquals(listOf(Sport.RIDE), sportsOf(training).map { it.getValue("sport").jsonPrimitive.content })
+    }
+
+    @Test
+    fun removeAsksFirstAndCancellingKeepsTheZones() = runTest {
+        fixture.privateDetails = saved
+        val repos = fixture.repos()
+        val navigator = FakeNavigator(SportZonesScreen(Sport.RUN))
+        presenterTestOf({ SportZonesPresenter(SportZonesScreen(Sport.RUN), navigator, repos.profiles, repos.units, clock) }) {
+            awaitUntil { it.loaded }.eventSink(SportZonesEvent.Remove)
+            awaitUntil { it.confirmRemove }.eventSink(SportZonesEvent.ConfirmRemove(yes = false))
+            val after = awaitUntil { !it.confirmRemove }
+            assertTrue(after.saved, "cancelling keeps the sport's zones")
+            cancelAndIgnoreRemainingEvents()
+        }
+        navigator.assertPopIsEmpty()
+        assertTrue(fixture.privateDetailsPuts.isEmpty(), "nothing is written")
+    }
+
+    @Test
+    fun anInvalidFieldHoldsSaveAndTheBarSaysWhichToFix() = runTest {
+        fixture.privateDetails = saved
+        val repos = fixture.repos()
+        val navigator = FakeNavigator(SportZonesScreen(Sport.RUN))
+        presenterTestOf({ SportZonesPresenter(SportZonesScreen(Sport.RUN), navigator, repos.profiles, repos.units, clock) }) {
+            val loaded = awaitUntil { it.loaded }
+            loaded.thresholdPace.setTextAndPlaceCursorAtEnd("soon")
+            val held = awaitUntil { !it.valid }
+            assertFalse(held.canSave)
+            assertEquals(ZoneThreshold.Pace, held.invalidThreshold)
+            assertEquals(ZoneTexts.fixToSave(ZoneThreshold.Pace), held.changesLine)
+            assertEquals(ZoneTexts.invalid(ZoneThreshold.Pace), held.problem(ZoneThreshold.Pace, "soon"))
+            assertNull(held.problem(ZoneThreshold.MaxHeartRate, ""), "a blank field takes the default")
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
     @Test

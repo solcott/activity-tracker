@@ -172,6 +172,7 @@ class ZonesPagesTextsTest {
     fun theDefaultsFormSavesOnlyWhatItTakes() {
         val state = zonesState(maxHeartRate = "190")
         assertTrue(state.canSave)
+        assertFalse(state.copy(changes = persistentListOf()).canSave, "nothing changed, nothing to save")
         assertFalse(zonesState(maxHeartRate = "300").canSave)
         assertFalse(zonesState(maxHeartRate = "190", saving = true).canSave)
         assertFalse(zonesState(maxHeartRate = "190", content = ContentState(Unit, null, LoadStatus.Loading)).canSave)
@@ -191,6 +192,7 @@ class ZonesPagesTextsTest {
         assertEquals(AppText.named("sport_zones_remove", LabelText.sport(Sport.RUN)), SportZonesTexts.remove(Sport.RUN))
         assertEquals(AppText.named("sport_zones_threshold_pace", km), SportZonesTexts.paceLabel(PaceUnit.PerKilometer))
         assertTrue(state.canSave)
+        assertFalse(state.copy(changes = persistentListOf()).canSave, "nothing changed, nothing to save")
         assertTrue(state.isValid(ZoneThreshold.Pace, "4:30"))
         assertFalse(state.isValid(ZoneThreshold.Pace, "4:3"))
     }
@@ -256,6 +258,7 @@ class ZonesPagesTextsTest {
             content = content,
             saving = saving,
             error = null,
+            changes = persistentListOf(ZoneTexts.thresholdName(ZoneThreshold.MaxHeartRate)),
             eventSink = {},
         )
 
@@ -282,6 +285,7 @@ class ZonesPagesTextsTest {
             content = ContentState(Unit, Origin.Network, LoadStatus.Idle),
             saving = false,
             error = null,
+            changes = persistentListOf(ZoneTexts.thresholdName(ZoneThreshold.Pace)),
             eventSink = {},
         )
 

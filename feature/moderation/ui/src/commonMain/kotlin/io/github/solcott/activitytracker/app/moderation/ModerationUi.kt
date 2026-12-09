@@ -84,7 +84,7 @@ private fun Subject(subject: ModerationSubject, modifier: Modifier = Modifier) {
 
             is ModerationSubject.Activity -> {
                 VisibilityBadge(subject.visibility, includePublic = true)
-                ActivityCard(subject.activity, onClick = {}, onAuthorClick = null, onLike = null, onOpenMedia = {})
+                ActivityCard(subject.activity, onClick = {}, onAuthorClick = null, onLike = null, onOpenMedia = {}, showActions = false)
             }
 
             is ModerationSubject.Comment -> {

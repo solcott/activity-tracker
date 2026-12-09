@@ -51,7 +51,7 @@ class ClubUiTest {
         val tab = mutableListOf<ClubsHomeEvent>()
         val home = ClubsHomeSamples.all.getValue(SampleKind.LOADED).copy(needsSignIn = true, eventSink = { tab += it })
         show({ ClubsHomeUi(home) }) {
-            onNodeWithText("Create club").assertDoesNotExist()
+            onNodeWithContentDescription("Create club").assertDoesNotExist()
             onNodeWithText("Sign in again").performClick()
         }
         assertEquals(ClubsHomeEvent.SignInAgain, tab.last())

@@ -1,12 +1,13 @@
 import SwiftUI
 
 /// One person, drawn the same way in every list of people (DESIGN.md "Person row", graph/people-lists; the shared `PersonRow`): a 44-point
-/// avatar, the name in semibold with an optional relationship `badge` (a quiet `MarkBadge`), the handle, then a muted line of their sports
+/// avatar, the name in semibold with an optional relationship `badge` (a quiet `MarkBadge`) or `status` (a state such as Banned, a `StatusBadge`), the handle, then a muted line of their sports
 /// as icons and their latest `activity`, and one `trailing` action (Follow, Remove, Unblock, an Inbox's answer) that takes its own taps.
 /// Tapping the rest of the row opens what `opens` opens. What the badge and the activity line say is Kotlin's (`PeopleTexts`).
 struct PersonRow<Trailing: View>: View {
     private let account: ProfileViewBasic
     private let badge: (any AppText)?
+    private let status: StatusMark?
     private let activity: (any AppText)?
     private let sports: [String]
     private let opens: (() -> Void)?
@@ -15,11 +16,12 @@ struct PersonRow<Trailing: View>: View {
     /// `activity` is the line under the handle beside the sport icons: the latest activity, or a list's own note. `sports` defaults to
     /// the account's own, at most `PeopleTexts.MAX_SPORT_ICONS`.
     init(
-        _ account: ProfileViewBasic, badge: (any AppText)? = nil, activity: (any AppText)? = nil, sports: [String]? = nil,
-        opens: (() -> Void)? = nil, @ViewBuilder trailing: () -> Trailing
+        _ account: ProfileViewBasic, badge: (any AppText)? = nil, status: StatusMark? = nil, activity: (any AppText)? = nil,
+        sports: [String]? = nil, opens: (() -> Void)? = nil, @ViewBuilder trailing: () -> Trailing
     ) {
         self.account = account
         self.badge = badge
+        self.status = status
         self.activity = activity
         self.sports =
             sports ?? PeopleTexts.shared.sports(account: account, max: PeopleTexts.shared.MAX_SPORT_ICONS).elements(as: String.self)
@@ -63,11 +65,11 @@ struct PersonRow<Trailing: View>: View {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 8) {
                         nameText.fixedSize()
-                        MarkBadge(text: badge)
+                        badges
                     }
                     VStack(alignment: .leading, spacing: 2) {
                         nameText
-                        MarkBadge(text: badge)
+                        badges
                     }
                 }
                 Text(LabelText.shared.handle(handle: account.handle.value))
@@ -91,6 +93,13 @@ struct PersonRow<Trailing: View>: View {
         .accessibilityElement(children: .combine)
     }
 
+    @ViewBuilder private var badges: some View {
+        MarkBadge(text: badge)
+        if let status {
+            StatusBadge(mark: status)
+        }
+    }
+
     private var nameText: some View {
         Text(verbatim: AppPackage.getShownName(account)).font(.body.weight(.semibold)).foregroundStyle(.primary).lineLimit(3)
     }
@@ -109,10 +118,10 @@ struct PersonRow<Trailing: View>: View {
 extension PersonRow where Trailing == EmptyView {
     /// A row with no action of its own.
     init(
-        _ account: ProfileViewBasic, badge: (any AppText)? = nil, activity: (any AppText)? = nil, sports: [String]? = nil,
-        opens: (() -> Void)? = nil
+        _ account: ProfileViewBasic, badge: (any AppText)? = nil, status: StatusMark? = nil, activity: (any AppText)? = nil,
+        sports: [String]? = nil, opens: (() -> Void)? = nil
     ) {
-        self.init(account, badge: badge, activity: activity, sports: sports, opens: opens) { EmptyView() }
+        self.init(account, badge: badge, status: status, activity: activity, sports: sports, opens: opens) { EmptyView() }
     }
 }
 

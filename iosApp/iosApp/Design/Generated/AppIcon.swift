@@ -33,6 +33,9 @@ enum AppIcon: CaseIterable {
     case lock
     case `public`
     case closed
+    case schedule
+    case archive
+    case block
     case addPhoto
     case camera
     case info
@@ -58,6 +61,7 @@ enum AppIcon: CaseIterable {
     case series
     case quote
     case comment
+    case reply
     case star
     case feed
     case clubs
@@ -96,6 +100,9 @@ enum AppIcon: CaseIterable {
         case .lock: "lock.fill"
         case .`public`: "globe"
         case .closed: "xmark.octagon.fill"
+        case .schedule: "clock"
+        case .archive: "archivebox"
+        case .block: "nosign"
         case .addPhoto: "photo.badge.plus"
         case .camera: "camera.fill"
         case .info: "info.circle"
@@ -121,6 +128,7 @@ enum AppIcon: CaseIterable {
         case .series: "repeat"
         case .quote: "quote.bubble"
         case .comment: "bubble.left"
+        case .reply: "arrowshape.turn.up.left"
         case .star: "star"
         case .feed: "house"
         case .clubs: "person.3"

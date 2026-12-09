@@ -183,12 +183,6 @@ object ClubDiscussionTexts {
     /** The key of the embed choice that shares nothing. */
     const val NO_EMBED: String = ""
 
-    /** "2 likes" beside the thread's like, or null with none. */
-    fun likes(thread: ClubThreadView): AppText? = thread.likeCount.takeIf { it > 0 }?.let(CommentsTexts::likeCount)
-
-    /** The thread's like button's name: Like thread, or Unlike thread once [liked]. */
-    fun likeLabel(liked: Boolean): AppText = AppText.named(if (liked) "club_thread_unlike" else "club_thread_like")
-
     /** The thread menu's items for the page as the viewer may act on it, in order. */
     fun menu(page: ClubThreadPage): List<ClubThreadMenuItem> = buildList {
         if (page.canPin) {

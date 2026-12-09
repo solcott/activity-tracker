@@ -2,8 +2,8 @@ import SwiftUI
 
 /// Logging an activity by hand (feed/activity-visibility, ui/card-pages), the shared activity form (`ActivityFormSections`) over the states
 /// `ManualActivityPresenter` publishes: the units, distance, duration and temperature in its figures card, Photos, then the sport, title
-/// and description, gear and who sees it strips, with a failed save at the top and Save in the bar, held back until a duration is entered
-/// (`ManualActivityState.valid`).
+/// and description, gear and who sees it strips, with a failed save at the top and Save in the publish bar at the bottom (`SaveBar(publishes:)`),
+/// held back until a duration is entered, which its line then asks for (`ManualActivityState.canPublish`).
 /// What follows a rule is Kotlin's (`ManualActivityTexts`), shared with the Compose form.
 struct ManualActivityView: View {
     let state: ManualActivityState
@@ -35,15 +35,12 @@ struct ManualActivityView: View {
             } more: {
                 EmptyView()
             }
-            if state.saving {
-                FormProgressSection()
-            }
         }
-        .pageTitle(Text(.manualTitle)) {
-            AppBarAction(LabelText.shared.save(saving: state.saving), enabled: state.canSave) {
-                send(ManualActivityEvent.Save.shared)
-            }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            // The publish bar (DESIGN.md "Save bar"): what it saves over the sport, audience and photos, or that a duration is needed.
+            SaveBar(publishes: state) { send(ManualActivityEvent.Save.shared) }
         }
+        .pageTitle(Text(.manualTitle))
     }
 
     /// The figures the athlete types: the units, then distance, duration and temperature with the units in their labels.

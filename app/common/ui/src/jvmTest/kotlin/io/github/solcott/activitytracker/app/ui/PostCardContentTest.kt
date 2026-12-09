@@ -338,10 +338,10 @@ class PostCardContentTest {
             card.quotedOpen(),
             card.embedUnknownText(),
             card.repostLabel(),
-            card.likes().spoken,
-            card.comments().spoken,
-            card.reposts().spoken,
-            card.quotes().spoken,
+            card.likes()?.spoken,
+            card.comments()?.spoken,
+            card.reposts()?.spoken,
+            card.quotes()?.spoken,
             card.menuItem(),
         )
 

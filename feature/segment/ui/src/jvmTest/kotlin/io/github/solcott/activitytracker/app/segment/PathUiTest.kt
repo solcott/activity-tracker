@@ -8,13 +8,18 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.solcott.activitytracker.app.fixtures.ContentStates
@@ -33,11 +38,30 @@ class PathUiTest {
     @Test
     fun theTrailSaysWhatItIsAndListsItsSegmentGroups() = runComposeUiTest {
         setContent { AppPreview { PathUi(PathSamples.loaded) } }
-        onNodeWithText("Trail · ", substring = true).assertExists()
+        onNode(hasText("Trail · ", substring = true) and hasAnyAncestor(hasTestTag(TestTags.PLACE_SIGN)), useUnmergedTree = true)
+            .assertExists()
+        onNode(hasText("Length") and hasAnyAncestor(hasTestTag(TestTags.PLACE_SIGN)), useUnmergedTree = true).assertExists()
+        onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("© OpenStreetMap contributors", substring = true))
         onNodeWithText("© OpenStreetMap contributors", substring = true).assertExists()
         row("Ann's").assertExists()
         row("Ann's: Lupine Hiking → Potato Hill").assertExists()
         onNodeWithText("Show all sports").assertDoesNotExist()
+    }
+
+    /** segments/path-page: a road of unknown surface takes the paved sign, its centre line under the name. */
+    @Test
+    fun aRoadTakesThePavedSign() = runComposeUiTest {
+        setContent { AppPreview { PathUi(PathSamples.pavedRoad) } }
+        onNodeWithTag(TestTags.PLACE_SIGN_CENTRE_LINE, useUnmergedTree = true).assertExists()
+        onNode(hasText("Road · ", substring = true) and hasAnyAncestor(hasTestTag(TestTags.PLACE_SIGN)), useUnmergedTree = true)
+            .assertExists()
+    }
+
+    /** segments/path-page: a closed segment adds the sign's Closed figure. */
+    @Test
+    fun aClosedSegmentShowsOnTheSign() = runComposeUiTest {
+        setContent { AppPreview { PathUi(PathSamples.conditions) } }
+        onNode(hasText("Closed") and hasAnyAncestor(hasTestTag(TestTags.PLACE_SIGN)), useUnmergedTree = true).assertExists()
     }
 
     /** segments/path-page: each raced row ends with its leader, and the viewer's place shows under the details only when they're ranked. */
@@ -67,7 +91,7 @@ class PathUiTest {
         setContent { AppPreview(units = UnitSystem.Imperial) { PathUi(PathSamples.profile) } }
         onNodeWithTag(TestTags.PATH_PROFILE).assertExists()
         onNodeWithText("Elevation").assertExists()
-        onNodeWithText("Trail · 5.40 mi · 2,969 ft up · 2,959 ft down · Ride, Run, Hike").assertExists()
+        onNodeWithText("2,969 ft up · 2,959 ft down").assertExists()
     }
 
     @Test

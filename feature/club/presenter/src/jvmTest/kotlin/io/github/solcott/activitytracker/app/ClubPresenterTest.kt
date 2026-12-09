@@ -1022,8 +1022,6 @@ class ClubPresenterTest {
             searchedRun.await()
             found.eventSink(ClubDiscoverEvent.Open(found.results.items.single().did.value))
             assertEquals(ClubDiscoverOuterEvent.Open("did:plc:lonepeak"), outerEvents.awaitEvent())
-            found.eventSink(ClubDiscoverEvent.Create)
-            assertEquals(ClubDiscoverOuterEvent.Create, outerEvents.awaitEvent())
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -1075,8 +1073,6 @@ class ClubPresenterTest {
             assertTrue(page.discover.focusOnOpen)
             page.eventSink(ClubSearchEvent.Open("did:plc:lonepeak"))
             assertEquals(ClubScreen("did:plc:lonepeak"), navigator.awaitNextScreen())
-            page.eventSink(ClubSearchEvent.Create)
-            assertEquals(CreateClubScreen, navigator.awaitNextScreen())
             page.eventSink(ClubSearchEvent.Back)
             navigator.awaitPop()
         }

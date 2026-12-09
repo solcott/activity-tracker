@@ -30,6 +30,14 @@ object SegmentPageTexts {
             PlaceTexts.status(segment.status) ?: AppText.named("segment_status_active"),
         )
 
+    /**
+     * The sign's kicker (segments/segment-page): what it is and its rating's level, "Ride · Intermediate", or what it is alone when nothing
+     * rates it ("Ski lift").
+     */
+    fun signKicker(segment: SegmentView): AppText =
+        AppText.dotted(listOfNotNull(SegmentTexts.type(segment.record.sport, segment.record.kind), TrailRating.of(segment)?.label))
+            ?: SegmentTexts.type(segment.record.sport, segment.record.kind)
+
     /** The word before the trails a segment lies on ("on Hogback Ridge Trail"). */
     val onTrails: AppText = AppText.named("segment_on_trails")
 

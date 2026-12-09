@@ -24,12 +24,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.text.LabelText
+import io.github.solcott.activitytracker.app.ui.ChangesSaveBar
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
+import io.github.solcott.activitytracker.app.ui.DiscardChangesDialog
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.MenuField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
@@ -41,7 +44,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
@@ -72,6 +74,10 @@ import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
+/**
+ * The default thresholds and the zones they give, with Save in [ChangesSaveBar] at the bottom naming what changed (DESIGN.md "Save bar").
+ * Back asks before dropping changes.
+ */
 @CircuitInject(ZonesScreen::class, SessionScope::class)
 @Composable
 fun ZonesUi(state: ZonesState, modifier: Modifier = Modifier) {
@@ -83,15 +89,9 @@ fun ZonesUi(state: ZonesState, modifier: Modifier = Modifier) {
                 title = stringResource(Res.string.zones_default_title),
                 onBack = { state.eventSink(ZonesEvent.Back) },
                 scrollBehavior = scrollBehavior,
-                actions = {
-                    if (state.loaded) {
-                        AppTextButton(onClick = { state.eventSink(ZonesEvent.Save) }, enabled = state.canSave) {
-                            Text(LabelText.save(state.saving).string())
-                        }
-                    }
-                },
             )
         },
+        bottomBar = { if (state.loaded) ChangesSaveBar(state, onSave = { state.eventSink(ZonesEvent.Save) }) },
     ) { padding ->
         ContentStateLayout(state.content, UiError.Kind.LoadProfile, { state.eventSink(ZonesEvent.Retry) }, contentPadding = padding) {
             ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -143,6 +143,12 @@ fun ZonesUi(state: ZonesState, modifier: Modifier = Modifier) {
             }
         }
     }
+    if (state.confirmDiscard) {
+        DiscardChangesDialog(
+            onDiscard = { state.eventSink(ZonesEvent.Discard) },
+            onKeepEditing = { state.eventSink(ZonesEvent.KeepEditing) },
+        )
+    }
 }
 
 /** A threshold's field, and whether imported activities may update it. */
@@ -161,14 +167,18 @@ private fun ThresholdField(
             enabled = state.loaded,
             label = stringResource(label),
             isError = !state.isValid(threshold, field.text.toString()),
+            supportingText = state.problem(threshold, field.text.toString())?.string(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             lineLimits = TextFieldLineLimits.SingleLine,
         )
         val checked = state.autoUpdates(threshold)
+        // Named by its threshold for a screen reader, which otherwise hears four switches called the same.
+        val name = ZoneTexts.autoUpdateName(threshold).string()
         AppSwitchRow(
             stringResource(Res.string.zones_auto_update),
             checked,
             { state.eventSink(ZonesEvent.AutoUpdateChanged(threshold.token, it)) },
+            modifier = Modifier.semantics { contentDescription = name },
             enabled = state.loaded,
             placement = HighlightPlacement.Bleed,
         )
@@ -220,7 +230,7 @@ internal fun ZoneKindsCard(modifier: Modifier = Modifier, strips: ZoneKindsScope
             val name = strip.kind.name
             AppSummaryStrip(
                 title = ZoneTexts.heading(strip.kind).string(),
-                summary = ZoneTexts.kindSummary(strip.model, strip.zones).string(),
+                summary = ZoneTexts.kindSummary(strip.model, strip.zones, open = open == name).string(),
                 isOpen = open == name,
                 onToggle = { open = if (open == name) null else name },
             ) {

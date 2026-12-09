@@ -6,9 +6,6 @@ import androidx.compose.ui.Modifier
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.string
-import io.github.solcott.activitytracker.composeApp.resources.Res
-import io.github.solcott.activitytracker.composeApp.resources.gear_retired
-import org.jetbrains.compose.resources.stringResource
 
 /**
  * [row] as every gear list draws it ([GearItemRow]): its thumbnail, name, kind and audience mark, the Retired badge when [showRetired] and
@@ -34,7 +31,6 @@ internal fun GearRowItem(
         photoUrl = row.photoUrl,
         visibility = row.visibility,
         retired = showRetired && row.retired,
-        retiredLabel = stringResource(Res.string.gear_retired),
         totalValue = parts?.value?.string(),
         totalUnit = parts?.unit?.string(),
         placement = placement,

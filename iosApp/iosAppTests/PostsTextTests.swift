@@ -17,7 +17,7 @@ struct PostsTextTests {
         for name in Samples.postCards.keys {
             let content = try card(name)
             #expect(!(read(content.author()) ?? "").isEmpty, "\(name) has no author")
-            #expect(!(read(content.likes().spoken) ?? "").isEmpty, "\(name) has no like count")
+            #expect(content.likes() == nil || !(read(content.likes()?.spoken) ?? "").isEmpty, "\(name) has an empty like count")
         }
     }
 
@@ -30,10 +30,10 @@ struct PostsTextTests {
         #expect(read(content.badgeDescription()) == "Visible to: Followers")
         #expect(read(content.proposes()) == "Proposes “Wiggly Woods”")
         #expect(read(content.proposalStatus()) == "Open for votes · 4 up · 1 down")
-        #expect(read(content.likes().spoken) == "3 likes" && read(content.likes().value) == "3")
-        #expect(read(content.comments().spoken) == "2 comments")
-        #expect(read(content.reposts().spoken) == "1 repost")
-        #expect(read(content.quotes().spoken) == "2 quotes")
+        #expect(read(content.likes()?.spoken) == "3 likes" && read(content.likes()?.value) == "3")
+        #expect(read(content.comments()?.spoken) == "2 comments")
+        #expect(read(content.reposts()?.spoken) == "1 repost")
+        #expect(read(content.quotes()?.spoken) == "2 quotes")
         #expect(content.offersLike && content.liked && content.canVote)
     }
 

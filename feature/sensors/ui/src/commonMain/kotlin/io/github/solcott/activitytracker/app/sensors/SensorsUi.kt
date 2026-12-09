@@ -116,7 +116,7 @@ private fun Group(state: SensorsState, group: SensorGroup) {
                     summary = SensorsTexts.pairedLine(paired).string(),
                     placement = HighlightPlacement.Fill,
                     trailing = {
-                        AppTextButton({ state.eventSink(SensorsEvent.Forget(group.kind)) }) { Text(SensorsTexts.forget.string()) }
+                        AppSecondaryButton({ state.eventSink(SensorsEvent.Forget(group.kind)) }) { Text(SensorsTexts.forget.string()) }
                     },
                 )
                 AppStripDivider()

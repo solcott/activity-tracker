@@ -57,7 +57,7 @@ struct ModerationView: View {
         if let shown = subject as? ModerationSubject.Activity {
             Section {
                 ActivityCardView(
-                    content: ActivityCardContent(activity: shown.activity, isOwn: false), authorClickable: false, likeable: false,
+                    content: ActivityCardContent(activity: shown.activity, isOwn: false), authorClickable: false, showsActions: false,
                     send: { _ in })
             } header: {
                 badge(shown.visibility)

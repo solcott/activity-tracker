@@ -52,7 +52,7 @@ enum class ClubsView {
     /** The invite row, Coming up, the athlete's clubs and requests, Create club. */
     Yours,
 
-    /** Club search in the tab ([ClubDiscoverSubScreen]), then Create club. */
+    /** Club search in the tab ([ClubDiscoverSubScreen]). */
     Discover,
 }
 

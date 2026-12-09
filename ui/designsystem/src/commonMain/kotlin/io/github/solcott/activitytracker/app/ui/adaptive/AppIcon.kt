@@ -76,6 +76,12 @@ enum class AppIcon(
     Public(MaterialIcons.Public, "globe"),
     /** A trail or segment riders say is closed (segments/trail-reports), drawn in the error colour beside "Closed". */
     Closed(MaterialIcons.Dangerous, "xmark.octagon.fill"),
+    /** A state that waits or a time that moved (Pending, Time changed), on a status badge. */
+    Schedule(MaterialIcons.Schedule, "clock"),
+    /** A thing put away (retired gear), on a status badge. */
+    Archive(MaterialIcons.Archive, "archivebox"),
+    /** Someone a club banned, on a status badge. */
+    Block(MaterialIcons.Block, "nosign"),
     AddPhoto(Icons.Filled.Add, "photo.badge.plus"),
     Camera(MaterialIcons.PhotoCamera, "camera.fill"),
     /** A note that informs, such as why an import looks like a duplicate, in ink muted beside its words. */
@@ -123,6 +129,7 @@ enum class AppIcon(
     Series(MaterialIcons.Repeat, "repeat"),
     Quote(MaterialIcons.FormatQuote, "quote.bubble"),
     Comment(MaterialIcons.ChatBubbleOutline, "bubble.left"),
+    Reply(MaterialIcons.Reply, "arrowshape.turn.up.left"),
     Star(MaterialIcons.StarBorder, "star", Icons.Filled.Star, "star.fill"),
     Feed(Icons.Outlined.Home, "house", Icons.Filled.Home, "house.fill"),
     Clubs(MaterialIcons.PeopleOutline, "person.3", MaterialIcons.People, "person.3.fill"),

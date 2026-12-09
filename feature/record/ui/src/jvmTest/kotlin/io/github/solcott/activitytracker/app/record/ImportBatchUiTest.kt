@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.record
 
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
@@ -13,6 +14,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.solcott.activitytracker.activityfile.ExportKind
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSaveBarTags
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -128,7 +130,7 @@ class ImportBatchUiTest {
         setContent { AppPreview { ImportActivityUi(ImportActivitySamples.all.getValue("batchSaveFailed")) } }
         // Said in the save bar, by Save.
         onNodeWithTag(ImportBatchTags.SAVE_BAR).assertExists()
-        onNodeWithText("Saved 3 of 5. The rest weren't saved:", substring = true).assertExists()
+        onNodeWithText("Saved 3 of 5. Save again to save the rest. Couldn't save activity").assertExists()
     }
 
     @Test
@@ -170,7 +172,10 @@ class ImportBatchUiTest {
         onNodeWithText("2 duplicates need a look").assertExists()
         onNodeWithText("Review").performSemanticsAction(SemanticsActions.OnClick)
         assertTrue(ImportActivityEvent.ReviewDuplicates in events)
-        onNodeWithText("3 to save · 3 new · 2 ignored").assertExists()
+        onNodeWithText("3 to save").assertExists()
+        onNodeWithText("3 new · 2 ignored").assertExists()
+        onNodeWithTag(AppSaveBarTags.SAVE).assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
+        assertTrue(events.any { it is ImportActivityEvent.SaveBatch })
     }
 
     /** feed/batch-import, One week: two taps on the grid, then the chip's clear. */

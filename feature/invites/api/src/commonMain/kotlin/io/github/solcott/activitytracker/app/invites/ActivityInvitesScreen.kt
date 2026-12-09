@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
+import io.github.solcott.activitytracker.app.PublishesNew
 import io.github.solcott.activitytracker.app.RouteMap
 import io.github.solcott.activitytracker.app.SignInAgainNotice
 import io.github.solcott.activitytracker.app.UiError
@@ -76,10 +77,38 @@ data class AcceptInviteState(
     /** Why accepting or declining failed; loading failures are [content]'s. */
     val error: UiError? = null,
     val eventSink: (AcceptInviteEvent) -> Unit = {},
-) : CircuitUiState {
+) : CircuitUiState, PublishesNew {
     /** Accepting or declining is running, so neither can start again and the form is held. */
     val busy: Boolean
         get() = accepting || declining
+
+    /** The publish bar's title (DESIGN.md "Save bar"): "Adds your copy". */
+    override val publishTitle: AppText
+        get() = AcceptInviteTexts.publishTitle
+
+    /**
+     * Under it, the activity it copies and who will see the copy: "Gravel loop · Public". The original's title, not the field's, so the
+     * line needs no redraw while the athlete types.
+     */
+    override val publishLine: AppText?
+        get() =
+            AppText.dotted(
+                listOfNotNull(
+                    invite?.record?.title?.takeIf { it.isNotBlank() }?.let(AppText::written),
+                    LabelText.visibility(visibility.activity),
+                ),
+            )
+
+    /** Join, or "Joining…" while it runs. */
+    override val publishLabel: AppText
+        get() = AcceptInviteTexts.accept(accepting)
+
+    override val publishing: Boolean
+        get() = accepting
+
+    /** Join waits for the invite and for nothing else to run. */
+    override val canPublish: Boolean
+        get() = invite != null && !busy
 
     /** The invite once loaded; null before, or when it's gone. */
     val invite: InviteView?
@@ -125,6 +154,9 @@ object AcceptInviteTexts {
 
     /** The invite was cancelled, lapsed or accepted. */
     val gone: AppText = AppText.named("accept_invite_gone")
+
+    /** The publish bar's title: accepting adds the athlete's own copy. */
+    val publishTitle: AppText = AppText.named("accept_invite_publish_title")
 
     /** Join, the page's one filled action, or "Joining…" while it runs. */
     fun accept(accepting: Boolean): AppText = AppText.named(if (accepting) "accept_invite_joining" else "accept_invite_join")

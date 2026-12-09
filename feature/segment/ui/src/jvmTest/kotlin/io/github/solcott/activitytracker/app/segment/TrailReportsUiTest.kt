@@ -1,7 +1,7 @@
 package io.github.solcott.activitytracker.app.segment
 
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -30,8 +30,10 @@ import kotlinx.collections.immutable.persistentListOf
  */
 @OptIn(ExperimentalTestApi::class)
 class TrailReportsUiTest {
-    private fun SemanticsNodeInteractionsProvider.scrollToCard() =
+    private fun ComposeUiTest.scrollToCard() {
+        expandSheet()
         onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag(CONDITIONS_CARD_TAG))
+    }
 
     @Test
     fun muddyLeadsWithItsRidersTagsNoteAndPhotos() = runComposeUiTest {
@@ -55,13 +57,11 @@ class TrailReportsUiTest {
     }
 
     @Test
-    fun theCardSitsAfterTheProfileAndBeforeTheBoards() = runComposeUiTest {
-        setContent { AppPreview { SegmentUi(TrailReportSamples.conditions) } }
-        val list = onNode(hasScrollToNodeAction())
-        list.performScrollToNode(hasTestTag(CONDITIONS_CARD_TAG))
+    fun theCardSitsAfterTheBoards() = runComposeUiTest {
+        setContent { TallPage { SegmentUi(TrailReportSamples.conditions) } }
+        expandSheet()
         val card = onNodeWithTag(CONDITIONS_CARD_TAG).fetchSemanticsNode().boundsInRoot.top
-        list.performScrollToNode(hasText("Leaderboard"))
-        assertEquals(true, onNodeWithText("Leaderboard").fetchSemanticsNode().boundsInRoot.top > card, "Conditions before the boards")
+        assertEquals(true, onNodeWithText("Leaderboard").fetchSemanticsNode().boundsInRoot.top < card, "the boards before Conditions")
     }
 
     @Test

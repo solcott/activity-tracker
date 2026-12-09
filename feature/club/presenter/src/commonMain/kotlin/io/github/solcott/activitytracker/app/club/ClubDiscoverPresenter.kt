@@ -20,7 +20,7 @@ import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 /**
  * Club search (clubs/club-search), for the Clubs tab's Discover view and the search page: by name, narrowed to one sport, and nearest first
  * with Near me, which ranks from where the athlete's latest mapped activity started, is offered only when there is one, and starts on. With
- * nothing searched, nothing loads. Opening a club and Create go to the page around it, which holds the navigator.
+ * nothing searched, nothing loads. Opening a club goes to the page around it, which holds the navigator.
  */
 @SubCircuitInject(ClubDiscoverSubScreen::class, SessionScope::class)
 @Inject
@@ -50,14 +50,12 @@ class ClubDiscoverPresenter(
             sport = sport,
             nearMe = nearMe && home != null,
             offersNearMe = home != null,
-            canCreate = !clubs.needsSignIn,
             focusOnOpen = screen.focusOnOpen,
         ) { event ->
             when (event) {
                 ClubDiscoverEvent.LoadMore -> results.loadMore()
                 ClubDiscoverEvent.Retry -> results.retry()
                 is ClubDiscoverEvent.Open -> outerEventSink(ClubDiscoverOuterEvent.Open(event.club))
-                ClubDiscoverEvent.Create -> if (!clubs.needsSignIn) outerEventSink(ClubDiscoverOuterEvent.Create)
                 is ClubDiscoverEvent.SportChosen -> sport = event.sport
                 ClubDiscoverEvent.ClearSport -> sport = null
                 is ClubDiscoverEvent.NearMeChanged -> nearMe = event.on

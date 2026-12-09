@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -15,8 +14,8 @@ import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.ActivityForm
 import io.github.solcott.activitytracker.app.ui.ActivityFormSport
 import io.github.solcott.activitytracker.app.ui.ErrorText
+import io.github.solcott.activitytracker.app.ui.PublishBar
 import io.github.solcott.activitytracker.app.ui.UnitSystemPicker
-import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
@@ -42,8 +41,11 @@ fun ManualActivityUi(state: ManualActivityState, modifier: Modifier = Modifier) 
                 scrollBehavior = scrollBehavior,
             )
         },
+        bottomBar = { PublishBar(state, onPublish = { state.eventSink(ManualActivityEvent.Save) }) },
     ) { padding ->
         ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // A failed save at the top, as every form says one (DESIGN.md "Save bar").
+            state.error?.let { ErrorText(it) }
             // The shared activity form (ui/card-pages): the typed figures in its figures card, then Photos and the strips.
             ActivityForm(
                 title = state.title,
@@ -79,13 +81,6 @@ fun ManualActivityUi(state: ManualActivityState, modifier: Modifier = Modifier) 
                     )
                 },
             )
-            state.error?.let { ErrorText(it) }
-            AppButton(
-                onClick = { state.eventSink(ManualActivityEvent.Save) },
-                enabled = state.canSave,
-            ) {
-                Text(LabelText.save(state.saving).string())
-            }
         }
     }
 }

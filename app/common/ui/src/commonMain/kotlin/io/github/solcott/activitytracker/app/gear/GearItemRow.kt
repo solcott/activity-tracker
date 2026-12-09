@@ -52,7 +52,6 @@ fun GearItemRow(
     photoUrl: String? = null,
     visibility: String? = null,
     retired: Boolean = false,
-    retiredLabel: String? = null,
     totalValue: String? = null,
     totalUnit: String? = null,
     placement: HighlightPlacement = HighlightPlacement.Fill,
@@ -79,7 +78,7 @@ fun GearItemRow(
             }
             trailing?.invoke(this)
         },
-        title = { ItemRowTitle(name, retiredLabel.takeIf { retired }) },
+        title = { ItemRowTitle(name, null, status = GearTexts.retired.takeIf { retired }) },
     ) {
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),

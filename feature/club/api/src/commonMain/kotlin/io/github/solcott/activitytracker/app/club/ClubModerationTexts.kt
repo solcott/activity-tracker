@@ -5,6 +5,8 @@ import io.github.solcott.activitytracker.app.report.ReportTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.DurationText
+import io.github.solcott.activitytracker.app.ui.StatusKind
+import io.github.solcott.activitytracker.app.ui.StatusMark
 import io.github.solcott.activitytracker.data.clubs.ReviewAnswer
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadView
 import io.github.solcott.activitytracker.lexicon.app.LabelView
@@ -338,6 +340,6 @@ object ClubModerationTexts {
     /** What a banned athlete sees in place of Join. */
     val banned: AppText = AppText.named("club_banned_note")
 
-    /** Marks a join request from someone the club banned. */
-    val bannedBadge: AppText = AppText.named("club_banned_badge")
+    /** Marks a join request from someone the club banned: a state, so a status badge beside their name, never a role's quiet badge. */
+    val bannedBadge: StatusMark = StatusMark(AppText.named("club_banned_badge"), StatusKind.Banned)
 }

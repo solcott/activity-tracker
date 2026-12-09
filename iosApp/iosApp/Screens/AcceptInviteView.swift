@@ -3,9 +3,10 @@ import SwiftUI
 /// Joining someone's activity (feed/activity-invites), drawn from the states `AcceptInvitePresenter` publishes: who added the athlete as
 /// their `PersonRow`, what joining does in one line with More for what the copy keeps and leaves out, the overlap notice, then the native
 /// activity form narrowed to what a copy holds (`ActivityFormSections` with no details: the route and figures, Title and Who sees it, no
-/// Photos, Sport, Gear or description), a failure with Sign in again when that is what failed, Join as the one prominent action and
-/// Decline as a quiet one when the session can decline, all held while either runs. A gone invite says so. What it says is Kotlin's
-/// (`AcceptInviteTexts`, `ActivityInvitesTexts`, `AcceptInviteState`), shared with the Compose page.
+/// Photos, Sport, Gear or description), and a failure with Sign in again when that is what failed. Join is the publish bar's one action
+/// (`SaveBar(publishes:)`: "Adds your copy" over the activity and who will see it), and Decline a quiet one beside the inviter when the
+/// session can decline, both held while either runs. A gone invite says so. What it says is Kotlin's (`AcceptInviteTexts`,
+/// `ActivityInvitesTexts`, `AcceptInviteState`), shared with the Compose page.
 struct AcceptInviteView: View {
     let state: AcceptInviteState
     @State private var moreOpen = false
@@ -22,12 +23,23 @@ struct AcceptInviteView: View {
                 }
             }
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if state.invite != nil {
+                SaveBar(publishes: state) { send(AcceptInviteEvent.Accept.shared) }
+            }
+        }
         .pageTitle(Text(AcceptInviteTexts.shared.title))
     }
 
     @ViewBuilder private func loaded(_ invite: InviteView) -> some View {
         Section {
-            PersonRow(invite.inviter, badge: state.inviterBadge, activity: AcceptInviteTexts.shared.addedYou)
+            // Decline beside who added the athlete: the decline is about the invite.
+            PersonRow(invite.inviter, badge: state.inviterBadge, activity: AcceptInviteTexts.shared.addedYou) {
+                if state.canDecline {
+                    AppTextButton(AcceptInviteTexts.shared.decline) { send(AcceptInviteEvent.Decline.shared) }
+                        .disabled(state.busy)
+                }
+            }
         } footer: {
             intro
         }
@@ -54,17 +66,6 @@ struct AcceptInviteView: View {
                     AppSecondaryButton(.actionSignInAgain) { send(AcceptInviteEvent.SignInAgain.shared) }
                 }
             }
-        }
-        Section {
-            VStack(spacing: 8) {
-                AppButton(AcceptInviteTexts.shared.accept(accepting: state.accepting), wide: true) { send(AcceptInviteEvent.Accept.shared) }
-                if state.canDecline {
-                    AppTextButton(AcceptInviteTexts.shared.decline) { send(AcceptInviteEvent.Decline.shared) }
-                }
-            }
-            .disabled(state.busy)
-            .frame(maxWidth: .infinity)
-            .listStatusRow()
         }
     }
 

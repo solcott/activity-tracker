@@ -81,6 +81,8 @@
                     AppListRow(Text(verbatim: "Hide from leaderboards")) { Toggle(isOn: .constant(true)) { EmptyView() }.labelsHidden() }
                     AppListRow(Text(verbatim: "Version"), summary: Text(verbatim: "1.0"))
                     AppListRow(Text(verbatim: "Privacy zones"), summary: Text(verbatim: "2 zones"), selected: true, opens: {})
+                    AddRow(.gearCollectionNew) {}
+                    AddRowLabel(title: Text(.zonesAddSport), help: Text(.zonesSportsHelp))
                 } header: {
                     Text(verbatim: "Settings")
                 }
@@ -537,6 +539,21 @@
             .background(Color(.systemGroupedBackground))
         }
 
+        /// The three place signs (ui/card-pages): a trail's, a paved trail's whose name wraps over its centre line, and a dive site's.
+        static var placeSigns: some View {
+            VStack(spacing: 12) {
+                if let sign = Samples.segment["loaded"]?.sign(units: .Metric) { PlaceSignView(sign: sign) }
+                if let sign = Samples.path["pavedLongName"]?.sign(units: .Metric) { PlaceSignView(sign: sign) }
+                if let sign = Samples.diveSite["loaded"]?.sign(units: .Metric) { PlaceSignView(sign: sign) }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        }
+
+        /// A page whose headline names it (ui/card-pages), at rest or [scrolled] past the headline: its bar takes the name only then.
+        static func headlinePage(scrolled: Bool) -> some View {
+            HeadlinePage().defaultScrollAnchor(scrolled ? .bottom : .top)
+        }
+
         /// Trail ratings (segments/trail-ratings): each level's swatch, an unrated one, and the legend of a sample map, every level (the
         /// Trail page's; browse's map has none).
         static var ratings: some View {
@@ -822,6 +839,12 @@
                     MarkBadge(text: written("Follows you"))
                     MarkBadge(text: written("Approves followers"), icon: .lock)
                 }
+                FlowRow(spacing: 6, lineSpacing: 6) {
+                    StatusBadge(mark: StatusMark(text: written("Pending"), kind: .Pending))
+                    StatusBadge(mark: StatusMark(text: written("Full"), kind: .Full))
+                    StatusBadge(mark: StatusMark(text: written("Open"), kind: .Open))
+                    StatusBadge(mark: StatusMark(text: written("Closed"), kind: .Closed))
+                }
                 FlowRow(spacing: 8, lineSpacing: 8) {
                     SportCapsule {
                         SportIcon(KotlinActivityType(sport: "run", subSport: nil), size: 18).foregroundStyle(.secondary)
@@ -903,18 +926,35 @@
             .padding(24)
         }
 
-        /// Like buttons liked and not, full and in a comment row's compact form, and More as a menu's label.
+        /// The action row (DESIGN.md "Action row"): Like given with its count, a comment count, Repost and Quote with none (zero), and
+        /// More as a menu's label; then a comment's row, Like and Reply.
         static var likes: some View {
-            HStack(spacing: 16) {
-                LikeButton(liked: false, label: .likeContentDescription) {}
-                LikeButton(liked: true, label: .likeContentDescription) {}
-                LikeButton(liked: false, label: .likeContentDescription, compact: true) {}
-                LikeButton(liked: true, label: .likeContentDescription, compact: true) {}
-                Menu {
-                    Button(String(localized: .actionEdit)) {}
-                } label: {
-                    AppIconLabel(.more)
+            let texts = CommentsTexts.shared
+            let card = PostCardContent.Companion.shared
+            return VStack(alignment: .leading, spacing: 16) {
+                CardActionRow(
+                    like: CardAction(
+                        icon: .like, count: CardCount.Companion.shared.of(count: 3, name: "like_count"), label: texts.like, given: true,
+                        action: {}),
+                    comment: CardAction(
+                        icon: .comment, count: CardCount.Companion.shared.of(count: 12, name: "comments_count"),
+                        label: card.openComments(), action: {}),
+                    repost: CardAction(icon: .repost, count: nil, label: card.quote(), action: {}),
+                    quote: CardAction(icon: .quote, count: nil, label: card.quote(), action: {})
+                ) {
+                    Menu {
+                        Button(String(localized: .actionEdit)) {}
+                    } label: {
+                        AppIconLabel(.more)
+                    }
+                    .tint(.secondary)
                 }
+                CardActionRow(
+                    like: CardAction(
+                        icon: .like, count: CardCount.Companion.shared.of(count: 2, name: "like_count"), label: texts.like, action: {}),
+                    comment: CardAction(icon: .reply, count: nil, label: texts.reply, text: texts.reply, action: {})
+                )
+                .font(.footnote)
             }
             .padding(24)
         }
@@ -1069,5 +1109,34 @@
             ForEach(DesignGallery.contentNames, id: \.self) { DesignGallery.content($0) }
         }
         .tabViewStyle(.page)
+    }
+    /// A scrolling page with its name as a headline at the top, titling its bar by `headlineTitle` (`DesignGallery.headlinePage`).
+    private struct HeadlinePage: View {
+        @State private var gone = false
+        @State private var headlineBottom: CGFloat = 0
+
+        var body: some View {
+            NavigationStack {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(verbatim: "Ridge Trail")
+                            .font(.largeTitle.bold())
+                            .accessibilityAddTraits(.isHeader)
+                            .onGeometryChange(for: CGFloat.self) {
+                                $0.frame(in: .scrollView).height
+                            } action: {
+                                headlineBottom = $0
+                            }
+                        ForEach(1...30, id: \.self) { row in
+                            AppCard { Text(verbatim: "Card \(row)").frame(maxWidth: .infinity, alignment: .leading) }
+                        }
+                    }
+                    .padding(16)
+                }
+                .headlineTitle($gone, headlineBottom: headlineBottom + 16)
+                .background(Color(.systemGroupedBackground))
+                .pageTitle(Text(verbatim: "Ridge Trail"), titleShown: gone)
+            }
+        }
     }
 #endif

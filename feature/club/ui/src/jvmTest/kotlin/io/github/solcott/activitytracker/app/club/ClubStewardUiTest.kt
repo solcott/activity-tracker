@@ -132,13 +132,17 @@ class ClubStewardUiTest {
     @Test
     fun theApplicationSubmitsOnlyOnceFilledIn() {
         show({ StewardshipApplicationUi(StewardshipApplicationSamples.all.getValue("blank")) }) {
+            // The publish bar says what it sends, or why it can't yet (adopt-save-bar).
+            onNodeWithText("Sends your application").assertExists()
+            onNodeWithText("Add a trail or an area to submit").assertExists()
             onNodeWithText("Submit").assertIsNotEnabled()
         }
         val events = mutableListOf<StewardshipApplicationEvent>()
         val filled = StewardshipApplicationSamples.all.getValue(SampleKind.LOADED).copy(eventSink = { events += it })
         show({ StewardshipApplicationUi(filled) }) {
-            onNodeWithText("Ghost Falls").performClick()
-            onNodeWithText("Clear area").performClick()
+            onNodeWithText("1 trail · Area").assertExists()
+            onNodeWithText("Ghost Falls").performSemanticsAction(SemanticsActions.OnClick)
+            onNodeWithText("Clear area").performSemanticsAction(SemanticsActions.OnClick)
             onNodeWithText("Submit").performClick()
         }
         assertEquals(

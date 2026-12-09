@@ -27,15 +27,15 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.text.LabelText
+import io.github.solcott.activitytracker.app.ui.ChangesSaveBar
 import io.github.solcott.activitytracker.app.ui.DiscardChangesDialog
 import io.github.solcott.activitytracker.app.ui.EditFormScaffold
 import io.github.solcott.activitytracker.app.ui.ErrorText
+import io.github.solcott.activitytracker.app.ui.adaptive.AppAddRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCheckbox
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSaveBar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
@@ -69,8 +69,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The collection form (gear-redesign): About it (Name and notes, one strip, open on a new collection), then Items, a card of its members
- * moved or removed in place with Add items at its end, and Save in [AppSaveBar] naming what changed: at the bottom, or at the top of the
- * side pane from Expanded. Back asks before dropping changes.
+ * moved or removed in place with Add items at its end, and Save in [ChangesSaveBar] naming what changed: at the bottom, or at the top of
+ * the side pane from Expanded. Back asks before dropping changes.
  */
 @CircuitInject(EditGearCollectionScreen::class, SessionScope::class)
 @Composable
@@ -97,14 +97,7 @@ fun EditGearCollectionUi(state: EditGearCollectionState, modifier: Modifier = Mo
 
 @Composable
 private fun CollectionSaveBar(state: EditGearCollectionState, inPane: Boolean) {
-    AppSaveBar(
-        title = state.changesTitle.string(),
-        line = state.changesLine.string(),
-        saveLabel = LabelText.save(state.saving).string(),
-        onSave = { state.eventSink(EditGearCollectionEvent.Save) },
-        enabled = state.canSave,
-        inPane = inPane,
-    )
+    ChangesSaveBar(state, onSave = { state.eventSink(EditGearCollectionEvent.Save) }, inPane = inPane)
 }
 
 @Composable
@@ -161,7 +154,7 @@ private fun ColumnScope.CollectionForm(state: EditGearCollectionState) {
             }
             AppStripDivider()
             if (state.canAdd) {
-                ActionRow(stringResource(Res.string.gear_collection_add_items), onClick = { adding = true }, enabled = enabled)
+                AppAddRow(stringResource(Res.string.gear_collection_add_items), onClick = { adding = true }, enabled = enabled)
             } else {
                 Text(
                     stringResource(Res.string.gear_collection_full),

@@ -13,6 +13,8 @@ import io.github.solcott.activitytracker.app.fixtures.fakeProfileBasic
 import io.github.solcott.activitytracker.app.fixtures.fakeVotedPost
 import io.github.solcott.activitytracker.app.fixtures.pagedSamples
 import io.github.solcott.activitytracker.app.people.RowFollows
+import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.data.profile.DetailGroup
 import io.github.solcott.activitytracker.data.profile.DetailsVisibility
 import io.github.solcott.activitytracker.data.units.UnitSystem
@@ -302,6 +304,8 @@ object EditProfileSamples {
             content = content,
             saving = false,
             error = null,
+            // The bio edited and the sports changed.
+            changes = persistentListOf(AppText.named("edit_profile_description"), AppText.named("edit_profile_sports")),
             eventSink = {},
         )
 
@@ -320,8 +324,8 @@ object EditProfileSamples {
     /**
      * What [all]'s content-loading states don't show: imperial units with a self-described gender and no country or birthdate; a saved
      * photo and a picked one; the location public until now and set to Followers; approving followers with gender to Followers (so no
-     * note); saving; a failed save; and a session that must sign in again. Kept apart from [all], whose keys are the content-loading
-     * conformance set.
+     * note); saving; a failed save; a session that must sign in again; nothing changed; five changes, so the bar names three and "2 more";
+     * and Back asking before dropping the changes. Kept apart from [all], whose keys are the content-loading conformance set.
      */
     val variants: Map<String, EditProfileState>
         get() =
@@ -348,6 +352,19 @@ object EditProfileSamples {
                 "saveFailed" to loaded.copy(error = UiError(UiError.Kind.SaveProfile, DataError.Network)),
                 "needsSignIn" to loaded.copy(needsSignIn = true),
                 "saveWaiting" to loaded.copy(saveWaiting = true),
+                "unchanged" to loaded.copy(changes = persistentListOf()),
+                "manyChanges" to
+                    loaded.copy(
+                        changes =
+                            persistentListOf(
+                                AppText.named("edit_profile_change_photo"),
+                                AppText.named("edit_profile_display_name"),
+                                AppText.named("edit_profile_description"),
+                                LabelText.detailGroup(DetailGroup.Location),
+                                AppText.named("edit_profile_approve_followers"),
+                            ),
+                    ),
+                "confirmDiscard" to loaded.copy(confirmDiscard = true),
             )
 
     /** An 8 × 8 teal PNG, standing in for a picked photo's bytes. */

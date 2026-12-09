@@ -8,6 +8,8 @@ import io.github.solcott.activitytracker.app.profile.EditProfileEvent
 import io.github.solcott.activitytracker.app.profile.EditProfilePresenter
 import io.github.solcott.activitytracker.app.profile.EditProfileScreen
 import io.github.solcott.activitytracker.app.profile.EditProfileState
+import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.data.profile.DetailGroup
 import io.github.solcott.activitytracker.data.profile.ProfileSports
 import io.github.solcott.activitytracker.data.units.UnitSystem
@@ -314,6 +316,71 @@ class EditProfilePresenterTest {
             "bafkavatar",
             fixture.putRecords.single()["avatar"]?.jsonObject?.get("ref")?.jsonObject?.get("\$link")?.jsonPrimitive?.content,
         )
+    }
+
+    @Test
+    fun theBarNamesThreeChangesThenHowManyMore() = runTest {
+        fixture.profileRecord = """{"displayName":"Alice","description":"Runner"}"""
+        val repos = fixture.repos()
+        presenterTestOf({
+            EditProfilePresenter(FakeNavigator(EditProfileScreen), repos.profiles, repos.units, repos.auth, repos.recentTypes)
+        }) {
+            val loaded = awaitUntil { it.loaded }
+            assertEquals(emptyList(), loaded.changes, "opening the form changes nothing")
+            assertFalse(loaded.canSave)
+
+            loaded.displayName.setTextAndPlaceCursorAtEnd("Alice B")
+            loaded.description.setTextAndPlaceCursorAtEnd("Runner and rider")
+            loaded.eventSink(EditProfileEvent.ToggleSport("ride"))
+            awaitUntil { it.changes.size == 3 }.eventSink(EditProfileEvent.ApproveFollowersChanged(true))
+            val four = awaitUntil { it.changes.size == 4 }
+            assertEquals(
+                listOf("edit_profile_display_name", "edit_profile_description", "edit_profile_sports", "edit_profile_approve_followers"),
+                four.changes.map { (it as AppText.Named).name },
+            )
+            assertEquals(AppText.count("edit_changes", 4), four.changesTitle)
+            assertEquals(ChangeTexts.line(four.changes), four.changesLine)
+            assertEquals("edit_changes_and_more", (four.changesLine as AppText.Plural).name, "three names, then 1 more")
+            assertTrue(four.canSave)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aDetailsAudienceCountsAsThatDetailAndAWeightInPoundsIsntAChange() = runTest {
+        fixture.profileRecord = """{"displayName":"Alice","units":"imperial"}"""
+        fixture.privateDetails = """{"details":{"weight":61500},"visibility":{"weight":"mutuals"}}"""
+        val repos = fixture.repos()
+        presenterTestOf({
+            EditProfilePresenter(FakeNavigator(EditProfileScreen), repos.profiles, repos.units, repos.auth, repos.recentTypes)
+        }) {
+            val loaded = awaitUntil { it.loaded && it.weight.text.isNotEmpty() }
+            assertEquals(emptyList(), loaded.changes, "the weight, rounded through pounds, is as saved")
+
+            loaded.eventSink(EditProfileEvent.VisibilityChanged(DetailGroup.Body, Visibility.SELF))
+            assertEquals(listOf(LabelText.detailGroup(DetailGroup.Body)), awaitUntil { it.changes.isNotEmpty() }.changes)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun backAsksOnlyWithChanges() = runTest {
+        fixture.profileRecord = """{"displayName":"Alice"}"""
+        val repos = fixture.repos()
+        val navigator = FakeNavigator(EditProfileScreen)
+        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes) }) {
+            val loaded = awaitUntil { it.loaded }
+            loaded.displayName.setTextAndPlaceCursorAtEnd("Al")
+            awaitUntil { it.changes.isNotEmpty() }.eventSink(EditProfileEvent.Back)
+            awaitUntil { it.confirmDiscard }.eventSink(EditProfileEvent.KeepEditing)
+            val kept = awaitUntil { !it.confirmDiscard }
+            assertEquals("Al", kept.displayName.text.toString())
+
+            kept.displayName.setTextAndPlaceCursorAtEnd("Alice")
+            awaitUntil { it.changes.isEmpty() }.eventSink(EditProfileEvent.Back)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
     @Test

@@ -1,16 +1,15 @@
 package io.github.solcott.activitytracker.app.club
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -23,6 +22,7 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
+import io.github.solcott.activitytracker.app.ui.StatusBadge
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
@@ -94,27 +94,26 @@ private fun TrailRow(state: ClubState, row: ClubTrailRow) {
                         listOf(CustomAccessibilityAction(change) { state.eventSink(ClubEvent.ChangeTrailStatus(row.uri)).let { true } })
                 }
             },
-        trailing = { StatusPill(state, row) },
+        trailing = { TrailStatus(state, row) },
     )
 }
 
-/** The row's status as a small pill: Closed filled in ink, Open outlined; for a poster, it opens the status sheet ("Change status"). */
+/**
+ * The row's status as a status badge (Closed in the error tint, Open with the check); for a poster it opens the status sheet ("Change
+ * status"), with the touch target around it.
+ */
 @Composable
-private fun StatusPill(state: ClubState, row: ClubTrailRow) {
-    val ink = MaterialTheme.colorScheme.onSurface
-    val shape = RoundedCornerShape(50)
-    val base =
-        if (row.closed) Modifier.background(ink, shape) else Modifier.border(BorderStroke(1.dp, MaterialTheme.colorScheme.outline), shape)
-    val pill =
-        if (state.canPostTrails) {
-            Modifier.clickable(role = Role.Button) { state.eventSink(ClubEvent.ChangeTrailStatus(row.uri)) }
-        } else {
-            Modifier
+private fun TrailStatus(state: ClubState, row: ClubTrailRow) {
+    if (state.canPostTrails) {
+        Box(
+            Modifier.minimumInteractiveComponentSize().clickable(role = Role.Button) {
+                state.eventSink(ClubEvent.ChangeTrailStatus(row.uri))
+            },
+            contentAlignment = Alignment.Center,
+        ) {
+            StatusBadge(row.statusMark)
         }
-    Text(
-        row.status.string(),
-        style = MaterialTheme.typography.labelMedium,
-        color = if (row.closed) MaterialTheme.colorScheme.surface else ink,
-        modifier = pill.then(base).padding(horizontal = 10.dp, vertical = 3.dp),
-    )
+    } else {
+        StatusBadge(row.statusMark)
+    }
 }

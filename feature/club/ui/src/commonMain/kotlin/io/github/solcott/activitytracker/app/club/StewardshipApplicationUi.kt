@@ -17,6 +17,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.ui.ErrorText
+import io.github.solcott.activitytracker.app.ui.PublishBar
 import io.github.solcott.activitytracker.app.ui.SearchField
 import io.github.solcott.activitytracker.app.ui.SegmentsMap
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
@@ -39,7 +40,6 @@ import io.github.solcott.activitytracker.composeApp.resources.steward_apply_area
 import io.github.solcott.activitytracker.composeApp.resources.steward_apply_contact
 import io.github.solcott.activitytracker.composeApp.resources.steward_apply_relationship
 import io.github.solcott.activitytracker.composeApp.resources.steward_apply_search
-import io.github.solcott.activitytracker.composeApp.resources.steward_apply_submit
 import io.github.solcott.activitytracker.composeApp.resources.steward_apply_title
 import io.github.solcott.activitytracker.composeApp.resources.steward_apply_trails
 import io.github.solcott.activitytracker.composeApp.resources.steward_clear_area
@@ -52,7 +52,7 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The stewardship application (clubs/trail-stewards): Trails (a name search whose results tick to add, over the trails added), Area (the
  * map, with Use this area taking its view), then who the organization is, its relationship to the land manager and a contact, with Submit
- * in the bar and the note that the application is as readable as the club's page.
+ * in the publish bar at the bottom (DESIGN.md "Save bar") and the note that the application is as readable as the club's page.
  */
 @CircuitInject(StewardshipApplicationScreen::class, SessionScope::class)
 @Composable
@@ -67,13 +67,9 @@ fun StewardshipApplicationUi(state: StewardshipApplicationState, modifier: Modif
                 subtitle = state.clubName.ifEmpty { null },
                 onBack = { send(StewardshipApplicationEvent.Back) },
                 scrollBehavior = scrollBehavior,
-                actions = {
-                    AppTextButton(onClick = { send(StewardshipApplicationEvent.Submit) }, enabled = state.canSubmit) {
-                        Text(stringResource(Res.string.steward_apply_submit))
-                    }
-                },
             )
         },
+        bottomBar = { PublishBar(state, onPublish = { send(StewardshipApplicationEvent.Submit) }) },
     ) { padding ->
         ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (state.needsClubSignIn) ClubSignInNote(state.signingIn, { send(StewardshipApplicationEvent.SignInAsClub) })

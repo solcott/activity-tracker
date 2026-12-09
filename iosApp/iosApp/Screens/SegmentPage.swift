@@ -1,20 +1,26 @@
 import SwiftUI
 
 /// A segment's page (segments/segment-page, segments/segment-efforts, segments/segment-elevation, segments/segment-names,
-/// segments/segment-mayors, segments/segment-leaderboards), drawn from the states `SegmentPresenter` publishes, in the shared page's order:
-/// Star in the bar, its line on the native route map (expanding to the enlarged map), the heading (what it is and its status, its name,
-/// "originally" its old one, the trails it lies on), the segment group's choices, the figure row, the native elevation chart
-/// (`LineChartView`) headed by its high and low points, its Conditions (`TrailConditionsSection`, segments/trail-reports, with the report
-/// sheet over the page), the Leaderboard and Mayor cards for an active run, its Trail details in their cards (`TrailDetailsSection`), the
-/// names (`PlaceNamesSection`, not for a lift), the viewer's efforts, then who created it, its data's credit and licence, and the status
-/// of a segment that isn't active with Open the original. Every word and condition is Kotlin's (`SegmentPageTexts`, `TrailReportTexts`,
-/// `EffortTexts`, `PlaceTexts`, `SegmentState`'s getters), shared with the Compose page. The place-name sheet and its delete confirmation
-/// show over it (`placeNames(_:)`).
+/// segments/segment-mayors, segments/segment-leaderboards), drawn from the states `SegmentPresenter` publishes, as the shared page lays it
+/// out (ui/card-pages): its line on the native route map filling the page, and over it a sheet (`MapSheetLayout`) headed by the segment's
+/// place sign (`PlaceSignView`: what it is, its name, its status and figures, "originally" its old name and the trails it lies on), on a
+/// wider window the sign and the list in a 380-point column beside the map. The sheet's list, in the shared page's order: who looks after
+/// it, the segment group's choices, the Leaderboard and Mayor cards for an active run, the viewer's efforts, its Conditions
+/// (`TrailConditionsSection`, segments/trail-reports, with the report sheet over the page), the native elevation chart (`LineChartView`)
+/// headed by its high and low points, its Trail details in their cards (`TrailDetailsSection`), the names (`PlaceNamesSection`, not for a
+/// lift), then who created it, its data's credit and licence, and the status of a segment that isn't active with Open the original. The
+/// bar shows Star and no title, since the sign names the page; the title stays for VoiceOver. Every word and condition is Kotlin's
+/// (`SegmentPageTexts`, `TrailReportTexts`, `EffortTexts`, `PlaceTexts`, `SegmentState`'s getters and `sign`), shared with the Compose
+/// page. The place-name sheet and its delete confirmation show over it (`placeNames(_:)`).
 ///
 /// Named `SegmentPage` because `SegmentView` is the lexicon class it shows.
 struct SegmentPage: View {
     let state: SegmentState
     @Environment(\.stats) private var stats
+    /// Whether the sign and list are a column beside the map (`SidePane`'s rule), rather than a sheet over it.
+    @State private var wide = false
+    /// Where the sheet rests over the map on a phone.
+    @State private var detent = MapSheetDetent.middle
 
     var body: some View {
         ContentStateView(state.content, errorKind: .LoadSegment, retry: retry) {
@@ -23,8 +29,16 @@ struct SegmentPage: View {
                 loaded(segment)
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .onGeometryChange(for: Bool.self) {
+            SidePane.fits($0.size)
+        } action: {
+            wide = $0
+        }
         .cardSpacing()
-        .pageTitle(Text(verbatim: state.segment.map { PlaceNameTexts.shared.currentName(segment: $0) } ?? "")) {
+        .pageTitle(
+            Text(verbatim: state.segment.map { PlaceNameTexts.shared.currentName(segment: $0) } ?? ""), titleShown: state.segment == nil
+        ) {
             if state.segment != nil, let starred = state.starred {
                 AppIconButton(.star, label: SegmentPageTexts.shared.star(starred: starred), filled: starred) {
                     send(SegmentEvent.ToggleStar.shared)
@@ -36,21 +50,57 @@ struct SegmentPage: View {
         .trailReportSheet(state.reports)
     }
 
-    private func loaded(_ segment: SegmentView) -> some View {
+    @ViewBuilder private func loaded(_ segment: SegmentView) -> some View {
+        if let sign = state.sign(units: stats.units) {
+            if wide {
+                HStack(spacing: 0) {
+                    VStack(spacing: 0) {
+                        signView(sign)
+                        list(segment)
+                    }
+                    .frame(width: PlacePage.paneWidth)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    Divider()
+                    map(coveredTop: 0, coveredBottom: 0)
+                }
+            } else {
+                MapSheetLayout(detent: $detent, grabberColor: PlaceSignStyle.of(sign.look).muted) { top, bottom in
+                    map(coveredTop: top, coveredBottom: bottom)
+                } sheet: {
+                    list(segment)
+                } head: {
+                    signView(sign)
+                }
+            }
+        }
+    }
+
+    private func signView(_ sign: PlaceSign) -> some View {
+        PlaceSignView(sign: sign) {
+            SegmentSignLines(state: state, style: PlaceSignStyle.of(sign.look)) { send(SegmentEvent.OpenTrail(uri: $0)) }
+        }
+    }
+
+    /// The segment's line filling the page, framed between the bars and the sheet where it opens.
+    @ViewBuilder private func map(coveredTop: CGFloat, coveredBottom: CGFloat) -> some View {
+        if let map = state.routeMap {
+            RouteMapView(map: map, height: nil, interactive: true, overlayTop: coveredTop, overlayBottom: coveredBottom)
+        } else {
+            Color(.secondarySystemBackground)
+        }
+    }
+
+    private func list(_ segment: SegmentView) -> some View {
         let texts = SegmentPageTexts.shared
         let lift = state.isLift
         // The parts in the order segments/segment-page gives them, as the shared page lays them out.
         return List {
             RefreshStatusView(state: state.content, errorKind: .LoadSegment, showsProgress: state.showsRefreshProgress, retry: retry)
                 .listStatusRow()
-            if let map = state.routeMap {
+            // Who looks after it (segments/trail-updates).
+            if let steward = state.steward {
                 Section {
-                    RouteMapView(map: map, expand: { send(SegmentEvent.OpenMap.shared) }).listRowInsets(EdgeInsets())
-                }
-            }
-            Section {
-                SegmentHeading(state: state, segment: segment, openClub: { send(SegmentEvent.OpenClub(did: $0)) }) {
-                    send(SegmentEvent.OpenTrail(uri: $0))
+                    StewardLineView(line: steward) { send(SegmentEvent.OpenClub(did: $0)) }
                 }
             }
             if let group = state.group, group.offered {
@@ -58,23 +108,34 @@ struct SegmentPage: View {
                     GroupChoices(group: group, send: send)
                 }
             }
+            if state.showsBoards {
+                Section {
+                    SegmentBoards(state: state, send: send)
+                }
+                // The middle detent shows the sign and the boards, or the first effort without them (ui/card-pages).
+                .mapSheetLead()
+            }
             Section {
-                SegmentFigures(figures: state.figures(units: stats.units))
+                let efforts = state.efforts.elements(as: EffortView.self)
+                if efforts.isEmpty {
+                    Text(texts.noEfforts).foregroundStyle(.secondary).leadUnless(state.showsBoards)
+                }
+                ForEach(efforts, id: \.self) { effort in
+                    EffortRowView(effort: effort) { send(SegmentEvent.OpenActivity(uri: effort.activity)) }
+                        .leadUnless(state.showsBoards || effort != efforts.first)
+                }
+            } header: {
+                SectionHeader(Text(texts.efforts(lift: lift)))
+            }
+            // What riders say it's like now (segments/trail-reports).
+            if let card = state.reports.card {
+                TrailConditionsSection(fields: state.reports, card: card) { send(SegmentEvent.OpenWorkday(uri: $0)) }
             }
             if let profile = state.profile, let chart = state.chart(units: stats.units) {
                 Section {
                     LineChartView(chart: chart).padding(.vertical, 4)
                 } header: {
                     SectionHeader(Text(texts.extremes(profile: profile, units: stats.units)))
-                }
-            }
-            // What riders say it's like now (segments/trail-reports).
-            if let card = state.reports.card {
-                TrailConditionsSection(fields: state.reports, card: card) { send(SegmentEvent.OpenWorkday(uri: $0)) }
-            }
-            if state.showsBoards {
-                Section {
-                    SegmentBoards(state: state, send: send)
                 }
             }
             // After a recent ride, the details riders check (segments/trail-detail-suggestions).
@@ -93,17 +154,6 @@ struct SegmentPage: View {
                     canPropose: state.canPropose, canVote: state.canVote)
             }
             Section {
-                let efforts = state.efforts.elements(as: EffortView.self)
-                if efforts.isEmpty {
-                    Text(texts.noEfforts).foregroundStyle(.secondary)
-                }
-                ForEach(efforts, id: \.self) { effort in
-                    EffortRowView(effort: effort) { send(SegmentEvent.OpenActivity(uri: effort.activity)) }
-                }
-            } header: {
-                SectionHeader(Text(texts.efforts(lift: lift)))
-            }
-            Section {
                 SegmentFooter(state: state, segment: segment, openOriginal: { send(SegmentEvent.OpenOriginal.shared) })
             }
         }
@@ -116,6 +166,40 @@ struct SegmentPage: View {
     private func send(_ event: any SegmentEvent) {
         state.eventSink(event)
     }
+}
+
+/// The sign's own lines under the name (segments/segment-page): "originally" its old name, and "on" the trails it lies on, each opening
+/// its Trail page, underlined in the sign's ink.
+private struct SegmentSignLines: View {
+    let state: SegmentState
+    let style: PlaceSignStyle
+    let openTrail: (AtUri) -> Void
+
+    var body: some View {
+        if let original = state.originalName {
+            Text(PlaceNameTexts.shared.originally(original: original)).font(.subheadline).foregroundStyle(style.muted).padding(.top, 4)
+        }
+        let trails = state.shownTrails
+        if !trails.isEmpty {
+            FlowRow(spacing: 6, lineSpacing: 4) {
+                Text(SegmentPageTexts.shared.onTrails).font(.subheadline).foregroundStyle(style.muted)
+                ForEach(trails, id: \.self) { trail in
+                    Button {
+                        openTrail(trail.uri)
+                    } label: {
+                        Text(verbatim: trail.name).font(.subheadline.weight(.medium)).underline().foregroundStyle(style.ink)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.top, 4)
+        }
+    }
+}
+
+/// What the place pages (segment, trail, dive site) share: the column's width beside the map on a wide window, as the shared pages' 380dp.
+enum PlacePage {
+    static let paneWidth: CGFloat = 380
 }
 
 /// The segment group's sport groups as a menu chip and the shown group's directions as a segmented choice (segments/segment-groups); choosing one
@@ -159,67 +243,6 @@ private struct GroupChoices: View {
                 .pickerStyle(.segmented)
             }
         }
-    }
-}
-
-/// The heading (segments/segment-page): what it is and its status with a ski segment's icon, its current name, the club that looks after
-/// it, "originally" its old one, and "on" the trails it lies on, each opening its Trail page.
-private struct SegmentHeading: View {
-    let state: SegmentState
-    let segment: SegmentView
-    let openClub: (String) -> Void
-    let openTrail: (AtUri) -> Void
-
-    var body: some View {
-        let texts = SegmentPageTexts.shared
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 8) {
-                if let icon = SegmentTexts.shared.kindIcon(sport: segment.record.sport, kind: segment.record.kind) {
-                    DrawableIcon(name: icon)
-                }
-                Text(texts.heading(segment: segment)).font(.subheadline).foregroundStyle(.secondary)
-            }
-            Text(verbatim: PlaceNameTexts.shared.currentName(segment: segment)).font(.title2.weight(.bold))
-            // Who looks after it (segments/trail-updates).
-            if let steward = state.steward {
-                StewardLineView(line: steward, open: openClub)
-            }
-            if let original = state.originalName {
-                Text(PlaceNameTexts.shared.originally(original: original)).font(.subheadline).foregroundStyle(.secondary)
-            }
-            let trails = state.shownTrails
-            if !trails.isEmpty {
-                FlowRow(spacing: 6, lineSpacing: 4) {
-                    Text(texts.onTrails).font(.subheadline)
-                    ForEach(trails, id: \.self) { trail in
-                        AppTextButton(verbatim: trail.name) { openTrail(trail.uri) }
-                            .font(.subheadline.weight(.medium))
-                    }
-                }
-            }
-        }
-        .padding(.vertical, 2)
-    }
-}
-
-/// The figure row (segments/segment-page): each figure's value over its label, and the loss under the gain, side by side.
-private struct SegmentFigures: View {
-    let figures: [SegmentFigure]
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 4) {
-            ForEach(Array(figures.enumerated()), id: \.offset) { _, figure in
-                VStack(spacing: 2) {
-                    StatBlock(value: Text(figure.value), label: Text(figure.label), font: .headline)
-                    if let detail = figure.detail {
-                        Text(detail).font(.caption2).foregroundStyle(.secondary)
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                .accessibilityElement(children: .combine)
-            }
-        }
-        .padding(.vertical, 4)
     }
 }
 

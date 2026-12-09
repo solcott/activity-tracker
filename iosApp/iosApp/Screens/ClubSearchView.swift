@@ -9,8 +9,7 @@ struct ClubSearchView: View {
 
     var body: some View {
         ClubDiscoverHost(
-            screen: state.discover, sample: discoverSample, open: { state.eventSink(ClubSearchEvent.Open(club: $0)) },
-            create: { state.eventSink(ClubSearchEvent.Create.shared) }
+            screen: state.discover, sample: discoverSample, open: { state.eventSink(ClubSearchEvent.Open(club: $0)) }
         ) { discover in
             ClubDiscoverView(state: discover)
         }

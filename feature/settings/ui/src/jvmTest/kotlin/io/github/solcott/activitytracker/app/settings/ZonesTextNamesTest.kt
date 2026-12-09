@@ -25,12 +25,19 @@ class ZonesTextNamesTest {
         val texts =
             ZoneKind.entries.flatMap { kind -> PaceUnit.entries.flatMap { unit -> zones.map { ZoneTexts.range(it, kind, unit) } } } +
                 ZoneKind.entries.map(ZoneTexts::heading) +
+                ZoneThreshold.entries.map(ZoneTexts::thresholdName) +
                 ZoneBasis.entries.flatMap { listOf(ZoneTexts.basis(it), ZoneTexts.missing(it), ZoneTexts.needs(it)) } +
-                ZoneModels.heartRate.flatMap { listOf(ZoneTexts.kindSummary(it, zones), ZoneTexts.kindSummary(it, null)) } +
+                ZoneModels.heartRate.flatMap {
+                    listOf(ZoneTexts.kindSummary(it, zones, open = false), ZoneTexts.kindSummary(it, null, open = false))
+                } +
+                ZoneThreshold.entries.flatMap {
+                    listOf(ZoneTexts.invalid(it), ZoneTexts.fixToSave(it), ZoneTexts.autoUpdateName(it))
+                } +
                 zones.map(ZoneTexts::label) +
                 listOf(true, false).map(PrivacyZonesTexts::addHere) +
                 PrivacyZonesTexts.distance(0, io.github.solcott.activitytracker.data.units.UnitSystem.Metric) +
                 listOf(SportZonesTexts.title(Sport.RUN), SportZonesTexts.help(Sport.RUN), SportZonesTexts.remove(Sport.RUN)) +
+                listOf(SportZonesTexts.removeTitle(Sport.RUN), SportZonesTexts.removeBody(Sport.RUN), SportZonesTexts.removeConfirm) +
                 PaceUnit.entries.map(SportZonesTexts::paceLabel) +
                 // What a set's folded strip says when the samples' sets don't: nothing set, a sport on the defaults, max heart rate alone.
                 listOf("zones_strip_none", "zones_strip_uses_default", "zones_strip_max").map { AppText.named(it) } +

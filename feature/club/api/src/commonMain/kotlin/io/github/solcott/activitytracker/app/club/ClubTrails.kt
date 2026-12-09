@@ -11,6 +11,8 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.DayText
 import io.github.solcott.activitytracker.app.text.DurationText
+import io.github.solcott.activitytracker.app.ui.StatusKind
+import io.github.solcott.activitytracker.app.ui.StatusMark
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipState
 import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipView
@@ -37,7 +39,7 @@ import kotlinx.datetime.toLocalDateTime
 
 /**
  * One row of Our trails: the trail's or segment's [name] over its [line] ("Bridge out · updated 2d ago", or "No update in 30 days"), with
- * its status as a small pill, [closed] filled. Tapping the row opens the trail ([uri], [kind]); for members who may post, the pill opens
+ * its status as a status badge ([statusMark]). Tapping the row opens the trail ([uri], [kind]); for members who may post, the badge opens
  * the status sheet.
  */
 @Immutable
@@ -47,7 +49,7 @@ data class ClubTrailRow(
     val kind: String,
     val name: String,
     val closed: Boolean,
-    /** The pill: "Closed" or "Open" alone, the reopening date being the line's. */
+    /** The badge's word: "Closed" or "Open" alone, the reopening date being the line's. */
     val status: AppText,
     /** "Until May 3 · Bridge rebuild at… · updated 2 days ago". */
     val line: AppText,
@@ -56,7 +58,11 @@ data class ClubTrailRow(
     val spoken: AppText
         get() = ClubStewardTexts.rowDescription(name, status, line)
 
-    /** What the pill reads as for a member who may post. */
+    /** The status as a status badge: Closed in the error tint with the closed symbol, Open with the check. */
+    val statusMark: StatusMark
+        get() = StatusMark(status, if (closed) StatusKind.Closed else StatusKind.Open)
+
+    /** What the badge reads as for a member who may post. */
     val changeStatus: AppText
         get() = AppText.named("steward_change_status")
 }

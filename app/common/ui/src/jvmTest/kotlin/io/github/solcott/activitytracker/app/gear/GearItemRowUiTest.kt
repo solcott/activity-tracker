@@ -41,7 +41,7 @@ class GearItemRowUiTest {
     @Test
     fun aRetiredItemCarriesTheBadge() = runComposeUiTest {
         setContent {
-            AppPreview { GearItemRow("Race flats", GearType.SHOES, "Road", onClick = null, retired = true, retiredLabel = "Retired") }
+            AppPreview { GearItemRow("Race flats", GearType.SHOES, "Road", onClick = null, retired = true) }
         }
         onNodeWithText("Retired").assertExists()
         onNodeWithText("Race flats").assertExists()

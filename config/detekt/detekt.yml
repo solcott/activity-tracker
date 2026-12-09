@@ -48,8 +48,9 @@ Compose:
     # and the Settings list which page shows beside it. LocalDarkTheme is the theme's own flag, which a map's tiles follow. LocalAutoFocus
     # is a harness switch like the clock's: the screenshot suite turns it off so no field opens the keyboard layoutlib can't show.
     # LocalClubDiscoverFrame hands the Discover sub-screen its host page's padding, leading rows and focus request, which a SubCircuit's
-    # UI has no parameter for (the Clubs tab and the search page draw it differently).
-    allowedCompositionLocals: LocalUnitSystem,LocalClock,LocalTimeZone,LocalHourClock,LocalUiPlatform,LocalIsNavRoot,LocalIsPaneRoot,LocalSettingsPane,LocalDarkTheme,LocalAutoFocus,LocalClubDiscoverFrame
+    # UI has no parameter for (the Clubs tab and the search page draw it differently). LocalMapSheetLead (private to MapSheetLayout) tells
+    # the card a page marks with mapSheetLead() where to report its place, which the page's sheet body sizes the middle detent by.
+    allowedCompositionLocals: LocalUnitSystem,LocalClock,LocalTimeZone,LocalHourClock,LocalUiPlatform,LocalIsNavRoot,LocalIsPaneRoot,LocalSettingsPane,LocalDarkTheme,LocalAutoFocus,LocalClubDiscoverFrame,LocalMapSheetLead
   # Composable params take ImmutableList, not List; composeStabilityCheck catches the rest from the compiler reports.
   UnstableCollections:
     active: true
@@ -74,6 +75,9 @@ activitytracker:
     active: true
   # UIs (*Ui.kt) read LocalClock and LocalTimeZone, not the system clock or time zone, so previews and tests can fix them.
   NoSystemClockInUi:
+    active: true
+  # A form commits from its save bar (DESIGN.md "Save bar"), so an AppTopBar's actions hold no Save, Submit or Publish; sheet headers pass.
+  NoSaveInTopBar:
     active: true
   # Pair and Triple stay out of non-private signatures: a data class names what the values are, and Swift export can bridge it.
   NoPairInApi:

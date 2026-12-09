@@ -158,7 +158,7 @@ struct ClubEventPageView: View {
             let badges = state.badges
             if !badges.isEmpty {
                 FlowRow(spacing: 6) {
-                    ForEach(badges.indices, id: \.self) { MarkBadge(text: badges[$0]) }
+                    ForEach(badges.indices, id: \.self) { StatusBadge(mark: badges[$0]) }
                 }
             }
         }

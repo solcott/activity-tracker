@@ -204,7 +204,7 @@ struct ClubSettingsView: View {
                     enabled: state.canAct, decline: texts.decline, primary: texts.approve, asks: texts.asks(request: request),
                     onDecline: { send(ClubSettingsEvent.Deny(did: did)) }, onPrimary: { send(ClubSettingsEvent.Approve(did: did)) }
                 ) {
-                    PersonRow(request.requester, badge: state.isBanned(request: request) ? ClubModerationTexts.shared.bannedBadge : nil)
+                    PersonRow(request.requester, status: state.isBanned(request: request) ? ClubModerationTexts.shared.bannedBadge : nil)
                 }
             } header: {
                 if index == 0 { SectionHeader(texts.requestsTitle(count: count)) }

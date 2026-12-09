@@ -16,11 +16,8 @@ struct ClubEventEditView: View {
             }
         }
         .pageTitle(Text(state.pageTitle))
-        .safeAreaInset(edge: .bottom) {
-            SaveBar(
-                title: Text(state.publishLine), line: Text(state.publishParts), saveLabel: state.saveLabel, enabled: state.canSave,
-                busy: state.saving
-            ) {
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            SaveBar(publishes: state) {
                 state.eventSink(ClubEventEditEvent.Save.shared)
             }
         }

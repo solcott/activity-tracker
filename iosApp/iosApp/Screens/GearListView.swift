@@ -53,15 +53,7 @@ struct GearListView: View {
                     Text(verbatim: row.name), summary: Text(GearListTexts.shared.collectionCount(row: row)),
                     opens: { send(GearListEvent.OpenCollection(rkey: row.rkey)) })
             }
-            Button {
-                send(GearListEvent.AddCollection.shared)
-            } label: {
-                Label {
-                    Text(.gearCollectionNew)
-                } icon: {
-                    Image(.add)
-                }
-            }
+            AddRow(.gearCollectionNew) { send(GearListEvent.AddCollection.shared) }
         } header: {
             SectionHeader(Text(.gearCollections))
         } footer: {

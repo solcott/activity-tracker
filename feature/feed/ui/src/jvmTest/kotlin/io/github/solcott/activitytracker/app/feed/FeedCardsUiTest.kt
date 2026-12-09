@@ -52,8 +52,8 @@ class FeedCardsUiTest {
     fun likeAndItsCountAreOneButton() = runComposeUiTest {
         val events = mutableListOf<FeedEvent>()
         setContent { AppPreview { FeedUi(FeedSamples.days.copy(eventSink = { events += it })) } }
-        onNodeWithContentDescription("5 likes").assertExists()
-        onNodeWithContentDescription("2 comments").assertExists()
+        onNodeWithContentDescription("Like, 5 likes").assertExists()
+        onNodeWithContentDescription("Show comments, 2 comments").assertExists()
         onAllNodesWithTag(TestTags.CARD_LIKE, useUnmergedTree = true).onFirst().performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(ActivityCardSamples.mosaic.uri, assertIs<ActivityListEvent.ToggleLike>(activityEvents(events).last()).activity.uri)
     }

@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.interactions
 
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.activitylist.CardCount
 import io.github.solcott.activitytracker.app.moderation.BlockTexts
 import io.github.solcott.activitytracker.app.moderation.ModerationTexts
 import io.github.solcott.activitytracker.app.moderation.NoticeText
@@ -11,7 +12,6 @@ import io.github.solcott.activitytracker.app.text.DayText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.data.feed.SentComment
 import io.github.solcott.activitytracker.data.moderation.ModerationDecision
-import io.github.solcott.activitytracker.data.units.formatWhole
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.CommentView
@@ -104,17 +104,9 @@ data class CommentRow(
     /** When it was written, beside its author ([CommentsTexts.posted]): "5 minutes ago", "Yesterday at 6:12 PM". */
     fun posted(now: Instant, zone: TimeZone): AppText? = createdAt?.let { CommentsTexts.posted(it, now, zone) }
 
-    /** The like count beside the like icon, "3"; null at none. */
-    val likeNumber: String?
-        get() = likeCount.takeIf { it > 0 }?.let(::formatWhole)
-
-    /** "3 likes": the count's spoken name. */
-    val likeCountText: AppText
-        get() = CommentsTexts.likeCount(likeCount)
-
-    /** Like comment, or Unlike comment once [liked]: the like button's name. */
-    val likeLabel: AppText
-        get() = CommentsTexts.likeLabel(liked)
+    /** Its like count beside the like icon: "3", read "3 likes"; none at zero. */
+    val likes: CardCount?
+        get() = CommentsTexts.likes(likeCount)
 }
 
 /**
@@ -218,11 +210,16 @@ object CommentsTexts {
     /** [offersLike] in [state]'s list, which offers none while it's [CommentsState.readOnly]. */
     fun offersLike(comment: CommentView, state: CommentsState): Boolean = !state.readOnly && offersLike(comment, state.viewerDid)
 
-    /** "3 likes": a comment's like count, spoken. */
-    fun likeCount(count: Long): AppText = AppText.count("like_count", count)
+    /** A comment's like count in its action row: "3", read "3 likes"; none at zero. */
+    fun likes(count: Long): CardCount? = CardCount.of(count, "like_count")
 
-    /** The like button's name: Like comment, or Unlike comment once [liked]. */
-    fun likeLabel(liked: Boolean): AppText = AppText.named(if (liked) "comment_unlike" else "comment_like")
+    /** Like, the like action's name in every action row; a screen reader adds the count and whether it's given. */
+    val like: AppText
+        get() = AppText.named("like_content_description")
+
+    /** Reply, the word beside a comment's reply icon. */
+    val reply: AppText
+        get() = AppText.named("comment_reply")
 
     /**
      * When a comment written [at] was, beside its author. Earlier on [now]'s day in [zone], how long ago: "Just now" under a minute, then

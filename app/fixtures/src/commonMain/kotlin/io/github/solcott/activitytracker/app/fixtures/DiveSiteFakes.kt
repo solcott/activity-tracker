@@ -50,7 +50,9 @@ fun fakeDiveSiteBasic(site: DiveSiteView = fakeDiveSite()): DiveSiteViewBasic =
 fun fakeRegularEntry(rank: Int = 1, athlete: ProfileViewBasic = fakeProfileBasic(), visits: Int = 12): DiveSiteRegularEntry =
     DiveSiteRegularEntry(rank, athlete = athlete, visits = visits, reachedOn = "2026-05-20")
 
-/** Conditions over 42 dives in two months: 24 to 29 °C, 25 m visibility, 18 m median and 31 m greatest depth. */
+/**
+ * Conditions over 42 dives in two months, the latest on Aug 28, 2026: 24 to 29 °C, 25 m visibility, 18 m median and 31 m greatest depth.
+ */
 fun fakeDiveSiteConditions(): DiveSiteConditions =
     DiveSiteConditions(
         dives = 42,
@@ -65,4 +67,5 @@ fun fakeDiveSiteConditions(): DiveSiteConditions =
                 DiveSiteMonth(month = 5, dives = 20, medianTemperature = 250, medianVisibility = 2_000),
                 DiveSiteMonth(month = 8, dives = 22, medianTemperature = 280, medianVisibility = 3_000),
             ),
+        latestOn = "2026-08-28",
     )

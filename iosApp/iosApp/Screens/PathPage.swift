@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// The Trail page (segments/path-page), drawn from the states `PathPresenter` publishes: the path's name in the bar, what it is and its
-/// data credit, its Trail details folded to one line that unfolds their cards (`TrailDetailsSection`), its line muted on the native map
+/// The Trail page (segments/path-page), drawn from the states `PathPresenter` publishes: its place sign heading the sheet (`PlaceSignView`,
+/// ui/card-pages: what it is, its name, its official status, length and segments, the trail's or the paved look by its surface; the bar
+/// shows no title, kept for VoiceOver), its data credit ending the list, its Trail details folded to one line that unfolds their cards (`TrailDetailsSection`), its line muted on the native map
 /// (`SegmentsMapView`) with each segment group's line over it, and the segment groups longest first. On a phone the map fills the page
-/// under the list's sheet (`MapSheetLayout`), as Apple Maps'; on a wider window the list is in a column beside it, as the shared page lays
+/// under the list's sheet (`MapSheetLayout`, headed by the sign), as Apple Maps'; on a wider window the sign and list are in a column beside it, as the shared page lays
 /// them out. The map and the list share a selection as browse's do: a tap on a line selects its row and scrolls to it, a tap on a row
 /// selects it, and a tap on the selected one opens its segment (Kotlin decides which). Rows in one of the path's sections fold under a
 /// `DisclosureGroup`, expanded until collapsed, with an Expand all or Collapse all button once there are two sections; Kotlin keeps which
@@ -35,17 +36,24 @@ struct PathPage: View {
 
     var body: some View {
         ContentStateView(state.content, as: PathContent.self, errorKind: .LoadPath, retry: retry) { _ in
-            if wide {
-                MapBrowseLayout {
-                    map()
-                } list: {
-                    list
-                }
-            } else {
-                MapSheetLayout(detent: $detent) { top, bottom in
-                    map(coveredTop: top, coveredBottom: bottom)
-                } sheet: {
-                    list
+            if let sign = state.sign(units: stats.units) {
+                if wide {
+                    MapBrowseLayout {
+                        map()
+                    } list: {
+                        VStack(spacing: 0) {
+                            PlaceSignView(sign: sign)
+                            list
+                        }
+                    }
+                } else {
+                    MapSheetLayout(detent: $detent, grabberColor: PlaceSignStyle.of(sign.look).muted) { top, bottom in
+                        map(coveredTop: top, coveredBottom: bottom)
+                    } sheet: {
+                        list
+                    } head: {
+                        PlaceSignView(sign: sign)
+                    }
                 }
             }
         }
@@ -55,7 +63,8 @@ struct PathPage: View {
         } action: {
             wide = $0
         }
-        .pageTitle(state.path.map { Text(verbatim: $0.name) } ?? Text(PathTexts.shared.title))
+        // The sign names the page, so the bar shows no title; it stays for VoiceOver and the back menu (ui/card-pages).
+        .pageTitle(state.path.map { Text(verbatim: $0.name) } ?? Text(PathTexts.shared.title), titleShown: state.path == nil)
         .modifier(PathSearch(searchable: state.searchable, query: query, field: state.query, prompt: Text(PathTexts.shared.search)))
         .appToolbar {
             if state.searchable || !state.sportOptions.isEmpty {
@@ -162,7 +171,13 @@ struct PathPage: View {
     @ViewBuilder private var profile: some View {
         if let chart = state.profileChart {
             VStack(alignment: .leading, spacing: 10) {
-                Text(state.profileTitle).font(.subheadline.weight(.semibold))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(state.profileTitle).font(.subheadline.weight(.semibold))
+                    // How much it climbs, which the sign leaves to the profile (segments/path-profile).
+                    if let climb = state.climb(units: stats.units) {
+                        Text(climb).font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
                 LineChartView(chart: chart, height: 110, onScrub: { scrubbed = $0 })
             }
         }
@@ -172,15 +187,22 @@ struct PathPage: View {
         ScrollViewReader { proxy in
             List {
                 if !wide {
-                    profile.listRowSeparator(.hidden)
+                    // The middle detent shows the sign and the conditions, or this profile without them (ui/card-pages).
+                    profile.listRowSeparator(.hidden).leadUnless(state.conditions != nil || state.profileChart == nil)
                 }
-                // Its conditions first, so a closure always shows; then its numbers, the land manager's photo and description
-                // (segments/path-media) and its line's credit, in the header.
+                // Who looks after it (segments/trail-updates), under the sign.
+                if let steward = state.steward {
+                    StewardLineView(line: steward) { send(PathEvent.OpenClub(did: $0)) }.listStatusRow()
+                }
+                // Its conditions next, so a closure always shows; then the land manager's photo and description (segments/path-media)
+                // in the header. Its numbers are on the sign.
                 if let conditions = state.conditions {
                     PathConditionsSection(
                         card: conditions, open: { send(state.openSegmentEvent(uri: $0)) },
                         openPhoto: { send(PathEvent.OpenPhoto(index: Int32($0))) },
-                        openWorkday: { send(PathEvent.OpenWorkday(uri: $0)) })
+                        openWorkday: { send(PathEvent.OpenWorkday(uri: $0)) }
+                    )
+                    .mapSheetLead()
                 }
                 header
                 RefreshStatusView(state: state.content, errorKind: .LoadPath, retry: retry).listStatusRow()
@@ -210,6 +232,11 @@ struct PathPage: View {
                     .frame(maxWidth: .infinity)
                     .listStatusRow()
                 }
+                // The data credit ends the sheet, as a segment page's does (segments/path-page): plain footnotes, as the photo's and
+                // text's credit; the boxed chip is for over the map.
+                if let credit = state.credit {
+                    VStack(alignment: .leading, spacing: 2) { CreditLines(credit: credit, compact: true) }.listStatusRow()
+                }
             }
             .listStyle(.plain)
             .onChange(of: state.selected?.value) { _, selected in
@@ -225,13 +252,6 @@ struct PathPage: View {
 
     @ViewBuilder private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
-            // Who looks after it (segments/trail-updates).
-            if let steward = state.steward {
-                StewardLineView(line: steward) { send(PathEvent.OpenClub(did: $0)) }
-            }
-            if let summary = state.summary(units: stats.units) {
-                Text(summary).foregroundStyle(.secondary)
-            }
             if let photo = state.photo {
                 OfficialPhotoRow(
                     photo: photo, label: state.photoLabel.map(AppStrings.string) ?? "", credit: state.photoCredit,
@@ -243,10 +263,6 @@ struct PathPage: View {
                 OfficialDescription(
                     paragraphs: state.paragraphs, expanded: state.descriptionExpanded, credit: state.descriptionCredit,
                     toggle: { send(PathEvent.ToggleDescription.shared) })
-            }
-            if let credit = state.credit {
-                // Plain footnotes, as the photo's and text's credit above it; the boxed chip is for over the map.
-                VStack(alignment: .leading, spacing: 2) { CreditLines(credit: credit, compact: true) }
             }
             if state.offersAllSections {
                 AppTextButton(PathTexts.shared.allSections(allExpanded: state.allSectionsExpanded)) { send(state.allSectionsEvent) }

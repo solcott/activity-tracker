@@ -122,6 +122,17 @@
         }
       }
     },
+    "accept_invite_publish_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adds your copy"
+          }
+        }
+      }
+    },
     "accept_invite_title" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -778,6 +789,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Not in clubs"
+          }
+        }
+      }
+    },
+    "activity_form_publish_photos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ photo"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ photos"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "activity_form_publish_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saves to your log"
           }
         }
       }
@@ -3334,6 +3389,138 @@
         }
       }
     },
+    "club_event_held_about_long" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shorten the description to post"
+          }
+        }
+      }
+    },
+    "club_event_held_cap" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set a cap from %1$@ to %2$@ to post"
+          }
+        }
+      }
+    },
+    "club_event_held_duration" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set a duration to post"
+          }
+        }
+      }
+    },
+    "club_event_held_meeting_name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name the meeting point to post"
+          }
+        }
+      }
+    },
+    "club_event_held_meeting_point" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a meeting point to post"
+          }
+        }
+      }
+    },
+    "club_event_held_pace_group_names" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name each pace group to post"
+          }
+        }
+      }
+    },
+    "club_event_held_pace_groups_many" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Keep to %2$@ pace group to post"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Keep to %2$@ pace groups to post"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "club_event_held_sport" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a sport to post a workout"
+          }
+        }
+      }
+    },
+    "club_event_held_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a title to post"
+          }
+        }
+      }
+    },
+    "club_event_held_title_long" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shorten the title to post"
+          }
+        }
+      }
+    },
     "club_event_hours" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3605,17 +3792,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Not going"
-          }
-        }
-      }
-    },
-    "club_event_save" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Save"
           }
         }
       }
@@ -7085,17 +7261,6 @@
         }
       }
     },
-    "club_thread_like" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Like thread"
-          }
-        }
-      }
-    },
     "club_thread_mark_announcement" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7301,17 +7466,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Title"
-          }
-        }
-      }
-    },
-    "club_thread_unlike" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unlike thread"
           }
         }
       }
@@ -7888,17 +8042,6 @@
         }
       }
     },
-    "comment_like" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Like comment"
-          }
-        }
-      }
-    },
     "comment_more" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7939,17 +8082,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Comment unavailable"
-          }
-        }
-      }
-    },
-    "comment_unlike" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unlike comment"
           }
         }
       }
@@ -10616,28 +10748,6 @@
         }
       }
     },
-    "detail_like" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Like (%1$@)"
-          }
-        }
-      }
-    },
-    "detail_liked" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Liked (%1$@)"
-          }
-        }
-      }
-    },
     "detail_location" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12013,6 +12123,17 @@
         }
       }
     },
+    "dive_site_conditions_latest" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Latest %1$@"
+          }
+        }
+      }
+    },
     "dive_site_conditions_month" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12112,6 +12233,39 @@
         }
       }
     },
+    "dive_site_figure_typical" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typical depth"
+          }
+        }
+      }
+    },
+    "dive_site_figure_visibility" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visibility"
+          }
+        }
+      }
+    },
+    "dive_site_figure_water" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Water"
+          }
+        }
+      }
+    },
     "dive_site_kind" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12134,6 +12288,17 @@
         }
       }
     },
+    "dive_site_more_photos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+%1$@"
+          }
+        }
+      }
+    },
     "dive_site_names" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12152,6 +12317,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No dives here that you can see yet"
+          }
+        }
+      }
+    },
+    "dive_site_photos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photos from dives here"
           }
         }
       }
@@ -12717,6 +12893,39 @@
         }
       }
     },
+    "edit_changes_and_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ and %3$@ more"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ and %3$@ more"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "edit_combination" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12911,6 +13120,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choose birthdate"
+          }
+        }
+      }
+    },
+    "edit_profile_change_photo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo"
           }
         }
       }
@@ -20423,7 +20643,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Saved %1$@ of %2$@. The rest weren't saved: %3$@ Save again to save them."
+            "value" : "Saved %1$@ of %2$@. Save again to save the rest. %3$@"
           }
         }
       }
@@ -21194,6 +21414,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choose other files"
+          }
+        }
+      }
+    },
+    "import_publish_adds_recording" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adds to the activity"
+          }
+        }
+      }
+    },
+    "import_publish_checking" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking your log first…"
+          }
+        }
+      }
+    },
+    "import_publish_ignored" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set to ignore as a duplicate"
+          }
+        }
+      }
+    },
+    "import_publish_too_far" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starts too far from that activity to add"
           }
         }
       }
@@ -23607,6 +23871,17 @@
         }
       }
     },
+    "manual_publish_needs_duration" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a duration to save"
+          }
+        }
+      }
+    },
     "manual_temperature_label_c" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -25891,6 +26166,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show the whole description"
+          }
+        }
+      }
+    },
+    "path_figure_closed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Closed"
+          }
+        }
+      }
+    },
+    "path_figure_length" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Length"
+          }
+        }
+      }
+    },
+    "path_figure_segments" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segments"
           }
         }
       }
@@ -34134,6 +34442,39 @@
         }
       }
     },
+    "sport_zones_remove_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ activities will use your default zones again."
+          }
+        }
+      }
+    },
+    "sport_zones_remove_confirm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove"
+          }
+        }
+      }
+    },
+    "sport_zones_remove_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove %1$@ zones?"
+          }
+        }
+      }
+    },
     "sport_zones_threshold_pace" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -35516,6 +35857,116 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Who can post updates"
+          }
+        }
+      }
+    },
+    "steward_publish_needs_answers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Answer each question, within its limit, to submit"
+          }
+        }
+      }
+    },
+    "steward_publish_needs_subject" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a trail or an area to submit"
+          }
+        }
+      }
+    },
+    "steward_publish_sign_in" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in as the club to submit"
+          }
+        }
+      }
+    },
+    "steward_publish_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sends your application"
+          }
+        }
+      }
+    },
+    "steward_publish_too_many" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Keep to %2$@ trail to submit"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Keep to %2$@ trails to submit"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "steward_publish_trails" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ trail"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ trails"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -43099,6 +43550,17 @@
         }
       }
     },
+    "zones_auto_update_named" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update %1$@ from imported activities"
+          }
+        }
+      }
+    },
     "zones_basis_ftp" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -43172,6 +43634,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Default zones"
+          }
+        }
+      }
+    },
+    "zones_fix_to_save" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fix %1$@ to save"
           }
         }
       }
@@ -43557,6 +44030,39 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "zones_invalid_heart_rate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a whole number from %1$@ to %2$@"
+          }
+        }
+      }
+    },
+    "zones_invalid_pace" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter minutes and seconds, like 4:30"
+          }
+        }
+      }
+    },
+    "zones_invalid_power" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a whole number up to %1$@"
           }
         }
       }

@@ -7,8 +7,8 @@ import UniformTypeIdentifiers
 /// reach Kotlin as sources it reads a range at a time (`IosApp.importSources`, `FilesPicked`). Then one of: the after-import panel; a
 /// saved batch's result with its combine suggestions; a batch's summary, filters, rows by month and settings, with an opened row in a
 /// sheet (`ImportBatchSections`); or one activity's preview (its page as it would publish, drawn with the activity page's pieces) and
-/// form, with Save in the bar. Once a side pane fits (`SidePane`) the preview and the form sit side by side, as the shared screen lays
-/// them out when Expanded. Every word and condition is Kotlin's (`ImportActivityTexts`, the state's `canSave` and `saveEvent`), shared with
+/// form, with Save in the publish bar at the bottom (`SaveBar(publishes:)`: what it saves, or why it waits). Once a side pane fits
+/// (`SidePane`) the preview and the form sit side by side, the bar atop the pane, as the shared screen lays them out when Expanded. Every word and condition is Kotlin's (`ImportActivityTexts`, the state's `canSave` and `saveEvent`), shared with
 /// the Compose screen. Opened with `combineInto` ("Add a recording…" on the activity page) it names the activity and shows no
 /// visibility choices.
 struct ImportActivityView: View {
@@ -46,13 +46,7 @@ struct ImportActivityView: View {
                     state.eventSink(ImportActivityEvent.FilesPicked(sources: sources))
                 }
             }
-            .pageTitle(Text(texts.title(addsRecording: state.addsRecording))) {
-                if state.showsSave {
-                    AppBarAction(texts.save(saving: state.saving), enabled: state.canSave) {
-                        state.eventSink(state.saveEvent(source: CatalogText.shared))
-                    }
-                }
-            }
+            .pageTitle(Text(texts.title(addsRecording: state.addsRecording)))
     }
 
     /// The panel Kotlin's `ImportActivityState.panel` names.
@@ -95,8 +89,15 @@ struct ImportActivityView: View {
             SidePaneReader { wide in
                 if wide {
                     SidePaneStack(paneWidth: 380, paneEdge: .trailing) {
-                        List { ImportExtraSections(state: state) }
-                            .listStyle(.insetGrouped)
+                        // The publish bar atop the side pane (DESIGN.md "Save bar"), over what saving also does.
+                        VStack(spacing: 0) {
+                            if state.showsSave {
+                                SaveBar(publishes: state, inPane: true, save: save).padding([.horizontal, .top], 16)
+                            }
+                            List { ImportExtraSections(state: state) }
+                                .listStyle(.insetGrouped)
+                        }
+                        .background(Color(.systemGroupedBackground))
                     } main: {
                         List {
                             ImportPickSections(state: state) { picking = true }
@@ -118,6 +119,11 @@ struct ImportActivityView: View {
                     }
                     .listStyle(.insetGrouped)
                     .cardSpacing()
+                    .safeAreaInset(edge: .bottom, spacing: 0) {
+                        if state.showsSave {
+                            SaveBar(publishes: state, save: save)
+                        }
+                    }
                 }
             }
         } else {
@@ -128,6 +134,11 @@ struct ImportActivityView: View {
 
     private func send(_ event: any ImportActivityEvent) {
         state.eventSink(event)
+    }
+
+    /// The one file's Save, with its default title in the catalog's words.
+    private func save() {
+        state.eventSink(state.saveEvent(source: CatalogText.shared))
     }
 }
 
@@ -141,14 +152,14 @@ struct ImportPickSections: View {
         let texts = ImportActivityTexts.shared
         let picked = state.picked
         Section {
-            if !picked {
-                Text(texts.hint).font(.subheadline)
-            }
-            Button(action: pick) {
-                Label {
-                    Text(texts.pick(picked: picked))
-                } icon: {
-                    Image(.addFile)
+            // Before anything is picked, choosing files is the screen's one act, with what it reads under it; after, Save is, so
+            // choosing others steps back to outlined (DESIGN.md "Create actions").
+            VStack(alignment: .leading, spacing: 8) {
+                if picked {
+                    AppSecondaryButton(texts.pick(picked: picked), wide: true, action: pick)
+                } else {
+                    AppButton(texts.pick(picked: picked), wide: true, action: pick)
+                    Text(texts.hint).font(.subheadline).foregroundStyle(.secondary)
                 }
             }
             .disabled(state.reading || state.saving)

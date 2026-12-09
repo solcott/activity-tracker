@@ -777,27 +777,33 @@ private struct CombineBanner: View {
     }
 }
 
-/// The counts row (the like count, after the like button on someone else's, which shows or hides who liked it, and the comment count),
-/// why a like couldn't be given, and who liked it once shown.
+/// The action row (DESIGN.md "Action row": Like on someone else's, whose count shows or hides who liked it, and the comment icon and
+/// count, which open the Comments screen), why a like couldn't be given, and who liked it once shown.
 private struct ActivityLikes: View {
     let page: ActivityDetailPage
 
     var body: some View {
         let texts = ActivityPageTexts.shared
-        let toggles = texts.showsLikesToggle(page: page)
-        SocialCountsRow {
-            SocialCount(
+        let comments = page.comments
+        let openComments = { comments.eventSink(CommentsPreviewEvent.OpenAll.shared) }
+        CardActionRow(
+            like: CardAction(
                 icon: .like,
-                count: texts.likeNumber(activity: page.activity),
-                label: texts.likeCount(activity: page.activity),
-                actionLabel: texts.likesToggle(shown: page.likesList != nil),
-                action: toggles ? { send(ActivityDetailEvent.ToggleLikesList.shared) } : nil,
-                filled: page.activity.viewer?.like != nil,
-                iconLabel: texts.like,
-                iconAction: page.isOwn ? nil : { send(ActivityDetailEvent.ToggleLike.shared) }
-            )
-            CommentCount(preview: page.comments)
-        }
+                count: texts.likes(page: page),
+                label: texts.like,
+                given: page.activity.viewer?.like != nil,
+                countTap: texts.showsLikesToggle(page: page)
+                    ? CountTap(label: texts.likesToggle(shown: page.likesList != nil)) {
+                        send(ActivityDetailEvent.ToggleLikesList.shared)
+                    } : nil,
+                action: page.isOwn ? nil : { send(ActivityDetailEvent.ToggleLike.shared) }
+            ),
+            comment: CardAction(
+                icon: .comment, count: comments.cardCount, label: comments.openText,
+                countTap: CountTap(label: comments.openText, action: openComments), action: openComments)
+        )
+        // The hairline under it runs the section's width, as under the rows that follow.
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
         if let error = page.likeError {
             ErrorMessage(error, layout: .row)
         }

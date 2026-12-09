@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -33,11 +34,11 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.interactions.CommentComposerBar
 import io.github.solcott.activitytracker.app.interactions.CommentsTexts
 import io.github.solcott.activitytracker.app.interactions.LoadMoreNearTheEnd
-import io.github.solcott.activitytracker.app.interactions.SocialCount
-import io.github.solcott.activitytracker.app.interactions.SocialCountsRow
 import io.github.solcott.activitytracker.app.interactions.comments
 import io.github.solcott.activitytracker.app.report.ReportingHost
 import io.github.solcott.activitytracker.app.ui.AuthorHeader
+import io.github.solcott.activitytracker.app.ui.CardAction
+import io.github.solcott.activitytracker.app.ui.CardActionRow
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.LocalClock
@@ -143,8 +144,8 @@ private fun ThreadMenu(page: ClubThreadPage, send: (ClubThreadEvent) -> Unit) {
 
 /**
  * The thread as a post card (design D6): the author's person line (avatar, name with their role's badge, when), the pin and announcement
- * marks, the title in title-large, the text, its photos, what it shares, and its like and reply counts on the shared [SocialCountsRow]. A
- * thread the club took down or hid keeps its place as the moderation parts draw it, with the author's notice and Appeal over it.
+ * marks, the title in title-large, the text, its photos, what it shares, and its action row ([CardActionRow]). A thread the club took down
+ * or hid keeps its place as the moderation parts draw it, with the author's notice and Appeal over it.
  */
 private fun LazyListScope.body(page: ClubThreadPage, send: (ClubThreadEvent) -> Unit) {
     item(key = "thread") {
@@ -188,7 +189,7 @@ private fun LazyListScope.body(page: ClubThreadPage, send: (ClubThreadEvent) -> 
                     thread.text?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
                     Photos(page)
                     thread.embed?.let { Embed(it, send) }
-                    Counts(page, send)
+                    Actions(page, send)
                 }
             }
         }
@@ -234,21 +235,26 @@ private fun Embed(embed: ClubThreadEmbedView, send: (ClubThreadEvent) -> Unit) {
     if (kind == null) AppCard(content = content) else AppCard(onClick = { send(ClubThreadEvent.OpenEmbed) }, content = content)
 }
 
-/** The like and reply counts on the shared row: Like a button of its own on someone else's thread, the count read as "3 likes". */
+/**
+ * The thread's action row (DESIGN.md "Action row"): Like with its count, a button on someone else's thread and amber once given, then the
+ * reply count. Pulled back by the row's inset so the like icon lines up with the thread's text.
+ */
 @Composable
-private fun Counts(page: ClubThreadPage, send: (ClubThreadEvent) -> Unit) {
+private fun Actions(page: ClubThreadPage, send: (ClubThreadEvent) -> Unit) {
     val thread = page.thread
-    SocialCountsRow {
-        SocialCount(
-            AppIcon.Like,
-            ClubPageTexts.likeCount(thread).string(),
-            CommentsTexts.likeCount(thread.likeCount).string(),
-            filled = page.liked,
-            iconLabel = if (page.offersLike) ClubDiscussionTexts.likeLabel(page.liked).string() else null,
-            onIconClick = if (page.offersLike) ({ send(ClubThreadEvent.Like) }) else null,
-        )
-        SocialCount(AppIcon.Comment, ClubPageTexts.commentCount(page.comments).string(), CommentsTexts.count(page.comments).string())
-    }
+    CardActionRow(
+        like = {
+            CardAction(
+                AppIcon.Like,
+                CommentsTexts.likes(thread.likeCount),
+                CommentsTexts.like.string(),
+                if (page.offersLike) ({ send(ClubThreadEvent.Like) }) else null,
+                given = page.liked,
+            )
+        },
+        comment = { CardAction(AppIcon.Comment, ClubPageTexts.replies(page.comments), ClubPageTexts.repliesLabel.string(), null) },
+        modifier = Modifier.offset(x = -16.dp),
+    )
 }
 
 /** The club's threads beside the open one in a wide window, the open one marked. */

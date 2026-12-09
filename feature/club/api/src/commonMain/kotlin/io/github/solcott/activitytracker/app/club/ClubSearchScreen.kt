@@ -35,9 +35,6 @@ sealed interface ClubSearchEvent {
 
     /** Opens [club]'s page, from a result. */
     data class Open(val club: String) : ClubSearchEvent
-
-    /** Opens Create club, from the end of the results. */
-    data object Create : ClubSearchEvent
 }
 
 /**
@@ -47,11 +44,9 @@ sealed interface ClubSearchEvent {
  */
 @Immutable data class ClubDiscoverSubScreen(val focusOnOpen: Boolean = false) : SubScreen<ClubDiscoverOuterEvent>
 
-/** What Discover asks of the page around it: to open a club, or Create club. */
+/** What Discover asks of the page around it: to open a club. Create club is the Clubs bar's (clubs/club-page). */
 sealed interface ClubDiscoverOuterEvent : SubCircuitOuterEvent {
     data class Open(val club: String) : ClubDiscoverOuterEvent
-
-    data object Create : ClubDiscoverOuterEvent
 }
 
 @Immutable
@@ -66,8 +61,6 @@ data class ClubDiscoverState(
     val nearMe: Boolean = false,
     /** Whether Near me is offered: the app knows where the athlete goes. */
     val offersNearMe: Boolean = false,
-    /** Whether Create club follows the results: not for a session that must sign in again first. */
-    val canCreate: Boolean = true,
     /** Whether the field takes the focus when first shown. */
     val focusOnOpen: Boolean = false,
     val eventSink: (ClubDiscoverEvent) -> Unit = {},
@@ -91,8 +84,6 @@ sealed interface ClubDiscoverEvent {
     data object Retry : ClubDiscoverEvent
 
     data class Open(val club: String) : ClubDiscoverEvent
-
-    data object Create : ClubDiscoverEvent
 
     /** Narrows to [sport]. */
     data class SportChosen(val sport: String) : ClubDiscoverEvent

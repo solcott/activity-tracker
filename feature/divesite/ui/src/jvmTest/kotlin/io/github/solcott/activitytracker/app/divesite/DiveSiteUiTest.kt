@@ -1,21 +1,28 @@
 package io.github.solcott.activitytracker.app.divesite
 
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.app.ui.OwnPlaceBarTag
+import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSaveBarTags
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import io.github.solcott.activitytracker.data.units.UnitSystem
@@ -23,27 +30,31 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
+/** Drags the sheet up to full height, as a reader does before the list scrolls, so what it scrolls to is on screen. */
+private fun ComposeUiTest.expandSheet() {
+    onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp() }
+    waitForIdle()
+}
+
 /** The dive site screen (dive-sites), its Regulars board and creating a site, from their samples. */
 @OptIn(ExperimentalTestApi::class)
 class DiveSiteUiTest {
     @Test
-    fun aSiteOpensWithItsFiguresAndLeaderCards() = runComposeUiTest {
+    fun aSiteOpensWithItsSignAndLeaderCards() = runComposeUiTest {
         val events = mutableListOf<DiveSiteEvent>()
         setContent { AppPreview { DiveSiteUi(DiveSiteSamples.loaded.copy(eventSink = { events += it })) } }
-        onNodeWithText("Dive site · Active").assertExists()
-        onNodeWithTag(DIVE_SITE_FIGURES_TAG).assertExists()
-        onNodeWithText("100 m").assertExists()
+        onNode(hasText("Dive site") and hasAnyAncestor(hasTestTag(TestTags.PLACE_SIGN)), useUnmergedTree = true).assertExists()
+        onNode(hasText("Active") and hasAnyAncestor(hasTestTag(TestTags.PLACE_SIGN)), useUnmergedTree = true).assertExists()
+        expandSheet()
         onNodeWithText("42").assertExists()
         onNodeWithText("31 m").assertExists()
+        onAllNodesWithText("Water").onFirst().assertExists()
         onNodeWithText("Top regular").assertExists()
         onNodeWithText("Your dives").assertExists()
         onNodeWithText("6 dives").assertExists()
         onNodeWithText("#4 on the board").assertExists()
         onNodeWithText("31 dives").performClick()
         assertEquals(DiveSiteEvent.OpenRegulars, events.single())
-        onNodeWithText("26.5 °C water · 25 m visibility · 18 m typical depth").assertExists()
-        // Closed on arrival: the months wait in the strip.
-        onNodeWithText("From 42 dives").assertDoesNotExist()
         val list = onAllNodes(hasScrollAction()).onFirst()
         list.performScrollToNode(hasText("Blue Hole wall"))
         onNodeWithText("Blue Hole wall").performClick()
@@ -54,20 +65,22 @@ class DiveSiteUiTest {
     fun tappingAStripAsksToOpenIt() = runComposeUiTest {
         val events = mutableListOf<DiveSiteEvent>()
         setContent { AppPreview { DiveSiteUi(DiveSiteSamples.renamed.copy(eventSink = { events += it })) } }
-        onNodeWithTag(DiveSiteTags.CONDITIONS).performClick()
+        expandSheet()
+        onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasTestTag(DiveSiteTags.ABOUT))
         onNodeWithTag(DiveSiteTags.NAMES).performClick()
         onNodeWithTag(DiveSiteTags.ABOUT).performClick()
         assertEquals(
-            listOf(DiveSiteStrip.Conditions, DiveSiteStrip.Names, DiveSiteStrip.About).map(DiveSiteEvent::ToggleStrip),
+            listOf(DiveSiteStrip.Names, DiveSiteStrip.About).map(DiveSiteEvent::ToggleStrip),
             events.toList(),
         )
     }
 
     @Test
-    fun openConditionsShowsItsMonthsInTheViewersUnits() = runComposeUiTest {
-        setContent { AppPreview(units = UnitSystem.Imperial) { DiveSiteUi(DiveSiteSamples.conditionsOpen) } }
-        onNodeWithText("79.7 °F water", substring = true).assertExists()
-        onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("From 42 dives"))
+    fun theConditionsCardShowsItsMonthsInTheViewersUnits() = runComposeUiTest {
+        setContent { AppPreview(units = UnitSystem.Imperial) { DiveSiteUi(DiveSiteSamples.loaded) } }
+        // On the sign and in the card.
+        assertEquals(2, onAllNodesWithText("79.7 °F", substring = true).fetchSemanticsNodes().size)
+        onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("From 42 dives · Latest Aug 28, 2026"))
         onNodeWithText("May").assertExists()
         onNodeWithText("22 dives").assertExists()
     }
@@ -93,20 +106,20 @@ class DiveSiteUiTest {
     }
 
     @Test
-    fun aSiteWithNoConditionsSaysSoAndDoesNotOpen() = runComposeUiTest {
+    fun aSiteWithNoConditionsSaysSo() = runComposeUiTest {
         val events = mutableListOf<DiveSiteEvent>()
         setContent { AppPreview { DiveSiteUi(DiveSiteSamples.noConditions.copy(eventSink = { events += it })) } }
         onNodeWithText("No conditions yet").assertExists()
         onNodeWithText("Deepest").assertDoesNotExist()
-        onNodeWithTag(DiveSiteTags.CONDITIONS).assertHasNoClickAction()
     }
 
     @Test
     fun anOsmSiteIsCreditedAndAProposedOneSaysSo() = runComposeUiTest {
         setContent { AppPreview { DiveSiteUi(DiveSiteSamples.proposedAbout) } }
-        onNodeWithText("Dive site · Proposed").assertExists()
-        onNodeWithText("© OpenStreetMap contributors · Data licence: ODbL-1.0").assertExists()
+        onNode(hasText("Proposed") and hasAnyAncestor(hasTestTag(TestTags.PLACE_SIGN)), useUnmergedTree = true).assertExists()
+        expandSheet()
         onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Within 150 m of its centre"))
+        onNodeWithText("© OpenStreetMap contributors · Data licence: ODbL-1.0").assertExists()
         onNodeWithText("Proposed sites become active", substring = true).assertExists()
         onNodeWithText("Top regular").assertDoesNotExist()
     }
@@ -115,6 +128,7 @@ class DiveSiteUiTest {
     fun aDuplicateOpensItsOriginalFromAbout() = runComposeUiTest {
         val events = mutableListOf<DiveSiteEvent>()
         setContent { AppPreview { DiveSiteUi(DiveSiteSamples.duplicateAbout.copy(eventSink = { events += it })) } }
+        expandSheet()
         onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Open the original"))
         onNodeWithText("Open the original").performClick()
         assertEquals(DiveSiteEvent.OpenOriginal, events.single())

@@ -86,6 +86,7 @@
     <string name="accept_invite_intro_more">Your copy keeps its route, time, distance and speed, but none of their heart rate, power, photos or notes. You can edit it afterward like any of your activities.</string>
     <string name="accept_invite_more">More</string>
     <string name="accept_invite_less">Less</string>
+    <string name="accept_invite_publish_title">Adds your copy</string>
     <string name="accept_invite_join">Join</string>
     <string name="accept_invite_joining">Joining…</string>
     <string name="accept_invite_decline">Decline</string>
@@ -604,8 +605,6 @@
     <string name="detail_title">Activity</string>
     <string name="detail_show_likes">Show likes</string>
     <string name="detail_hide_likes">Hide likes</string>
-    <string name="detail_liked">Liked (%1$d)</string>
-    <string name="detail_like">Like (%1$d)</string>
     <string name="detail_no_likes">No likes yet.</string>
     <string name="detail_comment_placeholder">Add a comment</string>
     <string name="detail_send_comment">Send</string>
@@ -621,8 +620,6 @@
     <string name="comments_view_all">View all</string>
     <string name="comments_loading">Loading comments…</string>
     <string name="posted_just_now">Just now</string>
-    <string name="comment_like">Like comment</string>
-    <string name="comment_unlike">Unlike comment</string>
     <plurals name="posted_minutes_ago">
         <item quantity="one">%1$d minute ago</item>
         <item quantity="other">%1$d minutes ago</item>
@@ -947,6 +944,11 @@
     <string name="threshold_threshold_heart_rate">Threshold heart rate</string>
     <string name="threshold_resting_heart_rate">Resting heart rate</string>
     <string name="zones_auto_update">Update from imported activities</string>
+    <string name="zones_auto_update_named">Update %1$s from imported activities</string>
+    <string name="zones_invalid_heart_rate">Enter a whole number from %1$s to %2$s</string>
+    <string name="zones_invalid_power">Enter a whole number up to %1$s</string>
+    <string name="zones_invalid_pace">Enter minutes and seconds, like 4:30</string>
+    <string name="zones_fix_to_save">Fix %1$s to save</string>
     <string name="zones_auto_update_help">Updates use your device's settings when it recorded the activity, and only from activities newer than the value.</string>
     <string name="zones_heart_rate_heading">Heart rate zones</string>
     <string name="zones_power_heading">Power zones</string>
@@ -1108,6 +1110,9 @@
     <string name="sport_zones_threshold_power">Threshold power (W)</string>
     <string name="sport_zones_threshold_pace">Threshold pace (m:ss %1$s)</string>
     <string name="sport_zones_remove">Remove %1$s zones</string>
+    <string name="sport_zones_remove_title">Remove %1$s zones?</string>
+    <string name="sport_zones_remove_body">%1$s activities will use your default zones again.</string>
+    <string name="sport_zones_remove_confirm">Remove</string>
     <string name="zone_model_frielRunning">Joe Friel Running (7)</string>
     <string name="zone_model_frielCycling">Joe Friel Cycling (7)</string>
     <string name="zone_model_cogganHeartRate">Andy Coggan (5)</string>
@@ -1198,6 +1203,7 @@
     <string name="edit_profile_photo_remove">Remove photo</string>
     <string name="edit_profile_details_heading">Details</string>
     <string name="edit_profile_details_help_short">Each section has its own audience. Mutuals are people you follow who follow you back.</string>
+    <string name="edit_profile_change_photo">Photo</string>
     <string name="edit_profile_photo_edit">Edit photo</string>
     <string name="edit_profile_approve_followers">Approve followers</string>
     <string name="edit_profile_approve_followers_help">New followers wait until you approve them before they see what you share with Followers or Mutuals, or your activities in their feed. Everyone who follows you now stays a follower.</string>
@@ -1348,6 +1354,9 @@
     <string name="segment_browse_open">Open</string>
     <string name="path_kind_trail">Trail</string>
     <string name="path_kind_road">Road</string>
+    <string name="path_figure_length">Length</string>
+    <string name="path_figure_segments">Segments</string>
+    <string name="path_figure_closed">Closed</string>
     <plurals name="path_segment_count">
         <item quantity="one">%1$d segment</item>
         <item quantity="other">%1$d segments</item>
@@ -1611,6 +1620,18 @@
     <string name="steward_apply_relationship">Your relationship to the land manager</string>
     <string name="steward_apply_contact">Contact for the app's operators</string>
     <string name="steward_apply_submit">Submit</string>
+    <string name="steward_publish_title">Sends your application</string>
+    <string name="steward_publish_needs_subject">Add a trail or an area to submit</string>
+    <plurals name="steward_publish_too_many">
+        <item quantity="one">Keep to %1$s trail to submit</item>
+        <item quantity="other">Keep to %1$s trails to submit</item>
+    </plurals>
+    <string name="steward_publish_needs_answers">Answer each question, within its limit, to submit</string>
+    <string name="steward_publish_sign_in">Sign in as the club to submit</string>
+    <plurals name="steward_publish_trails">
+        <item quantity="one">%1$s trail</item>
+        <item quantity="other">%1$s trails</item>
+    </plurals>
     <string name="steward_apply_visible">Anyone who can see your club's page can read this application. Give your organization's contact, not a person's private one.</string>
     <string name="steward_section_note">What you post shows on those trails as the club. A land manager's closure still wins.</string>
     <string name="steward_no_update">No update in 30 days</string>
@@ -1912,7 +1933,7 @@
     <string name="import_dives_none">Import</string>
     <string name="import_batch_saving">Saving %1$s of %2$s…</string>
     <!-- A batch save that stopped partway (feed/batch-import): activities saved, then all selected, then why. -->
-    <string name="import_batch_save_failed">Saved %1$s of %2$s. The rest weren't saved: %3$s Save again to save them.</string>
+    <string name="import_batch_save_failed">Saved %1$s of %2$s. Save again to save the rest. %3$s</string>
     <!-- Import opened again while an earlier batch save runs on its own (feed/batch-import). -->
     <string name="import_saving_title">Saving imported activities</string>
     <string name="import_saving_progress">%1$s of %2$s saved. This goes on even if you leave.</string>
@@ -1961,6 +1982,10 @@
     <string name="duplicate_action_combine">Combine</string>
     <string name="import_add_recording_title">Add a recording</string>
     <string name="import_adding_to">Adds this file as another recording of: %1$s</string>
+    <string name="import_publish_adds_recording">Adds to the activity</string>
+    <string name="import_publish_too_far">Starts too far from that activity to add</string>
+    <string name="import_publish_checking">Checking your log first…</string>
+    <string name="import_publish_ignored">Set to ignore as a duplicate</string>
     <string name="import_too_far">This file starts more than 12 hours from that activity, so it can't be another recording of it.</string>
     <string name="import_combine_explained">Keeps both recordings as one activity: your feed shows it once, built from the best of each, and each recording still opens on its own.</string>
     <string name="import_combine_uploading">Combine is available once that activity has finished uploading.</string>
@@ -2374,6 +2399,15 @@
         <item quantity="one">%1$d change</item>
         <item quantity="other">%1$d changes</item>
     </plurals>
+    <plurals name="edit_changes_and_more">
+        <item quantity="one">%1$s and %2$d more</item>
+        <item quantity="other">%1$s and %2$d more</item>
+    </plurals>
+    <string name="activity_form_publish_title">Saves to your log</string>
+    <plurals name="activity_form_publish_photos">
+        <item quantity="one">%1$d photo</item>
+        <item quantity="other">%1$d photos</item>
+    </plurals>
     <string name="edit_no_changes">No changes</string>
     <string name="edit_nothing_to_save">Nothing to save yet</string>
     <string name="edit_about_it">About it</string>
@@ -2520,6 +2554,7 @@
     <string name="units_metric">Metric</string>
     <string name="units_imperial">Imperial</string>
     <string name="manual_duration_label">Duration (minutes)</string>
+    <string name="manual_publish_needs_duration">Enter a duration to save</string>
     <string name="action_save">Save</string>
     <string name="action_saving">Saving…</string>
     <string name="activity_privacy_heading">Privacy</string>
@@ -3130,6 +3165,7 @@
         <item quantity="one">From %1$d dive</item>
         <item quantity="other">From %1$d dives</item>
     </plurals>
+    <string name="dive_site_conditions_latest">Latest %1$s</string>
     <string name="dive_site_conditions_temperature">Water %1$s (%2$s to %3$s)</string>
     <string name="dive_site_conditions_visibility">Visibility %1$s</string>
     <string name="dive_site_conditions_depth">Max depth %1$s, deepest %2$s</string>
@@ -3140,6 +3176,11 @@
     <string name="dive_site_figure_radius">Radius</string>
     <string name="dive_site_figure_dives">Dives</string>
     <string name="dive_site_figure_deepest">Deepest</string>
+    <string name="dive_site_figure_water">Water</string>
+    <string name="dive_site_figure_visibility">Visibility</string>
+    <string name="dive_site_figure_typical">Typical depth</string>
+    <string name="dive_site_more_photos">+%1$s</string>
+    <string name="dive_site_photos">Photos from dives here</string>
     <string name="dive_site_summary_water">%1$s water</string>
     <string name="dive_site_summary_visibility">%1$s visibility</string>
     <string name="dive_site_summary_depth">%1$s typical depth</string>
@@ -3591,7 +3632,19 @@
     <string name="club_event_edit_title">Edit event</string>
     <string name="club_event_new_title">New event</string>
     <string name="club_event_publish">Posts the event</string>
-    <string name="club_event_save">Save</string>
+    <string name="club_event_held_title">Add a title to post</string>
+    <string name="club_event_held_title_long">Shorten the title to post</string>
+    <string name="club_event_held_about_long">Shorten the description to post</string>
+    <string name="club_event_held_sport">Choose a sport to post a workout</string>
+    <string name="club_event_held_duration">Set a duration to post</string>
+    <string name="club_event_held_meeting_point">Choose a meeting point to post</string>
+    <string name="club_event_held_meeting_name">Name the meeting point to post</string>
+    <string name="club_event_held_cap">Set a cap from %1$s to %2$s to post</string>
+    <plurals name="club_event_held_pace_groups_many">
+        <item quantity="one">Keep to %1$s pace group to post</item>
+        <item quantity="other">Keep to %1$s pace groups to post</item>
+    </plurals>
+    <string name="club_event_held_pace_group_names">Name each pace group to post</string>
     <string name="club_event_field_title">Title</string>
     <string name="club_event_field_description">Description</string>
     <string name="club_event_field_kind">Kind</string>
@@ -3668,8 +3721,6 @@
     <string name="club_thread_share">Share</string>
     <string name="club_thread_post">Post</string>
     <string name="club_thread_menu">Thread options</string>
-    <string name="club_thread_like">Like thread</string>
-    <string name="club_thread_unlike">Unlike thread</string>
     <string name="club_thread_not_found">This thread isn't here any more</string>
     <string name="club_thread_pin_sign_in">Sign in as the club again to pin threads</string>
     <string name="club_threads_heading">Threads</string>

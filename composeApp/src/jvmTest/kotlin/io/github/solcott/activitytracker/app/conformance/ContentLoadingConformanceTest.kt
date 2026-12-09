@@ -165,7 +165,7 @@ class ContentLoadingConformanceTest {
         listOf(
             entry({ FeedSamples.all }, "Morning Ride") { FeedUi(it) },
             entry({ ImportBatchSamples.all }, "Evening Ride") { ImportBatchUi(it) },
-            entry({ SegmentSamples.all }, "Ride · Active") { SegmentUi(it) },
+            entry({ SegmentSamples.all }, "Ridge Trail") { SegmentUi(it) },
             entry({ SegmentMapSamples.all }, null) { SegmentMapUi(it) },
             entry({ PathSamples.all }, null) { PathUi(it) },
             entry({ TrailReportSamples.reportsAll }, "Maya Chen") { TrailReportsUi(it) },
@@ -175,7 +175,7 @@ class ContentLoadingConformanceTest {
             entry({ StarredSegmentsSamples.all }, "Flagstaff Climb") { StarredSegmentsUi(it) },
             entry({ SegmentBrowseSamples.all }, "Ridge Trail") { SegmentBrowseUi(it) },
             entry({ CreateSegmentSamples.all }, null) { CreateSegmentUi(it) },
-            entry({ DiveSiteSamples.all }, "Dive site · Active") { DiveSiteUi(it) },
+            entry({ DiveSiteSamples.all }, "Blue Hole") { DiveSiteUi(it) },
             entry({ DiveSiteRegularsSamples.all }, "Bob") { DiveSiteRegularsUi(it) },
             entry({ DiveSiteBrowseSamples.all }, "SS Thistlegorm") { DiveSiteBrowseUi(it) },
             entry({ CreateDiveSiteSamples.all }, null) { CreateDiveSiteUi(it) },

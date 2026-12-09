@@ -2,6 +2,8 @@ package io.github.solcott.activitytracker.app.gear
 
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.StatText
+import io.github.solcott.activitytracker.app.ui.StatusKind
+import io.github.solcott.activitytracker.app.ui.StatusMark
 import io.github.solcott.activitytracker.data.units.UnitConversions
 import io.github.solcott.activitytracker.data.units.UnitFactors.SECONDS_PER_HOUR
 import io.github.solcott.activitytracker.data.units.UnitSystem
@@ -17,6 +19,8 @@ import kotlin.math.roundToLong
  * Numbers are formatted here (`formatWhole`), so ui/number-format holds wherever the text is shown.
  */
 object GearTexts {
+    /** "Retired" on a retired item's row and page, a state: a status badge, not a label. */
+    val retired: StatusMark = StatusMark(AppText.named("gear_retired"), StatusKind.Retired)
 
     /** A `GearType` value's name (`gear_type_<token>`); Other for one this client doesn't know. */
     fun type(type: String): AppText = AppText.Named("gear_type_${GearType.known(type)}", fallback = AppText.named("gear_type_other"))
