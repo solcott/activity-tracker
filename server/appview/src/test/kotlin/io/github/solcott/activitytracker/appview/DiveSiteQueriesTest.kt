@@ -232,6 +232,7 @@ class DiveSiteQueriesTest : DiveSiteTestBase() {
         match()
         val conditions = assertNotNull(client.xrpcOk(GetDiveSiteConditions.method, mapOf("site" to siteUri("3ks"))).conditions)
         assertEquals(8, conditions.dives)
+        assertEquals("2026-08-04", conditions.latestOn, "the newest dive's local date")
         assertEquals(180, conditions.minTemperature)
         assertEquals(260, conditions.maxTemperature)
         assertEquals(2400, conditions.maxDepth)
