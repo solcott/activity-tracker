@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.appview.ops
 
+import io.github.solcott.activitytracker.appview.db.tx
 import java.sql.Connection
 import java.sql.DriverManager
 import kotlin.coroutines.cancellation.CancellationException
@@ -10,6 +11,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import org.jetbrains.exposed.v1.jdbc.Database
 import org.slf4j.LoggerFactory
 
 /**
@@ -52,6 +54,9 @@ class WorkerLock private constructor(private val connection: Connection?, privat
         /** Any constant every AppView agrees on; the database's advisory locks are keyed by it. */
         internal const val KEY = 0x4154_5752_4b52_4c4bL
 
+        /** Prefixes the holder's machine id in its connection's `application_name`. */
+        private const val TAG_PREFIX = "appview-worker:"
+        private const val LOW_BITS = 0xFFFF_FFFFL
         private val WATCH_INTERVAL = 10.seconds
         private val RETRY_INTERVAL = 5.seconds
         private const val VALID_TIMEOUT_SECONDS = 5
@@ -61,12 +66,15 @@ class WorkerLock private constructor(private val connection: Connection?, privat
         /**
          * Waits until this process holds the lock for [url], asking again every few seconds. Only PostgreSQL has advisory locks: for any
          * other database (H2) it returns at once with no lock held, and a single worker is assumed. [connect]'s and the lock's blocking
-         * JDBC calls run on [io].
+         * JDBC calls run on [io]. With [machine] (Fly's `FLY_MACHINE_ID`), the lock's connection names it as its `application_name`, so
+         * [holderOf] can tell standbys where to send the admin site.
          */
+        @Suppress("LongParameterList") // The connection's settings, each swappable in tests.
         suspend fun acquire(
             url: String,
             user: String,
             password: String,
+            machine: String? = null,
             io: CoroutineDispatcher = Dispatchers.IO,
             connect: () -> Connection = { DriverManager.getConnection(url, user, password) },
         ): WorkerLock {
@@ -76,7 +84,10 @@ class WorkerLock private constructor(private val connection: Connection?, privat
                 val connection = withContext(io) { connect() }
                 val locked =
                     try {
-                        withContext(io) { tryLock(connection) }
+                        withContext(io) {
+                            machine?.let { name(connection, it) }
+                            tryLock(connection)
+                        }
                     } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
                         connection.close()
                         throw e
@@ -96,13 +107,34 @@ class WorkerLock private constructor(private val connection: Connection?, privat
          * [acquire] for the worker role's start-up, which waits in the background while the server is up: a database that can't be reached
          * ends the process, as it did when the lock was taken before the server started.
          */
-        suspend fun acquireOrExit(url: String, user: String, password: String): WorkerLock =
+        suspend fun acquireOrExit(url: String, user: String, password: String, machine: String? = null): WorkerLock =
             try {
-                acquire(url, user, password)
+                acquire(url, user, password, machine)
             } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
                 if (e is CancellationException) throw e
                 log.error("Couldn't take the worker lock; stopping", e)
                 exitProcess(EXIT_NO_LOCK)
+            }
+
+        /**
+         * The machine holding the lock, as its connection named it ([acquire]'s `machine`), or null when no one holds it or the holder
+         * named none. PostgreSQL only: it reads `pg_locks` and `pg_stat_activity`, which show every session of the AppView's own user.
+         */
+        suspend fun holderOf(db: Database): String? = db.tx {
+            exec(
+                "SELECT a.application_name FROM pg_locks l JOIN pg_stat_activity a ON a.pid = l.pid " +
+                    "WHERE l.locktype = 'advisory' AND l.granted AND l.objsubid = 1 " +
+                    "AND l.database = (SELECT oid FROM pg_database WHERE datname = current_database()) " +
+                    "AND l.classid::bigint = ${KEY ushr Int.SIZE_BITS} AND l.objid::bigint = ${KEY and LOW_BITS}",
+            ) { rs ->
+                if (rs.next()) rs.getString(1)?.removePrefix(TAG_PREFIX)?.takeIf { it.isNotBlank() } else null
+            }
+        }
+
+        private fun name(connection: Connection, machine: String) =
+            connection.prepareStatement("SELECT set_config('application_name', ?, false)").use { statement ->
+                statement.setString(1, TAG_PREFIX + machine)
+                statement.executeQuery().close()
             }
 
         private fun tryLock(connection: Connection): Boolean =

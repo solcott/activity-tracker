@@ -26,6 +26,17 @@ On PostgreSQL, a process with the `worker` role SHALL take a session advisory lo
 - **WHEN** a new worker starts while the old one still runs
 - **THEN** the new one waits, starting its workers only once the old one has stopped and its connection closed
 
+### Requirement: Only the lock holder answers the admin site
+Where several processes have the `worker` role on Fly.io, a process waiting for the worker lock SHALL NOT run an admin request: it SHALL ask Fly's proxy to replay the request on the lock holder's machine, named by the `application_name` the holder gave its lock connection, and SHALL answer `503` with a `Retry-After` while no process holds the lock or for a request already replayed once. Off Fly, every process serves its own admin site.
+
+#### Scenario: An admin page reaches the standby
+- **WHEN** an admin request reaches a machine waiting for the worker lock while another machine holds it
+- **THEN** it answers with `fly-replay: instance=<holder>` and runs nothing, and the holder serves the request
+
+#### Scenario: The holder has just stopped
+- **WHEN** an admin request reaches a waiting machine while no machine holds the lock
+- **THEN** it answers `503` with `Retry-After`, and serves admin requests itself once it takes the lock
+
 ### Requirement: Notices reach the worker from any process
 A space notice (`notifySpace`, `notifySpaceUpdate`) answered by any process SHALL make the space due in the database and count the notice there, so a sync running in the worker when it arrived pulls again as soon as it ends, as it would for a notice the worker answered itself.
 

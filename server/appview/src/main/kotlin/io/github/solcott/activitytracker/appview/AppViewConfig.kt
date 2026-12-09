@@ -137,6 +137,11 @@ data class AppViewConfig(
      * clients and may be replicated, and one worker runs the background workers and the admin site.
      */
     val roles: Set<AppViewRole> = AppViewRole.ALL,
+    /**
+     * This machine's id on Fly.io (`FLY_MACHINE_ID`, which Fly sets), naming the worker lock's holder so a standby hands the admin site to
+     * it (dev/appview-roles, `AdminPlacement`); null elsewhere, where every process serves its own admin site.
+     */
+    val flyMachineId: String? = null,
 ) {
     /** The labelers whose labels apply (`LabelSources`): the app's own and Bluesky's, when configured. */
     val trustedLabelers: List<String>
@@ -292,6 +297,7 @@ data class AppViewConfig(
                 spaceNotFoundGrace = spaceNotFoundGrace(env),
                 rateLimits = RateLimits.fromEnv(env),
                 roles = AppViewRole.parse(env["APPVIEW_ROLES"]),
+                flyMachineId = env["FLY_MACHINE_ID"]?.takeIf { it.isNotBlank() },
             )
         }
 
