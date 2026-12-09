@@ -64,6 +64,7 @@ import io.github.solcott.activitytracker.appview.labels.LabelSubscriber
 import io.github.solcott.activitytracker.appview.labels.LabelVerifier
 import io.github.solcott.activitytracker.appview.moderation.ModeratorSubjects
 import io.github.solcott.activitytracker.appview.moderation.OzoneClient
+import io.github.solcott.activitytracker.appview.net.FormyClients
 import io.github.solcott.activitytracker.appview.ops.AppViewMetrics
 import io.github.solcott.activitytracker.appview.ops.AppViewRole
 import io.github.solcott.activitytracker.appview.ops.Readiness
@@ -93,6 +94,7 @@ import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.atproto.space.SignedDelegationTokens
 import io.github.solcott.activitytracker.atproto.space.SpaceCredentials
 import io.github.solcott.activitytracker.atproto.space.SpaceMember
+import io.github.solcott.activitytracker.lexicon.ClientFeatures
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.terrain.TerrainTiles
 import io.github.solcott.activitytracker.traildatasets.StatusDatasets
@@ -207,6 +209,7 @@ fun main() {
                 metrics = metrics,
                 serveApi = AppViewRole.API in config.roles,
                 clubDomains = clubDomains,
+                formyClients = FormyClients(guarded),
             )
             metrics?.bind(workers, started)
         }
@@ -430,6 +433,8 @@ fun Application.appView(
     serveApi: Boolean = true,
     /** Which club handles are domains of their own (clubs/trail-stewards, `CLUB_HANDLE_DOMAINS`). */
     clubDomains: ClubDomains = ClubDomains(config.clubHandleDomains),
+    /** The apps that wrote shared activities (feed/formy-activities); with none, each is "Another app". */
+    formyClients: FormyClients? = null,
 ) {
     // Labels from these sources apply to what's served; with none configured, none do.
     LabelSources.trusted = listOfNotNull(config.labeler?.did, config.bskyLabeler?.did)
@@ -452,6 +457,7 @@ fun Application.appView(
                 allowHeader(HttpHeaders.Authorization)
                 allowHeader(HttpHeaders.ContentType)
                 allowHeader("atproto-proxy")
+                allowHeader(ClientFeatures.HEADER)
                 // The wait a 429 asks for, which the client's backoff reads.
                 exposeHeader(HttpHeaders.RetryAfter)
             }
@@ -474,6 +480,7 @@ fun Application.appView(
                     places,
                     clock,
                     clubDomains,
+                    formyClients,
                 )
         }
     }
@@ -506,10 +513,11 @@ private fun Route.publicRoutes(
     places: PlaceSearchViews,
     clock: Clock,
     clubDomains: ClubDomains,
+    formyClients: FormyClients?,
 ) {
     wellKnownRoutes(config, signingKey)
     val avatars = AvatarUrls(config.publicUrl)
-    val views = Views(db, avatars, MediaUrls(config.publicUrl, mediaTokens))
+    val views = Views(db, avatars, MediaUrls(config.publicUrl, mediaTokens), formyClients)
     val streams = ActivityStreamsViews(db, streamSource)
     xrpcRoutes(
         views,

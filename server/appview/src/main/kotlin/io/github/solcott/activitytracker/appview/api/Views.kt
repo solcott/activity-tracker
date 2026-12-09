@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.Comments
 import io.github.solcott.activitytracker.appview.db.Follows
+import io.github.solcott.activitytracker.appview.db.FormyActivities
 import io.github.solcott.activitytracker.appview.db.GearItems
 import io.github.solcott.activitytracker.appview.db.Likes
 import io.github.solcott.activitytracker.appview.db.Posts
@@ -12,11 +13,13 @@ import io.github.solcott.activitytracker.appview.db.Reposts
 import io.github.solcott.activitytracker.appview.db.eqIfGiven
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.MAX_DEVICE_LENGTH
+import io.github.solcott.activitytracker.appview.net.FormyClients
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
+import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.Tid
 import io.github.solcott.activitytracker.lexicon.app.ActivityMedia
 import io.github.solcott.activitytracker.lexicon.app.ActivityMediaView
@@ -72,23 +75,56 @@ import org.jetbrains.exposed.v1.jdbc.selectAll
 
 /** Read side: turns indexed rows into lexicon views. */
 @Suppress("TooManyFunctions") // One per feed, activity, profile and gear query, and the hydrate they share.
-class Views(private val db: Database, private val avatars: AvatarUrls, private val mediaUrls: MediaUrls) {
-    suspend fun timeline(viewer: Did, params: GetTimeline.Params): GetTimeline.Output = db.tx {
-        // A subquery rather than a list of DIDs: an athlete may follow more accounts than a query takes parameters.
-        val followed = effectivelyFollowedBy(viewer.value)
-        val authors = ownOrFollowed(Activities.authorDid, viewer.value, followed)
-        val filter = feedFilter(params.type, params.since, params.until)
-        // A muted athlete's activities leave only the muter's timeline; their profile still lists them.
-        val shown = authors and filter and notMuted(viewer, Activities.authorDid)
-        if (params.type != null || params.since != null || params.until != null) {
-            // A filtered timeline lists matching activities on their own (feed/import-cards).
-            val (views, cursor) = activityPage(shown, params.limit, params.cursor, viewer)
-            return@tx GetTimeline.Output.ofActivities(views, cursor)
+class Views(
+    private val db: Database,
+    private val avatars: AvatarUrls,
+    private val mediaUrls: MediaUrls,
+    /** The apps that wrote shared activities; with none, each is "Another app" (feed/formy-activities). */
+    private val formyClients: FormyClients? = null,
+) {
+    /** [features] are the client's ([ClientFeatures]): shared activities join the timeline only for a client that names them. */
+    suspend fun timeline(viewer: Did, params: GetTimeline.Params, features: Set<String> = emptySet()): GetTimeline.Output {
+        val output = db.tx {
+            // A subquery rather than a list of DIDs: an athlete may follow more accounts than a query takes parameters.
+            val followed = effectivelyFollowedBy(viewer.value)
+            val authors = ownOrFollowed(Activities.authorDid, viewer.value, followed)
+            val filter = feedFilter(params.type, params.since, params.until)
+            // A muted athlete's activities leave only the muter's timeline; their profile still lists them.
+            val shown = authors and filter and notMuted(viewer, Activities.authorDid)
+            val shared =
+                if (!servesShared(features)) null
+                else
+                    ownOrFollowed(FormyActivities.authorDid, viewer.value, followed) and
+                        formyShownTo(viewer) and
+                        notMuted(viewer, FormyActivities.authorDid) and
+                        feedFilter(params.type, params.since, params.until, FormyColumns)
+            if (params.type != null || params.since != null || params.until != null) {
+                // A filtered timeline lists matching activities on their own (feed/import-cards).
+                val (views, cursor) =
+                    activityPage(
+                        shown,
+                        params.limit,
+                        params.cursor,
+                        viewer,
+                        shared = shared?.let { SharedRows(it, FormyActivities.sortAt) },
+                    )
+                return@tx GetTimeline.Output.ofActivities(views, cursor)
+            }
+            // Posts and reposts only unfiltered: they have no sport or start (feed/feed-filter).
+            val postAuthors = ownOrFollowed(Posts.authorDid, viewer.value, followed)
+            val posts = postAuthors and notMuted(viewer, Posts.authorDid) and postRows(viewer)
+            cardedTimeline(
+                shown and feedRows(viewer),
+                TimelinePosts(posts, postAuthors, followed),
+                shared,
+                params.limit,
+                params.cursor,
+                viewer,
+            )
         }
-        // Posts and reposts only unfiltered: they have no sport or start (feed/feed-filter).
-        val postAuthors = ownOrFollowed(Posts.authorDid, viewer.value, followed)
-        val posts = postAuthors and notMuted(viewer, Posts.authorDid) and postRows(viewer)
-        cardedTimeline(shown and feedRows(viewer), TimelinePosts(posts, postAuthors, followed), params.limit, params.cursor, viewer)
+        val named = formyClients.named(output.feed.filterIsInstance<ActivityView>()).associateBy { it.uri }
+        return if (named.isEmpty()) output
+        else output.copy(feed = output.feed.map { (it as? ActivityView)?.let { v -> named[v.uri] } ?: it })
     }
 
     /** [GetAuthorPosts]: an athlete's posts the viewer may see, newest first; blocks hide them, mutes don't (feed/posts). */
@@ -114,9 +150,11 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
      * ([CardBatch.key]) is never a URI, and a post's, a repost's and an activity's URIs are in different collections, so the order is
      * total.
      */
+    @Suppress("LongParameterList") // The activities, posts and shared activities, then the page.
     private fun JdbcTransaction.cardedTimeline(
         rows: Op<Boolean>,
         posts: TimelinePosts,
+        shared: Op<Boolean>?,
         limit: Int?,
         cursor: String?,
         viewer: Did,
@@ -132,15 +170,23 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
                 .toList()
         val postRows = postPage(posts.rows and notRepostedLater(viewer, posts.followed), pageSize, cursor)
         val repostRows = timelineRepostPage(viewer, posts.followed, posts.authors, pageSize, cursor)
+        val sharedRows =
+            shared
+                ?.let { FormyActivities.selectAll().keysetPage(it, FormyActivities.sortAt, FormyActivities.uri, cursor, pageSize).toList() }
+                .orEmpty()
         val cards = batches.filter { after == null || it.postedAt < after.sort || (it.postedAt == after.sort && it.key < after.key) }
         val entries =
             (activityRows.map { Triple(it[Activities.sortAt], it[Activities.uri], it) } +
                     postRows.map { Triple(it[Posts.sortAt], it[Posts.uri], PostRow(it)) } +
                     repostRows.map { Triple(it[Reposts.sortAt], it[Reposts.uri], RepostRow(it)) } +
+                    sharedRows.map { Triple(it[FormyActivities.sortAt], it[FormyActivities.uri], SharedRow(it)) } +
                     cards.map { Triple(it.postedAt, it.key, it) })
                 .sortedWith(compareByDescending<Triple<Long, String, Any>> { it.first }.thenByDescending { it.second })
         val page = entries.take(pageSize)
-        val views = hydrate(page.mapNotNull { it.third as? ResultRow }, viewer).associateBy { it.uri.value }
+        val views =
+            (hydrate(page.mapNotNull { it.third as? ResultRow }, viewer) +
+                    formyViews(page.mapNotNull { (it.third as? SharedRow)?.row }, avatars))
+                .associateBy { it.uri.value }
         val pageReposts = page.mapNotNull { (it.third as? RepostRow)?.row }
         // A post comes once a page, as itself or through a repost, so one pass builds every post's view.
         val postViews =
@@ -162,22 +208,40 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
         val next =
             page
                 .takeIf {
-                    entries.size > pageSize || activityRows.size == pageSize || postRows.size == pageSize || repostRows.size == pageSize
+                    entries.size > pageSize ||
+                        activityRows.size == pageSize ||
+                        postRows.size == pageSize ||
+                        repostRows.size == pageSize ||
+                        sharedRows.size == pageSize
                 }
                 ?.last()
                 ?.let { cursorOf(it.first, it.second) }
         return GetTimeline.Output(feed, cursor = next)
     }
 
+    /** [features] as for [timeline]: an athlete's shared activities are listed only to a client that names them. */
     suspend fun authorActivities(
         viewer: Did?,
         params: GetAuthorActivities.Params,
-    ): GetAuthorActivities.Output = db.tx {
-        val did = requireShownActor(viewer, params.actor)
-        val filter = feedFilter(params.type, params.since, params.until)
-        val (views, cursor) =
-            activityPage((Activities.authorDid eq did) and filter, params.limit, params.cursor, viewer, Activities.startedAt)
-        GetAuthorActivities.Output(views, cursor = cursor)
+        features: Set<String> = emptySet(),
+    ): GetAuthorActivities.Output {
+        val output = db.tx {
+            val did = requireShownActor(viewer, params.actor)
+            val filter = feedFilter(params.type, params.since, params.until)
+            val shared =
+                if (!servesShared(features)) null
+                else
+                    SharedRows(
+                        (FormyActivities.authorDid eq did) and
+                            formyShownTo(viewer) and
+                            feedFilter(params.type, params.since, params.until, FormyColumns),
+                        FormyActivities.startedAt,
+                    )
+            val (views, cursor) =
+                activityPage((Activities.authorDid eq did) and filter, params.limit, params.cursor, viewer, Activities.startedAt, shared)
+            GetAuthorActivities.Output(views, cursor = cursor)
+        }
+        return output.copy(activities = formyClients.named(output.activities))
     }
 
     /**
@@ -291,11 +355,29 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
     }
 
     /** The activity alone; its comments come from [comments]. `comments` is still written, empty, for clients from before that. */
-    suspend fun activity(viewer: Did?, params: GetActivity.Params): GetActivity.Output = db.tx {
-        // An activity the viewer may not see answers as if it didn't exist.
-        val row =
-            Activities.selectAll().where { (Activities.uri eq params.uri.value) and visibleTo(viewer) }.singleOrNull() ?: throw notFound()
-        GetActivity.Output(hydrate(listOf(row), viewer).single())
+    suspend fun activity(viewer: Did?, params: GetActivity.Params, features: Set<String> = emptySet()): GetActivity.Output {
+        if (params.uri.collection == Nsid.FORMY_ACTIVITY) return sharedActivity(viewer, params.uri, features)
+        return db.tx {
+            // An activity the viewer may not see answers as if it didn't exist.
+            val row =
+                Activities.selectAll().where { (Activities.uri eq params.uri.value) and visibleTo(viewer) }.singleOrNull()
+                    ?: throw notFound()
+            GetActivity.Output(hydrate(listOf(row), viewer).single())
+        }
+    }
+
+    /** A shared activity, to a client that shows them, while none of the athlete's own stands for it (feed/formy-activities). */
+    private suspend fun sharedActivity(viewer: Did?, uri: AtUri, features: Set<String>): GetActivity.Output {
+        val view =
+            if (!servesShared(features)) null
+            else
+                db.tx {
+                    FormyActivities.selectAll()
+                        .where { (FormyActivities.uri eq uri.value) and formyShownTo(viewer) }
+                        .singleOrNull()
+                        ?.let { formyViews(listOf(it), avatars).singleOrNull() }
+                }
+        return GetActivity.Output(formyClients.named(listOf(view ?: throw notFound())).single())
     }
 
     /**
@@ -428,17 +510,38 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
      * Keyset pagination on ([sort], uri) descending: the feed position for the timeline, the start for an athlete's activities
      * (feed/timeline-order). Cursor is `"<sort>::<uri>"`.
      */
+    @Suppress("LongParameterList") // The filter, the page, the viewer, the order, and shared activities to merge in.
     private fun JdbcTransaction.activityPage(
         filter: Op<Boolean>,
         limit: Int?,
         cursor: String?,
         viewer: Did?,
         sort: Column<Long> = Activities.sortAt,
+        shared: SharedRows? = null,
     ): Pair<List<ActivityView>, String?> {
         val pageSize = Paging.clamp(limit)
         val rows = Activities.selectAll().keysetPage(filter and feedRows(viewer), sort, Activities.uri, cursor, pageSize).toList()
-        val next = nextCursor(rows, pageSize) { cursorOf(it[sort], it[Activities.uri]) }
-        return hydrate(rows, viewer) to next
+        if (shared == null) {
+            val next = nextCursor(rows, pageSize) { cursorOf(it[sort], it[Activities.uri]) }
+            return hydrate(rows, viewer) to next
+        }
+        // Shared activities merge in on the same keyset: their URIs are in another collection, so the order stays total.
+        val sharedRows = FormyActivities.selectAll().keysetPage(shared.filter, shared.sort, FormyActivities.uri, cursor, pageSize).toList()
+        val entries =
+            (rows.map { Triple(it[sort], it[Activities.uri], it) } +
+                    sharedRows.map { Triple(it[shared.sort], it[FormyActivities.uri], SharedRow(it)) })
+                .sortedWith(compareByDescending<Triple<Long, String, Any>> { it.first }.thenByDescending { it.second })
+        val page = entries.take(pageSize)
+        val views =
+            (hydrate(page.mapNotNull { it.third as? ResultRow }, viewer) +
+                    formyViews(page.mapNotNull { (it.third as? SharedRow)?.row }, avatars))
+                .associateBy { it.uri.value }
+        val next =
+            page
+                .takeIf { entries.size > pageSize || rows.size == pageSize || sharedRows.size == pageSize }
+                ?.last()
+                ?.let { cursorOf(it.first, it.second) }
+        return page.mapNotNull { views[it.second] } to next
     }
 
     /** Views of activity [rows] as [viewer] sees them, photo links signed for [mediaViewer] (a moderator reading as the athlete). */
@@ -569,7 +672,7 @@ internal fun imageViews(images: List<ActivityMedia.Image>?, urlOf: (cid: String)
  * The optional filters `getTimeline` and `getAuthorActivities` share: any of [types] (a sport matches every sub-sport, `sport:subSport`
  * only that pair), started in [since, until). Untrusted input, so it is capped and validated before any query.
  */
-private fun feedFilter(types: List<String>?, since: Instant?, until: Instant?): Op<Boolean> {
+private fun feedFilter(types: List<String>?, since: Instant?, until: Instant?, columns: FeedColumns = ActivityColumns): Op<Boolean> {
     val tokens = types.orEmpty()
     if (tokens.size > FeedFilterParams.MAX_TYPES) invalidRequest("At most ${FeedFilterParams.MAX_TYPES} types")
     val typeOps = tokens.map { token ->
@@ -577,13 +680,13 @@ private fun feedFilter(types: List<String>?, since: Instant?, until: Instant?): 
         if (token.length > FeedFilterParams.MAX_TYPE_LENGTH || parts.size > 2 || parts.any { it.isEmpty() }) {
             invalidRequest("Malformed type: expected 'sport' or 'sport:subSport'")
         }
-        if (parts.size == 1) Activities.sport eq parts[0] else (Activities.sport eq parts[0]) and (Activities.subSport eq parts[1])
+        if (parts.size == 1) columns.sport eq parts[0] else (columns.sport eq parts[0]) and (columns.subSport eq parts[1])
     }
     if (since != null && until != null && until <= since) invalidRequest("until must be after since")
     return listOfNotNull(
             typeOps.reduceOrNull { a, b -> a or b },
-            since?.let { Activities.startedAt greaterEq it.toEpochMilliseconds() },
-            until?.let { Activities.startedAt less it.toEpochMilliseconds() },
+            since?.let { columns.startedAt greaterEq it.toEpochMilliseconds() },
+            until?.let { columns.startedAt less it.toEpochMilliseconds() },
         )
         .fold(Op.TRUE) { acc: Op<Boolean>, op -> acc and op }
 }
@@ -617,6 +720,18 @@ private fun notFound() = notFound("Activity not found")
 
 /** A post's row among the timeline's entries, told apart from an activity's [ResultRow]. */
 private class PostRow(val row: ResultRow)
+
+/** A shared activity's row among a page's entries (feed/formy-activities). */
+private class SharedRow(val row: ResultRow)
+
+/** Shared activities to merge into a page: those [filter] admits, ordered by [sort] as the page's activities are by theirs. */
+private class SharedRows(val filter: Op<Boolean>, val sort: Column<Long>)
+
+/** The columns [feedFilter] reads: an activity's, or a shared activity's. */
+private class FeedColumns(val sport: Column<String>, val subSport: Column<String?>, val startedAt: Column<Long>)
+
+private val ActivityColumns = FeedColumns(Activities.sport, Activities.subSport, Activities.startedAt)
+private val FormyColumns = FeedColumns(FormyActivities.sport, FormyActivities.subSport, FormyActivities.startedAt)
 
 /** A repost's row, joined to its post's, among the timeline's entries (feed/reposts). */
 private class RepostRow(val row: ResultRow)

@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.appview.sync.SpaceSyncer
 import io.github.solcott.activitytracker.appview.sync.SyncRegistrations
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.lexicon.AtJson
+import io.github.solcott.activitytracker.lexicon.ClientFeatures
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.XrpcErrorBody
 import io.github.solcott.activitytracker.lexicon.XrpcParams
@@ -132,13 +133,13 @@ fun Route.xrpcRoutes(
     verifier: ServiceAuthVerifier,
     managingAppVerifier: ServiceAuthVerifier,
 ) {
-    xrpcViewerQuery(GetTimeline.method, verifier) { params, viewer -> views.timeline(viewer, params) }
-    xrpcQuery(GetAuthorActivities.method, verifier) { params, viewer -> views.authorActivities(viewer, params) }
+    xrpcFeatureQuery(GetTimeline.method, verifier) { params, viewer, features -> views.timeline(requireViewer(viewer), params, features) }
+    xrpcFeatureQuery(GetAuthorActivities.method, verifier) { params, viewer, features -> views.authorActivities(viewer, params, features) }
     xrpcQuery(GetAuthorPosts.method, verifier) { params, viewer -> views.authorPosts(viewer, params) }
     xrpcQuery(GetPost.method, verifier) { params, viewer -> views.post(viewer, params) }
     xrpcQuery(GetAuthorActivitiesByStart.method, verifier) { params, viewer -> views.authorActivitiesByStart(viewer, params) }
     xrpcQuery(GetImportBatch.method, verifier) { params, viewer -> views.importBatch(viewer, params) }
-    xrpcQuery(GetActivity.method, verifier) { params, viewer -> views.activity(viewer, params) }
+    xrpcFeatureQuery(GetActivity.method, verifier) { params, viewer, features -> views.activity(viewer, params, features) }
     xrpcQuery(GetActivityStreams.method, verifier) { params, viewer -> streams.streams(viewer, params) }
     xrpcViewerQuery(GetActivityInvites.method, verifier) { params, viewer -> invites.invites(viewer, params) }
     xrpcViewerQuery(GetActivityInvite.method, verifier) { params, viewer -> invites.invite(viewer, params) }
@@ -334,6 +335,13 @@ private fun <P, O> Route.xrpcQuery(
     method: XrpcQuery<P, O>,
     verifier: ServiceAuthVerifier,
     handler: suspend (params: P, viewer: Did?) -> O,
+) = xrpcFeatureQuery(method, verifier) { params, viewer, _ -> handler(params, viewer) }
+
+/** [xrpcQuery] for a query whose answer depends on what the client can show: the features its [ClientFeatures.HEADER] names. */
+private fun <P, O> Route.xrpcFeatureQuery(
+    method: XrpcQuery<P, O>,
+    verifier: ServiceAuthVerifier,
+    handler: suspend (params: P, viewer: Did?, features: Set<String>) -> O,
 ) {
     get("/xrpc/${method.nsid}") {
         val params = runCatching {
@@ -343,8 +351,9 @@ private fun <P, O> Route.xrpcQuery(
                 throw XrpcError(HttpStatusCode.BadRequest.value, "InvalidRequest", e.message ?: "Invalid parameters", cause = e)
             }
         val viewer = call.viewer(verifier, method.nsid)
+        val features = ClientFeatures.parse(call.request.headers[ClientFeatures.HEADER])
         call.respondText(
-            AtJson.encodeToString(method.output, handler(params, viewer)),
+            AtJson.encodeToString(method.output, handler(params, viewer, features)),
             ContentType.Application.Json,
         )
     }
