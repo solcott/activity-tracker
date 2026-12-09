@@ -71,6 +71,7 @@ import io.github.solcott.activitytracker.lexicon.app.activities
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
 import io.github.solcott.activitytracker.lexicon.app.visibilityOrPublic
 import io.github.solcott.activitytracker.lexicon.decodeOrNull
+import io.github.solcott.activitytracker.lexicon.formy.isSharedActivity
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.TrackMath
 import io.github.solcott.dataresult.Outcome
@@ -342,11 +343,14 @@ class FeedRepository(
      * reported to [localComments]; lay [LocalComments.applyTo] over the threads or replies to show them as the viewer left them.
      */
     suspend fun comments(activity: AtUri, cursor: String? = null, root: AtUri? = null): GetComments.Output =
-        clients.appView.query(GetComments.method, GetComments.Params(activity, cursor = cursor, root = root)).also { page ->
-            val listed = page.comments + page.threads.orEmpty().flatMap { listOfNotNull(it.root) + it.replies }
-            localComments.report(listed)
-            localBlocks.report(activity, listed)
-        }
+        // Another app's shared activity has no comments here.
+        if (activity.isSharedActivity) GetComments.Output(activity, comments = emptyList())
+        else
+            clients.appView.query(GetComments.method, GetComments.Params(activity, cursor = cursor, root = root)).also { page ->
+                val listed = page.comments + page.threads.orEmpty().flatMap { listOfNotNull(it.root) + it.replies }
+                localComments.report(listed)
+                localBlocks.report(activity, listed)
+            }
 
     /** A page of [activity]'s comment threads after [cursor] ([comments]), for a paged list. */
     suspend fun commentsPage(activity: AtUri, cursor: String?): Outcome<Page<ThreadView, Unit>> = outcomeOf {
@@ -434,6 +438,8 @@ class FeedRepository(
      * laid over them until it serves those ([localStreams]).
      */
     override suspend fun streams(uri: AtUri): GetActivityStreams.Output? {
+        // Another app's shared activity has no streams here.
+        if (uri.isSharedActivity) return null
         val served = nullWhenNotFound { clients.appView.query(GetActivityStreams.method, GetActivityStreams.Params(uri)) }
         return localStreams.applyTo(uri, served)
     }
@@ -455,9 +461,11 @@ class FeedRepository(
      */
     /** [uri]'s likers, without accounts the viewer blocked this session ([localBlocks]). */
     suspend fun likes(uri: AtUri): List<ProfileViewBasic> =
-        clients.appView.query(GetLikes.method, GetLikes.Params(uri, limit = Paging.MAX_LIMIT)).likes.filterNot {
-            localBlocks.blocked(it.did) == true
-        }
+        if (uri.isSharedActivity) emptyList()
+        else
+            clients.appView.query(GetLikes.method, GetLikes.Params(uri, limit = Paging.MAX_LIMIT)).likes.filterNot {
+                localBlocks.blocked(it.did) == true
+            }
 
     /**
      * The signed-in athlete's own activities that started in [since, until), oldest first, optionally of one [sport]: every page the
@@ -522,7 +530,8 @@ class FeedRepository(
         val did = clients.did
         fun startOf(views: List<ActivityView>): GeoPoint? =
             views
-                .filter { it.author.did == did && it.uri !in deletes }
+                // Another app's shared activity isn't one of the athlete's own here (feed/formy-activities).
+                .filter { it.author.did == did && it.uri !in deletes && it.sharedFrom == null }
                 .map { it.effectiveRecord() }
                 .sortedByDescending { it.startedAt }
                 .firstNotNullOfOrNull { record -> record.polyline?.let(TrackMath::decodePolylineOrNull)?.firstOrNull() }

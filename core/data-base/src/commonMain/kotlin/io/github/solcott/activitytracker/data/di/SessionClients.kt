@@ -20,6 +20,7 @@ import io.github.solcott.activitytracker.data.auth.AccountMarks
 import io.github.solcott.activitytracker.data.auth.GrantStatus
 import io.github.solcott.activitytracker.data.auth.grantStatusOf
 import io.github.solcott.activitytracker.data.profile.AthleteSpaces
+import io.github.solcott.activitytracker.lexicon.ClientFeatures
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.NoParams
@@ -81,8 +82,10 @@ class SessionClients(
     val appView: XrpcClient =
         XrpcClient(
             http = http,
-            serviceUrl = config.appViewUrl,
+            serviceUrl = { config.appViewUrl },
             authenticator = ServiceAuthAuthenticator({ pds }, config.appViewDid, clock),
+            // What this build can show, so the AppView serves it (shared activities, feed/formy-activities).
+            extraHeaders = mapOf(ClientFeatures.HEADER to ClientFeatures.supported.joinToString(",")),
         )
 
     /**

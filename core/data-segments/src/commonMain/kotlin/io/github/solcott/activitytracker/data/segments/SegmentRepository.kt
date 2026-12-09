@@ -29,6 +29,7 @@ import io.github.solcott.activitytracker.lexicon.app.SearchSegmentNames
 import io.github.solcott.activitytracker.lexicon.app.SearchSegments
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
 import io.github.solcott.activitytracker.lexicon.app.groupKey
+import io.github.solcott.activitytracker.lexicon.formy.isSharedActivity
 import io.github.solcott.dataresult.Outcome
 import io.github.solcott.uistate.Page
 import io.github.solcott.uistate.pageOf
@@ -81,7 +82,9 @@ class SegmentRepository(private val clients: SessionClients) {
 
     /** The efforts on [activity] the signed-in athlete may see, in the order they began. */
     suspend fun activitySegments(activity: AtUri): List<EffortView> =
-        clients.appView.query(GetActivitySegments.method, GetActivitySegments.Params(activity)).efforts
+        // Another app's shared activity has no segments here.
+        if (activity.isSharedActivity) emptyList()
+        else clients.appView.query(GetActivitySegments.method, GetActivitySegments.Params(activity)).efforts
 
     /** One page of [actor]'s efforts on [segment], fastest first; the signed-in athlete's own when [actor] is null. */
     suspend fun efforts(segment: AtUri, actor: String? = null, cursor: String? = null): GetSegmentEfforts.Output =
