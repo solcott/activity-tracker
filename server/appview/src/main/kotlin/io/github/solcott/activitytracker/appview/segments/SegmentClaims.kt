@@ -8,6 +8,7 @@ import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.less
@@ -97,9 +98,21 @@ internal class SegmentClaims(val lease: Duration = LEASE) {
         SegmentMatchJobs.update({ held(job, runner) }) { it[leaseUntil] = now + lease.inWholeMilliseconds } > 0
 
     /** Deletes [job] if [runner] holds it and it wasn't enqueued again meanwhile; how many rows went. */
-    fun dequeue(job: QueuedJob, runner: String): Int = SegmentMatchJobs.deleteWhere {
-        held(job, runner) and (enqueuedAt eq job.enqueuedAt)
-    }
+    fun dequeue(job: QueuedJob, runner: String): Int = SegmentMatchJobs.deleteWhere { heldAsRead(job, runner) }
+
+    /**
+     * Makes [runner]'s failed attempt at [job] due again at [at], recording its attempt, [error] and [firstFailedAt], and clears the claim
+     * in the same statement; how many rows it changed, none once [runner] no longer holds it or it was enqueued again meanwhile.
+     */
+    fun retry(job: QueuedJob, runner: String, at: Long, error: String, firstFailedAt: Long): Int =
+        SegmentMatchJobs.update({ heldAsRead(job, runner) }) {
+            it[attempts] = job.attempts + 1
+            it[enqueuedAt] = at
+            it[lastError] = error
+            it[SegmentMatchJobs.firstFailedAt] = firstFailedAt
+            it[claimedBy] = null
+            it[leaseUntil] = null
+        }
 
     /** Clears [runner]'s claim on [job], leaving it queued as it is: a job enqueued again during its run is due as enqueued. */
     fun release(job: QueuedJob, runner: String) {
@@ -112,11 +125,18 @@ internal class SegmentClaims(val lease: Duration = LEASE) {
     /** [job]'s row, while [runner] holds it. */
     fun held(job: QueuedJob, runner: String): Op<Boolean> = of(job) and (SegmentMatchJobs.claimedBy eq runner)
 
-    private fun of(job: QueuedJob): Op<Boolean> = (SegmentMatchJobs.kind eq job.kind) and (SegmentMatchJobs.subjectUri eq job.subject)
+    /** [job]'s row while [runner] holds it and it is still as read: not enqueued again since. */
+    private fun heldAsRead(job: QueuedJob, runner: String): Op<Boolean> =
+        held(job, runner) and (SegmentMatchJobs.enqueuedAt eq job.enqueuedAt)
+
+    private fun of(job: QueuedJob): Op<Boolean> = queuedJob(job.kind, job.subject)
 
     private fun unleased(now: Long): Op<Boolean> = SegmentMatchJobs.leaseUntil.isNull() or (SegmentMatchJobs.leaseUntil less now)
 
     companion object {
+        /** Jobs a runner holds a live lease on at [now]: running, or claimed by a runner that hasn't yet let go. */
+        fun leased(now: Long): Op<Boolean> = SegmentMatchJobs.leaseUntil greaterEq now
+
         /** How long a claim lasts unless renewed (D4). */
         val LEASE = 5.minutes
 

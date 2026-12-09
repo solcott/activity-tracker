@@ -139,7 +139,7 @@ class SegmentQueue(private val db: Database, private val jobs: SegmentJobs, priv
         val queued = SegmentMatchJobs.kind.count()
         val dueCount = Case().When(due, intLiteral(1)).Else(intLiteral(0)).sum()
         val retrying = Case().When(SegmentMatchJobs.firstFailedAt.isNotNull(), intLiteral(1)).Else(intLiteral(0)).sum()
-        val running = Case().When(SegmentMatchJobs.leaseUntil greaterEq now, intLiteral(1)).Else(intLiteral(0)).sum()
+        val running = Case().When(SegmentClaims.leased(now), intLiteral(1)).Else(intLiteral(0)).sum()
         // Not due counts as never, so the minimum is the oldest due job's; no FILTER clause, which H2 lacks.
         val oldestDue = Case().When(due, SegmentMatchJobs.enqueuedAt).Else(longLiteral(NOT_DUE)).min()
         val queues =
@@ -249,14 +249,12 @@ class SegmentQueue(private val db: Database, private val jobs: SegmentJobs, priv
      * its end records nothing (dev/segment-job-claims).
      */
     suspend fun dropRetrying(kind: String, subject: String): Boolean = db.tx {
-        SegmentMatchJobs.deleteWhere {
-            (SegmentMatchJobs.kind eq kind) and (subjectUri eq subject) and SegmentMatchJobs.firstFailedAt.isNotNull()
-        } > 0
+        SegmentMatchJobs.deleteWhere { queuedJob(kind, subject) and SegmentMatchJobs.firstFailedAt.isNotNull() } > 0
     }
 
     /** Removes the failed job; false when there's none. */
     suspend fun dropFailed(kind: String, subject: String): Boolean = db.tx {
-        SegmentJobFailures.deleteWhere { (SegmentJobFailures.kind eq kind) and (subjectUri eq subject) } > 0
+        SegmentJobFailures.deleteWhere { failedJob(kind, subject) } > 0
     }
 
     /** Queues a `track` job for every held segment track not already queued, of [sport]'s activities when given; how many. */

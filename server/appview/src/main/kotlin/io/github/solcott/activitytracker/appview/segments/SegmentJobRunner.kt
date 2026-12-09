@@ -1,10 +1,11 @@
 package io.github.solcott.activitytracker.appview.segments
 
 import io.github.solcott.activitytracker.appview.db.SegmentJobFailures
-import io.github.solcott.activitytracker.appview.db.SegmentMatchJobs
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.ops.ErrorSummary
+import io.github.solcott.activitytracker.appview.ops.doublingPause
 import io.github.solcott.activitytracker.appview.ops.drainBatches
+import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -15,11 +16,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import org.jetbrains.exposed.v1.core.and
-import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
-import org.jetbrains.exposed.v1.jdbc.update
 import org.jetbrains.exposed.v1.jdbc.upsert
 import org.slf4j.LoggerFactory
 
@@ -75,15 +73,15 @@ internal class SegmentJobRunner(
         val heartbeat =
             launch(io) {
                 var heldUntil = leaseUntil
-                while (true) {
+                var held = true
+                while (held) {
                     delay(renewEvery)
                     val now = clock.now().toEpochMilliseconds()
                     when (renew(job, runner, now)) {
                         true -> heldUntil = now + claims.lease.inWholeMilliseconds
                         false -> {
                             log.info("Segment job {} {} lost its claim; stopping it", job.kind, job.subject)
-                            work.cancel()
-                            break
+                            held = false
                         }
                         // Stopped before the lease runs out, since the next try would come after it: another runner may claim it then.
                         null ->
@@ -93,11 +91,11 @@ internal class SegmentJobRunner(
                                     job.kind,
                                     job.subject,
                                 )
-                                work.cancel()
-                                break
+                                held = false
                             }
                     }
                 }
+                work.cancel()
             }
         work.join()
         heartbeat.cancel()
@@ -107,15 +105,11 @@ internal class SegmentJobRunner(
      * Whether [runner] still holds [job], extending its lease from [now]; null when the renewal failed, which keeps the claim only until
      * the lease last set runs out.
      */
-    private suspend fun renew(job: QueuedJob, runner: String, now: Long): Boolean? =
-        try {
-            renewClaim(job, runner, now)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-            log.warn("Renewing the claim on segment job {} {} failed: {}", job.kind, job.subject, e.message)
-            null
-        }
+    private suspend fun renew(job: QueuedJob, runner: String, now: Long): Boolean? = runSuspendCatching {
+        renewClaim(job, runner, now)
+    }
+        .onFailure { log.warn("Renewing the claim on segment job {} {} failed: {}", job.kind, job.subject, it.message) }
+        .getOrNull()
 
     private suspend fun run(job: QueuedJob, runner: String) {
         try {
@@ -135,7 +129,7 @@ internal class SegmentJobRunner(
     private suspend fun done(job: QueuedJob, runner: String) {
         db.tx {
             if (claims.dequeue(job, runner) > 0) {
-                SegmentJobFailures.deleteWhere { (kind eq job.kind) and (subjectUri eq job.subject) }
+                SegmentJobFailures.deleteWhere { failedJob(job.kind, job.subject) }
                 outcomes.outcome(job.kind, JobOutcome.DONE)
             } else {
                 claims.release(job, runner)
@@ -150,7 +144,7 @@ internal class SegmentJobRunner(
      */
     private suspend fun failed(job: QueuedJob, runner: String, e: Exception) {
         val attempts = job.attempts + 1
-        val delay = BACKOFF_BASE * (1 shl minOf(attempts - 1, BACKOFF_DOUBLINGS))
+        val delay = doublingPause(BACKOFF_BASE, attempts - 1, BACKOFF_DOUBLINGS)
         val now = clock.now()
         val error = ErrorSummary.of(e)
         val firstFailedAt = job.firstFailedAt ?: now.toEpochMilliseconds()
@@ -175,15 +169,7 @@ internal class SegmentJobRunner(
         }
         log.info("Segment job {} {} failed, retrying in {}: {}", job.kind, job.subject, delay, e.message)
         val updated = db.tx {
-            val retried =
-                SegmentMatchJobs.update({ claims.held(job, runner) and (SegmentMatchJobs.enqueuedAt eq job.enqueuedAt) }) {
-                    it[SegmentMatchJobs.attempts] = attempts
-                    it[enqueuedAt] = (now + delay).toEpochMilliseconds()
-                    it[lastError] = error
-                    it[SegmentMatchJobs.firstFailedAt] = firstFailedAt
-                    it[claimedBy] = null
-                    it[leaseUntil] = null
-                }
+            val retried = claims.retry(job, runner, (now + delay).toEpochMilliseconds(), error, firstFailedAt)
             if (retried == 0) claims.release(job, runner)
             retried
         }
