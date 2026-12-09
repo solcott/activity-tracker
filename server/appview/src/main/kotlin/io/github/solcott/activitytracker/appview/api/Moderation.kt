@@ -85,12 +85,15 @@ internal fun labelledUntil(subjects: List<Expression<String>>, values: List<Stri
 }
 
 /**
- * Whether the account [author] is served:its hosting status is active (`actors.status` null) and it carries no `!takedown`. Correlated to
- * the outer query's author column.
+ * Whether the account [author] is served: its hosting status is active (not [accountInactive]) and it carries no `!takedown`. Correlated
+ * to the outer query's author column.
  */
 internal fun accountServed(author: Expression<String>): Op<Boolean> =
-    not(exists(Actors.select(Actors.did).where { (Actors.did eq author) and Actors.status.isNotNull() })) and
-        not(labelled(author, LabelValues.TAKEDOWN))
+    not(accountInactive(author)) and not(labelled(author, LabelValues.TAKEDOWN))
+
+/** Whether the account [author]'s hosting status isn't active (`actors.status` set). Correlated to the outer query's author column. */
+internal fun accountInactive(author: Expression<String>): Op<Boolean> =
+    exists(Actors.select(Actors.did).where { (Actors.did eq author) and Actors.status.isNotNull() })
 
 /**
  * Rows by [author] (and, when given, the record [record] at [cid]) that may be served to [viewer]: their author always sees their own;
