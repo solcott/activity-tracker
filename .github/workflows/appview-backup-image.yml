@@ -1,0 +1,61 @@
+name: AppView backup image
+
+# Publishes the daily database dump's image (docker/appview-backup.Dockerfile; dev/production-deploy) to the GitHub Container Registry
+# for every commit on main whose CI passed: ghcr.io/<owner>/<repo>/appview-backup, tagged with the full commit SHA and `latest`, which
+# scripts/fly-setup.sh schedules. Apart from "AppView image" so that a failure here never holds back an AppView deploy, which waits on
+# that workflow alone.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: appview-backup-image
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    # The same guard as "AppView image": a manual run, or a push to this repository's main whose CI succeeded.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}/appview-backup
+          tags: |
+            type=raw,value=${{ github.event.workflow_run.head_sha || github.sha }}
+            type=raw,value=latest
+
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: docker/appview-backup.Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}

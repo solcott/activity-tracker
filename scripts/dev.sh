@@ -287,8 +287,10 @@ ensure_signing_key() {
   # The private scalar from openssl's text dump: hex pairs after "priv:", left-padded to 32 bytes.
   key=$(openssl ecparam -name prime256v1 -genkey -noout | openssl ec -text -noout 2>/dev/null |
     sed -n '/^priv:/,/^pub:/p' | grep -v -e '^priv:' -e '^pub:' | tr -d ' :\n')
-  key=$(printf '%064s' "${key: -64}" | tr ' ' 0)
-  [[ $key =~ ^[0-9a-f]{64}$ ]] || die "couldn't generate a P-256 key with openssl"
+  # Padded before trimming: openssl prints 31 bytes for a scalar whose top byte is 0, and `${key: -64}` of a shorter string is empty.
+  key=$(printf '%064s' "$key" | tr ' ' 0)
+  key=${key: -64}
+  [[ $key =~ ^[0-9a-f]{64}$ && $key =~ [1-9a-f] ]] || die "couldn't generate a P-256 key with openssl"
   if grep -q '^APPVIEW_SIGNING_KEY=' docker/.env; then
     sed -i.bak "s|^APPVIEW_SIGNING_KEY=.*|APPVIEW_SIGNING_KEY=$key|" docker/.env && rm docker/.env.bak
   else

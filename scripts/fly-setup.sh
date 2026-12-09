@@ -95,14 +95,18 @@ fly() {
   fi
 }
 
-# Feeds KEY=VALUE lines from stdin to `flyctl secrets import`, staged for the next deploy; a dry run prints only the keys.
+# Feeds KEY=VALUE lines from stdin to `flyctl secrets import` for $APP, with any further flags (`--stage` holds them for the next deploy);
+# a dry run prints only the keys.
 import_secrets() {
   if $DRY_RUN; then
-    echo "+ flyctl secrets import --app $APP --stage <<< $(cut -d= -f1 | tr '\n' ' ')"
+    echo "+ flyctl secrets import --app $APP $* <<< $(cut -d= -f1 | tr '\n' ' ')"
   else
-    flyctl secrets import --app "$APP" --stage >/dev/null
+    flyctl secrets import --app "$APP" "$@" >/dev/null
   fi
 }
+
+# Percent-decodes a connection string's user or password.
+url_decode() { printf '%b' "${1//%/\\x}"; }
 
 confirm() {
   $DRY_RUN && return 0
@@ -116,8 +120,10 @@ signing_key() {
   local key
   key=$(openssl ecparam -name prime256v1 -genkey -noout | openssl ec -text -noout 2>/dev/null |
     sed -n '/^priv:/,/^pub:/p' | grep -v -e '^priv:' -e '^pub:' | tr -d ' :\n')
-  key=$(printf '%064s' "${key: -64}" | tr ' ' 0)
-  [[ $key =~ ^[0-9a-f]{64}$ ]] || die "couldn't generate a P-256 key with openssl"
+  # Padded before trimming: openssl prints 31 bytes for a scalar whose top byte is 0, and `${key: -64}` of a shorter string is empty.
+  key=$(printf '%064s' "$key" | tr ' ' 0)
+  key=${key: -64}
+  [[ $key =~ ^[0-9a-f]{64}$ && $key =~ [1-9a-f] ]] || die "couldn't generate a P-256 key with openssl"
   printf '%s' "$key"
 }
 
@@ -162,10 +168,11 @@ elif [[ -z ${FLY_PG_DIRECT_URL:-} ]]; then
   read -r -s -p "Direct connection string (postgresql://…@direct.….flympg.net/…): " FLY_PG_DIRECT_URL
   echo
 fi
-url_pattern='^postgres(ql)?://([^:@/]+):([^@/]+)@([^:/?]+)(:([0-9]+))?/([^?]+)'
+# The password runs to the last @, as a host can't hold one.
+url_pattern='^postgres(ql)?://([^:@/]+):(.+)@([^@:/?]+)(:([0-9]+))?/([^?]+)'
 [[ $FLY_PG_DIRECT_URL =~ $url_pattern ]] || die "not a postgresql://user:password@host[:port]/database URL"
-PG_USER=${BASH_REMATCH[2]}
-PG_PASSWORD=${BASH_REMATCH[3]}
+PG_USER=$(url_decode "${BASH_REMATCH[2]}")
+PG_PASSWORD=$(url_decode "${BASH_REMATCH[3]}")
 PG_HOST=${BASH_REMATCH[4]}
 PG_PORT=${BASH_REMATCH[6]:-5432}
 PG_DB=${BASH_REMATCH[7]}
@@ -178,7 +185,8 @@ fly mpg databases extensions enable pg_trgm --cluster "$CLUSTER" --database "$PG
 step "Secrets"
 existing=""
 if ! $DRY_RUN; then
-  existing=$(flyctl secrets list --app "$APP" 2>/dev/null || true)
+  # Read or stop: taking a failed read for "no secrets" would generate a signing key over the one in use.
+  existing=$(flyctl secrets list --app "$APP") || die "couldn't list $APP's secrets, so can't tell whether APPVIEW_SIGNING_KEY is set"
 fi
 {
   echo "APPVIEW_PUBLIC_URL=https://$HOST"
@@ -197,7 +205,7 @@ fi
   if ! grep -q '^APPVIEW_SIGNING_KEY\b' <<<"$existing"; then
     echo "APPVIEW_SIGNING_KEY=$(signing_key)"
   fi
-} | import_secrets
+} | import_secrets --stage
 echo "staged for the deploy below"
 
 step "First deploy"
@@ -223,7 +231,8 @@ fi
 fly ips list --app "$APP"
 
 if [[ -n $BACKUP_BUCKET ]]; then
-  # Its own app, so the AppView's deploys never touch the backup machine; app secrets reach every machine of the app at boot.
+  # Its own app, so the AppView's deploys never touch the backup machine. Never deployed, so its secrets are set now, not staged: they
+  # reach the machine created below, and an existing one is updated with them.
   BACKUP_APP="$APP-backup"
   step "Daily encrypted dump to $BACKUP_BUCKET (app $BACKUP_APP)"
   remote=${BACKUP_BUCKET%%:*}
