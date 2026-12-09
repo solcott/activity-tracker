@@ -66,7 +66,7 @@ struct DiveSiteTextTests {
     @Test func mapKitFramesWhatKotlinFrames() throws {
         let map = try #require(Samples.diveSite["loaded"]?.routeMap)
         let size = CGSize(width: 360, height: 240)
-        let frame = map.frame(width: size.width, height: size.height, top: 0)
+        let frame = map.frame(width: size.width, height: size.height, top: 0, bottom: 0)
         let rect = MapCamera.rect(frame, size: size)
         let centre = rect.origin.coordinate(offsetBy: rect.size)
         #expect(abs(centre.latitude - frame.latitude) < 1e-9)

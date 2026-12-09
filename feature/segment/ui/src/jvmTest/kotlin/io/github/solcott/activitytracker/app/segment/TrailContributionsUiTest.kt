@@ -19,6 +19,7 @@ class TrailContributionsUiTest {
 
     private fun show(state: SegmentState, checks: ComposeUiTest.() -> Unit) = runComposeUiTest {
         setContent { AppPreview { SegmentUi(state.copy(trail = state.trail.copy(eventSink = { events += it }))) } }
+        expandSheet()
         checks()
     }
 

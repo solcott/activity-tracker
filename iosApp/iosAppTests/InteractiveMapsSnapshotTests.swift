@@ -22,6 +22,7 @@ struct InteractiveMapsSnapshotTests {
         "loading", "failed", "loaded", "refreshFailed", "selected", "ride", "empty", "oneWay", "sections", "sectionsCollapsed", "trail",
         "trailExpanded", "trailVarying", "filters", "filtered", "noMatches", "profile", "profileSelected",
         "conditions", "officialClosed", "stewarded", "stewardDisagrees", "media", "mediaExpanded", "sectionMedia", "sectionMediaExpanded",
+        "pavedRoad", "pavedLongName",
     ]
     nonisolated private static let inviteSamples = ["loading", "failed", "empty", "loaded", "overlapping", "accepting", "signInAgain"]
     /// An 11-inch iPad on its side: wide enough for browse's list beside its map.

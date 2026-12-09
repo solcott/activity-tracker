@@ -2,10 +2,14 @@ package io.github.solcott.activitytracker.app.segment
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.allStringResources
@@ -42,7 +46,8 @@ class SegmentGroupUiTest {
         assertTrue(state.group!!.offered && state.group!!.oneWay && !state.group!!.showsSports)
         setContent { AppPreview { SegmentUi(state) } }
         onNodeWithText("Uphill only").assertExists().assertIsNotEnabled()
-        onNodeWithText("Ride").assertDoesNotExist()
+        // The sign's kicker names the sport; the choices name none.
+        onNode(hasText("Ride") and !hasAnyAncestor(hasTestTag(TestTags.PLACE_SIGN)), useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test
