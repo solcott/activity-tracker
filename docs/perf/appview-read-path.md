@@ -260,6 +260,27 @@ Every viewer misses the 300 ms target, by 7 to 40 times. Two statements account 
 
 Other reads at this size stayed fast (`getActivity` 37 ms, `getAuthorActivities own` 20 ms p50).
 
+### After page-local import batches (D2)
+
+The same 100,000-athlete database (`LOADTEST_SKIP_SEED`), with `PageCards` (`api/ImportCards.kt`) in place of the whole-history
+`cardBatches`. Every response body is identical to main's (`diff -r` of `bodies/`). The machine was a little busier than for main's run
+(load average 4 to 13 against about 6), so small differences are noise; these aren't small.
+
+| Read | Viewer | Main p50 / p95 | D2 p50 / p95 | Slowest statement after |
+|---|---|---:|---:|---|
+| getTimeline p1 | average | 4,450 / 4,753 | 914 / 963 | page query, 507 |
+| getTimeline p1 | heavy | 2,111 / 2,177 | 378 / 389 | post page, 83 |
+| getTimeline p1 | follower of popular | 3,502 / 3,812 | 661 / 710 | page query, 248 |
+| getTimeline p11 | average | 11,779 / 12,502 | 3,845 / 3,946 | page query, 3,423 |
+| getTimeline p11 | heavy | 2,652 / 2,833 | 383 / 403 | page query, 92 |
+| getTimeline p1 | sparse | 2,474 / 2,743 | 247 / 265 | page query, 62 |
+| getTimeline p11 | sparse | 5,424 / 5,905 | 1,108 / 1,174 | page query, 844 |
+| getTimeline p1 | importer follower | 2,194 / 2,413 | 271 / 285 | batch window, 61 |
+| getTimeline p11 | importer follower | 4,622 / 4,950 | 793 / 860 | page query, 521 |
+
+The whole-history aggregate is gone from every page; the batch window that replaced it costs 60 to 120 ms. What's left over 300 ms
+is the page query walking every activity for viewers who follow few athletes (D5), and the post and repost reads (D6).
+
 ## How to rerun it
 
 The harness lives in its own source set, `server/appview/src/loadTest`, and has its own task. `check` and `test` never run it.

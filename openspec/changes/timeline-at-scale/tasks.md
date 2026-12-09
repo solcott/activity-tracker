@@ -10,9 +10,9 @@
 
 ## 2. Page-local import batches (D2)
 
-- [ ] 2.1 Tests first: timeline tests for a batch split across pages, a card exactly on the cursor, a viewer who may see 4 of a batch's rows, a muted importer, a labelled activity in a batch, and a member or recording inside a batch, each giving the same pages as today's code
-- [ ] 2.2 Implement the bounded batch reads (in range and on the page), exact counts for those, and the doubling refill in `cardedTimeline`/`ImportCards.kt`
-- [ ] 2.3 Measure on the same seed against main: identical bodies, and timings recorded in the perf doc; land only if no viewer is slower
+- [x] 2.1 Tests first: timeline tests for a batch split across pages, a card exactly on the cursor, a viewer who may see 4 of a batch's rows, a muted importer, a labelled activity in a batch, and a member or recording inside a batch, each giving the same pages as today's code
+- [x] 2.2 Implement the bounded batch reads (in range and on the page), exact counts for those, and the doubling refill in `cardedTimeline`/`ImportCards.kt`
+- [x] 2.3 Measure on the same seed against main: identical bodies, and timings recorded in the perf doc; land only if no viewer is slower
 
 ## 3. Per-author page walk (D5)
 

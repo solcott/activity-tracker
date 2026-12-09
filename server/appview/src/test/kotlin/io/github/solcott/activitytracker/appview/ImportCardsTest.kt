@@ -36,6 +36,7 @@ class ImportCardsTest : ModerationTestBase() {
     private val now = Clock.System.now()
     private val batch = "3m5abcdefghij"
     private val otherBatch = "3m5bbcdefghij"
+    private val dan = "did:plc:dan"
 
     /**
      * [author] posts [rkey]: a ride that started [ago] before [now] and lasted an hour, posted [postedAgo] before [now], at [tier], in
@@ -355,6 +356,86 @@ class ImportCardsTest : ModerationTestBase() {
         importHistory(5, prefix = "3kh", importBatch = batch)
         importHistory(5, prefix = "3ki", importBatch = otherBatch)
         assertEquals(setOf("card:$batch", "card:$otherBatch"), client.items(bob).toSet())
+    }
+
+    /** The whole timeline as items, read [limit] at a time with its cursor until the end. */
+    private suspend fun HttpClient.walk(viewer: String, limit: Int): List<String> {
+        val seen = mutableListOf<String>()
+        var cursor: String? = null
+        do {
+            val page = query(GetTimeline.method, viewer, "?limit=$limit" + cursor?.let { "&cursor=$it" }.orEmpty())
+            seen +=
+                page.feed.map {
+                    when (it) {
+                        is ActivityView -> it.uri.rkey!!
+                        is ImportCardView -> "card:${it.batch}:${it.count}"
+                        is PostView -> "post:${it.uri.rkey}"
+                        is RepostedPostView -> "repost:${it.post.uri.rkey}"
+                        is TimelineItem.Unknown -> "unknown"
+                    }
+                }
+            cursor = page.cursor
+        } while (cursor != null)
+        return seen
+    }
+
+    /**
+     * Batches split across pages, cards on page edges and tied with each other, a batch the viewer may see only part of, one a takedown
+     * brings under the threshold, members and recordings inside a batch, and a muted importer: every page size walks the same timeline as
+     * one page holding all of it, for each kind of viewer (timeline-at-scale D2).
+     */
+    @Test
+    fun pagedWalksMatchOnePage() = testApplication {
+        start()
+        setUp()
+        profile(carol)
+        profile(dan)
+        follow(carol, alice)
+        follow(alice, carol)
+        follow(bob, dan)
+        follow(carol, dan)
+        val third = "3m5cbcdefghij"
+        // A: 12 public and 3 Mutuals rides, posted a minute ago, with a recording of one of them.
+        importHistory(12, prefix = "3ka", importBatch = batch)
+        importHistory(3, prefix = "3km", importBatch = batch, tier = Visibility.MUTUALS)
+        ride(
+            alice,
+            "3kar",
+            ago = 365.days,
+            postedAgo = 1.minutes,
+            importBatch = batch,
+            extra = ""","recordingOf":"${activityUri(alice, "3ka000")}"""",
+        )
+        // B: 4 public and 2 Followers rides, posted at the same moment as A, so the two cards tie on position.
+        importHistory(4, prefix = "3kb", importBatch = otherBatch)
+        importHistory(2, prefix = "3kf", importBatch = otherBatch, tier = Visibility.FOLLOWERS)
+        // C: 5 rides posted 3 days ago, one taken down, so 4 count and no card.
+        repeat(5) { i -> ride(alice, "3kc00$i", ago = 200.days - i.days, postedAgo = 3.days, importBatch = third) }
+        label(activityUri(alice, "3kc000"), "!takedown")
+        // Two of A's rides combined into one recent activity: members, not counted.
+        ride(
+            alice,
+            "3kd",
+            ago = 2.days,
+            extra = ""","combined":{"members":["${activityUri(alice, "3ka001")}","${activityUri(alice, "3ka002")}"],"sources":[]}""",
+        )
+        // Recent rides around the cards' positions.
+        repeat(8) { i -> ride(alice, "3kn00$i", ago = (i + 1).days, postedAgo = i.days + 30.minutes) }
+        // Dan imports 6, which carol mutes.
+        repeat(6) { i -> ride(dan, "3kv00$i", ago = 300.days - i.days, postedAgo = 2.days, importBatch = batch) }
+        interactionsWrite(carol, Nsid.GRAPH_MUTE, dan)
+        for (viewer in listOf(alice, bob, carol)) {
+            val whole = client.walk(viewer, 100)
+            assertTrue(whole.any { it.startsWith("card:") }, "$viewer sees a card: $whole")
+            for (limit in 1..7) assertEquals(whole, client.walk(viewer, limit), "$viewer, $limit a page")
+        }
+        assertEquals(1, client.walk(bob, 100).count { it.startsWith("card:$otherBatch:6") }, "bob sees B's Followers rides")
+        assertEquals(
+            listOf("card:$batch:10", "card:$batch:6"),
+            client.walk(bob, 100).filter { it.startsWith("card:$batch") },
+            "A less members",
+        )
+        assertEquals(listOf("card:$batch:13"), client.walk(carol, 100).filter { it.startsWith("card:$batch") }, "a mutual, who muted dan")
     }
 
     @Test
