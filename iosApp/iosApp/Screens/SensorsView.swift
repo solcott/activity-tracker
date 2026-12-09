@@ -60,7 +60,7 @@ struct SensorsView: View {
                 Text(SensorsTexts.shared.pairedName(kind: group.kind, row: paired)),
                 summary: Text(SensorsTexts.shared.pairedLine(row: paired))
             ) {
-                AppTextButton(SensorsTexts.shared.forget) { send(SensorsEvent.Forget(kind: group.kind)) }
+                AppSecondaryButton(SensorsTexts.shared.forget, small: true) { send(SensorsEvent.Forget(kind: group.kind)) }
             }
         }
         ForEach(group.found.elements(as: FoundSensorRow.self), id: \.identifier) { found in

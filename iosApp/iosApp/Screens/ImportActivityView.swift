@@ -152,14 +152,14 @@ struct ImportPickSections: View {
         let texts = ImportActivityTexts.shared
         let picked = state.picked
         Section {
-            if !picked {
-                Text(texts.hint).font(.subheadline)
-            }
-            Button(action: pick) {
-                Label {
-                    Text(texts.pick(picked: picked))
-                } icon: {
-                    Image(.addFile)
+            // Before anything is picked, choosing files is the screen's one act, with what it reads under it; after, Save is, so
+            // choosing others steps back to outlined (DESIGN.md "Create actions").
+            VStack(alignment: .leading, spacing: 8) {
+                if picked {
+                    AppSecondaryButton(texts.pick(picked: picked), wide: true, action: pick)
+                } else {
+                    AppButton(texts.pick(picked: picked), wide: true, action: pick)
+                    Text(texts.hint).font(.subheadline).foregroundStyle(.secondary)
                 }
             }
             .disabled(state.reading || state.saving)

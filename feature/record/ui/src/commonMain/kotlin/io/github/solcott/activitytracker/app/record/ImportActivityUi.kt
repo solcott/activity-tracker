@@ -27,6 +27,7 @@ import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.PublishBar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
+import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
@@ -173,8 +174,20 @@ internal class ImportLayout(
 internal fun PickSection(state: ImportActivityState, onPick: () -> Unit, modifier: Modifier = Modifier) {
     val picked = state.picked
     Column(modifier, verticalArrangement = Arrangement.spacedBy(ITEM_GAP)) {
-        if (!picked) Text(ImportActivityTexts.hint.string())
-        AppSecondaryButton(onClick = onPick, enabled = !state.reading && !state.saving) { Text(ImportActivityTexts.pick(picked).string()) }
+        val enabled = !state.reading && !state.saving
+        val pick = @Composable { Text(ImportActivityTexts.pick(picked).string()) }
+        // Before anything is picked, choosing files is the screen's one act, with what it reads under it; after, Save is, so choosing
+        // others steps back to outlined (DESIGN.md "Create actions").
+        if (!picked) {
+            AppButton(onClick = onPick, enabled = enabled) { pick() }
+            Text(
+                ImportActivityTexts.hint.string(),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            AppSecondaryButton(onClick = onPick, enabled = enabled) { pick() }
+        }
         if (state.reading) {
             AppProgressIndicator()
             Text(ImportActivityTexts.reading(state.readProgress).string())
