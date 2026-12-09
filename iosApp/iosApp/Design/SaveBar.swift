@@ -78,10 +78,11 @@ struct SaveBar: View {
 }
 
 /// A form with its `SaveBar` (DESIGN.md "Save bar"): the bar at the bottom in a `safeAreaInset`, or once a side pane fits (`SidePane`)
-/// atop a 400-point pane beside the form, as Edit activity lays it out. `showsBar` false (a create form that has nothing to publish) draws
-/// the form alone.
+/// atop a `paneWidth` pane beside the form, as Edit activity lays it out; `bar(true)` may add what goes under the bar in the pane (Edit
+/// activity's preview). `showsBar` false (a create form that has nothing to publish) draws the form alone.
 struct FormWithSaveBar<Content: View, Bar: View>: View {
     var showsBar = true
+    var paneWidth: CGFloat = SidePane.width
     @ViewBuilder let form: () -> Content
     @ViewBuilder let bar: (_ inPane: Bool) -> Bar
 
@@ -94,7 +95,7 @@ struct FormWithSaveBar<Content: View, Bar: View>: View {
                         ScrollView {
                             VStack(alignment: .leading, spacing: 12) { bar(true) }.padding(16)
                         }
-                        .frame(width: SidePane.width)
+                        .frame(width: paneWidth)
                         .background(Color(.systemGroupedBackground))
                     }
                 } else {
@@ -108,6 +109,21 @@ struct FormWithSaveBar<Content: View, Bar: View>: View {
 }
 
 extension View {
+    /// The page's `SaveBar` over Kotlin's `SavesChanges` at the bottom, in a `safeAreaInset`, while `shown` (a form with nothing to save
+    /// yet shows none).
+    func saveBar(changes: any SavesChanges, shown: Bool = true, save: @escaping () -> Void) -> some View {
+        safeAreaInset(edge: .bottom, spacing: 0) {
+            if shown { SaveBar(changes: changes, save: save) }
+        }
+    }
+
+    /// The page's `SaveBar` over Kotlin's `PublishesNew` at the bottom, in a `safeAreaInset`, while `shown`.
+    func saveBar(publishes: any PublishesNew, shown: Bool = true, save: @escaping () -> Void) -> some View {
+        safeAreaInset(edge: .bottom, spacing: 0) {
+            if shown { SaveBar(publishes: publishes, save: save) }
+        }
+    }
+
     /// A page's bottom bar, as `SaveBar` and the review's answers sit in a `safeAreaInset`: padded, full width, on the bar material with
     /// a hairline above.
     func bottomBar() -> some View {

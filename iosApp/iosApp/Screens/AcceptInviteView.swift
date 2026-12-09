@@ -23,11 +23,7 @@ struct AcceptInviteView: View {
                 }
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if state.invite != nil {
-                SaveBar(publishes: state) { send(AcceptInviteEvent.Accept.shared) }
-            }
-        }
+        .saveBar(publishes: state, shown: state.invite != nil) { send(AcceptInviteEvent.Accept.shared) }
         .pageTitle(Text(AcceptInviteTexts.shared.title))
     }
 

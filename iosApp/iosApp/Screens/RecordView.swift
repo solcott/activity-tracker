@@ -724,9 +724,7 @@ private struct RecordSaveStep: View {
             // A strap no gear is linked to yet, offered as gear as an import's devices are (gear/gear-sensors).
             NewDevicesSections(fields: state.newDevices, enabled: !state.saving)
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            SaveBar(publishes: state) { state.eventSink(RecordEvent.Save.shared) }
-        }
+        .saveBar(publishes: state) { state.eventSink(RecordEvent.Save.shared) }
         .pageTitle(Text(texts.saveStepTitle), back: { state.eventSink(RecordEvent.Back.shared) })
     }
 }

@@ -45,6 +45,7 @@ typealias RootState = HostPackage.RootState
 typealias SessionMode = ExportedKotlinPackages.io.github.solcott.activitytracker.app.SessionMode
 typealias SavesChanges = ExportedKotlinPackages.io.github.solcott.activitytracker.app.SavesChanges
 typealias PublishesNew = ExportedKotlinPackages.io.github.solcott.activitytracker.app.PublishesNew
+typealias DiscardsChanges = ExportedKotlinPackages.io.github.solcott.activitytracker.app.DiscardsChanges
 typealias TopLevelDestination = ExportedKotlinPackages.io.github.solcott.activitytracker.app.nav.TopLevelDestination
 typealias CircuitUiState = ExportedKotlinPackages.com.slack.circuit.runtime.CircuitUiState
 
@@ -759,7 +760,6 @@ typealias SegmentPageTexts = SegmentPackage.SegmentPageTexts
 typealias SegmentProfile = SegmentPackage.SegmentProfile
 typealias MayorSummary = SegmentPackage.MayorSummary
 typealias LeaderboardSummary = SegmentPackage.LeaderboardSummary
-typealias SegmentFigure = SegmentPackage.SegmentFigure
 typealias SegmentTrail = SegmentPackage.SegmentTrail
 typealias SegmentTexts = SegmentPackage.SegmentTexts
 typealias EffortTexts = SegmentPackage.EffortTexts

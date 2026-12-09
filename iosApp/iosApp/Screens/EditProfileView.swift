@@ -54,10 +54,7 @@ struct EditProfileView: View {
                     SaveBar(changes: state) { send(EditProfileEvent.Save.shared) }
                 }
         }
-        .unsavedEditor(
-            title: Text(.editProfileTitle), confirmingDiscard: state.confirmDiscard, back: { send(EditProfileEvent.Back.shared) },
-            discard: { send(EditProfileEvent.Discard.shared) }, keepEditing: { send(EditProfileEvent.KeepEditing.shared) }
-        )
+        .unsavedEditor(title: Text(.editProfileTitle), form: state)
         .sheet(isPresented: $choosingCountry) {
             CountrySheet(countries: countries, chosen: state.country) { send(EditProfileEvent.CountryChanged(value: $0)) }
         }
@@ -186,15 +183,7 @@ struct EditProfileView: View {
                         }
                     }
                 }
-                Button {
-                    choosingSports = true
-                } label: {
-                    SportCapsule {
-                        Image(AppIcon.add).imageScale(.small)
-                        Text(EditProfileTexts.shared.sportsAdd)
-                    }
-                    .foregroundStyle(Color.accentColor)
-                }
+                AddSportCapsule(EditProfileTexts.shared.sportsAdd) { choosingSports = true }
             }
             .buttonStyle(.borderless)
         }

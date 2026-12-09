@@ -88,7 +88,7 @@ struct ImportActivityView: View {
         } else if state.panel == .Preview, let preview = state.preview {
             SidePaneReader { wide in
                 if wide {
-                    SidePaneStack(paneWidth: 380, paneEdge: .trailing) {
+                    SidePaneStack(paneWidth: Self.paneWidth, paneEdge: .trailing) {
                         // The publish bar atop the side pane (DESIGN.md "Save bar"), over what saving also does.
                         VStack(spacing: 0) {
                             if state.showsSave {
@@ -119,11 +119,7 @@ struct ImportActivityView: View {
                     }
                     .listStyle(.insetGrouped)
                     .cardSpacing()
-                    .safeAreaInset(edge: .bottom, spacing: 0) {
-                        if state.showsSave {
-                            SaveBar(publishes: state, save: save)
-                        }
-                    }
+                    .saveBar(publishes: state, shown: state.showsSave, save: save)
                 }
             }
         } else {
@@ -131,6 +127,9 @@ struct ImportActivityView: View {
                 .listStyle(.insetGrouped)
         }
     }
+
+    /// The side pane's width beside the preview on a wide window, as the shared page's.
+    private static let paneWidth: CGFloat = 380
 
     private func send(_ event: any ImportActivityEvent) {
         state.eventSink(event)

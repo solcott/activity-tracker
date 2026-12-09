@@ -196,9 +196,7 @@ struct StewardshipApplicationView: View {
             }
         }
         .disabled(state.submitting)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            SaveBar(publishes: state) { send(StewardshipApplicationEvent.Submit.shared) }
-        }
+        .saveBar(publishes: state) { send(StewardshipApplicationEvent.Submit.shared) }
         .pageTitle(Text(.stewardApplyTitle), subtitle: state.clubName.isEmpty ? nil : Text(verbatim: state.clubName))
     }
 

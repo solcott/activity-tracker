@@ -14,33 +14,17 @@ struct EditActivityView: View {
     var body: some View {
         ContentStateView(state.content, errorKind: .LoadActivity, retry: { send(EditActivityEvent.Retry.shared) }) {
             if let details = state.details, let sport = state.sport {
-                SidePaneReader { wide in
-                    if wide {
-                        HStack(alignment: .top, spacing: 0) {
-                            EditActivityForm(state: state, details: details, sport: sport)
-                            ScrollView {
-                                VStack(alignment: .leading, spacing: 12) {
-                                    saveBar(inPane: true)
-                                    if let preview = state.preview {
-                                        EditPreviewCard(preview: preview)
-                                    }
-                                }
-                                .padding(16)
-                            }
-                            .frame(width: SidePane.width)
-                            .background(Color(.systemGroupedBackground))
-                        }
-                    } else {
-                        EditActivityForm(state: state, details: details, sport: sport)
-                            .safeAreaInset(edge: .bottom, spacing: 0) { saveBar(inPane: false) }
+                FormWithSaveBar {
+                    EditActivityForm(state: state, details: details, sport: sport)
+                } bar: { inPane in
+                    SaveBar(changes: state, inPane: inPane) { send(EditActivityEvent.Save.shared) }
+                    if inPane, let preview = state.preview {
+                        EditPreviewCard(preview: preview)
                     }
                 }
             }
         }
-        .unsavedEditor(
-            title: Text(.editActivityTitle), confirmingDiscard: state.confirmDiscard, back: { send(EditActivityEvent.Back.shared) },
-            discard: { send(EditActivityEvent.Discard.shared) }, keepEditing: { send(EditActivityEvent.KeepEditing.shared) }
-        )
+        .unsavedEditor(title: Text(.editActivityTitle), form: state)
         .alert(
             Text(.activityVisibilityNarrowingTitle),
             isPresented: .shown(state.confirmNarrowing) { send(EditActivityEvent.CancelNarrowing.shared) }
@@ -60,10 +44,6 @@ struct EditActivityView: View {
         } message: { visibility in
             Text(EditActivityTexts.shared.coreChartsBody(visibility: visibility))
         }
-    }
-
-    private func saveBar(inPane: Bool) -> some View {
-        SaveBar(changes: state, inPane: inPane) { send(EditActivityEvent.Save.shared) }
     }
 
     private func send(_ event: any EditActivityEvent) {
