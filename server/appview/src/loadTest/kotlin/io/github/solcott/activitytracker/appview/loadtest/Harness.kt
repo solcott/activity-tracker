@@ -98,9 +98,9 @@ class Harness(private val config: LoadTestConfig, private val dataSource: DataSo
     private suspend fun reads(s: Subjects, client: HttpClient): List<Read> {
         val p = s.popular
         val timeline = GetTimeline.method.nsid
-        suspend fun deepCursor(viewer: String): String? {
+        suspend fun deepCursor(viewer: String, page: Int = DEEP_PAGE): String? {
             var cursor: String? = null
-            repeat(DEEP_PAGE - 1) { _ ->
+            repeat(page - 1) { _ ->
                 val body = get(client, Read("cursor", viewer, timeline, cursor?.let { mapOf("cursor" to it) }.orEmpty(), viewer))
                 cursor = AtJson.parseToJsonElement(body.second).jsonObject["cursor"]?.jsonPrimitive?.content ?: return null
             }
@@ -120,6 +120,9 @@ class Harness(private val config: LoadTestConfig, private val dataSource: DataSo
             // A sparse follower walks far back; an importers' follower meets import cards (timeline-at-scale).
             for ((kind, did) in listOf("sparse" to s.sparse, "importer follower" to s.importerFollower)) {
                 add(Read("getTimeline p1", kind, timeline, emptyMap(), did))
+                for (page in MIDDLE_PAGES) deepCursor(did, page)?.let {
+                    add(Read("getTimeline p$page", kind, timeline, mapOf("cursor" to it), did))
+                }
                 deepCursor(did)?.let { add(Read("getTimeline p$DEEP_PAGE", kind, timeline, mapOf("cursor" to it), did)) }
             }
             val author = GetAuthorActivities.method.nsid
@@ -341,6 +344,11 @@ class Harness(private val config: LoadTestConfig, private val dataSource: DataSo
         /** One of the sparse followers the seed makes (`seed-base.sql`, follow graph). */
         const val SPARSE_FROM_END = 975
         const val DEEP_PAGE = 11
+
+        /**
+         * Pages between the first and [DEEP_PAGE] timed for the viewers whose faster timeline read depends on depth (timeline-at-scale D5).
+         */
+        val MIDDLE_PAGES = listOf(2, 6)
         const val TOKEN_SECONDS = 3600L
         const val NANOS_PER_MS = 1e6
         const val P50 = 0.50
