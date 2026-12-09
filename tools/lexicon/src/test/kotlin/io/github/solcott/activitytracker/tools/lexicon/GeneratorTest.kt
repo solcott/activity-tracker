@@ -91,6 +91,17 @@ class GeneratorTest {
     }
 
     @Test
+    fun `an unread field has no property, even a union of defs not generated here`() {
+        lexicon(
+            "com.example.thing",
+            """{"main": {"type": "object", "properties": {"a": {"type": "string"}, "labels": {"type": "union", """ +
+                """"refs": ["com.atproto.label.defs#selfLabels"]}}}}""",
+        )
+        val code = generate("""{"com.example.thing": {"fields": {"labels": {"unread": true, "reason": "Not read."}}}}""")
+        assertTrue("val a: String?" in code && "labels" !in code.lowercase(), code)
+    }
+
+    @Test
     fun `a new optional field is nullable and defaults to null`() {
         lexicon(
             "com.example.thing",

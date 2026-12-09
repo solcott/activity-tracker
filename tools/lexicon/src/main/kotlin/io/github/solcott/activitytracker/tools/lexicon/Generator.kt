@@ -25,7 +25,7 @@ import java.io.File
  * `$type`, known values as objects of constants, unions as sealed interfaces with an `Unknown` member, and queries and procedures as
  * objects holding their bodies and an `XrpcQuery` or `XrpcProcedure`. Each top-level type gets a file of its own.
  */
-@Suppress("TooManyFunctions") // One function per kind of def and per piece of a type, as KotlinPoet builds them.
+@Suppress("TooManyFunctions", "LargeClass") // One function per kind of def and per piece of a type, as KotlinPoet builds them.
 class Generator(private val lexicons: LexiconSet, private val overrides: Overrides) {
     private val nodes = linkedMapOf<ClassName, Node>()
     private val problems = mutableListOf<String>()
@@ -189,6 +189,7 @@ class Generator(private val lexicons: LexiconSet, private val overrides: Overrid
 
     private fun fields(id: DefId, obj: LexType.Obj, prefix: String, owner: ClassName) {
         for ((name, property) in obj.properties) {
+            if (overrides.forField(id, prefix + name)?.unread == true) continue
             if (name in obj.required && name in obj.nullable)
                 problems += "$id.$prefix$name: required and nullable, which AtJson can't write: it leaves nulls out, and the key with them"
             field(id, prefix + name, property, owner)
@@ -398,7 +399,11 @@ class Generator(private val lexicons: LexiconSet, private val overrides: Overrid
         val constructor = FunSpec.constructorBuilder()
         // `$type`'s property, `type` unless a field the lexicon has takes that name (an override on the path `$type` names it then).
         val typeProperty = override?.fields?.get(TYPE_FIELD)?.property?.takeIf { prefix.isEmpty() } ?: "type"
-        val ordered = obj.properties.entries.sortedBy { (field, _) -> if (field in obj.required && field !in obj.nullable) 0 else 1 }
+        // An unread field has no property: the type doesn't read it, so its type (an external union, say) needs no Kotlin either.
+        val ordered =
+            obj.properties.entries
+                .filterNot { (field, _) -> override?.fields?.get(prefix + field)?.unread == true }
+                .sortedBy { (field, _) -> if (field in obj.required && field !in obj.nullable) 0 else 1 }
         for ((field, lex) in ordered) {
             val path = prefix + field
             val fieldOverride = override?.fields?.get(path)
