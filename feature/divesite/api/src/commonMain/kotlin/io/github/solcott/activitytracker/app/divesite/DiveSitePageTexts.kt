@@ -20,8 +20,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentSource
  */
 object DiveSitePageTexts {
     /** The line over the name: "Dive site · Active", or the status of a site that isn't active ("Dive site · Proposed"). */
-    fun eyebrow(site: DiveSiteView): AppText =
-        AppText.dotted(AppText.named("dive_site_kind"), PlaceTexts.status(site.status) ?: AppText.named("segment_status_active"))
+    fun eyebrow(site: DiveSiteView): AppText = AppText.dotted(AppText.named("dive_site_kind"), PlaceTexts.statusLabel(site.status))
 
     /**
      * The dive sign's figures in [units] (dive-sites/site-records): Deepest (the [conditions]' greatest depth), Dives (their count) and

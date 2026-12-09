@@ -44,6 +44,7 @@ import io.github.solcott.activitytracker.app.segment.PlaceSign
 import io.github.solcott.activitytracker.app.segment.PlaceSignLook
 import io.github.solcott.activitytracker.app.segment.SignRating
 import io.github.solcott.activitytracker.app.segment.TrailRating
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
 import io.github.solcott.activitytracker.app.ui.map.TrailRatingColors
 import io.github.solcott.activitytracker.app.ui.theme.PlaceSignColors
@@ -60,10 +61,10 @@ fun PlaceSignLook.colors(): PlaceSignColors =
 /**
  * A place page's sign (ui/card-pages, DESIGN.md "Place sign"), heading its map sheet edge to edge: a trail sign in park brown with a routed
  * groove and the rating shapes on a cream tile, a paved sign in asphalt with white edge lines and a dashed yellow centre line between the
- * name and the figures, or a dive sign in navy with the diver-down flag. Then its kicker, name (the page's heading) and status badge, and
- * its figures as Stat Blocks, each with its detail under it. [lines] are the page's own lines under the name (a segment's original name and
- * the trails it lies on), drawn in the sign's ink. The top margin leaves room for the sheet's grabber. It looks the same in a dark theme,
- * where the paved and dive signs draw a hairline under them to part them from the sheet.
+ * name and the figures, or a dive sign in navy with the diver-down flag. Then its kicker, name (the page's heading) and status badge, its
+ * original name when renamed, and its figures as Stat Blocks, each with its detail under it. [lines] are the page's own lines under those
+ * (the trails a segment lies on), drawn in the sign's ink. The top margin leaves room for the sheet's grabber. It looks the same in a dark
+ * theme, where the paved and dive signs draw a hairline under them to part them from the sheet.
  */
 @Composable
 fun PlaceSignView(sign: PlaceSign, modifier: Modifier = Modifier, lines: @Composable ColumnScope.() -> Unit = {}) {
@@ -87,7 +88,7 @@ fun PlaceSignView(sign: PlaceSign, modifier: Modifier = Modifier, lines: @Compos
     ) {
         CompositionLocalProvider(LocalContentColor provides colors.ink) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MARK_GAP)) {
-                if (sign.showsRatings) RatingTile(sign.ratings)
+                if (sign.showsRatings) RatingTile(sign.ratings, sign.ratingsLabel)
                 if (sign.showsFlag) DiveFlag()
                 Column(Modifier.weight(1f)) {
                     Text(sign.kicker.string(), style = MaterialTheme.typography.bodySmall, color = colors.muted)
@@ -102,6 +103,7 @@ fun PlaceSignView(sign: PlaceSign, modifier: Modifier = Modifier, lines: @Compos
                 }
                 sign.status?.let { StatusBadge(it, onPanel = colors.ink) }
             }
+            sign.original?.let { Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = colors.muted) }
             Column(content = lines)
             if (sign.showsCentreLine) CentreLine()
             if (sign.figures.isNotEmpty()) {
@@ -145,16 +147,16 @@ private fun CentreLine() {
     )
 }
 
-/** The trail sign's tile: each of [ratings]' shapes on cream, as a trailhead's rating plate shows them. */
+/** The trail sign's tile: each of [ratings]' shapes on cream, as a trailhead's rating plate shows them, read as [label]. */
 @Composable
-private fun RatingTile(ratings: ImmutableList<SignRating>) {
-    val label = ratings.map { it.rating.label.string() }.joinToString()
+private fun RatingTile(ratings: ImmutableList<SignRating>, label: AppText?) {
+    val description = label?.string().orEmpty()
     val one = ratings.size == 1
     Row(
         Modifier.height(TILE)
             .background(PlaceSignColors.RatingTile, RoundedCornerShape(TILE_CORNER))
             .padding(horizontal = if (one) TILE_INSET else TILE_INSET_MANY)
-            .semantics(mergeDescendants = true) { contentDescription = label },
+            .semantics(mergeDescendants = true) { contentDescription = description },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(SHAPE_GAP),
     ) {

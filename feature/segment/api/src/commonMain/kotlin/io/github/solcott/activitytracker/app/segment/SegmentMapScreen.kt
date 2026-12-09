@@ -22,7 +22,7 @@ data class SegmentMapState(
     val eventSink: (SegmentMapEvent) -> Unit = {},
 ) : CircuitUiState {
     /** The card's figures once the segment loads; none before. A copy, for Swift. */
-    fun figures(units: UnitSystem): List<SegmentFigure> = content.data?.figures(units).orEmpty().toList()
+    fun figures(units: UnitSystem): List<SignFigure> = content.data?.figures(units).orEmpty().toList()
 }
 
 @Immutable
@@ -40,7 +40,7 @@ data class SegmentMapContent(
      * The card's figures (segments/segment-map-viewer): the first three the segment page shows, Length, Climb and Grade, any it lacks left
      * out.
      */
-    fun figures(units: UnitSystem): List<SegmentFigure> =
+    fun figures(units: UnitSystem): List<SignFigure> =
         segment?.let { SegmentPageTexts.figures(it, null, units).take(MAP_FIGURES) }.orEmpty()
 
     /** The line as every route map draws it, its ends marked as on the segment page; null when it doesn't decode. */

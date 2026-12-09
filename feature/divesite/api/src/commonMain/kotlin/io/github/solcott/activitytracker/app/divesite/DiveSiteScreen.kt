@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.app.media.MediaItem
 import io.github.solcott.activitytracker.app.media.mediaItems
 import io.github.solcott.activitytracker.app.moderation.Revealed
 import io.github.solcott.activitytracker.app.names.PlaceNameFields
+import io.github.solcott.activitytracker.app.names.PlaceNameTexts
 import io.github.solcott.activitytracker.app.segment.PlaceSign
 import io.github.solcott.activitytracker.app.segment.PlaceSignLook
 import io.github.solcott.activitytracker.app.segment.SignFigure
@@ -97,6 +98,7 @@ data class DiveSiteState(
             name = it.currentName,
             status = PlaceSign.statusMark(it.status),
             figures = DiveSitePageTexts.signFigures(conditions, units).toImmutableList(),
+            original = originalName?.let(PlaceNameTexts::originally),
         )
     }
 

@@ -6,11 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlexBox
 import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.HorizontalDivider
@@ -29,8 +26,7 @@ import io.github.solcott.activitytracker.app.ui.ActivityMap
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.LeaderCard
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
-import io.github.solcott.activitytracker.app.ui.MapSheetLayout
-import io.github.solcott.activitytracker.app.ui.PlaceSignView
+import io.github.solcott.activitytracker.app.ui.PlacePageLayout
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
@@ -39,11 +35,8 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
-import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
-import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import io.github.solcott.activitytracker.app.ui.colors
 import io.github.solcott.activitytracker.app.ui.mapSheetLead
-import io.github.solcott.activitytracker.app.ui.rememberMovable
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
@@ -149,28 +142,14 @@ private fun GroupChoices(group: GroupSwitcher, eventSink: (SegmentEvent) -> Unit
 private fun Loaded(state: SegmentState, segment: SegmentView, padding: PaddingValues, onRetry: () -> Unit) {
     val units = LocalUnitSystem.current
     val sign = state.sign(units) ?: return
-    val head = @Composable { modifier: Modifier -> PlaceSignView(sign, modifier) { SignLines(state) } }
-    // One map that moves between the layouts, so crossing a width keeps where it was panned and zoomed.
-    val map = rememberMovable { m: Modifier, covered: Dp -> SegmentMap(state, covered, m) }
-    WithWindowWidth(Modifier.fillMaxSize().padding(padding)) { width ->
-        if (width == WindowWidth.Expanded) {
-            // A pane beside the map, headed by the sign (segments/segment-page).
-            Row(Modifier.fillMaxSize()) {
-                Column(Modifier.width(PLACE_PANE_WIDTH).fillMaxHeight()) {
-                    head(Modifier)
-                    SheetList(state, segment, onRetry, Modifier.weight(1f))
-                }
-                map(Modifier.weight(1f).fillMaxHeight(), 0.dp)
-            }
-        } else {
-            MapSheetLayout(
-                map = { covered -> map(Modifier.fillMaxSize(), covered) },
-                sheet = { SheetList(state, segment, onRetry, Modifier.fillMaxSize()) },
-                head = { head(Modifier) },
-                grabberColor = sign.look.colors().muted,
-            )
-        }
-    }
+    // A sheet over the map, or from an expanded width a pane beside it, headed by the sign (segments/segment-page).
+    PlacePageLayout(
+        sign = sign,
+        map = { m, covered -> SegmentMap(state, covered, m) },
+        list = { m, _ -> SheetList(state, segment, onRetry, m) },
+        modifier = Modifier.fillMaxSize().padding(padding),
+        lines = { SignLines(state, sign.look.colors().muted) },
+    )
 }
 
 /** The segment's line on the map filling the space, framed above what the resting sheet covers ([coveredBottom]). */
@@ -321,7 +300,6 @@ private fun Footer(state: SegmentState, segment: SegmentView) {
 }
 
 /** The pane beside the map on a wide window, headed by the sign, as the Trail page's list pane is. */
-internal val PLACE_PANE_WIDTH = 380.dp
 
 /** The narrowest a board card gets before the row wraps it under the other. */
 private val BOARD_CARD_MIN_WIDTH = 160.dp

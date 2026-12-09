@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.app.MapViewport
 import io.github.solcott.activitytracker.app.SegmentsMap
 import io.github.solcott.activitytracker.app.chart.LineChart
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.ui.StatusMark
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -187,7 +188,7 @@ data class PathState(
             look = PlaceSignLook.of(p.trail, road = p.kind == PathKind.ROAD),
             kicker = PathTexts.signKicker(p),
             name = p.name,
-            status = p.officialStatus?.let { PlaceSign.officialMark(it.closed) },
+            status = p.officialStatus?.let { StatusMark.trail(it.closed) },
             ratings = rows.mapNotNull { it.rating }.distinct().sorted().map(::SignRating).toImmutableList(),
             figures = PathTexts.signFigures(p, conditions?.segments?.count { it.closed } ?: 0, units).toImmutableList(),
         )

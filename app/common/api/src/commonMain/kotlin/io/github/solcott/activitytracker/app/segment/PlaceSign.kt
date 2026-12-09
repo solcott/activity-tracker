@@ -41,7 +41,8 @@ enum class PlaceSignLook {
 
 /**
  * A place's sign (ui/card-pages): its [look], the muted [kicker] line ("Ride · Intermediate"), its [name], its [status] as a status badge,
- * the [ratings] shown as shapes on a trail sign (none on the others), and up to four [figures] as Stat Blocks.
+ * the [ratings] shown as shapes on a trail sign (none on the others), up to four [figures] as Stat Blocks, and its [original] name's line
+ * under the name when a community name replaced it ("originally Ridge Loop").
  */
 @Immutable
 data class PlaceSign(
@@ -51,6 +52,7 @@ data class PlaceSign(
     val status: StatusMark? = null,
     val ratings: ImmutableList<SignRating> = persistentListOf(),
     val figures: ImmutableList<SignFigure> = persistentListOf(),
+    val original: AppText? = null,
 ) {
     /** Whether the sign leads with the diver-down flag. */
     val showsFlag: Boolean
@@ -59,6 +61,10 @@ data class PlaceSign(
     /** Whether the rating tile shows: a trail sign with a rating. */
     val showsRatings: Boolean
         get() = look == PlaceSignLook.Trail && ratings.isNotEmpty()
+
+    /** What the rating tile reads as: its ratings' levels joined ("Easy and Intermediate"); null with none. */
+    val ratingsLabel: AppText?
+        get() = AppText.joined(ratings.map { it.rating.label })
 
     /** Whether the sign draws the paved sign's centre line, between the name and the figures. */
     val showsCentreLine: Boolean
@@ -78,16 +84,14 @@ data class PlaceSign(
 
         /** A segment's or dive site's [status] as its badge: Active, Proposed, Duplicate or Archived; Active when it has none. */
         fun statusMark(status: String?): StatusMark =
-            when (SegmentStatus.of(status)) {
-                SegmentStatus.PROPOSED -> StatusMark(AppText.named("segment_status_proposed"), StatusKind.Proposed)
-                SegmentStatus.DUPLICATE -> StatusMark(AppText.named("segment_status_duplicate"), StatusKind.Duplicate)
-                SegmentStatus.ARCHIVED -> StatusMark(AppText.named("segment_status_archived"), StatusKind.Archived)
-                else -> StatusMark(AppText.named("segment_status_active"), StatusKind.Active)
-            }
-
-        /** A trail's official or steward's status as its badge: Closed or Open. */
-        fun officialMark(closed: Boolean): StatusMark =
-            if (closed) StatusMark(AppText.named("steward_closed"), StatusKind.Closed)
-            else StatusMark(AppText.named("steward_open"), StatusKind.Open)
+            StatusMark(
+                PlaceTexts.statusLabel(status),
+                when (SegmentStatus.of(status)) {
+                    SegmentStatus.PROPOSED -> StatusKind.Proposed
+                    SegmentStatus.DUPLICATE -> StatusKind.Duplicate
+                    SegmentStatus.ARCHIVED -> StatusKind.Archived
+                    else -> StatusKind.Active
+                },
+            )
     }
 }
