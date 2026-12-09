@@ -40,6 +40,25 @@ struct FeatureLabelTextTests {
         #expect(CommentsTexts.shared.confirmation(action: .Report, author: carol) == nil)
     }
 
+    /// feed/formy-mirror: deleting an activity another app also holds says its copy goes too, naming the app when it can.
+    @Test func deletingAnActivityAnotherAppHoldsSaysItsCopyGoesToo() {
+        func manage(copy: Bool, app: String?) -> ActivityManage {
+            ActivityManage(
+                otherRecordings: 0, canUngroup: false, members: 0, canCombine: false, busy: false, error: nil, otherAppCopy: copy,
+                otherApp: app)
+        }
+        let plain = read(ActivityPageTexts.shared.deleteMessage(manage: manage(copy: false, app: nil)))
+        #expect(plain == "Its likes and comments go with it. This can't be undone.")
+        #expect(
+            read(ActivityPageTexts.shared.deleteMessage(manage: manage(copy: true, app: "treeline.world")))
+                == "Its likes and comments go with it. This can't be undone. The copy treeline.world keeps in your account will be deleted too."
+        )
+        #expect(
+            read(ActivityPageTexts.shared.deleteMessage(manage: manage(copy: true, app: nil)))
+                == "Its likes and comments go with it. This can't be undone. Another app keeps a copy of this activity in your account, and it will be deleted too."
+        )
+    }
+
     @Test func aPickersNullChoiceIsNamed() {
         #expect(read(SegmentBrowseTexts.shared.sportChoice(sport: nil)) == "All")
         #expect(read(ImportActivityTexts.shared.deviceKindChoice(type: "bike", kind: nil)) == "None")

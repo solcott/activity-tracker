@@ -275,6 +275,13 @@ data class ActivityManage(
     /** A delete or ungroup is running. */
     val busy: Boolean,
     val error: UiError?,
+    /**
+     * Another app holds a copy of this activity at its record key (feed/formy-mirror), which deleting it removes too; read when the page
+     * opens, false until then or when it can't be read.
+     */
+    val otherAppCopy: Boolean = false,
+    /** The app holding [otherAppCopy], by its host; null when it names none. */
+    val otherApp: String? = null,
 )
 
 /**

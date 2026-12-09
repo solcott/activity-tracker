@@ -89,6 +89,29 @@ class ActivityPageTextsTest {
         )
     }
 
+    /** feed/formy-mirror: another app's copy at the activity's rkey is named in the confirmation, since deleting deletes it too. */
+    @Test
+    fun deletingAnActivityAnotherAppAlsoHoldsSaysItGoesFromThereToo() {
+        val alone = manage.copy(members = 0, otherRecordings = 0)
+        assertEquals(AppText.named("delete_activity_message"), ActivityPageTexts.deleteMessage(alone))
+        assertEquals(
+            AppText.named(
+                "delete_activity_message_with",
+                AppText.named("delete_activity_message"),
+                AppText.named("delete_activity_other_app_named", AppText.written("treeline.world")),
+            ),
+            ActivityPageTexts.deleteMessage(alone.copy(otherAppCopy = true, otherApp = "treeline.world")),
+        )
+        assertEquals(
+            AppText.named(
+                "delete_activity_message_with",
+                AppText.named("delete_activity_message"),
+                AppText.named("delete_activity_other_app"),
+            ),
+            ActivityPageTexts.deleteMessage(alone.copy(otherAppCopy = true)),
+        )
+    }
+
     @Test
     fun reportIsOfferedOnSomeoneElsesActivity() {
         val page = ActivityDetailSamples.page
@@ -120,6 +143,8 @@ class ActivityPageTextsTest {
                 ActivityPageTexts.cancel,
                 ActivityPageTexts.deleteTitle,
                 ActivityPageTexts.deleteMessage(manage.copy(members = 0)),
+                ActivityPageTexts.deleteMessage(manage.copy(members = 0, otherAppCopy = true)),
+                ActivityPageTexts.deleteMessage(manage.copy(otherAppCopy = true, otherApp = "treeline.world")),
                 ActivityPageTexts.splitTitle,
                 ActivityPageTexts.splitMessage,
                 ActivityPageTexts.split,

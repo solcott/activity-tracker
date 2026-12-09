@@ -302,11 +302,19 @@ object ActivityPageTexts {
     /** The delete confirmation's message: with [ActivityManage.otherRecordings] and members, whether they go too. */
     fun deleteMessage(manage: ActivityManage): AppText {
         val others = manage.otherRecordings + manage.members
-        return if (others == 0) {
-            AppText.named("delete_activity_message")
-        } else {
-            AppText.Plural("delete_activity_group_message", others, persistentListOf(AppText.written("$others")))
-        }
+        val message =
+            if (others == 0) {
+                AppText.named("delete_activity_message")
+            } else {
+                AppText.Plural("delete_activity_group_message", others, persistentListOf(AppText.written("$others")))
+            }
+        if (!manage.otherAppCopy) return message
+        // feed/formy-mirror: deleting it here deletes the copy another app keeps at its record key too.
+        val app = manage.otherApp
+        val also =
+            if (app == null) AppText.named("delete_activity_other_app")
+            else AppText.named("delete_activity_other_app_named", AppText.written(app))
+        return AppText.named("delete_activity_message_with", message, also)
     }
 
     /** The delete confirmation's buttons: Delete; or, with other recordings or members, Delete all and Delete only this one. */

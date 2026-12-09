@@ -6,6 +6,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -48,11 +49,13 @@ import io.github.solcott.activitytracker.app.segment.SegmentScreen
 import io.github.solcott.activitytracker.app.settings.TrainingZonesScreen
 import io.github.solcott.activitytracker.app.settled
 import io.github.solcott.activitytracker.app.trim.TrimScreen
+import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityExporter
 import io.github.solcott.activitytracker.data.activity.ActivityManager
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.CombineRules
 import io.github.solcott.activitytracker.data.activity.CombineSuggestions
+import io.github.solcott.activitytracker.data.activity.OtherAppCopy
 import io.github.solcott.activitytracker.data.activity.trim.TrimRules
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.divesites.DiveSiteRepository
@@ -367,6 +370,11 @@ private fun rememberManage(
     val ungroup = ActivityDetailEvent.Ungroup
     val split = ActivityDetailEvent.Split
     val remove = ActivityDetailEvent.RemoveMember::class
+    // Another app's copy at its rkey (feed/formy-mirror), which the delete confirmation names; quietly none when it can't be read.
+    val otherApp by
+        produceState<OtherAppCopy?>(null, activity?.uri) {
+            value = activity?.let { runSuspendCatching { manager.otherAppCopy(it) }.getOrNull() }
+        }
     activity ?: return Manage(null, {}, {})
     val recordings = activity.recordings.orEmpty()
     val members = activity.record.combined?.members.orEmpty()
@@ -378,6 +386,8 @@ private fun rememberManage(
             canCombine = CombineRules.canCombine(activity),
             busy = flights.isRunning(delete) || flights.isRunning(ungroup) || flights.isRunning(split) || flights.isRunning(remove),
             error = error,
+            otherAppCopy = otherApp != null,
+            otherApp = otherApp?.host,
         )
     return Manage(
         state,
