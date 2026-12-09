@@ -73,6 +73,11 @@ data class AppViewConfig(
     val segmentImporter: Did? = null,
     /** How many distinct athletes' passes make a staged candidate ridden (`SEGMENT_CANDIDATE_RIDERS`, at least 1). */
     val segmentCandidateRiders: Int = SegmentMatcher.DEFAULT_ACTIVE_ATHLETES,
+    /**
+     * How many segment jobs the matcher runs at once (`SEGMENT_JOB_PARALLELISM`, at least 1; dev/segment-job-claims): one serial runner for
+     * every kind, and the rest for the kinds declared independent (`SegmentLanes`). 1 runs one job at a time.
+     */
+    val segmentJobParallelism: Int = 1,
     /** Who may propose segment names and when a proposal is adopted (`SEGMENT_NAME_*`; segments/segment-names). */
     val segmentNames: SegmentNameRules = SegmentNameRules(),
     /** Trail detail suggestion thresholds (`TRAIL_DETAIL_*`, segments/trail-detail-suggestions). */
@@ -280,6 +285,7 @@ data class AppViewConfig(
                 segmentActiveAthletes = athletes(env, "SEGMENT_ACTIVE_ATHLETES"),
                 segmentImporter = env["SEGMENT_IMPORTER_DID"]?.trim()?.takeIf { it.startsWith("did:") }?.let(::Did),
                 segmentCandidateRiders = athletes(env, "SEGMENT_CANDIDATE_RIDERS"),
+                segmentJobParallelism = segmentJobParallelism(env),
                 segmentNames = SegmentNameRules.fromEnv(env),
                 trailDetails = TrailDetailRules.fromEnv(env),
                 terrainTiles = terrainTiles(env),
@@ -335,6 +341,10 @@ data class AppViewConfig(
         }
 
         /** `<prefix>_DID` and the optional `<prefix>_URL`; null without a DID. */
+        /** `SEGMENT_JOB_PARALLELISM`, at least 1; 1 when unset or not a number. */
+        private fun segmentJobParallelism(env: Map<String, String>): Int =
+            nonBlank(env, "SEGMENT_JOB_PARALLELISM")?.toIntOrNull()?.coerceAtLeast(1) ?: 1
+
         /** A count of athletes at [key], at least 1; [SegmentMatcher.DEFAULT_ACTIVE_ATHLETES] when unset or not a number. */
         private fun athletes(env: Map<String, String>, key: String): Int =
             env[key]?.trim()?.toIntOrNull()?.coerceAtLeast(1) ?: SegmentMatcher.DEFAULT_ACTIVE_ATHLETES

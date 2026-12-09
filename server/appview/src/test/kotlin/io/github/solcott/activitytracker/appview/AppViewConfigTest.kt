@@ -139,6 +139,14 @@ class AppViewConfigTest {
     }
 
     @Test
+    fun segmentJobParallelismDefaultsToOneAndIsAtLeastOne() {
+        assertEquals(1, AppViewConfig.fromEnv(emptyMap()).segmentJobParallelism)
+        assertEquals(4, AppViewConfig.fromEnv(mapOf("SEGMENT_JOB_PARALLELISM" to " 4 ")).segmentJobParallelism)
+        assertEquals(1, AppViewConfig.fromEnv(mapOf("SEGMENT_JOB_PARALLELISM" to "0")).segmentJobParallelism)
+        assertEquals(1, AppViewConfig.fromEnv(mapOf("SEGMENT_JOB_PARALLELISM" to "many")).segmentJobParallelism)
+    }
+
+    @Test
     fun segmentCandidateRidersDefaultsToThreeAndIsAtLeastOne() {
         assertEquals(3, AppViewConfig.fromEnv(emptyMap()).segmentCandidateRiders)
         assertEquals(5, AppViewConfig.fromEnv(mapOf("SEGMENT_CANDIDATE_RIDERS" to " 5 ")).segmentCandidateRiders)
