@@ -6,12 +6,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,7 +36,8 @@ import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
  * The one row of social actions (DESIGN.md "Action row", feed/feed-cards) on a card, a subject page's social card, a comment and a club
  * thread: each action an icon and its count, never a filled button, always in this order: [like], [comment] (a comment's Reply in its
  * place), [repost], [quote], then [menu] at the far end. A surface leaves out what it doesn't offer and can't reorder the rest. The first
- * action's icon lines up with the card's text above it.
+ * action's icon lines up with the card's text above it; [flush] pulls the row back so it lines up with text that has no card inset (a
+ * comment's, a club thread's).
  */
 @Composable
 @Suppress("LongParameterList") // One slot per action, in the row's fixed order.
@@ -45,9 +48,13 @@ fun CardActionRow(
     repost: (@Composable () -> Unit)? = null,
     quote: (@Composable () -> Unit)? = null,
     menu: (@Composable () -> Unit)? = null,
+    flush: Boolean = false,
 ) {
     Row(
-        modifier.fillMaxWidth().padding(start = CARD_ACTION_ROW_START, end = 4.dp, bottom = 4.dp),
+        modifier
+            .then(if (flush) Modifier.offset(x = -FLUSH_INSET) else Modifier)
+            .fillMaxWidth()
+            .padding(start = CARD_ACTION_ROW_START, end = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         like?.invoke()
@@ -59,6 +66,23 @@ fun CardActionRow(
             menu()
         }
     }
+}
+
+/**
+ * Like in a [CardActionRow]: the like icon and [count], named [label]; with [onLike] a button, amber once [liked], without one it only
+ * informs. [countTap] makes the count open who liked it ([CardAction]).
+ */
+@Composable
+@NonRestartableComposable
+fun LikeAction(
+    count: CardCount?,
+    label: String,
+    onLike: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    liked: Boolean = false,
+    countTap: CountTap? = null,
+) {
+    CardAction(AppIcon.Like, count, label, onLike, modifier, given = liked, countTap = countTap)
 }
 
 /**
@@ -157,3 +181,6 @@ private val SPLIT_GAP = 3.dp
 
 /** Puts the first action's icon under the card's 16dp text inset, past its highlight's 12dp inset. */
 private val CARD_ACTION_ROW_START = 4.dp
+
+/** How far a flush row is pulled back so its first icon lines up with the text above it: the row's start and the highlight's 12dp. */
+private val FLUSH_INSET = CARD_ACTION_ROW_START + 12.dp

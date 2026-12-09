@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -39,6 +38,7 @@ import io.github.solcott.activitytracker.app.ui.CardAction
 import io.github.solcott.activitytracker.app.ui.CardActionRow
 import io.github.solcott.activitytracker.app.ui.ErrorRetryRow
 import io.github.solcott.activitytracker.app.ui.ErrorText
+import io.github.solcott.activitytracker.app.ui.LikeAction
 import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.ModerationNotice
@@ -234,18 +234,17 @@ private fun CommentRow(
             }
             val offersReply = CommentAction.Reply in actions
             val menu = actions.filterTo(mutableSetOf()) { it != CommentAction.Reply }.toImmutableSet()
-            if (offersReply || likes.shown || menu.isNotEmpty()) {
-                // Pulled back by the actions' own inset, so the like icon starts in line with the comment's text.
+            if (CommentsTexts.showsActions(offersReply, likes.shown, menu.isNotEmpty())) {
+                // Flush, so the like icon starts in line with the comment's text.
                 CardActionRow(
                     like =
                         if (likes.shown) {
                             {
-                                CardAction(
-                                    AppIcon.Like,
+                                LikeAction(
                                     CommentsTexts.likes(likes.count),
                                     CommentsTexts.like.string(),
                                     if (likes.offered) ({ state.eventSink(CommentEvent.Like(uri)) }) else null,
-                                    given = likes.liked,
+                                    liked = likes.liked,
                                 )
                             }
                         } else null,
@@ -256,7 +255,7 @@ private fun CommentRow(
                                 CardAction(AppIcon.Reply, null, reply, { state.eventSink(CommentEvent.ReplyTo(uri)) }, text = reply)
                             }
                         } else null,
-                    modifier = Modifier.offset(x = -ACTION_INSET),
+                    flush = true,
                     menu =
                         if (menu.isNotEmpty()) ({ key(uri) { CommentMenu(uri, author, menu, state.eventSink, onReport = onReport) } })
                         else null,
@@ -380,15 +379,12 @@ internal fun CommentAuthorLine(author: String, createdAt: Instant, modifier: Mod
 /** A text button's own start padding (Material's 12dp), which a button lined up with text above it is pulled back by. */
 private val TEXT_BUTTON_INSET = 12.dp
 
-/** How far a comment's action row is pulled back so its first icon lines up with the text: the row's 4dp and the highlight's 12dp. */
-private val ACTION_INSET = 16.dp
-
 /** A comment's likes as the viewer left them: [count], whether they [liked] it, and whether they may ([offered]). */
 @Immutable
 internal data class CommentLikes(val count: Long, val liked: Boolean, val offered: Boolean) {
-    /** Shown when it may be liked, or someone has. */
+    /** Shown when it may be liked, or someone has ([CommentsTexts.showsLike]). */
     val shown: Boolean
-        get() = offered || count > 0
+        get() = CommentsTexts.showsLike(offered, count)
 
     companion object {
         val None = CommentLikes(0, liked = false, offered = false)

@@ -35,6 +35,7 @@ import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.CardAction
 import io.github.solcott.activitytracker.app.ui.CardActionRow
 import io.github.solcott.activitytracker.app.ui.CountTap
+import io.github.solcott.activitytracker.app.ui.LikeAction
 import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.TestTags
@@ -160,13 +161,12 @@ private fun Actions(
     val post = content.post
     CardActionRow(
         like = {
-            CardAction(
-                AppIcon.Like,
+            LikeAction(
                 content.likes(),
                 PostCardContent.like().string(),
                 ({ onEvent(PostEvent.Like(post)) }).takeIf { content.offersLike },
                 Modifier.testTag(TestTags.POST_LIKE),
-                given = content.liked,
+                liked = content.liked,
                 countTap = taps?.likes,
             )
         },

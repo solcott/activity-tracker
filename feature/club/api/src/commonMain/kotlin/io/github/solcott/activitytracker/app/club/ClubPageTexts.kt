@@ -185,7 +185,7 @@ object ClubPageTexts {
     }
 
     /** The thread's reply count in its action row: "6", read "6 comments"; none at zero. */
-    fun replies(comments: CommentsState): CardCount? = CardCount.of(comments.count, "detail_comment_count")
+    fun replies(comments: CommentsState): CardCount? = CommentsTexts.cardCount(comments.count)
 
     /** What the reply icon is read as when there are none. */
     val repliesLabel: AppText
