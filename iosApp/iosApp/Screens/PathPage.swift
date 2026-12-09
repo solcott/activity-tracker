@@ -2,29 +2,24 @@ import SwiftUI
 
 /// The Trail page (segments/path-page), drawn from the states `PathPresenter` publishes: its place sign heading the sheet (`PlaceSignView`,
 /// ui/card-pages: what it is, its name, its official status, length and segments, the trail's or the paved look by its surface; the bar
-/// shows no title, kept for VoiceOver), its data credit ending the list, its Trail details folded to one line that unfolds their cards (`TrailDetailsSection`), its line muted on the native map
-/// (`SegmentsMapView`) with each segment group's line over it, and the segment groups longest first. On a phone the map fills the page
-/// under the list's sheet (`MapSheetLayout`, headed by the sign), as Apple Maps'; on a wider window the sign and list are in a column beside it, as the shared page lays
-/// them out. The map and the list share a selection as browse's do: a tap on a line selects its row and scrolls to it, a tap on a row
-/// selects it, and a tap on the selected one opens its segment (Kotlin decides which). Rows in one of the path's sections fold under a
-/// `DisclosureGroup`, expanded until collapsed, with an Expand all or Collapse all button once there are two sections; Kotlin keeps which
-/// are collapsed and expands one when its line is selected. The search (segments/path-filters) is the navigation bar's, and the sport
-/// chips, filters and sort are one toolbar menu, its icon filled while a filter is on; which rows they leave, and what each offers, is
-/// Kotlin's (`PathFilter`). A trail with a terrain profile (segments/path-profile) draws it at the top of the list (under the map beside
-/// the list when wide) with its rows' stretches marked and the selected one shaded (`PathProfile`), and scrubbing it marks the spot on the
-/// map. Its conditions (segments/trail-reports) head the list (`PathConditionsSection`), a closed segment's row says so under its name,
-/// and the map labels a closed line Closed. What it says is Kotlin's (`PathTexts`, `TrailReportTexts`). Named so because `PathView` is
-/// the lexicon's.
+/// shows no title, kept for VoiceOver), its data credit ending the list, its Trail details folded to one line that unfolds their cards
+/// (`TrailDetailsSection`), its line muted on the native map (`SegmentsMapView`) with each segment group's line over it, and the segment
+/// groups longest first. On a phone the map fills the page under the list's sheet (`PlacePageLayout`, headed by the sign), as Apple Maps';
+/// on a wider window the sign and list are in a column beside it, as the shared page lays them out. The map and the list share a selection
+/// as browse's do: a tap on a line selects its row and scrolls to it, a tap on a row selects it, and a tap on the selected one opens its
+/// segment (Kotlin decides which). Rows in one of the path's sections fold under a `DisclosureGroup`, expanded until collapsed, with an
+/// Expand all or Collapse all button once there are two sections; Kotlin keeps which are collapsed and expands one when its line is
+/// selected. The search (segments/path-filters) is the navigation bar's, and the sport chips, filters and sort are one toolbar menu, its
+/// icon filled while a filter is on; which rows they leave, and what each offers, is Kotlin's (`PathFilter`). A trail with a terrain
+/// profile (segments/path-profile) draws it at the top of the list (under the map beside the list when wide) with its rows' stretches
+/// marked and the selected one shaded (`PathProfile`), and scrubbing it marks the spot on the map. Its conditions (segments/trail-reports)
+/// head the list (`PathConditionsSection`), a closed segment's row says so under its name, and the map labels a closed line Closed. What it
+/// says is Kotlin's (`PathTexts`, `TrailReportTexts`). Named so because `PathView` is the lexicon's.
 struct PathPage: View {
     let state: PathState
     @State private var memory = SegmentsMapMemory()
     /// Where the profile's readout is along its chart, which the map marks (segments/path-profile); nil while it isn't showing.
     @State private var scrubbed: Double?
-    /// Whether the list is beside the map (`MapBrowseLayout`'s rule), where the profile docks under the map; on a phone it is the list's
-    /// first row, so everything under the map scrolls together.
-    @State private var wide = false
-    /// Where the list's sheet rests over the map on a phone.
-    @State private var detent = MapSheetDetent.middle
     /// The query as typed, held here so the field follows each keystroke; it edits the state's field and follows it back.
     @State private var query: TextFieldModel
     @Environment(\.stats) private var stats
@@ -37,32 +32,21 @@ struct PathPage: View {
     var body: some View {
         ContentStateView(state.content, as: PathContent.self, errorKind: .LoadPath, retry: retry) { _ in
             if let sign = state.sign(units: stats.units) {
-                if wide {
-                    MapBrowseLayout {
-                        map()
-                    } list: {
-                        VStack(spacing: 0) {
-                            PlaceSignView(sign: sign)
-                            list
-                        }
-                    }
-                } else {
-                    MapSheetLayout(detent: $detent, grabberColor: PlaceSignStyle.of(sign.look).muted) { top, bottom in
-                        map(coveredTop: top, coveredBottom: bottom)
-                    } sheet: {
-                        list
-                    } head: {
-                        PlaceSignView(sign: sign)
-                    }
+                // Beside the map the profile docks under it; on a phone it is the list's first row, so everything under the map scrolls
+                // together.
+                PlacePageLayout(sign: sign, raisesSheet: state.selected?.value) { top, bottom in
+                    map(coveredTop: top, coveredBottom: bottom)
+                } list: { wide in
+                    list(wide: wide)
+                } docked: {
+                    profile
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 8)
+                        .background(Color(.systemBackground))
                 }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .onGeometryChange(for: Bool.self) {
-            SidePane.fits($0.size)
-        } action: {
-            wide = $0
-        }
         // The sign names the page, so the bar shows no title; it stays for VoiceOver and the back menu (ui/card-pages).
         .pageTitle(state.path.map { Text(verbatim: $0.name) } ?? Text(PathTexts.shared.title), titleShown: state.path == nil)
         .modifier(PathSearch(searchable: state.searchable, query: query, field: state.query, prompt: Text(PathTexts.shared.search)))
@@ -143,23 +127,14 @@ struct PathPage: View {
         }
     }
 
-    /// The map, with the trail's elevation profile under it when wide (segments/path-profile); on a phone the profile is the list's first row,
-    /// so everything under the map scrolls together, as the shared page lays it out.
-    private func map(coveredTop: CGFloat = 0, coveredBottom: CGFloat = 0) -> some View {
-        VStack(spacing: 0) {
-            SegmentsMapView(
-                map: state.segmentsMap, camera: state.camera, memory: memory,
-                onViewport: { send(PathEvent.ViewportChanged(viewport: $0)) },
-                onSelect: { send(state.selectEvent(uri: $0)) },
-                marker: state.profilePoint(x: scrubbed), closed: closedLines, coveredTop: coveredTop,
-                coveredBottom: coveredBottom)
-            if wide {
-                profile
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
-                    .background(Color(.systemBackground))
-            }
-        }
+    /// The trail's line muted on the map with each segment group's line over it, framed between the bars and the sheet where it opens.
+    private func map(coveredTop: CGFloat, coveredBottom: CGFloat) -> some View {
+        SegmentsMapView(
+            map: state.segmentsMap, camera: state.camera, memory: memory,
+            onViewport: { send(PathEvent.ViewportChanged(viewport: $0)) },
+            onSelect: { send(state.selectEvent(uri: $0)) },
+            marker: state.profilePoint(x: scrubbed), closed: closedLines, coveredTop: coveredTop,
+            coveredBottom: coveredBottom)
     }
 
     /// The lines the map marks Closed (segments/trail-reports).
@@ -183,7 +158,7 @@ struct PathPage: View {
         }
     }
 
-    private var list: some View {
+    private func list(wide: Bool) -> some View {
         ScrollViewReader { proxy in
             List {
                 if !wide {
@@ -241,11 +216,8 @@ struct PathPage: View {
             .listStyle(.plain)
             .onChange(of: state.selected?.value) { _, selected in
                 guard let selected else { return }
-                withAnimation {
-                    // A line tapped on the map raises the sheet from its lowest, so its row shows.
-                    if detent == .peek { detent = .middle }
-                    proxy.scrollTo(selected, anchor: .center)
-                }
+                // The layout raises the sheet from its lowest for it (`raisesSheet`), so its row shows.
+                withAnimation { proxy.scrollTo(selected, anchor: .center) }
             }
         }
     }
@@ -274,11 +246,8 @@ struct PathPage: View {
     /// The Trail details folded to a strip (segments/trail-attributes, DESIGN.md "Strips"): a disclosure group in a section of its own,
     /// titled Trail details over up to three values, opening the detail sections under it.
     private var detailsFold: some View {
-        let expanded = Binding(
-            get: { state.detailsExpanded },
-            set: { open in if open != state.detailsExpanded { send(PathEvent.ToggleDetails.shared) } })
-        return Section {
-            DisclosureGroup(isExpanded: expanded) {
+        Section {
+            DisclosureGroup(isExpanded: .strip(isOpen: { state.detailsExpanded }, toggle: { send(PathEvent.ToggleDetails.shared) })) {
                 EmptyView()
             } label: {
                 StripLabel(Text(TrailTexts.shared.title), summary: state.detailsSummary().map { Text($0) })
@@ -321,7 +290,7 @@ struct PathPage: View {
     private func sectionRow(_ section: PathListItem.Section) -> some View {
         let expanded = state.isExpanded(section: section)
         return DisclosureGroup(
-            isExpanded: Binding(get: { expanded }, set: { open in if open != expanded { send(state.toggleEvent(section: section)) } })
+            isExpanded: .strip(isOpen: { state.isExpanded(section: section) }, toggle: { send(state.toggleEvent(section: section)) })
         ) {
             if section.hasMedia {
                 sectionMedia(section)

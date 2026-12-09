@@ -42,15 +42,6 @@ struct SegmentMapView: View {
     }
 }
 
-extension FigureRow {
-    /// A place's figures (a segment's or a dive site's, a new segment's stretch), each with its muted line under it when it has one.
-    init(_ figures: [SegmentFigure], columns: Int? = nil, font: Font = .title3) {
-        self.init(
-            figures: figures.map { FigureRow.Figure(value: Text($0.value), label: Text($0.label), detail: $0.detail.map(Text.init)) },
-            columns: columns, font: font)
-    }
-}
-
 /// The card under an enlarged map (DESIGN.md "Map browse"): its figures in thirds as `StatBlock`s, then anything after them (a segment's
 /// credit), on the grouped background's raised card.
 struct EnlargedMapCard<Content: View>: View {

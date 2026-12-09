@@ -2,7 +2,7 @@ import SwiftUI
 
 /// A dive site's page (DESIGN.md "Place page"; dive-sites/site-records, site-conditions, site-regulars, site-names), drawn from the states
 /// `DiveSitePresenter` publishes, laid out as the segment page is (ui/card-pages): its centre and radius on the native route map filling
-/// the page, and over it a sheet (`MapSheetLayout`) headed by the site's place sign (`PlaceSignView`: navy with the diver-down flag, "Dive
+/// the page, and over it a sheet (`MapSheetLayout`) headed by the site's place sign (`PlacePageLayout`, `PlaceSignView`: navy with the diver-down flag, "Dive
 /// site", its name and status, Deepest, Dives and Water, and "originally" its old name), on a wider window the sign and the list in a
 /// 380-point column beside the map. The sheet's list: the Conditions card (water, visibility and typical depth, and the months or ranges
 /// under them), photos from the dives here (the last saying how many more, each opening full screen in its dive's photos), Top regular
@@ -17,72 +17,20 @@ struct DiveSitePage: View {
     let state: DiveSiteState
 
     @Environment(\.stats) private var stats
-    /// Whether the sign and list are a column beside the map (`SidePane`'s rule), rather than a sheet over it.
-    @State private var wide = false
-    /// Where the sheet rests over the map on a phone.
-    @State private var detent = MapSheetDetent.middle
 
     var body: some View {
         ContentStateView(state.content, errorKind: .LoadDiveSite, retry: retry) {
             // The site is read from the typed getter, never from the content's erased value.
             if let site = state.site, let sign = state.sign(units: stats.units) {
-                loaded(site, sign: sign)
+                PlacePageLayout(sign: sign, routeMap: state.routeMap) { list(site) }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .onGeometryChange(for: Bool.self) {
-            SidePane.fits($0.size)
-        } action: {
-            wide = $0
-        }
         .cardSpacing()
         .pageTitle(
             Text(verbatim: state.site.map { PlaceNameTexts.shared.currentName(site: $0) } ?? ""), titleShown: state.site == nil
         )
         .placeNames(state.names)
-    }
-
-    @ViewBuilder private func loaded(_ site: DiveSiteView, sign: PlaceSign) -> some View {
-        if wide {
-            HStack(spacing: 0) {
-                VStack(spacing: 0) {
-                    signView(sign)
-                    list(site)
-                }
-                .frame(width: PlacePage.paneWidth)
-                .frame(maxHeight: .infinity, alignment: .top)
-                Divider()
-                map(coveredTop: 0, coveredBottom: 0)
-            }
-        } else {
-            MapSheetLayout(detent: $detent, grabberColor: PlaceSignStyle.of(sign.look).muted) { top, bottom in
-                map(coveredTop: top, coveredBottom: bottom)
-            } sheet: {
-                list(site)
-            } head: {
-                signView(sign)
-            }
-        }
-    }
-
-    private func signView(_ sign: PlaceSign) -> some View {
-        PlaceSignView(sign: sign) {
-            if let original = state.originalName {
-                Text(PlaceNameTexts.shared.originally(original: original))
-                    .font(.subheadline)
-                    .foregroundStyle(PlaceSignStyle.of(sign.look).muted)
-                    .padding(.top, 4)
-            }
-        }
-    }
-
-    /// The site's centre and radius filling the page, framed between the bars and the sheet where it opens.
-    @ViewBuilder private func map(coveredTop: CGFloat, coveredBottom: CGFloat) -> some View {
-        if let map = state.routeMap {
-            RouteMapView(map: map, height: nil, interactive: true, overlayTop: coveredTop, overlayBottom: coveredBottom)
-        } else {
-            Color(.secondarySystemBackground)
-        }
     }
 
     private func list(_ site: DiveSiteView) -> some View {
@@ -163,15 +111,7 @@ private struct DiveSiteConditionsSection: View {
         let figures = state.conditionFigures(units: stats.units)
         Section {
             if let conditions = state.conditions, !figures.isEmpty {
-                HStack(alignment: .top, spacing: 0) {
-                    ForEach(figures.indices, id: \.self) { index in
-                        StatBlock(
-                            value: Text(figures[index].value), label: Text(figures[index].label), alignment: .leading, font: .headline
-                        )
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                }
-                .padding(.vertical, 4)
+                FigureRow(figures, spacing: 0, font: .headline).padding(.vertical, 4)
                 DiveSiteConditionsDetail(conditions: conditions)
             } else {
                 Text(texts.conditionsNone).foregroundStyle(.secondary)
@@ -201,12 +141,7 @@ private struct DiveSitePhotos: View {
                             .frame(width: 88, height: 88)
                             .background(Color(.secondarySystemFill))
                             .overlay {
-                                if let more, index == photos.count - 1 {
-                                    ZStack {
-                                        Color.black.opacity(0.45)
-                                        Text(more).font(.title3.weight(.semibold)).foregroundStyle(.white)
-                                    }
-                                }
+                                if let more, index == photos.count - 1 { MorePhotosOverlay(more: more) }
                             }
                             .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                     }
@@ -225,31 +160,20 @@ private struct DiveSiteLeaders: View {
     let open: () -> Void
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .top, spacing: 12) { cards }.fixedSize(horizontal: false, vertical: true)
-            VStack(spacing: 12) { cards }
-        }
-    }
-
-    @ViewBuilder private var cards: some View {
         let texts = DiveSitePageTexts.shared
-        LeaderCardView(
-            title: texts.topRegular, leader: regulars.leader?.athlete,
-            value: regulars.leader.map { DiveSiteRegularsTexts.shared.visits(entry: $0) }, none: DiveSiteTexts.shared.regularsNone,
-            own: nil, stacked: true, open: open
-        )
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .frame(minWidth: 150, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .appCardBackground()
-        LeaderCardView(
-            title: texts.yourDives, leader: regulars.viewer?.athlete, value: texts.yourDivesValue(viewer: regulars.viewer),
-            none: texts.yourDivesNone, own: texts.yourRank(viewer: regulars.viewer), stacked: true, open: open
-        )
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .frame(minWidth: 150, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .appCardBackground()
+        LeaderCardsRow {
+            LeaderCardView(
+                title: texts.topRegular, leader: regulars.leader?.athlete,
+                value: regulars.leader.map { DiveSiteRegularsTexts.shared.visits(entry: $0) }, none: DiveSiteTexts.shared.regularsNone,
+                own: nil, stacked: true, open: open
+            )
+            .leaderCardFrame(card: true)
+            LeaderCardView(
+                title: texts.yourDives, leader: regulars.viewer?.athlete, value: texts.yourDivesValue(viewer: regulars.viewer),
+                none: texts.yourDivesNone, own: texts.yourRank(viewer: regulars.viewer), stacked: true, open: open
+            )
+            .leaderCardFrame(card: true)
+        }
     }
 }
 

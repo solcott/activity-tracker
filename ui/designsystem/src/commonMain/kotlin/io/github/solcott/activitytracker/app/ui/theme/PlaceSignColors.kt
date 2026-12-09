@@ -7,7 +7,7 @@ import androidx.compose.ui.graphics.Color
  * A place sign's colours (DESIGN.md "Place sign"): its [panel], the [ink] of its name and figures, the [muted] ink of its kicker and
  * labels, and its [detail] (the trail sign's routed groove, the paved sign's edge lines). They mean the sign's kind of place, so they are
  * the same in a dark theme, where the paved and dive signs add a hairline [edge] to part them from the dark sheet. The iOS app's
- * `PlaceSignStyle` holds the same values.
+ * `PlaceSignStyle` holds the same values, its opaque ones in its asset catalog (`PlaceSignCatalogTest`).
  */
 @Immutable
 class PlaceSignColors private constructor(val panel: Color, val ink: Color, val muted: Color, val detail: Color, val edge: Color?) {

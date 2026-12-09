@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// When a page's headline has scrolled away (ui/card-pages): the rule `pageTitle(titleShown:)` follows on a page that shows its own name
-/// at the top of its scrolling content, as the shared bar follows `rememberHeadlineGone`. A page whose name stays on screen (a place
-/// sign at a map sheet's head) needs none: its bar stays untitled.
+/// at the top of its scrolling content. A page whose name stays on screen (a place sign at a map sheet's head) needs none: its bar
+/// stays untitled.
 enum HeadlineTitle {
     /// Whether the headline, reaching [headlineBottom] points down the content, is wholly above the content's visible top: the scroll
     /// view's [offset] (`contentOffset.y`, `-topInset` at rest) past its [topInset] (the bar's). A headline partly under the bar still

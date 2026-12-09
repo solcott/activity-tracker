@@ -3,8 +3,8 @@ import SwiftUI
 /// A place page's sign (ui/card-pages, DESIGN.md "Place sign"), heading its map sheet edge to edge, as the shared `PlaceSignView`: a trail
 /// sign in park brown with a routed groove and the rating shapes on a cream tile, a paved sign in asphalt with white edge lines and a dashed
 /// yellow centre line between the name and the figures, or a dive sign in navy with the diver-down flag. Then the kicker, the name (the
-/// page's heading) and the status badge, and the figures as Stat Blocks, each with its detail under it. `lines` are the page's own lines
-/// under the name (a segment's original name and the trails it lies on), in the sign's ink. What it says and which look is Kotlin's
+/// page's heading) and the status badge, "originally" its old name when renamed, and the figures as Stat Blocks, each with its detail
+/// under it. `lines` are the page's own lines under the name (the trails a segment lies on), in the sign's ink. What it says and which look is Kotlin's
 /// (`PlaceSign`).
 struct PlaceSignView<Lines: View>: View {
     let sign: PlaceSign
@@ -15,7 +15,7 @@ struct PlaceSignView<Lines: View>: View {
         let style = PlaceSignStyle.of(sign.look)
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .center, spacing: 12) {
-                if sign.showsRatings { RatingTile(ratings: sign.shownRatings) }
+                if sign.showsRatings { RatingTile(ratings: sign.shownRatings, label: sign.ratingsLabel) }
                 if sign.showsFlag { DiveFlag() }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(sign.kicker).font(.footnote).foregroundStyle(style.muted)
@@ -27,6 +27,9 @@ struct PlaceSignView<Lines: View>: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if let status = sign.status { StatusBadge(mark: status, onPanel: style.ink) }
             }
+            if let original = sign.original {
+                Text(original).font(.subheadline).foregroundStyle(style.muted).padding(.top, 4)
+            }
             lines
             if sign.showsCentreLine {
                 CentreLine()
@@ -36,19 +39,8 @@ struct PlaceSignView<Lines: View>: View {
             }
             let figures = sign.shownFigures
             if !figures.isEmpty {
-                HStack(alignment: .top, spacing: 0) {
-                    ForEach(figures.indices, id: \.self) { index in
-                        let figure = figures[index]
-                        VStack(alignment: .leading, spacing: 2) {
-                            StatBlock(
-                                value: Text(figure.value), label: Text(figure.label), alignment: .leading, font: .headline, ink: style.ink,
-                                muted: style.muted)
-                            if let detail = figure.detail { Text(detail).font(.footnote).foregroundStyle(style.muted) }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                }
-                .padding(.top, sign.showsCentreLine ? 0 : 12)
+                FigureRow(figures, spacing: 0, font: .headline, ink: style.ink, muted: style.muted, detailFont: .footnote)
+                    .padding(.top, sign.showsCentreLine ? 0 : 12)
             }
         }
         .foregroundStyle(style.ink)
@@ -104,6 +96,7 @@ private struct CentreLine: View {
 /// The trail sign's tile: each rating's shape on cream, as a trailhead's rating plate shows them.
 private struct RatingTile: View {
     let ratings: [SignRating]
+    let label: (any AppText)?
 
     var body: some View {
         let one = ratings.count == 1
@@ -116,7 +109,7 @@ private struct RatingTile: View {
         .frame(height: 48)
         .background(PlaceSignStyle.ratingTile, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(ratings.map { AppStrings.string($0.rating.label) }.joined(separator: ", ")))
+        .accessibilityLabel(label.map { Text($0) } ?? Text(verbatim: ""))
     }
 }
 
