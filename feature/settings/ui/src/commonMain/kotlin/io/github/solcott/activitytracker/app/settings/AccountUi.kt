@@ -20,7 +20,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.ui.ArchiveHandOffResult
-import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.Explanation
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
@@ -36,7 +35,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.errorText
-import io.github.solcott.activitytracker.app.ui.handleLabel
 import io.github.solcott.activitytracker.app.ui.rememberArchiveHandOff
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
@@ -159,21 +157,7 @@ private fun Identity(state: AccountState) {
     @Suppress("DEPRECATION") val clipboard = LocalClipboardManager.current
     var copied by remember { mutableStateOf(false) }
     SettingsCard(stringResource(Res.string.account_section_identity)) {
-        Row(
-            Modifier.fillMaxWidth().padding(vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Avatar(state.avatar, state.accountName, 48.dp)
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(state.accountName, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    handleLabel(state.handle),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
+        AccountHeader(state.avatar, state.accountName, state.handle, Modifier.fillMaxWidth().padding(vertical = 12.dp))
         AppStripDivider()
         AppListRow(stringResource(Res.string.account_handle), summary = state.handle, placement = HighlightPlacement.Fill)
         AppStripDivider()

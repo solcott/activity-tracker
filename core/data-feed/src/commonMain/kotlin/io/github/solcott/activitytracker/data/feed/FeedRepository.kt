@@ -6,6 +6,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
+import io.github.solcott.activitytracker.atproto.xrpc.nullWhenNotFound
 import io.github.solcott.activitytracker.data.activity.ActivityViews
 import io.github.solcott.activitytracker.data.activity.HeldPhotos
 import io.github.solcott.activitytracker.data.activity.OwnActivity
@@ -41,6 +42,7 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.AppViewErrors
 import io.github.solcott.activitytracker.lexicon.app.CommentView
 import io.github.solcott.activitytracker.lexicon.app.GetActivity
 import io.github.solcott.activitytracker.lexicon.app.GetActivityStreams
@@ -96,7 +98,11 @@ class FeedRepository(
     val state: FeedState,
     logger: Logger,
 ) : ActivityViews {
-    /** For callers that build the feed by hand, such as tests: [localLikes] and [localPosts] in a [FeedState] of their own. */
+    /**
+     * For callers that build the feed by hand, such as tests: [localLikes] and [localPosts] in a [FeedState] of its own, which is [state].
+     * Hand that [state] to anything built beside it (`ActivityRepository`, `ActivityManager`), never a second [FeedState], or their changes
+     * won't show in this feed's reads.
+     */
     constructor(
         db: AppDatabase,
         clients: SessionClients,
@@ -362,7 +368,7 @@ class FeedRepository(
                 // A post the athlete took back this session answers as the AppView will once it catches up.
                 val kept =
                     localPosts.applyTo(listOf(view), includeNew = false).firstOrNull()
-                        ?: throw XrpcException(HTTP_BAD_REQUEST, POST_NOT_FOUND, "Post not found")
+                        ?: throw XrpcException(HTTP_BAD_REQUEST, AppViewErrors.NOT_FOUND, "Post not found")
                 localQuotes.applyTo(localReposts.applyTo(localLikes.applyTo(kept)))
             },
             count = PostView::commentCount,
@@ -428,12 +434,7 @@ class FeedRepository(
      * laid over them until it serves those ([localStreams]).
      */
     override suspend fun streams(uri: AtUri): GetActivityStreams.Output? {
-        val served =
-            try {
-                clients.appView.query(GetActivityStreams.method, GetActivityStreams.Params(uri))
-            } catch (e: XrpcException) {
-                if (e.error == NOT_FOUND) null else throw e
-            }
+        val served = nullWhenNotFound { clients.appView.query(GetActivityStreams.method, GetActivityStreams.Params(uri)) }
         return localStreams.applyTo(uri, served)
     }
 
@@ -441,14 +442,12 @@ class FeedRepository(
      * The first [Paging.MAX_LIMIT] athletes who reposted the post [uri] (feed/reposts), straight from the AppView, so it lags the viewer's
      * own toggles (see [LocalReposts]), without accounts the viewer blocked this session. None for a post the viewer may no longer see.
      */
-    suspend fun reposts(uri: AtUri): List<ProfileViewBasic> =
-        try {
-            clients.appView.query(GetReposts.method, GetReposts.Params(uri, limit = Paging.MAX_LIMIT)).reposts.filterNot {
-                localBlocks.blocked(it.did) == true
-            }
-        } catch (e: XrpcException) {
-            if (e.error == POST_NOT_FOUND) emptyList() else throw e
-        }
+    suspend fun reposts(uri: AtUri): List<ProfileViewBasic> = nullWhenNotFound {
+        clients.appView.query(GetReposts.method, GetReposts.Params(uri, limit = Paging.MAX_LIMIT))
+    }
+        ?.reposts
+        ?.filterNot { localBlocks.blocked(it.did) == true }
+        .orEmpty()
 
     /**
      * The first [Paging.MAX_LIMIT] athletes who liked [uri], straight from the AppView, so it lags the viewer's own toggles (see
@@ -612,7 +611,6 @@ class FeedRepository(
         }
 
     private companion object {
-        const val NOT_FOUND = "NotFound"
         const val PROFILE_NOT_FOUND = "ProfileNotFound"
         const val TIMELINE = "timeline"
 
@@ -651,7 +649,6 @@ private suspend fun AppDatabase.trackFilteredFeed(key: String) {
 private const val CARD_KEY = "importCard:"
 
 /** The AppView's answer for a post the viewer may not see, which [FeedRepository.post] gives for one taken back locally too. */
-private const val POST_NOT_FOUND = "NotFound"
 private const val HTTP_BAD_REQUEST = 400
 
 /** [this] as the cached items of timeline [key], in order. */

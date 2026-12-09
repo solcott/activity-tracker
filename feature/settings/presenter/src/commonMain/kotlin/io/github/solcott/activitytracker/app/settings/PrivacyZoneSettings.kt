@@ -14,15 +14,12 @@ import io.github.solcott.activitytracker.app.SingleFlight
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.formContent
 import io.github.solcott.activitytracker.app.launchAction
-import io.github.solcott.activitytracker.app.of
+import io.github.solcott.activitytracker.app.privacyErrorOf
 import io.github.solcott.activitytracker.app.readyFormContent
 import io.github.solcott.activitytracker.app.rememberFormSeed
 import io.github.solcott.activitytracker.app.rememberReload
-import io.github.solcott.activitytracker.app.uiErrorOf
 import io.github.solcott.activitytracker.data.activity.PrivacySettings
 import io.github.solcott.activitytracker.data.activity.PrivacyZones
-import io.github.solcott.activitytracker.data.activity.TooManyZonesException
-import io.github.solcott.activitytracker.data.activity.ZonesUnreadableException
 import io.github.solcott.activitytracker.data.activity.zonesOutcome
 import io.github.solcott.activitytracker.lexicon.app.MAX_METERS
 import io.github.solcott.activitytracker.lexicon.app.MIN_RADIUS_METERS
@@ -110,14 +107,6 @@ internal constructor(
         const val SAVE = "privacy.save"
     }
 }
-
-/** Why a privacy zones change failed. */
-internal fun privacyErrorOf(e: Throwable): UiError =
-    when (e) {
-        is TooManyZonesException -> UiError(UiError.Kind.TooManyZones)
-        is ZonesUnreadableException -> UiError.of(UiError.Kind.LoadPrivacyZones, e)
-        else -> uiErrorOf(UiError.Kind.SavePrivacyZones, e)
-    }
 
 @Composable
 internal fun rememberPrivacyZoneSettings(privacy: PrivacyZones, flights: SingleFlight, onError: (UiError?) -> Unit): PrivacyZoneSettings {

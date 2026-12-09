@@ -12,13 +12,12 @@ import io.github.solcott.activitytracker.app.RouteEnds
 import io.github.solcott.activitytracker.app.ShownRoute
 import io.github.solcott.activitytracker.app.SingleFlight
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.uiErrorOf
-import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.app.launchAction
+import io.github.solcott.activitytracker.app.privacyErrorOf
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.CombinedRoute
 import io.github.solcott.activitytracker.data.activity.RouteBreaks
 import io.github.solcott.activitytracker.data.activity.SegmentedPolyline
-import io.github.solcott.activitytracker.data.activity.TooManyZonesException
 import io.github.solcott.activitytracker.data.outcomeFlow
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
@@ -117,14 +116,9 @@ fun rememberOwnRoute(
     ) { start ->
         if (current != null) {
             error = null
-            flights.launch(HIDE) {
-                runSuspendCatching { activities.hideRouteEnd(current, start) }
-                    .onSuccess { zoneAdded = true }
-                    .onFailure { e ->
-                        error =
-                            if (e is TooManyZonesException) UiError(UiError.Kind.TooManyZones)
-                            else uiErrorOf(UiError.Kind.SavePrivacyZones, e)
-                    }
+            flights.launchAction(HIDE, ::privacyErrorOf, onError = { error = it }) {
+                activities.hideRouteEnd(current, start)
+                zoneAdded = true
             }
         }
     }

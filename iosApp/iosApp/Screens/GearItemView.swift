@@ -137,12 +137,7 @@ struct GearItemView: View {
             }
             .padding(.vertical, 4)
             ForEach(Array(ledger.table.elements(as: LabeledText.self).enumerated()), id: \.offset) { _, figure in
-                // DESIGN.md "Stat Block": a table's value in ink at body size and medium weight, not LabeledContent's muted value.
-                LabeledContent {
-                    Text(figure.value).fontWeight(.medium).monospacedDigit().foregroundStyle(.primary)
-                } label: {
-                    Text(figure.label)
-                }
+                StatTableRow(Text(figure.label), value: Text(figure.value))
             }
         }
     }

@@ -154,7 +154,7 @@ internal object QualityReport {
         private val coords = data.coords
         private val degree =
             HashMap<Long, Int>().apply { for (way in data.ways) for (node in way.nodes.distinct()) merge(node, 1, Int::plus) }
-        private val cells: StretchCells<OsmWay> by lazy { StretchCells(trailWays.map { TaggedLine(it, pointsOf(it)) }, JUNCTION_NEAR_M) }
+        private val cells: StretchIndex<OsmWay> by lazy { StretchIndex(trailWays.map { TaggedLine(it, pointsOf(it)) }, JUNCTION_NEAR_M) }
 
         fun counts(ways: List<OsmWay>): Counts {
             var sparse = 0
@@ -179,7 +179,8 @@ internal object QualityReport {
         private fun missesJunction(way: OsmWay, fromEnd: List<GeoPoint>): Boolean {
             val end = fromEnd.first()
             val back = pointBack(fromEnd)
-            val near = cells.stretchesAt(end).filter { it.tag !== way }.groupBy { it.tag }
+            // Every stretch that could decide it: within JUNCTION_NEAR_M of the end, or near enough the point back to rule an approach out.
+            val near = cells.within(end, JUNCTION_NEAR_M + APPROACH_BACK_M + APPROACH_GAIN_M).filter { it.tag !== way }.groupBy { it.tag }
             return near.values.any { stretches ->
                 val atEnd = stretches.minOf { SegmentGeometry.toSegmentMeters(end, it.a, it.b) }
                 atEnd > JOINED_M &&

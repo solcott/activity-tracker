@@ -35,11 +35,10 @@ class CommentsPresenterTest : CommentsTestBase() {
             loaded.draftComment.setTextAndPlaceCursorAtEnd("Nice")
             loaded.eventSink(CommentEvent.Send)
             loaded.eventSink(CommentEvent.Send)
-            // The write is queued off the composition; it's the only thing that reaches the outbox here.
-            r.db.outbox().count(alice.value).first { it > 0 }
-            val queued = r.queuedComments()
+            // The write is queued off the composition.
+            val queued = r.awaitQueued(Nsid.FEED_COMMENT)
             assertEquals(listOf(AthleteSpace.INTERACTIONS), queued.map { it.first }, "one comment, in the interactions space")
-            assertTrue(queued.single().second!!.contains(""""audience":"followers""""))
+            assertTrue(queued.single().second.contains(""""audience":"followers""""))
             assertEquals("", loaded.draftComment.text.toString())
             cancelAndIgnoreRemainingEvents()
         }

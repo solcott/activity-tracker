@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.app.segment
 
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.slack.circuit.codegen.annotations.CircuitInject
@@ -9,24 +8,21 @@ import io.github.solcott.activitytracker.app.browse.BrowseMark
 import io.github.solcott.activitytracker.app.browse.ValueParts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.BrowseSelectionCard
-import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.MapBrowseAreaList
 import io.github.solcott.activitytracker.app.ui.MapBrowseHeader
 import io.github.solcott.activitytracker.app.ui.MapBrowseHeading
 import io.github.solcott.activitytracker.app.ui.MapBrowseHover
 import io.github.solcott.activitytracker.app.ui.MapBrowseLayout
-import io.github.solcott.activitytracker.app.ui.MapBrowseListPosition
-import io.github.solcott.activitytracker.app.ui.MapBrowseLocationRequest
 import io.github.solcott.activitytracker.app.ui.MapBrowseMap
 import io.github.solcott.activitytracker.app.ui.MapBrowseNameResults
 import io.github.solcott.activitytracker.app.ui.MapBrowseRows
 import io.github.solcott.activitytracker.app.ui.PlaceRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
-import io.github.solcott.activitytracker.app.ui.areaRowsBefore
 import io.github.solcott.activitytracker.app.ui.mapBrowseAreaRows
 import io.github.solcott.activitytracker.app.ui.rememberMapBrowseHover
+import io.github.solcott.activitytracker.app.ui.rememberMapBrowseList
 import io.github.solcott.activitytracker.app.ui.selectablePlace
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -42,23 +38,19 @@ import kotlinx.collections.immutable.toImmutableList
 @Composable
 fun SegmentBrowseUi(state: SegmentBrowseState, modifier: Modifier = Modifier) {
     val browse = state.browse
-    MapBrowseLocationRequest(browse)
-    val listState = rememberLazyListState()
     val hover = rememberMapBrowseHover()
     val retry = { state.eventSink(SegmentBrowseEvent.Retry) }
-    LoadMoreAtEnd(listState, browse.searchingNames && state.results.canLoadMore) { state.eventSink(SegmentBrowseEvent.LoadMore) }
-    MapBrowseListPosition(
-        browse,
-        listState,
-        firstResult = if (browse.searchingNames) state.results.items.firstOrNull()?.key?.value else null,
-    ) { selected ->
-        if (browse.searchingNames) state.results.items.indexOfFirst { it.key == selected }
-        else
-            state.area.data.rows
-                .indexOfFirst { it.row.key == selected }
-                .takeIf { it >= 0 }
-                ?.let { it + areaRowsBefore(state.area.data.capped) } ?: -1
-    }
+    val listState =
+        rememberMapBrowseList(
+            browse,
+            state.results,
+            resultKey = { it.key },
+            area = state.area.data.rows,
+            areaCapped = state.area.data.capped,
+            areaKey = { it.row.key },
+        ) {
+            state.eventSink(SegmentBrowseEvent.LoadMore)
+        }
     MapBrowseLayout(
         header = { MapBrowseHeader(browse, SegmentBrowseTexts.searchLabel) },
         heading = { BrowseHeading(state) },

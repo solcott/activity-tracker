@@ -77,7 +77,7 @@ struct AddPeopleView: View {
     /// Someone added: Pending or Joined, before Cancel or Remove. The row opens nothing, as the shared one.
     private func inviteeRow(_ invitee: InviteeView) -> some View {
         let texts = AddPeopleTexts.shared
-        return AccountRow(invitee.invitee) {
+        return PersonRow(invitee.invitee) {
             HStack(spacing: 8) {
                 Text(texts.status(invitee: invitee)).personRowStatus()
                 AppSecondaryButton(texts.remove(invitee: invitee), small: true) { send(AddPeopleEvent.Remove(invitee: invitee)) }
@@ -87,7 +87,7 @@ struct AddPeopleView: View {
     }
 
     private func followerRow(_ follower: ProfileViewBasic) -> some View {
-        AccountRow(follower) {
+        PersonRow(follower) {
             AppSecondaryButton(.addPeopleAdd, small: true) { send(AddPeopleEvent.Add(did: follower.did)) }
                 .disabled(!state.canAdd(follower: follower))
         }

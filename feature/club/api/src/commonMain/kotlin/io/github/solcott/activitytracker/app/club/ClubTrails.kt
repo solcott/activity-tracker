@@ -141,6 +141,9 @@ data class TrailStatusSheet(
                 null -> -1
             }
 
+    /** Whether choosing the segment at [index] ([statusIndex]'s numbering) closes the trail: 1, Closed; 0 opens it. */
+    fun closesAt(index: Int): Boolean = index == 1
+
     /** Whether the reopening date shows: only with Closed chosen. */
     val showsReopens: Boolean
         get() = closed == true

@@ -19,7 +19,7 @@ internal class FeatureLine(val feature: String, val points: List<GeoPoint>)
  * Features are listed in the order the line first comes near them.
  */
 internal class FeatureMatcher(lines: List<FeatureLine>) {
-    private val cells = StretchCells(lines.map { TaggedLine(it.feature, it.points) }, ClosureFilter.NEAR_M)
+    private val cells = StretchIndex(lines.map { TaggedLine(it.feature, it.points) }, ClosureFilter.NEAR_M)
 
     /** Each feature's length, all its lines together. */
     private val lengths: Map<String, Double> =

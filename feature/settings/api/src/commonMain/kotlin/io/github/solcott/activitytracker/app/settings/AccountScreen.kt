@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.data.auth.GrantStatus
 import io.github.solcott.activitytracker.data.auth.PendingWork
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -40,7 +41,7 @@ data class AccountState(
 ) : CircuitUiState {
     /** The identity card's title: the display name, else the handle. */
     val accountName: String
-        get() = displayName?.takeIf { it.isNotBlank() } ?: handle
+        get() = shownName(displayName, handle)
 
     /** Whether the Sign-in section offers Sign in again: the grant lacks something signing in again would pick up. */
     val offersSignInAgain: Boolean

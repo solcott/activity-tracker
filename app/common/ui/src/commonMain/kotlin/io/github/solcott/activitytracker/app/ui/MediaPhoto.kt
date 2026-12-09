@@ -13,9 +13,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import coil3.compose.AsyncImage
 import io.github.solcott.activitytracker.app.media.MediaItem
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
 import io.github.solcott.activitytracker.composeApp.resources.Res
-import io.github.solcott.activitytracker.composeApp.resources.details_photo
 import io.github.solcott.activitytracker.composeApp.resources.label_taken_down_photo
 import io.github.solcott.activitytracker.data.moderation.BlurReason
 import org.jetbrains.compose.resources.stringResource
@@ -48,7 +48,7 @@ internal fun MediaPhoto(
                 is MediaItem.Photo ->
                     AsyncImage(
                         item.url,
-                        contentDescription = item.alt ?: stringResource(Res.string.details_photo),
+                        contentDescription = LabelText.photoDescription(item.alt).string(),
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop,
                     )

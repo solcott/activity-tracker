@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.app.interactions.CommentsState
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.CommentView
 import io.github.solcott.uistate.LoadStatus
+import kotlinx.coroutines.flow.first
 
 /** The top-level comments of the listed threads, leaving out placeholders. */
 internal val CommentsPaging.roots: List<CommentView>
@@ -72,6 +73,20 @@ open class CommentsTestBase : ActivityTestBase() {
             .pending(alice.value)
             .filter { it.collection == Nsid.FEED_COMMENT }
             .map { it.space?.substringAfterLast('/') to it.recordJson }
+
+    /**
+     * Alice's queued rows of [collection] once there is one, as (space key or null for the repo, record). A sent comment shows before its
+     * write is queued (the change is recorded first, so it can be taken back), and other writes can reach the outbox before it, so a test
+     * waits for the row it reads rather than for the screen or the queue's size.
+     */
+    protected suspend fun Repos.awaitQueued(collection: String) =
+        db.outbox().count(alice.value).first { queued(collection).isNotEmpty() }.let { queued(collection) }
+
+    private suspend fun Repos.queued(collection: String) =
+        db.outbox()
+            .pending(alice.value)
+            .filter { it.collection == collection }
+            .map { it.space?.substringAfterLast('/') to it.recordJson.orEmpty() }
 
     /** [count] of carol's comments, `3kc000`…, oldest first, with Alice's own at [own] when set. */
     protected fun manyComments(count: Int, own: Int = -1) =

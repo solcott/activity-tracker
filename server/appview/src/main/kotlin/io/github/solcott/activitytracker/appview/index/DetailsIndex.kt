@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.appview.index
 import io.github.solcott.activitytracker.appview.db.ActivityDetails
 import io.github.solcott.activitytracker.appview.db.ActivityGear
 import io.github.solcott.activitytracker.appview.db.Origins
+import io.github.solcott.activitytracker.appview.db.placeTierRow
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
@@ -39,11 +40,8 @@ internal fun JdbcTransaction.upsertDetails(
         )
     ActivityDetails.upsert {
         it[ActivityDetails.uri] = uri.value
-        it[origin] = placement.origin
         it[ActivityDetails.cid] = cid
-        it[authorDid] = author.value
-        it[activityUri] = activity.value
-        it[visibility] = placement.visibility
+        it.placeTierRow(ActivityDetails, author, activity, placement)
         it[ActivityDetails.record] = AtJson.encodeToString(ActivityDetailsRecord.serializer(), bounded)
         it[indexedAt] = now
     }

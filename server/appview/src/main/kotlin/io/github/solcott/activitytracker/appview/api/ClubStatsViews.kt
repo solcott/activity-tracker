@@ -4,6 +4,8 @@ import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.AthleteDayTotals
 import io.github.solcott.activitytracker.appview.db.AthleteMonthTotals
+import io.github.solcott.activitytracker.appview.db.eqIfGiven
+import io.github.solcott.activitytracker.appview.db.inWindow
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.STAT_SPORT_REQUIRED
 import io.github.solcott.activitytracker.appview.index.Totals
@@ -25,12 +27,8 @@ import java.time.ZoneOffset
 import kotlin.math.abs
 import kotlin.time.Clock
 import org.jetbrains.exposed.v1.core.Column
-import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.and
-import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
-import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.not
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
@@ -187,10 +185,7 @@ class ClubStatsViews(
         did.table
             .selectAll()
             .where {
-                (did inList members) and
-                    (if (only != null) sport eq only else Op.TRUE) and
-                    (window.since?.let { day greaterEq it } ?: Op.TRUE) and
-                    (window.until?.let { day less it } ?: Op.TRUE)
+                (did inList members) and eqIfGiven(sport, only) and inWindow(day, window.since, window.until)
             }
             .groupBy({ it[did] to it[sport] }, totals)
             .mapValues { (_, all) -> all.fold(Totals.ZERO, Totals::plus) }
@@ -212,9 +207,8 @@ class ClubStatsViews(
                 (Activities.authorDid inList members) and
                     countsInStats() and
                     labelled(Activities.uri, LabelValues.TAKEDOWN, Activities.cid) and
-                    (if (sport != null) Activities.statSport eq sport else Op.TRUE) and
-                    (window.since?.let { Activities.startedOn greaterEq it } ?: Op.TRUE) and
-                    (window.until?.let { Activities.startedOn less it } ?: Op.TRUE)
+                    eqIfGiven(Activities.statSport, sport) and
+                    inWindow(Activities.startedOn, window.since, window.until)
             }
             .groupBy({ it[Activities.authorDid] to checkNotNull(it[Activities.statSport]) { STAT_SPORT_REQUIRED } }) {
                 Totals(

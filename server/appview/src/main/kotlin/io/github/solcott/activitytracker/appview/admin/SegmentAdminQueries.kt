@@ -2,9 +2,9 @@ package io.github.solcott.activitytracker.appview.admin
 
 import io.github.solcott.activitytracker.appview.api.NameMatch
 import io.github.solcott.activitytracker.appview.api.cursorOf
-import io.github.solcott.activitytracker.appview.api.cursorParts
 import io.github.solcott.activitytracker.appview.api.keysetPast
 import io.github.solcott.activitytracker.appview.api.pageOf
+import io.github.solcott.activitytracker.appview.api.parseCursor
 import io.github.solcott.activitytracker.appview.api.servedToAll
 import io.github.solcott.activitytracker.appview.db.DatasetQualityRows
 import io.github.solcott.activitytracker.appview.db.ImportQuality
@@ -246,7 +246,7 @@ class SegmentAdminQueries(
      */
     suspend fun worstFitted(dataset: String, cursor: String? = null): FittedSegments = db.tx {
         var where = (SegmentLineFits.dataset eq dataset) and (SegmentLineFits.lineKind eq LineKind.SEGMENT) and servedSignedOut()
-        val after = cursor?.let { cursorParts(it, 2) }?.let { (fit, uri) -> fit.toIntOrNull()?.let { it to uri } }
+        val after = parseCursor(cursor, 2) { int(0) to string(1) }
         after?.let { (fit, uri) ->
             where = where and keysetPast(SegmentLineFits.fitM, fit, Segments.uri, uri, descending = true, keyDescending = false)
         }

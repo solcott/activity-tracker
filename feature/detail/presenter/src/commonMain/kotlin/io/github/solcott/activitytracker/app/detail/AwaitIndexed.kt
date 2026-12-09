@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.detail
 
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.app.AppViewErrors
 import io.github.solcott.dataresult.DataError
 import io.github.solcott.dataresult.Outcome
 import kotlinx.coroutines.delay
@@ -36,10 +37,7 @@ internal fun <T> Flow<Outcome<T>>.awaitIndexed(indexed: () -> Unit = {}, justWri
 internal suspend fun justWritten(screen: ActivityDetailScreen, feed: FeedRepository): Boolean =
     screen.suggestOnOpen || feed.rewrites.observe(AtUri(screen.uri)).first() != null
 
-private fun Outcome<*>.isNotIndexed(): Boolean = this is Outcome.Error && (cause as? DataError.Api)?.code == NOT_FOUND
-
-/** The AppView's answer for an activity it doesn't serve. */
-private const val NOT_FOUND = "NotFound"
+private fun Outcome<*>.isNotIndexed(): Boolean = this is Outcome.Error && (cause as? DataError.Api)?.code == AppViewErrors.NOT_FOUND
 
 /** How often, and how long apart, a just-written activity is asked for again before its load error stands. */
 internal const val MAX_INDEX_WAITS = 10

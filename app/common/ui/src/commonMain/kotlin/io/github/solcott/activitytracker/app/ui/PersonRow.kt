@@ -13,7 +13,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.UiError
@@ -62,24 +61,7 @@ fun PersonRow(
         placement = placement,
         leading = { Avatar(account.avatar, name, PersonAvatar) },
         trailing = trailing,
-        title = {
-            // The badge goes under a long name rather than squeezing it. FlowRow, not FlexBox: a FlexBox item never shrinks below its
-            // longest word, so a long name would run under the trailing button instead of ending in an ellipsis.
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-                itemVerticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    name,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                badge?.let { MarkBadge(it.string()) }
-            }
-        },
+        title = { ItemRowTitle(name, badge?.string()) },
     ) {
         Text(
             handleLabel(account.handle.value),
@@ -202,11 +184,5 @@ fun <T> LazyListScope.pagedPeople(
     empty: (@Composable () -> Unit)?,
     row: @Composable (T) -> Unit,
 ) {
-    pagedRefreshStatus(state, errorKind, onRetry)
-    if (state.items.isNotEmpty())
-        item(key = "people", contentType = "people") {
-            val items = state.items
-            PeopleCardRows(null, items.size) { row(items[it]) }
-        }
-    pagedFooter(state, errorKind, onRetry, empty ?: {})
+    pagedCard(state, errorKind, onRetry, key = "people", empty ?: {}) { items -> PeopleCardRows(null, items.size) { row(items[it]) } }
 }

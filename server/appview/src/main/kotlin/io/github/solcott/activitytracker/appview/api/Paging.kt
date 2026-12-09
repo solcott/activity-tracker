@@ -4,6 +4,7 @@ package io.github.solcott.activitytracker.appview.api
 
 import io.github.solcott.activitytracker.lexicon.app.Paging
 import org.jetbrains.exposed.v1.core.Column
+import org.jetbrains.exposed.v1.core.Expression
 import org.jetbrains.exposed.v1.core.ExpressionWithColumnType
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.SortOrder
@@ -12,6 +13,7 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greater
 import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.less
+import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.jdbc.Query
 
@@ -34,8 +36,7 @@ internal fun keysetAfter(sort: ExpressionWithColumnType<in Long>, key: Column<St
 
 /**
  * Rows strictly past the position ([sortValue], [keyValue]) in an order by [sort], descending when [descending], then by [key], which runs
- * the same way unless [keyDescending] says otherwise. Ascending, the redundant `sort >= value` lets an index on (…, sort) seek to the
- * position instead of filtering every earlier row, which Postgres doesn't do for the `OR` alone.
+ * the same way unless [keyDescending] says otherwise: [keysetPast] over those two keys.
  */
 @Suppress("LongParameterList") // Two columns, their values and their directions.
 internal fun <S : Comparable<S>, K : Comparable<K>> keysetPast(
@@ -45,11 +46,50 @@ internal fun <S : Comparable<S>, K : Comparable<K>> keysetPast(
     keyValue: K,
     descending: Boolean,
     keyDescending: Boolean = descending,
-): Op<Boolean> {
-    val pastSort = if (descending) sort less sortValue else sort greater sortValue
-    val pastKey = if (keyDescending) key less keyValue else key greater keyValue
-    val past = pastSort or ((sort eq sortValue) and pastKey)
-    return if (descending) past else (sort greaterEq sortValue) and past
+): Op<Boolean> = keysetPast(listOf(keysetKey(sort, sortValue, descending), keysetKey(key, keyValue, keyDescending)))
+
+/**
+ * One key of a keyset position, its comparisons built up front so keys of different types sit in one list: rows [past] it in its order,
+ * [equal] to it, and [atOrPast] it.
+ */
+internal class KeysetKey(val past: Op<Boolean>, val equal: Op<Boolean>, val atOrPast: Op<Boolean>, val descending: Boolean)
+
+/** [column]'s key at [value], in descending order when [descending]. */
+internal fun <T : Comparable<T>> keysetKey(column: ExpressionWithColumnType<in T>, value: T, descending: Boolean = false): KeysetKey =
+    KeysetKey(
+        past = if (descending) column less value else column greater value,
+        equal = column eq value,
+        atOrPast = if (descending) column lessEq value else column greaterEq value,
+        descending = descending,
+    )
+
+/** [column]'s key at another row's [value], such as a correlated subquery's, in descending order when [descending]. */
+internal fun <T : Comparable<T>> keysetKey(column: Expression<in T>, value: Expression<in T>, descending: Boolean = false): KeysetKey =
+    KeysetKey(
+        past = if (descending) column less value else column greater value,
+        equal = column eq value,
+        atOrPast = if (descending) column lessEq value else column greaterEq value,
+        descending = descending,
+    )
+
+/**
+ * Rows strictly past a position in an order by each of [keys] in turn, each in its own direction (past [orEqual], the position itself too):
+ * every earlier key equal and this one past, for each key, joined by `OR`, as Exposed has no row values. Over two or more keys the first
+ * ascending, the redundant `first >= value` lets an index on (…, first) seek to the position instead of filtering every earlier row, which
+ * Postgres doesn't do for the `OR` alone.
+ */
+internal fun keysetPast(keys: List<KeysetKey>, orEqual: Boolean = false): Op<Boolean> {
+    require(keys.isNotEmpty()) { "a keyset needs a key" }
+    var equal: Op<Boolean>? = null
+    var past: Op<Boolean>? = null
+    for (key in keys) {
+        val term = equal?.let { it and key.past } ?: key.past
+        past = past?.let { it or term } ?: term
+        equal = equal?.let { it and key.equal } ?: key.equal
+    }
+    val position = if (orEqual) checkNotNull(past) or checkNotNull(equal) else checkNotNull(past)
+    val first = keys.first()
+    return if (keys.size > 1 && !first.descending) first.atOrPast and position else position
 }
 
 /**
@@ -73,7 +113,7 @@ internal fun Query.keysetPage(
 /** [keysetBefore] for an aggregate in a `GROUP BY … HAVING` keyset, such as each athlete's latest like, broken by [key]. */
 internal fun havingBefore(aggregate: ExpressionWithColumnType<Long?>, key: Column<String>, cursor: String?): Op<Boolean> {
     val (sortValue, keyValue) = cursor?.let(::parseCursor) ?: return Op.TRUE
-    return (aggregate less sortValue) or ((aggregate eq sortValue) and (key less keyValue))
+    return keysetPast(listOf(keysetKey(aggregate, sortValue, descending = true), keysetKey(key, keyValue, descending = true)))
 }
 
 /**
@@ -82,7 +122,7 @@ internal fun havingBefore(aggregate: ExpressionWithColumnType<Long?>, key: Colum
  */
 internal fun havingAfter(aggregate: ExpressionWithColumnType<Long?>, key: Column<String>, cursor: String?): Op<Boolean> {
     val (sortValue, keyValue) = cursor?.let(::parseCursor) ?: return Op.TRUE
-    return (aggregate greaterEq sortValue) and ((aggregate greater sortValue) or ((aggregate eq sortValue) and (key greater keyValue)))
+    return keysetPast(listOf(keysetKey(aggregate, sortValue), keysetKey(key, keyValue)))
 }
 
 /** The cursor after a full page of [rows] ([pageSize] of them), from its last row by [cursorFor]; null after a short page, the last. */
@@ -116,10 +156,38 @@ internal data class OffsetPage<T>(val items: List<T>, val cursor: String?)
 internal fun nextOffset(offset: Int, pageSize: Int, read: Int): String? = (offset + pageSize).toString().takeIf { read == pageSize }
 
 /** Splits a `"<sort>::<key>"` cursor; null when it is malformed. */
-internal fun parseCursor(cursor: String): SortCursor? {
-    val (sortAt, uri) = cursorParts(cursor, 2) ?: return null
-    return sortAt.toLongOrNull()?.let { SortCursor(it, uri) }
+internal fun parseCursor(cursor: String): SortCursor? = parseCursor(cursor, 2) { SortCursor(long(0), string(1)) }
+
+/**
+ * [cursor] read as [count] `::`-separated parts (the last taking the rest) by [read], which takes each part as the type it needs; null when
+ * there is no cursor, it has fewer parts, or a part isn't of its type, so a malformed cursor reads as none.
+ */
+internal inline fun <T : Any> parseCursor(cursor: String?, count: Int, read: CursorParts.() -> T?): T? {
+    val parts = cursor?.let { cursorParts(it, count) } ?: return null
+    return try {
+        CursorParts(parts).read()
+    } catch (_: MalformedCursor) {
+        null
+    }
 }
+
+/** A cursor's parts as [parseCursor] reads them: each typed getter throws [MalformedCursor], which [parseCursor] turns into null. */
+internal class CursorParts(private val parts: List<String>) {
+    /** The part at [index] as text. */
+    fun string(index: Int): String = parts[index]
+
+    /** The part at [index] as a [Long]. */
+    fun long(index: Int): Long = parts[index].toLongOrNull() ?: throw MalformedCursor()
+
+    /** The part at [index] as an [Int]. */
+    fun int(index: Int): Int = parts[index].toIntOrNull() ?: throw MalformedCursor()
+
+    /** The part at [index], which must be one of [allowed]. */
+    fun oneOf(index: Int, allowed: Set<String>): String = parts[index].takeIf { it in allowed } ?: throw MalformedCursor()
+}
+
+/** A cursor part that isn't of its type: caught by [parseCursor]. */
+internal class MalformedCursor : RuntimeException("malformed cursor")
 
 /** A `"<sort>::<key>"` keyset cursor: the [sort] value of the last row served, and its [key] (a URI or DID) breaking ties. */
 internal data class SortCursor(val sort: Long, val key: String)

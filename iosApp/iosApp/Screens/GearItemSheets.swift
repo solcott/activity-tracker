@@ -57,7 +57,7 @@ struct UnmountSheet: View {
     var body: some View {
         NavigationStack {
             DatePicker(
-                selection: .day(picked ?? initialDay, in: calendar) { picked = $0 }, in: CalendarDay(firstDay).date(in: calendar)...,
+                selection: .day(picked ?? initialDay, in: calendar) { picked = $0 }, in: .days(from: firstDay, in: calendar),
                 displayedComponents: .date
             ) {
                 Text(.gearComponentUnmount)

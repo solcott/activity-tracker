@@ -132,7 +132,10 @@ private fun jsonString(text: String): String =
                 '\\' -> out.append("\\\\")
                 '\n' -> out.append("\\n")
                 '\t' -> out.append("\\t")
-                else -> out.append(char)
+                '\r' -> out.append("\\r")
+                else ->
+                    // JSON allows no raw control character in a string.
+                    if (char < ' ') out.append("\\u%04x".format(char.code)) else out.append(char)
             }
         }
         .append('"')

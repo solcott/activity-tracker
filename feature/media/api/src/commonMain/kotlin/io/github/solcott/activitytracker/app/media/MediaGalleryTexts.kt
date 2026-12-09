@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.media
 
 import io.github.solcott.activitytracker.app.moderation.ModerationTexts
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.LabelText
 
 /**
  * What the media gallery says and offers (moderation/labels, moderation/reports, dev/shared-display-text): Close, the counter, the photo
@@ -28,7 +29,7 @@ object MediaGalleryTexts {
     fun offersReport(state: MediaGalleryState): Boolean = state.canReport && state.reporting.available
 
     /** A photo's spoken name: its alt text, else "Photo". */
-    fun description(photo: MediaItem.Photo): AppText = photo.alt?.let(AppText::written) ?: AppText.named("details_photo")
+    fun description(photo: MediaItem.Photo): AppText = LabelText.photoDescription(photo.alt)
 
     /** What covers each photo until the viewer reveals them: the label's name; null when nothing does. */
     fun cover(state: MediaGalleryState): AppText? = state.blur?.takeUnless { state.revealed.keys.isNotEmpty() }?.let(ModerationTexts::blur)

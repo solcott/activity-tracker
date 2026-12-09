@@ -24,11 +24,11 @@ struct FeedPage: View {
             // which brings the header's own space above it, sits close under the filters (feed/feed-cards), as the shared feed's does.
             Section {
                 filterBar.listStatusRow()
-                ContentStateRows(state.content, errorKind: .LoadFeed, retry: refresh) { statusRows }
+                ContentStateRows(shown, retry: refresh) { statusRows }
             }
             // A prompt's card, which has no heading, keeps the cards' gap.
             .listSectionSpacing(state.askSegments || state.askGroups ? CardSpacing.gap : 0)
-            if case .content = shown.sealedType() {
+            if shown.showsContent {
                 loaded
             }
         }
@@ -39,11 +39,6 @@ struct FeedPage: View {
         .toolbarTitleMenu { scopeMenu }
         .quoteSheet(state.quote)
         .reporting(state.reporting)
-    }
-
-    private func refreshing(_ shown: ContentShown) -> Bool {
-        if case .content(let content) = shown.sealedType() { return content.value.refreshing }
-        return false
     }
 
     // MARK: The bar

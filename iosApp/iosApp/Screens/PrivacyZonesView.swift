@@ -27,10 +27,9 @@ struct PrivacyZonesView: View {
 
     private var form: some View {
         Form {
-            if state.needsSignIn || state.error != nil {
+            if let notice = state.signInAgainNotice {
                 Section {
-                    if state.needsSignIn { ErrorMessage(UiError(kind: .SignInAgain, reason: nil), layout: .row) }
-                    if let error = state.error { ErrorMessage(error, layout: .row) }
+                    SignInAgainNoticeRow(notice: notice, alignment: .leading) { send(PrivacyZonesEvent.SignInAgain.shared) }
                 }
             }
             if let zones = state.zones?.elements(as: PrivacyZone.self) {

@@ -80,7 +80,7 @@ fun FeedFilterUi(state: FeedFilterState, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AppFilterChip(
-            selected = filter.types.isNotEmpty(),
+            selected = filter.narrowsTypes,
             onClick = { state.eventSink(FeedFilterEvent.OpenTypes) },
             label = { Text(typesLabel(filter)) },
             trailingIcon = { AppMenuChipChevron() },

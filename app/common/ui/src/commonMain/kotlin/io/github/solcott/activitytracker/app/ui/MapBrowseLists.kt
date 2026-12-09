@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,6 +27,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.uistate.ContentState
 import io.github.solcott.uistate.PagedState
+import kotlinx.collections.immutable.ImmutableList
 
 // The lists a map browse screen shows under its header (segments/segment-browse, dive-sites/site-browse), and where they're scrolled.
 
@@ -121,4 +123,34 @@ fun MapBrowseListPosition(browse: MapBrowseState, listState: LazyListState, firs
         if (index >= 0) listState.animateScrollToItem(index)
     }
     OpenNewResultsAtTop(listState, firstResult)
+}
+
+/**
+ * The list a browse screen lays out in [MapBrowseLayout], with its glue: it asks for the location when [browse] wants it, loads the next
+ * name page at the end ([onLoadMore], while [results] can), and scrolls to the selected row, found by [resultKey] among the name [results]
+ * or by [areaKey] among the [area] rows under their heading lines ([areaCapped]).
+ */
+@Composable
+@Suppress("LongParameterList") // The browse, both lists with how a row is found in each, and the next page.
+fun <R : Any, A> rememberMapBrowseList(
+    browse: MapBrowseState,
+    results: PagedState<R, Unit>,
+    resultKey: (R) -> AtUri,
+    area: ImmutableList<A>,
+    areaCapped: Boolean,
+    areaKey: (A) -> AtUri,
+    onLoadMore: () -> Unit,
+): LazyListState {
+    MapBrowseLocationRequest(browse)
+    val listState = rememberLazyListState()
+    LoadMoreAtEnd(listState, browse.searchingNames && results.canLoadMore, onLoadMore)
+    MapBrowseListPosition(
+        browse,
+        listState,
+        firstResult = if (browse.searchingNames) results.items.firstOrNull()?.let(resultKey)?.value else null,
+    ) { selected ->
+        if (browse.searchingNames) results.items.indexOfFirst { resultKey(it) == selected }
+        else area.indexOfFirst { areaKey(it) == selected }.takeIf { it >= 0 }?.let { it + areaRowsBefore(areaCapped) } ?: -1
+    }
+    return listState
 }

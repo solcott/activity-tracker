@@ -17,7 +17,7 @@ struct FeedFilterBar: View {
             if let leading {
                 leading
             }
-            AppChip(filled: filter.types.size > 0) {
+            AppChip(filled: filter.narrowsTypes) {
                 state.eventSink(FeedFilterEvent.OpenTypes.shared)
             } label: {
                 HStack(spacing: 4) {
@@ -85,10 +85,8 @@ private struct DateChip: View {
 struct TypePickerSheet: View {
     let picker: TypePickerState
     let eventSink: (any FeedFilterEvent) -> Void
-    /// The search, which only the sheet uses, so it starts empty each time the sheet opens.
-    @State private var query: String
-    @State private var expanded: Set<String>
-    @State private var openCategories: Set<SportCategory>
+    private let query: String
+    private let expanded: Set<String>
 
     /// `query` starts the search typed and `expanded` the sports disclosed (by their token), for a preview or snapshot.
     init(
@@ -96,57 +94,36 @@ struct TypePickerSheet: View {
     ) {
         self.picker = picker
         self.eventSink = eventSink
-        _query = State(initialValue: query)
-        _expanded = State(initialValue: expanded)
-        let categories = picker.categories.elements(as: CategorySelection.self).map(\.category)
-        _openCategories = State(initialValue: Set(categories.filter { picker.startsOpen(category: $0) }))
+        self.query = query
+        self.expanded = expanded
     }
 
     var body: some View {
-        let searching = SportTypeSearch.shared.searching(query: query)
-        let groups = picker.groups(query: query, source: CatalogText.shared).elements(as: SportTypeGroup.self)
-        NavigationStack {
-            List {
-                if !searching {
-                    Section {
-                        // Picked or not, as the shared quick chips are: a part-picked sport shows its part in its category below.
-                        ForEach(picker.quickTypes.elements(as: KotlinActivityType.self), id: \.key) { type in
-                            let mark: FeedFilterSelection = picker.selectionOf(type: type) == .All ? .All : .None
-                            row(Text(LabelText.shared.activityType(type: type)), type: type, mark: mark) {
-                                eventSink(FeedFilterEvent.ToggleType(type: type))
-                            }
-                        }
-                    } header: {
-                        SectionHeader(Text(.sportPickerQuick))
-                    }
-                }
-                if groups.isEmpty {
-                    Text(.sportPickerNoMatches).foregroundStyle(.secondary)
-                }
-                SportTypeGroupsList(
-                    groups: groups, searching: searching, expanded: $expanded, openCategories: $openCategories,
-                    foldedTitle: Text(.feedFilterAllTypes)
-                ) { group in
-                    if searching {
-                        // A category would pick types the search hides, so its header is plain.
-                        Text(group.label)
-                    } else {
-                        categoryRow(group)
-                    }
-                } row: { type, _ in
-                    typeRow(type)
-                }
+        let categories = picker.categories.elements(as: CategorySelection.self).map(\.category)
+        SportTypeSearchList(
+            title: Text(.feedFilterTypesTitle), foldedTitle: Text(.feedFilterAllTypes),
+            quickTypes: picker.quickTypes.elements(as: KotlinActivityType.self),
+            openCategories: categories.filter { picker.startsOpen(category: $0) }, query: query, expanded: expanded,
+            groups: { picker.groups(query: $0, source: CatalogText.shared).elements(as: SportTypeGroup.self) }
+        ) { type in
+            // Picked or not, as the shared quick chips are: a part-picked sport shows its part in its category below.
+            let mark: FeedFilterSelection = picker.selectionOf(type: type) == .All ? .All : .None
+            row(type, mark: mark)
+        } header: { group, searching in
+            if searching {
+                // A category would pick types the search hides, so its header is plain.
+                Text(group.label)
+            } else {
+                categoryRow(group)
             }
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text(.sportPickerSearch))
-            .navigationTitle(Text(.feedFilterTypesTitle))
-            .navigationBarTitleDisplayMode(.inline)
-            .appToolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(.actionCancel) { eventSink(FeedFilterEvent.DismissTypes.shared) }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(.feedFilterApply) { eventSink(FeedFilterEvent.ApplyTypes.shared) }
-                }
+        } row: { type, _ in
+            row(type, mark: picker.selectionOf(type: type))
+        } toolbar: {
+            ToolbarItem(placement: .cancellationAction) {
+                Button(.actionCancel) { eventSink(FeedFilterEvent.DismissTypes.shared) }
+            }
+            ToolbarItem(placement: .confirmationAction) {
+                Button(.feedFilterApply) { eventSink(FeedFilterEvent.ApplyTypes.shared) }
             }
         }
     }
@@ -174,18 +151,14 @@ struct TypePickerSheet: View {
         }
     }
 
-    /// A type's row, marked by how much of it the draft holds: a sport with only some of its sub-sports picked shows the part mark.
-    private func typeRow(_ type: KotlinActivityType) -> some View {
-        row(Text(LabelText.shared.activityType(type: type)), type: type, mark: picker.selectionOf(type: type)) {
+    /// A type's row, marked by `mark`: how much of it the draft holds, a sport with only some of its sub-sports picked showing the part
+    /// mark.
+    private func row(_ type: KotlinActivityType, mark: FeedFilterSelection) -> some View {
+        Button {
             eventSink(FeedFilterEvent.ToggleType(type: type))
-        }
-    }
-
-    private func row(_ label: Text, type: KotlinActivityType, mark: FeedFilterSelection, toggle: @escaping () -> Void) -> some View {
-        Button(action: toggle) {
+        } label: {
             HStack(spacing: 12) {
-                SportIcon(type).foregroundStyle(.tint)
-                label.foregroundStyle(.primary)
+                SportTypeLabel(type: type)
                 Spacer()
                 SelectionMark(.of(mark)).accessibilityHidden(true)
             }
@@ -220,7 +193,7 @@ struct CustomRangeSheet: View {
     var body: some View {
         let start = range.start.map { CalendarDay($0).date(in: calendar) }
         NavigationStack {
-            DatePicker(selection: $picked, in: (start ?? .distantPast)...clock.date, displayedComponents: .date) {
+            DatePicker(selection: $picked, in: .days(from: range.start, through: clock.date, in: calendar), displayedComponents: .date) {
                 Text(.feedFilterCustom)
             }
             .datePickerStyle(.graphical)

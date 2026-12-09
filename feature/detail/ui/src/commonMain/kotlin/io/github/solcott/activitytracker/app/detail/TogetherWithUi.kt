@@ -1,24 +1,17 @@
 package io.github.solcott.activitytracker.app.detail
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import io.github.solcott.activitytracker.app.shownName
-import io.github.solcott.activitytracker.app.ui.Avatar
+import io.github.solcott.activitytracker.app.ui.AuthorHeader
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
-import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
-import io.github.solcott.activitytracker.app.ui.adaptive.highlight
-import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.string
 
 /**
@@ -34,18 +27,11 @@ internal fun TogetherWith(state: ActivityDetailPage, modifier: Modifier = Modifi
         if (state.partners.isNotEmpty()) {
             AppSectionHeader(ActivityPageTexts.togetherWith.string(), inset = 0.dp)
             state.partners.forEach { partner ->
-                val name = partner.author.shownName
-                Row(
-                    Modifier.fillMaxWidth()
-                        .highlight(placement = HighlightPlacement.Bleed)
-                        .clickable { state.eventSink(ActivityDetailEvent.OpenActivity(partner.uri)) }
-                        .highlightInset(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Avatar(partner.author.avatar, name, 32.dp)
-                    Text(name, style = MaterialTheme.typography.titleSmall)
-                }
+                AuthorHeader(
+                    partner.author,
+                    Modifier.fillMaxWidth(),
+                    onClick = { state.eventSink(ActivityDetailEvent.OpenActivity(partner.uri)) },
+                )
             }
         }
         if (own != null) {

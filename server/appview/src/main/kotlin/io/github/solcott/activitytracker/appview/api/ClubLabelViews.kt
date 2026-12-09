@@ -133,6 +133,15 @@ internal fun JdbcTransaction.takenDownAccounts(club: String): Set<String> =
         .map { it[ClubLabels.subjectUri] }
         .toSet()
 
+/**
+ * Of [authors], those [club]'s pages hide from [viewer]: those in a block with them, and accounts the club took down
+ * (clubs/club-moderation), which are hidden from everyone but themselves.
+ */
+internal fun JdbcTransaction.clubHiddenFrom(viewer: Did?, club: String, authors: Collection<String>): Set<String> =
+    takenDownAccounts(club).let { takenDown ->
+        if (viewer == null) takenDown else blockedAmong(viewer.value, authors) + (takenDown - viewer.value)
+    }
+
 /** A `LIKE` pattern for space URIs of the space [type]. */
 private fun spacePattern(type: String): String = "%/$type/%"
 

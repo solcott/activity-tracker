@@ -57,8 +57,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
-import io.github.solcott.activitytracker.app.ui.pagedFooter
-import io.github.solcott.activitytracker.app.ui.pagedRefreshStatus
+import io.github.solcott.activitytracker.app.ui.pagedCard
 import io.github.solcott.activitytracker.app.ui.rememberPhotoPicks
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -104,25 +103,26 @@ internal fun LazyListScope.discussions(state: ClubState) {
         }
     }
     val retry = { state.eventSink(ClubEvent.RetryThreads) }
-    pagedRefreshStatus(state.threads, UiError.Kind.LoadClubThreads, retry)
-    val threads = state.threads.items
-    if (threads.isNotEmpty()) {
-        // One card of rows under "Threads (6)", split by hairlines (DESIGN.md "Card rows").
-        item(key = "threads", contentType = "threads") {
-            ClubSection(ClubPageTexts.threadsHeading(threads.size).string()) {
-                AppStripCard(threads) { _, thread ->
-                    ClubThreadRow(
-                        thread,
-                        isNew = state.isNew(thread),
-                        onClick = { state.eventSink(ClubEvent.OpenThread(thread.uri.value)) },
-                        shown = state.threadShown(thread),
-                        clubName = state.content.data?.basic?.displayName.orEmpty(),
-                    )
-                }
+    // One card of rows under "Threads (6)", split by hairlines (DESIGN.md "Card rows").
+    pagedCard(
+        state.threads,
+        UiError.Kind.LoadClubThreads,
+        retry,
+        key = "threads",
+        empty = { EmptyListText(ClubDiscussionTexts.empty.string()) },
+    ) { threads ->
+        ClubSection(ClubPageTexts.threadsHeading(threads.size).string()) {
+            AppStripCard(threads) { _, thread ->
+                ClubThreadRow(
+                    thread,
+                    isNew = state.isNew(thread),
+                    onClick = { state.eventSink(ClubEvent.OpenThread(thread.uri.value)) },
+                    shown = state.threadShown(thread),
+                    clubName = state.content.data?.basic?.displayName.orEmpty(),
+                )
             }
         }
     }
-    pagedFooter(state.threads, UiError.Kind.LoadClubThreads, onRetry = retry) { EmptyListText(ClubDiscussionTexts.empty.string()) }
 }
 
 /**

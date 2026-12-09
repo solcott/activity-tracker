@@ -24,11 +24,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.slack.circuit.codegen.annotations.CircuitInject
@@ -40,7 +37,7 @@ import io.github.solcott.activitytracker.app.interactions.SocialCount
 import io.github.solcott.activitytracker.app.interactions.SocialCountsRow
 import io.github.solcott.activitytracker.app.interactions.comments
 import io.github.solcott.activitytracker.app.report.ReportingHost
-import io.github.solcott.activitytracker.app.ui.Avatar
+import io.github.solcott.activitytracker.app.ui.AuthorHeader
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.LocalClock
@@ -58,7 +55,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
-import io.github.solcott.activitytracker.app.ui.shownNameLabel
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.club_tab_discussions
@@ -173,19 +169,12 @@ private fun LazyListScope.body(page: ClubThreadPage, send: (ClubThreadEvent) -> 
             AppCard {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Avatar(thread.author.avatar, shownNameLabel(thread.author), AUTHOR_AVATAR, Modifier.clearAndSetSemantics {})
-                        Column(Modifier.weight(1f)) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    shownNameLabel(thread.author),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false),
-                                )
-                                page.authorRole?.let { MarkBadge(it.string()) }
-                            }
+                        AuthorHeader(
+                            thread.author,
+                            Modifier.weight(1f),
+                            avatarSize = AUTHOR_AVATAR,
+                            beside = { page.authorRole?.let { MarkBadge(it.string()) } },
+                        ) {
                             Text(
                                 CommentsTexts.posted(thread.createdAt, now, zone).string(),
                                 style = MaterialTheme.typography.bodySmall,

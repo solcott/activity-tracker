@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.ContentShown
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.ui.Avatar
+import io.github.solcott.activitytracker.app.ui.AuthorHeader
 import io.github.solcott.activitytracker.app.ui.ErrorRetryRow
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.ListScreen
@@ -74,7 +74,6 @@ import io.github.solcott.activitytracker.composeApp.resources.action_cancel
 import io.github.solcott.activitytracker.composeApp.resources.action_done
 import io.github.solcott.activitytracker.data.clubs.ReviewAnswer
 import io.github.solcott.activitytracker.data.di.SessionScope
-import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
@@ -315,12 +314,12 @@ private fun Subject(subject: ReviewSubject) {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         when (subject) {
             is ReviewSubject.Thread -> {
-                subject.author?.let { Byline(it) }
+                subject.author?.let { AuthorHeader(it, avatarSize = BYLINE_AVATAR) }
                 Text(subject.title, style = MaterialTheme.typography.titleMedium)
                 subject.text?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
             }
             is ReviewSubject.Comment -> {
-                subject.author?.let { Byline(it) }
+                subject.author?.let { AuthorHeader(it, avatarSize = BYLINE_AVATAR) }
                 Text(subject.text, style = MaterialTheme.typography.bodyLarge)
                 subject.threadTitle?.let {
                     Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -341,16 +340,6 @@ private fun Subject(subject: ReviewSubject) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
         }
-    }
-}
-
-/** A post's author as the club's discussions name them: a small avatar and the name. */
-@Composable
-private fun Byline(author: ProfileViewBasic) {
-    val name = author.displayName ?: author.handle.value
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Avatar(author.avatar, name, BYLINE_AVATAR)
-        Text(name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

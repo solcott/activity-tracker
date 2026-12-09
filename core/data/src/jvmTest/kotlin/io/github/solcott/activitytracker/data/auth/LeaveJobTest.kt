@@ -180,9 +180,9 @@ class LeaveJobTest {
     @Test
     fun aRunningExportHoldsTheLeaveBack() = runTest {
         val l = leaving()
-        assertFalse(l.job.exportRunning())
+        assertFalse(l.job.leaveHeld())
         l.session.db.dataExports().insert(DataExportEntity("e1", pds.did.value, "alice.test", "pds.test", createdAt = 0))
-        assertTrue(l.job.exportRunning())
+        assertTrue(l.job.leaveHeld())
     }
 
     @Test

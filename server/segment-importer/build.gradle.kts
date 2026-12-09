@@ -57,6 +57,8 @@ dependencies {
     // The command line: its subcommands, flags and their checks.
     implementation(libs.clikt)
     implementation(libs.jsoup)
+    // Spatial indexes (STR-tree, quadtree) that find nearby stretches, paths and candidates before the exact distance tests.
+    implementation(libs.jts.core)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.ktor.client.cio)
     implementation(libs.osmpbf)

@@ -105,3 +105,16 @@ extension Binding where Value == Date {
             set: { pick(CalendarDay($0, in: calendar).localDate) })
     }
 }
+
+extension ClosedRange where Bound == Date {
+    /// The days a date picker offers: from the start of `first` (a Kotlin day) in `calendar`, through `last` (the shown clock's now, for
+    /// no day after today); open at an end given none.
+    static func days(from first: KotlinLocalDate? = nil, through last: Date? = nil, in calendar: Calendar) -> ClosedRange<Date> {
+        (first.map { CalendarDay($0).date(in: calendar) } ?? .distantPast)...(last ?? .distantFuture)
+    }
+
+    /// The days a date picker offers from `now`'s day in `calendar` on: today and later.
+    static func days(fromDayOf now: Date, in calendar: Calendar) -> ClosedRange<Date> {
+        days(from: CalendarDay(now, in: calendar).localDate, in: calendar)
+    }
+}

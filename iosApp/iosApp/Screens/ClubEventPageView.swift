@@ -222,25 +222,13 @@ struct ClubEventPageView: View {
             } header: {
                 SectionHeader(.clubEventWhoWent, help: .clubEventWhoWentNote)
             }
-            let activities = state.activityItems
-            let shown = PagedShown.Companion.shared.of(state: state.activities, errorKind: .LoadEventActivities)
-            if let above = shown.above {
-                PagedStatusRow(status: above, layout: .row) { send(ClubEventEvent.RetryActivities.shared) }
-            }
-            ForEach(activities, id: \.uri.value) { activity in
-                Section {
-                    ActivityCardView(activity: activity, viewerDid: state.viewerDid, revealed: state.revealed) {
-                        send(ClubEventEvent.Activity(event: $0))
-                    }
+            PagedRows(
+                state.activities, items: state.activityItems, errorKind: .LoadEventActivities, id: { $0.uri.value },
+                retry: { send(ClubEventEvent.RetryActivities.shared) }, loadMore: { send(ClubEventEvent.LoadMoreActivities.shared) }
+            ) { activity in
+                ActivityCardView(activity: activity, viewerDid: state.viewerDid, revealed: state.revealed) {
+                    send(ClubEventEvent.Activity(event: $0))
                 }
-                .onAppear {
-                    if activity.uri.value == activities.last?.uri.value && state.activities.canLoadMore {
-                        send(ClubEventEvent.LoadMoreActivities.shared)
-                    }
-                }
-            }
-            if let below = shown.below {
-                PagedStatusRow(status: below, layout: .row) { send(ClubEventEvent.RetryActivities.shared) }
             }
         }
     }

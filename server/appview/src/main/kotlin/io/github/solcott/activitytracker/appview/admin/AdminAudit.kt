@@ -1,9 +1,9 @@
 package io.github.solcott.activitytracker.appview.admin
 
 import io.github.solcott.activitytracker.appview.api.cursorOf
-import io.github.solcott.activitytracker.appview.api.cursorParts
 import io.github.solcott.activitytracker.appview.api.keysetPast
 import io.github.solcott.activitytracker.appview.api.pageOf
+import io.github.solcott.activitytracker.appview.api.parseCursor
 import io.github.solcott.activitytracker.appview.db.AdminActions
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.lexicon.AtJson
@@ -92,8 +92,7 @@ class AdminAudit(private val db: Database, private val clock: Clock = Clock.Syst
     }
 
     /** `<acted_at>::<id>` as those two numbers, or null for anything else. */
-    private fun auditPosition(cursor: String?): Pair<Long, Long>? =
-        cursor?.let { cursorParts(it, 2) }?.let { (at, id) -> at.toLongOrNull()?.let { a -> id.toLongOrNull()?.let { a to it } } }
+    private fun auditPosition(cursor: String?): Pair<Long, Long>? = parseCursor(cursor, 2) { long(0) to long(1) }
 
     private fun paramsJson(params: Map<String, String>) =
         JsonObject(params.entries.take(MAX_PARAMS).associate { (k, v) -> k.take(MAX_ACTION) to JsonPrimitive(v.take(MAX_PARAM)) })

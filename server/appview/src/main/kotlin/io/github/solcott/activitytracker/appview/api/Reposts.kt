@@ -15,11 +15,9 @@ import org.jetbrains.exposed.v1.core.alias
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.exists
-import org.jetbrains.exposed.v1.core.greater
 import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.not
-import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.Query
 import org.jetbrains.exposed.v1.jdbc.select
@@ -62,9 +60,7 @@ internal fun timelineReposts(viewer: Did, followed: Query): Op<Boolean> =
  */
 private fun laterTimelineRepost(viewer: Did, followed: Query, sort: Column<Long>, uri: Column<String>?): Op<Boolean> {
     val later = Reposts.alias("later_reposts")
-    val after =
-        if (uri == null) later[Reposts.sortAt] greater sort
-        else (later[Reposts.sortAt] greater sort) or ((later[Reposts.sortAt] eq sort) and (later[Reposts.uri] greater uri))
+    val after = keysetPast(listOfNotNull(keysetKey(later[Reposts.sortAt], sort), uri?.let { keysetKey(later[Reposts.uri], it) }))
     return exists(
         later.select(later[Reposts.uri]).where {
             (later[Reposts.subjectUri] eq Posts.uri) and timelineReposter(viewer, followed, later[Reposts.authorDid]) and after

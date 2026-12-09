@@ -42,6 +42,7 @@ import io.github.solcott.activitytracker.app.MapViewport
 import io.github.solcott.activitytracker.app.SegmentsMap
 import io.github.solcott.activitytracker.app.segment.TrailRating
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.AppMapButton
 import io.github.solcott.activitytracker.app.ui.map.TrailRatingColors
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.map_zoom_in
@@ -59,6 +60,7 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import org.jetbrains.compose.resources.stringResource
 import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraUpdate
@@ -154,7 +156,7 @@ fun SegmentsMap(
 @Composable
 private fun BoxScope.RecenterButton(onRecenter: (() -> Unit)?, label: String) {
     if (onRecenter == null) return
-    MapButton(AppIcon.Recenter, label, onRecenter, Modifier.align(Alignment.BottomEnd).padding(MapOverlay.Spacing))
+    AppMapButton(AppIcon.Recenter, label, onRecenter, Modifier.align(Alignment.BottomEnd).padding(MapOverlay.Spacing))
 }
 
 @Suppress("LongParameterList", "LongMethod", "CyclomaticComplexMethod") // SegmentsMap's own parameters, and the layers in drawing order.
@@ -357,8 +359,16 @@ private fun SegmentsMapLibre(
             RouteMapOverlay(mapState, bottom = coveredBottom) { buttonModifier ->
                 // Zoom without gestures: for a mouse without a wheel, a simulator, or anyone who can't pinch.
                 Column(buttonModifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MapButton(AppIcon.ZoomIn, Res.string.map_zoom_in, onClick = { scope.launch { mapState.zoomBy(1.0) } })
-                    MapButton(AppIcon.ZoomOut, Res.string.map_zoom_out, onClick = { scope.launch { mapState.zoomBy(-1.0) } })
+                    AppMapButton(
+                        AppIcon.ZoomIn,
+                        stringResource(Res.string.map_zoom_in),
+                        onClick = { scope.launch { mapState.zoomBy(1.0) } },
+                    )
+                    AppMapButton(
+                        AppIcon.ZoomOut,
+                        stringResource(Res.string.map_zoom_out),
+                        onClick = { scope.launch { mapState.zoomBy(-1.0) } },
+                    )
                 }
             }
         },

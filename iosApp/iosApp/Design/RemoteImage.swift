@@ -95,6 +95,8 @@ struct Avatar: View {
     let url: String?
     let name: String
     var size: CGFloat = 40
+    /// Blurred under the account's media label (`ModerationTexts.avatarBlurred`), the same everywhere it shows.
+    var blurred = false
 
     var body: some View {
         ZStack {
@@ -106,6 +108,7 @@ struct Avatar: View {
         }
         .frame(width: size, height: size)
         .clipShape(Circle())
+        .blur(radius: blurred ? 6 : 0)
         .accessibilityHidden(true)
     }
 }

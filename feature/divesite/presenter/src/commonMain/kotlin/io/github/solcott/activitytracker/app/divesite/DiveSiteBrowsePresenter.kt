@@ -1,17 +1,16 @@
 package io.github.solcott.activitytracker.app.divesite
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import com.slack.circuit.codegen.annotations.CircuitInject
-import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.MapSegmentLine
 import io.github.solcott.activitytracker.app.MapViewport
-import io.github.solcott.activitytracker.app.browse.MapBrowse
 import io.github.solcott.activitytracker.app.browse.areaContent
 import io.github.solcott.activitytracker.app.browse.nameResults
+import io.github.solcott.activitytracker.app.browse.rememberMapBrowse
+import io.github.solcott.activitytracker.app.browse.retry
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.divesites.DiveSiteRepository
 import io.github.solcott.activitytracker.data.feed.FeedRepository
@@ -39,11 +38,8 @@ fun DiveSiteBrowsePresenter(
     // Saveable, so the query (and with it the results) is still there on coming back from a site.
     val query = rememberTextFieldState()
     val trimmed = query.text.trim().toString()
-    val browse = rememberRetained { MapBrowse(locator.permission()) }
-
     // Where to open, once: the athlete's location, else where their latest activity with a map started, else nowhere.
-    LaunchedEffect(browse.permission) { browse.locate(locator) { feed.latestOwnStart() } }
-    LaunchedEffect(browse.recenterRequests) { browse.recenter(locator) }
+    val browse = rememberMapBrowse(locator) { feed.latestOwnStart() }
 
     // The area's sites, while no name is searched and the map is close enough. A new area keeps the last one's outlines until it answers.
     val area =
@@ -79,7 +75,7 @@ fun DiveSiteBrowsePresenter(
                     open = { navigator.goTo(DiveSiteScreen(event.uri.value)) },
                 )
             DiveSiteBrowseEvent.LoadMore -> results.loadMore()
-            DiveSiteBrowseEvent.Retry -> if (trimmed.isNotEmpty()) results.retry() else browse.areaRetry++
+            DiveSiteBrowseEvent.Retry -> browse.retry(searching, results)
         }
     }
 }

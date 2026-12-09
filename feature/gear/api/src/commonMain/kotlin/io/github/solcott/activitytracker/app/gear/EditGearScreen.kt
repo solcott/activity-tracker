@@ -119,7 +119,7 @@ data class EditGearState(
 
     /** Save can be pressed: once loaded, not while saving, and for a saved item only with something changed. */
     override val canSave: Boolean
-        get() = showsSave && !saving && (isNew || changes.isNotEmpty())
+        get() = GearFormRules.canSave(showsSave, saving, isNew, changes)
 
     /** The save bar's first line ([EditGearTexts.changesTitle]). */
     override val changesTitle: AppText
@@ -143,7 +143,7 @@ data class EditGearState(
 
     /** Whether Name and notes opens by itself: on a new item, and after a save refused for want of a name. */
     val opensName: Boolean
-        get() = isNew || nameMissing
+        get() = GearFormRules.opensName(isNew, nameMissing)
 
     /** The Type strip's summary, "Bike · Gravel". */
     val typeSummary: AppText

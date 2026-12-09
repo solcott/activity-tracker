@@ -11,8 +11,7 @@ import io.github.solcott.activitytracker.appview.db.SegmentBoardEfforts
 import io.github.solcott.activitytracker.appview.db.SegmentEfforts
 import io.github.solcott.activitytracker.appview.db.SegmentTracks
 import io.github.solcott.activitytracker.appview.db.Segments
-import io.github.solcott.activitytracker.appview.db.excludedFromLeaderboards
-import io.github.solcott.activitytracker.appview.db.hidesFromLeaderboards
+import io.github.solcott.activitytracker.appview.db.onBoardsByConsent
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -33,7 +32,6 @@ import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.core.longLiteral
-import org.jetbrains.exposed.v1.core.not
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.stringLiteral
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
@@ -64,8 +62,7 @@ import org.jetbrains.exposed.v1.jdbc.select
 /**
  * [rankable][SegmentViews] less the segment's status: the athlete doesn't hide, the activity isn't excluded, and the effort is plausible.
  */
-internal fun rankableEffort(): Op<Boolean> =
-    not(hidesFromLeaderboards(SegmentEfforts.authorDid)) and not(excludedFromLeaderboards()) and plausibleEffort()
+internal fun rankableEffort(): Op<Boolean> = onBoardsByConsent(SegmentEfforts.authorDid) and plausibleEffort()
 
 /** Efforts joined to their activity, segment and segment track: what [rankableEffort] and the board rows read. */
 internal fun effortSources() =

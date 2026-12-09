@@ -65,6 +65,8 @@ import org.jetbrains.exposed.v1.core.stringParam
 import org.jetbrains.exposed.v1.core.wrapAsExpression
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
+import org.jetbrains.exposed.v1.jdbc.Query
+import org.jetbrains.exposed.v1.jdbc.andWhere
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 
@@ -96,8 +98,7 @@ class ClubViews(
         val offset = offsetOf(params.cursor)
         val limit = Paging.clamp(params.limit)
         val dids =
-            ClubMembers.select(ClubMembers.clubDid)
-                .where { (ClubMembers.memberDid eq viewer.value) and confirmedMember() }
+            confirmedClubsOf(viewer)
                 .orderBy(ClubMembers.joinedAt to SortOrder.DESC, ClubMembers.clubDid to SortOrder.ASC)
                 .limit(limit + 1)
                 .offset(offset.toLong())
@@ -123,7 +124,8 @@ class ClubViews(
         val limit = Paging.clamp(params.limit)
         val query = params.q?.trim()?.removePrefix("@")?.take(SearchClubs.MAX_Q_LENGTH)?.takeIf { it.isNotEmpty() }
         val sports = params.sports.orEmpty().take(MAX_SPORT_FILTERS)
-        var condition = (Clubs.metaPublic eq true) and (Clubs.unlisted eq false) and (Clubs.access eq ClubAccess.FULL) and notTakenDown()
+        var condition =
+            (Clubs.metaPublic eq true) and (Clubs.unlisted eq false) and (Clubs.access eq ClubAccess.FULL) and clubNotTakenDown(Clubs.did)
         if (query != null) condition = condition and (Clubs.searchName like likeContains(ClubSearchText.fold(query)))
         if (sports.isNotEmpty()) {
             condition = condition and (Clubs.did inSubQuery ClubSports.select(ClubSports.clubDid).where { ClubSports.sport inList sports })
@@ -196,11 +198,7 @@ class ClubViews(
             refusal = "This club's stats aren't shown to you",
             listedMayRead = false,
         )
-        val people =
-            ClubMembers.select(ClubMembers.memberDid, ClubMembers.roles)
-                .where { clubPeople(club.value) }
-                .filterNot { isAppReader(rolesOf(it)) }
-                .map { it[ClubMembers.memberDid] }
+        val people = clubPeopleDids(club.value)
         val unlisted =
             if (people.isEmpty()) {
                 emptySet()
@@ -248,17 +246,15 @@ class ClubViews(
             invalidRequest("At most ${GetMembers.MAX_ACTORS} actors")
         }
         val rows =
-            ClubMembers.selectAll()
-                .where {
+            peopleRows(
                     clubPeople(params.club.value) and
                         listedOnly(params.club.value, audience) and
                         (if (actors != null) ClubMembers.memberDid inList actors else Op.TRUE) and
                         notBlocked(viewer, ClubMembers.memberDid) and
                         // An account the club took down is served to no one in the club but itself (clubs/club-moderation).
-                        clubAccountServed(viewer, ClubMembers.clubDid, ClubMembers.memberDid)
-                }
+                        clubAccountServed(viewer, ClubMembers.clubDid, ClubMembers.memberDid),
+                )
                 .map { it[ClubMembers.memberDid] to rolesOf(it) }
-                .filterNot { (_, roles) -> isAppReader(roles) }
                 .sortedWith(compareBy<Pair<String, List<String>>> { rank(it.second) }.thenBy { it.first })
         val page = offsetPage(rows, params.limit, params.cursor)
         val profiles = basicProfiles(page.items.map { it.first }, avatars)
@@ -306,9 +302,18 @@ class ClubViews(
     /** [clubPeople] in the clubs [clubs] selects. */
     private fun clubPeople(clubs: Op<Boolean>): Op<Boolean> = clubs and confirmedMember() and (ClubMembers.memberDid neq serviceDid.value)
 
+    /** The [ClubMembers] rows [where] selects (a [clubPeople] condition, perhaps narrowed), less app halves ([isAppReader]). */
+    private fun JdbcTransaction.peopleRows(where: Op<Boolean>): List<ResultRow> =
+        ClubMembers.select(ClubMembers.clubDid, ClubMembers.memberDid, ClubMembers.roles)
+            .where { where }
+            .filterNot { isAppReader(rolesOf(it)) }
+
+    /** [club]'s confirmed people less the AppView's own and app halves: who its stats may count. */
+    private fun JdbcTransaction.clubPeopleDids(club: String): List<String> = peopleRows(clubPeople(club)).map { it[ClubMembers.memberDid] }
+
     /** [dids]' clubs in that order, less those taken down. */
     private fun JdbcTransaction.rowsOf(dids: List<String>): List<ResultRow> {
-        val rows = Clubs.selectAll().where { (Clubs.did inList dids) and notTakenDown() }.associateBy { it[Clubs.did] }
+        val rows = Clubs.selectAll().where { (Clubs.did inList dids) and clubNotTakenDown(Clubs.did) }.associateBy { it[Clubs.did] }
         return dids.mapNotNull { rows[it] }
     }
 
@@ -455,24 +460,12 @@ class ClubViews(
 
     private fun JdbcTransaction.memberCounts(clubs: List<String>): Map<String, Int> =
         if (clubs.isEmpty()) emptyMap()
-        else
-            ClubMembers.select(ClubMembers.clubDid, ClubMembers.roles)
-                .where { clubPeople(ClubMembers.clubDid inList clubs) }
-                .map { it[ClubMembers.clubDid] to rolesOf(it) }
-                .filterNot { (_, roles) -> isAppReader(roles) }
-                .groupingBy { it.first }
-                .eachCount()
+        else peopleRows(clubPeople(ClubMembers.clubDid inList clubs)).groupingBy { it[ClubMembers.clubDid] }.eachCount()
 
     /** Those of [rows] search leaves out for [viewer]: [clubsInBlockWith] it, and its own clubs, which My clubs lists instead. */
     private fun JdbcTransaction.clubsHiddenFromSearch(viewer: Did, rows: List<ResultRow>): Set<String> {
         val own =
-            ClubMembers.select(ClubMembers.clubDid)
-                .where {
-                    (ClubMembers.clubDid inList rows.map { it[Clubs.did] }) and
-                        (ClubMembers.memberDid eq viewer.value) and
-                        confirmedMember()
-                }
-                .map { it[ClubMembers.clubDid] }
+            confirmedClubsOf(viewer).andWhere { ClubMembers.clubDid inList rows.map { it[Clubs.did] } }.map { it[ClubMembers.clubDid] }
         return clubsInBlockWith(viewer, rows) + own
     }
 
@@ -574,7 +567,7 @@ private fun JdbcTransaction.clubRow(identifier: String): ResultRow? {
     return Clubs.selectAll()
         .where {
             val named = if (handle == null) Clubs.did eq identifier else Clubs.handle eq handle
-            named and notTakenDown()
+            named and clubNotTakenDown(Clubs.did)
         }
         .singleOrNull()
 }
@@ -583,7 +576,7 @@ private fun JdbcTransaction.clubRow(identifier: String): ResultRow? {
  * The club [identifier] names as [viewer] may find it: null when unknown or taken down, or in a block with them (its account or an owner),
  * which hides it from them everywhere, as from search and invites.
  */
-private fun JdbcTransaction.shownClubRow(identifier: String, viewer: Did?): ResultRow? =
+internal fun JdbcTransaction.shownClubRow(identifier: String, viewer: Did?): ResultRow? =
     clubRow(identifier)?.takeUnless { viewer != null && it[Clubs.did] in clubsInBlockWith(viewer, listOf(it)) }
 
 /**
@@ -638,10 +631,9 @@ private fun listedOnly(club: String, audience: ClubAudience): Op<Boolean> =
             ClubMembers.memberDid inSubQuery ClubPrefsListed.select(ClubPrefsListed.did).where { ClubPrefsListed.clubDid eq club }
     }
 
-private fun JdbcTransaction.isConfirmedMember(club: String, viewer: Did): Boolean =
-    !ClubMembers.select(ClubMembers.memberDid)
-        .where { (ClubMembers.clubDid eq club) and (ClubMembers.memberDid eq viewer.value) and confirmedMember() }
-        .empty()
+/** Whether [member] is a confirmed member of [club] ([membership]). */
+internal fun JdbcTransaction.isConfirmedMember(club: String, member: Did): Boolean =
+    !ClubMembers.select(ClubMembers.memberDid).where { membership(stringParam(club), stringParam(member.value)) }.empty()
 
 /**
  * Those of [rows] in a block with [viewer], either way (clubs/club-search, clubs/club-invites): a block with the club's own account, or
@@ -660,8 +652,6 @@ private fun JdbcTransaction.clubsInBlockWith(viewer: Did, rows: List<ResultRow>)
 }
 
 private const val NOT_FOUND = "ClubNotFound"
-
-private fun notTakenDown() = not(labelled(Clubs.did, LabelValues.TAKEDOWN))
 
 /** The answer to a club that's unknown, taken down or in a block with the viewer: one answer, so none of those can be told apart. */
 private fun clubNotFound(club: String) = XrpcError(HttpStatusCode.BadRequest.value, NOT_FOUND, "No such club: $club")
@@ -726,27 +716,27 @@ internal fun JdbcTransaction.requireEventReader(club: String, viewer: Did?, memb
     )
 }
 
-/** The club [club] as [viewer] may find it ([shownClubRow]): null when unknown, taken down or in a block with them. */
-internal fun JdbcTransaction.clubShownTo(club: String, viewer: Did?): ResultRow? = shownClubRow(club, viewer)
-
 /** [viewer]'s roles in [club] while they're a confirmed member; empty otherwise. */
 internal fun JdbcTransaction.confirmedRolesOf(club: String, viewer: Did): List<String> =
     ClubMembers.select(ClubMembers.roles)
-        .where { (ClubMembers.clubDid eq club) and (ClubMembers.memberDid eq viewer.value) and confirmedMember() }
+        .where { membership(stringParam(club), stringParam(viewer.value)) }
         .singleOrNull()
         ?.let(::rolesOf)
         .orEmpty()
 
-/** Whether [member] is a confirmed member of [club]. */
-internal fun JdbcTransaction.isConfirmedMemberOf(club: String, member: Did): Boolean = isConfirmedMember(club, member)
-
 /** An `exists` for the outer query: [member] is a confirmed member of the club in [club]. */
 internal fun confirmedMemberOf(club: Expression<String>, member: Expression<String>): Op<Boolean> =
     org.jetbrains.exposed.v1.core.exists(
-        ClubMembers.select(ClubMembers.memberDid).where {
-            (ClubMembers.clubDid eq club) and (ClubMembers.memberDid eq member) and confirmedMember()
-        },
+        ClubMembers.select(ClubMembers.memberDid).where { membership(club, member) },
     )
+
+/** The [ClubMembers] row of [member] in [club], while they're a confirmed member ([confirmedMember]). */
+internal fun membership(club: Expression<String>, member: Expression<String>): Op<Boolean> =
+    (ClubMembers.clubDid eq club) and (ClubMembers.memberDid eq member) and confirmedMember()
+
+/** The clubs [viewer] is a confirmed member of, as [ClubMembers.clubDid]. */
+internal fun confirmedClubsOf(viewer: Did): Query =
+    ClubMembers.select(ClubMembers.clubDid).where { (ClubMembers.memberDid eq viewer.value) and confirmedMember() }
 
 /** The club column [club] isn't taken down. */
 internal fun clubNotTakenDown(club: Expression<String>): Op<Boolean> = not(labelled(club, LabelValues.TAKEDOWN))

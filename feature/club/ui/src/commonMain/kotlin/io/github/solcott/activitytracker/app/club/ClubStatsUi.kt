@@ -29,8 +29,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
-import io.github.solcott.activitytracker.app.ui.pagedFooter
-import io.github.solcott.activitytracker.app.ui.pagedRefreshStatus
+import io.github.solcott.activitytracker.app.ui.pagedCard
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.lexicon.app.ClubLeaderEntry
 
@@ -105,14 +104,14 @@ private fun StatsHead(state: ClubState, content: ClubStatsContent) {
 private fun LazyListScope.board(state: ClubState) {
     val retry = { state.eventSink(ClubEvent.RetryBoard) }
     item(key = "board-heading") { AppSectionHeader(ClubStatsTexts.leaderboard.string(), Modifier.padding(top = 16.dp)) }
-    pagedRefreshStatus(state.board, UiError.Kind.LoadClubLeaderboard, retry)
-    if (state.board.items.isNotEmpty()) {
-        item(key = "board", contentType = "board") {
-            AppStripCard(state.board.items, Modifier.padding(horizontal = 16.dp)) { _, entry -> BoardRow(state, entry) }
-        }
-    }
-    pagedFooter(state.board, UiError.Kind.LoadClubLeaderboard, retry) {
-        EmptyListText(ClubStatsTexts.empty(state.statsPeriod).string(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    pagedCard(
+        state.board,
+        UiError.Kind.LoadClubLeaderboard,
+        retry,
+        key = "board",
+        empty = { EmptyListText(ClubStatsTexts.empty(state.statsPeriod).string(), color = MaterialTheme.colorScheme.onSurfaceVariant) },
+    ) { entries ->
+        AppStripCard(entries, Modifier.padding(horizontal = 16.dp)) { _, entry -> BoardRow(state, entry) }
     }
     state.pinnedOwnEntry?.let { own ->
         item(key = "board-own") { AppStripCard(Modifier.padding(horizontal = 16.dp).padding(top = 8.dp)) { BoardRow(state, own) } }

@@ -172,7 +172,11 @@ struct TrailStatusSheetView: View {
             }
             Section {
                 // -1 (neither) matches no tag, so the status left as it is shows nothing chosen.
-                Picker(selection: Binding(get: { Int(sheet.statusIndex) }, set: { send(TrailStatusEvent.SetClosed(closed: $0 == 1)) })) {
+                Picker(
+                    selection: Binding(
+                        get: { Int(sheet.statusIndex) }, set: { send(TrailStatusEvent.SetClosed(closed: sheet.closesAt(index: Int32($0)))) }
+                    )
+                ) {
                     Text(sheet.openLabel).tag(0)
                     Text(sheet.closedLabel).tag(1)
                 } label: {
@@ -226,11 +230,7 @@ struct TrailStatusSheetView: View {
 
     /// One group of tags as chips (`ConditionTagChips`), filled while chosen.
     private func tagSection(_ title: LocalizedStringResource, tags: [TagToggle]) -> some View {
-        Section {
-            ConditionTagChips(tags: tags) { send(TrailStatusEvent.Toggle(value: $0)) }
-        } header: {
-            SectionHeader(Text(title))
-        }
+        ConditionTagSection(title: title, tags: tags) { send(TrailStatusEvent.Toggle(value: $0)) }
     }
 
     /// The photos picked so far, each with Remove; then, while the update can hold more, the library's picker.

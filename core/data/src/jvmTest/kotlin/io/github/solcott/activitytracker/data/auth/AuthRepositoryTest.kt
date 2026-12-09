@@ -171,6 +171,29 @@ class AuthRepositoryTest {
     }
 
     @Test
+    fun leavingRunsEveryCleanupThenThrowsTheFirstFailure() = runTest {
+        signedIn()
+        val ran = mutableListOf<String>()
+        fun cleanup(name: String, at: Int, fails: Boolean = false) =
+            object : AccountCleanup {
+                override val order = at
+
+                override suspend fun signedOut(did: Did) {
+                    ran += name
+                    if (fails) error("$name failed")
+                }
+            }
+        val cleanups = setOf(cleanup("exports", 2, fails = true), cleanup("saves", 1, fails = true), cleanup("searches", 3))
+        val auth = AuthRepository(manager, db, http, recorder(), cleanups, Logger)
+
+        val thrown = assertFailsWith<IllegalStateException> { auth.discardAccountOrThrow(Did(did)) }
+
+        assertEquals(listOf("saves", "exports", "searches"), ran, "a failure doesn't stop the rest")
+        assertEquals("saves failed", thrown.message)
+        assertEquals(listOf("exports failed"), thrown.suppressed.map { it.message })
+    }
+
+    @Test
     fun aChosenSignOutDeletesTheAccountsDataExport() = runTest {
         signedIn()
         val files = InMemoryExportFiles()

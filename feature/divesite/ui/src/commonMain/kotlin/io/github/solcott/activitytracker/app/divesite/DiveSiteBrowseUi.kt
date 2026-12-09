@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.app.divesite
 
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.slack.circuit.codegen.annotations.CircuitInject
@@ -9,22 +8,19 @@ import io.github.solcott.activitytracker.app.browse.BrowseMark
 import io.github.solcott.activitytracker.app.browse.ValueParts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.BrowseSelectionCard
-import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.MapBrowseAreaList
 import io.github.solcott.activitytracker.app.ui.MapBrowseHeader
 import io.github.solcott.activitytracker.app.ui.MapBrowseHeading
 import io.github.solcott.activitytracker.app.ui.MapBrowseHover
 import io.github.solcott.activitytracker.app.ui.MapBrowseLayout
-import io.github.solcott.activitytracker.app.ui.MapBrowseListPosition
-import io.github.solcott.activitytracker.app.ui.MapBrowseLocationRequest
 import io.github.solcott.activitytracker.app.ui.MapBrowseMap
 import io.github.solcott.activitytracker.app.ui.MapBrowseNameResults
 import io.github.solcott.activitytracker.app.ui.MapBrowseRows
 import io.github.solcott.activitytracker.app.ui.PlaceRow
-import io.github.solcott.activitytracker.app.ui.areaRowsBefore
 import io.github.solcott.activitytracker.app.ui.mapBrowseAreaRows
 import io.github.solcott.activitytracker.app.ui.rememberMapBrowseHover
+import io.github.solcott.activitytracker.app.ui.rememberMapBrowseList
 import io.github.solcott.activitytracker.app.ui.selectablePlace
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteView
@@ -39,23 +35,19 @@ import io.github.solcott.activitytracker.lexicon.app.currentName
 @Composable
 fun DiveSiteBrowseUi(state: DiveSiteBrowseState, modifier: Modifier = Modifier) {
     val browse = state.browse
-    MapBrowseLocationRequest(browse)
-    val listState = rememberLazyListState()
     val hover = rememberMapBrowseHover()
     val retry = { state.eventSink(DiveSiteBrowseEvent.Retry) }
-    LoadMoreAtEnd(listState, browse.searchingNames && state.results.canLoadMore) { state.eventSink(DiveSiteBrowseEvent.LoadMore) }
-    MapBrowseListPosition(
-        browse,
-        listState,
-        firstResult = if (browse.searchingNames) state.results.items.firstOrNull()?.uri?.value else null,
-    ) { selected ->
-        if (browse.searchingNames) state.results.items.indexOfFirst { it.uri == selected }
-        else
-            state.area.data.sites
-                .indexOfFirst { it.site.uri == selected }
-                .takeIf { it >= 0 }
-                ?.let { it + areaRowsBefore(state.area.data.capped) } ?: -1
-    }
+    val listState =
+        rememberMapBrowseList(
+            browse,
+            state.results,
+            resultKey = { it.uri },
+            area = state.area.data.sites,
+            areaCapped = state.area.data.capped,
+            areaKey = { it.site.uri },
+        ) {
+            state.eventSink(DiveSiteBrowseEvent.LoadMore)
+        }
     MapBrowseLayout(
         header = { MapBrowseHeader(browse, DiveSiteBrowseTexts.searchLabel) },
         heading = { MapBrowseHeading(state.heading) },

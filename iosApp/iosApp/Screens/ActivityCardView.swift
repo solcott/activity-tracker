@@ -292,7 +292,7 @@ struct CardAuthorHeader<Badge: View>: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Avatar(url: avatar, name: AppStrings.string(name), size: avatarSize).blur(radius: blurred ? 6 : 0)
+            Avatar(url: avatar, name: AppStrings.string(name), size: avatarSize, blurred: blurred)
             HStack(spacing: 8) {
                 line.layoutPriority(1)
                 // Whole on one line: the name and detail wrap instead, never the badge's word letter by letter.
@@ -326,7 +326,7 @@ struct CardAuthorLine<Badge: View, Lines: View>: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Avatar(url: avatar, name: AppStrings.string(name), size: 32).blur(radius: blurred ? 6 : 0)
+            Avatar(url: avatar, name: AppStrings.string(name), size: 32, blurred: blurred)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 8) {
                     Text(name).font(.subheadline.weight(.semibold))

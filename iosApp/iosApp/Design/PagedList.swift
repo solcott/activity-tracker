@@ -177,3 +177,113 @@ extension View {
         listRowBackground(Color.clear).listRowSeparator(.hidden)
     }
 }
+
+/// A list's items loaded page by page, as rows of a list the screen draws (a profile's posts, a club's past events, who went to an
+/// event), what `PagedList` is to a page of its own as `ContentStateRows` is to `ContentStateView`: a refresh's progress or failure,
+/// each item in a section of its own (the first, or the empty message's, under `header`), `empty` when Kotlin's `PagedShown` says the
+/// list answered with nothing, and the next page's progress or failure, each failure with Retry.
+///
+/// It asks for the next page (`loadMore`) whenever the last item loaded is on screen and the state can load more, and asks again when a
+/// page arrives that leaves it there, as `PagedList` does. `items` are the state's items as the screen reads them from a typed getter.
+struct PagedRows<Item, Header: View, Row: View, Empty: View>: View {
+    private let state: KotlinPagedState
+    private let items: [Item]
+    private let errorKind: UiError.Kind
+    private let id: (Item) -> String
+    private let retry: () -> Void
+    private let loadMore: () -> Void
+    private let header: Header
+    private let row: (Item) -> Row
+    private let empty: Empty
+
+    /// The ids of the items on screen, which tell when the last one is.
+    @State private var onScreen: Set<String> = []
+
+    init(
+        _ state: KotlinPagedState, items: [Item], errorKind: UiError.Kind, id: @escaping (Item) -> String,
+        retry: @escaping () -> Void, loadMore: @escaping () -> Void, @ViewBuilder header: () -> Header,
+        @ViewBuilder row: @escaping (Item) -> Row, @ViewBuilder empty: () -> Empty
+    ) {
+        self.state = state
+        self.items = items
+        self.errorKind = errorKind
+        self.id = id
+        self.retry = retry
+        self.loadMore = loadMore
+        self.header = header()
+        self.row = row
+        self.empty = empty()
+    }
+
+    var body: some View {
+        let shown = PagedShown.Companion.shared.of(state: state, errorKind: errorKind)
+        let wantsMore = state.canLoadMore && items.last.map(id).map(onScreen.contains) == true
+        if let above = shown.above {
+            PagedStatusRow(status: above, layout: .row, retry: retry)
+        }
+        ForEach(items.enumerated().map { Numbered(index: $0.offset, id: id($0.element), item: $0.element) }, id: \.id) { numbered in
+            Section {
+                row(numbered.item)
+                    .onAppear { onScreen.insert(numbered.id) }
+                    .onDisappear { onScreen.remove(numbered.id) }
+                    // Asked for again whenever more can load while the last item shows, so a page that leaves it on screen asks for the next.
+                    .onChange(of: wantsMore && numbered.index == items.count - 1, initial: true) { _, wants in
+                        if wants { loadMore() }
+                    }
+            } header: {
+                if numbered.index == 0 { header }
+            }
+        }
+        if items.isEmpty {
+            // A header stays over an empty list; without one, the empty row joins the rows above as a status row does.
+            if Header.self == EmptyView.self {
+                if shown.showsEmpty {
+                    empty.listStatusRow()
+                }
+            } else {
+                Section {
+                    if shown.showsEmpty {
+                        empty.listStatusRow()
+                    }
+                } header: {
+                    header
+                }
+            }
+        }
+        if let below = shown.below {
+            PagedStatusRow(status: below, layout: .row, retry: retry)
+        }
+    }
+
+    /// An item with its place in the list and the identity `id` gives it.
+    private struct Numbered {
+        let index: Int
+        let id: String
+        let item: Item
+    }
+}
+
+extension PagedRows where Header == EmptyView {
+    /// Paged rows with no heading.
+    init(
+        _ state: KotlinPagedState, items: [Item], errorKind: UiError.Kind, id: @escaping (Item) -> String,
+        retry: @escaping () -> Void, loadMore: @escaping () -> Void, @ViewBuilder row: @escaping (Item) -> Row,
+        @ViewBuilder empty: () -> Empty
+    ) {
+        self.init(
+            state, items: items, errorKind: errorKind, id: id, retry: retry, loadMore: loadMore, header: { EmptyView() }, row: row,
+            empty: empty)
+    }
+}
+
+extension PagedRows where Header == EmptyView, Empty == EmptyView {
+    /// Paged rows with no heading and nothing said when the list is empty.
+    init(
+        _ state: KotlinPagedState, items: [Item], errorKind: UiError.Kind, id: @escaping (Item) -> String,
+        retry: @escaping () -> Void, loadMore: @escaping () -> Void, @ViewBuilder row: @escaping (Item) -> Row
+    ) {
+        self.init(
+            state, items: items, errorKind: errorKind, id: id, retry: retry, loadMore: loadMore, header: { EmptyView() }, row: row,
+            empty: { EmptyView() })
+    }
+}

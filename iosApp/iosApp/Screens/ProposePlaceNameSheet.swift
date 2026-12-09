@@ -64,9 +64,8 @@ struct ProposePlaceNameSheet: View {
     @ViewBuilder private var share: some View {
         let texts = ProposePlaceNameTexts.shared
         Section {
-            Toggle(isOn: Binding(get: { state.sharing }, set: { send(ProposePlaceNameEvent.SharingChanged(sharing: $0)) })) {
-                Text(texts.shareToFeed)
-                Text(texts.shareToFeedDetail)
+            SettingSwitchRow(title: Text(texts.shareToFeed), isOn: state.sharing, note: Text(texts.shareToFeedDetail)) {
+                send(ProposePlaceNameEvent.SharingChanged(sharing: $0))
             }
             if state.sharing {
                 AppPickerRow(

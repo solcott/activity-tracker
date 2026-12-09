@@ -2,7 +2,7 @@
 
 package io.github.solcott.activitytracker.appview.segments
 
-import io.github.solcott.activitytracker.appview.api.labelled
+import io.github.solcott.activitytracker.appview.api.labelledOnRecordOrAuthor
 import io.github.solcott.activitytracker.appview.api.served
 import io.github.solcott.activitytracker.appview.db.DiveSiteVisits
 import io.github.solcott.activitytracker.appview.db.DiveSites
@@ -75,17 +75,7 @@ data class SegmentNameRules(
 internal val NAME_PROPOSALS =
     ProposalTable(
         table = SegmentNameProposals,
-        uri = SegmentNameProposals.uri,
-        cid = SegmentNameProposals.cid,
-        subject = SegmentNameProposals.segmentUri,
-        author = SegmentNameProposals.proposerDid,
         topic = null,
-        state = SegmentNameProposals.state,
-        openedAt = SegmentNameProposals.openedAt,
-        closedAt = SegmentNameProposals.closedAt,
-        finalUp = SegmentNameProposals.finalUp,
-        finalDown = SegmentNameProposals.finalDown,
-        recordGone = SegmentNameProposals.recordGone,
         notLabelled = ::notLabelled,
         votes =
             ProposalVotes(
@@ -144,7 +134,7 @@ internal fun listedProposalTo(viewer: Expression<String>?): Op<Boolean> = NAME_P
 
 /** No [value] on the proposal's record (at the stored version) or its proposer's account. */
 private fun notLabelled(value: String): Op<Boolean> =
-    not(labelled(SegmentNameProposals.uri, value, SegmentNameProposals.cid)) and not(labelled(SegmentNameProposals.proposerDid, value))
+    not(labelledOnRecordOrAuthor(value, SegmentNameProposals.uri, SegmentNameProposals.proposerDid, SegmentNameProposals.cid))
 
 /**
  * What a name proposal names (dive-sites/site-names): a segment, whose locals are the athletes with efforts on it, or a dive site, whose

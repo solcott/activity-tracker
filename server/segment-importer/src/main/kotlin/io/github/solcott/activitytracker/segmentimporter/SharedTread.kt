@@ -2,7 +2,6 @@ package io.github.solcott.activitytracker.segmentimporter
 
 import io.github.solcott.activitytracker.lexicon.app.TrailDetail
 import io.github.solcott.activitytracker.location.GeoPoint
-import io.github.solcott.activitytracker.location.SegmentCells
 import io.github.solcott.activitytracker.location.SegmentGeometry
 import kotlin.math.ceil
 import kotlin.math.max
@@ -17,8 +16,8 @@ internal class TreadPiece(val meters: Double, val lent: OsmWay?)
  * Where OSM lines and agency or mapped-dataset lines follow one tread (segments/trail-attributes): each trail's edges are cut into pieces
  * at most [SAMPLE_M] long, and each piece lies along the nearest way of the other source within [NEAR_M] of its middle, ties to the lower
  * way id, when such pieces run along that way for at least [RUN_M] in a row. Crossings, junction approaches and parallel lines farther
- * apart lend nothing. Each source's ways are indexed by the [SegmentCells] cells within [NEAR_M] of them, built once per extract and only
- * when a trail of the other source asks; OSM ways only in the cells agency ways reach, since only agency trails look them up.
+ * apart lend nothing. Each source's ways are indexed by [StretchIndex], built once per extract and only when a trail of the other source
+ * asks; OSM ways only where they come within [NEAR_M] of an agency way, since only agency trails look them up.
  */
 internal class SharedTread(data: OsmData) {
     private val coords = data.coords
@@ -29,8 +28,8 @@ internal class SharedTread(data: OsmData) {
      */
     private val osmWays = data.ways.filter { it.rules !is AgencyRules && !it.rules.excluded(it.tags) && "aerialway" !in it.tags }
 
-    private val agencyCells: StretchCells<OsmWay> by lazy { index(agencyWays) { true } }
-    private val osmCells: StretchCells<OsmWay> by lazy { index(osmWays) { agencyCells.hasCell(it) } }
+    private val agencyCells: StretchIndex<OsmWay> by lazy { index(agencyWays) { true } }
+    private val osmCells: StretchIndex<OsmWay> by lazy { index(osmWays) { agencyCells.reaches(it) } }
 
     /** Trail metres lent between OSM and each agency dataset, by its kind, counted for the trails [piecesOf] was asked to count. */
     val sharedMeters: Map<String, Double>
@@ -49,9 +48,9 @@ internal class SharedTread(data: OsmData) {
     /** The agency edges (way, and its two nodes in order) whose agreement is counted, so a tread followed by several groups counts once. */
     private val agreedEdges = HashSet<Triple<Long, Long, Long>>()
 
-    /** [ways]' stretches between nodes that both have coordinates, in the cells [keep] keeps. */
-    private fun index(ways: List<OsmWay>, keep: (Long) -> Boolean): StretchCells<OsmWay> =
-        StretchCells(ways.flatMap { way -> runsWithCoords(way).map { TaggedLine(way, it) } }, NEAR_M, keep)
+    /** [ways]' stretches between nodes that both have coordinates, those [keep] keeps. */
+    private fun index(ways: List<OsmWay>, keep: (Stretch<OsmWay>) -> Boolean): StretchIndex<OsmWay> =
+        StretchIndex(ways.flatMap { way -> runsWithCoords(way).map { TaggedLine(way, it) } }, NEAR_M, keep)
 
     /** [way]'s points split where a node has no coordinates, so no stretch jumps the gap. */
     private fun runsWithCoords(way: OsmWay): List<List<GeoPoint>> {

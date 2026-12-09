@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.appview.index
 
 import io.github.solcott.activitytracker.appview.db.ActivityZones
+import io.github.solcott.activitytracker.appview.db.placeTierRow
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
@@ -32,10 +33,7 @@ internal fun JdbcTransaction.upsertZones(
     ActivityZones.upsert {
         it[ActivityZones.uri] = uri.value
         it[ActivityZones.cid] = cid
-        it[authorDid] = author.value
-        it[activityUri] = activity.value
-        it[visibility] = placement.visibility
-        it[origin] = placement.origin
+        it.placeTierRow(ActivityZones, author, activity, placement)
         it[heartRateZones] = boundedZones(record.heartRateZones)
         it[powerZones] = boundedZones(record.powerZones)
         it[ActivityZones.record] = AtJson.encodeToString(JsonObject.serializer(), json)

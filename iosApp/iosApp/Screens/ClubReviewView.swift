@@ -62,12 +62,7 @@ struct ClubReviewView: View {
     /// The queue's first load or failure in place of the page, then the report under review, or All reviewed once every one is answered
     /// or skipped (ui/content-loading).
     @ViewBuilder private var page: some View {
-        switch state.queueShown.sealedType() {
-        case .progress:
-            FirstLoadStatus(error: nil, retry: retry)
-        case .failure(let failure):
-            FirstLoadStatus(error: failure.value.error, retry: retry)
-        case .content:
+        ContentStateView(state.queueShown, retry: retry) {
             if state.done {
                 done
             } else {
@@ -97,12 +92,7 @@ struct ClubReviewView: View {
                     .foregroundStyle(.secondary)
                     .listStatusRow()
             }
-            switch state.detailShown.sealedType() {
-            case .progress:
-                FirstLoadStatus(error: nil, inList: true, retry: retry)
-            case .failure(let failure):
-                FirstLoadStatus(error: failure.value.error, inList: true, retry: retry)
-            case .content:
+            ContentStateRows(state.detailShown, retry: retry) {
                 if let detail = state.shownDetail {
                     ClubReviewDetailSections(detail: detail, historyOpen: state.historyOpen, send: send)
                 }

@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.appview.db.GearItems
 import io.github.solcott.activitytracker.appview.db.Likes
 import io.github.solcott.activitytracker.appview.db.Posts
 import io.github.solcott.activitytracker.appview.db.Reposts
+import io.github.solcott.activitytracker.appview.db.eqIfGiven
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.MAX_DEVICE_LENGTH
 import io.github.solcott.activitytracker.lexicon.AtJson
@@ -219,7 +220,7 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
         val since = params.since.toEpochMilliseconds()
         val until = params.until.toEpochMilliseconds()
         if (until <= since) invalidRequest("until must be after since")
-        val sport = params.sport?.let { Activities.sport eq it } ?: Op.TRUE
+        val sport = eqIfGiven(Activities.sport, params.sport)
         val pageSize = Paging.clamp(params.limit)
         val rows =
             Activities.selectAll()

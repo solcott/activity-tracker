@@ -1,15 +1,16 @@
 package io.github.solcott.activitytracker.segmentimporter
 
 import io.github.solcott.activitytracker.lexicon.app.SegmentSource
-import io.github.solcott.activitytracker.location.SegmentCells
 import io.github.solcott.activitytracker.location.SegmentGeometry
+import org.locationtech.jts.geom.Envelope
+import org.locationtech.jts.index.quadtree.Quadtree
 
 /**
  * Drops candidates that duplicate another of their sport group and kind by the AppView's test ([SegmentGeometry.duplicates]), keeping an
  * agency's over OSM's (the land manager's statement of allowed use, in the public domain), the dataset given first's over a later one's
  * ([DatasetPrecedence]), a route relation's over a named way's, a whole trail over a stretch, a trail of one name over a parent trail of
- * sections, then the lower id. Only candidates whose ends share cells are compared, since a duplicate's ends lie within the test's distance
- * of each other's.
+ * sections, then the lower id. Kept candidates are held in a quadtree by their start, and only those starting within the test's distance of
+ * a candidate's start ([NearBox]) are compared with it, since a duplicate's ends lie within that distance of each other's.
  */
 internal object CandidateDedup {
     fun dedup(candidates: List<Candidate>, precedence: DatasetPrecedence = DatasetPrecedence.NONE): List<Candidate> =
@@ -18,7 +19,7 @@ internal object CandidateDedup {
             .values
             .flatMap { group ->
                 val kept = mutableListOf<Candidate>()
-                val byEnds = mutableMapOf<Pair<Long, Long>, MutableList<Candidate>>()
+                val byStart = Quadtree()
                 for (candidate in
                     group.sortedWith(
                         compareBy(
@@ -31,14 +32,10 @@ internal object CandidateDedup {
                         ),
                     )) {
                     val start = candidate.points.first()
-                    val end = candidate.points.last()
-                    val near =
-                        SegmentCells.cellsOf(start).flatMap { s -> SegmentCells.cellsOf(end).flatMap { e -> byEnds[s to e].orEmpty() } }
-                    if (near.any { SegmentGeometry.duplicates(candidate.points, it.points) }) continue
+                    val near = byStart.query(NearBox.around(start, SegmentGeometry.DUPLICATE_DISTANCE_M))
+                    if (near.any { SegmentGeometry.duplicates(candidate.points, (it as Candidate).points) }) continue
                     kept += candidate
-                    byEnds.getOrPut(SegmentCells.cellOf(start.lat, start.lng) to SegmentCells.cellOf(end.lat, end.lng)) {
-                        mutableListOf()
-                    } += candidate
+                    byStart.insert(Envelope(start.lng, start.lng, start.lat, start.lat), candidate)
                 }
                 kept
             }

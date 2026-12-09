@@ -59,7 +59,11 @@ private fun CardExtras(card: MetricCard, charts: ActivityCharts, missingZones: B
         DetailSection.HeartRate,
         DetailSection.Power -> {
             val zones = card.zones
-            if (zones != null) Zones(card.section, zones) else if (missingZones && onSetThresholds != null) MissingZones(onSetThresholds)
+            if (zones != null) {
+                Zones(card.section, zones)
+            } else if (card.asksThresholds(missingZones) && onSetThresholds != null) {
+                MissingZones(onSetThresholds)
+            }
         }
 
         DetailSection.Laps,

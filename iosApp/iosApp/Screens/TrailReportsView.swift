@@ -135,6 +135,8 @@ struct TrailPhotosView: View {
     @State private var confirmingBlock = false
     /// The labelled photos the viewer has chosen to see, by index.
     @State private var revealed: Set<Int> = []
+    /// The photo zoomed, by URL: zoom is the view's alone, as the shared gallery's is, and holds the pager still on that photo.
+    @State private var zoomedURL: String?
 
     var body: some View {
         let pages = state.pages
@@ -143,13 +145,19 @@ struct TrailPhotosView: View {
             state.content, errorKind: .LoadTrailReports, error: state.error, retry: retry, back: { send(TrailPhotosEvent.Back.shared) }
         ) {
             if !pages.isEmpty {
-                TabView(selection: Binding(get: { index }, set: { send(TrailPhotosEvent.Show(index: Int32($0))) })) {
-                    ForEach(Array(pages.enumerated()), id: \.offset) { offset, page in
-                        photo(page, index: offset).tag(offset)
+                if let zoomedURL, pages[index].url == zoomedURL {
+                    ZoomablePhoto(url: zoomedURL) { self.zoomedURL = nil }
+                        .ignoresSafeArea()
+                        .accessibilityLabel(photoDescription(pages[index]))
+                } else {
+                    TabView(selection: Binding(get: { index }, set: { send(TrailPhotosEvent.Show(index: Int32($0))) })) {
+                        ForEach(Array(pages.enumerated()), id: \.offset) { offset, page in
+                            photo(page, index: offset).tag(offset)
+                        }
                     }
+                    .tabViewStyle(.page(indexDisplayMode: .never))
+                    .ignoresSafeArea()
                 }
-                .tabViewStyle(.page(indexDisplayMode: .never))
-                .ignoresSafeArea()
             }
         } bar: {
             bar(pages.indices.contains(index) ? pages[index] : nil)
@@ -161,6 +169,7 @@ struct TrailPhotosView: View {
         .blockConfirmation(pages.indices.contains(index) ? pages[index] : nil, title: \.blockTitle, isPresented: $confirmingBlock) { _ in
             send(TrailPhotosEvent.Block.shared)
         }
+        .statusBarHidden(zoomedURL != nil)
         .reporting(state.reporting)
     }
 
@@ -229,10 +238,18 @@ struct TrailPhotosView: View {
         } else {
             RemoteImage(page.url, fits: true) { Color.clear }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
+                .onTapGesture { zoomedURL = page.url }
                 .accessibilityElement()
-                .accessibilityLabel(page.alt.map { Text(verbatim: $0) } ?? Text(.trailPhotosTitle))
-                .accessibilityAddTraits(.isImage)
+                .accessibilityLabel(photoDescription(page))
+                .accessibilityHint(Text(MediaGalleryTexts.shared.zoomHint))
+                .accessibilityAddTraits([.isImage, .isButton])
+                .accessibilityAction { zoomedURL = page.url }
         }
+    }
+
+    private func photoDescription(_ page: TrailPhotoPage) -> Text {
+        Text(LabelText.shared.photoDescription(alt: page.alt))
     }
 
     private func retry() {

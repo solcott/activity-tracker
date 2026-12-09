@@ -61,6 +61,18 @@ object SportTypeGroups {
     fun matching(query: String, source: TextSource, outdoorOnly: Boolean, usage: SportUsage): ImmutableList<SportTypeGroup> =
         matching(outdoorOnly, usage) { SportTypeSearch.matches(it, query, source) }
 
+    /**
+     * Whether a folding picker opens [category] at first: when its group in [groups] holds a type [isPicked] picks, so the sheet opens
+     * short with every pick in view. The rule both UIs' pickers seed their open categories by.
+     */
+    fun startsOpen(category: SportCategory, groups: List<SportTypeGroup>, isPicked: (ActivityType) -> Boolean): Boolean = groups.any {
+        it.category == category && it.types.any(isPicked)
+    }
+
+    /** [startsOpen] for the [picked] types, for a UI that reads the picks as a list (the native pickers). */
+    fun startsOpen(category: SportCategory, groups: List<SportTypeGroup>, picked: List<ActivityType>): Boolean =
+        startsOpen(category, groups) { it in picked }
+
     /** The catalog's categories with the types [keep] keeps of each, those left empty dropped, in [usage]'s order. */
     private fun ordered(usage: SportUsage, keep: (List<ActivityType>) -> List<ActivityType>): ImmutableList<SportTypeGroup> =
         usage

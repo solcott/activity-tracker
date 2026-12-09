@@ -19,6 +19,7 @@ import io.github.solcott.activitytracker.data.activity.PdsActivityTrackStore
 import io.github.solcott.activitytracker.data.activity.PrivacyZones
 import io.github.solcott.activitytracker.data.activity.RouteTrimmer
 import io.github.solcott.activitytracker.data.db.AppDatabase
+import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.divesites.DiveSitePublisher
 import io.github.solcott.activitytracker.data.divesites.DiveSiteRepository
@@ -457,6 +458,8 @@ open class ActivityTestBase {
         val sitePublisher: DiveSitePublisher,
         val names: SegmentNames,
         val quotes: QuotePosts,
+        /** The session the repositories write through, for a test that waits on its outbox's drain lock. */
+        val clients: SessionClients,
     )
 
     @Suppress("LongMethod") // Wires every store a test reaches for.
@@ -536,6 +539,7 @@ open class ActivityTestBase {
             DiveSitePublisher(clients, writer, outbox, diveSites, Clock.System),
             SegmentNames(clients, writer, outbox, Clock.System, feed.localPosts),
             QuotePosts(clients, writer, outbox, Clock.System, feed),
+            clients,
         )
     }
 }

@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.segment
 
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.lexicon.app.PathView
@@ -493,7 +494,7 @@ object TrailContributionTexts {
         SuggestionRow(
             uri = suggestion.uri.value,
             value = valueText(suggestion.detail, suggestion.value),
-            author = AppText.named("trail_suggested_by", AppText.written(suggestion.author.displayName ?: suggestion.author.handle.value)),
+            author = AppText.named("trail_suggested_by", AppText.written(suggestion.author.shownName)),
             totals = AppText.named("trail_vote_totals", AppText.whole(suggestion.up), AppText.whole(suggestion.down)),
             vote = suggestion.viewerVote?.direction,
             own = suggestion.author.did.value == viewerDid,

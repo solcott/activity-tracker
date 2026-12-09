@@ -32,6 +32,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.Tid
 import io.github.solcott.activitytracker.lexicon.app.ActivityMedia
 import io.github.solcott.activitytracker.lexicon.app.ActivityMediaView
+import io.github.solcott.activitytracker.lexicon.app.AppViewErrors
 import io.github.solcott.activitytracker.lexicon.app.ClubPinKind
 import io.github.solcott.activitytracker.lexicon.app.ClubPinRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadEmbed
@@ -140,7 +141,7 @@ class ClubDiscussionRepository(
                     try {
                         clients.appView.query(GetThread.method, GetThread.Params(uri)).thread
                     } catch (e: XrpcException) {
-                        if (e.error != NOT_FOUND || pending == null) throw e
+                        if (e.error != AppViewErrors.NOT_FOUND || pending == null) throw e
                         pending
                     }
                 applyTo(served.club, listOf(served), first = false).single()
@@ -318,12 +319,11 @@ class ClubDiscussionRepository(
         mutex.withLock { changes.updateAt(club.value, ClubDiscussionChanges(), change) }
     }
 
-    private fun notFound() = XrpcException(NOT_FOUND_STATUS, NOT_FOUND, "Thread not found")
+    private fun notFound() = XrpcException(NOT_FOUND_STATUS, AppViewErrors.NOT_FOUND, "Thread not found")
 
     private companion object {
         const val PIN_PAGE = 100
         const val NOT_FOUND_STATUS = 400
-        const val NOT_FOUND = "NotFound"
         const val FORBIDDEN = 403
         const val NOT_AUTHORIZED = "NotAuthorized"
     }

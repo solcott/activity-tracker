@@ -21,41 +21,24 @@ struct ProfileTabPicker: View {
     }
 }
 
-/// The athlete's posts the viewer may see, newest first, as native post cards a page at a time, laid out by Kotlin's `PagedShown` as
-/// the shared page's `pagedRefreshStatus` and `pagedFooter` lay them out: the first page's or a refresh's progress or failure, the cards,
-/// the empty message, and the next page's progress or failure. It asks for the next page once the last card shows. None while the viewer
-/// blocks the athlete.
+/// The athlete's posts the viewer may see, newest first, as native post cards a page at a time (`PagedRows`, by Kotlin's `PagedShown`
+/// as the shared page's `pagedRefreshStatus` and `pagedFooter` lay them out). None while the viewer blocks the athlete.
 struct ProfilePosts: View {
     let state: ProfileState
     let send: (any ProfileEvent) -> Void
-    @State private var lastShown = false
 
     var body: some View {
         if state.showsActivities {
-            let shown = PagedShown.Companion.shared.of(state: state.posts, errorKind: .LoadPosts)
-            let posts = state.posts.items.compactMap { $0 as? PostView }
-            if let above = shown.above {
-                PagedStatusRow(status: above, layout: .row) { send(ProfileEvent.RetryPosts.shared) }
+            PagedRows(
+                state.posts, items: state.posts.items.compactMap { $0 as? PostView }, errorKind: .LoadPosts, id: { $0.uri.value },
+                retry: { send(ProfileEvent.RetryPosts.shared) }, loadMore: { send(ProfileEvent.LoadMorePosts.shared) }
+            ) { post in
+                PostCardView(
+                    content: PostCardContent.Companion.shared.of(post: post, viewerDid: state.viewerDid, reason: nil),
+                    send: { send(ProfileEvent.Post(event: $0)) }, canReport: state.reporting.available)
+            } empty: {
+                EmptyMessage(ProfileTexts.shared.postsEmpty)
             }
-            ForEach(posts, id: \.uri.value) { post in
-                Section {
-                    PostCardView(
-                        content: PostCardContent.Companion.shared.of(post: post, viewerDid: state.viewerDid, reason: nil),
-                        send: { send(ProfileEvent.Post(event: $0)) }, canReport: state.reporting.available)
-                }
-                .onAppear { if post.uri.value == posts.last?.uri.value { lastShown = true } }
-                .onDisappear { if post.uri.value == posts.last?.uri.value { lastShown = false } }
-            }
-            if shown.showsEmpty {
-                EmptyMessage(ProfileTexts.shared.postsEmpty).listStatusRow()
-            }
-            if let below = shown.below {
-                PagedStatusRow(status: below, layout: .row) { send(ProfileEvent.RetryPosts.shared) }
-            }
-            Color.clear.frame(height: 0).listStatusRow()
-                .onChange(of: lastShown && state.posts.canLoadMore, initial: true) { _, wants in
-                    if wants { send(ProfileEvent.LoadMorePosts.shared) }
-                }
         }
     }
 }

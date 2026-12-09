@@ -110,9 +110,25 @@ class AuthRepository(
      * run, so a failure never leaves another domain's data behind.
      */
     suspend fun discardAccount(did: Did) {
-        for (cleanup in cleanups) {
-            runSuspendCatching { cleanup.signedOut(did) }.onFailure { e -> log.w(e) { "A sign-out cleanup failed" } }
+        runCleanups(did).forEach { e -> log.w(e) { "A sign-out cleanup failed" } }
+    }
+
+    /**
+     * Runs every domain's [AccountCleanup] for [did] in order, as leaving does (auth/leaving): one that fails doesn't stop the rest, but
+     * the first failure is thrown once they've all run, so the leave stops at its Discard step and runs it again on resume rather than
+     * deleting the athlete's spaces and repo with something of theirs still on the device.
+     */
+    suspend fun discardAccountOrThrow(did: Did) {
+        val failures = runCleanups(did)
+        failures.firstOrNull()?.let { first ->
+            failures.drop(1).forEach(first::addSuppressed)
+            throw first
         }
+    }
+
+    /** Runs every cleanup for [did], lowest [AccountCleanup.order] first, and returns what failed. */
+    private suspend fun runCleanups(did: Did): List<Throwable> = cleanups.mapNotNull { cleanup ->
+        runSuspendCatching { cleanup.signedOut(did) }.exceptionOrNull()
     }
 
     /** Whether some domain has work for [did] running that leaving must wait for ([AccountCleanup.holdsLeave]). */

@@ -44,6 +44,9 @@ object LabelText {
     /** The mark before each line of a bulleted list ("•"), which each UI draws with the line hanging beside it. */
     val bullet: AppText = AppText.named("text_bullet")
 
+    /** What a photo is read out as: its alt text, or "Photo" when it has none. Every photo view, gallery and tile, says the same. */
+    fun photoDescription(alt: String?): AppText = alt?.takeIf { it.isNotBlank() }?.let(AppText::written) ?: AppText.named("details_photo")
+
     /** An account handle with its `@` prefix. */
     fun handle(handle: String): AppText = AppText.named("handle_format", AppText.written(handle))
 

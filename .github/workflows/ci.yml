@@ -96,12 +96,13 @@ jobs:
   # is the only place a contract that no longer exports to Swift, a stub the stub check rejects or a broken Swift file fails. Beside
   # `check`, not after it, and skipped with it. It then runs the app's Swift unit tests on a simulator (ui/ios-native-shell).
   # On the Xcode 27 image, since Nuke 14 needs Swift 6.4 (Xcode 27) and macos-26 has only Xcode 26. The Xcode is named, not the image's
-  # default, so a new default doesn't change the toolchain under us: the one developers build with.
+  # default, so a new default doesn't change the toolchain under us: the one developers build with. A run that gets nothing from the
+  # Gradle build cache, on a slow runner, takes about 50 minutes (a 32-minute build, then the simulator's first boot and the tests).
   ios:
     needs: preflight
     if: needs.preflight.outputs.code == 'true'
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
 
@@ -133,17 +134,9 @@ jobs:
       - name: Lint the iOS app's Swift
         run: ./gradlew lintSwift
 
-      # Its build phase runs :iosExport:embedSwiftExportForXcode and :iosExport:checkSwiftExportStubs, then Xcode compiles the generated
-      # Swift and the app's own. The ad-hoc signature needs no team and no secret.
-      - name: Build the iOS app
-        run: |
-          xcodebuild -version
-          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' CODE_SIGN_IDENTITY=- build
-
-      # The app's Swift unit tests (Swift Testing, in iosApp/iosAppTests), on an iPhone simulator of the newest runtime the runner has
-      # that the app supports. They run inside the app, so the app is signed as above.
-      - name: Run the iOS app's Swift tests
+      # The iPhone simulator the tests run on, of the newest runtime the runner has that the app supports. Picked before the build, which
+      # builds for it: a build for the generic destination isn't reused by a test on a device, so `test` built everything again.
+      - name: Pick a simulator
         run: |
           udid=$(xcrun simctl list devices available --json | jq -r '
             .devices | to_entries
@@ -152,5 +145,19 @@ jobs:
             | map(select(.value | length > 0))
             | sort_by(.key) | last | .value[0].udid')
           echo "Simulator: $udid"
+          echo "IOS_SIMULATOR=$udid" >> "$GITHUB_ENV"
+
+      # The app and its tests, built once. Its build phase runs :iosExport:embedSwiftExportForXcode and :iosExport:checkSwiftExportStubs,
+      # then Xcode compiles the generated Swift and the app's own. The ad-hoc signature needs no team and no secret.
+      - name: Build the iOS app
+        run: |
+          xcodebuild -version
           xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -sdk iphonesimulator \
-            -destination "platform=iOS Simulator,id=$udid" CODE_SIGN_IDENTITY=- test
+            -destination "platform=iOS Simulator,id=$IOS_SIMULATOR" CODE_SIGN_IDENTITY=- build-for-testing
+
+      # The app's Swift unit tests (Swift Testing, in iosApp/iosAppTests), from the build above. They run inside the app, so the app is
+      # signed as above.
+      - name: Run the iOS app's Swift tests
+        run: |
+          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -sdk iphonesimulator \
+            -destination "platform=iOS Simulator,id=$IOS_SIMULATOR" CODE_SIGN_IDENTITY=- test-without-building

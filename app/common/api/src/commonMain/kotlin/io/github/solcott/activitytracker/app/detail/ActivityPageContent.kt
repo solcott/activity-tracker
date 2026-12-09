@@ -269,7 +269,14 @@ data class MetricCard(
     val mark: String? = null,
     /** The speed card's, on a sport timed by pace: it's titled Pace, and its figures and chart give pace. Null elsewhere. */
     val pace: PaceKind? = null,
-)
+) {
+    /**
+     * Whether the card asks for thresholds in place of its zones, with Set thresholds, given that the activity has none ([missingZones]):
+     * the heart rate and power cards, the ones that show time in zones.
+     */
+    fun asksThresholds(missingZones: Boolean): Boolean =
+        missingZones && (section == DetailSection.HeartRate || section == DetailSection.Power)
+}
 
 /** What a pace is per. */
 enum class PaceKind {

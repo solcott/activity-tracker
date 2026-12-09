@@ -1,5 +1,7 @@
 import AppCommonApi
+import Nuke
 import SwiftUI
+import UIKit
 
 /// A full-screen gallery on black (an activity's photos, a trail's): its pages (`pages`, once the load has something to show), and over
 /// them `bar` at the top and, at the bottom, the load's refresh status, a failed action (`error`) and the shown photo's `caption`. Dark
@@ -103,5 +105,84 @@ struct GalleryChrome<MenuItems: View>: View {
             }
         }
         .foregroundStyle(.white)
+    }
+}
+
+/// A photo in a scroll view that pinches, double taps and pans, as the shared galleries' zoomed photo does (an activity's, a trail's); a single tap (`tap`) leaves
+/// zoom. A fresh view each time, so leaving zoom resets the scale. Its picture is the same request `RemoteImage` makes.
+struct ZoomablePhoto: UIViewRepresentable {
+    let url: String
+    let tap: () -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(tap: tap) }
+
+    func makeUIView(context: Context) -> ZoomScrollView {
+        let scroll = ZoomScrollView()
+        scroll.backgroundColor = .black
+        scroll.minimumZoomScale = 1
+        scroll.maximumZoomScale = 5
+        scroll.showsHorizontalScrollIndicator = false
+        scroll.showsVerticalScrollIndicator = false
+        scroll.contentInsetAdjustmentBehavior = .never
+        scroll.delegate = context.coordinator
+        let image = UIImageView()
+        image.contentMode = .scaleAspectFit
+        image.isUserInteractionEnabled = true
+        scroll.addSubview(image)
+        scroll.image = image
+        context.coordinator.image = image
+        let double = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.doubleTapped(_:)))
+        double.numberOfTapsRequired = 2
+        let single = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tapped))
+        single.require(toFail: double)
+        scroll.addGestureRecognizer(double)
+        scroll.addGestureRecognizer(single)
+        if let request = RemoteImages.request(for: url) {
+            Task { @MainActor in image.image = try? await ImagePipeline.shared.image(for: request) }
+        }
+        return scroll
+    }
+
+    func updateUIView(_ scroll: ZoomScrollView, context: Context) {
+        context.coordinator.tap = tap
+    }
+
+    /// A scroll view that fits its photo to its bounds whenever it lays out unzoomed, since it has no size when it's made.
+    final class ZoomScrollView: UIScrollView {
+        weak var image: UIImageView?
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            if zoomScale == 1, let image, image.frame.size != bounds.size {
+                image.frame = CGRect(origin: .zero, size: bounds.size)
+                contentSize = bounds.size
+            }
+        }
+    }
+
+    final class Coordinator: NSObject, UIScrollViewDelegate {
+        var tap: () -> Void
+        weak var image: UIImageView?
+
+        init(tap: @escaping () -> Void) {
+            self.tap = tap
+        }
+
+        func viewForZooming(in scrollView: UIScrollView) -> UIView? { image }
+
+        @objc func tapped() { tap() }
+
+        @objc func doubleTapped(_ recognizer: UITapGestureRecognizer) {
+            guard let scroll = recognizer.view as? UIScrollView else { return }
+            if scroll.zoomScale > 1 {
+                scroll.setZoomScale(1, animated: true)
+            } else {
+                let point = recognizer.location(in: image)
+                let size = CGSize(width: scroll.bounds.width / 2.5, height: scroll.bounds.height / 2.5)
+                scroll.zoom(
+                    to: CGRect(x: point.x - size.width / 2, y: point.y - size.height / 2, width: size.width, height: size.height),
+                    animated: true)
+            }
+        }
     }
 }

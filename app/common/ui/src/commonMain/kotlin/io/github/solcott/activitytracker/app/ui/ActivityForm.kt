@@ -160,7 +160,7 @@ private fun FiguresCard(
 /** Photos: the count on the card's first line, then each photo with its remove button and the Add tile, in a row that scrolls. */
 @Composable
 private fun PhotosCard(fields: ActivityDetailsFields, enabled: Boolean) {
-    val remaining = fields.maxMedia - fields.media.size
+    val remaining = fields.photosLeft
     val picks = rememberPhotoPicks(remaining) { fields.eventSink(DetailsEvent.PhotosPicked(it)) }
     AppCard(Modifier.fillMaxWidth().testTag(ActivityFormTags.PHOTOS)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
