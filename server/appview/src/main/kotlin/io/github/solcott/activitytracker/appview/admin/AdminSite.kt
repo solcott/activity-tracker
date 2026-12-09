@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.appview.admin
 import com.github.benmanes.caffeine.cache.Cache
 import com.github.benmanes.caffeine.cache.Caffeine
 import io.github.solcott.activitytracker.appview.AppViewConfig
+import io.github.solcott.activitytracker.appview.ops.AdminPlacement
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.atproto.oauth.PendingAuthorization
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
@@ -47,6 +48,8 @@ class AdminSite(
     private val oauth: AdminOAuth,
     pages: List<AdminPage> = emptyList(),
     private val clock: Clock = Clock.System,
+    /** Whether this process answers, or hands each request to the worker lock's holder (dev/appview-roles). */
+    private val placement: AdminPlacement = AdminPlacement.HERE,
 ) {
     val sessions = AdminSessionStore(db, clock)
     val audit = AdminAudit(db, clock)
@@ -70,6 +73,7 @@ class AdminSite(
     /** Mounts the site under `/admin`. */
     fun install(parent: Route) {
         parent.route("/admin") {
+            install(placedOn(placement))
             install(AdminHeaders)
             staticRoutes()
             signInRoutes()
@@ -272,6 +276,35 @@ class AdminSite(
  * Every `/admin` response: no framing, scripts and styles from the AppView only, never cached, and no referrer to other sites. Not
  * `no-referrer`: Chrome then sends `Origin: null` on form posts, which [sameOrigin] refuses.
  */
+/**
+ * Answers here only where [placement] says so: else asks Fly's proxy to replay the request on the lock holder's machine, or answers 503
+ * while no machine holds it. A request Fly already replayed (`fly-replay-src`) is never sent on again, so two standbys can't loop it.
+ */
+private fun placedOn(placement: AdminPlacement) =
+    createRouteScopedPlugin("AdminPlacement") {
+        onCall { call ->
+            when (val placed = placement.place()) {
+                AdminPlacement.Placement.Here -> Unit
+                is AdminPlacement.Placement.Replay ->
+                    if (call.request.headers[FLY_REPLAY_SRC] == null) {
+                        call.response.headers.append(FLY_REPLAY, "instance=${placed.machine}")
+                        call.respondText("", status = HttpStatusCode.Conflict)
+                    } else {
+                        call.unavailable()
+                    }
+                AdminPlacement.Placement.Unavailable -> call.unavailable()
+            }
+        }
+    }
+
+private suspend fun ApplicationCall.unavailable() {
+    response.headers.append(HttpHeaders.RetryAfter, "5")
+    respondText("The admin site's worker is starting; try again in a few seconds.", status = HttpStatusCode.ServiceUnavailable)
+}
+
+private const val FLY_REPLAY = "fly-replay"
+private const val FLY_REPLAY_SRC = "fly-replay-src"
+
 private val AdminHeaders =
     createRouteScopedPlugin("AdminHeaders") {
         onCall { call ->

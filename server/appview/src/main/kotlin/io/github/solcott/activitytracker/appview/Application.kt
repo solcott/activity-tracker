@@ -64,6 +64,7 @@ import io.github.solcott.activitytracker.appview.labels.LabelSubscriber
 import io.github.solcott.activitytracker.appview.labels.LabelVerifier
 import io.github.solcott.activitytracker.appview.moderation.ModeratorSubjects
 import io.github.solcott.activitytracker.appview.moderation.OzoneClient
+import io.github.solcott.activitytracker.appview.ops.AdminPlacement
 import io.github.solcott.activitytracker.appview.ops.AppViewMetrics
 import io.github.solcott.activitytracker.appview.ops.AppViewRole
 import io.github.solcott.activitytracker.appview.ops.Readiness
@@ -175,7 +176,9 @@ fun main() {
             // stopped. Only its workers wait for it; the server, probes included, is up meanwhile, so a rolling deploy can go ahead.
             val workerLock =
                 if (AppViewRole.WORKER in config.roles) {
-                    async { WorkerLock.acquireOrExit(config.databaseUrl, config.databaseUser, config.databasePassword) }
+                    async {
+                        WorkerLock.acquireOrExit(config.databaseUrl, config.databaseUser, config.databasePassword, config.flyMachineId)
+                    }
                 } else {
                     null
                 }
@@ -208,6 +211,7 @@ fun main() {
                 places = PlaceSearchViews.of(config.placeSearch, outbound.http),
                 adminOAuth = health?.let { AtprotoAdminOAuth(guarded, identity) },
                 adminPages = health?.let { adminPages(config, db, indexer, it, accounts, clubDomains) }.orEmpty(),
+                adminPlacement = AdminPlacement.of(workerLock, config.flyMachineId) { WorkerLock.holderOf(db) },
                 metrics = metrics,
                 serveApi = AppViewRole.API in config.roles,
                 clubDomains = clubDomains,
@@ -421,6 +425,8 @@ fun Application.appView(
     adminOAuth: AdminOAuth? = null,
     /** The operator pages the admin site shows besides its home and audit log. */
     adminPages: List<AdminPage> = emptyList(),
+    /** Which machine answers the admin site: this one, or the worker lock's holder (dev/appview-roles). */
+    adminPlacement: AdminPlacement = AdminPlacement.HERE,
     /** The readiness check `/xrpc/_ready` answers; a ping of [db] in production. */
     readiness: Readiness = Readiness(db),
     /** Times requests into the metrics, when the metrics port is configured. */
@@ -441,7 +447,7 @@ fun Application.appView(
     metrics?.let { installRequestMetrics(it) }
     installRateLimits(config.rateLimits)
     installStatusPages()
-    val admin = adminOAuth?.takeIf { config.admins.isNotEmpty() }?.let { AdminSite(config, db, it, adminPages) }
+    val admin = adminOAuth?.takeIf { config.admins.isNotEmpty() }?.let { AdminSite(config, db, it, adminPages, placement = adminPlacement) }
     routing {
         // Mounted beside the rest, outside its any-host CORS: no other origin may read an admin page (admin/admin-site).
         admin?.install(this)
