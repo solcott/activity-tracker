@@ -40,6 +40,13 @@ Upstream rules this has to honour: lower rkey wins, and only the `createdWith` a
 
 **10. Hashing.** `originalFileSha256` uses the `sha256` `core/atproto` already has (cryptography-kotlin), hex-encoded as the lexicon asks: no new library.
 
+**11. As built.** Five choices the implementation made where the plan was open or turned out otherwise:
+- *Altitude from the athlete's own track.* The Public streams record holds no position per sample, so altitude is read from the `self` track at the point nearest each kept route point. It is written only when the Map category is Public, so it reveals nothing the route doesn't.
+- *Known-off skips queueing.* `FormyMirror.sharing` holds the setting as this session last read or saved it, loaded at session start (`SessionRunner`). While it's known off, no change queues `syncFormy`: turning it off withdrew every record of ours, and turning it on backfills them all. While it's unknown (before the first read), syncs are queued and decide from the stored setting when sent.
+- *One bulk operation, not two (replacing decision 5).* `formyBulk` carries only the athlete's choice and, on each attempt, lists the for-my records and the Public activities and writes or deletes what differs, in `applyWrites` batches. Reading what's stored stands in for a cursor: an interrupted run resumes by finding less to do. Queuing one drops an unsent one of either direction.
+- *The other app named by host.* The delete confirmation names another app by its client id's host (`treeline.world`), read from the for-my record at the activity's rkey when the page opens, rather than fetching the app's client metadata for its name, which would need the AppView's guarded fetcher.
+- *Dedup checked once, when the rkey is chosen.* A single save looks up and re-checks the candidate rkey (another app's record still there, no activity of ours in the repo or any tier) just before it's queued. A batch does both when its plan is made, since the plan fixes its rkeys for resuming, and items in combine groups, zone-less files and items kept from a failed run keep theirs. The listing and each check have a 3 s budget (`FormyMirror.LOOKUP_TIMEOUT`); past it the save goes ahead with fresh rkeys.
+
 ## Risks / Trade-offs
 
 - [A leak if a new detail category isn't handled] → The projection reads only `layout.record`. A test runs every `DetailCategory` at each narrower tier and asserts its fields are absent.
