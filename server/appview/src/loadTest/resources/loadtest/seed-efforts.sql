@@ -9,8 +9,10 @@ FROM segments WHERE status = 'active' AND sport IN ('run', 'ride');
 CREATE INDEX ON lt_seg (sport, idx);
 ANALYZE lt_seg;
 CREATE UNLOGGED TABLE lt_segn AS SELECT sport, count(*)::int AS m FROM lt_seg GROUP BY sport;
+-- Imported history has no efforts, so boards stay comparable with runs seeded before imports were.
 CREATE UNLOGGED TABLE lt_eff_act AS
-SELECT a.* FROM lt_act a JOIN segment_prefs p ON p.did = pg_temp.did(a.author) WHERE a.sport IN ('run', 'ride') AND p.matching;
+SELECT a.* FROM lt_act a JOIN segment_prefs p ON p.did = pg_temp.did(a.author)
+WHERE a.sport IN ('run', 'ride') AND p.matching AND a.batch IS NULL;
 CREATE UNLOGGED TABLE lt_eff AS
 SELECT a.k, a.uri AS activity_uri, a.author, a.sport, a.tier, a.started, a.elapsed, g,
        floor(n.m * power(random(), 2.5))::int AS idx,

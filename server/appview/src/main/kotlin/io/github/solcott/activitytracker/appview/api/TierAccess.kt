@@ -56,6 +56,19 @@ internal fun visibleTo(
 internal fun TierRow.rowsVisibleTo(viewer: Did?, viewerSets: Boolean = false): Op<Boolean> =
     visibleTo(viewer, visibility, authorDid, servedRecord, servedCid, viewerSets)
 
+/**
+ * [visibleTo] for a timeline's rows (timeline-at-scale D3), whose authors are [viewer] or athletes they effectively follow: an effective
+ * follow holds no block either way ([effectiveFollow]), so [admits]' follower and block checks already hold, and only Mutuals' follow back
+ * is checked per row. Only for rows limited to those authors ([ownOrFollowed]); `RuleParityTest` compares it with [visibleTo] over them.
+ */
+internal fun timelineVisibleTo(viewer: Did): Op<Boolean> {
+    val me = stringParam(viewer.value)
+    val author = Activities.authorDid
+    val followedBack = followExists((Follows.authorDid eq author) and (Follows.subjectDid eq me))
+    return tierAdmits(me, Activities.visibility, author, follower = Op.TRUE, followedBack = followedBack, unblocked = Op.TRUE) and
+        served(me, author, Activities.uri, Activities.cid)
+}
+
 /** A viewer in a block with the athlete ([blocked]) is admitted to nothing of theirs, Public included. */
 private fun admits(viewer: Expression<String>, visibility: Column<String>, author: Column<String>): Op<Boolean> =
     tierAdmits(

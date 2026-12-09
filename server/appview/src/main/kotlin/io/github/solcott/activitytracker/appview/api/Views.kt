@@ -88,7 +88,7 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
         // Posts and reposts only unfiltered: they have no sport or start (feed/feed-filter).
         val postAuthors = ownOrFollowed(Posts.authorDid, viewer.value, followed)
         val posts = postAuthors and notMuted(viewer, Posts.authorDid) and postRows(viewer)
-        cardedTimeline(shown and feedRows(viewer), TimelinePosts(posts, postAuthors, followed), params.limit, params.cursor, viewer)
+        cardedTimeline(shown and timelineFeedRows(viewer), TimelinePosts(posts, postAuthors, followed), params.limit, params.cursor, viewer)
     }
 
     /** [GetAuthorPosts]: an athlete's posts the viewer may see, newest first; blocks hide them, mutes don't (feed/posts). */
@@ -122,23 +122,22 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
         viewer: Did,
     ): GetTimeline.Output {
         val pageSize = Paging.clamp(limit)
-        val batches = cardBatches(rows)
         val after = cursor?.let(::parseCursor)
-        val activityRows =
-            Activities.selectAll()
-                .where { rows and notCollapsedInto(batches) and keysetBefore(Activities.sortAt, Activities.uri, cursor) }
-                .orderBy(Activities.sortAt to SortOrder.DESC, Activities.uri to SortOrder.DESC)
-                .limit(pageSize)
-                .toList()
-        val postRows = postPage(posts.rows and notRepostedLater(viewer, posts.followed), pageSize, cursor)
+        val walk = TimelineWalk(viewer.value, firstPage = cursor == null)
+        val batches = PageCards(this, rows, walk::read)
+        val activityRows = batches.activityPage(pageSize, cursor)
+        val postRows = postPage(posts.rows and notRepostedLater(viewer, posts.followed) and walk.named(Posts.authorDid), pageSize, cursor)
         val repostRows = timelineRepostPage(viewer, posts.followed, posts.authors, pageSize, cursor)
-        val cards = batches.filter { after == null || it.postedAt < after.sort || (it.postedAt == after.sort && it.key < after.key) }
-        val entries =
+        val order = compareByDescending<Triple<Long, String, Any>> { it.first }.thenByDescending { it.second }
+        val others =
             (activityRows.map { Triple(it[Activities.sortAt], it[Activities.uri], it) } +
                     postRows.map { Triple(it[Posts.sortAt], it[Posts.uri], PostRow(it)) } +
-                    repostRows.map { Triple(it[Reposts.sortAt], it[Reposts.uri], RepostRow(it)) } +
-                    cards.map { Triple(it.postedAt, it.key, it) })
-                .sortedWith(compareByDescending<Triple<Long, String, Any>> { it.first }.thenByDescending { it.second })
+                    repostRows.map { Triple(it[Reposts.sortAt], it[Reposts.uri], RepostRow(it)) })
+                .sortedWith(order)
+        // Cards below the page's lowest other entry can't be on it, so only those at or above it are needed (timeline-at-scale D2).
+        val lowest = others.getOrNull(pageSize - 1)?.let { SortCursor(it.first, it.second) }
+        val cards = batches.cardsBefore(after, lowest)
+        val entries = (others + cards.map { Triple(it.postedAt, it.key, it) }).sortedWith(order)
         val page = entries.take(pageSize)
         val views = hydrate(page.mapNotNull { it.third as? ResultRow }, viewer).associateBy { it.uri.value }
         val pageReposts = page.mapNotNull { (it.third as? RepostRow)?.row }
@@ -162,7 +161,12 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
         val next =
             page
                 .takeIf {
-                    entries.size > pageSize || activityRows.size == pageSize || postRows.size == pageSize || repostRows.size == pageSize
+                    entries.size > pageSize ||
+                        activityRows.size == pageSize ||
+                        postRows.size == pageSize ||
+                        repostRows.size == pageSize ||
+                        // Only cards may lie past a page of other entries; asked last, since it reads the whole history.
+                        (lowest != null && batches.anyBefore(lowest))
                 }
                 ?.last()
                 ?.let { cursorOf(it.first, it.second) }
@@ -526,6 +530,15 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
  * list's latest activity ([latestActivities]) follows it too, so a list row never shows an activity a feed leaves out.
  */
 internal fun feedRows(viewer: Did?): Op<Boolean> = listedActivityRows(viewer) and shownInFeeds()
+
+/**
+ * [feedRows] for the unfiltered timeline, whose rows are already limited to the viewer and their effective follows: [timelineVisibleTo] in
+ * place of [visibleTo] (timeline-at-scale D3).
+ */
+private fun timelineFeedRows(viewer: Did): Op<Boolean> =
+    (if (TimelineWalk.scopedAdmits) timelineVisibleTo(viewer) else visibleTo(viewer)) and
+        unhidden(viewer, Activities.authorDid, Activities.uri) and
+        shownInFeeds()
 
 /**
  * The activity rows a list or count may show [viewer]: those they may see ([visibleTo]) and not hidden from them by a label on the activity
