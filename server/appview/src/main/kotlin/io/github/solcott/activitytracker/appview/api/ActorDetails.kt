@@ -54,9 +54,14 @@ internal fun JdbcTransaction.follows(author: String, subject: String): Boolean =
 internal fun effectivelyFollows(author: Expression<String>, subject: Expression<String>): Op<Boolean> =
     (Follows.authorDid eq author) and (Follows.subjectDid eq subject) and effectiveFollow()
 
+/**
+ * [author]'s [Follows] rows that count ([effectiveFollow]): the where-clause of [effectivelyFollowedBy], for queries that read more of
+ * them.
+ */
+internal fun effectivelyFollowing(author: String): Op<Boolean> = (Follows.authorDid eq author) and effectiveFollow()
+
 /** The accounts [author] effectively follows ([effectiveFollow]), as a subquery: they may follow more than a query takes parameters. */
-internal fun effectivelyFollowedBy(author: String): Query =
-    Follows.select(Follows.subjectDid).where { (Follows.authorDid eq author) and effectiveFollow() }
+internal fun effectivelyFollowedBy(author: String): Query = Follows.select(Follows.subjectDid).where { effectivelyFollowing(author) }
 
 /** The accounts that effectively follow [subject] ([effectiveFollow]), as a subquery: [effectivelyFollowedBy]'s mirror. */
 internal fun effectiveFollowersOf(subject: String): Query =

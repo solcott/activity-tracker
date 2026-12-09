@@ -17,4 +17,13 @@ object ChangeTexts {
         val more = names.size - max
         return if (more <= 0) shown else AppText.Plural("edit_changes_and_more", more, persistentListOf(shown, AppText.whole(more)))
     }
+
+    /** The second line while [problem] holds Save back ("Fix Max heart rate to save"), else [names] as [line] gives them. */
+    fun line(names: List<AppText>, problem: AppText?): AppText = problem ?: line(names)
+
+    /**
+     * Whether an edit form's Save can be pressed ([SavesChanges.canSave]): what it edits has [loaded], something [changed], every field
+     * holds a value it takes ([valid]), and no save is running ([saving]).
+     */
+    fun canSave(loaded: Boolean, changed: Boolean, valid: Boolean, saving: Boolean): Boolean = loaded && changed && valid && !saving
 }

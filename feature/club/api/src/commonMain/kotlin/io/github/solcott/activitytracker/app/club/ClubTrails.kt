@@ -11,7 +11,6 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.DayText
 import io.github.solcott.activitytracker.app.text.DurationText
-import io.github.solcott.activitytracker.app.ui.StatusKind
 import io.github.solcott.activitytracker.app.ui.StatusMark
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipState
@@ -60,7 +59,7 @@ data class ClubTrailRow(
 
     /** The status as a status badge: Closed in the error tint with the closed symbol, Open with the check. */
     val statusMark: StatusMark
-        get() = StatusMark(status, if (closed) StatusKind.Closed else StatusKind.Open)
+        get() = StatusMark.trail(closed)
 
     /** What the badge reads as for a member who may post. */
     val changeStatus: AppText

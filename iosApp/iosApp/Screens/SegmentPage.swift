@@ -3,7 +3,7 @@ import SwiftUI
 /// A segment's page (segments/segment-page, segments/segment-efforts, segments/segment-elevation, segments/segment-names,
 /// segments/segment-mayors, segments/segment-leaderboards), drawn from the states `SegmentPresenter` publishes, as the shared page lays it
 /// out (ui/card-pages): its line on the native route map filling the page, and over it a sheet (`MapSheetLayout`) headed by the segment's
-/// place sign (`PlaceSignView`: what it is, its name, its status and figures, "originally" its old name and the trails it lies on), on a
+/// place sign (`PlacePageLayout`, `PlaceSignView`: what it is, its name, its status and figures, "originally" its old name and the trails it lies on), on a
 /// wider window the sign and the list in a 380-point column beside the map. The sheet's list, in the shared page's order: who looks after
 /// it, the segment group's choices, the Leaderboard and Mayor cards for an active run, the viewer's efforts, its Conditions
 /// (`TrailConditionsSection`, segments/trail-reports, with the report sheet over the page), the native elevation chart (`LineChartView`)
@@ -17,24 +17,19 @@ import SwiftUI
 struct SegmentPage: View {
     let state: SegmentState
     @Environment(\.stats) private var stats
-    /// Whether the sign and list are a column beside the map (`SidePane`'s rule), rather than a sheet over it.
-    @State private var wide = false
-    /// Where the sheet rests over the map on a phone.
-    @State private var detent = MapSheetDetent.middle
 
     var body: some View {
         ContentStateView(state.content, errorKind: .LoadSegment, retry: retry) {
             // The segment is read from the typed getter, never from the content's erased value.
-            if let segment = state.segment {
-                loaded(segment)
+            if let segment = state.segment, let sign = state.sign(units: stats.units) {
+                PlacePageLayout(sign: sign, routeMap: state.routeMap) {
+                    SegmentSignLines(state: state, style: PlaceSignStyle.of(sign.look)) { send(SegmentEvent.OpenTrail(uri: $0)) }
+                } list: {
+                    list(segment)
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .onGeometryChange(for: Bool.self) {
-            SidePane.fits($0.size)
-        } action: {
-            wide = $0
-        }
         .cardSpacing()
         .pageTitle(
             Text(verbatim: state.segment.map { PlaceNameTexts.shared.currentName(segment: $0) } ?? ""), titleShown: state.segment == nil
@@ -48,46 +43,6 @@ struct SegmentPage: View {
         .placeNames(state.names)
         .trailSheets(state.trail)
         .trailReportSheet(state.reports)
-    }
-
-    @ViewBuilder private func loaded(_ segment: SegmentView) -> some View {
-        if let sign = state.sign(units: stats.units) {
-            if wide {
-                HStack(spacing: 0) {
-                    VStack(spacing: 0) {
-                        signView(sign)
-                        list(segment)
-                    }
-                    .frame(width: PlacePage.paneWidth)
-                    .frame(maxHeight: .infinity, alignment: .top)
-                    Divider()
-                    map(coveredTop: 0, coveredBottom: 0)
-                }
-            } else {
-                MapSheetLayout(detent: $detent, grabberColor: PlaceSignStyle.of(sign.look).muted) { top, bottom in
-                    map(coveredTop: top, coveredBottom: bottom)
-                } sheet: {
-                    list(segment)
-                } head: {
-                    signView(sign)
-                }
-            }
-        }
-    }
-
-    private func signView(_ sign: PlaceSign) -> some View {
-        PlaceSignView(sign: sign) {
-            SegmentSignLines(state: state, style: PlaceSignStyle.of(sign.look)) { send(SegmentEvent.OpenTrail(uri: $0)) }
-        }
-    }
-
-    /// The segment's line filling the page, framed between the bars and the sheet where it opens.
-    @ViewBuilder private func map(coveredTop: CGFloat, coveredBottom: CGFloat) -> some View {
-        if let map = state.routeMap {
-            RouteMapView(map: map, height: nil, interactive: true, overlayTop: coveredTop, overlayBottom: coveredBottom)
-        } else {
-            Color(.secondarySystemBackground)
-        }
     }
 
     private func list(_ segment: SegmentView) -> some View {
@@ -168,17 +123,14 @@ struct SegmentPage: View {
     }
 }
 
-/// The sign's own lines under the name (segments/segment-page): "originally" its old name, and "on" the trails it lies on, each opening
-/// its Trail page, underlined in the sign's ink.
+/// The sign's own line under the name (segments/segment-page): "on" the trails it lies on, each opening its Trail page, underlined in the
+/// sign's ink.
 private struct SegmentSignLines: View {
     let state: SegmentState
     let style: PlaceSignStyle
     let openTrail: (AtUri) -> Void
 
     var body: some View {
-        if let original = state.originalName {
-            Text(PlaceNameTexts.shared.originally(original: original)).font(.subheadline).foregroundStyle(style.muted).padding(.top, 4)
-        }
         let trails = state.shownTrails
         if !trails.isEmpty {
             FlowRow(spacing: 6, lineSpacing: 4) {
@@ -195,11 +147,6 @@ private struct SegmentSignLines: View {
             .padding(.top, 4)
         }
     }
-}
-
-/// What the place pages (segment, trail, dive site) share: the column's width beside the map on a wide window, as the shared pages' 380dp.
-enum PlacePage {
-    static let paneWidth: CGFloat = 380
 }
 
 /// The segment group's sport groups as a menu chip and the shown group's directions as a segmented choice (segments/segment-groups); choosing one
@@ -253,26 +200,22 @@ private struct SegmentBoards: View {
     let send: (any SegmentEvent) -> Void
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .top, spacing: 16) { cards }
-            VStack(alignment: .leading, spacing: 12) { cards }
-        }
-    }
-
-    @ViewBuilder private var cards: some View {
         let texts = SegmentPageTexts.shared
         let board = state.leaderboard
-        LeaderCardView(
-            title: texts.leaderboard, leader: board?.leader?.athlete, value: board?.leader.map { texts.leaderboardValue(entry: $0) },
-            none: board.map { _ in texts.leaderboardNone }, own: board?.viewer.map { texts.leaderboardYours(entry: $0) }, stacked: true
-        ) { send(SegmentEvent.OpenLeaderboard.shared) }
-        .frame(minWidth: 150, maxWidth: .infinity, alignment: .leading)
-        if let mayor = state.mayor {
+        LeaderCardsRow(spacing: 16) {
             LeaderCardView(
-                title: texts.mayorTitle, leader: mayor.leader?.athlete, value: mayor.leader.map { texts.mayorValue(entry: $0) },
-                none: texts.mayorNone, own: mayor.viewer.map { texts.mayorYours(entry: $0) }, stacked: true
-            ) { send(SegmentEvent.OpenMayors.shared) }
-            .frame(minWidth: 150, maxWidth: .infinity, alignment: .leading)
+                title: texts.leaderboard, leader: board?.leader?.athlete, value: board?.leader.map { texts.leaderboardValue(entry: $0) },
+                none: board.map { _ in texts.leaderboardNone }, own: board?.viewer.map { texts.leaderboardYours(entry: $0) },
+                stacked: true
+            ) { send(SegmentEvent.OpenLeaderboard.shared) }
+            .leaderCardFrame()
+            if let mayor = state.mayor {
+                LeaderCardView(
+                    title: texts.mayorTitle, leader: mayor.leader?.athlete, value: mayor.leader.map { texts.mayorValue(entry: $0) },
+                    none: texts.mayorNone, own: mayor.viewer.map { texts.mayorYours(entry: $0) }, stacked: true
+                ) { send(SegmentEvent.OpenMayors.shared) }
+                .leaderCardFrame()
+            }
         }
     }
 }

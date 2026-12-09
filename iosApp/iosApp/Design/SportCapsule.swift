@@ -16,3 +16,25 @@ struct SportCapsule<Content: View>: View {
             .accessibilityElement(children: .combine)
     }
 }
+
+/// The capsule that adds a sport (a profile's Add sports, Edit profile's Add), as the shared one: the add icon and `title` in the accent,
+/// in `SportCapsule`'s hairline capsule, a button. The caller picks the button style its row needs.
+struct AddSportCapsule: View {
+    private let title: any AppText
+    private let action: () -> Void
+
+    init(_ title: any AppText, action: @escaping () -> Void) {
+        self.title = title
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            SportCapsule {
+                Image(AppIcon.add).imageScale(.small)
+                Text(title)
+            }
+            .foregroundStyle(.tint)
+        }
+    }
+}

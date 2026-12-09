@@ -14,6 +14,13 @@ struct AddRow: View {
         self.action = action
     }
 
+    /// A row whose words are Kotlin's.
+    init(_ title: any AppText, help: (any AppText)? = nil, action: @escaping () -> Void) {
+        self.title = Text(title)
+        self.help = help.map { Text($0) }
+        self.action = action
+    }
+
     var body: some View {
         Button(action: action) { AddRowLabel(title: title, help: help) }
     }

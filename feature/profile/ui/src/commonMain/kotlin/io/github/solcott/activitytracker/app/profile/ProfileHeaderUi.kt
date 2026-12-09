@@ -46,6 +46,7 @@ import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.MarkBadge
 import io.github.solcott.activitytracker.app.ui.ModerationNotice
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
+import io.github.solcott.activitytracker.app.ui.adaptive.AppAddRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
@@ -53,7 +54,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
-import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
@@ -242,7 +242,8 @@ private fun About(state: ProfileState) {
             }
             if (state.offersAddDetails) {
                 AppStripDivider()
-                AddDetailsRow { state.eventSink(ProfileEvent.EditProfile) }
+                // The owner's Add details at the end of an About card with nothing but when they joined: opens Edit profile.
+                AppAddRow(ProfileTexts.addDetails.string(), onClick = { state.eventSink(ProfileEvent.EditProfile) })
             }
         }
         if (rows.any { it.audience != null }) {
@@ -275,22 +276,6 @@ private fun FactRow(fact: ProfileFact) {
             )
         }
         fact.audience?.let { AudienceMark(it.string(), fact.audienceDescription?.string(), fact.audienceIcon) }
-    }
-}
-
-/** The owner's Add details at the end of an About card with nothing but when they joined: opens Edit profile. */
-@Composable
-private fun AddDetailsRow(onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth()
-            .highlight(placement = HighlightPlacement.Fill)
-            .clickable(role = Role.Button, onClick = onClick)
-            .highlightInset(placement = HighlightPlacement.Fill),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        PlatformIcon(AppIcon.Add, null, tint = MaterialTheme.colorScheme.primary)
-        Text(ProfileTexts.addDetails.string(), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
     }
 }
 

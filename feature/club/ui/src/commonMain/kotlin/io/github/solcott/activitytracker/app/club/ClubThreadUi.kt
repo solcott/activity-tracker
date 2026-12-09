@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -40,6 +39,7 @@ import io.github.solcott.activitytracker.app.ui.AuthorHeader
 import io.github.solcott.activitytracker.app.ui.CardAction
 import io.github.solcott.activitytracker.app.ui.CardActionRow
 import io.github.solcott.activitytracker.app.ui.ErrorText
+import io.github.solcott.activitytracker.app.ui.LikeAction
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
@@ -237,23 +237,22 @@ private fun Embed(embed: ClubThreadEmbedView, send: (ClubThreadEvent) -> Unit) {
 
 /**
  * The thread's action row (DESIGN.md "Action row"): Like with its count, a button on someone else's thread and amber once given, then the
- * reply count. Pulled back by the row's inset so the like icon lines up with the thread's text.
+ * reply count. Flush, so the like icon lines up with the thread's text.
  */
 @Composable
 private fun Actions(page: ClubThreadPage, send: (ClubThreadEvent) -> Unit) {
     val thread = page.thread
     CardActionRow(
         like = {
-            CardAction(
-                AppIcon.Like,
+            LikeAction(
                 CommentsTexts.likes(thread.likeCount),
                 CommentsTexts.like.string(),
-                if (page.offersLike) ({ send(ClubThreadEvent.Like) }) else null,
-                given = page.liked,
+                ({ send(ClubThreadEvent.Like) }).takeIf { page.offersLike },
+                liked = page.liked,
             )
         },
         comment = { CardAction(AppIcon.Comment, ClubPageTexts.replies(page.comments), ClubPageTexts.repliesLabel.string(), null) },
-        modifier = Modifier.offset(x = -16.dp),
+        flush = true,
     )
 }
 

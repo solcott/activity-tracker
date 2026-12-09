@@ -29,14 +29,9 @@ struct ZonesView: View {
         let _ = (thresholdHeartRate.text, maxHeartRate.text, restingHeartRate.text, power.text)
         ContentStateView(state.content, errorKind: .LoadProfile, retry: { send(ZonesEvent.Retry.shared) }) {
             form
-                .safeAreaInset(edge: .bottom, spacing: 0) {
-                    SaveBar(changes: state) { send(ZonesEvent.Save.shared) }
-                }
+                .saveBar(changes: state) { send(ZonesEvent.Save.shared) }
         }
-        .unsavedEditor(
-            title: Text(.zonesDefaultTitle), confirmingDiscard: state.confirmDiscard, back: { send(ZonesEvent.Back.shared) },
-            discard: { send(ZonesEvent.Discard.shared) }, keepEditing: { send(ZonesEvent.KeepEditing.shared) }
-        )
+        .unsavedEditor(title: Text(.zonesDefaultTitle), form: state)
     }
 
     private var form: some View {

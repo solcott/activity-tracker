@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.appview.db.ActivityZones
 import io.github.solcott.activitytracker.appview.db.Origins
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.ops.ErrorSummary
+import io.github.solcott.activitytracker.appview.ops.doublingPause
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -38,6 +39,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.utils.io.readBuffer
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -404,7 +406,8 @@ class ActivityStreamsViews(private val db: Database, private val source: StreamS
         const val MAX_RETRY_MS = 3_600_000L
 
         /** How long after its [failures]th failure a fetch is tried again. */
-        fun retryAfterMillis(failures: Int): Long = minOf(MAX_RETRY_MS, FIRST_RETRY_MS shl (failures - 1).coerceIn(0, MAX_DOUBLINGS))
+        fun retryAfterMillis(failures: Int): Long =
+            doublingPause(FIRST_RETRY_MS.milliseconds, failures - 1, MAX_DOUBLINGS, MAX_RETRY_MS.milliseconds).inWholeMilliseconds
 
         // 2^6 minutes is past the hour already.
         private const val MAX_DOUBLINGS = 6

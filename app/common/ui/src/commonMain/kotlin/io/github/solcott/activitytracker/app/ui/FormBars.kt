@@ -1,11 +1,19 @@
 package io.github.solcott.activitytracker.app.ui
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import io.github.solcott.activitytracker.app.PublishesNew
 import io.github.solcott.activitytracker.app.SavesChanges
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSaveBar
+import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
+import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
+import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 
 /** An edit form's save bar (DESIGN.md "Save bar"), drawn from its state's [SavesChanges]: what changed, then Save. */
 @Composable
@@ -36,4 +44,34 @@ fun PublishBar(publishes: PublishesNew, onPublish: () -> Unit, modifier: Modifie
         inPane = inPane,
         busy = publishes.publishing,
     )
+}
+
+/**
+ * A create form's frame (add an activity, Record's Save step, a club event, a stewardship application; DESIGN.md "Save bar"): a bar titled
+ * [title] (and [subtitle]) whose back sends [onBack], the [form]'s cards in a readable column, and [PublishBar] for [publishes] at the
+ * bottom, sending [onPublish]. While [placeholder] isn't null it shows in the column's place, given the bars' padding (a first load).
+ */
+@Composable
+fun FormScaffold(
+    title: String,
+    onBack: () -> Unit,
+    publishes: PublishesNew,
+    onPublish: () -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    placeholder: (@Composable (PaddingValues) -> Unit)? = null,
+    form: @Composable ColumnScope.() -> Unit,
+) {
+    val scrollBehavior = rememberAppTopBarScrollBehavior()
+    AppScaffold(
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        topBar = { AppTopBar(title = title, subtitle = subtitle, onBack = onBack, scrollBehavior = scrollBehavior) },
+        bottomBar = { PublishBar(publishes, onPublish = onPublish) },
+    ) { padding ->
+        if (placeholder != null) {
+            placeholder(padding)
+        } else {
+            ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(EditFormCardGap), content = form)
+        }
+    }
 }

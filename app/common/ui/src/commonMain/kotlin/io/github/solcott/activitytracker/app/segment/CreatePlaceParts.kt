@@ -16,7 +16,6 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSaveBar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
@@ -79,23 +78,6 @@ fun CreatePlaceMapCard(modifier: Modifier = Modifier, under: (@Composable () -> 
             under?.invoke()
         }
     }
-}
-
-/**
- * A create form's publish bar (DESIGN.md "Save bar"): [title] over [line], what publishing makes public or why it can't, and Publish
- * ("Publishing…" and busy while [publishing]).
- */
-@Composable
-fun CreatePlacePublishBar(title: String, line: String, publishing: Boolean, enabled: Boolean, inPane: Boolean, onPublish: () -> Unit) {
-    AppSaveBar(
-        title = title,
-        line = line,
-        saveLabel = CreatePlaceTexts.publish(publishing).string(),
-        onSave = onPublish,
-        enabled = enabled,
-        inPane = inPane,
-        busy = publishing,
-    )
 }
 
 /**

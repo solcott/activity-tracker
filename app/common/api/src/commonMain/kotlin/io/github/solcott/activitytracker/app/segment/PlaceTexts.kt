@@ -38,6 +38,9 @@ object PlaceTexts {
             else -> null
         }
 
+    /** A [status] as a label, Active for an active place or one with no status ("Active", "Proposed"). */
+    fun statusLabel(status: String?): AppText = status(status) ?: AppText.named("segment_status_active")
+
     /**
      * What [status] means for this kind of place: the string named [proposedHelp], [duplicateHelp] or [archivedHelp] (a segment's and a
      * site's say it in their own words); null for an active place.

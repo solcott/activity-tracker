@@ -76,14 +76,11 @@ fun ZonesPresenter(navigator: Navigator, profiles: ProfileRepository, clock: Clo
         confirmDiscard = discard.confirming,
     ) { event ->
         when (event) {
-            ZonesEvent.Back -> {
-                discard.back(changes.isNotEmpty(), saving = saving)
-            }
+            ZonesEvent.Back -> discard.back(changes.isNotEmpty(), saving = saving)
 
-            ZonesEvent.Discard,
-            ZonesEvent.KeepEditing -> {
-                discard.answer(discarding = event == ZonesEvent.Discard)
-            }
+            ZonesEvent.Discard -> discard.discard()
+
+            ZonesEvent.KeepEditing -> discard.keepEditing()
 
             ZonesEvent.Retry -> {
                 reload.retry()

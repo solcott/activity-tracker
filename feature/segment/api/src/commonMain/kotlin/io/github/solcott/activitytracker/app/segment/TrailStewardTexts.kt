@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.app.people.PeopleTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DayText
 import io.github.solcott.activitytracker.app.text.DomainText
+import io.github.solcott.activitytracker.app.ui.StatusMark
 import io.github.solcott.activitytracker.lexicon.app.OfficialStatus
 import io.github.solcott.activitytracker.lexicon.app.OfficialTrailState
 import io.github.solcott.activitytracker.lexicon.app.StewardStatus
@@ -156,7 +157,7 @@ object TrailStewardTexts {
     }
 
     /** "Closed" or "Open": a steward's status, as a pill or the status sheet's choice says it. */
-    fun status(closed: Boolean): AppText = AppText.named(if (closed) "steward_closed" else "steward_open")
+    fun status(closed: Boolean): AppText = StatusMark.trail(closed).text
 
     /** "Per Draper Trail Alliance · 2 days ago". */
     fun statusSource(club: TrailClubView, setAt: Instant, now: Instant): AppText =

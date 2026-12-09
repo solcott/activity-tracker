@@ -1,7 +1,7 @@
 import SwiftUI
 
 // What the Create segment and Create dive site forms share, as the shared UI's `CreatePlaceParts` (`:app-common-ui`): their notices,
-// their Name and Who sees it strips and their publish bar, saying what Kotlin's `CreatePlaceTexts` chooses.
+// their Name and Who sees it strips, saying what Kotlin's `CreatePlaceTexts` chooses.
 
 /// A place a create form's drawing duplicates: its row's text and what opening it sends.
 struct CreatePlaceDuplicate: Identifiable {
@@ -68,21 +68,5 @@ struct CreatePlaceVisibilityStrip: View {
         } label: {
             StripLabel(Text(CreatePlaceTexts.shared.visibilityTitle), summary: Text(summary))
         }
-    }
-}
-
-/// A create form's publish bar: `title` over `line`, what publishing makes public or why it can't, and Publish, busy while `publishing`.
-struct CreatePlacePublishBar: View {
-    let title: any AppText
-    let line: any AppText
-    let enabled: Bool
-    let publishing: Bool
-    let inPane: Bool
-    let publish: () -> Void
-
-    var body: some View {
-        SaveBar(
-            title: Text(title), line: Text(line), saveLabel: CreatePlaceTexts.shared.publish(publishing: false), enabled: enabled,
-            inPane: inPane, busy: publishing, save: publish)
     }
 }

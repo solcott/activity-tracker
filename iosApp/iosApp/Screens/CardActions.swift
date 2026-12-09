@@ -54,6 +54,24 @@ extension CardActionRow where Menu == EmptyView {
     }
 }
 
+/// The "⋯" menu at the end of a `CardActionRow` (a post's Delete or Report, a comment's items), quiet as the row's other actions are,
+/// read as `label`; `size` keeps it no taller than the actions beside it.
+struct CardActionMenu<Items: View>: View {
+    let label: any AppText
+    var size: CGFloat = 44
+    @ViewBuilder let items: Items
+
+    var body: some View {
+        Menu {
+            items
+        } label: {
+            AppIconLabel(.more, size: size)
+        }
+        .tint(.secondary)
+        .accessibilityLabel(Text(label))
+    }
+}
+
 /// A count on a subject's page that opens its list (who liked it, the quotes): what a tap does ("Show likes") and the tap.
 struct CountTap {
     let label: any AppText
@@ -76,6 +94,14 @@ struct CardAction: View {
 
     /// Around each action, so it is a comfortable touch target while the row stays quiet.
     static let inset: CGFloat = 8
+
+    /// A Like, as the shared `LikeAction`: a button while `toggle` is given (someone else's), its count alone without (the viewer's own),
+    /// filled in the like colour once `liked`.
+    static func like(
+        count: CardCount?, label: any AppText, liked: Bool, countTap: CountTap? = nil, toggle: (() -> Void)?
+    ) -> CardAction {
+        CardAction(icon: .like, count: count, label: label, given: liked, countTap: countTap, action: toggle)
+    }
 
     var body: some View {
         if let countTap, let count {

@@ -162,6 +162,14 @@ data class ActivityDetailPage(
     /** On a wide window, the side pane shows All data, from this section, in place of the page's summary; null while it doesn't. */
     val allData: DataSection? = null,
 ) {
+    /** Whether the like button takes a tap: on someone else's activity. */
+    val offersLike: Boolean
+        get() = !isOwn
+
+    /** Whether the viewer has liked the activity. */
+    val liked: Boolean
+        get() = activity.viewer?.like != null
+
     /** Whether the page has a Together with section: partners, or something for the owner to do about them. */
     val showsGroup: Boolean
         get() = partners.isNotEmpty() || ownGroup != null || canAddPeople || isOwnCopy

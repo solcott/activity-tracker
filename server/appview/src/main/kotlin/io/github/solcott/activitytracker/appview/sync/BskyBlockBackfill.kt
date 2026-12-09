@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.Indexer
 import io.github.solcott.activitytracker.appview.ops.ErrorSummary
 import io.github.solcott.activitytracker.appview.ops.WorkerHandle
+import io.github.solcott.activitytracker.appview.ops.doublingPause
 import io.github.solcott.activitytracker.appview.ops.everyRound
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
@@ -156,7 +157,7 @@ class BskyBlockBackfill(
         const val MAX_DOUBLINGS = 20
 
         /** The pause after an actor's [failures]th failure in a row: [RETRY_AFTER], doubling each time, at most [MAX_RETRY_AFTER]. */
-        fun pauseAfter(failures: Int) = minOf(RETRY_AFTER * (1L shl minOf(failures - 1, MAX_DOUBLINGS)).toDouble(), MAX_RETRY_AFTER)
+        fun pauseAfter(failures: Int) = doublingPause(RETRY_AFTER, failures - 1, MAX_DOUBLINGS, MAX_RETRY_AFTER)
 
         const val PAGE = 100
     }

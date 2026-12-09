@@ -64,7 +64,7 @@ internal fun TierRow.rowsVisibleTo(viewer: Did?, viewerSets: Boolean = false): O
 internal fun timelineVisibleTo(viewer: Did): Op<Boolean> {
     val me = stringParam(viewer.value)
     val author = Activities.authorDid
-    val followedBack = followExists((Follows.authorDid eq author) and (Follows.subjectDid eq me))
+    val followedBack = followExists(author, me)
     return tierAdmits(
         me,
         TierTests.of(Activities.visibility),
@@ -81,8 +81,8 @@ private fun admits(viewer: Expression<String>, visibility: Column<String>, autho
         viewer,
         TierTests.of(visibility),
         author,
-        follower = followExists((Follows.authorDid eq viewer) and (Follows.subjectDid eq author)),
-        followedBack = followExists((Follows.authorDid eq author) and (Follows.subjectDid eq viewer)),
+        follower = followExists(viewer, author),
+        followedBack = followExists(author, viewer),
         unblocked = not(blocked(viewer, author)),
     )
 
@@ -136,5 +136,6 @@ internal class TierTests(val public: Op<Boolean>, val followers: Op<Boolean>, va
     }
 }
 
-/** An effective follow matching [pair], correlated to the outer query's author column. */
-private fun followExists(pair: Op<Boolean>): Op<Boolean> = exists(Follows.select(Follows.uri).where { pair and effectiveFollow() })
+/** [author]'s effective follow of [subject] ([effectivelyFollows]), correlated to the outer query's columns: whose follow admits a tier. */
+private fun followExists(author: Expression<String>, subject: Expression<String>): Op<Boolean> =
+    exists(Follows.select(Follows.uri).where { effectivelyFollows(author, subject) })

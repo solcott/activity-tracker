@@ -36,10 +36,8 @@ struct ManualActivityView: View {
                 EmptyView()
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            // The publish bar (DESIGN.md "Save bar"): what it saves over the sport, audience and photos, or that a duration is needed.
-            SaveBar(publishes: state) { send(ManualActivityEvent.Save.shared) }
-        }
+        // The publish bar (DESIGN.md "Save bar"): what it saves over the sport, audience and photos, or that a duration is needed.
+        .saveBar(publishes: state) { send(ManualActivityEvent.Save.shared) }
         .pageTitle(Text(.manualTitle))
     }
 

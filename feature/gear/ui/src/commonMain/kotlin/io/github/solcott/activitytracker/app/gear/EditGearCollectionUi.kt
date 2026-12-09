@@ -87,12 +87,7 @@ fun EditGearCollectionUi(state: EditGearCollectionState, modifier: Modifier = Mo
     ) {
         CollectionForm(state)
     }
-    if (state.confirmDiscard) {
-        DiscardChangesDialog(
-            onDiscard = { state.eventSink(EditGearCollectionEvent.Discard) },
-            onKeepEditing = { state.eventSink(EditGearCollectionEvent.KeepEditing) },
-        )
-    }
+    DiscardChangesDialog(state)
 }
 
 @Composable

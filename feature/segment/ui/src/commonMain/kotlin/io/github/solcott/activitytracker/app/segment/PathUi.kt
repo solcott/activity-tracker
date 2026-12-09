@@ -6,11 +6,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -40,7 +38,7 @@ import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.MapBrowseHover
 import io.github.solcott.activitytracker.app.ui.MapSheetDetent
 import io.github.solcott.activitytracker.app.ui.MapSheetLayout
-import io.github.solcott.activitytracker.app.ui.PlaceSignView
+import io.github.solcott.activitytracker.app.ui.PlacePageLayout
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.SegmentsMap
 import io.github.solcott.activitytracker.app.ui.SelectableRow
@@ -56,16 +54,13 @@ import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.StripMotion
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
-import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.chart.LineChartUi
-import io.github.solcott.activitytracker.app.ui.colors
 import io.github.solcott.activitytracker.app.ui.mapBrowseHover
 import io.github.solcott.activitytracker.app.ui.mapSheetLead
 import io.github.solcott.activitytracker.app.ui.rememberMapBrowseHover
 import io.github.solcott.activitytracker.app.ui.rememberMapSheetState
-import io.github.solcott.activitytracker.app.ui.rememberMovable
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.units.UnitSystem
@@ -114,36 +109,21 @@ fun PathUi(state: PathState, modifier: Modifier = Modifier) {
     ) { padding ->
         val retry = { state.eventSink(PathEvent.Retry) }
         ContentStateLayout(state.content, UiError.Kind.LoadPath, onRetry = retry, contentPadding = padding) {
-            // One map that moves between the layouts, so crossing a width keeps where it was panned and zoomed.
-            val map = rememberMovable { m: Modifier, covered: Dp -> PathMap(state, hover, state.profilePoint(scrubbed), covered, m) }
-            WithWindowWidth(Modifier.fillMaxSize().padding(padding)) { width ->
-                // The profile (segments/path-profile): docked under the map beside the list when wide, else the list's first row, so
-                // everything under a phone's map scrolls together.
-                val profile = @Composable { PathProfileChart(state, hover, onScrub = { scrubbed = it }) }
-                val sign = state.sign(LocalUnitSystem.current)
-                when {
-                    width == WindowWidth.Compact ->
-                        MapSheetLayout(
-                            map = { covered -> map(Modifier.fillMaxSize(), covered) },
-                            sheet = { PathList(state, listState, hover, Modifier.fillMaxSize(), profile) },
-                            state = sheet,
-                            head = sign?.let { { PlaceSignView(it) } },
-                            grabberColor = sign?.look?.colors()?.muted,
-                        )
-                    else ->
-                        Row(Modifier.fillMaxSize()) {
-                            // The sign heads the list's pane.
-                            Column(Modifier.width(LIST_PANE_WIDTH).fillMaxHeight()) {
-                                sign?.let { PlaceSignView(it) }
-                                PathList(state, listState, hover, Modifier.fillMaxWidth().weight(1f))
-                            }
-                            Column(Modifier.weight(1f).fillMaxHeight()) {
-                                map(Modifier.fillMaxWidth().weight(1f), 0.dp)
-                                profile()
-                            }
-                        }
-                }
-            }
+            // The profile (segments/path-profile): docked under the map beside the list when wide, else the list's first row, so
+            // everything under a phone's map scrolls together.
+            val profile = @Composable { PathProfileChart(state, hover, onScrub = { scrubbed = it }) }
+            // The map sits beside the list from a medium width (segments/path-page: only a narrow window draws the sheet).
+            PlacePageLayout(
+                sign = state.sign(LocalUnitSystem.current),
+                map = { m, covered -> PathMap(state, hover, state.profilePoint(scrubbed), covered, m) },
+                list = { m, inSheet ->
+                    if (inSheet) PathList(state, listState, hover, m, profile) else PathList(state, listState, hover, m)
+                },
+                modifier = Modifier.fillMaxSize().padding(padding),
+                besideFrom = WindowWidth.Medium,
+                sheetState = sheet,
+                docked = profile,
+            )
         }
     }
 }
@@ -383,8 +363,6 @@ private val SECTION_INDENT = 24.dp
 
 /** The rows above the first segment group: the profile, the header and the refresh status. */
 private const val HEADER_ROWS = 3
-
-private val LIST_PANE_WIDTH = 380.dp
 
 /** The profile chart's height, short enough to leave a phone room for the map and the list. */
 private val PROFILE_HEIGHT = 110.dp

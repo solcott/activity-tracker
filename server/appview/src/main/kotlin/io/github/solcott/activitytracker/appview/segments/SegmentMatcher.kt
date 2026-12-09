@@ -29,7 +29,6 @@ import io.github.solcott.activitytracker.appview.index.replaceCells
 import io.github.solcott.activitytracker.appview.index.siteCentre
 import io.github.solcott.activitytracker.appview.ops.RoundGuard
 import io.github.solcott.activitytracker.appview.ops.WorkerHandle
-import io.github.solcott.activitytracker.appview.ops.attempt
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -55,6 +54,8 @@ import io.github.solcott.activitytracker.location.e7ToDegrees
 import io.github.solcott.activitytracker.location.medianOf
 import io.github.solcott.activitytracker.terrain.TerrainTiles
 import java.time.ZoneOffset
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 import kotlin.time.Clock
@@ -152,6 +153,9 @@ class SegmentMatcher(
     private val jobRunner = SegmentJobRunner(db, clock, SegmentClaims(lease), outcomes, renewEvery, ::execute)
     private val lanes = SegmentLane.of(parallelism)
 
+    /** Each of the other lanes' runners whose last drain failed, by runner id, with its failure ([runLane]). */
+    private val laneFailures = ConcurrentHashMap<String, Exception>()
+
     /** Line fit and dataset quality (segments/trail-data-quality): the refit step of each round, and the `quality` job. */
     val quality = DatasetQualityPasses(db, jobs, clock, activeAthletes, segmentImporter)
 
@@ -159,7 +163,8 @@ class SegmentMatcher(
      * Runs until cancelled: the one-off backfills, then the serial lane's due jobs, waking on each enqueue or every [POLL_INTERVAL], and
      * the status pass, then the naming pass and the pruning of old failed jobs, on start and every [STATUS_INTERVAL]. Each round is
      * reported to [worker]: a success when every step in it did, else its last failure. The other lanes' runners ([SegmentLane.of]) work
-     * beside it, each polling every [POLL_INTERVAL] and reporting only failures.
+     * beside it, each polling every [POLL_INTERVAL]; while any of their last drains failed, each round fails too, so a success of the
+     * serial lane never hides them.
      */
     suspend fun run(worker: WorkerHandle = WorkerHandle.None): Nothing = coroutineScope {
         val guard = RoundGuard(worker, log)
@@ -168,7 +173,7 @@ class SegmentMatcher(
         guard("Activating the importer's dive sites") { activateImporterSites() }
         guard("Backfilling terrain elevation") { backfillTerrain() }
         val serial = lanes.first()
-        for (lane in lanes.drop(1)) repeat(lane.runners) { n -> launch { runLane(lane, lane.runner(machine, n), worker) } }
+        for (lane in lanes.drop(1)) repeat(lane.runners) { n -> launch { runLane(lane, lane.runner(machine, n)) } }
         rounds(guard, serial)
     }
 
@@ -188,6 +193,7 @@ class SegmentMatcher(
                     statusesAt = now
                 }
                 guard("Running segment jobs") { jobRunner.drain(serial, serial.runner(machine, 0)) }
+                guard("Running the other lanes' segment jobs") { laneFailures.values.firstOrNull()?.let { throw it } }
                 guard("Refitting imported lines") { quality.refitLines() }
             }
             withTimeoutOrNull(POLL_INTERVAL) { jobs.wakeups.receive() }
@@ -337,10 +343,21 @@ class SegmentMatcher(
             .sum()
     }
 
-    /** A runner of [lane] other than the serial one: drains it, then waits [POLL_INTERVAL], until cancelled. */
-    private suspend fun runLane(lane: SegmentLane, runner: String, worker: WorkerHandle): Nothing {
+    /**
+     * A runner of [lane] other than the serial one: drains it, then waits [POLL_INTERVAL], until cancelled. Its last drain's failure stays
+     * in [laneFailures] until a drain of its succeeds, for the serial rounds to report.
+     */
+    private suspend fun runLane(lane: SegmentLane, runner: String): Nothing {
         while (true) {
-            worker.attempt(log, "Running ${lane.name} segment jobs") { jobRunner.drain(lane, runner) }
+            try {
+                jobRunner.drain(lane, runner)
+                laneFailures.remove(runner)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                log.warn("Running {} segment jobs failed; retrying: {}", lane.name, e.message)
+                laneFailures[runner] = e
+            }
             delay(POLL_INTERVAL)
         }
     }

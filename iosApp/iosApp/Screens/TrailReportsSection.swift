@@ -258,12 +258,7 @@ struct TrailPhotoStrip: View {
             let covered =
                 picture
                 .overlay {
-                    if last, let more {
-                        ZStack {
-                            Color.black.opacity(0.45)
-                            Text(more).font(.title3.weight(.semibold)).foregroundStyle(.white)
-                        }
-                    }
+                    if last, let more { MorePhotosOverlay(more: more) }
                 }
                 .clipShape(shape)
             Group {

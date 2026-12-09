@@ -448,6 +448,34 @@ class ImportCardsTest : ModerationTestBase() {
     }
 
     /**
+     * Two follow records of one athlete and a follow of oneself count each author once: counted twice, they raised the per-author read's
+     * floor above rows the page needed, so pages came short and the timeline ended early (timeline-at-scale D5).
+     */
+    @Test
+    fun aDuplicateFollowDoesntEndTheTimelineEarly() = testApplication {
+        start()
+        setUp()
+        profile(carol)
+        follow(carol, alice)
+        commit(carol, Nsid.GRAPH_FOLLOW, "3kfdup", """{"subject":"$alice","createdAt":"2026-10-02T09:00:00Z"}""")
+        follow(carol, carol)
+        // Alice rides every day; carol twice, between alice's second and fourth, so carol's second ride would be the floor.
+        for (day in 1..10) ride(alice, "3ma${day.toString().padStart(2, '0')}", ago = day.days, postedAgo = day.days - 1.hours)
+        ride(carol, "3mc01", ago = 2.days + 12.hours, postedAgo = 2.days + 11.hours)
+        ride(carol, "3mc02", ago = 3.days + 12.hours, postedAgo = 3.days + 11.hours)
+        val whole = client.walk(carol, 100)
+        assertEquals(12, whole.size, "every ride: $whole")
+        for (perAuthor in listOf(false, true)) {
+            TimelineWalk.forced = perAuthor
+            try {
+                for (limit in 1..7) assertEquals(whole, client.walk(carol, limit), "$limit a page, per author $perAuthor")
+            } finally {
+                TimelineWalk.forced = null
+            }
+        }
+    }
+
+    /**
      * Viewers following one athlete with rides, one without and several, authors tied on position across page edges, a block, a mute, a
      * Mutuals ride behind a one-way follow and a batch collapsed into a card: the per-author read and the walk over every activity give the
      * same pages at every size (timeline-at-scale D5).

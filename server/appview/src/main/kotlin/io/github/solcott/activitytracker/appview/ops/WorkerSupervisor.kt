@@ -175,7 +175,7 @@ class WorkerSupervisor(
         val HEALTHY_RUN = 10.minutes
 
         /** The pause before restarting a worker that has crashed [crashes] times before in a row. */
-        fun pauseAfter(crashes: Int): Duration = minOf(FIRST_PAUSE * (1L shl minOf(crashes, MAX_DOUBLINGS)).toDouble(), MAX_PAUSE)
+        fun pauseAfter(crashes: Int): Duration = doublingPause(FIRST_PAUSE, crashes, MAX_DOUBLINGS, MAX_PAUSE)
 
         private const val MAX_DOUBLINGS = 20
         private val NOT_RESTARTABLE = setOf(WorkerState.DISABLED, WorkerState.STOPPED, WorkerState.FINISHED)

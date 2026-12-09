@@ -112,13 +112,12 @@ fun ActivityCard(
             if (showActions) {
                 CardActionRow(
                     like = {
-                        CardAction(
-                            AppIcon.Like,
+                        LikeAction(
                             content.likes(),
                             stringResource(Res.string.like_content_description),
                             onLike,
                             Modifier.testTag(TestTags.CARD_LIKE),
-                            given = content.liked,
+                            liked = content.liked,
                         )
                     },
                     comment = {

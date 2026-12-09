@@ -26,16 +26,9 @@ struct EditGearCollectionView: View {
     var body: some View {
         ContentStateView(state.content, errorKind: .LoadGearCollection, retry: { send(EditGearCollectionEvent.Retry.shared) }) {
             form
-                .safeAreaInset(edge: .bottom, spacing: 0) {
-                    if state.showsSave {
-                        SaveBar(changes: state) { send(EditGearCollectionEvent.Save.shared) }
-                    }
-                }
+                .saveBar(changes: state, shown: state.showsSave) { send(EditGearCollectionEvent.Save.shared) }
         }
-        .unsavedEditor(
-            title: Text(state.title), confirmingDiscard: state.confirmDiscard, back: { send(EditGearCollectionEvent.Back.shared) },
-            discard: { send(EditGearCollectionEvent.Discard.shared) }, keepEditing: { send(EditGearCollectionEvent.KeepEditing.shared) }
-        )
+        .unsavedEditor(title: Text(state.title), form: state)
         .onChange(of: state.nameMissing) { _, missing in
             if missing { nameOpen = true }
         }

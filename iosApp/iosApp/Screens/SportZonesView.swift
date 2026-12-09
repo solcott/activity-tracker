@@ -29,9 +29,7 @@ struct SportZonesView: View {
         let _ = (pace.text, thresholdHeartRate.text, maxHeartRate.text, power.text)
         ContentStateView(state.content, errorKind: .LoadProfile, retry: { send(SportZonesEvent.Retry.shared) }) {
             form
-                .safeAreaInset(edge: .bottom, spacing: 0) {
-                    SaveBar(changes: state) { send(SportZonesEvent.Save.shared) }
-                }
+                .saveBar(changes: state) { send(SportZonesEvent.Save.shared) }
         }
         .alert(
             Text(SportZonesTexts.shared.removeTitle(sport: state.sport)),
@@ -46,11 +44,7 @@ struct SportZonesView: View {
         } message: {
             Text(SportZonesTexts.shared.removeBody(sport: state.sport))
         }
-        .unsavedEditor(
-            title: Text(SportZonesTexts.shared.title(sport: state.sport)), confirmingDiscard: state.confirmDiscard,
-            back: { send(SportZonesEvent.Back.shared) }, discard: { send(SportZonesEvent.Discard.shared) },
-            keepEditing: { send(SportZonesEvent.KeepEditing.shared) }
-        )
+        .unsavedEditor(title: Text(SportZonesTexts.shared.title(sport: state.sport)), form: state)
     }
 
     private var form: some View {

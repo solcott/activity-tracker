@@ -787,16 +787,15 @@ private struct ActivityLikes: View {
         let comments = page.comments
         let openComments = { comments.eventSink(CommentsPreviewEvent.OpenAll.shared) }
         CardActionRow(
-            like: CardAction(
-                icon: .like,
+            like: .like(
                 count: texts.likes(page: page),
                 label: texts.like,
-                given: page.activity.viewer?.like != nil,
+                liked: page.liked,
                 countTap: texts.showsLikesToggle(page: page)
                     ? CountTap(label: texts.likesToggle(shown: page.likesList != nil)) {
                         send(ActivityDetailEvent.ToggleLikesList.shared)
                     } : nil,
-                action: page.isOwn ? nil : { send(ActivityDetailEvent.ToggleLike.shared) }
+                toggle: page.offersLike ? { send(ActivityDetailEvent.ToggleLike.shared) } : nil
             ),
             comment: CardAction(
                 icon: .comment, count: comments.cardCount, label: comments.openText,

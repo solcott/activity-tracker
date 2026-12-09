@@ -77,4 +77,14 @@ class AdminPlacementTest : AdminTestBase() {
         val placement = AdminPlacement.lockHolder(CompletableDeferred()) { null }
         assertEquals(Placement.Unavailable, placement.place())
     }
+
+    /** Only a lock connection's tagged name is a machine: the driver's default, from a holder that named none, is never replayed to. */
+    @Test
+    fun onlyATaggedConnectionNameNamesTheHolder() {
+        assertEquals("m-holder", WorkerLock.machineOf("appview-worker:m-holder"))
+        assertNull(WorkerLock.machineOf("PostgreSQL JDBC Driver"), "an untagged holder, such as an older version mid-deploy")
+        assertNull(WorkerLock.machineOf("appview-worker:"), "tagged with no machine")
+        assertNull(WorkerLock.machineOf(""))
+        assertNull(WorkerLock.machineOf(null))
+    }
 }

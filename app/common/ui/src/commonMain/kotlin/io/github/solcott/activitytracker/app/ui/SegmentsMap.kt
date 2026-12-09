@@ -357,19 +357,7 @@ private fun SegmentsMapLibre(
         overlay = {
             closed.forEach { at -> ClosedMapLabel(Modifier.placedAt(Position(at.lng, at.lat))) }
             RouteMapOverlay(mapState, bottom = coveredBottom) { buttonModifier ->
-                // Zoom without gestures: for a mouse without a wheel, a simulator, or anyone who can't pinch.
-                Column(buttonModifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AppMapButton(
-                        AppIcon.ZoomIn,
-                        stringResource(Res.string.map_zoom_in),
-                        onClick = { scope.launch { mapState.zoomBy(1.0) } },
-                    )
-                    AppMapButton(
-                        AppIcon.ZoomOut,
-                        stringResource(Res.string.map_zoom_out),
-                        onClick = { scope.launch { mapState.zoomBy(-1.0) } },
-                    )
-                }
+                Column(buttonModifier, verticalArrangement = Arrangement.spacedBy(8.dp)) { ZoomButtons(mapState) }
             }
         },
     )
@@ -402,6 +390,17 @@ private suspend fun MapState.runAt(at: DpOffset, slop: Dp): String? =
     queryRenderedFeatures(DpRect(at.x - slop, at.y - slop, at.x + slop, at.y + slop), setOf(RUNS_LAYER)).firstNotNullOfOrNull {
         it.properties?.get("uri")?.jsonPrimitive?.content
     }
+
+/**
+ * Zoom in and Zoom out, in a column of map buttons: zoom without gestures, for a mouse without a wheel, a simulator, or anyone who can't
+ * pinch.
+ */
+@Composable
+internal fun ZoomButtons(mapState: MapState) {
+    val scope = rememberCoroutineScope()
+    AppMapButton(AppIcon.ZoomIn, stringResource(Res.string.map_zoom_in), onClick = { scope.launch { mapState.zoomBy(1.0) } })
+    AppMapButton(AppIcon.ZoomOut, stringResource(Res.string.map_zoom_out), onClick = { scope.launch { mapState.zoomBy(-1.0) } })
+}
 
 /** Zooms the map by [steps] levels about its centre, animated. */
 internal suspend fun MapState.zoomBy(steps: Double) {

@@ -107,6 +107,14 @@ data class CommentRow(
     /** Its like count beside the like icon: "3", read "3 likes"; none at zero. */
     val likes: CardCount?
         get() = CommentsTexts.likes(likeCount)
+
+    /** Whether Like shows ([CommentsTexts.showsLike]). */
+    val showsLike: Boolean
+        get() = CommentsTexts.showsLike(offersLike, likeCount)
+
+    /** Whether the action row shows ([CommentsTexts.showsActions]). */
+    val showsActions: Boolean
+        get() = CommentsTexts.showsActions(offersReply, showsLike, menu.isNotEmpty())
 }
 
 /**
@@ -119,6 +127,9 @@ object CommentsTexts {
 
     /** "3 comments", hidden ones left out. */
     fun count(state: CommentsState): AppText = AppText.count("detail_comment_count", state.count)
+
+    /** A comment count beside the comment icon in an action row: "6", read "6 comments"; none at zero. */
+    fun cardCount(count: Long): CardCount? = CardCount.of(count, "detail_comment_count")
 
     /**
      * The viewer replies to any listed comment that isn't hidden, deletes their own comments, hides or unhides others' on their own
@@ -212,6 +223,12 @@ object CommentsTexts {
 
     /** A comment's like count in its action row: "3", read "3 likes"; none at zero. */
     fun likes(count: Long): CardCount? = CardCount.of(count, "like_count")
+
+    /** Whether a comment's Like shows: when the viewer may like it ([offered]), or someone has ([count]). */
+    fun showsLike(offered: Boolean, count: Long): Boolean = offered || count > 0
+
+    /** Whether a comment's action row shows: it offers Reply, shows Like ([showsLike]) or has a menu. */
+    fun showsActions(offersReply: Boolean, showsLike: Boolean, hasMenu: Boolean): Boolean = offersReply || showsLike || hasMenu
 
     /** Like, the like action's name in every action row; a screen reader adds the count and whether it's given. */
     val like: AppText

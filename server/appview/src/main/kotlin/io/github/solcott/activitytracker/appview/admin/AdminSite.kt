@@ -273,10 +273,6 @@ class AdminSite(
 }
 
 /**
- * Every `/admin` response: no framing, scripts and styles from the AppView only, never cached, and no referrer to other sites. Not
- * `no-referrer`: Chrome then sends `Origin: null` on form posts, which [sameOrigin] refuses.
- */
-/**
  * Answers here only where [placement] says so: else asks Fly's proxy to replay the request on the lock holder's machine, or answers 503
  * while no machine holds it. A request Fly already replayed (`fly-replay-src`) is never sent on again, so two standbys can't loop it.
  */
@@ -305,6 +301,10 @@ private suspend fun ApplicationCall.unavailable() {
 private const val FLY_REPLAY = "fly-replay"
 private const val FLY_REPLAY_SRC = "fly-replay-src"
 
+/**
+ * Every `/admin` response: no framing, scripts and styles from the AppView only, never cached, and no referrer to other sites. Not
+ * `no-referrer`: Chrome then sends `Origin: null` on form posts, which [sameOrigin] refuses.
+ */
 private val AdminHeaders =
     createRouteScopedPlugin("AdminHeaders") {
         onCall { call ->

@@ -6,12 +6,10 @@ import SwiftUI
 /// allowance reached and a failed check or publish above the strips, then Stretch (open at first, with the two-thumb slider, and why it
 /// can't be a segment in red), Name and Who sees it as disclosure rows opened from `state.openStrip`, and Publish in the bottom `SaveBar`
 /// (atop a 400-point pane beside the form once a side pane fits). An activity that can't make a segment says why instead. What it says is
-/// Kotlin's (`CreateSegmentTexts`, `CreatePlaceTexts`), shared with the Compose form, and its notices, Name and Who sees it and bar are
-/// `CreatePlaceSections`, shared with Create dive site.
+/// Kotlin's (`CreateSegmentTexts`, `CreatePlaceTexts`), shared with the Compose form, its notices and Name and Who sees it
+/// strips are `CreatePlaceSections`, shared with Create dive site, and its bar is the `SaveBar` over `PublishesNew`.
 struct CreateSegmentView: View {
     let state: CreateSegmentState
-
-    @Environment(\.stats) private var stats
 
     var body: some View {
         ContentStateView(state.content, errorKind: state.loadErrorKind, retry: { send(CreateSegmentEvent.Retry.shared) }) {
@@ -21,13 +19,7 @@ struct CreateSegmentView: View {
                 FormWithSaveBar {
                     CreateSegmentForm(state: state, map: map)
                 } bar: { inPane in
-                    CreatePlacePublishBar(
-                        title: CreateSegmentTexts.shared.barTitle,
-                        line: CreateSegmentTexts.shared.barLine(state: state, units: stats.units), enabled: state.canPublish,
-                        publishing: state.publishing, inPane: inPane
-                    ) {
-                        send(CreateSegmentEvent.Publish.shared)
-                    }
+                    SaveBar(publishes: state, inPane: inPane) { send(CreateSegmentEvent.Publish.shared) }
                 }
             }
         }

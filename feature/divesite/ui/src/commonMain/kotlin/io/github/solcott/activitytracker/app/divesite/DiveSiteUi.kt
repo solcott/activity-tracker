@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -59,8 +58,7 @@ import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.LeaderCard
 import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
-import io.github.solcott.activitytracker.app.ui.MapSheetLayout
-import io.github.solcott.activitytracker.app.ui.PlaceSignView
+import io.github.solcott.activitytracker.app.ui.PlacePageLayout
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
@@ -70,14 +68,10 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
-import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
-import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
-import io.github.solcott.activitytracker.app.ui.colors
 import io.github.solcott.activitytracker.app.ui.mapSheetLead
 import io.github.solcott.activitytracker.app.ui.pagedFooter
 import io.github.solcott.activitytracker.app.ui.pagedRefreshStatus
-import io.github.solcott.activitytracker.app.ui.rememberMovable
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteConditions
@@ -116,29 +110,14 @@ fun DiveSiteUi(state: DiveSiteState, modifier: Modifier = Modifier) {
 @Composable
 private fun Loaded(state: DiveSiteState, site: DiveSiteView, padding: PaddingValues, onRetry: () -> Unit) {
     val sign = state.sign(LocalUnitSystem.current) ?: return
-    val head = @Composable { PlaceSignView(sign) { state.originalName?.let { SignOriginalName(it, sign.look.colors().muted) } } }
-    // One map that moves between the layouts, so crossing a width keeps where it was panned and zoomed.
-    val map = rememberMovable { m: Modifier, covered: Dp -> SiteMap(state, covered, m) }
     val listState = rememberLazyListState()
     LoadMoreAtEnd(listState, state.dives.canLoadMore) { state.eventSink(DiveSiteEvent.LoadMoreDives) }
-    WithWindowWidth(Modifier.fillMaxSize().padding(padding)) { width ->
-        if (width == WindowWidth.Expanded) {
-            Row(Modifier.fillMaxSize()) {
-                Column(Modifier.width(PANE_WIDTH).fillMaxHeight()) {
-                    head()
-                    SheetList(state, site, listState, onRetry, Modifier.weight(1f))
-                }
-                map(Modifier.weight(1f).fillMaxHeight(), 0.dp)
-            }
-        } else {
-            MapSheetLayout(
-                map = { covered -> map(Modifier.fillMaxSize(), covered) },
-                sheet = { SheetList(state, site, listState, onRetry, Modifier.fillMaxSize()) },
-                head = head,
-                grabberColor = sign.look.colors().muted,
-            )
-        }
-    }
+    PlacePageLayout(
+        sign = sign,
+        map = { m, covered -> SiteMap(state, covered, m) },
+        list = { m, _ -> SheetList(state, site, listState, onRetry, m) },
+        modifier = Modifier.fillMaxSize().padding(padding),
+    )
 }
 
 /** The site's area on the map filling the space, framed above what the resting sheet covers ([coveredBottom]). */
@@ -155,12 +134,6 @@ private fun SiteMap(state: DiveSiteState, coveredBottom: Dp, modifier: Modifier 
             coveredBottom = coveredBottom,
         )
     }
-}
-
-/** The original name on the sign, under the current one, in the sign's muted ink. */
-@Composable
-private fun SignOriginalName(original: String, color: Color) {
-    Text(PlaceNameTexts.originally(original).string(), style = MaterialTheme.typography.bodyMedium, color = color)
 }
 
 /** The sheet under the sign, in the order dive-sites/site-records gives; a part with nothing to show is left out. */
@@ -396,7 +369,6 @@ internal object DiveSiteTags {
 }
 
 /** The pane beside the map on a wide window, headed by the sign, as the Trail page's is. */
-private val PANE_WIDTH = 380.dp
 
 /** A photo tile in the strip. */
 private val PHOTO_SIZE = 88.dp

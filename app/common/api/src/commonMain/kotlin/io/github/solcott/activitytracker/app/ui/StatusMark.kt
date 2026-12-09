@@ -54,4 +54,11 @@ data class StatusMark(val text: AppText, val kind: StatusKind) {
     /** Whether the badge takes the error tint: only for a closure (a closed trail), never for a state that merely needs noticing. */
     val alert: Boolean
         get() = kind == StatusKind.Closed
+
+    companion object {
+        /** A trail's status, a steward's or its land manager's: Closed in the error tint, or Open with the check. */
+        fun trail(closed: Boolean): StatusMark =
+            if (closed) StatusMark(AppText.named("steward_closed"), StatusKind.Closed)
+            else StatusMark(AppText.named("steward_open"), StatusKind.Open)
+    }
 }

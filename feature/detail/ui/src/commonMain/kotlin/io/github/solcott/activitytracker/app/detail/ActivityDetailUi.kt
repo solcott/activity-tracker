@@ -55,6 +55,7 @@ import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.CountTap
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.HiddenCard
+import io.github.solcott.activitytracker.app.ui.LikeAction
 import io.github.solcott.activitytracker.app.ui.MOSAIC_HEIGHT
 import io.github.solcott.activitytracker.app.ui.MediaMosaicUi
 import io.github.solcott.activitytracker.app.ui.ModerationNotice
@@ -473,17 +474,15 @@ private fun Social(state: ActivityDetailPage, modifier: Modifier = Modifier) {
  */
 @Composable
 private fun Actions(state: ActivityDetailPage) {
-    val activity = state.activity
     val comments = state.comments
     val openComments = { comments.eventSink(CommentsPreviewEvent.OpenAll) }
     CardActionRow(
         like = {
-            CardAction(
-                AppIcon.Like,
+            LikeAction(
                 ActivityPageTexts.likes(state),
                 ActivityPageTexts.like.string(),
-                if (state.isOwn) null else ({ state.eventSink(ActivityDetailEvent.ToggleLike) }),
-                given = activity.viewer?.like != null,
+                ({ state.eventSink(ActivityDetailEvent.ToggleLike) }).takeIf { state.offersLike },
+                liked = state.liked,
                 countTap =
                     CountTap(ActivityPageTexts.likesToggle(shown = state.likesList != null).string()) {
                             state.eventSink(ActivityDetailEvent.ToggleLikesList)

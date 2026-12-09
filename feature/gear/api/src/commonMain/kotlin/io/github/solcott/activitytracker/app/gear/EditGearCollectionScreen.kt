@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
+import io.github.solcott.activitytracker.app.DiscardsChanges
 import io.github.solcott.activitytracker.app.SavesChanges
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.text.AppText
@@ -38,11 +39,17 @@ data class EditGearCollectionState(
     /** What's unsaved: Name and notes, Items. */
     val changes: ImmutableList<GearChange> = persistentListOf(),
     /** Asking whether to drop [changes] before leaving. */
-    val confirmDiscard: Boolean = false,
+    override val confirmDiscard: Boolean = false,
     /** Whether the name field holds a name, as typed. */
     val named: Boolean = true,
     val eventSink: (EditGearCollectionEvent) -> Unit,
-) : CircuitUiState, SavesChanges {
+) : CircuitUiState, SavesChanges, DiscardsChanges {
+    override fun back() = eventSink(EditGearCollectionEvent.Back)
+
+    override fun discard() = eventSink(EditGearCollectionEvent.Discard)
+
+    override fun keepEditing() = eventSink(EditGearCollectionEvent.KeepEditing)
+
     /** "New collection" or "Edit collection". */
     val title: AppText
         get() = EditGearTexts.collectionTitle(isNew)

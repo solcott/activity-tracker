@@ -11,3 +11,6 @@ val CardsMaxWidth: Dp = 1040.dp
 
 /** From this width a page's cards beside the side pane sit two up; narrower, one column. */
 val TwoUpCardsMinWidth: Dp = 640.dp
+
+/** The width of a place page's pane beside its map (a segment's, a trail's or road's, a dive site's), headed by the place's sign. */
+val PlacePaneWidth: Dp = 380.dp

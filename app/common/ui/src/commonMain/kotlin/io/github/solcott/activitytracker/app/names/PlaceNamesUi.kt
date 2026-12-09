@@ -36,17 +36,6 @@ import kotlinx.collections.immutable.ImmutableList
 // name, its name history, the open proposals with their votes, Propose, and the viewer's own proposal's Edit and Delete. The host's
 // presenter owns what they do (`rememberPlaceNames`); these only lay them out and send to its [PlaceNameFields.eventSink].
 
-/** "originally …" under a place's title, when a community name replaced its original ([PlaceNameTexts.originally]). */
-@Composable
-fun OriginalName(original: String, modifier: Modifier = Modifier) {
-    Text(
-        PlaceNameTexts.originally(original).string(),
-        modifier,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-}
-
 /**
  * The place's names: Propose when [canPropose], the open [proposals] with votes, and the name [history], collapsed until opened. [canVote]
  * says the viewer may vote and [fields] the rest: whether this session can send a vote (the controls are disabled with why when not), the

@@ -1,9 +1,8 @@
 import AppCommonApi
 import SwiftUI
 
-/// What the pages that list things beside a map share (segment browse, dive site browse and the Trail page), so they lay out and behave
-/// alike: the layout, and for the two browse pages, which follow Kotlin's `MapBrowseState`, the header, the map, the list's states and the
-/// row marks.
+/// What the browse pages that list things beside a map share (segment browse and dive site browse), so they lay out and behave alike: the
+/// layout, and, following Kotlin's `MapBrowseState`, the header, the map, the list's states and the row marks.
 
 /// How the map pages lay out, as the shared pages do (DESIGN.md "Map browse"): side by side once a side pane fits (`SidePane`), the list
 /// pane 400 wide; on a phone the map takes two fifths of the height under the header.
@@ -61,13 +60,6 @@ struct MapBrowseLayout<Header: View, Heading: View, Selection: View, Map: View, 
     }
 }
 
-extension MapBrowseLayout where Heading == EmptyView, Selection == EmptyView {
-    /// A page with no heading or selection over its list (the Trail page, whose list starts with its own).
-    init(@ViewBuilder header: () -> Header, @ViewBuilder map: () -> Map, @ViewBuilder list: () -> ListContent) {
-        self.init(header: header, heading: { EmptyView() }, selection: { EmptyView() }, map: map, list: list)
-    }
-}
-
 /// A browse list's heading ("In this area · 12", "Results") with the page's filter chips trailing, wrapping under it when they don't fit.
 struct MapBrowseHeading<Chips: View>: View {
     let heading: (any AppText)?
@@ -113,13 +105,6 @@ struct MapBrowseSelection: View {
         .clipped()
         .background(Color(uiColor: .systemGroupedBackground))
         .stripMotion(selection.map { AppStrings.string($0.name) })
-    }
-}
-
-extension MapBrowseLayout where Header == EmptyView, Heading == EmptyView, Selection == EmptyView {
-    /// A page with no header over its list (the Trail page, whose list starts with its own).
-    init(@ViewBuilder map: () -> Map, @ViewBuilder list: () -> ListContent) {
-        self.init(header: { EmptyView() }, heading: { EmptyView() }, selection: { EmptyView() }, map: map, list: list)
     }
 }
 

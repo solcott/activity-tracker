@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.segment
 
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.StatusKind
+import io.github.solcott.activitytracker.app.ui.StatusMark
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
 import io.github.solcott.activitytracker.lexicon.app.TrailSurface
@@ -79,6 +80,6 @@ class PlaceSignTest {
         assertEquals(StatusKind.Active, PlaceSign.statusMark(null).kind)
         assertEquals(StatusKind.Proposed, PlaceSign.statusMark(SegmentStatus.PROPOSED).kind)
         assertEquals(StatusKind.Archived, PlaceSign.statusMark(SegmentStatus.ARCHIVED).kind)
-        assertEquals(StatusKind.Closed, PlaceSign.officialMark(closed = true).kind)
+        assertEquals(StatusKind.Closed, StatusMark.trail(closed = true).kind)
     }
 }

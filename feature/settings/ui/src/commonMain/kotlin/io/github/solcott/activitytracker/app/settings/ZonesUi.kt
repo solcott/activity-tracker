@@ -23,7 +23,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -31,13 +30,12 @@ import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.ui.ChangesSaveBar
-import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.DiscardChangesDialog
+import io.github.solcott.activitytracker.app.ui.EditFormScaffold
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.MenuField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
-import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
@@ -45,10 +43,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
-import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
-import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.chart.zoneColor
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -81,74 +76,64 @@ import org.jetbrains.compose.resources.stringResource
 @CircuitInject(ZonesScreen::class, SessionScope::class)
 @Composable
 fun ZonesUi(state: ZonesState, modifier: Modifier = Modifier) {
-    val scrollBehavior = rememberAppTopBarScrollBehavior()
-    AppScaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
-            AppTopBar(
-                title = stringResource(Res.string.zones_default_title),
-                onBack = { state.eventSink(ZonesEvent.Back) },
-                scrollBehavior = scrollBehavior,
+    EditFormScaffold(
+        title = stringResource(Res.string.zones_default_title),
+        onBack = { state.eventSink(ZonesEvent.Back) },
+        content = state.content,
+        loadError = UiError.Kind.LoadProfile,
+        onRetry = { state.eventSink(ZonesEvent.Retry) },
+        showsSaveBar = state.loaded,
+        saveBar = { ChangesSaveBar(state, onSave = { state.eventSink(ZonesEvent.Save) }) },
+        modifier = modifier,
+        sidePane = false,
+    ) {
+        state.error?.let { ErrorText(it) }
+        Column {
+            AppSectionHeader(
+                stringResource(Res.string.zones_thresholds_heading),
+                help = stringResource(Res.string.zones_default_help),
+                gap = AppSectionHeaderGap,
             )
-        },
-        bottomBar = { if (state.loaded) ChangesSaveBar(state, onSave = { state.eventSink(ZonesEvent.Save) }) },
-    ) { padding ->
-        ContentStateLayout(state.content, UiError.Kind.LoadProfile, { state.eventSink(ZonesEvent.Retry) }, contentPadding = padding) {
-            ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                state.error?.let { ErrorText(it) }
-                Column {
-                    AppSectionHeader(
-                        stringResource(Res.string.zones_thresholds_heading),
-                        help = stringResource(Res.string.zones_default_help),
-                        gap = AppSectionHeaderGap,
+            AppCard {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    ThresholdField(
+                        state,
+                        state.thresholdHeartRate,
+                        ZoneThreshold.ThresholdHeartRate,
+                        Res.string.zones_threshold_heart_rate,
                     )
-                    AppCard {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            ThresholdField(
-                                state,
-                                state.thresholdHeartRate,
-                                ZoneThreshold.ThresholdHeartRate,
-                                Res.string.zones_threshold_heart_rate,
-                            )
-                            ThresholdField(state, state.maxHeartRate, ZoneThreshold.MaxHeartRate, Res.string.zones_max_heart_rate)
-                            ThresholdField(
-                                state,
-                                state.restingHeartRate,
-                                ZoneThreshold.RestingHeartRate,
-                                Res.string.zones_resting_heart_rate,
-                            )
-                            ThresholdField(state, state.functionalThresholdPower, ZoneThreshold.Power, Res.string.zones_ftp)
-                        }
-                    }
-                    AppSectionFooter(stringResource(Res.string.zones_auto_update_help), Modifier.padding(top = 8.dp))
-                }
-                ZoneKindsCard {
-                    zoneKindStrip(
-                        kind = ZoneKind.HeartRate,
-                        model = state.heartRateModel,
-                        models = state.heartRateModels,
-                        zones = state.heartRateZones,
-                        enabled = state.loaded,
-                        onPick = { state.eventSink(ZonesEvent.HeartRateModelChanged(it)) },
+                    ThresholdField(state, state.maxHeartRate, ZoneThreshold.MaxHeartRate, Res.string.zones_max_heart_rate)
+                    ThresholdField(
+                        state,
+                        state.restingHeartRate,
+                        ZoneThreshold.RestingHeartRate,
+                        Res.string.zones_resting_heart_rate,
                     )
-                    zoneKindStrip(
-                        kind = ZoneKind.Power,
-                        model = state.powerModel,
-                        models = state.powerModels,
-                        zones = state.powerZones,
-                        enabled = state.loaded,
-                        onPick = { state.eventSink(ZonesEvent.PowerModelChanged(it)) },
-                    )
+                    ThresholdField(state, state.functionalThresholdPower, ZoneThreshold.Power, Res.string.zones_ftp)
                 }
             }
+            AppSectionFooter(stringResource(Res.string.zones_auto_update_help), Modifier.padding(top = 8.dp))
+        }
+        ZoneKindsCard {
+            zoneKindStrip(
+                kind = ZoneKind.HeartRate,
+                model = state.heartRateModel,
+                models = state.heartRateModels,
+                zones = state.heartRateZones,
+                enabled = state.loaded,
+                onPick = { state.eventSink(ZonesEvent.HeartRateModelChanged(it)) },
+            )
+            zoneKindStrip(
+                kind = ZoneKind.Power,
+                model = state.powerModel,
+                models = state.powerModels,
+                zones = state.powerZones,
+                enabled = state.loaded,
+                onPick = { state.eventSink(ZonesEvent.PowerModelChanged(it)) },
+            )
         }
     }
-    if (state.confirmDiscard) {
-        DiscardChangesDialog(
-            onDiscard = { state.eventSink(ZonesEvent.Discard) },
-            onKeepEditing = { state.eventSink(ZonesEvent.KeepEditing) },
-        )
-    }
+    DiscardChangesDialog(state)
 }
 
 /** A threshold's field, and whether imported activities may update it. */

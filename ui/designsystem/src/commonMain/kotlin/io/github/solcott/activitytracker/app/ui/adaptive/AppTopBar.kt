@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -17,12 +16,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -70,8 +66,7 @@ val LocalIsPaneRoot = compositionLocalOf { false }
  *
  * A page whose own headline names it (a place page's sign, ui/card-pages) passes [titleShown] false while that headline is on screen: the
  * bar then draws no title, fading it in once the headline has scrolled away, and keeps [title] as the bar's name for screen readers. A page
- * with its headline in a lazy list passes [rememberHeadlineGone]; one whose headline never scrolls away (a sign at a map sheet's head)
- * passes false.
+ * whose headline never scrolls away (a sign at a map sheet's head) passes false.
  */
 @Composable
 fun AppTopBar(
@@ -104,20 +99,6 @@ fun AppTopBar(
         scrollBehavior = scrollBehavior,
     )
 }
-
-/**
- * Whether a page's headline, the item at [headline] in [listState]'s list, has scrolled out of view (ui/card-pages): the [AppTopBar]'s
- * `titleShown`. The headline counts as gone once its whole height is above the list's top, so the title never shows beside it.
- */
-@Composable
-fun rememberHeadlineGone(listState: LazyListState, headline: Int = 0): State<Boolean> =
-    remember(listState, headline) {
-        computedStateOf {
-            val info = listState.layoutInfo
-            val shown = info.visibleItemsInfo.firstOrNull { it.index == headline }
-            if (shown == null) listState.firstVisibleItemIndex > headline else shown.offset + shown.size <= info.viewportStartOffset
-        }
-    }
 
 /** The bar's title in [style]; with a [menu], a button that opens it, marked by a down chevron sized to the text. */
 @Composable

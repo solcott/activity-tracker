@@ -287,16 +287,8 @@ struct ProfileHeader: View {
     @ViewBuilder private var sports: some View {
         let sports = state.sports
         if state.offersAddSports {
-            Button {
-                state.eventSink(ProfileEvent.EditProfile.shared)
-            } label: {
-                SportCapsule {
-                    Image(AppIcon.add)
-                    Text(ProfileTexts.shared.addSports)
-                }
-                .foregroundStyle(.tint)
-            }
-            .buttonStyle(.plain)
+            AddSportCapsule(ProfileTexts.shared.addSports) { state.eventSink(ProfileEvent.EditProfile.shared) }
+                .buttonStyle(.plain)
         } else if !sports.isEmpty {
             FlowRow(spacing: 8, lineSpacing: 8) {
                 ForEach(Array(sports.enumerated()), id: \.offset) { _, sport in
@@ -363,15 +355,7 @@ struct ProfileAbout: View {
                     row(fact)
                 }
                 if state.offersAddDetails {
-                    Button {
-                        state.eventSink(ProfileEvent.EditProfile.shared)
-                    } label: {
-                        Label {
-                            Text(ProfileTexts.shared.addDetails)
-                        } icon: {
-                            Image(AppIcon.add)
-                        }
-                    }
+                    AddRow(ProfileTexts.shared.addDetails) { state.eventSink(ProfileEvent.EditProfile.shared) }
                 }
             } header: {
                 SectionHeader(Text(ProfileTexts.shared.about))

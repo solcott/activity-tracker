@@ -10,25 +10,20 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.ui.ChangesSaveBar
-import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.DiscardChangesDialog
+import io.github.solcott.activitytracker.app.ui.EditFormScaffold
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDestructiveButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
-import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
-import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.sport_zones_threshold_power
@@ -43,70 +38,65 @@ import org.jetbrains.compose.resources.stringResource
 @CircuitInject(SportZonesScreen::class, SessionScope::class)
 @Composable
 fun SportZonesUi(state: SportZonesState, modifier: Modifier = Modifier) {
-    val scrollBehavior = rememberAppTopBarScrollBehavior()
-    AppScaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
-            AppTopBar(
-                title = SportZonesTexts.title(state.sport).string(),
-                onBack = { state.eventSink(SportZonesEvent.Back) },
-                scrollBehavior = scrollBehavior,
+    EditFormScaffold(
+        title = SportZonesTexts.title(state.sport).string(),
+        onBack = { state.eventSink(SportZonesEvent.Back) },
+        content = state.content,
+        loadError = UiError.Kind.LoadProfile,
+        onRetry = { state.eventSink(SportZonesEvent.Retry) },
+        showsSaveBar = state.loaded,
+        saveBar = { ChangesSaveBar(state, onSave = { state.eventSink(SportZonesEvent.Save) }) },
+        modifier = modifier,
+        sidePane = false,
+    ) {
+        state.error?.let { ErrorText(it) }
+        Column {
+            AppSectionHeader(
+                stringResource(Res.string.zones_thresholds_heading),
+                help = SportZonesTexts.help(state.sport).string(),
+                gap = AppSectionHeaderGap,
             )
-        },
-        bottomBar = { if (state.loaded) ChangesSaveBar(state, onSave = { state.eventSink(SportZonesEvent.Save) }) },
-    ) { padding ->
-        ContentStateLayout(state.content, UiError.Kind.LoadProfile, { state.eventSink(SportZonesEvent.Retry) }, contentPadding = padding) {
-            ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                state.error?.let { ErrorText(it) }
-                Column {
-                    AppSectionHeader(
-                        stringResource(Res.string.zones_thresholds_heading),
-                        help = SportZonesTexts.help(state.sport).string(),
-                        gap = AppSectionHeaderGap,
-                    )
-                    AppCard { SportThresholds(state, Modifier.padding(16.dp)) }
-                }
-                ZoneKindsCard {
-                    if (state.offers(ZoneKind.Speed)) {
-                        zoneKindStrip(
-                            kind = ZoneKind.Speed,
-                            model = state.speedModel,
-                            models = state.speedModels,
-                            zones = state.speedZones,
-                            enabled = state.loaded,
-                            onPick = { state.eventSink(SportZonesEvent.SpeedModelChanged(it)) },
-                            paceUnit = state.paceUnit,
-                        )
-                    }
-                    zoneKindStrip(
-                        kind = ZoneKind.HeartRate,
-                        model = state.heartRateModel,
-                        models = state.heartRateModels,
-                        zones = state.heartRateZones,
-                        enabled = state.loaded,
-                        onPick = { state.eventSink(SportZonesEvent.HeartRateModelChanged(it)) },
-                    )
-                    if (state.offers(ZoneKind.Power)) {
-                        zoneKindStrip(
-                            kind = ZoneKind.Power,
-                            model = state.powerModel,
-                            models = state.powerModels,
-                            zones = state.powerZones,
-                            enabled = state.loaded,
-                            onPick = { state.eventSink(SportZonesEvent.PowerModelChanged(it)) },
-                        )
-                    }
-                }
-                if (state.saved) {
-                    // DESIGN.md "Destructive": the outlined pill, and a confirm saying what removing leaves.
-                    AppDestructiveButton(
-                        onClick = { state.eventSink(SportZonesEvent.Remove) },
-                        modifier = Modifier.align(Alignment.CenterHorizontally),
-                        enabled = !state.saving,
-                    ) {
-                        Text(SportZonesTexts.remove(state.sport).string())
-                    }
-                }
+            AppCard { SportThresholds(state, Modifier.padding(16.dp)) }
+        }
+        ZoneKindsCard {
+            if (state.offers(ZoneKind.Speed)) {
+                zoneKindStrip(
+                    kind = ZoneKind.Speed,
+                    model = state.speedModel,
+                    models = state.speedModels,
+                    zones = state.speedZones,
+                    enabled = state.loaded,
+                    onPick = { state.eventSink(SportZonesEvent.SpeedModelChanged(it)) },
+                    paceUnit = state.paceUnit,
+                )
+            }
+            zoneKindStrip(
+                kind = ZoneKind.HeartRate,
+                model = state.heartRateModel,
+                models = state.heartRateModels,
+                zones = state.heartRateZones,
+                enabled = state.loaded,
+                onPick = { state.eventSink(SportZonesEvent.HeartRateModelChanged(it)) },
+            )
+            if (state.offers(ZoneKind.Power)) {
+                zoneKindStrip(
+                    kind = ZoneKind.Power,
+                    model = state.powerModel,
+                    models = state.powerModels,
+                    zones = state.powerZones,
+                    enabled = state.loaded,
+                    onPick = { state.eventSink(SportZonesEvent.PowerModelChanged(it)) },
+                )
+            }
+        }
+        if (state.saved) {
+            // DESIGN.md "Destructive": the outlined pill, and a confirm saying what removing leaves.
+            AppDestructiveButton(
+                onClick = { state.eventSink(SportZonesEvent.Remove) },
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+                enabled = !state.saving,
+            ) {
+                Text(SportZonesTexts.remove(state.sport).string())
             }
         }
     }
@@ -120,12 +110,7 @@ fun SportZonesUi(state: SportZonesState, modifier: Modifier = Modifier) {
             onDismiss = { state.eventSink(SportZonesEvent.ConfirmRemove(yes = false)) },
         )
     }
-    if (state.confirmDiscard) {
-        DiscardChangesDialog(
-            onDiscard = { state.eventSink(SportZonesEvent.Discard) },
-            onKeepEditing = { state.eventSink(SportZonesEvent.KeepEditing) },
-        )
-    }
+    DiscardChangesDialog(state)
 }
 
 /** The thresholds the sport's zones come from, pace first where it has pace zones; blank ones show the default they fall back to. */

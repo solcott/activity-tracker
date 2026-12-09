@@ -450,12 +450,7 @@ private fun StripNote(text: String) {
 /** Dropping unsaved changes, and deleting the item (offering Retire instead, while nothing else is unsaved). */
 @Composable
 private fun Dialogs(state: EditGearState) {
-    if (state.confirmDiscard) {
-        DiscardChangesDialog(
-            onDiscard = { state.eventSink(EditGearEvent.Discard) },
-            onKeepEditing = { state.eventSink(EditGearEvent.KeepEditing) },
-        )
-    }
+    DiscardChangesDialog(state)
     if (state.confirmingDelete) {
         val retire = AppDialogAction(stringResource(Res.string.gear_retire)) { state.eventSink(EditGearEvent.Retire) }
         val delete =

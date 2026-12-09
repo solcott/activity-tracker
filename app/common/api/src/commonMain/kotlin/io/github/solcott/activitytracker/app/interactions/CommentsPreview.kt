@@ -29,7 +29,7 @@ data class CommentsPreview(
 ) {
     /** The comment count in the page's action row: "14", read "14 comments"; none at zero. */
     val cardCount: CardCount?
-        get() = CardCount.of(count, "detail_comment_count")
+        get() = CommentsTexts.cardCount(count)
 
     /** What a tap on the comment icon or its count says: open the Comments screen. */
     val openText: AppText

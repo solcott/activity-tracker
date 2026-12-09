@@ -4,12 +4,12 @@ import androidx.compose.runtime.Immutable
 import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.ChangeTexts
+import io.github.solcott.activitytracker.app.DiscardsChanges
 import io.github.solcott.activitytracker.app.SavesChanges
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.training.PaceUnit
-import io.github.solcott.activitytracker.data.training.ThresholdInput
 import io.github.solcott.activitytracker.data.training.Zone
 import io.github.solcott.activitytracker.data.training.ZoneModel
 import io.github.solcott.activitytracker.textfield.TextFieldState
@@ -50,30 +50,35 @@ data class ZonesState(
     /** What's unsaved, by name ([ZoneChanges]): each changed threshold, then each zone kind whose model changed. */
     val changes: ImmutableList<AppText> = persistentListOf(),
     /** Asking whether to drop [changes] before leaving. */
-    val confirmDiscard: Boolean = false,
+    override val confirmDiscard: Boolean = false,
     val eventSink: (ZonesEvent) -> Unit,
-) : CircuitUiState, SavesChanges {
+) : CircuitUiState, SavesChanges, DiscardsChanges {
+    override fun back() = eventSink(ZonesEvent.Back)
+
+    override fun discard() = eventSink(ZonesEvent.Discard)
+
+    override fun keepEditing() = eventSink(ZonesEvent.KeepEditing)
+
     /** False until the form is filled from the saved values, so a save can't blank values the athlete never saw. */
     val loaded: Boolean
         get() = content.hasLoaded
 
+    /** Every field holds a value it takes ([invalidThreshold] is null). */
     val valid: Boolean
-        get() =
-            listOf(thresholdHeartRate, maxHeartRate, restingHeartRate).all { ThresholdInput.isValidHeartRate(it.text.toString()) } &&
-                ThresholdInput.isValidPower(functionalThresholdPower.text.toString())
+        get() = invalidThreshold == null
 
     /**
      * Whether Save can be tapped: the saved values are in, something changed, every field holds a value it takes, and no save is running.
      */
     override val canSave: Boolean
-        get() = loaded && changes.isNotEmpty() && valid && !saving
+        get() = ChangeTexts.canSave(loaded, changes.isNotEmpty(), valid, saving)
 
     override val changesTitle: AppText
         get() = ChangeTexts.title(changes.size)
 
     /** The changes by name, or, while a field holds Save back, which one to fix ("Fix Max heart rate to save"). */
     override val changesLine: AppText
-        get() = invalidThreshold?.let(ZoneTexts::fixToSave) ?: ChangeTexts.line(changes)
+        get() = ChangeTexts.line(changes, problem = invalidThreshold?.let(ZoneTexts::fixToSave))
 
     /** The first field, in the form's order, whose text isn't a value it takes; null when every one is. */
     val invalidThreshold: ZoneThreshold?
