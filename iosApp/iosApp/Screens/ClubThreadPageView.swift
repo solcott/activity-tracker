@@ -211,9 +211,9 @@ private struct ClubThreadBody: View {
                 embedCard(embed)
             }
             CardActionRow(
-                like: CardAction(
-                    icon: .like, count: CommentsTexts.shared.likes(count: thread.likeCount), label: CommentsTexts.shared.like,
-                    given: page.liked, action: page.offersLike ? { send(ClubThreadEvent.Like.shared) } : nil),
+                like: .like(
+                    count: CommentsTexts.shared.likes(count: thread.likeCount), label: CommentsTexts.shared.like, liked: page.liked,
+                    toggle: page.offersLike ? { send(ClubThreadEvent.Like.shared) } : nil),
                 comment: CardAction(
                     icon: .comment, count: ClubPageTexts.shared.replies(comments: page.comments),
                     label: ClubPageTexts.shared.repliesLabel, action: nil)

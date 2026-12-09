@@ -209,9 +209,9 @@ struct PostActionRow: View {
     var body: some View {
         let shared = PostCardContent.Companion.shared
         CardActionRow(
-            like: CardAction(
-                icon: .like, count: content.likes(), label: shared.like(), given: content.liked, countTap: likes,
-                action: content.offersLike ? { send(PostEvent.Like(post: post)) } : nil),
+            like: .like(
+                count: content.likes(), label: shared.like(), liked: content.liked, countTap: likes,
+                toggle: content.offersLike ? { send(PostEvent.Like(post: post)) } : nil),
             comment: CardAction(
                 icon: .comment, count: content.comments(), label: shared.openComments(), countTap: comments,
                 action: { send(PostEvent.OpenComments(post: post)) }),
@@ -224,19 +224,14 @@ struct PostActionRow: View {
         ) {
             // Delete only on the viewer's own quote (feed/quote-posts), Report only on someone else's post.
             if content.offersMenu(reportAvailable: canReport) {
-                Menu {
+                // No taller than the actions beside it, so the row stays quiet.
+                CardActionMenu(label: shared.more(), size: 40) {
                     Button(role: content.offersDelete ? .destructive : nil) {
                         send(content.menuEvent())
                     } label: {
                         Text(content.menuItem())
                     }
-                } label: {
-                    // No taller than the actions beside it, so the row stays quiet.
-                    AppIconLabel(.more, size: 40)
                 }
-                // Quiet, as the row's other actions are.
-                .tint(.secondary)
-                .accessibilityLabel(Text(shared.more()))
             }
         }
     }

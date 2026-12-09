@@ -185,7 +185,7 @@ struct CommentRowView: View {
                 if let note = row.hiddenNote {
                     Text(note).font(.caption).foregroundStyle(.secondary)
                 }
-                if row.offersReply || row.offersLike || row.likeCount > 0 || !row.menu.elements(as: CommentMenuItem.self).isEmpty {
+                if row.showsActions {
                     actions(author)
                 }
             }
@@ -199,10 +199,10 @@ struct CommentRowView: View {
     private func actions(_ author: any AppText) -> some View {
         let texts = CommentsTexts.shared
         return CardActionRow(
-            like: row.offersLike || row.likeCount > 0
-                ? CardAction(
-                    icon: .like, count: row.likes, label: texts.like, given: row.liked,
-                    action: row.offersLike ? { send(CommentEvent.Like(uri: row.uri)) } : nil)
+            like: row.showsLike
+                ? .like(
+                    count: row.likes, label: texts.like, liked: row.liked,
+                    toggle: row.offersLike ? { send(CommentEvent.Like(uri: row.uri)) } : nil)
                 : nil,
             comment: row.offersReply
                 ? CardAction(
@@ -225,7 +225,7 @@ struct CommentRowView: View {
     @ViewBuilder private func menu(_ author: any AppText) -> some View {
         let items = row.menu.elements(as: CommentMenuItem.self)
         if !items.isEmpty {
-            Menu {
+            CardActionMenu(label: CommentsTexts.shared.more) {
                 ForEach(Array(items.enumerated()), id: \.offset) { _, item in
                     Button(role: item.destructive ? .destructive : nil) {
                         choose(item, author)
@@ -233,12 +233,7 @@ struct CommentRowView: View {
                         Text(item.label)
                     }
                 }
-            } label: {
-                AppIconLabel(.more)
             }
-            // Quiet, as the row's other actions are.
-            .tint(.secondary)
-            .accessibilityLabel(Text(CommentsTexts.shared.more))
         }
     }
 }

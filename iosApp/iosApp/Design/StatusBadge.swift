@@ -13,11 +13,8 @@ struct StatusBadge: View {
             Image(mark.kind.appIcon).imageScale(.small)
             Text(mark.text).lineLimit(1)
         }
-        .font(.caption.weight(.medium))
         .foregroundStyle(mark.alert ? AnyShapeStyle(.error) : onPanel.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.primary))
-        .padding(.horizontal, 6)
-        .padding(.vertical, 2)
-        .background(fill, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .badgeShape(fill)
         .fixedSize()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(mark.text))
@@ -27,6 +24,29 @@ struct StatusBadge: View {
         if mark.alert { return AnyShapeStyle(Color.error.opacity(0.12)) }
         if let onPanel { return AnyShapeStyle(onPanel.opacity(0.15)) }
         return AnyShapeStyle(.secondaryContainer)
+    }
+}
+
+/// A row of state badges (an event's), wrapping when they don't fit; nothing without any.
+struct StatusBadges: View {
+    let marks: [StatusMark]
+
+    var body: some View {
+        if !marks.isEmpty {
+            FlowRow(spacing: 6) {
+                ForEach(marks.indices, id: \.self) { StatusBadge(mark: marks[$0]) }
+            }
+        }
+    }
+}
+
+extension View {
+    /// A badge's shape, `StatusBadge`'s and `MarkBadge`'s: its caption type, padded in a small continuous rounded rectangle of `fill`.
+    func badgeShape(_ fill: some ShapeStyle) -> some View {
+        font(.caption.weight(.medium))
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(fill, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
     }
 }
 

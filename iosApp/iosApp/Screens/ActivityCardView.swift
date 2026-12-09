@@ -165,9 +165,9 @@ struct ActivityCardView: View {
     /// Like on someone else's activity, its count alone otherwise, and the comment count opening the comments (DESIGN.md "Action row").
     private var actions: some View {
         CardActionRow(
-            like: CardAction(
-                icon: .like, count: content.likes(), label: PostCardContent.Companion.shared.like(), given: content.liked,
-                action: content.offersLike ? { send(ActivityListEvent.ToggleLike(activity: content.activity)) } : nil),
+            like: .like(
+                count: content.likes(), label: PostCardContent.Companion.shared.like(), liked: content.liked,
+                toggle: content.offersLike ? { send(ActivityListEvent.ToggleLike(activity: content.activity)) } : nil),
             comment: CardAction(
                 icon: .comment, count: content.comments(), label: content.openComments(),
                 action: { send(ActivityListEvent.OpenComments(activity: content.activity)) })

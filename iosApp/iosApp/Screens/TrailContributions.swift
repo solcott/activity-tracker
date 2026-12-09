@@ -64,11 +64,7 @@ struct MissingDetailsSection: View {
                         }
                     }
                 } label: {
-                    Label {
-                        Text(.trailAddMissing)
-                    } icon: {
-                        Image(AppIcon.add)
-                    }
+                    AddRowLabel(title: Text(.trailAddMissing))
                 }
             } header: {
                 if invite { SectionHeader(TrailTexts.shared.title) }
