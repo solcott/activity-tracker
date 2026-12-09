@@ -79,7 +79,7 @@ The AppView can run on Fly before all of this is done (for testing with a few ac
 - [ ] **A privacy policy and terms** say what the AppView stores (the list in the backup runbook, section 1) and how deleting an account removes it.
 
 **Content**
-- [ ] **Segments and trails are imported** for the launch regions: create the importer account, set `SEGMENT_IMPORTER_DID`, and run `scripts/segment-import.sh` against the production AppView. Optionally a terrain tiles volume (`TERRAIN_TILES_DIR`) for segment elevation and the trail datasets (`TRAIL_DATASETS_DIR`) for official trail status.
+- [ ] **Segments and trails are imported** for the launch regions: create the importer account, set `SEGMENT_IMPORTER_DID`, and run `scripts/segment-import.sh` against the production AppView. Optionally a terrain tiles volume (`TERRAIN_TILES_DIR`) for segment elevation and the trail datasets (`TRAIL_DATASETS_DIR`) for official trail status. With terrain tiles, `SEGMENT_JOB_PARALLELISM` (default 1) lets terrain sampling run beside matching: 1 runs every segment job one at a time, and each step above it adds a terrain runner (dev/segment-job-claims). Raise it when the Queues page shows `elevation` or `path-elevation` jobs waiting behind a backlog.
 
 **Operations**
 - [ ] **Alerts**: an uptime check on `https://<host>/xrpc/_ready` from outside Fly, the dump's dead-man's switch, and a look at Fly's metrics (Grafana) for Jetstream lag (`appview_jetstream_lag`), worker failures and memory.
