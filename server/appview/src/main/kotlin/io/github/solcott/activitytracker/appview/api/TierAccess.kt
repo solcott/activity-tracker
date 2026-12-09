@@ -65,8 +65,14 @@ internal fun timelineVisibleTo(viewer: Did): Op<Boolean> {
     val me = stringParam(viewer.value)
     val author = Activities.authorDid
     val followedBack = followExists((Follows.authorDid eq author) and (Follows.subjectDid eq me))
-    return tierAdmits(me, Activities.visibility, author, follower = Op.TRUE, followedBack = followedBack, unblocked = Op.TRUE) and
-        served(me, author, Activities.uri, Activities.cid)
+    return tierAdmits(
+        me,
+        TierTests.of(Activities.visibility),
+        author,
+        follower = Op.TRUE,
+        followedBack = followedBack,
+        unblocked = Op.TRUE,
+    ) and served(me, author, Activities.uri, Activities.cid)
 }
 
 /** A viewer in a block with the athlete ([blocked]) is admitted to nothing of theirs, Public included. */
