@@ -9,7 +9,11 @@
         "type": "params",
         "required": ["uri"],
         "properties": {
-          "uri": { "type": "string", "format": "at-uri" }
+          "uri": {
+            "type": "string",
+            "format": "at-uri",
+            "description": "An app.activitytracker.feed.activity, or a space.for-my.activity shared from another app (activityView.sharedFrom), which is NotFound to clients that don't send the shared-activities feature header and once one of the athlete's own activities is the same workout."
+          }
         }
       },
       "output": {

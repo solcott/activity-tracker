@@ -68,7 +68,22 @@
           "type": "array",
           "items": { "type": "ref", "ref": "app.activitytracker.moderation.defs#label" },
           "description": "Labels on the activity, which apply to each of its photos too; the author's account labels are on author. Absent when there are none."
+        },
+        "sharedFrom": {
+          "type": "ref",
+          "ref": "#sharedFrom",
+          "description": "Present when this is another app's space.for-my.activity record from the athlete's repo (feed/formy-activities), shown because none of the athlete's own activities is the same workout. Then uri is that record's AT-URI, record holds only what the shared record holds (startedAt the start of its day in UTC when it gives only the day, sharedFrom.dateOnly, and elapsedTime its moving time, or 0, when it gives none), and the view has no likes, comments, details, gear, group, recordings or members. Served only to clients that send the shared-activities feature header."
         }
+      }
+    },
+    "sharedFrom": {
+      "type": "object",
+      "description": "The app that wrote a shared activity, from the OAuth client metadata at its record's createdWith.clientId. Each field is absent when the record names no app, or its metadata can't be fetched or fails a check: show \"Another app\" with no link then.",
+      "properties": {
+        "clientId": { "type": "string", "format": "uri", "maxLength": 2048, "description": "The app's OAuth client_id, an https URL." },
+        "name": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "The app's client_name." },
+        "url": { "type": "string", "format": "uri", "maxLength": 2048, "description": "The record's page in the app, from its space.for-my.activity_url_template: https, on the app's own site." },
+        "dateOnly": { "type": "boolean", "description": "The record gives only the day it was done: show its date, never a time. record.startedAt is then that day's start in UTC, with no utcOffset." }
       }
     },
     "detailsView": {

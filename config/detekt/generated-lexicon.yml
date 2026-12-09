@@ -295,6 +295,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.SegmentViewerState
       - io.github.solcott.activitytracker.lexicon.app.SensorKey
       - io.github.solcott.activitytracker.lexicon.app.SensorType
+      - io.github.solcott.activitytracker.lexicon.app.SharedFrom
       - io.github.solcott.activitytracker.lexicon.app.SkiRun
       - io.github.solcott.activitytracker.lexicon.app.SourceFormat
       - io.github.solcott.activitytracker.lexicon.app.Sport

@@ -1,0 +1,21 @@
+package io.github.solcott.activitytracker.lexicon
+
+/**
+ * What a client can show beyond what every client the AppView serves can, sent on each AppView call in [HEADER] as comma-separated tokens.
+ * The AppView serves something older clients would show wrongly only to a client that names it.
+ */
+object ClientFeatures {
+    const val HEADER = "Activitytracker-Features"
+
+    /** Shared activities: other apps' `space.for-my.activity` records, as an `activityView` with `sharedFrom` (feed/formy-activities). */
+    const val SHARED_ACTIVITIES = "shared-activities"
+
+    /** Every feature this build of the client can show. */
+    val supported: List<String> = listOf(SHARED_ACTIVITIES)
+
+    /** The tokens in a [HEADER] value; a missing header names none. */
+    fun parse(header: String?): Set<String> =
+        header?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }?.take(MAX_TOKENS)?.toSet().orEmpty()
+
+    private const val MAX_TOKENS = 32
+}
