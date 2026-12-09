@@ -56,9 +56,11 @@ struct SensorsView: View {
 
     @ViewBuilder private func groupRows(_ group: SensorGroup) -> some View {
         if let paired = group.paired {
-            AppListRow(
+            // The state line goes under the name, so it never squeezes beside Forget.
+            AppItemRow(
                 Text(SensorsTexts.shared.pairedName(kind: group.kind, row: paired)),
-                summary: Text(SensorsTexts.shared.pairedLine(row: paired))
+                lines: [Text(SensorsTexts.shared.pairedLine(row: paired))],
+                leading: { EmptyView() }
             ) {
                 AppSecondaryButton(SensorsTexts.shared.forget, small: true) { send(SensorsEvent.Forget(kind: group.kind)) }
             }
