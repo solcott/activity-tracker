@@ -40,9 +40,7 @@ struct ClubDiscoverView<Top: View>: View {
         } row: { club in
             ClubRow(club: club, kind: .Result, ranked: state.ranked) { send(ClubDiscoverEvent.Open(club: club.did.value)) }
         } after: {
-            if state.canCreate {
-                CreateClubRow { send(ClubDiscoverEvent.Create.shared) }
-            }
+            EmptyView()
         } empty: {
             if let empty = texts.empty(state: state) {
                 EmptyMessage(empty)
@@ -100,19 +98,6 @@ struct ClubDiscoverView<Top: View>: View {
 
     private func send(_ event: any ClubDiscoverEvent) {
         state.eventSink(event)
-    }
-}
-
-/// Create club, an outlined button centred under a list's last section, as the shared tab ends its views.
-struct CreateClubRow: View {
-    let create: () -> Void
-
-    var body: some View {
-        Section {
-            AppSecondaryButton(.clubsCreate, action: create).frame(maxWidth: .infinity)
-        }
-        .listRowBackground(Color.clear)
-        .listRowInsets(EdgeInsets())
     }
 }
 

@@ -81,12 +81,12 @@ class ClubsHomeUiTest {
         }
 
     @Test
-    fun theBarSearchesTheControlSwitchesViewsAndCreateFollowsTheCard() {
+    fun theBarSearchesAndCreatesAndTheControlSwitchesViews() {
         val events = mutableListOf<ClubsHomeEvent>()
         show({ ClubsHomeUi(loaded.copy(eventSink = { events += it })) }) {
             onNodeWithContentDescription("Search clubs").performClick()
             onNodeWithText("Discover").performClick()
-            onNodeWithText("Create club").performScrollTo().performClick()
+            onNodeWithContentDescription("Create club").performClick()
         }
         assertEquals(
             listOf(ClubsHomeEvent.Search, ClubsHomeEvent.ViewChosen(ClubsView.Discover), ClubsHomeEvent.Create),
@@ -98,7 +98,7 @@ class ClubsHomeUiTest {
     fun aNewAthleteSeesWhatClubsAreOnEitherView() {
         show({ ClubsHomeUi(ClubsHomeSamples.variants.getValue("newOnYours")) }) {
             onNodeWithText("You aren't in one yet", substring = true).assertExists()
-            onNodeWithText("Create club").assertExists()
+            onNodeWithContentDescription("Create club").assertExists()
         }
         show({ ClubsHomeUi(ClubsHomeSamples.all.getValue(SampleKind.EMPTY)) }) {
             onNodeWithText("You aren't in one yet", substring = true).assertExists()

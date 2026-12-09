@@ -54,6 +54,7 @@ import io.github.solcott.activitytracker.app.ui.clubAvatarShape
 import io.github.solcott.activitytracker.app.ui.signInAgainItem
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
+import io.github.solcott.activitytracker.composeApp.resources.clubs_create
 import io.github.solcott.activitytracker.composeApp.resources.clubs_empty
 import io.github.solcott.activitytracker.composeApp.resources.clubs_search_action
 import io.github.solcott.activitytracker.composeApp.resources.clubs_title
@@ -90,6 +91,11 @@ fun ClubsHomeUi(state: ClubsHomeState, modifier: Modifier = Modifier) {
                         stringResource(Res.string.clubs_search_action),
                         { state.eventSink(ClubsHomeEvent.Search) },
                     )
+                    // Creating a club is rare, so it waits in the bar, in reach however many clubs the list holds (DESIGN.md "Create
+                    // actions").
+                    if (state.canCreate) {
+                        AppIconButton(AppIcon.Add, stringResource(Res.string.clubs_create), { state.eventSink(ClubsHomeEvent.Create) })
+                    }
                 },
             )
         },
@@ -123,7 +129,6 @@ private fun Yours(state: ClubsHomeState, padding: PaddingValues) {
                 if (state.inviteTitle != null) item(key = "invites") { InviteRow(state) }
                 comingUp(state)
                 yours(state)
-                if (state.canCreate) item(key = "create") { CreateClubButton(onClick = { state.eventSink(ClubsHomeEvent.Create) }) }
             }
         }
     }

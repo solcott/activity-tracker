@@ -23,6 +23,10 @@ struct ClubsHomeView: View {
         }
         .pageTitle(Text(.clubsTitle)) {
             AppIconButton(.search, label: .clubsSearchAction) { send(ClubsHomeEvent.Search.shared) }
+            // Creating a club is rare, so it waits in the bar, in reach however many clubs the list holds (DESIGN.md "Create actions").
+            if state.canCreate {
+                AppIconButton(.add, label: .clubsCreate) { send(ClubsHomeEvent.Create.shared) }
+            }
         }
     }
 
@@ -86,9 +90,6 @@ struct ClubsHomeView: View {
                 }
                 comingUp
                 yourClubs
-                if state.canCreate {
-                    CreateClubRow { send(ClubsHomeEvent.Create.shared) }
-                }
             }
         }
         .listStyle(.insetGrouped)

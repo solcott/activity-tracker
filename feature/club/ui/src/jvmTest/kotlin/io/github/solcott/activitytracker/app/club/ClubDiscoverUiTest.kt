@@ -6,7 +6,6 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import kotlin.test.Test
@@ -32,10 +31,9 @@ class ClubDiscoverUiTest {
             onNodeWithContentDescription("Invite only", substring = true).assertExists()
             onNodeWithText("Ride").performClick()
             onNodeWithContentDescription("Alta Skinners", substring = true).performClick()
-            onNodeWithText("Create club").performScrollTo().performClick()
         }
         assertEquals(
-            listOf(ClubDiscoverEvent.SportChosen("ride"), ClubDiscoverEvent.Open("did:plc:alta"), ClubDiscoverEvent.Create),
+            listOf(ClubDiscoverEvent.SportChosen("ride"), ClubDiscoverEvent.Open("did:plc:alta")),
             events,
         )
     }
@@ -48,8 +46,8 @@ class ClubDiscoverUiTest {
         }
 
     @Test
-    fun nothingSearchedSaysWhatItSearchesAndCreateHidesForASessionToSignInAgain() =
-        show({ ClubDiscoverUi(ClubDiscoverSamples.variants.getValue("blank").copy(canCreate = false)) }) {
+    fun nothingSearchedSaysWhatItSearchesAndLeavesCreatingToTheClubsBar() =
+        show({ ClubDiscoverUi(ClubDiscoverSamples.variants.getValue("blank")) }) {
             onNodeWithText("Search public clubs by name", substring = true).assertExists()
             onNodeWithText("Create club").assertDoesNotExist()
         }
