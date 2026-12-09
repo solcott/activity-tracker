@@ -10,6 +10,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -39,15 +40,16 @@ internal class SegmentJobRunner(
 
     /**
      * Runs [lane]'s due jobs as [runner] until none is left unclaimed, and returns how many it ran: each is claimed first, and skipped when
-     * another runner claimed it meanwhile. A job may queue others due at once (a segment's tracks), which this same call runs.
+     * another runner claimed it meanwhile. A job may queue others due at once (a segment's tracks), which this same call runs. Claims are
+     * renewed on [io].
      */
-    suspend fun drain(lane: SegmentLane, runner: String): Int {
+    suspend fun drain(lane: SegmentLane, runner: String, io: CoroutineDispatcher = Dispatchers.IO): Int {
         var ran = 0
         drainBatches(1) {
             val batch = db.tx { claims.due(lane, clock.now().toEpochMilliseconds(), BATCH) }
             for (job in batch) {
                 if (db.tx { claims.claim(job, runner, clock.now().toEpochMilliseconds()) }) {
-                    runClaimed(job, runner)
+                    runClaimed(job, runner, io)
                     ran++
                 }
             }
@@ -61,10 +63,10 @@ internal class SegmentJobRunner(
      * operator dropped the job, or its lease ran out and another runner took it), the job is cancelled; its end then records nothing, since
      * [done] and [failed] change only a job its runner still holds.
      */
-    private suspend fun runClaimed(job: QueuedJob, runner: String) = coroutineScope {
+    private suspend fun runClaimed(job: QueuedJob, runner: String, io: CoroutineDispatcher) = coroutineScope {
         val work = launch { run(job, runner) }
         val heartbeat =
-            launch(Dispatchers.IO) {
+            launch(io) {
                 while (true) {
                     delay(renewEvery)
                     if (!renew(job, runner)) {

@@ -182,7 +182,7 @@ class SegmentJobClaimsTest : SegmentTestBase(TILES) {
         val first = matcherOf("a")
         val second = matcherOf("b")
         runBlocking {
-            val run = async(Dispatchers.Default) { first.runDue() }
+            val run = async(RACE) { first.runDue() }
             withTimeout(TIMEOUT) { entered.await() }
             db.tx { indexer.segmentJobs.enqueueTrack(trackUri("3ka"), nowMs()) }
             second.runDue()
@@ -203,7 +203,7 @@ class SegmentJobClaimsTest : SegmentTestBase(TILES) {
         val first = matcherOf("a", lease = 600.milliseconds, renewEvery = 100.milliseconds)
         val second = matcherOf("b", lease = 600.milliseconds, renewEvery = 100.milliseconds)
         runBlocking {
-            val run = async(Dispatchers.Default) { first.runDue() }
+            val run = async(RACE) { first.runDue() }
             withTimeout(TIMEOUT) { entered.await() }
             repeat(3) {
                 delay(500.milliseconds)
@@ -254,7 +254,7 @@ class SegmentJobClaimsTest : SegmentTestBase(TILES) {
         failFetches = true
         val runner = matcherOf("a", renewEvery = renewEvery)
         runBlocking {
-            val run = async(Dispatchers.Default) { runner.runDue() }
+            val run = async(RACE) { runner.runDue() }
             withTimeout(TIMEOUT) { entered.await() }
             assertTrue(queue.dropRetrying(SegmentJobs.TRACK, trackUri("3ka")))
             if (renewEvery >= 1.seconds) gate.complete(Unit)
@@ -278,7 +278,7 @@ class SegmentJobClaimsTest : SegmentTestBase(TILES) {
         gated = true
         val runner = matcherOf("a")
         runBlocking {
-            val run = async(Dispatchers.Default) { runner.runDue() }
+            val run = async(RACE) { runner.runDue() }
             withTimeout(TIMEOUT) { entered.await() }
             assertTrue(queue.retryNow(SegmentJobs.TRACK, trackUri("3ka")))
             gate.complete(Unit)
@@ -314,7 +314,7 @@ class SegmentJobClaimsTest : SegmentTestBase(TILES) {
         val rides = (1..6).map { "3k$it" }
         rides.forEach { dueTrack(it) }
         val runners = listOf(matcherOf("a"), matcherOf("b"))
-        runBlocking { runners.map { async(Dispatchers.Default) { it.runDue() } }.awaitAll() }
+        runBlocking { runners.map { async(RACE) { it.runDue() } }.awaitAll() }
         assertEquals(rides.size, fetches.size)
         assertTrue(fetches.values.all { it.get() == 1 }, "each track fetched once: $fetches")
         assertEquals(emptyList(), trackJobs())
@@ -360,7 +360,7 @@ class SegmentJobClaimsTest : SegmentTestBase(TILES) {
         gated = true
         val parallel = matcherOf("p", parallelism = 4)
         runBlocking {
-            val run = async(Dispatchers.Default) { parallel.runDue() }
+            val run = async(RACE) { parallel.runDue() }
             withTimeout(TIMEOUT) { entered.await() }
             // A track job is held at its fetch; the terrain lane samples meanwhile.
             withTimeout(TIMEOUT) {
@@ -388,5 +388,8 @@ class SegmentJobClaimsTest : SegmentTestBase(TILES) {
         private val TILES = SegmentElevationTest.terrainTiles()
         private val TIMEOUT = 20.seconds
         private val FETCH_PAUSE = 10.milliseconds
+
+        /** Where a run goes while the test thread drives another runner beside it: real threads, so the two race as on a server. */
+        @Suppress("InjectDispatcher") private val RACE = Dispatchers.Default
     }
 }
