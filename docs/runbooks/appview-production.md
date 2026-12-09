@@ -13,7 +13,7 @@ Placeholders: `<app>` is the Fly app (the `FLY_APP` repository variable), `<host
 | Jetstream | Bluesky's public v2, US-East: `wss://jetstream.us-east.bsky.network`, no auth, 36-hour cursor lookback | `JETSTREAM_URL` in the config |
 | PLC | `https://plc.directory` | `PLC_URL` in the config |
 | Daily encrypted dump | Fly app `<app>-backup`, a scheduled machine (`docker/appview-backup.Dockerfile`) | its secrets |
-| Images | `ghcr.io/<owner>/<repo>/appview` and `…/appview-backup`, tagged by commit SHA | `.github/workflows/appview-image.yml` |
+| Images | `ghcr.io/<owner>/<repo>/appview` and `…/appview-backup`, tagged by commit SHA | `.github/workflows/appview-image.yml`, `appview-backup-image.yml` |
 | Deploys | `.github/workflows/appview-deploy.yml`, after each published image on main | `FLY_APP` variable, `FLY_API_TOKEN` secret in the `production` environment |
 
 Secrets on `<app>` (set by `scripts/fly-setup.sh`, listed by `flyctl secrets list --app <app>`): `APPVIEW_PUBLIC_URL`, `APPVIEW_DID`, `APPVIEW_SIGNING_KEY`, `DATABASE_URL` (JDBC, direct host, `sslmode=require`), `DATABASE_USER`, `DATABASE_PASSWORD`, and when given `APPVIEW_ADMINS` and `SEGMENT_IMPORTER_DID`. Anything else the AppView reads (labelers, app links, terrain tiles, trail datasets) is unset, which leaves those features off as they are locally without it.

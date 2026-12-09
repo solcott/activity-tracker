@@ -3,6 +3,9 @@
 # credentials, admins and importer are Fly secrets set by scripts/fly-setup.sh. Deployed by .github/workflows/appview-deploy.yml as
 # `flyctl deploy --config deploy/fly/appview.toml --app <app> --image ghcr.io/<repo>/appview:<sha>`.
 primary_region = "iad"
+# The image caps the heap at 75% of memory; swap absorbs a spike instead of the kernel's OOM killer. Top level, as Fly reads it: under
+# [[vm]] below it would be that table's key.
+swap_size_mb = 512
 
 # One process with both roles (dev/appview-roles). To split them, add `[processes]` with `api` and `worker` groups running
 # `/app/bin/server-appview` under APPVIEW_ROLES=api and =worker, and give `[http_service]` `processes = ["api"]`.
@@ -49,9 +52,6 @@ strategy = "bluegreen"
 [[vm]]
 size = "shared-cpu-1x"
 memory = "1gb"
-
-# The image caps the heap at 75% of memory; swap absorbs a spike instead of the kernel's OOM killer.
-swap_size_mb = 512
 
 # Scraped by Fly's managed Prometheus over the private network.
 [metrics]
