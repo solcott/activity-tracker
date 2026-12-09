@@ -9,13 +9,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import org.jetbrains.exposed.v1.core.Column
+import org.jetbrains.exposed.v1.core.Expression
 import org.jetbrains.exposed.v1.core.Random
-import org.jetbrains.exposed.v1.core.and
-import org.jetbrains.exposed.v1.core.count
+import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.min
-import org.jetbrains.exposed.v1.core.not
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.select
@@ -37,8 +36,7 @@ internal fun boardLabelers(): String = LabelSources.trusted.sorted().joinToStrin
  */
 internal fun JdbcTransaction.rebuildBoardEffortsIfStale(now: Long = System.currentTimeMillis()): Boolean {
     val labelers = boardLabelers()
-    val built = SegmentBoardBuilds.selectAll().where { SegmentBoardBuilds.id eq BUILD_ROW }.firstOrNull()?.get(SegmentBoardBuilds.labelers)
-    if (built == labelers) return false
+    if (boardBuild()?.labelers == labelers) return false
     rebuildBoardEfforts(now)
     return true
 }
@@ -63,8 +61,11 @@ internal fun JdbcTransaction.rebuildBoardEfforts(now: Long = System.currentTimeM
     return written
 }
 
-/** One sampled segment's stored board rows and the rows a rebuild would give it now ([boardDrift]). */
-data class BoardDrift(val segment: String, val stored: Long, val derived: Long)
+/**
+ * One sampled segment's board rows ([boardDrift]): how many it holds ([stored]), how many a rebuild would give it now ([derived]), and how
+ * many of either side the other lacks or holds with other values ([differing]).
+ */
+data class BoardDrift(val segment: String, val stored: Long, val derived: Long, val differing: Long)
 
 /** When the table was last fully built and with which trusted labelers; null before its first build. */
 internal data class BoardBuild(val builtAt: Long, val labelers: String)
@@ -83,29 +84,48 @@ private fun sampleOf(segment: Column<String>, n: Int): List<String> =
     segment.table.select(segment).groupBy(segment).orderBy(Random().min()).limit(n).map { it[segment] }
 
 /**
- * For up to [sample] segments with efforts or rows, picked at random: how many rows each holds and how many a rebuild would give it,
- * counted from the same sources [refreshBoardEfforts] reads. Only the segments that differ, so an empty list means no drift was found.
+ * For up to [sample] segments with efforts or rows, picked at random: each one's rows compared, value by value, with those a rebuild would
+ * give it now, derived by the same select [refreshBoardEfforts] inserts ([boardRowsOf]). A `withheld_until` already past counts as none,
+ * as readers take it. Only the segments that differ, so an empty list means no drift was found.
  */
-internal fun JdbcTransaction.boardDrift(sample: Int): List<BoardDrift> {
+internal fun JdbcTransaction.boardDrift(sample: Int, now: Long = System.currentTimeMillis()): List<BoardDrift> {
     val segments =
         // From both sides, so rows that outlived their efforts are sampled too.
         (sampleOf(SegmentEfforts.segmentUri, sample) + sampleOf(SegmentBoardEfforts.segmentUri, sample)).distinct().shuffled().take(sample)
     if (segments.isEmpty()) return emptyList()
-    val count = SegmentBoardEfforts.id.count()
     val stored =
-        SegmentBoardEfforts.select(SegmentBoardEfforts.segmentUri, count)
+        SegmentBoardEfforts.select(BOARD_COLUMNS)
             .where { SegmentBoardEfforts.segmentUri inList segments }
-            .groupBy(SegmentBoardEfforts.segmentUri)
-            .associate { it[SegmentBoardEfforts.segmentUri] to it[count] }
-    val effortCount = SegmentEfforts.id.count()
-    val derived =
-        effortSources()
-            .select(SegmentEfforts.segmentUri, effortCount)
-            .where { (SegmentEfforts.segmentUri inList segments) and rankableEffort() }
-            .groupBy(SegmentEfforts.segmentUri)
-            .associate { it[SegmentEfforts.segmentUri] to it[effortCount] }
-    return segments.sorted().map { BoardDrift(it, stored[it] ?: 0, derived[it] ?: 0) }.filter { it.stored != it.derived }
+            .map { boardRow(it, BOARD_COLUMNS, now) }
+    val values = boardRowValues(now)
+    val derived = boardRowsOf(SegmentEfforts.segmentUri inList segments, now).map { boardRow(it, values, now) }
+    val storedBySegment = stored.groupBy { it[SEGMENT] }.mapValues { (_, rows) -> rows.toSet() }
+    val derivedBySegment = derived.groupBy { it[SEGMENT] }.mapValues { (_, rows) -> rows.toSet() }
+    return segments
+        .sorted()
+        .map { segment ->
+            val held = storedBySegment[segment].orEmpty()
+            val due = derivedBySegment[segment].orEmpty()
+            BoardDrift(segment, held.size.toLong(), due.size.toLong(), ((held - due).size + (due - held).size).toLong())
+        }
+        .filter { it.differing > 0 }
 }
+
+/**
+ * One board row's values read from [row] by [values] (in [BOARD_COLUMNS]' order), comparable whichever side they came from: numbers as
+ * longs, as the stored level is a short and the derived one an int, and a `withheld_until` at or before [now] as null.
+ */
+private fun boardRow(row: ResultRow, values: List<Expression<*>>, now: Long): List<Any?> =
+    values.mapIndexed { i, value ->
+        when (val v = row[value]) {
+            is Number -> v.toLong().takeUnless { i == WITHHELD_UNTIL && it <= now }
+            else -> v
+        }
+    }
+
+/** Where [boardRow] holds the segment and `withheld_until`. */
+private const val SEGMENT = 1
+private const val WITHHELD_UNTIL = 9
 
 /** How many rows the table holds. */
 internal fun JdbcTransaction.boardEffortCount(): Long = SegmentBoardEfforts.selectAll().count()

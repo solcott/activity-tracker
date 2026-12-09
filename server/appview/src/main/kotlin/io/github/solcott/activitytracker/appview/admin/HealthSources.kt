@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.appview.segments.boardEffortCount
 import io.github.solcott.activitytracker.appview.segments.rebuildBoardEfforts
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import org.jetbrains.exposed.v1.core.Case
 import org.jetbrains.exposed.v1.core.Op
@@ -113,22 +114,32 @@ class HealthSources(
     }
 
     /** How the board efforts table stands (dev/appview-read-path): its rows, its last full build, and the drift found in a sample. */
-    data class BoardEfforts(val rows: Long, val builtAt: Instant?, val labelers: String?, val drift: List<BoardDrift>, val sampled: Int)
+    data class BoardEfforts(val rows: Long, val builtAt: Instant?, val drift: List<BoardDrift>, val sampled: Int)
 
-    /** [BoardEfforts], with a drift check over [sample] random segments. */
+    /**
+     * [BoardEfforts], with a drift check over [sample] random segments. The check reads every segment with efforts to sample from, so its
+     * result is kept for [DRIFT_FOR] (and dropped by [rebuildBoards]) rather than read again on every load of the page.
+     */
     suspend fun boardEfforts(sample: Int = DRIFT_SAMPLE): BoardEfforts = db.tx {
         val build = boardBuild()
+        val now = clock.now()
+        val drift = lastDrift?.takeIf { it.sampled == sample && now < it.at + DRIFT_FOR } ?: CheckedDrift(now, sample, boardDrift(sample))
+        lastDrift = drift
         BoardEfforts(
             rows = boardEffortCount(),
             builtAt = build?.builtAt?.let(Instant::fromEpochMilliseconds),
-            labelers = build?.labelers,
-            drift = boardDrift(sample),
+            drift = drift.drift,
             sampled = sample,
         )
     }
 
+    /** The last drift check, when it ran and over how many segments. */
+    private class CheckedDrift(val at: Instant, val sampled: Int, val drift: List<BoardDrift>)
+
+    @Volatile private var lastDrift: CheckedDrift? = null
+
     /** Rebuilds every board effort in one transaction ([rebuildBoardEfforts]); how many rows it wrote. */
-    suspend fun rebuildBoards(): Int = db.tx { rebuildBoardEfforts(clock.now().toEpochMilliseconds()) }
+    suspend fun rebuildBoards(): Int = db.tx { rebuildBoardEfforts(clock.now().toEpochMilliseconds()) }.also { lastDrift = null }
 
     /** The labeler [did]'s stored cursor `seq`, or null before its first. */
     suspend fun labelCursor(did: String): Long? = db.tx {
@@ -138,5 +149,8 @@ class HealthSources(
     companion object {
         const val FAILING_SPACES = 50
         const val DRIFT_SAMPLE = 50
+
+        /** How long a drift check's result is shown before the page runs it again. */
+        val DRIFT_FOR = 1.minutes
     }
 }

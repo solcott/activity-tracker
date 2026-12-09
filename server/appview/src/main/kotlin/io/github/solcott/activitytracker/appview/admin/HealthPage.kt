@@ -294,7 +294,7 @@ class HealthPage(private val sources: HealthSources) : AdminPage {
 
     /**
      * The board efforts table (dev/appview-read-path): its rows, its last full build, segments of a random sample whose stored rows differ
-     * from what a rebuild would give, and the rebuild action. Segment URIs and counts only.
+     * from what a rebuild would give, value by value, and the rebuild action. Segment URIs and counts only.
      */
     private suspend fun boardsSection(admin: Admin, now: Instant): FlowContent.() -> Unit {
         val boards = sources.boardEfforts()
@@ -313,12 +313,13 @@ class HealthPage(private val sources: HealthSources) : AdminPage {
                 +"the efforts and what they depend on; it runs at startup when the trusted labelers change."
             }
             if (boards.drift.isNotEmpty())
-                dataTable(listOf("Segment", "Stored", "Derived"), numeric = setOf("Stored", "Derived")) {
+                dataTable(listOf("Segment", "Stored", "Derived", "Differing"), numeric = setOf("Stored", "Derived", "Differing")) {
                     boards.drift.forEach { d ->
                         tr {
                             td { +d.segment }
                             num(d.stored)
                             num(d.derived)
+                            num(d.differing)
                         }
                     }
                 }
