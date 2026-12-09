@@ -12,7 +12,7 @@ fun StatusBadge(mark: StatusMark, modifier: Modifier = Modifier) {
 }
 
 /**
- * Each state's icon: a clock for a wait or a moved time, a cross, two people for a full event, an archive box, a check, the closed sign.
+ * Each state's icon: a clock for a wait or a moved time, a cross, two people for a full event, an archive box, a check, a no-entry sign, the closed sign.
  */
 fun StatusKind.icon(): AppIcon =
     when (this) {
@@ -22,5 +22,6 @@ fun StatusKind.icon(): AppIcon =
         StatusKind.Full -> AppIcon.People
         StatusKind.Retired -> AppIcon.Archive
         StatusKind.Open -> AppIcon.Check
+        StatusKind.Banned -> AppIcon.Block
         StatusKind.Closed -> AppIcon.Closed
     }

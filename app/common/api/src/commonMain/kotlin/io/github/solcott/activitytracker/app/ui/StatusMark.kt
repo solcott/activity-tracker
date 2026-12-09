@@ -26,6 +26,9 @@ enum class StatusKind {
     /** A trail its steward says is open. A check. */
     Open,
 
+    /** Someone the club banned, on their join request. A no-entry sign. */
+    Banned,
+
     /** A trail its steward says is closed. The closed symbol, in the error tint as the trail page's band. */
     Closed,
 }

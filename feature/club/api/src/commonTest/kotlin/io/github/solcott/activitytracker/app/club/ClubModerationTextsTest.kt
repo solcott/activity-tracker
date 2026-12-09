@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.club
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.DurationText
+import io.github.solcott.activitytracker.app.ui.StatusKind
 import io.github.solcott.activitytracker.data.clubs.ReviewAnswer
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
@@ -374,5 +375,12 @@ class ClubModerationTextsTest {
         assertFalse(state.isChosenRule(rule.copy(uri = "at:space/x/r1")))
         assertTrue(state.isCurrent(reports[0]))
         assertFalse(state.isCurrent(reports[1]))
+    }
+
+    @Test
+    fun bannedIsAStatusBadgeNotAnAlert() {
+        assertEquals(StatusKind.Banned, ClubModerationTexts.bannedBadge.kind)
+        assertEquals(AppText.named("club_banned_badge"), ClubModerationTexts.bannedBadge.text)
+        assertFalse(ClubModerationTexts.bannedBadge.alert)
     }
 }

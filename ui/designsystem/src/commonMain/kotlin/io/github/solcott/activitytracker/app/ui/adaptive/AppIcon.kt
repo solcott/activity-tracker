@@ -80,6 +80,8 @@ enum class AppIcon(
     Schedule(MaterialIcons.Schedule, "clock"),
     /** A thing put away (retired gear), on a status badge. */
     Archive(MaterialIcons.Archive, "archivebox"),
+    /** Someone a club banned, on a status badge. */
+    Block(MaterialIcons.Block, "nosign"),
     AddPhoto(Icons.Filled.Add, "photo.badge.plus"),
     Camera(MaterialIcons.PhotoCamera, "camera.fill"),
     /** A note that informs, such as why an import looks like a duplicate, in ink muted beside its words. */
