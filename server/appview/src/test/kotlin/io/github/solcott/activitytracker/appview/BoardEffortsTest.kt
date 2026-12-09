@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.rank
 import io.github.solcott.activitytracker.lexicon.app.ranked
 import java.time.Instant
 import kotlin.test.Test
@@ -117,7 +118,10 @@ class BoardEffortsTest : BoardFixture() {
                 "$activityTier / $effortTier",
             )
         }
-        assertEquals(listOf(TIER_PUBLIC, TIER_FOLLOWERS, TIER_MUTUALS, TIER_SELF), (0..3).map(Int::toShort))
+        assertEquals(
+            listOf(TIER_PUBLIC, TIER_FOLLOWERS, TIER_MUTUALS, TIER_SELF),
+            listOf(Visibility.PUBLIC, Visibility.FOLLOWERS, Visibility.MUTUALS, Visibility.SELF).map { Visibility.rank(it).toShort() },
+        )
         fun withheld(rkey: String, did: String = alice) = rows.getValue(activityUri(rkey, did))[SegmentBoardEfforts.withheldUntil]
         assertEquals(Long.MAX_VALUE, withheld("3k1"), "a label without exp")
         assertEquals(Instant.parse("2100-01-01T00:00:00Z").toEpochMilli(), withheld("3k2"), "a label with exp")

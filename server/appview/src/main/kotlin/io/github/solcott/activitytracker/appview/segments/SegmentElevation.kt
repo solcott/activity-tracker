@@ -91,7 +91,11 @@ internal fun JdbcTransaction.rewriteEfforts(where: SegmentEfforts.() -> Op<Boole
             .where { SegmentEfforts.where() and SegmentEfforts.fitM.isNotNull() }
             .withDistinct()
             .map { it[SegmentEfforts.segmentUri] }
-    // Their board rows go with them (segments/BoardEfforts.kt); the caller that inserts refreshes the new ones.
+    // Their board rows go with them (segments/BoardEfforts.kt), their athletes held first like every board write; the caller that inserts
+    // refreshes the new ones.
+    lockBoardAuthors(
+        SegmentEfforts.select(SegmentEfforts.authorDid).where { SegmentEfforts.where() }.withDistinct().map { it[SegmentEfforts.authorDid] },
+    )
     SegmentBoardEfforts.deleteWhere { id inSubQuery SegmentEfforts.select(SegmentEfforts.id).where { SegmentEfforts.where() } }
     SegmentEfforts.deleteWhere { SegmentEfforts.where() }
     markLinesForRefit(fitted, drop = true)
