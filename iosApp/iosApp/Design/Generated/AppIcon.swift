@@ -33,6 +33,8 @@ enum AppIcon: CaseIterable {
     case lock
     case `public`
     case closed
+    case schedule
+    case archive
     case addPhoto
     case camera
     case info
@@ -97,6 +99,8 @@ enum AppIcon: CaseIterable {
         case .lock: "lock.fill"
         case .`public`: "globe"
         case .closed: "xmark.octagon.fill"
+        case .schedule: "clock"
+        case .archive: "archivebox"
         case .addPhoto: "photo.badge.plus"
         case .camera: "camera.fill"
         case .info: "info.circle"

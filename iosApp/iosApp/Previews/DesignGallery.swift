@@ -81,6 +81,8 @@
                     AppListRow(Text(verbatim: "Hide from leaderboards")) { Toggle(isOn: .constant(true)) { EmptyView() }.labelsHidden() }
                     AppListRow(Text(verbatim: "Version"), summary: Text(verbatim: "1.0"))
                     AppListRow(Text(verbatim: "Privacy zones"), summary: Text(verbatim: "2 zones"), selected: true, opens: {})
+                    AddRow(.gearCollectionNew) {}
+                    AddRowLabel(title: Text(.zonesAddSport), help: Text(.zonesSportsHelp))
                 } header: {
                     Text(verbatim: "Settings")
                 }
@@ -821,6 +823,12 @@
                     MarkBadge(text: written("Only me"))
                     MarkBadge(text: written("Follows you"))
                     MarkBadge(text: written("Approves followers"), icon: .lock)
+                }
+                FlowRow(spacing: 6, lineSpacing: 6) {
+                    StatusBadge(mark: StatusMark(text: written("Pending"), kind: .Pending))
+                    StatusBadge(mark: StatusMark(text: written("Full"), kind: .Full))
+                    StatusBadge(mark: StatusMark(text: written("Open"), kind: .Open))
+                    StatusBadge(mark: StatusMark(text: written("Closed"), kind: .Closed))
                 }
                 FlowRow(spacing: 8, lineSpacing: 8) {
                     SportCapsule {
