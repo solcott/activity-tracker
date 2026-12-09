@@ -12,7 +12,6 @@ import io.github.solcott.activitytracker.appview.db.SegmentCandidateRows
 import io.github.solcott.activitytracker.appview.db.SegmentCellIndex
 import io.github.solcott.activitytracker.appview.db.SegmentEfforts
 import io.github.solcott.activitytracker.appview.db.SegmentJobFailures
-import io.github.solcott.activitytracker.appview.db.SegmentMatchJobs
 import io.github.solcott.activitytracker.appview.db.SegmentTrackCells
 import io.github.solcott.activitytracker.appview.db.SegmentTracks
 import io.github.solcott.activitytracker.appview.db.Segments
@@ -28,10 +27,9 @@ import io.github.solcott.activitytracker.appview.index.dropSegmentUseOfTracks
 import io.github.solcott.activitytracker.appview.index.recheckDiveSiteDuplicatesOf
 import io.github.solcott.activitytracker.appview.index.replaceCells
 import io.github.solcott.activitytracker.appview.index.siteCentre
-import io.github.solcott.activitytracker.appview.ops.ErrorSummary
 import io.github.solcott.activitytracker.appview.ops.RoundGuard
 import io.github.solcott.activitytracker.appview.ops.WorkerHandle
-import io.github.solcott.activitytracker.appview.ops.drainBatches
+import io.github.solcott.activitytracker.appview.ops.attempt
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -57,18 +55,22 @@ import io.github.solcott.activitytracker.location.e7ToDegrees
 import io.github.solcott.activitytracker.location.medianOf
 import io.github.solcott.activitytracker.terrain.TerrainTiles
 import java.time.ZoneOffset
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
-import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.compoundOr
 import org.jetbrains.exposed.v1.core.eq
@@ -90,7 +92,6 @@ import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
-import org.jetbrains.exposed.v1.jdbc.upsert
 import org.slf4j.LoggerFactory
 
 /**
@@ -133,28 +134,46 @@ class SegmentMatcher(
     /** Terrain tiles (`TERRAIN_TILES_DIR`), which give segments terrain elevation (segments/segment-elevation); null for none. */
     private val terrain: TerrainTiles? = null,
     /** Told how each job attempt ends, for the metrics. */
-    private val outcomes: SegmentJobOutcomes = SegmentJobOutcomes.None,
+    outcomes: SegmentJobOutcomes = SegmentJobOutcomes.None,
+    /** How many jobs run at once (`SEGMENT_JOB_PARALLELISM`; dev/segment-job-claims): [SegmentLane.of] lays them out. */
+    parallelism: Int = 1,
+    /** This machine's name in runner ids ([SegmentClaims.machine]). */
+    private val machine: String = SegmentClaims.machine(null),
+    /** How long a claim lasts unless renewed. */
+    lease: Duration = SegmentClaims.LEASE,
+    /** How often a running job renews its claim. */
+    renewEvery: Duration = SegmentClaims.RENEW_EVERY,
 ) {
     private val log = LoggerFactory.getLogger(SegmentMatcher::class.java)
     private val passes = SegmentPasses(db, jobs, clock, activeAthletes, names, segmentImporter, trailDetails)
     private val pairing = GroupPairing(db, blobs, clock)
     private val events = EventLinker(db, blobs, clock)
     private val pathTerrain = terrain?.let { PathTerrainSampler(db, it) }
+    private val jobRunner = SegmentJobRunner(db, clock, SegmentClaims(lease), outcomes, renewEvery, ::execute)
+    private val lanes = SegmentLane.of(parallelism)
 
     /** Line fit and dataset quality (segments/trail-data-quality): the refit step of each round, and the `quality` job. */
     val quality = DatasetQualityPasses(db, jobs, clock, activeAthletes, segmentImporter)
 
     /**
-     * Runs until cancelled: the one-off backfills, then the due jobs, waking on each enqueue or every [POLL_INTERVAL], and the status pass,
-     * then the naming pass and the pruning of old failed jobs, on start and every [STATUS_INTERVAL]. Each round is reported to [worker]: a
-     * success when every step in it did, else its last failure.
+     * Runs until cancelled: the one-off backfills, then the serial lane's due jobs, waking on each enqueue or every [POLL_INTERVAL], and
+     * the status pass, then the naming pass and the pruning of old failed jobs, on start and every [STATUS_INTERVAL]. Each round is
+     * reported to [worker]: a success when every step in it did, else its last failure. The other lanes' runners ([SegmentLane.of]) work
+     * beside it, each polling every [POLL_INTERVAL] and reporting only failures.
      */
-    suspend fun run(worker: WorkerHandle = WorkerHandle.None): Nothing {
+    suspend fun run(worker: WorkerHandle = WorkerHandle.None): Nothing = coroutineScope {
         val guard = RoundGuard(worker, log)
         guard("Backfilling segment tracks") { backfill() }
         guard("Activating the importer's segments") { activateImporterSegments() }
         guard("Activating the importer's dive sites") { activateImporterSites() }
         guard("Backfilling terrain elevation") { backfillTerrain() }
+        val serial = lanes.first()
+        for (lane in lanes.drop(1)) repeat(lane.runners) { n -> launch { runLane(lane, lane.runner(machine, n), worker) } }
+        rounds(guard, serial)
+    }
+
+    /** The serial lane's rounds of [run], until cancelled. */
+    private suspend fun rounds(guard: RoundGuard, serial: SegmentLane): Nothing {
         var statusesAt: Long? = null
         while (true) {
             guard.round {
@@ -168,7 +187,7 @@ class SegmentMatcher(
                     guard("Queueing dataset quality") { quality.queueQualityIfStale() }
                     statusesAt = now
                 }
-                guard("Running segment jobs") { runDue() }
+                guard("Running segment jobs") { jobRunner.drain(serial, serial.runner(machine, 0)) }
                 guard("Refitting imported lines") { quality.refitLines() }
             }
             withTimeoutOrNull(POLL_INTERVAL) { jobs.wakeups.receive() }
@@ -308,113 +327,41 @@ class SegmentMatcher(
         }
     }
 
-    /** Runs every due job, [BATCH] at a time, oldest first, and returns how many ran. Exposed for tests. */
-    suspend fun runDue(): Int =
-        // Until none is due: a job may queue others due at once (a segment's tracks), which this same call runs.
-        drainBatches(1) {
-            val now = clock.now().toEpochMilliseconds()
-            val batch = db.tx {
-                SegmentMatchJobs.selectAll()
-                    .where { SegmentMatchJobs.enqueuedAt lessEq now }
-                    .orderBy(SegmentMatchJobs.enqueuedAt to SortOrder.ASC)
-                    .limit(BATCH)
-                    .map {
-                        Queued(
-                            it[SegmentMatchJobs.kind],
-                            it[SegmentMatchJobs.subjectUri],
-                            it[SegmentMatchJobs.enqueuedAt],
-                            it[SegmentMatchJobs.attempts],
-                            it[SegmentMatchJobs.firstFailedAt],
-                        )
-                    }
-            }
-            for (job in batch) run(job)
-            batch.size
-        }
+    /**
+     * Runs every lane's due jobs, a batch at a time, oldest first, with all of its runners, and returns how many ran. Exposed for tests.
+     */
+    suspend fun runDue(): Int = coroutineScope {
+        lanes
+            .flatMap { lane -> (0 until lane.runners).map { n -> async { jobRunner.drain(lane, lane.runner(machine, n)) } } }
+            .awaitAll()
+            .sum()
+    }
 
-    private data class Queued(val kind: String, val subject: String, val enqueuedAt: Long, val attempts: Int, val firstFailedAt: Long?)
+    /** A runner of [lane] other than the serial one: drains it, then waits [POLL_INTERVAL], until cancelled. */
+    private suspend fun runLane(lane: SegmentLane, runner: String, worker: WorkerHandle): Nothing {
+        while (true) {
+            worker.attempt(log, "Running ${lane.name} segment jobs") { jobRunner.drain(lane, runner) }
+            delay(POLL_INTERVAL)
+        }
+    }
 
     /** A segment or staged candidate a track is matched against: its [id], line, kind, and whether its fit is measured. */
     private class MatchLine(val id: String, val line: String, val kind: String, val imported: Boolean)
 
-    private suspend fun run(job: Queued) {
-        try {
-            when (job.kind) {
-                SegmentJobs.TRACK -> matchTrack(job.subject)
-                SegmentJobs.SEGMENT -> matchSegment(job.subject)
-                SegmentJobs.CANDIDATE -> matchCandidate(job.subject)
-                SegmentJobs.TIERS -> db.tx { retier(job.subject) }
-                SegmentJobs.GROUP -> pairing.match(job.subject)
-                SegmentJobs.EVENT -> events.link(job.subject)
-                SegmentJobs.SITE -> matchSite(job.subject)
-                SegmentJobs.ELEVATION -> sampleTerrain(job.subject)
-                SegmentJobs.PATH_ELEVATION -> pathTerrain?.sample(job.subject)
-                SegmentJobs.QUALITY -> quality.computeQuality()
-            }
-            done(job)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-            failed(job, e)
+    /** Does [job]'s work; [SegmentJobRunner] claims it first and records how it ended. */
+    private suspend fun execute(job: QueuedJob) {
+        when (job.kind) {
+            SegmentJobs.TRACK -> matchTrack(job.subject)
+            SegmentJobs.SEGMENT -> matchSegment(job.subject)
+            SegmentJobs.CANDIDATE -> matchCandidate(job.subject)
+            SegmentJobs.TIERS -> db.tx { retier(job.subject) }
+            SegmentJobs.GROUP -> pairing.match(job.subject)
+            SegmentJobs.EVENT -> events.link(job.subject)
+            SegmentJobs.SITE -> matchSite(job.subject)
+            SegmentJobs.ELEVATION -> sampleTerrain(job.subject)
+            SegmentJobs.PATH_ELEVATION -> pathTerrain?.sample(job.subject)
+            SegmentJobs.QUALITY -> quality.computeQuality()
         }
-    }
-
-    /** Removes [job], unless it was enqueued again while it ran, and any record of the same job giving up before. */
-    private suspend fun done(job: Queued) {
-        db.tx {
-            if (dequeue(job) > 0) {
-                SegmentJobFailures.deleteWhere { (kind eq job.kind) and (subjectUri eq job.subject) }
-                outcomes.outcome(job.kind, JobOutcome.DONE)
-            }
-        }
-    }
-
-    /** Deletes [job] from the queue unless it was enqueued again while it ran; how many rows went. */
-    private fun dequeue(job: Queued): Int = SegmentMatchJobs.deleteWhere {
-        (kind eq job.kind) and (subjectUri eq job.subject) and (enqueuedAt eq job.enqueuedAt)
-    }
-
-    /**
-     * A failed attempt: due again after a pause doubling from [BACKOFF_BASE], with its error recorded; once that pause would pass
-     * [BACKOFF_MAX], kept as a failed job (`segment_job_failures`) and taken off the queue (dev/worker-telemetry).
-     */
-    private suspend fun failed(job: Queued, e: Exception) {
-        val attempts = job.attempts + 1
-        val delay = BACKOFF_BASE * (1 shl minOf(attempts - 1, BACKOFF_DOUBLINGS))
-        val now = clock.now()
-        val error = ErrorSummary.of(e)
-        val firstFailedAt = job.firstFailedAt ?: now.toEpochMilliseconds()
-        if (delay > BACKOFF_MAX) {
-            log.warn("Segment job {} {} failed {} times; giving up: {}", job.kind, job.subject, attempts, e.message)
-            db.tx {
-                if (dequeue(job) == 0) return@tx
-                SegmentJobFailures.upsert {
-                    it[kind] = job.kind
-                    it[subjectUri] = job.subject
-                    it[SegmentJobFailures.attempts] = attempts
-                    it[lastError] = error
-                    it[SegmentJobFailures.firstFailedAt] = firstFailedAt
-                    it[failedAt] = now.toEpochMilliseconds()
-                }
-                outcomes.outcome(job.kind, JobOutcome.DEAD)
-            }
-            return
-        }
-        log.info("Segment job {} {} failed, retrying in {}: {}", job.kind, job.subject, delay, e.message)
-        val updated = db.tx {
-            SegmentMatchJobs.update({
-                (SegmentMatchJobs.kind eq job.kind) and
-                    (SegmentMatchJobs.subjectUri eq job.subject) and
-                    (SegmentMatchJobs.enqueuedAt eq job.enqueuedAt)
-            }) {
-                it[SegmentMatchJobs.attempts] = attempts
-                it[enqueuedAt] = (now + delay).toEpochMilliseconds()
-                it[lastError] = error
-                it[SegmentMatchJobs.firstFailedAt] = firstFailedAt
-            }
-        }
-        // Enqueued again while it ran: that newer job runs as queued, so this attempt retries nothing.
-        if (updated > 0) outcomes.outcome(job.kind, JobOutcome.RETRY)
     }
 
     /** Deletes failed jobs that gave up more than [SegmentJobFailures.RETENTION] ago; how many. Exposed for tests. */
@@ -821,13 +768,9 @@ class SegmentMatcher(
         val ARCHIVE_AFTER = 180.days
 
         private val STATUS_INTERVAL = 1.hours
-        private const val BATCH = 20
         private const val SECONDS_PER_MINUTE = 60
         private const val MILLIS_PER_SECOND = 1000L
         private val POLL_INTERVAL = 2.seconds
-        private val BACKOFF_BASE = 30.seconds
-        private val BACKOFF_MAX = 1.hours
-        private const val BACKOFF_DOUBLINGS = 8
     }
 }
 
