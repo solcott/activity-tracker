@@ -8,7 +8,6 @@ import io.github.solcott.activitytracker.appview.db.SegmentEfforts
 import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.JetstreamEvent
-import io.github.solcott.activitytracker.appview.labels.LabelStore
 import io.github.solcott.activitytracker.appview.segments.BoardScope
 import io.github.solcott.activitytracker.appview.segments.effortSources
 import io.github.solcott.activitytracker.appview.segments.rankableEffort
@@ -111,10 +110,7 @@ abstract class BoardFixture : SegmentTestBase() {
         cid: String? = null,
         neg: Boolean = false,
         cts: String = "2026-10-21T10:00:00Z",
-    ) = runBlocking {
-        LabelStore(db, labeler, null)
-            .apply(labeler, seq, listOf(testLabel(labeler, subject, value, cts, labelExtras(neg = neg, cid = cid, exp = exp))))
-    }
+    ) = applyTestLabel(db, labeler, subject, value, seq, cts, labelExtras(neg = neg, cid = cid, exp = exp))
 
     protected fun account(did: String, active: Boolean, status: String? = null) = runBlocking {
         indexer.handle(

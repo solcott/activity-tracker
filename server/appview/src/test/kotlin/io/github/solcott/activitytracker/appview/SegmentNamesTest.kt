@@ -11,7 +11,6 @@ import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.Indexer
 import io.github.solcott.activitytracker.appview.index.JetstreamEvent
-import io.github.solcott.activitytracker.appview.labels.LabelStore
 import io.github.solcott.activitytracker.appview.segments.ProposalState
 import io.github.solcott.activitytracker.appview.segments.SegmentNameRules
 import io.github.solcott.activitytracker.appview.segments.SegmentNaming
@@ -201,10 +200,8 @@ class SegmentNamesTest : SegmentTestBase() {
         return uri
     }
 
-    private fun label(uri: String, value: String, neg: Boolean = false, cts: String = "2026-10-29T10:00:00Z") = runBlocking {
-        LabelSources.trusted = listOf(labeler)
-        LabelStore(db, labeler, null, clock).apply(labeler, 1, listOf(testLabel(labeler, uri, value, cts, labelExtras(neg = neg))))
-    }
+    private fun label(uri: String, value: String, neg: Boolean = false, cts: String = "2026-10-29T10:00:00Z") =
+        applyTestLabel(db, labeler, uri, value, cts = cts, extra = labelExtras(neg = neg), clock = clock)
 
     // ---------------------------------------------------------------- A name proposal is a public record
 

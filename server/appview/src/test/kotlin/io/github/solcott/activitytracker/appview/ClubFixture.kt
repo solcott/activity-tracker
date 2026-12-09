@@ -7,7 +7,6 @@ import io.github.solcott.activitytracker.appview.index.setConfirmation
 import io.github.solcott.activitytracker.appview.index.storeClubHandle
 import io.github.solcott.activitytracker.appview.index.updateClubAccess
 import io.github.solcott.activitytracker.appview.index.upsertClubRecord
-import io.github.solcott.activitytracker.appview.labels.LabelStore
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -222,10 +221,7 @@ open class ClubFixture : SpaceSyncFixture() {
         indexer.spaceDelete(space(author, tier), Nsid.ACTOR_CLUB_PREFS, ClubPrefsRecord.RKEY)
     }
 
-    protected fun label(uri: String, value: String) = runBlocking {
-        LabelSources.trusted = listOf(LABELER)
-        LabelStore(db, LABELER, null).apply(LABELER, 1, listOf(testLabel(LABELER, uri, value)))
-    }
+    protected fun label(uri: String, value: String) = applyTestLabel(db, LABELER, uri, value)
 
     @AfterTest fun forgetLabelers() = run { LabelSources.trusted = emptyList() }
 
