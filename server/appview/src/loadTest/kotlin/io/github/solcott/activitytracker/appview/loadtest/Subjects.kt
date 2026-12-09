@@ -4,8 +4,9 @@ import java.sql.Connection
 
 /**
  * The viewers and subjects the harness reads with, picked from the seeded data so each viewer kind is what its name says: an average
- * athlete (about the median number of follows), a heavy follower (2,000 follows), and a stranger, a follower and a mutual of the most
- * followed athlete, none of them in a block, a mute or a label.
+ * athlete (about the median number of follows), a heavy follower (2,000 follows), a sparse follower (200 athletes who post little), the
+ * athlete following the most importers (feed/import-cards), and a stranger, a follower and a mutual of the most followed athlete, none of
+ * them in a block, a mute or a label.
  */
 data class Subjects(
     val popular: String,
@@ -14,6 +15,11 @@ data class Subjects(
     val averageFollows: Int,
     val heavy: String,
     val heavyFollows: Int,
+    val sparse: String,
+    val sparseFollows: Int,
+    /** The ordinary athlete who follows the most athletes with imported history, and how many of those they follow. */
+    val importerFollower: String,
+    val importersFollowed: Int,
     val stranger: String,
     val follower: String,
     val mutual: String,
@@ -38,9 +44,10 @@ data class Subjects(
     val medianFollows: Int,
 ) {
     companion object {
-        fun pick(connection: Connection, popular: String = Seeder.didOf(1), heavy: String): Subjects {
+        fun pick(connection: Connection, popular: String = Seeder.didOf(1), heavy: String, sparse: String): Subjects {
             val picker = Picker(connection)
             val people = picker.people(popular)
+            val importers = picker.importerFollower()
             val content = picker.content(popular)
             return Subjects(
                 popular = popular,
@@ -49,6 +56,10 @@ data class Subjects(
                 averageFollows = people.averageFollows,
                 heavy = heavy,
                 heavyFollows = picker.count(heavy, "author_did"),
+                sparse = sparse,
+                sparseFollows = picker.count(sparse, "author_did"),
+                importerFollower = importers[0],
+                importersFollowed = importers[1].toInt(),
                 stranger = people.stranger,
                 follower = people.follower,
                 mutual = people.mutual,
@@ -157,6 +168,14 @@ private class Picker(private val connection: Connection) {
             "SELECT a.did FROM actors a JOIN club_members m ON m.member_did = a.did AND m.club_did = ${quote(club)} " +
                 "WHERE $ordinary LIMIT 1",
         )[0]
+
+    /** The ordinary athlete following the most athletes who imported history, and how many. */
+    fun importerFollower(): List<String> =
+        one(
+            "SELECT a.did, count(*) FROM actors a JOIN follows f ON f.author_did = a.did WHERE $ordinary AND f.subject_did IN " +
+                "(SELECT DISTINCT author_did FROM activities WHERE import_batch IS NOT NULL) " +
+                "GROUP BY a.did ORDER BY count(*) DESC, a.did LIMIT 1",
+        )
 
     fun count(did: String, column: String): Int = one("SELECT count(*) FROM follows WHERE $column = ${quote(did)}")[0].toInt()
 

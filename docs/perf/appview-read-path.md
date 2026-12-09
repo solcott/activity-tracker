@@ -2,9 +2,9 @@
 
 Measured on 2026-12-03 on a throwaway PostgreSQL 17 (`postgres:17-alpine`, the image `docker/compose.yaml`'s `appview-db` uses), seeded
 with about 10,000 athletes, then read through the real routes. The goal was to find which reads slow down first as data grows, and why.
-It proposed fixes to be landed separately; problems 1, 3, 4, 5 and 6 and timeline reposts (problem 7) have since been fixed, and problem
-2 for Mayors (see "After fixes 1, 4 and 5", "After fix 3", "After fix 2 for Mayors" and "After the reposts, board list and activity
-ranks batch").
+It proposed fixes to be landed separately; problems 1, 3, 4, 5 and 6 and timeline reposts (problem 7) have since been fixed, problem
+2 for Mayors, and every board's privacy checks through a ranked-efforts table (see "After fixes 1, 4 and 5", "After fix 3", "After fix 2
+for Mayors", "After the reposts, board list and activity ranks batch" and "After board efforts").
 
 ## Summary
 
@@ -142,14 +142,187 @@ estimates, which is problem 2's trap. So the board list keeps the per-row checks
 30 to 70) had first suggested a 2-times gain; reads the change didn't touch were 2 times slower in that run too, so it was discarded.
 
 What's left: the board list and the board still each read every effort on the segment with its privacy checks (about 190 ms for a
-signed-in viewer here); fix B (denormalized bests) is the way to remove that.
+signed-in viewer here); fix B (denormalized bests) is the way to remove that. Done in "After board efforts", as a ranked-efforts table.
+
+## After board efforts
+
+Every segment board reads one table, `segment_board_efforts` (dev/appview-read-path, `segments/BoardEfforts.kt`): one row per effort the
+boards may rank, holding its board type, elapsed time, dates, author, the narrowest tier it's visible at as a level, and until when a
+label or the account's status withholds it. The leaderboard, its board list, Mayors, Regulars, an activity's ranks and the Trail page's
+leaders all filter it with one per-athlete test (the tier level against the viewer's follow and follower sets, blocks, withheld) instead
+of the per-row privacy chain. Every writer of what a row derives from refreshes the row's scope in its own transaction, the worker
+rebuilds the table at startup when the trusted labelers change, and operators can check drift and rebuild it on the admin Health page.
+
+Measured on 2026-12-08 on one seed (434,700 board rows from 460,650 efforts), the baseline and then this change, each a warm run with
+`LOADTEST_SKIP_SEED`. The machine was busy (load average 50 to 85 from other work), so absolute times are inflated; reads the change
+doesn't touch (the timeline pages) agree within 15% between the two runs. Every response body was identical between them, boards,
+Mayors and activity segments included (p50 ms, slowest statement ms in brackets; 12 statements per board, 10 for Mayors, both runs):
+
+| Read | Viewer | Before | After |
+|---|---|---:|---:|
+| getSegmentLeaderboard all-time | logged out | 159 | 165 |
+| getSegmentLeaderboard all-time | average | 375 | 151 |
+| getSegmentLeaderboard following | average | 287 | 137 |
+| getSegmentLeaderboard following | heavy | 344 (215) | 200 (57) |
+| getSegmentLeaderboard ageGroup | average | 373 | 110 |
+| getSegmentLeaderboard thisYear | average | 374 | 113 |
+| getSegmentMayors | logged out | 214 | 101 |
+| getSegmentMayors | average | 413 | 140 |
+| getSegmentMayors following | heavy | 491 (267) | 220 (48) |
+| getActivitySegments (3 efforts) | author | 49 | 69 |
+| getActivitySegments (3 efforts) | logged out | 22 | 23 |
+
+A second pair, taken as the load fell (84 during the baseline, 22 to 43 during the change), gave the same picture with every board under
+125 ms and activity segments at 6 to 25 ms; it isn't tabled because its baseline ran under twice the load. The heavy follower's boards
+are faster, not slower, so the follow and follower sets stay uncorrelated `IN` subqueries. The board list (`boardsOf`) is no longer the
+slowest statement on a board: it reads the same table.
+
+The seeder fills the table with one full rebuild after seeding: 17.9 s for those 434,700 rows, which is also about how long the worker's
+startup rebuild takes at this size.
+
+**Author pages by sets (fix 2A).** `getAuthorActivities` and `getAuthorActivitiesByStart` were tried with `viewerSets = true`. Bodies were
+identical, but every author page was slower in the paired run (own 19 to 77 ms, followed 100 to 173 ms, a popular athlete's for a
+follower 110 to 207 ms), so the change was reverted and author pages keep the per-row checks.
+
+**Measuring.** The harness now saves each read's first response body under `<out>/bodies`, so two runs can be compared with
+`diff -r`. Compare them on one seed only: the seeder's record keys come from the clock, so two seeds pick different subjects (hot segment,
+activities) and every body differs. Seed once, then run each side with `LOADTEST_SKIP_SEED=true`, and check `statements.txt` to be sure
+which code ran.
+
+What's left on boards: nothing structural. A board reads its segment's rows through `(segment_uri, board, elapsed_s)` and the viewer's
+follow sets.
+
+## Timeline at scale: 10,000 athletes with import batches
+
+Measured for openspec/changes/timeline-at-scale (group 1) on main at 10,000 athletes, with imported history added to the seed:
+503 import batches from 253 athletes (30 of the popular athletes ranked 101 to 200 and 2% of the rest), 215,142 backfilled activities
+in all, so 515,142 activities. Two new timeline viewers: *sparse* follows 253 athletes from the quiet end, and *importer follower* is the
+ordinary athlete following the most importers (18).
+
+Measured twice. The first run had the stock image's `jit = on` and a machine far busier than in the runs above (load average near
+200); the table is the rerun on the same seed recipe with `jit = off`, as in production, and a quiet machine (load average about 6).
+The average viewer follows 60 athletes, the sparse one 253, the heavy one 2,043 and the importer follower 18 importers.
+
+| Read | Viewer | p50 / p95 ms | Statements | SQL ms | `cardBatches` ms | `cardBatches` share |
+|---|---|---:|---:|---:|---:|---:|
+| getTimeline p1 | average | 809 / 851 | 41 | 781 | 106 | 14% |
+| getTimeline p1 | heavy | 829 / 870 | 25 | 813 | 310 | 38% |
+| getTimeline p1 | follower of popular | 295 / 594 | 25 | 282 | 114 | 40% |
+| getTimeline p11 | average | 743 / 814 | 39 | 721 | 96 | 13% |
+| getTimeline p11 | heavy | 492 / 850 | 25 | 477 | 308 | 65% |
+| getTimeline p1 | sparse | 282 / 555 | 25 | 271 | 114 | 42% |
+| getTimeline p11 | sparse | 381 / 820 | 41 | 360 | 114 | 32% |
+| getTimeline p1 | importer follower | 275 / 559 | 25 | 257 | 151 | 59% |
+| getTimeline p11 | importer follower | 370 / 424 | 25 | 357 | 152 | 43% |
+
+`cardBatches` (the `GROUP BY author_did, import_batch` over every backfilled row the viewer may see) is the slowest statement of
+every timeline read, and its time doesn't fall with the page: it reads all of a viewer's followed import history on each page. The
+rest is spread over many smaller statements: for the average viewer, the page's post and repost reads (four of 49 to 75 ms each) and
+the like and comment counts (38 to 49 ms), which is why that viewer is far over the 128 ms measured before the batch above while
+`cardBatches` is only 14% of it.
+
+**Gate (design D1): not met.** every viewer misses the 300 ms target and `cardBatches` is over 20% of the SQL for every viewer but the average one, so groups 2
+(page-local import batches) and 3 (`timelineAdmits`) go ahead. The 100,000-athlete run doesn't change that answer; it is still wanted
+as the baseline the after-numbers (task 4.1) are compared with.
+
+### 100,000 athletes
+
+The same seed at ten times the size (`LOADTEST_ATHLETES=100000 LOADTEST_ACTIVITIES=3000000 LOADTEST_LIKES=15000000
+LOADTEST_COMMENTS=3000000 LOADTEST_EFFORTS=5000000 LOADTEST_POSTS=30000 LOADTEST_BLOCKS=50000 LOADTEST_MUTES=30000`, segments left at
+5,000), on `postgres:17-alpine` with `jit = off` as in production and a quiet machine (load average about 6). 4,686,047 activities, of
+which 1,686,047 are imported history; the database came to 34 GB and the seed took about 43 minutes (likes 483 s, efforts 552 s, the
+board efforts rebuild 709 s, activities 355 s). The average viewer here follows 13 athletes, the sparse one 233, the heavy one 2,007
+and the importer follower 10 importers.
+
+| Read | Viewer | p50 / p95 ms | Statements | SQL ms | Slowest statement | `cardBatches` ms |
+|---|---|---:|---:|---:|---|---:|
+| getTimeline p1 | average | 4,450 / 4,753 | 39 | 4,428 | page query, 2,341 | 1,427 |
+| getTimeline p1 | heavy | 2,111 / 2,177 | 39 | 2,089 | `cardBatches` | 1,489 |
+| getTimeline p1 | follower of popular | 3,502 / 3,812 | 25 | 3,485 | `cardBatches` | 1,392 |
+| getTimeline p11 | average | 11,779 / 12,502 | 39 | 11,765 | page query, 9,434 | 1,531 |
+| getTimeline p11 | heavy | 2,652 / 2,833 | 41 | 2,630 | `cardBatches` | 1,502 |
+| getTimeline p1 | sparse | 2,474 / 2,743 | 25 | 2,456 | `cardBatches` | 1,415 |
+| getTimeline p11 | sparse | 5,424 / 5,905 | 25 | 5,408 | page query, 3,720 | 1,453 |
+| getTimeline p1 | importer follower | 2,194 / 2,413 | 28 | 2,177 | `cardBatches` | 1,423 |
+| getTimeline p11 | importer follower | 4,622 / 4,950 | 39 | 4,606 | page query, 2,792 | 1,449 |
+
+Every viewer misses the 300 ms target, by 7 to 40 times. Two statements account for it:
+
+- **`cardBatches`, about 1.4 to 1.5 s for every viewer on every page.** It groups all of the viewer's followed import history whatever
+  the page holds, so it costs the same for 10 followed athletes as for 2,000. This is D2's problem, as at 10,000.
+- **The page query itself (`feedRows`), 0.4 to 9.4 s, worst for viewers who follow few athletes.** The planner walks
+  `activities_sort_idx` (all activities by `sort_at`) backwards and filters each row by author, expecting followed authors' rows to
+  turn up often. For the average viewer's page 11 it read and discarded 868,924 rows to find 31 (plan `23-getTimeline_p11-average`).
+  For the heavy viewer the same walk finds rows quickly (171 ms on page 1). `activities_author_sort_idx (author_did, sort_at)` exists
+  but isn't used: the follow set is a hashed subplan, so the planner can't walk each author's index range and merge them. Neither D2
+  nor D3 addresses this: it needs a per-author walk (for example a `LATERAL` read of each followed author's newest rows before the
+  cursor, merged and limited), measured for the heavy viewer too, whose plan is fine today.
+
+Other reads at this size stayed fast (`getActivity` 37 ms, `getAuthorActivities own` 20 ms p50).
+
+### After page-local import batches (D2)
+
+The same 100,000-athlete database (`LOADTEST_SKIP_SEED`), with `PageCards` (`api/ImportCards.kt`) in place of the whole-history
+`cardBatches`. Every response body is identical to main's (`diff -r` of `bodies/`). The machine was a little busier than for main's run
+(load average 4 to 13 against about 6), so small differences are noise; these aren't small.
+
+| Read | Viewer | Main p50 / p95 | D2 p50 / p95 | Slowest statement after |
+|---|---|---:|---:|---|
+| getTimeline p1 | average | 4,450 / 4,753 | 914 / 963 | page query, 507 |
+| getTimeline p1 | heavy | 2,111 / 2,177 | 378 / 389 | post page, 83 |
+| getTimeline p1 | follower of popular | 3,502 / 3,812 | 661 / 710 | page query, 248 |
+| getTimeline p11 | average | 11,779 / 12,502 | 3,845 / 3,946 | page query, 3,423 |
+| getTimeline p11 | heavy | 2,652 / 2,833 | 383 / 403 | page query, 92 |
+| getTimeline p1 | sparse | 2,474 / 2,743 | 247 / 265 | page query, 62 |
+| getTimeline p11 | sparse | 5,424 / 5,905 | 1,108 / 1,174 | page query, 844 |
+| getTimeline p1 | importer follower | 2,194 / 2,413 | 271 / 285 | batch window, 61 |
+| getTimeline p11 | importer follower | 4,622 / 4,950 | 793 / 860 | page query, 521 |
+
+The whole-history aggregate is gone from every page; the batch window that replaced it costs 60 to 120 ms. What's left over 300 ms
+is the page query walking every activity for viewers who follow few athletes (D5), and the post and repost reads (D6).
+
+### After the per-author walk, named post authors and timeline-scoped admits (D5, D6, D3)
+
+The same database, every body identical to main's. Each column is a run of this code, one after the other, with the timeline's activity
+read forced (`LOADTEST_PER_AUTHOR`) or the tier check switched (`LOADTEST_SCOPED_ADMITS`), so the columns compare under the same load.
+"Chosen" is what landed. p50 ms:
+
+| Viewer (follows) | Page | Walk over every activity | Per author | Chosen | Chosen, `visibleTo` | Main |
+|---|---|---:|---:|---:|---:|---:|
+| average (13) | 1 | 858 | 281 | 276 | 300 | 4,450 |
+| average (13) | 11 | 9,603 | 280 | 277 | 288 | 11,779 |
+| follower of popular (14) | 1 | 633 | 313 | 307 | 340 | 3,502 |
+| sparse (233) | 1 | 232 | 221 | 178 | 195 | 2,474 |
+| sparse (233) | 2 | 311 | 259 | 254 | 294 | |
+| sparse (233) | 6 | 722 | 249 | 252 | 286 | |
+| sparse (233) | 11 | 1,035 | 223 | 226 | 259 | 5,424 |
+| importer follower (246) | 1 | 241 | 363 | 205 | 239 | 2,194 |
+| importer follower (246) | 2 | 277 | 392 | 388 | 494 | |
+| importer follower (246) | 6 | 543 | 380 | 376 | 486 | |
+| importer follower (246) | 11 | 750 | 357 | 354 | 459 | 4,622 |
+| heavy (2,007) | 1 | 318 | 1,415 | 329 | 368 | 2,111 |
+| heavy (2,007) | 11 | 330 | 1,449 | 336 | 373 | 2,652 |
+
+- **Per author (D5, `api/TimelineWalk.kt`)** reads a floor the page can't reach below from a few rows of each followed author, then their
+  rows above it. Postgres reads each author's rows whole, so the floor costs about 0.75 ms per followed author: it beats walking every
+  activity on every page for viewers following few, on deep pages for those following hundreds, and never for 2,000. Hence the choice:
+  per author on every page up to 50 follows, after the first page up to 500, and the walk above 500. Its one measured loss is the importer
+  follower's page 2 (388 ms against 277); every other page is as fast or faster.
+- **Named post authors (D6)** let the post page read `posts_author_sort_idx` instead of walking every post: 55 to 60 ms down to 5 to 17 ms
+  up to 500 follows. The repost reads (5 to 46 ms) were left alone.
+- **Timeline-scoped admits (D3)** drop the follower and block checks the timeline's own authors already pass: 4 to 21% off every viewer.
+
+Every timeline page measured is now under 400 ms p50 and 410 ms p95, and the average viewer's 277 ms. That's still over the 300 ms p95
+target for some viewers, but it's spread across statements (the per-author floor, the import-card window, likes and comments counts),
+not a walk of the table. The walking that fan-out-on-write would remove is now bounded by what the viewer follows, never by the size of
+`activities`, so these numbers don't justify fan-out-on-write.
 
 ## How to rerun it
 
 The harness lives in its own source set, `server/appview/src/loadTest`, and has its own task. `check` and `test` never run it.
 
 ```bash
-docker run -d --name appview-loadtest -e POSTGRES_USER=appview -e POSTGRES_PASSWORD=appview -e POSTGRES_DB=appview -p 5440:5432 \
+docker run -d --name appview-loadtest --shm-size=1g -e POSTGRES_USER=appview -e POSTGRES_PASSWORD=appview -e POSTGRES_DB=appview -p 5440:5432 \
   postgres:17-alpine -c shared_buffers=512MB -c work_mem=16MB -c maintenance_work_mem=512MB -c max_wal_size=4GB -c synchronous_commit=off
 LOADTEST_JDBC_URL=jdbc:postgresql://localhost:5440/appview scripts/gradlew-queued.sh :server-appview:loadTest
 # Again without reseeding, e.g. after an index or setting change:
@@ -194,7 +367,7 @@ drops and recreates schema `public`, so the database must be a throwaway one. Se
 The full seed took 434 s on a laptop (Apple Silicon, shared with other builds). The slowest steps were likes (81 s), efforts (101 s),
 segments indexed in 8 parallel lanes (76 s) and posts indexed one at a time (55 s). The database came to 3.5 GB.
 
-The seed has no import batches or cards, group pairs, activity invites, dive sites or trail reports. Reads that depend on those tables are
+The seed above had no import batches or cards (the current seed adds them; see "Timeline at scale"), and has no group pairs, activity invites, dive sites or trail reports. Reads that depend on those tables are
 measured against empty tables here.
 
 ## Results

@@ -7,6 +7,8 @@ import io.github.solcott.activitytracker.appview.admin.DatabaseSizes
 import io.github.solcott.activitytracker.appview.admin.HealthPage
 import io.github.solcott.activitytracker.appview.admin.HealthSources
 import io.github.solcott.activitytracker.appview.db.LabelCursors
+import io.github.solcott.activitytracker.appview.db.SegmentBoardEfforts
+import io.github.solcott.activitytracker.appview.db.SegmentEfforts
 import io.github.solcott.activitytracker.appview.db.SpaceSync
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.Indexer
@@ -238,6 +240,53 @@ class HealthPageTest : AdminTestBase() {
             assertTrue("5.0 MiB" in body)
             assertTrue(body.indexOf("big_table") < body.indexOf("small_table"))
             assertTrue("unknown" in body)
+        }
+    }
+
+    @Test
+    fun driftingBoardRowsShowAndAnOperatorRebuildsThem() {
+        val segment = "at://$alice/app.activitytracker.feed.segment/3ks"
+        runBlocking {
+            db.tx {
+                // An effort with no activity or track behind it: a rebuild gives its segment no row, so a stored one is drift.
+                SegmentEfforts.insert {
+                    it[id] = "e1"
+                    it[segmentUri] = segment
+                    it[activityUri] = "at://$alice/app.activitytracker.feed.activity/3ka"
+                    it[trackUri] = "at://$alice/app.activitytracker.feed.segmentTrack/3ka"
+                    it[authorDid] = alice
+                    it[sport] = "run"
+                    it[eBike] = false
+                    it[startOffsetS] = 0
+                    it[elapsedS] = 100
+                    it[visibility] = "public"
+                    it[startedOn] = "2026-10-05"
+                }
+                SegmentBoardEfforts.insert {
+                    it[id] = "e1"
+                    it[segmentUri] = segment
+                    it[authorDid] = alice
+                    it[activityUri] = "at://$alice/app.activitytracker.feed.activity/3ka"
+                    it[board] = "run"
+                    it[elapsedS] = 100
+                    it[startedOn] = "2026-10-05"
+                    it[startedAt] = 0
+                    it[tier] = 0
+                }
+            }
+        }
+        healthTest { http ->
+            val viewer = http.page("/admin/health/boards", http.signIn("bob.test")!!).bodyAsText()
+            assertTrue(segment in viewer && "1 of 50 sampled" in viewer, viewer)
+            assertFalse("boards/rebuild" in viewer, "a viewer has no actions")
+
+            val (cookie, csrf) = http.operator()
+            val response = http.act("/admin/health/boards/rebuild", cookie, csrf, emptyMap())
+            assertEquals(HttpStatusCode.OK, response.status)
+            assertEquals("health-boards", response.headers["HX-Trigger"])
+            val after = http.page("/admin/health/boards", cookie).bodyAsText()
+            assertTrue("0 of 50 sampled" in after && segment !in after, after)
+            assertEquals(listOf("rebuild-board-efforts" to "ok: 0 rows"), entries().map { it.action to it.outcome })
         }
     }
 

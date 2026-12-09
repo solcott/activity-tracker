@@ -6,9 +6,11 @@ import io.github.solcott.activitytracker.appview.db.ActivityMembers
 import io.github.solcott.activitytracker.appview.db.SegmentEfforts
 import io.github.solcott.activitytracker.appview.db.SegmentTracks
 import io.github.solcott.activitytracker.appview.db.heldSegmentTracks
+import io.github.solcott.activitytracker.appview.segments.BoardScope
 import io.github.solcott.activitytracker.appview.segments.SegmentJobs
 import io.github.solcott.activitytracker.appview.segments.activityTiers
 import io.github.solcott.activitytracker.appview.segments.exactRecord
+import io.github.solcott.activitytracker.appview.segments.refreshBoardEfforts
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -51,6 +53,8 @@ internal fun JdbcTransaction.matchInputs(activity: String): MatchInputs? {
  */
 internal fun JdbcTransaction.activityChanged(activity: String, before: MatchInputs?, jobs: SegmentJobs, now: Long) {
     val after = matchInputs(activity)
+    // Its tiers, sport and version feed its board rows (segments/BoardEfforts.kt).
+    refreshBoardEfforts(BoardScope.Activity(activity))
     if (after == null) {
         dropSegmentUseOfActivity(activity)
         dropPairsOfActivities(listOf(activity))

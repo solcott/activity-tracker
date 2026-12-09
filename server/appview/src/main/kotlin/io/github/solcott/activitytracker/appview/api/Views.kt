@@ -114,7 +114,7 @@ class Views(
             val postAuthors = ownOrFollowed(Posts.authorDid, viewer.value, followed)
             val posts = postAuthors and notMuted(viewer, Posts.authorDid) and postRows(viewer)
             cardedTimeline(
-                shown and feedRows(viewer),
+                shown and timelineFeedRows(viewer),
                 TimelinePosts(posts, postAuthors, followed),
                 shared,
                 params.limit,
@@ -160,28 +160,24 @@ class Views(
         viewer: Did,
     ): GetTimeline.Output {
         val pageSize = Paging.clamp(limit)
-        val batches = cardBatches(rows)
         val after = cursor?.let(::parseCursor)
-        val activityRows =
-            Activities.selectAll()
-                .where { rows and notCollapsedInto(batches) and keysetBefore(Activities.sortAt, Activities.uri, cursor) }
-                .orderBy(Activities.sortAt to SortOrder.DESC, Activities.uri to SortOrder.DESC)
-                .limit(pageSize)
-                .toList()
-        val postRows = postPage(posts.rows and notRepostedLater(viewer, posts.followed), pageSize, cursor)
+        val walk = TimelineWalk(viewer.value, firstPage = cursor == null)
+        val batches = PageCards(this, rows, walk::read)
+        val activityRows = batches.activityPage(pageSize, cursor)
+        val postRows = postPage(posts.rows and notRepostedLater(viewer, posts.followed) and walk.named(Posts.authorDid), pageSize, cursor)
         val repostRows = timelineRepostPage(viewer, posts.followed, posts.authors, pageSize, cursor)
-        val sharedRows =
-            shared
-                ?.let { FormyActivities.selectAll().keysetPage(it, FormyActivities.sortAt, FormyActivities.uri, cursor, pageSize).toList() }
-                .orEmpty()
-        val cards = batches.filter { after == null || it.postedAt < after.sort || (it.postedAt == after.sort && it.key < after.key) }
-        val entries =
+        val sharedRows = shared?.let { sharedTimelinePage(it and walk.named(FormyActivities.authorDid), pageSize, cursor) }.orEmpty()
+        val order = compareByDescending<Triple<Long, String, Any>> { it.first }.thenByDescending { it.second }
+        val others =
             (activityRows.map { Triple(it[Activities.sortAt], it[Activities.uri], it) } +
                     postRows.map { Triple(it[Posts.sortAt], it[Posts.uri], PostRow(it)) } +
                     repostRows.map { Triple(it[Reposts.sortAt], it[Reposts.uri], RepostRow(it)) } +
-                    sharedRows.map { Triple(it[FormyActivities.sortAt], it[FormyActivities.uri], SharedRow(it)) } +
-                    cards.map { Triple(it.postedAt, it.key, it) })
-                .sortedWith(compareByDescending<Triple<Long, String, Any>> { it.first }.thenByDescending { it.second })
+                    sharedRows.map { Triple(it[FormyActivities.sortAt], it[FormyActivities.uri], SharedRow(it)) })
+                .sortedWith(order)
+        // Cards below the page's lowest other entry can't be on it, so only those at or above it are needed (timeline-at-scale D2).
+        val lowest = others.getOrNull(pageSize - 1)?.let { SortCursor(it.first, it.second) }
+        val cards = batches.cardsBefore(after, lowest)
+        val entries = (others + cards.map { Triple(it.postedAt, it.key, it) }).sortedWith(order)
         val page = entries.take(pageSize)
         val views =
             (hydrate(page.mapNotNull { it.third as? ResultRow }, viewer) +
@@ -212,7 +208,9 @@ class Views(
                         activityRows.size == pageSize ||
                         postRows.size == pageSize ||
                         repostRows.size == pageSize ||
-                        sharedRows.size == pageSize
+                        sharedRows.size == pageSize ||
+                        // Only cards may lie past a page of other entries; asked last, since it reads the whole history.
+                        (lowest != null && batches.anyBefore(lowest))
                 }
                 ?.last()
                 ?.let { cursorOf(it.first, it.second) }
@@ -631,6 +629,15 @@ class Views(
 internal fun feedRows(viewer: Did?): Op<Boolean> = listedActivityRows(viewer) and shownInFeeds()
 
 /**
+ * [feedRows] for the unfiltered timeline, whose rows are already limited to the viewer and their effective follows: [timelineVisibleTo] in
+ * place of [visibleTo] (timeline-at-scale D3).
+ */
+private fun timelineFeedRows(viewer: Did): Op<Boolean> =
+    (if (TimelineWalk.scopedAdmits) timelineVisibleTo(viewer) else visibleTo(viewer)) and
+        unhidden(viewer, Activities.authorDid, Activities.uri) and
+        shownInFeeds()
+
+/**
  * The activity rows a list or count may show [viewer]: those they may see ([visibleTo]) and not hidden from them by a label on the activity
  * or its athlete ([unhidden], their own excepted). Feeds also leave out recordings and members ([feedRows]).
  */
@@ -722,6 +729,10 @@ private fun notFound() = notFound("Activity not found")
 private class PostRow(val row: ResultRow)
 
 /** A shared activity's row among a page's entries (feed/formy-activities). */
+/** A timeline page of the shared activities [where] admits, on the timeline's keyset (feed/formy-activities). */
+private fun sharedTimelinePage(where: Op<Boolean>, pageSize: Int, cursor: String?): List<ResultRow> =
+    FormyActivities.selectAll().keysetPage(where, FormyActivities.sortAt, FormyActivities.uri, cursor, pageSize).toList()
+
 private class SharedRow(val row: ResultRow)
 
 /** Shared activities to merge into a page: those [filter] admits, ordered by [sort] as the page's activities are by theirs. */

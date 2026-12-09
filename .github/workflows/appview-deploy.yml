@@ -1,0 +1,62 @@
+name: AppView deploy
+
+# Deploys the AppView to Fly.io (dev/production-deploy; docs/runbooks/appview-production.md): after "AppView image" publishes a main
+# commit whose CI passed, that commit's image, by SHA; on a manual run, the image of the SHA given (a rollback). Nothing runs until the
+# repository variable FLY_APP names the Fly app, so forks and an unconfigured repository skip it. FLY_API_TOKEN is a deploy token scoped
+# to that app (`flyctl tokens create deploy`); it is the only secret this workflow reads.
+on:
+  workflow_run:
+    workflows: [AppView image]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Full commit SHA of a published image to deploy (ghcr.io/<repo>/appview:<sha>)
+        required: true
+
+permissions:
+  contents: read
+
+# Deploys land one after another, in order; a running one is never cancelled halfway through a blue-green switch.
+concurrency:
+  group: appview-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # The same guard as the image workflow: an automatic run only for a successful push to this repository's main.
+    if: >-
+      vars.FLY_APP != '' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    environment: production
+    steps:
+      - id: sha
+        env:
+          SHA: ${{ inputs.sha || github.event.workflow_run.head_sha }}
+        run: |
+          if [[ ! $SHA =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Not a full commit SHA: $SHA"
+            exit 1
+          fi
+          echo "sha=$SHA" >>"$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.sha.outputs.sha }}
+          sparse-checkout: deploy/fly
+
+      # superfly/flyctl-actions 1.5, pinned by commit: this step runs with the deploy token in reach.
+      - uses: superfly/flyctl-actions/setup-flyctl@fc53c09e1bc3be6f54706524e3b82c4f462f77be
+
+      - name: Deploy
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          FLY_APP: ${{ vars.FLY_APP }}
+          IMAGE: ghcr.io/${{ github.repository }}/appview:${{ steps.sha.outputs.sha }}
+        run: flyctl deploy --config deploy/fly/appview.toml --app "$FLY_APP" --image "${IMAGE,,}" --wait-timeout 5m

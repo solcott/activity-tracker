@@ -10,12 +10,15 @@ import io.github.solcott.activitytracker.appview.api.blockedAmong
 import io.github.solcott.activitytracker.appview.api.boardShows
 import io.github.solcott.activitytracker.appview.api.commentTier
 import io.github.solcott.activitytracker.appview.api.commentsVisibleTo
+import io.github.solcott.activitytracker.appview.api.effectivelyFollowedBy
 import io.github.solcott.activitytracker.appview.api.feedRows
 import io.github.solcott.activitytracker.appview.api.isAccountServed
 import io.github.solcott.activitytracker.appview.api.isBlocked
 import io.github.solcott.activitytracker.appview.api.notBlocked
+import io.github.solcott.activitytracker.appview.api.ownOrFollowed
 import io.github.solcott.activitytracker.appview.api.pairRuleHolds
 import io.github.solcott.activitytracker.appview.api.served
+import io.github.solcott.activitytracker.appview.api.timelineVisibleTo
 import io.github.solcott.activitytracker.appview.api.visibleTo
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.ActivityGroupPairs
@@ -41,6 +44,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.jsonObject
+import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
@@ -140,6 +144,52 @@ class RuleParityTest : CommentTestBase() {
             assertEquals(canRead, admitted, "$viewer reading alice's $tier tier")
             assertEquals(admitsTier(viewer, tier), canRead, "$viewer reading alice's $tier tier, by hand")
         }
+    }
+
+    /**
+     * The timeline's tier check against [visibleTo], over every author a timeline holds for each viewer (themself and those they
+     * effectively follow), every tier, and follows that are open, approved, pending, blocked, one way and both ways (timeline-at-scale D3).
+     */
+    @Test
+    fun timelineVisibleToAgreesWithVisibleToOverTimelineAuthors() {
+        seed()
+        // Erin approves carol's follow; carol follows dave, who doesn't follow back.
+        commit(carol, Nsid.GRAPH_FOLLOW, "3kfcerin", """{"subject":"$erin","createdAt":"2026-10-01T09:00:00Z"}""")
+        commit(erin, Nsid.GRAPH_FOLLOW_APPROVAL, carol, """{"subject":"$carol","createdAt":"2026-10-01T09:00:00Z"}""")
+        commit(carol, Nsid.GRAPH_FOLLOW, "3kfcdave", """{"subject":"$dave","createdAt":"2026-10-01T09:00:00Z"}""")
+        val authors = listOf(alice, bob, carol, dave, erin)
+        val tiers = listOf(Visibility.PUBLIC, Visibility.FOLLOWERS, Visibility.MUTUALS, Visibility.SELF)
+        val json = """{"sport":"run","startedAt":"2026-10-14T07:00:00Z","elapsedTime":1800,"createdAt":"2026-10-14T07:31:00Z"}"""
+        for (author in authors) for (tier in tiers) {
+            val rkey = "3kt${author.removePrefix("did:plc:")}$tier"
+            if (tier == Visibility.PUBLIC) commit(author, Nsid.FEED_ACTIVITY, rkey, json)
+            else
+                runBlocking {
+                    indexer.spaceWrite(
+                        SpaceUri.of(Did(author), Nsid.SPACE_ATHLETE, tier),
+                        Nsid.FEED_ACTIVITY,
+                        rkey,
+                        "bafy$rkey",
+                        AtJson.parseToJsonElement(json).jsonObject,
+                    )
+                }
+        }
+        val shown = mutableMapOf<String, Set<String>>()
+        for (viewer in authors) {
+            transaction(db) {
+                val timeline = ownOrFollowed(Activities.authorDid, viewer, effectivelyFollowedBy(viewer))
+                fun rows(rule: Op<Boolean>) =
+                    Activities.select(Activities.uri).where { timeline and rule }.map { it[Activities.uri].substringAfterLast('/') }.toSet()
+                val expected = rows(visibleTo(Did(viewer)))
+                assertEquals(expected, rows(timelineVisibleTo(Did(viewer))), viewer)
+                shown[viewer] = expected
+            }
+        }
+        val carols = shown.getValue(carol)
+        assertTrue("3kterinfollowers" in carols && "3kterinmutuals" !in carols, "an approved one-way follow: $carols")
+        assertTrue("3ktalicemutuals" in carols && "3ktdavemutuals" !in carols, "both ways, one way: $carols")
+        assertTrue(shown.getValue(erin).none { it.startsWith("3ktalice") }, "a blocked follow holds no timeline author")
+        assertTrue(shown.getValue(dave).none { it.startsWith("3kterin") }, "a pending follow holds no timeline author")
     }
 
     @Test

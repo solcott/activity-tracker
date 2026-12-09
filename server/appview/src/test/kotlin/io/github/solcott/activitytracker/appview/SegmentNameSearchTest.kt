@@ -3,7 +3,6 @@ package io.github.solcott.activitytracker.appview
 import io.github.solcott.activitytracker.appview.api.LabelSources
 import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.db.tx
-import io.github.solcott.activitytracker.appview.labels.LabelStore
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.app.SearchSegmentNames
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
@@ -51,10 +50,7 @@ class SegmentNameSearchTest : SegmentTestBase() {
         return mapOf("minLat" to e7(sw.lat), "minLng" to e7(sw.lng), "maxLat" to e7(ne.lat), "maxLng" to e7(ne.lng))
     }
 
-    private fun label(uri: String, value: String) = runBlocking {
-        LabelSources.trusted = listOf(labeler)
-        LabelStore(db, labeler, null).apply(labeler, 1, listOf(testLabel(labeler, uri, value)))
-    }
+    private fun label(uri: String, value: String) = applyTestLabel(db, labeler, uri, value)
 
     @Test
     fun namesRankByMatchThenPage() = testApplication {

@@ -25,7 +25,7 @@ import kotlinx.html.tr
  * size, each a fragment the page loads, and the operator actions that restart a worker and rewind Jetstream. It shows identifiers, states,
  * counts, sizes, times and recorded error summaries only. Its summary's tiles follow the fixed rules in [tilesOf].
  */
-@Suppress("TooManyFunctions") // The page, its six sections, its three actions and its summary.
+@Suppress("TooManyFunctions") // The page, its seven sections, its four actions and its summary.
 class HealthPage(private val sources: HealthSources) : AdminPage {
     override val path = PATH
     override val title = "Health"
@@ -48,6 +48,7 @@ class HealthPage(private val sources: HealthSources) : AdminPage {
                 healthSection("skipped", "Skipped events", load = true) { p("muted") { +"Loading…" } }
                 healthSection("spaces", "Space syncing", load = true) { p("muted") { +"Loading…" } }
                 healthSection("database", "Database", load = true) { p("muted") { +"Loading…" } }
+                healthSection("boards", "Board efforts", load = true) { p("muted") { +"Loading…" } }
             }
         }
         get("$path/workers") { workersSection(admin, now).let { fragment(it) } }
@@ -56,8 +57,10 @@ class HealthPage(private val sources: HealthSources) : AdminPage {
         get("$path/skipped") { skippedSection(admin, now).let { fragment(it) } }
         get("$path/spaces") { spacesSection(now).let { fragment(it) } }
         get("$path/database") { databaseSection().let { fragment(it) } }
+        get("$path/boards") { boardsSection(admin, now).let { fragment(it) } }
         action("$path/workers/restart", "restart-worker") { restartWorker() }
         action("$path/jetstream/rewind", "rewind-jetstream") { rewindJetstream() }
+        action("$path/boards/rebuild", "rebuild-board-efforts") { rebuildBoards() }
         action("$path/skipped/dismiss", "dismiss-skipped-event") { dismissSkipped() }
     }
 
@@ -289,6 +292,54 @@ class HealthPage(private val sources: HealthSources) : AdminPage {
         }
     }
 
+    /**
+     * The board efforts table (dev/appview-read-path): its rows, its last full build, segments of a random sample whose stored rows differ
+     * from what a rebuild would give, value by value, and the rebuild action. Segment URIs and counts only.
+     */
+    private suspend fun boardsSection(admin: Admin, now: Instant): FlowContent.() -> Unit {
+        val boards = sources.boardEfforts()
+        return {
+            stats {
+                stat("Rows", boards.rows.toString())
+                stat("Last built") { at(boards.builtAt, now) }
+                stat(
+                    "Drifting segments",
+                    "${boards.drift.size} of ${boards.sampled} sampled",
+                    if (boards.drift.isEmpty()) null else TileStatus.Bad,
+                )
+            }
+            p("muted") {
+                +"Boards read their efforts from this table, which every write keeps current. A rebuild derives every row again from "
+                +"the efforts and what they depend on; it runs at startup when the trusted labelers change."
+            }
+            if (boards.drift.isNotEmpty())
+                dataTable(listOf("Segment", "Stored", "Derived", "Differing"), numeric = setOf("Stored", "Derived", "Differing")) {
+                    boards.drift.forEach { d ->
+                        tr {
+                            td { +d.segment }
+                            num(d.stored)
+                            num(d.derived)
+                            num(d.differing)
+                        }
+                    }
+                }
+            if (admin.isOperator)
+                actionForm(
+                    "/admin/$PATH/boards/rebuild",
+                    "Rebuild board efforts",
+                    admin.csrfToken,
+                    OUTCOME_ID,
+                    confirm = "Rebuild every board effort? Boards keep their current rows until it finishes.",
+                )
+        }
+    }
+
+    private suspend fun ActionCall.rebuildBoards(): ActionResult {
+        val written = sources.rebuildBoards()
+        call.response.headers.append(HX_TRIGGER, "health-boards")
+        return ActionResult("Rebuilt board efforts: $written rows.", detail = "$written rows")
+    }
+
     private suspend fun ActionCall.restartWorker(): ActionResult {
         val name = target
         val refusal = if (name == null) RestartRefusal.UNKNOWN else sources.supervisor.restart(name)
@@ -342,7 +393,7 @@ class HealthPage(private val sources: HealthSources) : AdminPage {
     }
 
     companion object {
-        val SECTIONS = listOf("workers", "jetstream", "labelers", "skipped", "spaces", "database")
+        val SECTIONS = listOf("workers", "jetstream", "labelers", "skipped", "spaces", "database", "boards")
 
         /** A worker starting for longer than this is `warn` (admin/ingest-health, "Workers tile thresholds"). */
         val WORKER_STARTING_WARN = 1.minutes

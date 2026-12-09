@@ -74,7 +74,14 @@ class Harness(private val config: LoadTestConfig, private val dataSource: DataSo
     )
 
     fun run() {
-        val subjects = dataSource.connection.use { Subjects.pick(it, heavy = Seeder.didOf(config.athletes - HEAVY_FROM_END)) }
+        val subjects =
+            dataSource.connection.use {
+                Subjects.pick(
+                    it,
+                    heavy = Seeder.didOf(config.athletes - HEAVY_FROM_END),
+                    sparse = Seeder.didOf(config.athletes - SPARSE_FROM_END),
+                )
+            }
         println(subjects)
         val db = Database.connect(dataSource)
         val app = TestApplication { application { appView(appConfig, db, verifier) } }
@@ -91,9 +98,9 @@ class Harness(private val config: LoadTestConfig, private val dataSource: DataSo
     private suspend fun reads(s: Subjects, client: HttpClient): List<Read> {
         val p = s.popular
         val timeline = GetTimeline.method.nsid
-        suspend fun deepCursor(viewer: String): String? {
+        suspend fun deepCursor(viewer: String, page: Int = DEEP_PAGE): String? {
             var cursor: String? = null
-            repeat(DEEP_PAGE - 1) { _ ->
+            repeat(page - 1) { _ ->
                 val body = get(client, Read("cursor", viewer, timeline, cursor?.let { mapOf("cursor" to it) }.orEmpty(), viewer))
                 cursor = AtJson.parseToJsonElement(body.second).jsonObject["cursor"]?.jsonPrimitive?.content ?: return null
             }
@@ -110,6 +117,14 @@ class Harness(private val config: LoadTestConfig, private val dataSource: DataSo
             add(Read("getTimeline p1", "follower of popular", timeline, emptyMap(), s.follower))
             deepCursor(s.average)?.let { add(Read("getTimeline p$DEEP_PAGE", "average", timeline, mapOf("cursor" to it), s.average)) }
             deepCursor(s.heavy)?.let { add(Read("getTimeline p$DEEP_PAGE", "heavy", timeline, mapOf("cursor" to it), s.heavy)) }
+            // A sparse follower walks far back; an importers' follower meets import cards (timeline-at-scale).
+            for ((kind, did) in listOf("sparse" to s.sparse, "importer follower" to s.importerFollower)) {
+                add(Read("getTimeline p1", kind, timeline, emptyMap(), did))
+                for (page in MIDDLE_PAGES) deepCursor(did, page)?.let {
+                    add(Read("getTimeline p$page", kind, timeline, mapOf("cursor" to it), did))
+                }
+                deepCursor(did)?.let { add(Read("getTimeline p$DEEP_PAGE", kind, timeline, mapOf("cursor" to it), did)) }
+            }
             val author = GetAuthorActivities.method.nsid
             add(Read("getAuthorActivities own", "average", author, mapOf("actor" to s.average), s.average))
             add(Read("getAuthorActivities followed", "average", author, mapOf("actor" to s.followedByAverage), s.average))
@@ -146,12 +161,15 @@ class Harness(private val config: LoadTestConfig, private val dataSource: DataSo
             add(Read("getSegmentLeaderboard ageGroup", "average", board, seg + ("ageGroup" to "35-44"), s.average))
             add(Read("getSegmentMayors", "logged out", GetSegmentMayors.method.nsid, seg))
             add(Read("getSegmentMayors", "average", GetSegmentMayors.method.nsid, seg, s.average))
+            add(Read("getSegmentMayors following", "heavy", GetSegmentMayors.method.nsid, seg + ("scope" to "following"), s.heavy))
+            add(Read("getSegmentLeaderboard thisYear", "average", board, seg + ("period" to "thisYear"), s.average))
             add(Read("searchSegments city box", "logged out", SearchSegments.method.nsid, city))
             add(Read("searchSegments city box", "average", SearchSegments.method.nsid, city, s.average))
             add(Read("searchSegments 1° box", "average", SearchSegments.method.nsid, degree, s.average))
             val activitySegments = GetActivitySegments.method.nsid
             add(Read("getActivitySegments", "author", activitySegments, mapOf("activity" to s.effortActivity), s.effortAuthor))
             add(Read("getActivitySegments", "stranger", activitySegments, mapOf("activity" to s.effortActivity), s.stranger))
+            add(Read("getActivitySegments", "logged out", activitySegments, mapOf("activity" to s.effortActivity)))
             val club = mapOf("club" to s.club)
             add(Read("getClubFeed", "member", GetClubFeed.method.nsid, club, s.clubMember))
             add(Read("getClubStats", "member", GetClubStats.method.nsid, club, s.clubMember))
@@ -182,6 +200,7 @@ class Harness(private val config: LoadTestConfig, private val dataSource: DataSo
 
     private suspend fun measure(client: HttpClient, read: Read): Result {
         val first = get(client, read)
+        saveBody(read, first.second)
         if (first.first != HttpStatusCode.OK) {
             return Result(read, 0.0, 0.0, 0, 0.0, "", emptyList(), "${first.first.value} ${first.second.take(ERROR_CHARS)}")
         }
@@ -215,6 +234,12 @@ class Harness(private val config: LoadTestConfig, private val dataSource: DataSo
             slowest = medians.sortedByDescending { it.second }.take(SLOWEST_KEPT),
             error = null,
         )
+    }
+
+    /** Keeps each read's first response body, so two runs on one seed can be compared (`diff -r <out>/bodies <out2>/bodies`). */
+    private fun saveBody(read: Read, body: String) {
+        val name = "${read.name}-${read.viewer}".replace(Regex("[^A-Za-z0-9._-]+"), "_")
+        File(File(config.outDir, "bodies").apply { mkdirs() }, "$name.json").writeText(body)
     }
 
     /** How many items the response held, so a fast read that returned nothing stands out. */
@@ -315,7 +340,15 @@ class Harness(private val config: LoadTestConfig, private val dataSource: DataSo
 
     private companion object {
         const val HEAVY_FROM_END = 999
+
+        /** One of the sparse followers the seed makes (`seed-base.sql`, follow graph). */
+        const val SPARSE_FROM_END = 975
         const val DEEP_PAGE = 11
+
+        /**
+         * Pages between the first and [DEEP_PAGE] timed for the viewers whose faster timeline read depends on depth (timeline-at-scale D5).
+         */
+        val MIDDLE_PAGES = listOf(2, 6)
         const val TOKEN_SECONDS = 3600L
         const val NANOS_PER_MS = 1e6
         const val P50 = 0.50

@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.appview.db.Labels
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.segments.recomputeNamesLabelled
 import io.github.solcott.activitytracker.appview.segments.recomputeTrailsLabelled
+import io.github.solcott.activitytracker.appview.segments.refreshBoardEffortsLabelled
 import kotlin.time.Clock
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
@@ -47,10 +48,13 @@ class LabelStore(
                 }
             val applied = candidates.filter { source == own || it.uri in athletes }
             applied.forEach(::store)
+            val subjects = applied.map { it.uri }.distinct()
             // A label on an adopted name proposal, or on its proposer, can change a segment's current name (segments/segment-names).
-            recomputeNamesLabelled(applied.map { it.uri }.distinct())
+            recomputeNamesLabelled(subjects)
             // And on an adopted trail detail suggestion, a segment's trail details (segments/trail-detail-suggestions).
-            recomputeTrailsLabelled(applied.map { it.uri }.distinct())
+            recomputeTrailsLabelled(subjects)
+            // And on an athlete or an activity, their board efforts (segments/BoardEfforts.kt).
+            refreshBoardEffortsLabelled(subjects)
             LabelCursors.upsert {
                 it[src] = source
                 it[LabelCursors.seq] = seq

@@ -2,6 +2,8 @@ name: AppView image
 
 # Publishes the AppView's container image (docker/appview.Dockerfile) to the GitHub Container Registry for every commit on main whose CI
 # passed, so whatever host runs it pulls a tested build: ghcr.io/<owner>/<repo>/appview, tagged with the full commit SHA and `latest`.
+# .github/workflows/appview-deploy.yml deploys it once this succeeds; the backup image is its own workflow (appview-backup-image.yml), so
+# a failure there never holds a deploy back.
 on:
   workflow_run:
     workflows: [CI]

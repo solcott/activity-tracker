@@ -7,7 +7,6 @@ import io.github.solcott.activitytracker.appview.api.Views
 import io.github.solcott.activitytracker.appview.db.SegmentEfforts
 import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.db.tx
-import io.github.solcott.activitytracker.appview.labels.LabelStore
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorPosts
@@ -131,8 +130,5 @@ open class PostTestBase : SegmentTestBase() {
 
     protected fun PostView.proposal() = embed as PostEmbedView.Proposal
 
-    protected fun label(uri: String, value: String) = runBlocking {
-        LabelSources.trusted = listOf(labeler)
-        LabelStore(db, labeler, null).apply(labeler, 1, listOf(testLabel(labeler, uri, value)))
-    }
+    protected fun label(uri: String, value: String) = applyTestLabel(db, labeler, uri, value)
 }

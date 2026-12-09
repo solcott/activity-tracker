@@ -56,11 +56,30 @@ internal fun visibleTo(
 internal fun TierRow.rowsVisibleTo(viewer: Did?, viewerSets: Boolean = false): Op<Boolean> =
     visibleTo(viewer, visibility, authorDid, servedRecord, servedCid, viewerSets)
 
+/**
+ * [visibleTo] for a timeline's rows (timeline-at-scale D3), whose authors are [viewer] or athletes they effectively follow: an effective
+ * follow holds no block either way ([effectiveFollow]), so [admits]' follower and block checks already hold, and only Mutuals' follow back
+ * is checked per row. Only for rows limited to those authors ([ownOrFollowed]); `RuleParityTest` compares it with [visibleTo] over them.
+ */
+internal fun timelineVisibleTo(viewer: Did): Op<Boolean> {
+    val me = stringParam(viewer.value)
+    val author = Activities.authorDid
+    val followedBack = followExists((Follows.authorDid eq author) and (Follows.subjectDid eq me))
+    return tierAdmits(
+        me,
+        TierTests.of(Activities.visibility),
+        author,
+        follower = Op.TRUE,
+        followedBack = followedBack,
+        unblocked = Op.TRUE,
+    ) and served(me, author, Activities.uri, Activities.cid)
+}
+
 /** A viewer in a block with the athlete ([blocked]) is admitted to nothing of theirs, Public included. */
 private fun admits(viewer: Expression<String>, visibility: Column<String>, author: Column<String>): Op<Boolean> =
     tierAdmits(
         viewer,
-        visibility,
+        TierTests.of(visibility),
         author,
         follower = followExists((Follows.authorDid eq viewer) and (Follows.subjectDid eq author)),
         followedBack = followExists((Follows.authorDid eq author) and (Follows.subjectDid eq viewer)),
@@ -75,9 +94,16 @@ private fun admits(viewer: Expression<String>, visibility: Column<String>, autho
  * queries opt in one at a time.
  */
 private fun admitsBySets(viewer: String, visibility: Column<String>, author: Column<String>): Op<Boolean> =
+    admitsBySets(viewer, TierTests.of(visibility), author)
+
+/**
+ * [admitsBySets] over rows whose tier [tiers] tests, for a table that holds its tier as something other than a [Visibility] string: the
+ * board efforts' levels (`segments/BoardEfforts.kt`).
+ */
+internal fun admitsBySets(viewer: String, tiers: TierTests, author: Column<String>): Op<Boolean> =
     tierAdmits(
         stringParam(viewer),
-        visibility,
+        tiers,
         author,
         follower = author inSubQuery effectivelyFollowedBy(viewer),
         followedBack = author inSubQuery effectiveFollowersOf(viewer),
@@ -91,16 +117,24 @@ private fun admitsBySets(viewer: String, visibility: Column<String>, author: Col
 @Suppress("LongParameterList") // The tier's columns and the three reads of the viewer's graph.
 private fun tierAdmits(
     viewer: Expression<String>,
-    visibility: Column<String>,
+    tiers: TierTests,
     author: Column<String>,
     follower: Op<Boolean>,
     followedBack: Op<Boolean>,
     unblocked: Op<Boolean>,
 ): Op<Boolean> =
-    ((visibility eq Visibility.PUBLIC) or
-        (author eq viewer) or
-        ((visibility eq Visibility.FOLLOWERS) and follower) or
-        ((visibility eq Visibility.MUTUALS) and follower and followedBack)) and unblocked
+    (tiers.public or (author eq viewer) or (tiers.followers and follower) or (tiers.mutuals and follower and followedBack)) and unblocked
+
+/**
+ * Whether a row is at the [public], [followers] or [mutuals] tier, as predicates over its columns; a row at none of them is the athlete's
+ * alone. [of] reads a [Visibility] column, where an unknown value is at none.
+ */
+internal class TierTests(val public: Op<Boolean>, val followers: Op<Boolean>, val mutuals: Op<Boolean>) {
+    companion object {
+        fun of(visibility: Column<String>) =
+            TierTests(visibility eq Visibility.PUBLIC, visibility eq Visibility.FOLLOWERS, visibility eq Visibility.MUTUALS)
+    }
+}
 
 /** An effective follow matching [pair], correlated to the outer query's author column. */
 private fun followExists(pair: Op<Boolean>): Op<Boolean> = exists(Follows.select(Follows.uri).where { pair and effectiveFollow() })

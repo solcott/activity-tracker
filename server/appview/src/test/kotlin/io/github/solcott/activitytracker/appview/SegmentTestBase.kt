@@ -64,7 +64,9 @@ open class SegmentTestBase(terrainDir: File? = null) {
     protected val carol = "did:plc:carol"
     /** The segment importer's account (segments/segment-candidates): the indexer's always, the AppView's only where a test says so. */
     protected val importer = "did:plc:importer"
-    protected val keys = mapOf(alice to TestAccountKey(), bob to TestAccountKey(), carol to TestAccountKey(), importer to TestAccountKey())
+    /** Each signing account's key: these four, and any other viewer's made when it first signs a request ([xrpc]). */
+    protected val keys =
+        mutableMapOf(alice to TestAccountKey(), bob to TestAccountKey(), carol to TestAccountKey(), importer to TestAccountKey())
 
     protected val dataSource =
         JdbcDataSource().apply {
@@ -344,7 +346,10 @@ open class SegmentTestBase(terrainDir: File? = null) {
     /** [query] (`k=v` pairs, unencoded values) as [viewer], or signed out. */
     protected suspend fun HttpClient.xrpc(method: XrpcQuery<*, *>, query: Map<String, String>, viewer: String? = null): HttpResponse =
         get("/xrpc/${method.nsid}?" + query.entries.joinToString("&") { (k, v) -> "$k=${v.encodeURLParameter()}" }) {
-            viewer?.let { header(HttpHeaders.Authorization, "Bearer ${keys.getValue(it).serviceJwt(it, service, method.nsid)}") }
+            viewer?.let {
+                val key = keys.getOrPut(it, ::TestAccountKey)
+                header(HttpHeaders.Authorization, "Bearer ${key.serviceJwt(it, service, method.nsid)}")
+            }
         }
 
     protected suspend fun <O> HttpClient.xrpcOk(method: XrpcQuery<*, O>, query: Map<String, String>, viewer: String? = null): O {
