@@ -1,0 +1,49 @@
+# Design
+
+## Context
+
+See proposal.md for why. Everything a write touches already flows through `ActivityManager` and the outbox. `ActivityLayout.split` turns an activity into its record at its own tier, with every narrower category removed (a hidden start becomes the start of the local day, and a hidden map drops the polyline), plus details and streams in narrower tiers. Outbox operations re-read the PDS on every attempt and are idempotent `putRecord`s. Rkeys are minted by the client before queueing (`data/record-keys`). `formy-read` provides the for-my models, the sport mapping table and `FormyMatch`.
+
+Upstream rules this has to honour: lower rkey wins, and only the `createdWith` app edits a core record. A sidecar is an app's own collection at the same rkey. Deleting deletes the core record whoever wrote it. Never publish untrimmed files or `sources[].id` without opt-in. Day precision means `T12:00:00.000Z` with no offset. A polyline has at most 1000 points, simplified.
+
+## Goals / Non-Goals
+
+**Goals:**
+- The for-my record is a pure function of the activity's public layout, so it can never hold more than the public `feed.activity` does.
+- Every write path that changes the Public record keeps the for-my record in step, in the same outbox row.
+
+**Non-Goals:**
+- Writing a `subject` strong ref into `feed.activity`. The same rkey already satisfies matcher rule 1. Add it later if upstream readers need it.
+- Laps, photos and dive data in the for-my record. Our record has no lap structure that maps cleanly, and photos belong to our sidecar.
+- Re-keying an existing activity to an older for-my rkey (lower rkey wins). That would break the activity's URI, likes, comments and efforts.
+- Writing for-my records for non-public tiers. Upstream has no Spaces story yet.
+
+## Decisions
+
+**1. Projection from the public layout, not the full record.** `FormyProjection.of(layout.record, categories, source)` runs only when `layout.activity == PUBLIC` and reads only `layout.record`. Categories decide day precision and metrics, because `layout.record` already has the narrower fields removed. A hidden start's local-midnight `startedAt` becomes noon UTC on that local date. Units: metres become decimal strings, mm/s becomes m/s with three decimals, and pool cm becomes m. The polyline is decoded, simplified with Ramer–Douglas–Peucker to at most 1000 points, and re-encoded. Altitude is sampled from the public-tier streams at the kept points, so it follows the Map category, as the route does. *Alternative:* project from the full record and filter. Rejected because it duplicates the category rules and risks a leak whenever a category is added.
+
+**2. Same outbox row, not a separate operation.** The existing operations (create, edit, rewrite or trim, visibility move, combine, split, remove member, delete) each compute "should rkey R hold our for-my record, and with what content" at apply time. They then `putRecord` or `deleteRecord` `space.for-my.activity/R` after the `feed.activity` write succeeds. They re-read the existing for-my record on every attempt and skip it when its `createdWith.clientId` is not ours. *Alternative:* a separate `formySync` operation enqueued after each change. Rejected because a crash between the two rows could leave a public copy of an activity that was just narrowed. Keeping it in the same row makes narrowing atomic as far as the outbox can make it.
+
+**3. Narrowing deletes first.** For a move from Public to a narrower tier, delete the for-my record before the existing write-new-place, then remove-old-place sequence. The activity is never stored in more places publicly than the athlete intends, even mid-failure. That matches the "copies already published can't be recalled" warning `feed/activity-visibility` already shows.
+
+**4. Setting record `app.activitytracker.actor.sharePrefs` (key `self`, in the `self` space)** with `formy: boolean`. It's a new record rather than a field on `activityDefaults`, because it isn't a default for new activities: changing it acts on past ones. The generic name leaves room for future interop targets. Reading it is a cached session flow, like the activity defaults.
+
+**5. Turning on and off is one resumable outbox operation (`formyBackfill`, `formyWithdraw`).** It pages through the athlete's own Public activities (newest first) or their for-my records, writing or deleting in batches with a cursor kept in the payload. If the setting flips again, it cancels the pending opposite operation.
+
+**6. Pre-save dedup reuses the minted-rkey seam.** Before the first enqueue of a new activity (record, manual, import, batch import), the client lists `space.for-my.activity` in the athlete's repo, newest first. It stops one day before the earliest start, the upstream catch-up rule. It runs `FormyMatch` against the draft's projection, which is computed even when the setting is off, and checks twice, as upstream asks (at the start and just before the enqueue). On a unique match with a foreign `createdWith` and no `feed.activity` at that rkey, the draft takes that rkey. A batch import does one listing for the whole span. If the listing fails, the save goes ahead with a fresh rkey. *Why also with the setting off:* the shared rkey is harmless, and it lets `formy-read` and `formy-adopt` see the two as one workout without any re-keying later.
+
+**7. Source hash.** `originalFileSha256` is computed at import from the bytes `feed/activity-source-file` already stores, and is kept on the local import record. Activities recorded in the app or entered by hand write `sources` only as `manual` for hand-entered ones, and no source for GPS recordings.
+
+**8. Link template.** `ClientMetadata` in the AppView adds `"space.for-my.activity_url_template": "https://<link host>/activity/{did}/{rkey}"`, the path `AppLinkRoutes` already resolves.
+
+## Risks / Trade-offs
+
+- [A leak if a new detail category isn't handled] → The projection reads only `layout.record`. A test runs every `DetailCategory` at each narrower tier and asserts its fields are absent.
+- [Upstream schema changes after we've written records] → Additive changes need nothing. A breaking v2 needs a rewrite pass, which can reuse `formyBackfill`.
+- [Deleting another app's record surprises an athlete] → The confirmation names it (spec). It's also the upstream convention.
+- [A false-positive match takes a wrong rkey] → Only a unique two-way match counts. The worst case is that a different workout shares an rkey with another app's record, and it's never edited. Matcher tests use the upstream examples (an 8-hour hike containing a summit push, a ski day with movingTime only).
+- [Backfill writes thousands of records] → Batched `applyWrites` with backoff, the same budget as batch import.
+
+## Migration Plan
+
+Ship with the setting off, so nothing changes for existing athletes. Rolling back the client leaves for-my records that are no longer updated. A later build's `formyWithdraw` or backfill reconciles them.
