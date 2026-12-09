@@ -43,6 +43,7 @@ import io.github.solcott.activitytracker.appview.db.DiveSiteVisits
 import io.github.solcott.activitytracker.appview.db.DiveSites
 import io.github.solcott.activitytracker.appview.db.FollowApprovals
 import io.github.solcott.activitytracker.appview.db.Follows
+import io.github.solcott.activitytracker.appview.db.FormyActivities
 import io.github.solcott.activitytracker.appview.db.GearItems
 import io.github.solcott.activitytracker.appview.db.GearMountRows
 import io.github.solcott.activitytracker.appview.db.IngestFailures
@@ -296,6 +297,13 @@ class Indexer(
                 if (uri.rkey == DECLARATION_RKEY) clubSightings.sighted(author)
                 RepoWriteResult.WRITTEN
             }
+        } else if (collection == Nsid.FORMY_ACTIVITY) {
+            // Before ensureActor: every account on the network may write these, and only athletes with a profile here are indexed.
+            lockedOn(uri) {
+                if (guard?.invoke() == false) return@lockedOn RepoWriteResult.HELD
+                db.tx { upsertFormyActivity(record, author, uri, cid, clock.now().toEpochMilliseconds()) }
+                RepoWriteResult.WRITTEN
+            }
         } else if (collection == Nsid.BSKY_GRAPH_BLOCK) {
             lockedOn(uri) {
                 when {
@@ -475,8 +483,11 @@ class Indexer(
             val activity = effortActivity(collection, uri)
             val before = activity?.let { matchInputs(it) }
             val statDays = if (collection == Nsid.FEED_ACTIVITY) statDaysOf(uri.value) else null
+            val startBefore = ownActivityStart(collection, author, uri)
             upsert(collection, author, uri, cid, record, placement)
             if (activity != null) activityChanged(activity, before, segmentJobs, now)
+            if (collection in FORMY_PAIRED)
+                ownActivityChanged(author, listOfNotNull(startBefore, ownActivityStart(collection, author, uri)))
             if (statDays != null) recomputeStatTotals(author.value, statDays + statDaysOf(uri.value))
         }
         return firstSight
@@ -602,8 +613,10 @@ class Indexer(
             }
 
             Nsid.ACTOR_PROFILE -> {
-                if (uri.rkey == ProfileRecord.RKEY)
+                if (uri.rkey == ProfileRecord.RKEY) {
                     writeProfile(author, AtJson.decodeFromJsonElement(ProfileRecord.serializer(), json), now)
+                    profileChanged(author, present = true)
+                }
             }
         }
     }
@@ -629,7 +642,11 @@ class Indexer(
         val activity = effortActivity(collection, uri)
         val before = activity?.let { matchInputs(it) }
         val statDays = if (collection == Nsid.FEED_ACTIVITY) statDaysOf(uri.value) else null
+        val startBefore = ownActivityStart(collection, Did(uri.authority), uri)
         deleteRecord(collection, uri, placement)
+        if (collection in FORMY_PAIRED) {
+            ownActivityChanged(Did(uri.authority), listOfNotNull(startBefore, ownActivityStart(collection, Did(uri.authority), uri)))
+        }
         if (activity != null) activityChanged(activity, before, segmentJobs, clock.now().toEpochMilliseconds())
         // A promoted shadow may sit on another day; a combined activity's members count again once it's gone.
         if (statDays != null) recomputeStatTotals(uri.authority, statDays + statDaysOf(uri.value))
@@ -702,6 +719,10 @@ class Indexer(
                 if (placement.origin == Origins.REPO) deleteTrailReports(listOf(uri.value))
             }
 
+            Nsid.FORMY_ACTIVITY -> {
+                if (placement.origin == Origins.REPO) deleteFormyActivity(uri)
+            }
+
             Nsid.FEED_PATH -> {
                 if (placement.origin == Origins.REPO) deletePath(uri)
             }
@@ -719,7 +740,10 @@ class Indexer(
             }
 
             Nsid.ACTOR_PROFILE -> {
-                if (uri.rkey == ProfileRecord.RKEY) writeProfile(Did(uri.authority), null, clock.now().toEpochMilliseconds())
+                if (uri.rkey == ProfileRecord.RKEY) {
+                    writeProfile(Did(uri.authority), null, clock.now().toEpochMilliseconds())
+                    profileChanged(Did(uri.authority), present = false)
+                }
             }
         }
     }
@@ -866,6 +890,8 @@ class Indexer(
                 AccountRows(ActivityStreams, ActivityStreams.authorDid),
                 AccountRows(ActivityDetails, ActivityDetails.authorDid),
                 AccountRows(ActivityZones, ActivityZones.authorDid),
+                // Shared activities (feed/formy-activities), from the repo only, so with no origin to drop by.
+                AccountRows(FormyActivities, FormyActivities.authorDid),
                 AccountRows(GearItems, GearItems.authorDid),
                 AccountRows(GearMountRows, GearMountRows.authorDid),
                 // Each athlete's day and month totals per club sport, and whether they're built (clubs/club-stats).
@@ -938,6 +964,9 @@ class Indexer(
 
         /** Blocks (the app's and Bluesky's) and mutes, which all go through [upsertBlockOrMute] and [deleteBlockOrMute]. */
         private val BLOCKS_AND_MUTES = setOf(Nsid.GRAPH_BLOCK, Nsid.BSKY_GRAPH_BLOCK, Nsid.GRAPH_MUTE)
+
+        /** What changes an activity's start or times as the same-workout rules read them, so shared records near it pair again. */
+        private val FORMY_PAIRED = setOf(Nsid.FEED_ACTIVITY, Nsid.FEED_ACTIVITY_DETAILS)
 
         private val INTERACTION_COLLECTIONS =
             setOf(

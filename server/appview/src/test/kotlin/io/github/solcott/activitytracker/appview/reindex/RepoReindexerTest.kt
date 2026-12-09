@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.DatabaseFactory
 import io.github.solcott.activitytracker.appview.db.Follows
+import io.github.solcott.activitytracker.appview.db.FormyActivities
 import io.github.solcott.activitytracker.appview.db.Origins
 import io.github.solcott.activitytracker.appview.db.RepoReindexes
 import io.github.solcott.activitytracker.appview.db.tx
@@ -222,6 +223,35 @@ class RepoReindexerTest {
         assertEquals(listOf(alice), resyncs)
         assertNull(run.phase)
         assertNull(run.errorCode)
+    }
+
+    @Test
+    fun `a new profile backfills its shared activities alone`() = runBlocking {
+        // Indexed live before the profile, so none of these reached the index: a follow the repo no longer holds, and nothing else.
+        live(Nsid.GRAPH_FOLLOW, "3kf2", follow("did:plc:carol"), "3a1")
+        live(Nsid.ACTOR_PROFILE, "self", profile("Alice"), "3a2")
+        val shared =
+            (1..40).associate { i ->
+                val day = "2026-10-" + (1 + i % 28).toString().padStart(2, '0')
+                val n = i.toString().padStart(2, '0')
+                "${Nsid.FORMY_ACTIVITY}/3kshare$n" to
+                    record(
+                        """{"${'$'}type":"${Nsid.FORMY_ACTIVITY}","sport":"run","startedAt":"${day}T07:$n:00Z",""" +
+                            """"elapsedTime":1800,"createdAt":"${day}T09:00:00Z"}""",
+                    )
+            }
+        car = repo.repo(shared + current, rev = "3b0")
+
+        assertEquals(1, reindexer.queueFormyBackfills(), "her new profile makes the backfill due")
+        assertEquals(0, reindexer.queueFormyBackfills(), "once")
+        reindexer.runDue(this)
+        val run = assertNotNull(reindexer.runs(alice).singleOrNull())
+
+        assertEquals(ReindexState.SUCCEEDED, run.state, run.errorMessage)
+        assertEquals(40, db.tx { FormyActivities.selectAll().count() }.toInt())
+        assertEquals(setOf("3kf2"), follows(), "a run limited to shared activities deletes nothing else")
+        assertEquals(emptySet(), repoActivities(), "nor indexes anything else")
+        assertEquals(emptyList(), resyncs, "nor resyncs spaces")
     }
 
     @Test

@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.appview.db.Comments
 import io.github.solcott.activitytracker.appview.db.DiveSites
 import io.github.solcott.activitytracker.appview.db.FollowApprovals
 import io.github.solcott.activitytracker.appview.db.Follows
+import io.github.solcott.activitytracker.appview.db.FormyActivities
 import io.github.solcott.activitytracker.appview.db.GearItems
 import io.github.solcott.activitytracker.appview.db.Likes
 import io.github.solcott.activitytracker.appview.db.Origins
@@ -121,6 +122,8 @@ private val REPO_HOLDINGS: Map<String, HoldingsOf> =
         Nsid.FEED_TRAIL_REPORT to byUri(TrailReports.uri, TrailReports.cid),
         Nsid.FEED_DIVE_SITE to byUri(DiveSites.uri, DiveSites.cid),
         Nsid.FEED_PATH to byUri(Paths.uri, Paths.cid),
+        // Shared activities (feed/formy-activities), from the repo only.
+        Nsid.FORMY_ACTIVITY to byUri(FormyActivities.uri, FormyActivities.cid),
         Nsid.GRAPH_FOLLOW to byUri(Follows.uri),
         Nsid.GRAPH_FOLLOW_APPROVAL to byUri(FollowApprovals.uri),
         // The app's blocks come from interactions spaces, Bluesky's from the repo; their URIs' collections tell them apart.

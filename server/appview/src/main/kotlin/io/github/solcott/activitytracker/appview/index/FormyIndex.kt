@@ -1,0 +1,206 @@
+package io.github.solcott.activitytracker.appview.index
+
+import io.github.solcott.activitytracker.appview.db.Activities
+import io.github.solcott.activitytracker.appview.db.ActivityMembers
+import io.github.solcott.activitytracker.appview.db.Actors
+import io.github.solcott.activitytracker.appview.db.FormyActivities
+import io.github.solcott.activitytracker.appview.segments.activityTiers
+import io.github.solcott.activitytracker.lexicon.AtJson
+import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
+import io.github.solcott.activitytracker.lexicon.app.ActivityType
+import io.github.solcott.activitytracker.lexicon.formy.FormyActivityRecord
+import io.github.solcott.activitytracker.lexicon.formy.FormyMatch
+import io.github.solcott.activitytracker.lexicon.formy.FormyRecords
+import io.github.solcott.activitytracker.lexicon.formy.FormySports
+import io.github.solcott.activitytracker.lexicon.formy.FormyValues
+import io.github.solcott.activitytracker.lexicon.formy.FormyWorkout
+import kotlin.time.Duration.Companion.days
+import kotlinx.serialization.json.JsonObject
+import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.between
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.isNull
+import org.jetbrains.exposed.v1.core.notExists
+import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
+import org.jetbrains.exposed.v1.jdbc.deleteWhere
+import org.jetbrains.exposed.v1.jdbc.select
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.update
+import org.jetbrains.exposed.v1.jdbc.upsert
+
+// Shared activities (feed/formy-activities): other apps' `space.for-my.activity` records in the repos of athletes with a profile here,
+// indexed from the repo only, held to their lexicon, and paired with the athlete's own activities by for-my.space's same-workout rules.
+
+/**
+ * A `space.for-my.activity` from [author]'s repo. Kept only while [author] has a profile; a record that doesn't decode or lacks what it
+ * requires is dropped (and an earlier version of it with it), and each other field that breaks the lexicon is dropped alone
+ * ([FormyRecords.sanitize]).
+ */
+internal fun JdbcTransaction.upsertFormyActivity(json: JsonObject, author: Did, uri: AtUri, cid: String, now: Long) {
+    // Not through indexOrSkip: a record that no longer decodes takes its earlier version with it.
+    val record =
+        try {
+            FormyRecords.sanitize(AtJson.decodeFromJsonElement(FormyActivityRecord.serializer(), json))
+        } catch (@Suppress("SwallowedException") e: IllegalArgumentException) {
+            // SerializationException is one: another app's record that doesn't decode is dropped like one that breaks the lexicon.
+            null
+        }
+    val rkey = uri.rkey
+    if (record == null || rkey == null || !hasProfile(author)) {
+        deleteFormyActivity(uri)
+        return
+    }
+    val previous = FormyActivities.select(FormyActivities.startedAt).where { FormyActivities.uri eq uri.value }.firstOrNull()
+    val startedAt = record.startedAt.toEpochMilliseconds()
+    val duration = (record.elapsedTime ?: record.movingTime ?: 0L).coerceIn(0L, MAX_DURATION_S) * MS_PER_S
+    val position = FeedPosition(postedAt = minOf(record.createdAt.toEpochMilliseconds(), now), endedAt = startedAt + duration)
+    val kind = FormySports.toOurs(record)
+    FormyActivities.upsert {
+        it[FormyActivities.uri] = uri.value
+        it[authorDid] = author.value
+        it[FormyActivities.rkey] = rkey
+        it[activityUri] = AtUri.of(author, Nsid.FEED_ACTIVITY, rkey).value
+        it[FormyActivities.cid] = cid
+        it[FormyActivities.record] = AtJson.encodeToString(FormyActivityRecord.serializer(), record)
+        it[sport] = kind.sport
+        it[subSport] = kind.subSport
+        it[FormyActivities.startedAt] = startedAt
+        it[dayPrecision] = record.startedAtPrecision == FormyMatch.DAY
+        it[postedAt] = position.postedAt
+        it[endedAt] = position.endedAt
+        it[sortAt] = position.sortAt
+        it[clientId] = record.createdWith?.clientId
+        it[indexedAt] = now
+    }
+    previous?.let { pairFormyNear(author, it[FormyActivities.startedAt]) }
+    pairFormyNear(author, startedAt)
+}
+
+/** A deleted shared record, and the pairs around it recomputed. */
+internal fun JdbcTransaction.deleteFormyActivity(uri: AtUri) {
+    val row =
+        FormyActivities.select(FormyActivities.authorDid, FormyActivities.startedAt)
+            .where { FormyActivities.uri eq uri.value }
+            .firstOrNull() ?: return
+    FormyActivities.deleteWhere { FormyActivities.uri eq uri.value }
+    pairFormyNear(Did(row[FormyActivities.authorDid]), row[FormyActivities.startedAt])
+}
+
+/** Whether [author]'s `actor.profile` is indexed. */
+internal fun JdbcTransaction.hasProfile(author: Did): Boolean =
+    Actors.select(Actors.hasProfile).where { Actors.did eq author.value }.firstOrNull()?.get(Actors.hasProfile) == true
+
+/**
+ * [author]'s profile was written ([present]) or deleted. A deleted profile takes the athlete's shared activities with it and makes them due
+ * to be read again should it come back; a profile's first appearance leaves them due, which `RepoReindexer` queues ([formyBackfillsDue]).
+ */
+internal fun JdbcTransaction.profileChanged(author: Did, present: Boolean) {
+    Actors.update({ Actors.did eq author.value }) {
+        it[hasProfile] = present
+        if (!present) it[formyBackfillQueuedAt] = null
+    }
+    if (!present) FormyActivities.deleteWhere { authorDid eq author.value }
+}
+
+/** Up to [limit] athletes with a profile whose shared activities haven't been read from their repo, oldest first. */
+internal fun JdbcTransaction.formyBackfillsDue(limit: Int): List<Did> =
+    Actors.select(Actors.did)
+        .where { (Actors.hasProfile eq true) and Actors.formyBackfillQueuedAt.isNull() and Actors.status.isNull() }
+        .orderBy(Actors.indexedAt)
+        .limit(limit)
+        .map { Did(it[Actors.did]) }
+
+/** Marks [author]'s shared activities as queued to be read. */
+internal fun JdbcTransaction.formyBackfillQueued(author: Did, now: Long) {
+    Actors.update({ Actors.did eq author.value }) { it[formyBackfillQueuedAt] = now }
+}
+
+/** After one of [author]'s activities changed: the shared records near each of [startedAt] (its start before and after) pair again. */
+internal fun JdbcTransaction.ownActivityChanged(author: Did, startedAt: List<Long>) {
+    if (FormyActivities.select(FormyActivities.uri).where { FormyActivities.authorDid eq author.value }.limit(1).empty()) return
+    startedAt.distinct().forEach { pairFormyNear(author, it) }
+}
+
+/** The indexed start of the activity a [collection] record at [uri] belongs to, for an activity or its details; else null. */
+internal fun JdbcTransaction.ownActivityStart(collection: String, author: Did, uri: AtUri): Long? {
+    val rkey = uri.rkey?.takeIf { collection == Nsid.FEED_ACTIVITY || collection == Nsid.FEED_ACTIVITY_DETAILS } ?: return null
+    val activity = AtUri.of(author, Nsid.FEED_ACTIVITY, rkey)
+    return Activities.select(Activities.startedAt).where { Activities.uri eq activity.value }.firstOrNull()?.get(Activities.startedAt)
+}
+
+/**
+ * Pairs [author]'s shared records starting within [RECORD_WINDOW] of [at] with their own activities ([FormyMatch.pairs]), comparing against
+ * every activity starting within [WORKOUT_WINDOW]: wide enough that no activity outside it could match one of those records, so a match
+ * found unique here is unique. Recordings and members of a combined activity are left out: they repeat a workout their primary or combined
+ * activity already stands for, and would make every match ambiguous. Our side is compared at full precision, as for-my.space's rules say:
+ * its exact start and elapsed time from every tier ([activityTiers]), which nothing here serves.
+ */
+internal fun JdbcTransaction.pairFormyNear(author: Did, at: Long) {
+    val records =
+        FormyActivities.select(FormyActivities.uri, FormyActivities.rkey, FormyActivities.record, FormyActivities.pairedWith)
+            .where {
+                (FormyActivities.authorDid eq author.value) and
+                    (FormyActivities.startedAt.between(at - RECORD_WINDOW_MS, at + RECORD_WINDOW_MS))
+            }
+            .toList()
+    if (records.isEmpty()) return
+    val workouts =
+        Activities.selectAll()
+            .where {
+                (Activities.authorDid eq author.value) and
+                    (Activities.startedAt.between(at - WORKOUT_WINDOW_MS, at + WORKOUT_WINDOW_MS)) and
+                    Activities.recordingOf.isNull() and
+                    notExists(ActivityMembers.select(ActivityMembers.memberUri).where { ActivityMembers.memberUri eq Activities.uri })
+            }
+            .mapNotNull { row ->
+                val rkey = AtUri(row[Activities.uri]).rkey ?: return@mapNotNull null
+                FormyWorkout(rkey, formyFormOf(activityTiers(row).exactRecord)) to row[Activities.uri]
+            }
+    val activityByRkey = workouts.associate { (w, uri) -> w.rkey to uri }
+    val pairs =
+        FormyMatch.pairs(
+            records.map {
+                FormyWorkout(
+                    it[FormyActivities.rkey],
+                    AtJson.decodeFromString(FormyActivityRecord.serializer(), it[FormyActivities.record]),
+                )
+            },
+            workouts.map { it.first },
+        )
+    for (row in records) {
+        // A record at one of our rkeys is hidden by that alone (activity_uri), so the pair it would get here changes nothing.
+        val paired = pairs[row[FormyActivities.rkey]]?.let(activityByRkey::get)
+        if (paired != row[FormyActivities.pairedWith]) {
+            FormyActivities.update({ FormyActivities.uri eq row[FormyActivities.uri] }) { it[pairedWith] = paired }
+        }
+    }
+}
+
+/**
+ * Our [record] as a `space.for-my.activity`, as far as the same-workout rules read one: sport, start, offset, times and distance. The write
+ * side (formy-write) builds the whole record from the public layout instead.
+ */
+internal fun formyFormOf(record: ActivityRecord): FormyActivityRecord =
+    FormyActivityRecord(
+        sport = FormySports.toFormy(ActivityType(record.sport, record.subSport)).sport,
+        startedAt = record.startedAt,
+        createdAt = record.createdAt,
+        utcOffsetMinutes = record.utcOffset?.toLong(),
+        elapsedTime = record.elapsedTime.takeIf { it > 0 },
+        movingTime = record.movingTime,
+        distance = record.distance?.let { FormyValues.decimalString(it.toDouble()) },
+    )
+
+private const val MS_PER_S = 1000L
+
+/** A year: bounds an untrusted duration so the sum can't overflow. */
+private val MAX_DURATION_S = 365.days.inWholeSeconds
+
+/** Shared records this near a change are paired again. */
+private val RECORD_WINDOW_MS = 2.days.inWholeMilliseconds
+
+/** Activities this near the change are compared: a record's match starts on its local day, within a day of its UTC start. */
+private val WORKOUT_WINDOW_MS = 4.days.inWholeMilliseconds

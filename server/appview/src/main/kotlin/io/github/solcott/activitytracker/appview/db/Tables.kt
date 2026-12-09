@@ -38,7 +38,38 @@ object Actors : Table("actors") {
     val status = varchar("status", 32).nullable()
     /** When [handle] is next checked both ways (identity/handle-verification), in epoch ms; null means due now. */
     val handleCheckDueAt = long("handle_check_due_at").nullable()
+    /** Whether the account has an `actor.profile`: only then are its shared activities indexed (feed/formy-activities). */
+    val hasProfile = bool("has_profile").default(false)
+    /** When its existing shared activities were queued to be read from its repo; null until then, and again once its profile goes. */
+    val formyBackfillQueuedAt = long("formy_backfill_queued_at").nullable()
     override val primaryKey = PrimaryKey(did)
+}
+
+/**
+ * Other apps' `space.for-my.activity` records in the repos of athletes with a profile (feed/formy-activities), from the repo only: [record]
+ * is the record held to its lexicon (`FormyRecords.sanitize`) as JSON, [sport] and [subSport] ours (`FormySports`), times in epoch ms as
+ * for [Activities]. [pairedWith] is the athlete's own activity the same-workout rules pair it with (`FormyMatch`), which hides it from
+ * every view.
+ */
+object FormyActivities : Table("formy_activities") {
+    val uri = varchar("uri", 512)
+    val authorDid = varchar("author_did", 255)
+    val rkey = varchar("rkey", 512)
+    /** The athlete's `feed.activity` URI at the same rkey: while it's indexed, at any tier, this row isn't served. */
+    val activityUri = varchar("activity_uri", 512)
+    val cid = varchar("cid", 255)
+    val record = text("record")
+    val sport = varchar("sport", 64)
+    val subSport = varchar("sub_sport", 64).nullable()
+    val startedAt = long("started_at")
+    val dayPrecision = bool("day_precision")
+    val postedAt = long("posted_at")
+    val endedAt = long("ended_at")
+    val sortAt = long("sort_at")
+    val clientId = varchar("client_id", 2048).nullable()
+    val pairedWith = varchar("paired_with", 512).nullable()
+    val indexedAt = long("indexed_at")
+    override val primaryKey = PrimaryKey(uri)
 }
 
 object Activities : Table("activities"), PlacedRow {
@@ -1307,6 +1338,8 @@ object RepoReindexes : Table("repo_reindexes") {
     val spacesResynced = integer("spaces_resynced").nullable()
     val errorCode = varchar("error_code", 32).nullable()
     val errorMessage = varchar("error_message", 512).nullable()
+    /** The collections the run is limited to, comma-separated; null for every indexed collection. */
+    val collections = varchar("collections", 512).nullable()
     override val primaryKey = PrimaryKey(id)
 }
 

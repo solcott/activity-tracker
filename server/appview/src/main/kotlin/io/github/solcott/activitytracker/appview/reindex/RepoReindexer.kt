@@ -8,6 +8,8 @@ import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.Indexer
 import io.github.solcott.activitytracker.appview.index.ReindexWatch
 import io.github.solcott.activitytracker.appview.index.RepoWriteResult
+import io.github.solcott.activitytracker.appview.index.formyBackfillQueued
+import io.github.solcott.activitytracker.appview.index.formyBackfillsDue
 import io.github.solcott.activitytracker.appview.ipld.CarFile
 import io.github.solcott.activitytracker.appview.ipld.CarLimits
 import io.github.solcott.activitytracker.appview.ipld.RepoFormatException
@@ -101,33 +103,54 @@ class RepoReindexer(
 
     /**
      * Queues a reindex of [did] for [requestedBy], an operator, and returns it; a queued or running reindex of [did] is returned instead
-     * (one per account). [resyncSpaces] also forces a resync of the account's spaces at the end.
+     * (one per account). [resyncSpaces] also forces a resync of the account's spaces at the end. [collections] limits it to those
+     * collections, writing and deleting nothing else; null is every indexed collection.
      */
-    suspend fun request(did: Did, requestedBy: Did, resyncSpaces: Boolean = true): ReindexRun = requests.withLock {
-        val run = db.tx {
-            val active =
-                RepoReindexes.selectAll()
-                    .where { (RepoReindexes.did eq did.value) and (RepoReindexes.state inList ACTIVE) }
-                    .orderBy(RepoReindexes.id)
-                    .firstOrNull()
-            active?.let(ReindexRun::of)
-                ?: RepoReindexes.insert {
-                        it[RepoReindexes.did] = did.value
-                        it[RepoReindexes.requestedBy] = requestedBy.value
-                        it[requestedAt] = clock.now().toEpochMilliseconds()
-                        it[RepoReindexes.resyncSpaces] = resyncSpaces
-                        it[state] = ReindexState.QUEUED.code
-                        it[recordsSeen] = 0
-                        it[recordsUnchanged] = 0
-                        it[recordsIndexed] = 0
-                        it[recordsInvalid] = 0
-                        it[recordsRemoved] = 0
-                        it[recordsLive] = 0
-                    }
-                    .let { inserted -> runRow(inserted[RepoReindexes.id]) }
+    suspend fun request(did: Did, requestedBy: Did, resyncSpaces: Boolean = true, collections: Set<String>? = null): ReindexRun =
+        requests.withLock {
+            db.tx { queue(did, requestedBy, resyncSpaces, collections) }.also { wakeups.trySend(Unit) }
         }
-        wakeups.trySend(Unit)
-        run
+
+    /** [request]'s transaction. */
+    private fun JdbcTransaction.queue(did: Did, requestedBy: Did, resyncSpaces: Boolean, collections: Set<String>?): ReindexRun {
+        val active =
+            RepoReindexes.selectAll()
+                .where { (RepoReindexes.did eq did.value) and (RepoReindexes.state inList ACTIVE) }
+                .orderBy(RepoReindexes.id)
+                .firstOrNull()
+        if (active != null) return ReindexRun.of(active)
+        val inserted = RepoReindexes.insert {
+            it[RepoReindexes.did] = did.value
+            it[RepoReindexes.requestedBy] = requestedBy.value
+            it[requestedAt] = clock.now().toEpochMilliseconds()
+            it[RepoReindexes.resyncSpaces] = resyncSpaces
+            it[RepoReindexes.collections] = collections?.sorted()?.joinToString(",")
+            it[state] = ReindexState.QUEUED.code
+            it[recordsSeen] = 0
+            it[recordsUnchanged] = 0
+            it[recordsIndexed] = 0
+            it[recordsInvalid] = 0
+            it[recordsRemoved] = 0
+            it[recordsLive] = 0
+        }
+        return runRow(inserted[RepoReindexes.id])
+    }
+
+    /**
+     * Queues a reindex limited to `space.for-my.activity` for athletes whose shared activities haven't been read from their repo since
+     * their profile appeared (feed/formy-activities), at most [FORMY_BACKFILLS_PER_ROUND] a round. It names the athlete as its requester,
+     * since no operator asked, and resyncs no spaces. The athlete is marked queued in the same transaction, so each is queued once.
+     */
+    suspend fun queueFormyBackfills(): Int = requests.withLock {
+        val now = clock.now().toEpochMilliseconds()
+        val queued = db.tx {
+            formyBackfillsDue(FORMY_BACKFILLS_PER_ROUND).onEach { did ->
+                queue(did, requestedBy = did, resyncSpaces = false, collections = setOf(Nsid.FORMY_ACTIVITY))
+                formyBackfillQueued(did, now)
+            }
+        }
+        if (queued.isNotEmpty()) wakeups.trySend(Unit)
+        queued.size
     }
 
     /** The run with [id], if it's still kept. */
@@ -193,6 +216,7 @@ class RepoReindexer(
                         recovered = true
                     }
                 }
+                guard("Queueing shared activity backfills") { queueFormyBackfills() }
                 guard("Starting queued reindexes") { launchDue(scope) }
                 val now = clock.now().toEpochMilliseconds()
                 if (now - lastPrune >= PRUNE_INTERVAL.inWholeMilliseconds) {
@@ -254,16 +278,19 @@ class RepoReindexer(
 
     /** One run, isolated: whatever happens is recorded on its row, never thrown. */
     private suspend fun execute(id: Long, did: Did) {
-        val resync = db.tx {
-            RepoReindexes.update({ (RepoReindexes.id eq id) and (RepoReindexes.state eq ReindexState.QUEUED.code) }) {
-                it[state] = ReindexState.RUNNING.code
-                it[startedAt] = clock.now().toEpochMilliseconds()
+        val (resync, collections) =
+            db.tx {
+                RepoReindexes.update({ (RepoReindexes.id eq id) and (RepoReindexes.state eq ReindexState.QUEUED.code) }) {
+                    it[state] = ReindexState.RUNNING.code
+                    it[startedAt] = clock.now().toEpochMilliseconds()
+                }
+                val row =
+                    RepoReindexes.select(RepoReindexes.resyncSpaces, RepoReindexes.collections).where { RepoReindexes.id eq id }.single()
+                row[RepoReindexes.resyncSpaces] to row[RepoReindexes.collections]?.split(',')?.filter { it.isNotEmpty() }?.toSet()
             }
-            RepoReindexes.select(RepoReindexes.resyncSpaces).where { RepoReindexes.id eq id }.single()[RepoReindexes.resyncSpaces]
-        }
         val outcome: Outcome =
             try {
-                withTimeout(limits.timeout) { reindex(id, did) }
+                withTimeout(limits.timeout) { reindex(id, did, collections) }
                 Outcome(ReindexState.SUCCEEDED)
             } catch (@Suppress("SwallowedException") e: TimeoutCancellationException) {
                 // Recorded as the run's outcome: the limit, not the exception, is what an operator needs.
@@ -301,7 +328,7 @@ class RepoReindexer(
 
     /** Resolve, fetch, verify, apply, remove. Throws on anything that stops the run. */
     @Suppress("ThrowsCount") // Each way the account's identity can't be used is recorded with its own reason.
-    private suspend fun reindex(id: Long, did: Did) {
+    private suspend fun reindex(id: Long, did: Did, collections: Set<String>?) {
         update(id) { it[phase] = ReindexPhase.RESOLVING.code }
         val doc = runCatching {
             resolveDid(did)
@@ -321,9 +348,12 @@ class RepoReindexer(
             update(id) { it[phase] = ReindexPhase.FETCHING.code }
             fetch(pds, did).use { car ->
                 update(id) { it[carBytes] = car.byteCount }
-                apply(id, did, RepoSnapshot.open(car, did, key), watch)
+                apply(id, did, RepoSnapshot.open(car, did, key), watch, collections)
             }
-            db.tx { Actors.update({ Actors.did eq did.value }) { it[bskyBlocksSyncedAt] = clock.now().toEpochMilliseconds() } }
+            // Only a run that read the blocks counts as their backfill.
+            if (collections == null || Nsid.BSKY_GRAPH_BLOCK in collections) {
+                db.tx { Actors.update({ Actors.did eq did.value }) { it[bskyBlocksSyncedAt] = clock.now().toEpochMilliseconds() } }
+            }
         } finally {
             indexer.unwatch(watch, limits.watchGrace)
         }
@@ -356,14 +386,14 @@ class RepoReindexer(
      * Two passes over the verified snapshot. The first reads the whole tree and every block it would index, so a repo missing a block or
      * holding a block that doesn't match its CID fails before anything changes. The second writes what changed, then deletes what's gone.
      */
-    private suspend fun apply(id: Long, did: Did, snapshot: RepoSnapshot, watch: ReindexWatch) {
+    private suspend fun apply(id: Long, did: Did, snapshot: RepoSnapshot, watch: ReindexWatch, collections: Set<String>?) {
         watch.snapshotRev = snapshot.rev
         update(id) {
             it[rev] = snapshot.rev.take(REV_LENGTH)
             it[phase] = ReindexPhase.APPLYING.code
         }
-        val held = indexer.repoHoldings(did)
-        val indexed = Nsid.indexedCollections.toSet()
+        val indexed = Nsid.indexedCollections.toSet().let { all -> collections?.let(all::intersect) ?: all }
+        val held = indexer.repoHoldings(did).filterKeys { it in indexed }
         // A block that's missing or doesn't match its CID means the repo isn't the commit's: every one this run would write is read and
         // checked first (and dropped), so such a repo fails before anything changes.
         val (entries, changed) =
@@ -444,6 +474,9 @@ class RepoReindexer(
         private const val DEFAULT_RUNS = 20
         private const val RECENT_RUNS = 50
         private const val PROGRESS_EVERY = 1000
+
+        /** Shared activity backfills queued per round of the loop (feed/formy-activities). */
+        private const val FORMY_BACKFILLS_PER_ROUND = 20
         private const val MAX_MESSAGE = 512
         private const val REV_LENGTH = 32
     }
