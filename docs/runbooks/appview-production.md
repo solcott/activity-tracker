@@ -8,7 +8,7 @@ Placeholders: `<app>` is the Fly app (the `FLY_APP` repository variable), `<host
 
 | Piece | Where | Config |
 |---|---|---|
-| AppView, API and worker in one process | Fly app `<app>`, one shared-cpu-1x machine, 1 GB, 512 MB swap, region `iad` | [`deploy/fly/appview.toml`](../../deploy/fly/appview.toml), secrets |
+| AppView, API and worker in one process | Fly app `<app>`, two shared-cpu-1x machines, 1 GB, 512 MB swap, region `iad`: both serve the API, one runs the workers and the other waits for the worker lock | [`deploy/fly/appview.toml`](../../deploy/fly/appview.toml), secrets |
 | Database | Fly Managed Postgres `<cluster>`, Postgres 17, `iad`, Developer plan to start | reached by its `direct.` host |
 | Jetstream | Bluesky's public v2, US-East: `wss://jetstream.us-east.bsky.network`, no auth, 36-hour cursor lookback | `JETSTREAM_URL` in the config |
 | PLC | `https://plc.directory` | `PLC_URL` in the config |
@@ -18,7 +18,7 @@ Placeholders: `<app>` is the Fly app (the `FLY_APP` repository variable), `<host
 
 Secrets on `<app>` (set by `scripts/fly-setup.sh`, listed by `flyctl secrets list --app <app>`): `APPVIEW_PUBLIC_URL`, `APPVIEW_DID`, `APPVIEW_SIGNING_KEY`, `DATABASE_URL` (JDBC, direct host, `sslmode=require`), `DATABASE_USER`, `DATABASE_PASSWORD`, and when given `APPVIEW_ADMINS` and `SEGMENT_IMPORTER_DID`. Anything else the AppView reads (labelers, app links, terrain tiles, trail datasets) is unset, which leaves those features off as they are locally without it.
 
-Cost at this size: about $7 a month for the machine, $4 for Postgres on the Developer plan ($38 on Basic, plus $0.28 a GB), cents for the backup machine, plus the backup bucket.
+Cost at this size: about $14 a month for the two machines, $4 for Postgres on the Developer plan ($38 on Basic, plus $0.28 a GB), cents for the backup machine, plus the backup bucket.
 
 ## 2. Before the first deploy to Fly
 
@@ -88,7 +88,9 @@ The AppView can run on Fly before all of this is done (for testing with a few ac
 
 ## 4. Deploys and rollbacks
 
-Every commit on main whose CI passes publishes its images, and `appview-deploy.yml` deploys `appview:<sha>`. Deploys are blue-green: Fly boots a new machine, waits for `/xrpc/_ready`, moves traffic, then stops the old one. The new machine's worker waits on the worker lock until the old one stops, so two never index together. A machine that never becomes ready fails the deploy and leaves the old one serving.
+Every commit on main whose CI passes publishes its images, and `appview-deploy.yml` deploys `appview:<sha>`. Deploys are blue-green: Fly boots two new machines, waits for `/xrpc/_ready` on both, moves traffic, then stops the old ones. The new machines' workers wait on the worker lock until the old holder stops, so two never index together. A machine that never becomes ready fails the deploy and leaves the old ones serving.
+
+**Two machines** (dev/appview-roles). Both serve the API, so an athlete's private reads (their PDS asks `checkAccess`) survive one machine or its host failing. Both have the worker role: whichever holds the worker lock (a Postgres advisory lock on its own connection) runs every worker, and the other waits, taking over within about 5 seconds of the lock's connection ending (a stopped machine, a lost connection). The admin site is served only by the holder: a standby answers `/admin` with Fly's `fly-replay` header naming the holder's machine (its lock connection's `application_name` is `appview-worker:<FLY_MACHINE_ID>`), and with `503` for the few seconds no machine holds it. Each machine keeps a pool of 10 database connections plus the lock's, so the pair uses about 22 of the plan's connections.
 
 - **Roll back**: Actions, "AppView deploy", Run workflow, with the SHA of an earlier published image. Or by hand:
 
@@ -101,11 +103,13 @@ Every commit on main whose CI passes publishes its images, and `appview-deploy.y
 
 ## 5. Changing things
 
-- **Secrets**: `flyctl secrets set NAME=value --app <app>` restarts the machine with it (blue-green). Rotating the signing key: backup runbook, section 3.
+- **Secrets**: `flyctl secrets set NAME=value --app <app>` restarts the machines with it (blue-green). Rotating the signing key: backup runbook, section 3.
 - **Bigger machine**: `flyctl scale memory 2048 --app <app>`, or edit `[[vm]]` in the config so deploys keep it.
+- **Which machine is indexing**: the one the admin site answers from (its Health page shows the workers running there); a standby logs "Another AppView worker holds the worker lock". To move the workers, restart the holder (`flyctl machine restart <id> --app <app>`): the standby takes the lock.
+- **One machine again** (cost): `flyctl scale count 1 --app <app> --yes`. Nothing else changes, but the API then fails with its machine.
 - **Bigger database**: change the plan in the dashboard (check how Fly applies it: in place or by a new cluster and restore), then update the secrets if the host changed.
-- **Split the API from the worker** (dev/appview-roles): add `[processes]` with `api` and `worker` running `/app/bin/server-appview`, set `APPVIEW_ROLES` per group, put `processes = ["api"]` on `[http_service]`, and scale `api` to two machines. `/admin` is served by the worker, so route it there or keep one machine with both roles.
-- **Stop it** (restore procedure, freeze): `flyctl scale count 0 --app <app> --yes`; start again with `flyctl scale count 1 --app <app>`.
+- **More API machines**: `flyctl scale count 3 --app <app> --region iad`. Each extra one is another standby with the API; only one ever indexes.
+- **Stop it** (restore procedure, freeze): `flyctl scale count 0 --app <app> --yes`; start again with `flyctl scale count 2 --app <app> --region iad`.
 - **Another Jetstream**: a v2 cursor belongs to its instance. Switching to `jetstream.us-west.bsky.network` starts from the live tail; reindex the accounts active in the gap (admin site, Accounts).
 - **The backup machine's image** after a change to it: `flyctl machine update <id> --app <app>-backup --image ghcr.io/<owner>/<repo>/appview-backup:<sha>`.
 

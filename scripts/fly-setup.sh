@@ -222,6 +222,11 @@ image="$(image_repo):$SHA"
 echo "image $image"
 fly deploy --config "$CONFIG" --app "$APP" --image "$image" --wait-timeout 5m
 
+step "Second machine"
+# Two machines, each with both roles: one indexes, the other serves the API and waits for the worker lock (dev/appview-roles). Fly
+# places them on different hosts where it can, and keeps the count across deploys.
+fly scale count 2 --app "$APP" --region "$REGION" --yes
+
 step "Certificate for $HOST"
 if ! $DRY_RUN && flyctl certs show "$HOST" --app "$APP" >/dev/null 2>&1; then
   echo "exists"

@@ -7,8 +7,10 @@ primary_region = "iad"
 # [[vm]] below it would be that table's key.
 swap_size_mb = 512
 
-# One process with both roles (dev/appview-roles). To split them, add `[processes]` with `api` and `worker` groups running
-# `/app/bin/server-appview` under APPVIEW_ROLES=api and =worker, and give `[http_service]` `processes = ["api"]`.
+# Two machines, each with both roles (dev/appview-roles), so the API, and with it every athlete's private reads (checkAccess), outlives
+# one machine failing. The worker lock lets one index while the other waits as a hot standby, taking over once the lock's connection
+# ends, and hands it the admin site (Fly's fly-replay). Fly keeps the count across deploys, so it is set once, not here:
+# `flyctl scale count 2 --app <app> --region iad` (scripts/fly-setup.sh does).
 
 [env]
 APPVIEW_PORT = "8081"
@@ -29,7 +31,7 @@ force_https = true
 # A stopped AppView fails every athlete's private reads on their PDS (checkAccess), so it never scales to zero.
 auto_stop_machines = "off"
 auto_start_machines = true
-min_machines_running = 1
+min_machines_running = 2
 
 [http_service.concurrency]
 type = "requests"

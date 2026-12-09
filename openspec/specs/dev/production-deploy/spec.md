@@ -39,6 +39,13 @@ A deploy SHALL start the new version beside the running one and move traffic to 
 - **WHEN** the new machine starts while the old one still runs its worker
 - **THEN** the new machine serves the API at once and starts its worker only after the old one has stopped
 
+### Requirement: The API outlives one machine
+Production SHALL run two machines, each with both roles, so `checkAccess`, the `did:web` document and queries keep answering when one machine or its host fails; the machine without the worker lock SHALL take it over once the holder's lock connection ends.
+
+#### Scenario: A machine fails
+- **WHEN** the machine running the workers stops
+- **THEN** the other keeps answering the API throughout and starts the workers once the lock is released
+
 ### Requirement: Host-specific values stay out of the repository
 The public hostname, the app and database names, the signing key, database credentials, admin DIDs and storage keys SHALL be supplied when production is set up, as secrets or repository settings, never committed. The committed configuration SHALL hold only values that are the same for any deployment, and the public-safety check SHALL keep passing.
 
