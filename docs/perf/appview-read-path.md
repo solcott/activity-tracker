@@ -192,12 +192,80 @@ which code ran.
 What's left on boards: nothing structural. A board reads its segment's rows through `(segment_uri, board, elapsed_s)` and the viewer's
 follow sets.
 
+## Timeline at scale: 10,000 athletes with import batches
+
+Measured for openspec/changes/timeline-at-scale (group 1) on main at 10,000 athletes, with imported history added to the seed:
+503 import batches from 253 athletes (30 of the popular athletes ranked 101 to 200 and 2% of the rest), 215,142 backfilled activities
+in all, so 515,142 activities. Two new timeline viewers: *sparse* follows 253 athletes from the quiet end, and *importer follower* is the
+ordinary athlete following the most importers (18).
+
+Measured twice. The first run had the stock image's `jit = on` and a machine far busier than in the runs above (load average near
+200); the table is the rerun on the same seed recipe with `jit = off`, as in production, and a quiet machine (load average about 6).
+The average viewer follows 60 athletes, the sparse one 253, the heavy one 2,043 and the importer follower 18 importers.
+
+| Read | Viewer | p50 / p95 ms | Statements | SQL ms | `cardBatches` ms | `cardBatches` share |
+|---|---|---:|---:|---:|---:|---:|
+| getTimeline p1 | average | 809 / 851 | 41 | 781 | 106 | 14% |
+| getTimeline p1 | heavy | 829 / 870 | 25 | 813 | 310 | 38% |
+| getTimeline p1 | follower of popular | 295 / 594 | 25 | 282 | 114 | 40% |
+| getTimeline p11 | average | 743 / 814 | 39 | 721 | 96 | 13% |
+| getTimeline p11 | heavy | 492 / 850 | 25 | 477 | 308 | 65% |
+| getTimeline p1 | sparse | 282 / 555 | 25 | 271 | 114 | 42% |
+| getTimeline p11 | sparse | 381 / 820 | 41 | 360 | 114 | 32% |
+| getTimeline p1 | importer follower | 275 / 559 | 25 | 257 | 151 | 59% |
+| getTimeline p11 | importer follower | 370 / 424 | 25 | 357 | 152 | 43% |
+
+`cardBatches` (the `GROUP BY author_did, import_batch` over every backfilled row the viewer may see) is the slowest statement of
+every timeline read, and its time doesn't fall with the page: it reads all of a viewer's followed import history on each page. The
+rest is spread over many smaller statements: for the average viewer, the page's post and repost reads (four of 49 to 75 ms each) and
+the like and comment counts (38 to 49 ms), which is why that viewer is far over the 128 ms measured before the batch above while
+`cardBatches` is only 14% of it.
+
+**Gate (design D1): not met.** every viewer misses the 300 ms target and `cardBatches` is over 20% of the SQL for every viewer but the average one, so groups 2
+(page-local import batches) and 3 (`timelineAdmits`) go ahead. The 100,000-athlete run doesn't change that answer; it is still wanted
+as the baseline the after-numbers (task 4.1) are compared with.
+
+### 100,000 athletes
+
+The same seed at ten times the size (`LOADTEST_ATHLETES=100000 LOADTEST_ACTIVITIES=3000000 LOADTEST_LIKES=15000000
+LOADTEST_COMMENTS=3000000 LOADTEST_EFFORTS=5000000 LOADTEST_POSTS=30000 LOADTEST_BLOCKS=50000 LOADTEST_MUTES=30000`, segments left at
+5,000), on `postgres:17-alpine` with `jit = off` as in production and a quiet machine (load average about 6). 4,686,047 activities, of
+which 1,686,047 are imported history; the database came to 34 GB and the seed took about 43 minutes (likes 483 s, efforts 552 s, the
+board efforts rebuild 709 s, activities 355 s). The average viewer here follows 13 athletes, the sparse one 233, the heavy one 2,007
+and the importer follower 10 importers.
+
+| Read | Viewer | p50 / p95 ms | Statements | SQL ms | Slowest statement | `cardBatches` ms |
+|---|---|---:|---:|---:|---|---:|
+| getTimeline p1 | average | 4,450 / 4,753 | 39 | 4,428 | page query, 2,341 | 1,427 |
+| getTimeline p1 | heavy | 2,111 / 2,177 | 39 | 2,089 | `cardBatches` | 1,489 |
+| getTimeline p1 | follower of popular | 3,502 / 3,812 | 25 | 3,485 | `cardBatches` | 1,392 |
+| getTimeline p11 | average | 11,779 / 12,502 | 39 | 11,765 | page query, 9,434 | 1,531 |
+| getTimeline p11 | heavy | 2,652 / 2,833 | 41 | 2,630 | `cardBatches` | 1,502 |
+| getTimeline p1 | sparse | 2,474 / 2,743 | 25 | 2,456 | `cardBatches` | 1,415 |
+| getTimeline p11 | sparse | 5,424 / 5,905 | 25 | 5,408 | page query, 3,720 | 1,453 |
+| getTimeline p1 | importer follower | 2,194 / 2,413 | 28 | 2,177 | `cardBatches` | 1,423 |
+| getTimeline p11 | importer follower | 4,622 / 4,950 | 39 | 4,606 | page query, 2,792 | 1,449 |
+
+Every viewer misses the 300 ms target, by 7 to 40 times. Two statements account for it:
+
+- **`cardBatches`, about 1.4 to 1.5 s for every viewer on every page.** It groups all of the viewer's followed import history whatever
+  the page holds, so it costs the same for 10 followed athletes as for 2,000. This is D2's problem, as at 10,000.
+- **The page query itself (`feedRows`), 0.4 to 9.4 s, worst for viewers who follow few athletes.** The planner walks
+  `activities_sort_idx` (all activities by `sort_at`) backwards and filters each row by author, expecting followed authors' rows to
+  turn up often. For the average viewer's page 11 it read and discarded 868,924 rows to find 31 (plan `23-getTimeline_p11-average`).
+  For the heavy viewer the same walk finds rows quickly (171 ms on page 1). `activities_author_sort_idx (author_did, sort_at)` exists
+  but isn't used: the follow set is a hashed subplan, so the planner can't walk each author's index range and merge them. Neither D2
+  nor D3 addresses this: it needs a per-author walk (for example a `LATERAL` read of each followed author's newest rows before the
+  cursor, merged and limited), measured for the heavy viewer too, whose plan is fine today.
+
+Other reads at this size stayed fast (`getActivity` 37 ms, `getAuthorActivities own` 20 ms p50).
+
 ## How to rerun it
 
 The harness lives in its own source set, `server/appview/src/loadTest`, and has its own task. `check` and `test` never run it.
 
 ```bash
-docker run -d --name appview-loadtest -e POSTGRES_USER=appview -e POSTGRES_PASSWORD=appview -e POSTGRES_DB=appview -p 5440:5432 \
+docker run -d --name appview-loadtest --shm-size=1g -e POSTGRES_USER=appview -e POSTGRES_PASSWORD=appview -e POSTGRES_DB=appview -p 5440:5432 \
   postgres:17-alpine -c shared_buffers=512MB -c work_mem=16MB -c maintenance_work_mem=512MB -c max_wal_size=4GB -c synchronous_commit=off
 LOADTEST_JDBC_URL=jdbc:postgresql://localhost:5440/appview scripts/gradlew-queued.sh :server-appview:loadTest
 # Again without reseeding, e.g. after an index or setting change:
@@ -242,7 +310,7 @@ drops and recreates schema `public`, so the database must be a throwaway one. Se
 The full seed took 434 s on a laptop (Apple Silicon, shared with other builds). The slowest steps were likes (81 s), efforts (101 s),
 segments indexed in 8 parallel lanes (76 s) and posts indexed one at a time (55 s). The database came to 3.5 GB.
 
-The seed has no import batches or cards, group pairs, activity invites, dive sites or trail reports. Reads that depend on those tables are
+The seed above had no import batches or cards (the current seed adds them; see "Timeline at scale"), and has no group pairs, activity invites, dive sites or trail reports. Reads that depend on those tables are
 measured against empty tables here.
 
 ## Results

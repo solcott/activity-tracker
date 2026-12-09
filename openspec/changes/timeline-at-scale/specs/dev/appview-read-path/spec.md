@@ -16,8 +16,23 @@ Reading a page of the unfiltered timeline SHALL NOT aggregate every backfilled a
 - **WHEN** an athlete the viewer follows imports 5,000 old activities in several batches
 - **THEN** the viewer's timeline pages that don't reach those batches take no longer than before the import
 
+### Requirement: A timeline page reads the shown authors' rows, not the table
+Reading a page of the timeline SHALL read activities, posts and reposts through the shown authors' own rows (each author's newest before the cursor), or through a plan the load test shows is as fast for that viewer, and SHALL NOT walk every athlete's rows and discard those of authors the viewer doesn't follow. Lookups for a page's entries (repost and quote counts, later reposts) SHALL start from the page's own rows.
+
+#### Scenario: A viewer who follows few athletes
+- **WHEN** a viewer who follows 13 athletes reads page 11 of their timeline on a database of 100,000 athletes
+- **THEN** the page reads about those 13 athletes' recent rows, not hundreds of thousands of other athletes' activities
+
+#### Scenario: A heavy follower
+- **WHEN** a viewer who follows 2,000 athletes reads their timeline
+- **THEN** the page is no slower than before the rewrite
+
 ### Requirement: A timeline rewrite gives the rule's results for every viewer
-A change to how the timeline finds import cards or checks privacy SHALL give the same entries, cards, card counts and cursors as the rule (`feed/timeline-order`, `feed/import-cards`, `feed/activity-visibility`) for every viewer: the athlete, a follower, a mutual, a pending follower, each side of a block, a muter, and a viewer of labelled activities. Tests SHALL check it against the rule, and the harness's saved bodies SHALL match between the old and new code on one seed.
+A change to how the timeline finds import cards, reads activities, posts or reposts, or checks privacy SHALL give the same entries, cards, card counts and cursors as the rule (`feed/timeline-order`, `feed/import-cards`, `feed/activity-visibility`, `feed/posts`, `feed/reposts`, `feed/quote-posts`) for every kind of viewer, checked by tests and by matching the harness's saved bodies between the old and new code on one seed.
+
+#### Scenario: Every kind of viewer
+- **WHEN** the tests read the timeline as the athlete, a follower, a mutual, a pending follower, each side of a block, a muter and a viewer of labelled activities
+- **THEN** each gets the same pages from the rewrite as from the rule
 
 #### Scenario: A batch split across pages
 - **WHEN** a batch's backfilled activities would fall on pages 2 and 3 of a viewer's timeline
