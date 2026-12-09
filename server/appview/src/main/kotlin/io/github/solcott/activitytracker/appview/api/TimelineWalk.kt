@@ -6,7 +6,6 @@ import kotlin.math.ceil
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
-import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.countDistinct
 import org.jetbrains.exposed.v1.core.eq
@@ -40,7 +39,7 @@ internal class TimelineWalk(private val viewer: String, private val firstPage: B
      * The viewer's effective follows of others: a follow of themself is left out, since the viewer is counted on their own, so no author is
      * counted twice in [perAuthor]'s floor.
      */
-    private fun followedByViewer(): Op<Boolean> = (Follows.authorDid eq viewer) and (Follows.subjectDid neq viewer) and effectiveFollow()
+    private fun followedByViewer(): Op<Boolean> = effectivelyFollowing(viewer) and (Follows.subjectDid neq viewer)
 
     /** The first [limit] rows of [where], newest first. */
     fun read(where: Op<Boolean>, limit: Int): List<ResultRow> =
@@ -97,7 +96,7 @@ internal class TimelineWalk(private val viewer: String, private val firstPage: B
     private fun cutoffOf(where: Op<Boolean>, limit: Int): Query = newest(Activities.select(Activities.sortAt), where, 1).offset(limit - 1L)
 
     private fun newest(query: Query, where: Op<Boolean>, limit: Int): Query =
-        query.where { where }.orderBy(Activities.sortAt to SortOrder.DESC, Activities.uri to SortOrder.DESC).limit(limit)
+        query.keysetPage(where, Activities.sortAt, Activities.uri, cursor = null, pageSize = limit)
 
     internal companion object {
         /** Follows up to which reading per author is faster on every page. */

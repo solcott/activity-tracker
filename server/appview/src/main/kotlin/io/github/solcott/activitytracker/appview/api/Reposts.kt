@@ -87,40 +87,36 @@ internal fun JdbcTransaction.timelineRepostPage(
     authors: Op<Boolean>,
     limit: Int,
     cursor: String?,
-): List<ResultRow> {
-    val page = mutableListOf<ResultRow>()
-    var from = cursor
-    var size = limit * FIRST_BATCH_PAGES
-    do {
-        val batch =
+): List<ResultRow> =
+    fillKeysetPage(
+        limit,
+        cursor,
+        Reposts.sortAt,
+        Reposts.uri,
+        GrowingReads(first = limit * FIRST_BATCH_PAGES, growth = BATCH_GROWTH, max = MAX_BATCH),
+        read = { before, size ->
             Reposts.select(Reposts.uri, Reposts.sortAt)
-                .where { ownOrFollowed(Reposts.authorDid, viewer.value, followed) and keysetBefore(Reposts.sortAt, Reposts.uri, from) }
+                .where { ownOrFollowed(Reposts.authorDid, viewer.value, followed) and before }
                 .orderBy(Reposts.sortAt to SortOrder.DESC)
                 .orderBy(Reposts.uri to SortOrder.DESC)
                 .limit(size)
                 .toList()
-        if (batch.isNotEmpty()) {
-            page +=
-                admittedReposts()
-                    .selectAll()
-                    .where {
-                        (Reposts.uri inList batch.map { it[Reposts.uri] }) and
-                            timelineReposts(viewer, followed) and
-                            not(laterTimelineRepost(viewer, followed, Reposts.sortAt, Reposts.uri)) and
-                            not(authors and (Posts.sortAt greaterEq Reposts.sortAt))
-                    }
-                    .orderBy(Reposts.sortAt to SortOrder.DESC)
-                    .orderBy(Reposts.uri to SortOrder.DESC)
-                    .limit(limit - page.size)
-                    .toList()
-            from = batch.last().let { cursorOf(it[Reposts.sortAt], it[Reposts.uri]) }
-        }
-        // A short batch was the last of the reposts.
-        val more = batch.size == size
-        size = minOf(size * BATCH_GROWTH, MAX_BATCH)
-    } while (more && page.size < limit)
-    return page
-}
+        },
+        keep = { batch, room ->
+            admittedReposts()
+                .selectAll()
+                .where {
+                    (Reposts.uri inList batch.map { it[Reposts.uri] }) and
+                        timelineReposts(viewer, followed) and
+                        not(laterTimelineRepost(viewer, followed, Reposts.sortAt, Reposts.uri)) and
+                        not(authors and (Posts.sortAt greaterEq Reposts.sortAt))
+                }
+                .orderBy(Reposts.sortAt to SortOrder.DESC)
+                .orderBy(Reposts.uri to SortOrder.DESC)
+                .limit(room)
+                .toList()
+        },
+    )
 
 /** The first batch of [timelineRepostPage], in pages: most of a followed athlete's reposts are usually shown. */
 private const val FIRST_BATCH_PAGES = 2

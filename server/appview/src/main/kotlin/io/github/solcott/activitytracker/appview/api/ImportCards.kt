@@ -37,6 +37,10 @@ internal const val MIN_CARD_ACTIVITIES = 5L
 internal class CardBatch(val author: String, val batch: String, val postedAt: Long, val count: Long) {
     /** The card's keyset key: never equal to an activity URI (`at://…`), and after every one, so cards and activities order totally. */
     val key: String = "$CARD_KEY_PREFIX$author:$batch"
+
+    /** The batch this card stands for. */
+    val batchKey: BatchKey
+        get() = BatchKey(author, batch)
 }
 
 private const val CARD_KEY_PREFIX = "batch:"
@@ -65,10 +69,10 @@ internal fun JdbcTransaction.cardBatches(rows: Op<Boolean>): List<CardBatch> {
 internal data class BatchKey(val author: String, val batch: String)
 
 /** [row]'s batch when it is a backfilled row in one, which a card may stand for; null otherwise. */
-internal fun batchOf(row: ResultRow): BatchKey? =
-    row[Activities.importBatch]
-        ?.takeIf { row[Activities.sortAt] < row[Activities.postedAt] }
-        ?.let { BatchKey(row[Activities.authorDid], it) }
+internal fun batchOf(row: ResultRow): BatchKey? = batchKeyOf(row)?.takeIf { row[Activities.sortAt] < row[Activities.postedAt] }
+
+/** [row]'s batch, read with [Activities.authorDid] and [Activities.importBatch]; null for a row in none. */
+private fun batchKeyOf(row: ResultRow): BatchKey? = row[Activities.importBatch]?.let { BatchKey(row[Activities.authorDid], it) }
 
 /** Rows in one of [keys]' batches. */
 private fun inBatches(keys: List<BatchKey>): Op<Boolean> =
@@ -85,11 +89,7 @@ internal class PageCards(
     private val tx: JdbcTransaction,
     private val rows: Op<Boolean>,
     private val walk: (Op<Boolean>, Int) -> List<ResultRow> = { where, limit ->
-        Activities.selectAll()
-            .where { where }
-            .orderBy(Activities.sortAt to SortOrder.DESC, Activities.uri to SortOrder.DESC)
-            .limit(limit)
-            .toList()
+        Activities.selectAll().keysetPage(where, Activities.sortAt, Activities.uri, cursor = null, pageSize = limit).toList()
     },
 ) {
     private val decided = mutableMapOf<BatchKey, CardBatch?>()
@@ -108,7 +108,7 @@ internal class PageCards(
             .distinct()
             .chunked(DECIDE_CHUNK)
             .forEach { chunk ->
-                val found = tx.cardBatches(rows and inBatches(chunk)).associateBy { BatchKey(it.author, it.batch) }
+                val found = tx.cardBatches(rows and inBatches(chunk)).associateBy { it.batchKey }
                 chunk.forEach { decided[it] = found[it] }
             }
     }
@@ -117,20 +117,19 @@ internal class PageCards(
      * The first [pageSize] of [rows] after [cursor] (feed position, then URI, descending) that no card collapses: read in growing batches,
      * each one's batches decided before its rows are kept, until the page is full or the rows run out.
      */
-    fun activityPage(pageSize: Int, cursor: String?): List<ResultRow> {
-        val page = mutableListOf<ResultRow>()
-        var from = cursor
-        var size = pageSize + PAGE_MARGIN
-        do {
-            val read = walk(rows and notCollapsedInto(cards) and keysetBefore(Activities.sortAt, Activities.uri, from), size)
-            decide(read.mapNotNull(::batchOf))
-            page += read.filterNot(::collapsed).take(pageSize - page.size)
-            read.lastOrNull()?.let { from = cursorOf(it[Activities.sortAt], it[Activities.uri]) }
-            val more = read.size == size
-            size = minOf(size * READ_GROWTH, MAX_READ)
-        } while (more && page.size < pageSize)
-        return page
-    }
+    fun activityPage(pageSize: Int, cursor: String?): List<ResultRow> =
+        fillKeysetPage(
+            pageSize,
+            cursor,
+            Activities.sortAt,
+            Activities.uri,
+            GrowingReads(first = pageSize + PAGE_MARGIN, growth = READ_GROWTH, max = MAX_READ),
+            read = { before, size -> walk(rows and notCollapsedInto(cards) and before, size) },
+            keep = { read, room ->
+                decide(read.mapNotNull(::batchOf))
+                read.filterNot(::collapsed).take(room)
+            },
+        )
 
     /**
      * The cards before [after] (all, without a cursor) that may be on the page: every one at or above [lowest], the page's lowest entry
@@ -139,7 +138,7 @@ internal class PageCards(
      */
     fun cardsBefore(after: SortCursor?, lowest: SortCursor?): List<CardBatch> {
         if (lowest == null) {
-            tx.cardBatches(rows).forEach { decided[BatchKey(it.author, it.batch)] = it }
+            tx.cardBatches(rows).forEach { decided[it.batchKey] = it }
         } else {
             val upper = after?.let { Activities.postedAt lessEq it.sort } ?: Op.TRUE
             val window =
@@ -152,7 +151,7 @@ internal class PageCards(
                             upper
                     }
                     .withDistinct()
-                    .mapNotNull { row -> row[Activities.importBatch]?.let { BatchKey(row[Activities.authorDid], it) } }
+                    .mapNotNull(::batchKeyOf)
             decide(window)
         }
         return cards.filter { it.isBefore(after) }
@@ -177,15 +176,11 @@ internal class PageCards(
 }
 
 /** Whether this card's position (latest post time, then key) is strictly before [cursor] in the timeline's descending order. */
-internal fun CardBatch.isBefore(cursor: SortCursor?): Boolean =
-    cursor == null || postedAt < cursor.sort || (postedAt == cursor.sort && key < cursor.key)
+internal fun CardBatch.isBefore(cursor: SortCursor?): Boolean = cursor.admitsBefore(postedAt, key)
 
 /** The rows [batches]' cards stand for, which the timeline leaves out; nothing when there are no cards. */
 internal fun collapsedInto(batches: List<CardBatch>): Op<Boolean> =
-    batches
-        .map { (Activities.authorDid eq it.author) and (Activities.importBatch eq it.batch) }
-        .reduceOrNull { a, b -> a or b }
-        ?.let { backfilled() and it } ?: Op.FALSE
+    if (batches.isEmpty()) Op.FALSE else backfilled() and inBatches(batches.map { it.batchKey })
 
 /** Rows not collapsed into any of [batches]' cards. A row in no batch is tested apart, since `NOT` of its null comparison is null. */
 internal fun notCollapsedInto(batches: List<CardBatch>): Op<Boolean> =
