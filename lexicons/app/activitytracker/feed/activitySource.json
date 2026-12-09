@@ -34,6 +34,12 @@
             "minimum": 0,
             "description": "For a logbook file (UDDF, Subsurface): the index, in file order, of the dive this activity was read from."
           },
+          "sha256": {
+            "type": "string",
+            "minLength": 64,
+            "maxLength": 64,
+            "description": "The SHA-256 of the original file's bytes (unzipped when compressed is true), lowercase hex, computed at import. Shared as originalFileSha256 in the activity's space.for-my.activity record, so other apps can recognise the same workout (feed/formy-mirror). Absent for files imported before it was kept."
+          },
           "createdAt": { "type": "string", "format": "datetime" }
         }
       }

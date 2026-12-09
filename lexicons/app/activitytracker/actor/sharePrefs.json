@@ -1,0 +1,22 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.actor.sharePrefs",
+  "defs": {
+    "main": {
+      "type": "record",
+      "description": "Whether the athlete's Public activities are also shared with other apps (feed/formy-mirror). Lives only in the athlete's self space (app.activitytracker.space.athlete, key self), never in the public repo. No record means sharing is off. While formy is true, clients write a space.for-my.activity record in the athlete's repo for each Public activity, at the activity's rkey. The AppView ignores it.",
+      "key": "literal:self",
+      "record": {
+        "type": "object",
+        "required": ["updatedAt"],
+        "properties": {
+          "formy": {
+            "type": "boolean",
+            "description": "Share Public activities as space.for-my.activity records. Absent counts as false."
+          },
+          "updatedAt": { "type": "string", "format": "datetime" }
+        }
+      }
+    }
+  }
+}

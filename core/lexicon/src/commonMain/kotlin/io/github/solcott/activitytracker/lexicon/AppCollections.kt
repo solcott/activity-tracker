@@ -21,6 +21,7 @@ object AppCollections {
                 Nsid.ACTOR_PROFILE,
                 Nsid.ACTOR_ROUTE_TRIM,
                 Nsid.ACTOR_SEGMENT_PREFS,
+                Nsid.ACTOR_SHARE_PREFS,
                 Nsid.CLUB_EVENT_DETAILS,
                 Nsid.CLUB_PIN,
                 Nsid.CLUB_PROFILE,

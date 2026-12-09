@@ -13,3 +13,6 @@ internal suspend fun sha256(bytes: ByteArray): ByteArray = CryptographyProvider.
 
 /** URL-safe random token with [bytes] bytes of entropy. */
 internal fun randomToken(bytes: Int = 32): String = CryptographyRandom.nextBytes(bytes).base64Url()
+
+/** [bytes]' SHA-256 as lowercase hex: an imported file's `originalFileSha256` (feed/formy-mirror). */
+suspend fun sha256Hex(bytes: ByteArray): String = sha256(bytes).toHexString()

@@ -39,6 +39,10 @@ val GroupPrefsRecord.Companion.RKEY: String
 val ClubPrefsRecord.Companion.RKEY: String
     get() = SelfRecord.RKEY
 
+/** [SharePrefsRecord]'s one record, in the athlete's `self` space. */
+val SharePrefsRecord.Companion.RKEY: String
+    get() = SelfRecord.RKEY
+
 /** [LeaderboardBracketsRecord]'s one record, in the athlete's `self` space. */
 val LeaderboardBracketsRecord.Companion.RKEY: String
     get() = SelfRecord.RKEY

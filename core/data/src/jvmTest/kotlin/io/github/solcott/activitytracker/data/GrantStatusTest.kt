@@ -53,6 +53,13 @@ class GrantStatusTest {
     }
 
     @Test
+    fun aGrantFromBeforeSharingMissesPrivateActivities() = runTest {
+        val s = pds.session(scope = spaceScope(AthleteSpaceType.collections - Nsid.ACTOR_SHARE_PREFS))
+
+        assertEquals(GrantStatus.Outdated(setOf(GrantFeature.PrivateActivities)), s.clients.grantStatus)
+    }
+
+    @Test
     fun aGrantFromBeforeSpaceDeletionMissesLeaving() = runTest {
         val before = spaceScope(AthleteSpaceType.collections).replace("&manage=delete", "")
         val s = pds.session(scope = before)

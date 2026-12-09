@@ -124,6 +124,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentPrefsRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentStarRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentTrackRecord
+import io.github.solcott.activitytracker.lexicon.app.SharePrefsRecord
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailSuggestionRecord
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailVoteRecord
 import io.github.solcott.activitytracker.lexicon.app.TrailReportRecord
@@ -174,6 +175,11 @@ object Nsid {
      * clubs whose feeds leave them out. Indexed from `self` only, through the space, never from the firehose.
      */
     const val ACTOR_CLUB_PREFS = ClubPrefsRecord.TYPE
+    /**
+     * A record kept only in an athlete's `self` tier space ([SPACE_ATHLETE]): whether their Public activities are also shared as
+     * `space.for-my.activity` records. Never indexed.
+     */
+    const val ACTOR_SHARE_PREFS = SharePrefsRecord.TYPE
     const val ACTOR_GET_PROFILE = GetProfile.NSID
     const val ACTOR_SEARCH_ACTORS = SearchActors.NSID
 

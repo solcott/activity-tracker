@@ -4,6 +4,8 @@ import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.activityfile.SourceFile
+import io.github.solcott.activitytracker.atproto.crypto.sha256Hex
+import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.atproto.space.SpaceRead
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.di.SessionClients
@@ -18,6 +20,8 @@ import io.github.solcott.activitytracker.lexicon.app.FILE_FIELD
 import io.github.solcott.activitytracker.lexicon.app.MIME_TYPE
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import kotlin.time.Clock
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Where the signed-in athlete's imported files are kept (`feed.activitySource`). A file can hold device serial numbers and exact positions,
@@ -56,9 +60,20 @@ class PdsActivitySourceStore(
     private val self
         get() = clients.selfSpace
 
+    // A logbook's dives share one file: it's hashed once.
+    private val hashes = mutableMapOf<String, String>()
+    private val hashing = Mutex()
+
     // Every draft from one file shares its key, so the outbox stores and uploads a logbook once however many dives it gives.
     override suspend fun put(activity: AtUri, source: DraftSource) {
         val file = source.file
+        // The file as picked, hashed for other apps to recognise it (feed/formy-mirror); a stored file that won't unzip has none.
+        val sha256 = hashing.withLock {
+            hashes[file.key]
+                ?: runSuspendCatching { sha256Hex(SourceFile.original(file.stored, file.compressed)) }
+                    .getOrNull()
+                    ?.also { hashes[file.key] = it }
+        }
         writer.put(
             Nsid.FEED_ACTIVITY_SOURCE,
             requireNotNull(activity.rkey),
@@ -71,6 +86,7 @@ class PdsActivitySourceStore(
                 compressed = file.compressed,
                 createdAt = clock.now(),
                 entry = source.entry,
+                sha256 = sha256,
             ),
             PendingBlob(file.stored, ActivitySourceRecord.MIME_TYPE, ActivitySourceRecord.FILE_FIELD, key = file.key),
             space = self,
