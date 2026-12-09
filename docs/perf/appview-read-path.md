@@ -317,6 +317,47 @@ target for some viewers, but it's spread across statements (the per-author floor
 not a walk of the table. The walking that fan-out-on-write would remove is now bounded by what the viewer follows, never by the size of
 `activities`, so these numbers don't justify fan-out-on-write.
 
+### Toward 300 ms p95 (timeline-p95)
+
+The same 100,000-athlete database, seeded again from main as of `bfcb2b98` (the seed now gives the average viewer 13 follows, the sparse
+one 233, the heavy one 2,007 and the importer follower 246). Each column is one timeline-only run (`LOADTEST_SKIP_SEED`,
+`LOADTEST_ONLY=getTimeline`) of this change's code with its fixes switched on one at a time, except the baseline, which is `bfcb2b98`
+itself, all one after the other on a machine at load average 5 to 13. Every column's bodies are identical to the baseline's (`diff -r`).
+The seed run's own timeline numbers (heavy viewer 909 and 2,625 ms) came from a cold cache straight after seeding and aren't used. p50 /
+p95 ms:
+
+| Viewer, page | Baseline | Guessed floor (D2) | + card window indexes (D3) | + follow list for posts and reposts (D4) | Landed |
+|---|---:|---:|---:|---:|---:|
+| average, 1 | 265 / 343 | 262 / 335 | 184 / 252 | 179 / 246 | 180 / 248 |
+| average, 11 | 258 / 413 | 244 / 397 | 172 / 309 | 167 / 301 | 169 / 315 |
+| heavy, 1 | 338 / 394 | 339 / 363 | 294 / 310 | 232 / 263 | 237 / 271 |
+| heavy, 11 | 319 / 341 | 313 / 337 | 274 / 296 | 225 / 241 | 222 / 236 |
+| follower of popular, 1 | 347 / 455 | 320 / 408 | 271 / 357 | 257 / 346 | 257 / 353 |
+| sparse, 1 | 200 / 222 | 189 / 219 | 141 / 160 | 129 / 145 | 130 / 146 |
+| sparse, 11 | 229 / 243 | 157 / 174 | 96 / 121 | 87 / 106 | 89 / 106 |
+| importer follower, 1 | 227 / 259 | 200 / 212 | 160 / 188 | 152 / 171 | 151 / 180 |
+| importer follower, 2 | 398 / 421 | 227 / 239 | 187 / 205 | 172 / 186 | 171 / 189 |
+| importer follower, 11 | 376 / 392 | 193 / 213 | 151 / 168 | 147 / 162 | 145 / 162 |
+
+- **Guessed floor (D2, `TimelineWalk.perAuthor`).** The floor is read with only the cursor and the shareable tiers, which Postgres answers
+  from `activities_author_sort_idx` after about two entries per author; the page read with the full rule checks it, lowering it when a
+  page comes back short. The floor statement went from 165 ms to 6 ms for the importer follower. No new index was needed (task 2.3).
+- **Card window (D3, `PageCards`).** V108 adds two partial indexes over backfilled rows: `(author_did, posted_at)`, which the window uses
+  when it names its authors (up to 500 follows), and `(posted_at)`, which the heavy viewer's window uses instead. The window went from 45
+  to 65 ms to 6 to 25 ms for every viewer; with only the first index the heavy viewer's stayed at 55 to 60 ms.
+- **Follow list (D4, `TimelineWalk.followSet`).** Each statement was measured with the list on its own. It made the post and repost reads
+  faster for every viewer (heavy viewer's page 11: 274 to 245 ms with posts alone), so those two take it. The activity reads were slower
+  with it: 160 to 216 ms for the importer follower's first page, and the heavy viewer's walk over every activity went from 294 to 922 ms
+  p50 (2,532 on page 11), as Postgres gave up the ordered walk for the list. Those keep the subquery.
+- **Counts checked once per giver (D5) didn't land.** Reading the likes and comments first and checking each distinct giver once cut the
+  follower of popular's p95 by 20 ms, but slowed the sparse viewer's first page by 24 ms (17%) and the importer follower's page 11 by 15
+  ms, measured back to back with the single statement. By the change's rule (no viewer slower) it was reverted.
+
+What still misses 300 ms p95: the follower of popular (353), whose page spends 130 ms counting the likes on popular athletes' activities
+and 64 ms counting comments, which D5 didn't fix without costing others; and the average viewer's page 11 (315), whose p50 is 169 ms and
+whose p95 moved between 301 and 413 ms across runs, so its tail is the machine's more than the query's. Every other page is under 275 ms
+p95. While seeding, the segment leaderboard reads took about 11 s a call at this size; that's outside this change.
+
 ## How to rerun it
 
 The harness lives in its own source set, `server/appview/src/loadTest`, and has its own task. `check` and `test` never run it.
@@ -333,7 +374,8 @@ docker rm -f appview-loadtest
 The task fails unless `LOADTEST_JDBC_URL` names a `jdbc:postgresql:` database, and it refuses the local stack's port 5433. The seeder
 drops and recreates schema `public`, so the database must be a throwaway one. Seed sizes can be changed with `LOADTEST_ATHLETES`,
 `_ACTIVITIES`, `_LIKES`, `_COMMENTS`, `_SEGMENTS`, `_EFFORTS`, `_POSTS`, `_BLOCKS` and `_MUTES`. Run counts are set with `LOADTEST_RUNS`
-(default 30) and `LOADTEST_WARMUP` (default 5).
+(default 30) and `LOADTEST_WARMUP` (default 5). `LOADTEST_ONLY` times only the reads whose name starts with it (such as
+`getTimeline`).
 
 - **Seeder** (`Seeder.kt` and `resources/loadtest/*.sql`). It applies the real Flyway migrations (`DatabaseFactory.migrate`, including
   `db/vendor/postgresql`) and fills most tables with set-based SQL. Segments (with their cells, boxes and statuses) and posts (with their
