@@ -64,7 +64,7 @@ The record SHALL use the shared lexicon's units and limits: decimal-string metre
 - **THEN** its for-my record's polyline spans the whole route in at most 1000 points
 
 ### Requirement: Keep the record current
-Editing, trimming or changing a detail category of a shared activity SHALL rewrite its for-my record in the same queued change, offline or online.
+Editing, trimming or changing a detail category of a shared activity SHALL rewrite its for-my record through work queued with the change, so it follows offline edits once they upload.
 
 #### Scenario: Title edited offline
 - **WHEN** an athlete edits a shared activity's title while offline
@@ -75,7 +75,7 @@ Editing, trimming or changing a detail category of a shared activity SHALL rewri
 - **THEN** its for-my record is rewritten without route, altitude or location
 
 ### Requirement: Remove the record when the activity stops being shared
-The for-my record of ours SHALL be deleted when its activity leaves Public, becomes a member of a combined activity, or is deleted, in the same queued change. Splitting a combined activity SHALL give each Public member its record back.
+The for-my record of ours SHALL be deleted when its activity leaves Public, becomes a member of a combined activity, or is deleted, through work queued with that change. Leaving Public SHALL delete it before the activity is written anywhere narrower. Splitting a combined activity SHALL give each Public member its record back.
 
 #### Scenario: Narrowed to Followers
 - **WHEN** an athlete changes a shared activity from Public to Followers
@@ -118,7 +118,7 @@ The client SHALL NOT create, rewrite or delete a for-my record another app wrote
 - **THEN** the for-my record K is not changed
 
 ### Requirement: Delete means delete everywhere
-Deleting an activity SHALL delete the for-my record at its rkey, whichever app wrote it, in the same queued change. The delete confirmation SHALL say so when another app wrote it.
+Deleting an activity SHALL delete the for-my record at its rkey, whichever app wrote it, queued with the delete. The delete confirmation SHALL say so when another app wrote it.
 
 #### Scenario: Deleting a workout another app also holds
 - **GIVEN** an activity at rkey K with a for-my record K another app wrote

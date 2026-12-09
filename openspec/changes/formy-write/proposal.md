@@ -24,9 +24,9 @@ None. Existing visibility, combine and delete requirements keep their meaning. `
 
 ## Impact
 
-- **Lexicons:** a new `actor.sharePrefs` record (in `self`), generated with the `actor` namespace, plus `Nsid`.
-- **core/lexicon:** a projection from `ActivityRecord` to `space.for-my.activity` (units, the 1000-point polyline, the altitude encoding, day precision, sport mapping).
-- **core/data-activity:** the outbox operations for create, edit, trim, visibility, combine, split and delete also put or delete the for-my record. There's a new backfill and withdraw operation, and a pre-save lookup of the athlete's for-my records.
+- **Lexicons:** a new `actor.sharePrefs` record (in `self`), generated with the `actor` namespace, plus `Nsid`. An optional `sha256` on `feed.activitySource` (in `self`) keeps an import's file hash. The new record joins the athlete space declaration, so a session signed in before this ships must sign in again (the existing grant prompt) before the setting can be turned on.
+- **core/data-activity:** a projection from the public layout to `space.for-my.activity` (units, the 1000-point polyline, the altitude encoding, day precision, sport mapping), built on formy-read's `formy` helpers and `TrackMath`.
+- **core/data-activity:** a new `syncFormy` outbox operation queued after each create, edit, trim, combine and split; `moveActivity` deletes the for-my record before narrowing; deletes also delete it. There's a new backfill and withdraw operation, and a pre-save lookup of the athlete's for-my records.
 - **Settings UI** on Android, desktop, web and iOS, with fixtures and screenshots.
 - **The AppView** serves the client metadata, adding the template key. It indexes `actor.sharePrefs` only if a server feature later needs it, which none does now.
 - No OAuth scope change: `transition:generic` already covers the collection.
