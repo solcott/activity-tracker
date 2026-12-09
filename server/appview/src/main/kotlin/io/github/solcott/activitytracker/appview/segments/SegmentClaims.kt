@@ -68,7 +68,7 @@ internal class SegmentLane(
  * only while no live lease is held on it, re-enqueueing never touches the claim, and every release and renewal is conditioned on the runner
  * still holding it, so a runner whose lease was taken over changes nothing. Each runs in the caller's transaction.
  */
-internal class SegmentClaims(private val lease: Duration = LEASE) {
+internal class SegmentClaims(val lease: Duration = LEASE) {
     /** Up to [limit] of [lane]'s jobs due at [now] with no live lease, oldest first. */
     fun due(lane: SegmentLane, now: Long, limit: Int): List<QueuedJob> =
         SegmentMatchJobs.selectAll()

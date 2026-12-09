@@ -7,6 +7,8 @@ import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.segments.QueuedJob
 import io.github.solcott.activitytracker.appview.segments.SegmentClaims
+import io.github.solcott.activitytracker.appview.segments.SegmentJobOutcomes
+import io.github.solcott.activitytracker.appview.segments.SegmentJobRunner
 import io.github.solcott.activitytracker.appview.segments.SegmentJobs
 import io.github.solcott.activitytracker.appview.segments.SegmentLane
 import io.github.solcott.activitytracker.appview.segments.SegmentMatcher
@@ -231,6 +233,46 @@ class SegmentJobClaimsTest : SegmentTestBase(TILES) {
         assertEquals(1, fetchCount())
         assertEquals(emptyList(), trackJobs())
         assertEquals(1, efforts().size)
+    }
+
+    /**
+     * Renewals that fail (the database unreachable) hold the claim only until the lease last set: the job is stopped before it runs out, so
+     * no other runner can take it while it still runs, and its end records nothing.
+     */
+    @Test
+    fun aJobWhoseRenewalsFailStopsBeforeItsLeaseRunsOut() {
+        dueTrack()
+        val lease = 1000.milliseconds
+        var stoppedAt: Long? = null
+        val runner =
+            SegmentJobRunner(
+                db,
+                Clock.System,
+                SegmentClaims(lease),
+                SegmentJobOutcomes.None,
+                renewEvery = 200.milliseconds,
+                execute = {
+                    try {
+                        entered.complete(Unit)
+                        gate.await()
+                    } finally {
+                        stoppedAt = nowMs()
+                    }
+                },
+                renewClaim = { _, _, _ -> error("the database is unreachable") },
+            )
+        runBlocking {
+            val run = async(RACE) { runner.drain(SegmentLane.of(1).first(), "a/serial/0", RACE) }
+            withTimeout(TIMEOUT) { entered.await() }
+            withTimeout(TIMEOUT) { assertEquals(1, run.await()) }
+        }
+        assertFalse(gate.isCompleted, "stopped, never let through")
+        val claim = checkNotNull(claimOf(SegmentJobs.TRACK, trackUri("3ka"))) { "still queued, nothing recorded" }
+        val until = checkNotNull(claim.until) { "still under its claim: $claim" }
+        assertEquals("a/serial/0", claim.by)
+        assertTrue(checkNotNull(stoppedAt) < until, "stopped at $stoppedAt, before its lease ran out at $until")
+        assertEquals(0, failedJobs())
+        assertEquals(0, fetchCount(), "the stopped job's work never ran")
     }
 
     /** With no renewal before it ends, the dropped job runs to its failure, which finds nothing held. */
