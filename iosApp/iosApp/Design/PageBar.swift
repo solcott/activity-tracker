@@ -13,17 +13,28 @@ extension View {
     /// first (`\.paneRoot`): its header shows a back button for it there. A page that is only ever a column's first page needs none.
     /// `canGoBack` false, as for a running leave, shows no back button anywhere: neither the header's nor, alone, the stack's, whose
     /// edge swipe goes with it.
-    func pageTitle(_ title: Text, subtitle: Text? = nil, back: (() -> Void)? = nil, canGoBack: Bool = true) -> some View {
-        modifier(PageTitle(title: title, subtitle: subtitle, back: canGoBack ? back : nil, canGoBack: canGoBack, actions: nil))
+    func pageTitle(
+        _ title: Text, subtitle: Text? = nil, back: (() -> Void)? = nil, canGoBack: Bool = true, titleShown: Bool = true
+    ) -> some View {
+        modifier(
+            PageTitle(
+                title: title, subtitle: subtitle, back: canGoBack ? back : nil, canGoBack: canGoBack, actions: nil, titleShown: titleShown))
     }
 
     /// The page's title with its `actions` (such as Add, or a menu) at the trailing end of the stack's bar alone, and of its header
     /// in a column.
+    ///
+    /// `titleShown` false leaves the bar's title empty for a page whose own headline names it (a place page's sign, ui/card-pages): an
+    /// empty principal item stands in the title's place, while the navigation title stays set for VoiceOver, the back button's menu and
+    /// the app switcher, as the shared bar's `titleShown` keeps it as the pane title.
     func pageTitle(
-        _ title: Text, subtitle: Text? = nil, back: (() -> Void)? = nil, canGoBack: Bool = true, @ViewBuilder actions: () -> some View
+        _ title: Text, subtitle: Text? = nil, back: (() -> Void)? = nil, canGoBack: Bool = true, titleShown: Bool = true,
+        @ViewBuilder actions: () -> some View
     ) -> some View {
         modifier(
-            PageTitle(title: title, subtitle: subtitle, back: canGoBack ? back : nil, canGoBack: canGoBack, actions: AnyView(actions())))
+            PageTitle(
+                title: title, subtitle: subtitle, back: canGoBack ? back : nil, canGoBack: canGoBack, actions: AnyView(actions()),
+                titleShown: titleShown))
     }
 }
 
@@ -33,6 +44,7 @@ private struct PageTitle: ViewModifier {
     let back: (() -> Void)?
     let canGoBack: Bool
     let actions: AnyView?
+    var titleShown = true
     @Environment(\.inPane) private var inPane
     @Environment(\.paneRoot) private var paneRoot
     @Environment(\.tabRoot) private var tabRoot
@@ -51,6 +63,10 @@ private struct PageTitle: ViewModifier {
                 // The stack's back button pops the Kotlin stack itself; a page that can't go back hides it, and its edge swipe with it.
                 .navigationBarBackButtonHidden(!canGoBack)
                 .appToolbar {
+                    if !titleShown {
+                        // The title's place, left empty: the page's headline names it.
+                        ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) }
+                    }
                     if let actions {
                         ToolbarItemGroup(placement: .topBarTrailing) { actions }
                     }

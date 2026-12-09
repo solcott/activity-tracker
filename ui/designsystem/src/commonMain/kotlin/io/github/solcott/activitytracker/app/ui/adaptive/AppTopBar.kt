@@ -1,11 +1,15 @@
 package io.github.solcott.activitytracker.app.ui.adaptive
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -13,9 +17,12 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -23,6 +30,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -58,6 +67,11 @@ val LocalIsPaneRoot = compositionLocalOf { false }
  * under it.
  *
  * With a [titleMenu] the title is a button with a down chevron that opens it, for a screen whose title is a choice (the feed's scope).
+ *
+ * A page whose own headline names it (a place page's sign, ui/card-pages) passes [titleShown] false while that headline is on screen: the
+ * bar then draws no title, fading it in once the headline has scrolled away, and keeps [title] as the bar's name for screen readers. A page
+ * with its headline in a lazy list passes [rememberHeadlineGone]; one whose headline never scrolls away (a sign at a map sheet's head)
+ * passes false.
  */
 @Composable
 fun AppTopBar(
@@ -67,17 +81,21 @@ fun AppTopBar(
     subtitle: String? = null,
     scrollBehavior: TopAppBarScrollBehavior? = null,
     titleMenu: ImmutableList<AppMenuItem>? = null,
+    titleShown: Boolean = true,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val back = onBack?.takeUnless { LocalIsNavRoot.current || LocalIsPaneRoot.current }
     TopAppBar(
         title = {
-            Column {
-                TopBarTitle(title, LocalTextStyle.current, titleMenu)
-                subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            AnimatedVisibility(titleShown, enter = fadeIn(), exit = fadeOut()) {
+                Column {
+                    TopBarTitle(title, LocalTextStyle.current, titleMenu)
+                    subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                }
             }
         },
-        modifier = modifier,
+        // While the title is hidden, the bar still names the page to a screen reader.
+        modifier = if (titleShown) modifier else modifier.semantics { paneTitle = title },
         navigationIcon = {
             back?.let { AppIconButton(AppIcon.Back, stringResource(Res.string.action_back), it, Modifier.testTag(TestTags.BACK)) }
         },
@@ -86,6 +104,20 @@ fun AppTopBar(
         scrollBehavior = scrollBehavior,
     )
 }
+
+/**
+ * Whether a page's headline, the item at [headline] in [listState]'s list, has scrolled out of view (ui/card-pages): the [AppTopBar]'s
+ * `titleShown`. The headline counts as gone once its whole height is above the list's top, so the title never shows beside it.
+ */
+@Composable
+fun rememberHeadlineGone(listState: LazyListState, headline: Int = 0): State<Boolean> =
+    remember(listState, headline) {
+        computedStateOf {
+            val info = listState.layoutInfo
+            val shown = info.visibleItemsInfo.firstOrNull { it.index == headline }
+            if (shown == null) listState.firstVisibleItemIndex > headline else shown.offset + shown.size <= info.viewportStartOffset
+        }
+    }
 
 /** The bar's title in [style]; with a [menu], a button that opens it, marked by a down chevron sized to the text. */
 @Composable

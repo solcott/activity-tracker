@@ -38,10 +38,10 @@ private val PersonAvatar = 44.dp
 
 /**
  * One person, drawn the same way in every list of people (DESIGN.md, Person row; graph/people-lists): a 44dp avatar, the name in semibold
- * with an optional relationship [badge] or [status] (a state such as Banned), the handle, then a muted line of their [sports] as icons and their latest [activity], and one
- * [trailing] action (Follow, Remove, Unblock, an Inbox's answers). The row opens the profile on [onClick] (null: a row that opens nothing,
- * like Join activity's inviter); the action takes its own taps. [placement] is where its highlight goes: [HighlightPlacement.Fill] in a
- * card of rows, the default.
+ * with an optional relationship [badge] or [status] (a state such as Banned), the handle, then a muted line of their [sports] as icons and
+ * their latest [activity], and one [trailing] action (Follow, Remove, Unblock, an Inbox's answers). The row opens the profile on [onClick]
+ * (null: a row that opens nothing, like Join activity's inviter); the action takes its own taps. [placement] is where its highlight goes:
+ * [HighlightPlacement.Fill] in a card of rows, the default.
  */
 @Composable
 fun PersonRow(

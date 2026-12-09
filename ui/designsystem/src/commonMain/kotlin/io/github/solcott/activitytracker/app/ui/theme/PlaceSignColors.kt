@@ -1,0 +1,54 @@
+package io.github.solcott.activitytracker.app.ui.theme
+
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.Color
+
+/**
+ * A place sign's colours (DESIGN.md "Place sign"): its [panel], the [ink] of its name and figures, the [muted] ink of its kicker and
+ * labels, and its [detail] (the trail sign's routed groove, the paved sign's edge lines). They mean the sign's kind of place, so they are
+ * the same in a dark theme, where the paved and dive signs add a hairline [edge] to part them from the dark sheet. The iOS app's
+ * `PlaceSignStyle` holds the same values.
+ */
+@Immutable
+class PlaceSignColors private constructor(val panel: Color, val ink: Color, val muted: Color, val detail: Color, val edge: Color?) {
+    companion object {
+        /** Park brown with cream lettering: a dirt, mixed or unknown trail. */
+        val Trail: PlaceSignColors =
+            PlaceSignColors(
+                panel = Color(0xFF5A3E2B),
+                ink = Color(0xFFF3E6C8),
+                muted = Color(0xFFD9C6A3),
+                detail = Color(0x66D9C6A3),
+                edge = null,
+            )
+
+        /** Asphalt with white lettering and edge lines: a paved trail or a road. */
+        val Paved: PlaceSignColors =
+            PlaceSignColors(
+                panel = Color(0xFF2B2B2B),
+                ink = Color.White,
+                muted = Color(0xFFC9C9C9),
+                detail = Color(0xB3FFFFFF),
+                edge = Color(0x33FFFFFF),
+            )
+
+        /** Diver-down navy with white lettering: a dive site. */
+        val Dive: PlaceSignColors =
+            PlaceSignColors(
+                panel = Color(0xFF1A3A8F),
+                ink = Color.White,
+                muted = Color(0xFFC9D4F2),
+                detail = Color(0xFFC9D4F2),
+                edge = Color(0x33FFFFFF),
+            )
+
+        /** The paved sign's centre line. */
+        val CentreLine: Color = Color(0xFFF2C200)
+
+        /** The diver-down flag's red; its stripe is white. */
+        val FlagRed: Color = Color(0xFFD21F26)
+
+        /** The trail sign's tile behind its rating shapes. */
+        val RatingTile: Color = Color(0xFFF3E6C8)
+    }
+}

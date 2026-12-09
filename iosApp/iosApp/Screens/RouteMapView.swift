@@ -11,7 +11,8 @@ import SwiftUI
 ///
 /// It is static by default, so a drag over it scrolls the page. With `expand`, a tap on it or its expand button opens the enlarged map;
 /// `interactive` pans and zooms it, north-up, with Recenter. `overlayTop` is the height of anything the page draws over its top edge,
-/// which the frame keeps the route below. A nil `height` fills the space the page gives the map, as the enlarged map does.
+/// which the frame keeps the route below, and `overlayBottom` of what covers its bottom (a place page's sheet), which it keeps the route
+/// above. A nil `height` fills the space the page gives the map, as the enlarged map does.
 ///
 /// Outside a signed-in session (`\.liveMaps`, which `SessionView` sets) it draws the route as `RouteSketch` instead, so previews and
 /// snapshots load no tiles and look the same on every run.
@@ -21,6 +22,7 @@ struct RouteMapView: View {
     var interactive = false
     var expand: (() -> Void)?
     var overlayTop: CGFloat = 0
+    var overlayBottom: CGFloat = 0
     /// A trim's preview (feed/activity-trim): the route is what's cut, dashed and muted, and the highlight what's kept, in the route
     /// colour, with the start and end markers at its ends.
     var cut = false
@@ -33,7 +35,8 @@ struct RouteMapView: View {
     var body: some View {
         Group {
             if liveMaps {
-                LiveRouteMap(map: map, interactive: interactive, overlayTop: overlayTop, cut: cut, area: area)
+                LiveRouteMap(
+                    map: map, interactive: interactive, overlayTop: overlayTop, overlayBottom: overlayBottom, cut: cut, area: area)
             } else {
                 RouteSketch(area: area) { size in map.sketch(width: size.width, height: size.height, pad: RouteMarkerStyle.sketchPad) }
             }
@@ -62,6 +65,7 @@ private struct LiveRouteMap: View {
     let map: RouteMap
     let interactive: Bool
     let overlayTop: CGFloat
+    let overlayBottom: CGFloat
     let cut: Bool
     let area: Bool
 
@@ -156,7 +160,7 @@ private struct LiveRouteMap: View {
     /// Frames the whole route as Kotlin does, in the map's current size.
     private func frame() {
         guard size.width > 0, size.height > 0 else { return }
-        let camera = map.frame(width: size.width, height: size.height, top: overlayTop)
+        let camera = map.frame(width: size.width, height: size.height, top: overlayTop, bottom: overlayBottom)
         position = .rect(MapCamera.rect(camera, size: size))
     }
 }

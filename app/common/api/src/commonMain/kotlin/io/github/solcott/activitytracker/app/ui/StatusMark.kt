@@ -29,6 +29,18 @@ enum class StatusKind {
     /** Someone the club banned, on their join request. A no-entry sign. */
     Banned,
 
+    /** A place (a segment, a dive site) in use. A check. */
+    Active,
+
+    /** A place waiting for enough athletes to use it. A clock. */
+    Proposed,
+
+    /** A place set aside as a copy of an earlier one. An archive box. */
+    Duplicate,
+
+    /** A place too few athletes used, set aside. An archive box. */
+    Archived,
+
     /** A trail its steward says is closed. The closed symbol, in the error tint as the trail page's band. */
     Closed,
 }

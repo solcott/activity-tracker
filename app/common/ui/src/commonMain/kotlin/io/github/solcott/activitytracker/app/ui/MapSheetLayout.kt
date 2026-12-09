@@ -22,23 +22,39 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
+import androidx.compose.ui.node.GlobalPositionAwareModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.currentValueOf
+import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
@@ -87,6 +103,12 @@ fun rememberMapSheetState(initial: MapSheetDetent = MapSheetDetent.Middle): MapS
  * down again. [map] is given how much of its lower part the resting sheet hides, so it can frame what it shows above the sheet. The sheet
  * looks as Material's standard bottom sheet does: the theme's extra-large top corners, its container colour and elevation, and its handle.
  *
+ * A place page (ui/card-pages) gives the sheet a [head], its place sign: drawn edge to edge at the sheet's top under the grabber (in
+ * [grabberColor], to read on the sign), staying put while [sheet] scrolls under it, and setting the lowest height to its own unless
+ * [peekHeight] says otherwise, so the sign alone shows there. Its first card marked with [mapSheetLead] sets the middle height to the head
+ * and that card, with the top of whatever follows it showing (ui/card-pages); until it's laid out, or with no card marked, the middle is
+ * half the space. The map always keeps at least a quarter of it.
+ *
  * A live capture screen (DESIGN.md "Live capture") sets its own heights: [peekHeight] for the lowest and [middleHeight] for the middle
  * (else half the space), and [bottom], its controls, drawn over the sheet at the bottom of the space so they stay under the thumb at every
  * height.
@@ -98,17 +120,23 @@ fun MapSheetLayout(
     sheet: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     state: MapSheetState = rememberMapSheetState(),
-    peekHeight: Dp = PEEK,
+    peekHeight: Dp? = null,
     middleHeight: Dp? = null,
     bottom: (@Composable () -> Unit)? = null,
+    head: (@Composable () -> Unit)? = null,
+    grabberColor: Color? = null,
 ) {
     val draggable = state.draggable
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
+    var headHeight by remember { mutableIntStateOf(0) }
+    // How far the marked lead card's bottom is below the sheet body's top, while the list under the head is at its top.
+    var leadBottom by remember { mutableIntStateOf(0) }
+    var body by remember { mutableStateOf<LayoutCoordinates?>(null) }
     BoxWithConstraints(modifier.fillMaxSize()) {
         val height = with(density) { maxHeight.toPx() }
-        val peek = with(density) { peekHeight.toPx() }.coerceAtMost(height)
-        val middle = middleHeight?.let { with(density) { height - it.toPx() }.coerceIn(0f, height - peek) } ?: (height * MIDDLE_SHARE)
+        val peek = peekPx(peekHeight, headHeight.takeIf { head != null && it > 0 }, density).coerceAtMost(height)
+        val middle = middlePx(middleHeight, headHeight.takeIf { head != null && leadBottom > 0 }?.plus(leadBottom), height, peek, density)
         val anchors =
             remember(height, peek, middle) {
                 DraggableAnchors {
@@ -138,30 +166,110 @@ fun MapSheetLayout(
             shadowElevation = BottomSheetDefaults.Elevation,
         ) {
             Column(Modifier.fillMaxSize()) {
-                val handle = stringResource(Res.string.map_sheet_handle)
-                Box(
-                    Modifier.fillMaxWidth().padding(vertical = GRABBER_PADDING).semantics {
-                        contentDescription = handle
-                        // A tap target for a screen reader: each use moves the sheet to its next height, from low up to full and back.
-                        customActions =
-                            listOf(
-                                CustomAccessibilityAction(handle) {
-                                    scope.launch { state.moveTo(next(draggable.settledValue)) }
-                                    true
-                                },
-                            )
-                    },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Box(
-                        Modifier.size(GRABBER_WIDTH, GRABBER_HEIGHT)
-                            .background(MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.shapes.extraLarge),
-                    )
+                SheetTop(
+                    head = head,
+                    grabberColor = grabberColor,
+                    onHeadHeight = { headHeight = it },
+                    onGrabber = { scope.launch { state.moveTo(next(draggable.settledValue)) } },
+                )
+                // Kept, so the sheet's content isn't recomposed for a new one (the local is static).
+                val onLead: (LayoutCoordinates) -> Unit = remember {
+                    { lead ->
+                        val within = body?.takeIf { it.isAttached && lead.isAttached }
+                        val top = within?.localPositionOf(lead, Offset.Zero)?.y
+                        // A list scrolled away from its top moves the card; the middle keeps the height its top gave.
+                        if (top != null && top >= 0f) leadBottom = (top + lead.size.height).roundToInt()
+                    }
                 }
-                Box(Modifier.weight(1f).fillMaxWidth()) { sheet() }
+                Box(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { body = it }) {
+                    CompositionLocalProvider(LocalMapSheetLead provides onLead) { sheet() }
+                }
             }
         }
         bottom?.let { Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) { it() } }
+    }
+}
+
+/**
+ * The sheet's top: the grabber alone, or [head] edge to edge with the grabber in its top margin, telling [onHeadHeight] how tall the head
+ * is. A screen reader's action on the grabber calls [onGrabber].
+ */
+@Composable
+private fun SheetTop(head: (@Composable () -> Unit)?, grabberColor: Color?, onHeadHeight: (Int) -> Unit, onGrabber: () -> Unit) {
+    val handle = stringResource(Res.string.map_sheet_handle)
+    val grabber =
+        Modifier.fillMaxWidth().semantics {
+            contentDescription = handle
+            // A tap target for a screen reader: each use moves the sheet to its next height, from low up to full and back.
+            customActions =
+                listOf(
+                    CustomAccessibilityAction(handle) {
+                        onGrabber()
+                        true
+                    },
+                )
+        }
+    val handleBar: @Composable () -> Unit = {
+        Box(
+            Modifier.size(GRABBER_WIDTH, GRABBER_HEIGHT)
+                .background(grabberColor ?: MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.shapes.extraLarge),
+        )
+    }
+    if (head == null) {
+        Box(grabber.padding(vertical = GRABBER_PADDING), contentAlignment = Alignment.Center) { handleBar() }
+    } else {
+        // The sign under the grabber, which sits in its top margin.
+        Box(Modifier.fillMaxWidth().onSizeChanged { onHeadHeight(it.height) }) {
+            head()
+            Box(grabber.padding(top = HEAD_GRABBER_TOP), contentAlignment = Alignment.Center) { handleBar() }
+        }
+    }
+}
+
+/** The lowest sheet's height in pixels: [peekHeight] when the screen sets one, else the head's measured [headPx], else [PEEK]. */
+private fun peekPx(peekHeight: Dp?, headPx: Int?, density: Density): Float =
+    with(density) { peekHeight?.toPx() ?: headPx?.toFloat() ?: PEEK.toPx() }
+
+/**
+ * The middle sheet's top in pixels from the space's top: [middleHeight] when the screen sets one, else the head and its lead card
+ * ([leadPx], the lead's bottom below the sheet's top) with [LEAD_GAP] of what follows, else [MIDDLE_SHARE] of the space. It stays at or
+ * above the lowest height and leaves the map at least [MIN_MAP_SHARE].
+ */
+private fun middlePx(middleHeight: Dp?, leadPx: Int?, height: Float, peek: Float, density: Density): Float =
+    with(density) {
+        when {
+            middleHeight != null -> (height - middleHeight.toPx()).coerceIn(0f, height - peek)
+            leadPx != null ->
+                (height - leadPx - LEAD_GAP.toPx()).coerceIn(height * MIN_MAP_SHARE, (height - peek).coerceAtLeast(height * MIN_MAP_SHARE))
+            else -> height * MIDDLE_SHARE
+        }
+    }
+
+/** Reports a lead card's place to the [MapSheetLayout] whose sheet holds it; null outside one (a wide window's pane). */
+private val LocalMapSheetLead = staticCompositionLocalOf<((LayoutCoordinates) -> Unit)?> { null }
+
+/**
+ * Marks a place page's first card in a [MapSheetLayout]'s sheet, so the sheet's middle height shows the head and this card (ui/card-pages).
+ * Outside a map sheet it does nothing.
+ */
+fun Modifier.mapSheetLead(): Modifier = this then MapSheetLeadElement
+
+/** [mapSheetLead] when [lead], for a page whose first card depends on what it shows. */
+fun Modifier.mapSheetLead(lead: Boolean): Modifier = if (lead) mapSheetLead() else this
+
+private data object MapSheetLeadElement : ModifierNodeElement<MapSheetLeadNode>() {
+    override fun create() = MapSheetLeadNode()
+
+    override fun update(node: MapSheetLeadNode) = Unit
+
+    override fun InspectorInfo.inspectableProperties() {
+        name = "mapSheetLead"
+    }
+}
+
+private class MapSheetLeadNode : Modifier.Node(), GlobalPositionAwareModifierNode, CompositionLocalConsumerModifierNode {
+    override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
+        currentValueOf(LocalMapSheetLead)?.invoke(coordinates)
     }
 }
 
@@ -223,6 +331,15 @@ private class SheetScrollConnection(private val sheet: AnchoredDraggableState<Ma
 /** The lowest sheet's height showing: the grabber and a row's worth of what's under it. */
 private val PEEK = 112.dp
 
+/**
+ * How much of what follows a lead card the middle height shows: the list's 12dp gap and as much again of the next card, whose top edge says
+ * there is more.
+ */
+private val LEAD_GAP = 24.dp
+
+/** The least share of the space the map keeps above a middle sheet sized to its lead card. */
+private const val MIN_MAP_SHARE = 0.25f
+
 /** How far down the map the sheet's middle height comes, as a share of the space: half, the map above and the list below. */
 private const val MIDDLE_SHARE = 0.5f
 
@@ -231,3 +348,6 @@ private const val MIDDLE_SHARE = 0.5f
 private val GRABBER_WIDTH = 32.dp
 private val GRABBER_HEIGHT = 4.dp
 private val GRABBER_PADDING = 22.dp
+
+/** How far below the sheet's top edge the grabber sits over a [MapSheetLayout]'s head, in the top margin a place sign leaves for it. */
+private val HEAD_GRABBER_TOP = 8.dp

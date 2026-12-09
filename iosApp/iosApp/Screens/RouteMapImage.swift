@@ -72,7 +72,7 @@ enum RouteMapImages {
             traits.displayScale = scale
         }
         let options = MKMapSnapshotter.Options()
-        options.mapRect = MapCamera.rect(map.frame(width: size.width, height: size.height, top: 0), size: size)
+        options.mapRect = MapCamera.rect(map.frame(width: size.width, height: size.height, top: 0, bottom: 0), size: size)
         options.size = size
         options.traitCollection = traits
         options.preferredConfiguration = MKStandardMapConfiguration(emphasisStyle: .default)

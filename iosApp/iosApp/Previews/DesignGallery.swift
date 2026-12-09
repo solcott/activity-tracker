@@ -539,6 +539,21 @@
             .background(Color(.systemGroupedBackground))
         }
 
+        /// The three place signs (ui/card-pages): a trail's, a paved trail's whose name wraps over its centre line, and a dive site's.
+        static var placeSigns: some View {
+            VStack(spacing: 12) {
+                if let sign = Samples.segment["loaded"]?.sign(units: .Metric) { PlaceSignView(sign: sign) }
+                if let sign = Samples.path["pavedLongName"]?.sign(units: .Metric) { PlaceSignView(sign: sign) }
+                if let sign = Samples.diveSite["loaded"]?.sign(units: .Metric) { PlaceSignView(sign: sign) }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        }
+
+        /// A page whose headline names it (ui/card-pages), at rest or [scrolled] past the headline: its bar takes the name only then.
+        static func headlinePage(scrolled: Bool) -> some View {
+            HeadlinePage().defaultScrollAnchor(scrolled ? .bottom : .top)
+        }
+
         /// Trail ratings (segments/trail-ratings): each level's swatch, an unrated one, and the legend of a sample map, every level (the
         /// Trail page's; browse's map has none).
         static var ratings: some View {
@@ -1094,5 +1109,34 @@
             ForEach(DesignGallery.contentNames, id: \.self) { DesignGallery.content($0) }
         }
         .tabViewStyle(.page)
+    }
+    /// A scrolling page with its name as a headline at the top, titling its bar by `headlineTitle` (`DesignGallery.headlinePage`).
+    private struct HeadlinePage: View {
+        @State private var gone = false
+        @State private var headlineBottom: CGFloat = 0
+
+        var body: some View {
+            NavigationStack {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(verbatim: "Ridge Trail")
+                            .font(.largeTitle.bold())
+                            .accessibilityAddTraits(.isHeader)
+                            .onGeometryChange(for: CGFloat.self) {
+                                $0.frame(in: .scrollView).height
+                            } action: {
+                                headlineBottom = $0
+                            }
+                        ForEach(1...30, id: \.self) { row in
+                            AppCard { Text(verbatim: "Card \(row)").frame(maxWidth: .infinity, alignment: .leading) }
+                        }
+                    }
+                    .padding(16)
+                }
+                .headlineTitle($gone, headlineBottom: headlineBottom + 16)
+                .background(Color(.systemGroupedBackground))
+                .pageTitle(Text(verbatim: "Ridge Trail"), titleShown: gone)
+            }
+        }
     }
 #endif

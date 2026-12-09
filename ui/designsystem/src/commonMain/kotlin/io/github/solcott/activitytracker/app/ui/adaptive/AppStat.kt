@@ -8,6 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
@@ -19,7 +20,8 @@ import androidx.compose.ui.unit.dp
  * One stat, drawn one way everywhere: [value] over [label]. The value is semibold in [valueStyle] (`titleLarge`, the profile's counts) with
  * tabular figures, so a column or row of stats lines its digits up and a changing number doesn't shift; [unit], when the value has one,
  * follows it small and muted on its baseline; the label is small and muted under it. It reads to a screen reader as one item. Lay several
- * out in a row with equal weights, [horizontalAlignment] centring them under one another or starting them at a column's edge.
+ * out in a row with equal weights, [horizontalAlignment] centring them under one another or starting them at a column's edge. On a coloured
+ * panel (a place sign) the value takes the panel's content colour and [labelColor] its muted ink.
  */
 @Composable
 fun AppStat(
@@ -29,8 +31,9 @@ fun AppStat(
     unit: String? = null,
     valueStyle: TextStyle = MaterialTheme.typography.titleLarge,
     horizontalAlignment: Alignment.Horizontal = Alignment.Start,
+    labelColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val muted = labelColor
     Column(modifier.semantics(mergeDescendants = true) {}, horizontalAlignment = horizontalAlignment) {
         Row(horizontalArrangement = Arrangement.spacedBy(UNIT_GAP)) {
             Text(

@@ -1354,6 +1354,9 @@
     <string name="segment_browse_open">Open</string>
     <string name="path_kind_trail">Trail</string>
     <string name="path_kind_road">Road</string>
+    <string name="path_figure_length">Length</string>
+    <string name="path_figure_segments">Segments</string>
+    <string name="path_figure_closed">Closed</string>
     <plurals name="path_segment_count">
         <item quantity="one">%1$d segment</item>
         <item quantity="other">%1$d segments</item>
@@ -3162,6 +3165,7 @@
         <item quantity="one">From %1$d dive</item>
         <item quantity="other">From %1$d dives</item>
     </plurals>
+    <string name="dive_site_conditions_latest">Latest %1$s</string>
     <string name="dive_site_conditions_temperature">Water %1$s (%2$s to %3$s)</string>
     <string name="dive_site_conditions_visibility">Visibility %1$s</string>
     <string name="dive_site_conditions_depth">Max depth %1$s, deepest %2$s</string>
@@ -3172,6 +3176,11 @@
     <string name="dive_site_figure_radius">Radius</string>
     <string name="dive_site_figure_dives">Dives</string>
     <string name="dive_site_figure_deepest">Deepest</string>
+    <string name="dive_site_figure_water">Water</string>
+    <string name="dive_site_figure_visibility">Visibility</string>
+    <string name="dive_site_figure_typical">Typical depth</string>
+    <string name="dive_site_more_photos">+%1$s</string>
+    <string name="dive_site_photos">Photos from dives here</string>
     <string name="dive_site_summary_water">%1$s water</string>
     <string name="dive_site_summary_visibility">%1$s visibility</string>
     <string name="dive_site_summary_depth">%1$s typical depth</string>

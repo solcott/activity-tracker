@@ -90,6 +90,13 @@ object TestTags {
     /** A rated row's or legend line's rating swatch (segments/trail-ratings). */
     const val TRAIL_RATING_SWATCH = "trailRatingSwatch"
 
+    /** A place page's sign, heading its sheet (ui/card-pages). */
+    const val PLACE_SIGN = "placeSign"
+
+    /** A place sign's name, and the paved sign's centre line under it. */
+    const val PLACE_SIGN_NAME = "placeSignName"
+    const val PLACE_SIGN_CENTRE_LINE = "placeSignCentreLine"
+
     /** The card a map browse selection pins over the list. */
     const val BROWSE_SELECTION = "browseSelection"
 

@@ -12123,6 +12123,17 @@
         }
       }
     },
+    "dive_site_conditions_latest" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Latest %1$@"
+          }
+        }
+      }
+    },
     "dive_site_conditions_month" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12222,6 +12233,39 @@
         }
       }
     },
+    "dive_site_figure_typical" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typical depth"
+          }
+        }
+      }
+    },
+    "dive_site_figure_visibility" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visibility"
+          }
+        }
+      }
+    },
+    "dive_site_figure_water" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Water"
+          }
+        }
+      }
+    },
     "dive_site_kind" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12244,6 +12288,17 @@
         }
       }
     },
+    "dive_site_more_photos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+%1$@"
+          }
+        }
+      }
+    },
     "dive_site_names" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12262,6 +12317,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No dives here that you can see yet"
+          }
+        }
+      }
+    },
+    "dive_site_photos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photos from dives here"
           }
         }
       }
@@ -26100,6 +26166,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show the whole description"
+          }
+        }
+      }
+    },
+    "path_figure_closed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Closed"
+          }
+        }
+      }
+    },
+    "path_figure_length" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Length"
+          }
+        }
+      }
+    },
+    "path_figure_segments" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segments"
           }
         }
       }

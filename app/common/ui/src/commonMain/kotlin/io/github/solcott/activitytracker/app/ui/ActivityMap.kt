@@ -50,11 +50,12 @@ import org.maplibre.compose.sources.rememberGeoJsonSource
  * The map is static unless [interactive], which lets the viewer pan and zoom it (north-up) and recenter it on the route. With [onExpand], a
  * tap on the static map or its expand button calls it (`feed/route-map-viewer`). A [highlight] polyline (precision 5) is drawn over the
  * route in the accent colour, such as the stretch chosen for a new segment. [overlayTop] is the height of anything the caller draws over
- * the map's top edge, such as a segment's data credit: framing the route, first and on recenter, keeps it below that. With [cut] (a trim's
- * preview, feed/activity-trim) the route is what's cut, drawn dashed and muted, and [highlight] is what's kept, drawn in the route colour
- * over it. With [area] the line outlines a place rather than a route (a club's home area): drawn dashed in ink, as a privacy zone's ring
- * is, never the accent colour, which is for doing. Previews and tests draw [RoutePreview] instead. MapLibre's pre-1.0 API stays in these
- * map files, so its churn stays here.
+ * the map's top edge, such as a segment's data credit: framing the route, first and on recenter, keeps it below that, and [coveredBottom]
+ * what covers its bottom, such as a place page's resting sheet (ui/card-pages), which keeps it above that. With [cut] (a trim's preview,
+ * feed/activity-trim) the route is what's cut, drawn dashed and muted, and [highlight] is what's kept, drawn in the route colour over it.
+ * With [area] the line outlines a place rather than a route (a club's home area): drawn dashed in ink, as a privacy zone's ring is, never
+ * the accent colour, which is for doing. Previews and tests draw [RoutePreview] instead. MapLibre's pre-1.0 API stays in these map files,
+ * so its churn stays here.
  */
 @Composable
 @Suppress(
@@ -71,6 +72,7 @@ fun ActivityMap(
     interactive: Boolean = false,
     highlight: String? = null,
     overlayTop: Dp = 0.dp,
+    coveredBottom: Dp = 0.dp,
     cut: Boolean = false,
     area: Boolean = false,
     second: String? = null,
@@ -129,11 +131,11 @@ fun ActivityMap(
     val measured = rememberMapSize()
     val size = measured.value
     val frame: (DpSize) -> MapFrame = { dp ->
-        map.frame(dp.width.value.toDouble(), dp.height.value.toDouble(), overlayTop.value.toDouble())
+        map.frame(dp.width.value.toDouble(), dp.height.value.toDouble(), overlayTop.value.toDouble(), coveredBottom.value.toDouble())
     }
     // An interactive map frames again only for a new route, so resizing the window keeps the viewer's pan, as on iOS; a static one follows
     // its size.
-    FrameCamera(mapState, size, key1 = map.key, key2 = overlayTop, followSize = !interactive, frame = frame)
+    FrameCamera(mapState, size, key1 = map.key, key2 = overlayTop to coveredBottom, followSize = !interactive, frame = frame)
     val currentOnExpand by rememberUpdatedState(onExpand)
     val interactions =
         remember(interactive, onExpand != null) {
