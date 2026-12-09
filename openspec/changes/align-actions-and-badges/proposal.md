@@ -54,7 +54,7 @@ Our trails' Open and Closed use `StatusBadge`, never trail-sign black.
 
 ### Modified Capabilities
 - `ui/card-pages`: create-action and row-action placement, and the badge kinds.
-- `clubs/trail-stewards`: Our trails' status marks.
+- `clubs/club-page`: Our trails' status marks, and Create club in the Clubs bar.
 - `feed/batch-import`: Import activity's main action.
 - `clubs/club-events`: event state badges.
 
