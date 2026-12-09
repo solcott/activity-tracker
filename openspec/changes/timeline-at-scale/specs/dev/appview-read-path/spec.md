@@ -17,7 +17,7 @@ Reading a page of the unfiltered timeline SHALL NOT aggregate every backfilled a
 - **THEN** the viewer's timeline pages that don't reach those batches take no longer than before the import
 
 ### Requirement: A timeline page reads the shown authors' rows, not the table
-Reading a page of the timeline SHALL read activities, posts and reposts through the shown authors' own rows (each author's newest before the cursor), or through a plan the load test shows is as fast for that viewer, and SHALL NOT walk every athlete's rows and discard those of authors the viewer doesn't follow. Lookups for a page's entries (repost and quote counts, later reposts) SHALL start from the page's own rows.
+Reading a page of the timeline SHALL read activities and posts through the shown authors' own rows (each author's newest before the cursor), except where the load test shows walking every athlete's rows by position and discarding the others' is faster for that kind of viewer and page (a heavy follower; the first page of one following hundreds), and the two reads SHALL give the same rows. Lookups for a page's entries (repost and quote counts, later reposts) SHALL start from the page's own rows.
 
 #### Scenario: A viewer who follows few athletes
 - **WHEN** a viewer who follows 13 athletes reads page 11 of their timeline on a database of 100,000 athletes

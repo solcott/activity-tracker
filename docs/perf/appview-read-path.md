@@ -281,6 +281,42 @@ The same 100,000-athlete database (`LOADTEST_SKIP_SEED`), with `PageCards` (`api
 The whole-history aggregate is gone from every page; the batch window that replaced it costs 60 to 120 ms. What's left over 300 ms
 is the page query walking every activity for viewers who follow few athletes (D5), and the post and repost reads (D6).
 
+### After the per-author walk, named post authors and timeline-scoped admits (D5, D6, D3)
+
+The same database, every body identical to main's. Each column is a run of this code, one after the other, with the timeline's activity
+read forced (`LOADTEST_PER_AUTHOR`) or the tier check switched (`LOADTEST_SCOPED_ADMITS`), so the columns compare under the same load.
+"Chosen" is what landed. p50 ms:
+
+| Viewer (follows) | Page | Walk over every activity | Per author | Chosen | Chosen, `visibleTo` | Main |
+|---|---|---:|---:|---:|---:|---:|
+| average (13) | 1 | 858 | 281 | 276 | 300 | 4,450 |
+| average (13) | 11 | 9,603 | 280 | 277 | 288 | 11,779 |
+| follower of popular (14) | 1 | 633 | 313 | 307 | 340 | 3,502 |
+| sparse (233) | 1 | 232 | 221 | 178 | 195 | 2,474 |
+| sparse (233) | 2 | 311 | 259 | 254 | 294 | |
+| sparse (233) | 6 | 722 | 249 | 252 | 286 | |
+| sparse (233) | 11 | 1,035 | 223 | 226 | 259 | 5,424 |
+| importer follower (246) | 1 | 241 | 363 | 205 | 239 | 2,194 |
+| importer follower (246) | 2 | 277 | 392 | 388 | 494 | |
+| importer follower (246) | 6 | 543 | 380 | 376 | 486 | |
+| importer follower (246) | 11 | 750 | 357 | 354 | 459 | 4,622 |
+| heavy (2,007) | 1 | 318 | 1,415 | 329 | 368 | 2,111 |
+| heavy (2,007) | 11 | 330 | 1,449 | 336 | 373 | 2,652 |
+
+- **Per author (D5, `api/TimelineWalk.kt`)** reads a floor the page can't reach below from a few rows of each followed author, then their
+  rows above it. Postgres reads each author's rows whole, so the floor costs about 0.75 ms per followed author: it beats walking every
+  activity on every page for viewers following few, on deep pages for those following hundreds, and never for 2,000. Hence the choice:
+  per author on every page up to 50 follows, after the first page up to 500, and the walk above 500. Its one measured loss is the importer
+  follower's page 2 (388 ms against 277); every other page is as fast or faster.
+- **Named post authors (D6)** let the post page read `posts_author_sort_idx` instead of walking every post: 55 to 60 ms down to 5 to 17 ms
+  up to 500 follows. The repost reads (5 to 46 ms) were left alone.
+- **Timeline-scoped admits (D3)** drop the follower and block checks the timeline's own authors already pass: 4 to 21% off every viewer.
+
+Every timeline page measured is now under 400 ms p50 and 410 ms p95, and the average viewer's 277 ms. That's still over the 300 ms p95
+target for some viewers, but it's spread across statements (the per-author floor, the import-card window, likes and comments counts),
+not a walk of the table. The walking that fan-out-on-write would remove is now bounded by what the viewer follows, never by the size of
+`activities`, so these numbers don't justify fan-out-on-write.
+
 ## How to rerun it
 
 The harness lives in its own source set, `server/appview/src/loadTest`, and has its own task. `check` and `test` never run it.

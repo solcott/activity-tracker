@@ -16,23 +16,23 @@
 
 ## 3. Per-author page walk (D5)
 
-- [ ] 3.1 Tests first: timeline pages for a viewer following one, several and many athletes, two authors' activities at the same `sort_at` across a page boundary, a muted author, a block, a Mutuals activity behind a one-way follow and a batch collapsed into a card, each giving the same pages as before
-- [ ] 3.2 Implement the `LATERAL` per-author read over `(author_did, sort_at)` merged by `(sort_at, uri)`, with the index migration if the plan needs `uri` in it
-- [ ] 3.3 Measure on the 100,000-athlete seed for every viewer, heavy included; choose everyone or a measured follow-count threshold; identical bodies; land only if no viewer is slower
+- [x] 3.1 Tests first: timeline pages for a viewer following one, several and many athletes, two authors' activities at the same `sort_at` across a page boundary, a muted author, a block, a Mutuals activity behind a one-way follow and a batch collapsed into a card, each giving the same pages as before
+- [x] 3.2 Implement the `LATERAL` per-author read over `(author_did, sort_at)` merged by `(sort_at, uri)`, with the index migration if the plan needs `uri` in it
+- [x] 3.3 Measure on the 100,000-athlete seed for every viewer, heavy included; choose everyone or a measured follow-count threshold; identical bodies; land only if no viewer is slower
 
 ## 4. Post and repost reads (D6)
 
-- [ ] 4.1 Read the plans of the post page, the repost walk, `notRepostedLater`/`laterTimelineRepost` and the per-post repost and quote lookups at both sizes, and record which ones walk or check too many rows
-- [ ] 4.2 Rewrite those (per-author walks as in D5, page-URI-first lookups, anti-joins limited to the page's subjects), keeping the `feed/reposts`, `feed/posts` and `feed/quote-posts` tests passing
-- [ ] 4.3 Measure as in 2.3; identical bodies; land only if no viewer is slower
+- [x] 4.1 Read the plans of the post page, the repost walk, `notRepostedLater`/`laterTimelineRepost` and the per-post repost and quote lookups at both sizes, and record which ones walk or check too many rows
+- [x] 4.2 Rewrite those (per-author walks as in D5, page-URI-first lookups, anti-joins limited to the page's subjects), keeping the `feed/reposts`, `feed/posts` and `feed/quote-posts` tests passing
+- [x] 4.3 Measure as in 2.3; identical bodies; land only if no viewer is slower
 
 ## 5. Timeline-scoped admits (D3)
 
-- [ ] 5.1 A parity test comparing `timelineAdmits` with `admits` over every follow, approval and block state for followed authors, every tier
-- [ ] 5.2 Implement `timelineAdmits` with the follow-back form the harness picks, used only by `timeline`
-- [ ] 5.3 Measure as in 2.3 (heavy and sparse viewers first); land only if no viewer is slower, else record and revert
+- [x] 5.1 A parity test comparing `timelineAdmits` with `admits` over every follow, approval and block state for followed authors, every tier
+- [x] 5.2 Implement `timelineAdmits` with the follow-back form the harness picks, used only by `timeline`
+- [x] 5.3 Measure as in 2.3 (heavy and sparse viewers first); land only if no viewer is slower, else record and revert
 
 ## 6. Finish
 
-- [ ] 6.1 `:server-appview:test`, detekt and ktfmt pass
-- [ ] 6.2 Record the outcome in `docs/perf/appview-read-path.md` at both sizes, including whether the numbers justify fan-out-on-write, and update `.agents/rules/appview.md`'s timeline, import-card and repost notes if the code changed
+- [x] 6.1 `:server-appview:test`, detekt and ktfmt pass
+- [x] 6.2 Record the outcome in `docs/perf/appview-read-path.md` at both sizes, including whether the numbers justify fan-out-on-write, and update `.agents/rules/appview.md`'s timeline, import-card and repost notes if the code changed
