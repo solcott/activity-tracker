@@ -21,8 +21,22 @@ struct ActivityDefaultsView: View {
                 // Nothing to choose from until the defaults are read, as the shared page.
                 FormErrorSection(error)
             }
+            sharing
         }
         .pageTitle(Text(.settingsActivityDefaults))
+    }
+
+    /// Whether Public activities are shared with other apps as for-my.space records (feed/formy-mirror).
+    private var sharing: some View {
+        let texts = SettingsTexts.shared
+        return Section {
+            SettingSwitchRow(
+                title: Text(.settingsSharing), isOn: state.shareWithOtherApps == true, enabled: state.canChangeSharing,
+                explanation: texts.sharingExplanation, note: texts.sharingStatus(state: state)
+            ) { state.eventSink(ActivityDefaultsEvent.SharingChanged(on: $0)) }
+        } header: {
+            SectionHeader(Text(.settingsSharingHeading))
+        }
     }
 
     @ViewBuilder private func content(_ defaults: VisibilityFields) -> some View {

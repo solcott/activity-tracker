@@ -146,7 +146,7 @@ object ActivityDefaultsSamples {
         )
 
     val default: ActivityDefaultsState
-        get() = ActivityDefaultsState(defaults = defaults, saving = false, error = null, eventSink = {})
+        get() = ActivityDefaultsState(defaults = defaults, saving = false, error = null, shareWithOtherApps = false, eventSink = {})
 
     val all: Map<String, ActivityDefaultsState>
         get() =
@@ -169,6 +169,9 @@ object ActivityDefaultsSamples {
                     ),
                 "saveFailed" to default.copy(error = UiError(UiError.Kind.SaveSettings)),
                 "saveWaiting" to default.copy(saveWaiting = true),
+                // Shared with other apps as for-my.space records (feed/formy-mirror), and a grant from before the setting.
+                "sharing" to default.copy(shareWithOtherApps = true),
+                "sharingSignInAgain" to default.copy(canUseSharing = false),
             )
 }
 

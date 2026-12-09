@@ -1,5 +1,8 @@
 package io.github.solcott.activitytracker.app.settings
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithTag
@@ -65,5 +68,18 @@ class ActivityDefaultsUiTest {
     fun aChangeWaitingToUploadSaysSo() = runComposeUiTest {
         setContent { AppPreview { ActivityDefaultsUi(ActivityDefaultsSamples.all.getValue("saveWaiting")) } }
         onNodeWithText("Your last change here is waiting to upload", substring = true).assertExists()
+    }
+
+    /** feed/formy-mirror: the switch sends the choice, and a session from before the setting is told to sign in again. */
+    @Test
+    fun theShareSwitchTurnsSharingOnAndAnOldSessionIsToldToSignInAgain() = runComposeUiTest {
+        val events = mutableListOf<ActivityDefaultsEvent>()
+        var state by mutableStateOf(ActivityDefaultsSamples.default.copy(eventSink = { events += it }))
+        setContent { AppPreview { ActivityDefaultsUi(state) } }
+        onNodeWithText("Share Public activities with other apps").performScrollTo().performClick()
+        assertEquals(ActivityDefaultsEvent.SharingChanged(true), events.last())
+        state = ActivityDefaultsSamples.all.getValue("sharingSignInAgain")
+        onNodeWithText("Sign in again to share with other apps.").performScrollTo().assertExists()
+        onNodeWithText("Share Public activities with other apps").assertIsNotEnabled()
     }
 }

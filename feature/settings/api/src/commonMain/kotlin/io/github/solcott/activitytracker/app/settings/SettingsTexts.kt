@@ -113,6 +113,18 @@ object SettingsTexts {
     val matchingExplanation: ExplanationText
         get() = ExplanationText(AppText.named("settings_segments_matching_line"), AppText.named("settings_segments_matching_more"))
 
+    /** What sharing Public activities with other apps does (feed/formy-mirror), as one line and the rest under More. */
+    val sharingExplanation: ExplanationText
+        get() = ExplanationText(AppText.named("settings_sharing_line"), AppText.named("settings_sharing_more"))
+
+    /** What stands in for sharing's explanation while it applies: to sign in again, or that it is saving; else null. */
+    fun sharingStatus(state: ActivityDefaultsState): AppText? =
+        when {
+            !state.canUseSharing -> AppText.named("settings_sharing_sign_in_again")
+            state.savingSharing -> AppText.named("settings_saving")
+            else -> null
+        }
+
     /** What showing on segment leaderboards means, in a line. */
     val leaderboardsExplanation: ExplanationText
         get() = ExplanationText(AppText.named("settings_segments_leaderboards_line"))

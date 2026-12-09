@@ -27,7 +27,7 @@ class ActivityDefaultsPresenterTest {
     fun backPops() = runTest {
         val repos = fixture.repos()
         val navigator = FakeNavigator(ActivityDefaultsScreen)
-        presenterTestOf({ ActivityDefaultsPresenter(navigator, repos.defaults) }) {
+        presenterTestOf({ ActivityDefaultsPresenter(navigator, repos.defaults, repos.sharePrefs) }) {
             awaitItem().eventSink(ActivityDefaultsEvent.Back)
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
@@ -37,7 +37,7 @@ class ActivityDefaultsPresenterTest {
     @Test
     fun defaultVisibilitiesSaveCappedAndReload() = runTest {
         val repos = fixture.repos()
-        presenterTestOf({ ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults) }) {
+        presenterTestOf({ ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults, repos.sharePrefs) }) {
             val loaded = awaitUntil { it.defaults != null }
             assertEquals(Visibility.PUBLIC, loaded.defaults?.activity, "never set: Public")
             assertEquals(
@@ -65,7 +65,7 @@ class ActivityDefaultsPresenterTest {
 
         // Opening the page again, in a new session, reads them back.
         val again = fixture.repos()
-        presenterTestOf({ ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), again.defaults) }) {
+        presenterTestOf({ ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), again.defaults, again.sharePrefs) }) {
             val reloaded = awaitUntil { it.defaults != null }.defaults
             assertEquals(Visibility.MUTUALS, reloaded?.activity)
             assertEquals(Visibility.SELF, reloaded?.tierOf(DetailCategory.HEART_RATE))
@@ -77,7 +77,7 @@ class ActivityDefaultsPresenterTest {
     fun narrowingTheActivityDefaultCapsTheCategories() = runTest {
         fixture.activityDefaults = """{"visibility":"followers","details":{"calories":"followers"}}"""
         val repos = fixture.repos()
-        presenterTestOf({ ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults) }) {
+        presenterTestOf({ ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults, repos.sharePrefs) }) {
             val defaults = awaitUntil { it.defaults != null }.defaults!!
             // A save only queues and shows the change (the outbox sends it), so `saving` may come and go between two states: wait for
             // the change itself.
@@ -92,7 +92,7 @@ class ActivityDefaultsPresenterTest {
     @Test
     fun aChangeOfflineShowsAtOnceSaysItsWaitingAndIsSentLater() = runTest {
         val repos = fixture.repos()
-        presenterTestOf({ ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults) }) {
+        presenterTestOf({ ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults, repos.sharePrefs) }) {
             val loaded = awaitUntil { it.defaults != null }
             fixture.failWrites = true
             loaded.defaults!!.eventSink(VisibilityEvent.CategoryChanged(DetailCategory.HEART_RATE, Visibility.SELF))
@@ -114,7 +114,7 @@ class ActivityDefaultsPresenterTest {
         // A session whose grant lists the athlete's spaces but not the defaults record.
         fixture.scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}"
         val repos = fixture.repos()
-        presenterTestOf({ ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults) }) {
+        presenterTestOf({ ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults, repos.sharePrefs) }) {
             awaitUntil { it.defaults != null }.defaults!!.eventSink(VisibilityEvent.ActivityChanged(Visibility.SELF))
             val failed = awaitUntil { it.error != null && !it.saving }
             assertEquals(UiError.Kind.SignInAgain, failed.error?.kind)
@@ -127,7 +127,7 @@ class ActivityDefaultsPresenterTest {
     @Test
     fun twoQuickChangesAreSentInOrder() = runTest {
         val repos = fixture.repos()
-        presenterTestOf({ ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults) }) {
+        presenterTestOf({ ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults, repos.sharePrefs) }) {
             val defaults = awaitUntil { it.defaults != null }.defaults!!
             defaults.eventSink(VisibilityEvent.ActivityChanged(Visibility.SELF))
             awaitUntil { !it.saving && it.defaults?.activity == Visibility.SELF }
@@ -141,5 +141,35 @@ class ActivityDefaultsPresenterTest {
             Visibility.MUTUALS,
             AtJson.parseToJsonElement(fixture.activityDefaults!!).jsonObject.getValue("visibility").jsonPrimitive.content,
         )
+    }
+
+    @Test
+    fun sharingWithOtherAppsStartsOffAndTurningItOnIsSavedToSelf() = runTest {
+        val repos = fixture.repos()
+        presenterTestOf({ ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults, repos.sharePrefs) }) {
+            val off = awaitUntil { it.shareWithOtherApps != null }
+            assertEquals(false, off.shareWithOtherApps, "never set: off")
+            assertTrue(off.canChangeSharing)
+            off.eventSink(ActivityDefaultsEvent.SharingChanged(true))
+            val on = awaitUntil { it.shareWithOtherApps == true && !it.savingSharing }
+            assertNull(on.error)
+            cancelAndIgnoreRemainingEvents()
+        }
+        repos.activities.sync()
+        val record = AtJson.parseToJsonElement(requireNotNull(fixture.sharePrefs) { "saved" }).jsonObject
+        assertEquals("true", record.getValue("formy").jsonPrimitive.content)
+    }
+
+    @Test
+    fun aSessionWhoseGrantPredatesSharingCantTurnItOn() = runTest {
+        // A session whose grant lists the athlete's spaces but not the share setting.
+        fixture.scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}"
+        val repos = fixture.repos()
+        presenterTestOf({ ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults, repos.sharePrefs) }) {
+            val state = awaitUntil { it.defaults != null }
+            assertFalse(state.canUseSharing)
+            assertFalse(state.canChangeSharing)
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 }

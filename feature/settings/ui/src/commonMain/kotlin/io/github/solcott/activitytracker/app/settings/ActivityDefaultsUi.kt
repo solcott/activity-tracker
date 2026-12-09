@@ -29,6 +29,8 @@ import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.detail_visibility_heading
 import io.github.solcott.activitytracker.composeApp.resources.settings_activity_defaults
 import io.github.solcott.activitytracker.composeApp.resources.settings_defaults_activity
+import io.github.solcott.activitytracker.composeApp.resources.settings_sharing
+import io.github.solcott.activitytracker.composeApp.resources.settings_sharing_heading
 import io.github.solcott.activitytracker.data.di.SessionScope
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
@@ -55,6 +57,7 @@ fun ActivityDefaultsUi(state: ActivityDefaultsState, modifier: Modifier = Modifi
         ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (state.saveWaiting) SaveWaitingNote()
             state.defaults?.let { Defaults(state, it) }
+            Sharing(state)
             state.error?.let { ErrorText(it) }
         }
     }
@@ -102,6 +105,21 @@ private fun Defaults(state: ActivityDefaultsState, defaults: VisibilityFields, m
         // Followers' meaning while it's chosen anywhere, then saving, or why nothing can be chosen, in place of the page's explanation.
         VisibilityTexts.followersExplanation(defaults)?.let { Explanation(it, Modifier.padding(horizontal = 16.dp)) }
         SettingNote(SettingsTexts.defaultsExplanation, status, Modifier.padding(horizontal = 16.dp), inCard = false)
+    }
+}
+
+/** Whether Public activities are shared with other apps as for-my.space records (feed/formy-mirror). */
+@Composable
+private fun Sharing(state: ActivityDefaultsState, modifier: Modifier = Modifier) {
+    SettingsCard(stringResource(Res.string.settings_sharing_heading), modifier) {
+        SettingSwitch(
+            stringResource(Res.string.settings_sharing),
+            state.shareWithOtherApps == true,
+            state.canChangeSharing,
+            { state.eventSink(ActivityDefaultsEvent.SharingChanged(it)) },
+            SettingsTexts.sharingExplanation,
+            SettingsTexts.sharingStatus(state),
+        )
     }
 }
 

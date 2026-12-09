@@ -79,6 +79,7 @@ typealias SettingsMatch = SettingsPackage.SettingsMatch
 typealias SettingsResultGroup = SettingsPackage.SettingsResultGroup
 typealias ZonesMap = SettingsPackage.ZonesMap
 typealias ActivityDefaultsScreen = SettingsPackage.ActivityDefaultsScreen
+typealias ActivityDefaultsEvent = SettingsPackage.ActivityDefaultsEvent
 typealias ActivityDefaultsState = SettingsPackage.ActivityDefaultsState
 typealias SegmentsAndGroupsScreen = SettingsPackage.SegmentsAndGroupsScreen
 typealias SegmentsAndGroupsState = SettingsPackage.SegmentsAndGroupsState

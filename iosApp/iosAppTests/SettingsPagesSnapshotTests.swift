@@ -13,7 +13,7 @@ struct SettingsPagesSnapshotTests {
     /// A phone's width and the whole of Activity defaults' form, down to the note and a failure at its end.
     private let wholeForm = CGSize(width: Snapshots.screen.width, height: 1_500)
 
-    @Test(arguments: ["loaded", "loading", "locked", "saveFailed", "saving", "capped", "saveWaiting"])
+    @Test(arguments: ["loaded", "loading", "locked", "saveFailed", "saving", "capped", "saveWaiting", "sharing", "sharingSignInAgain"])
     func activityDefaults(sample: String) throws {
         let state = try #require(Samples.activityDefaults[sample])
         assertAppSnapshot(of: NavigationStack { ActivityDefaultsView(state: state) }, size: wholeForm, named: sample)
@@ -38,7 +38,10 @@ struct SettingsPagesSnapshotTests {
     }
 
     @Test func everySampleHasASnapshot() {
-        #expect(Set(Samples.activityDefaults.keys) == ["loaded", "loading", "locked", "saveFailed", "saving", "capped", "saveWaiting"])
+        #expect(
+            Set(Samples.activityDefaults.keys) == [
+                "loaded", "loading", "locked", "saveFailed", "saving", "capped", "saveWaiting", "sharing", "sharingSignInAgain",
+            ])
         #expect(Set(Samples.segmentsAndGroups.keys) == ["loaded", "loading", "signInAgain", "saveFailed", "saveWaiting"])
         #expect(Set(Samples.clubsSettings.keys) == ["loaded", "loading", "failed", "refreshing", "refreshFailed"])
         #expect(

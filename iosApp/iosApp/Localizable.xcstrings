@@ -10011,6 +10011,17 @@
         }
       }
     },
+    "delete_activity_message_with" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@"
+          }
+        }
+      }
+    },
     "delete_activity_only_this" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10018,6 +10029,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete only this one"
+          }
+        }
+      }
+    },
+    "delete_activity_other_app" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another app keeps a copy of this activity in your account, and it will be deleted too."
+          }
+        }
+      }
+    },
+    "delete_activity_other_app_named" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The copy %1$@ keeps in your account will be deleted too."
           }
         }
       }
@@ -32524,6 +32557,61 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sign in again to use segments."
+          }
+        }
+      }
+    },
+    "settings_sharing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share Public activities with other apps"
+          }
+        }
+      }
+    },
+    "settings_sharing_heading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other apps"
+          }
+        }
+      }
+    },
+    "settings_sharing_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puts a summary of each Public activity in your repo as a for-my.space record, so other fitness apps can show it."
+          }
+        }
+      }
+    },
+    "settings_sharing_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It holds what your Public activity already shows: the sport, start, distance, time, a simplified route and the figures you made public. Never your original files, followers-only details or anything private. Turning this off deletes every record this app shared; records other apps wrote stay theirs."
+          }
+        }
+      }
+    },
+    "settings_sharing_sign_in_again" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in again to share with other apps."
           }
         }
       }

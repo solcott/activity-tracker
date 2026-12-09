@@ -673,6 +673,8 @@
     <string name="settings_privacy_zones_ends">%1$s, start and end hidden</string>
     <string name="settings_segments_heading">Segments</string>
     <string name="settings_segments_matching">Find segments on my activities</string>
+    <string name="settings_sharing_heading">Other apps</string>
+    <string name="settings_sharing">Share Public activities with other apps</string>
     <string name="settings_segments_leaderboards">Show me on segment leaderboards</string>
     <string name="settings_segments_brackets">Show me on age, weight and gender leaderboards</string>
     <string name="settings_segments_brackets_help">Shares only your age group, weight class and gender with the app's server, never your birth date or weight, even if they're Only me. Anyone who can see your times can see which of these boards you're on.</string>
@@ -889,6 +891,9 @@
     <string name="settings_groups_connected_line">With people you follow or who follow you</string>
     <string name="settings_groups_anyone_line">With anyone who also chose to be grouped</string>
     <!-- Explanations as one line, then More (DESIGN.md "Explanations"). -->
+    <string name="settings_sharing_line">Puts a summary of each Public activity in your repo as a for-my.space record, so other fitness apps can show it.</string>
+    <string name="settings_sharing_more">It holds what your Public activity already shows: the sport, start, distance, time, a simplified route and the figures you made public. Never your original files, followers-only details or anything private. Turning this off deletes every record this app shared; records other apps wrote stay theirs.</string>
+    <string name="settings_sharing_sign_in_again">Sign in again to share with other apps.</string>
     <string name="settings_segments_matching_line">Shares a copy of your routes, without your privacy zones, with the app's server to find the segments you've done.</string>
     <string name="settings_segments_matching_more">Hidden starts and ends are removed too, and no one else sees it. Your times can appear on segment leaderboards to people who may see those activities. Turning this off deletes those copies.</string>
     <string name="settings_segments_leaderboards_line">Your times show on a segment's board to people who may see those activities.</string>
@@ -1982,6 +1987,9 @@
     <string name="detail_delete">Delete</string>
     <string name="delete_activity_title">Delete this activity?</string>
     <string name="delete_activity_message">Its likes and comments go with it. This can't be undone.</string>
+    <string name="delete_activity_message_with">%1$s %2$s</string>
+    <string name="delete_activity_other_app">Another app keeps a copy of this activity in your account, and it will be deleted too.</string>
+    <string name="delete_activity_other_app_named">The copy %1$s keeps in your account will be deleted too.</string>
     <string name="comment_more">More for this comment</string>
     <string name="delete_comment_title">Delete this comment?</string>
     <string name="delete_comment_message">It's removed for everyone who can see it. This can't be undone.</string>
