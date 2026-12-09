@@ -127,9 +127,17 @@ class WorkerLock private constructor(private val connection: Connection?, privat
                     "AND l.database = (SELECT oid FROM pg_database WHERE datname = current_database()) " +
                     "AND l.classid::bigint = ${KEY ushr Int.SIZE_BITS} AND l.objid::bigint = ${KEY and LOW_BITS}",
             ) { rs ->
-                if (rs.next()) rs.getString(1)?.removePrefix(TAG_PREFIX)?.takeIf { it.isNotBlank() } else null
+                if (rs.next()) machineOf(rs.getString(1)) else null
             }
         }
+
+        /**
+         * The machine a lock connection's [applicationName] names, as [acquire] tagged it; null for any other name. An untagged one (a
+         * holder that named no machine, such as an older version mid-deploy) is the driver's default, never a machine id, so the admin site
+         * answers unavailable rather than replaying requests to a machine that doesn't exist.
+         */
+        internal fun machineOf(applicationName: String?): String? =
+            applicationName?.takeIf { it.startsWith(TAG_PREFIX) }?.removePrefix(TAG_PREFIX)?.takeIf { it.isNotBlank() }
 
         private fun name(connection: Connection, machine: String) =
             connection.prepareStatement("SELECT set_config('application_name', ?, false)").use { statement ->
