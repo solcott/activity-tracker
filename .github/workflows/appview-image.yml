@@ -1,7 +1,8 @@
 name: AppView image
 
 # Publishes the AppView's container image (docker/appview.Dockerfile) to the GitHub Container Registry for every commit on main whose CI
-# passed, so whatever host runs it pulls a tested build: ghcr.io/<owner>/<repo>/appview, tagged with the full commit SHA and `latest`.
+# passed, so whatever host runs it pulls a tested build: ghcr.io/<owner>/<repo>/appview, tagged with the full commit SHA and `latest`,
+# and the daily database dump's ghcr.io/<owner>/<repo>/appview-backup alike. .github/workflows/appview-deploy.yml deploys the first.
 on:
   workflow_run:
     workflows: [CI]
@@ -60,3 +61,20 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      # The daily off-provider dump's image (docker/appview-backup.Dockerfile), tagged alike: scripts/fly-setup.sh schedules it.
+      - id: backup-meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}/appview-backup
+          tags: |
+            type=raw,value=${{ github.event.workflow_run.head_sha || github.sha }}
+            type=raw,value=latest
+
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: docker/appview-backup.Dockerfile
+          push: true
+          tags: ${{ steps.backup-meta.outputs.tags }}
+          labels: ${{ steps.backup-meta.outputs.labels }}
