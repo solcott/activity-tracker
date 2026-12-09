@@ -131,6 +131,7 @@ import io.github.solcott.activitytracker.lexicon.atgrp.InboxSpaceType
 import io.github.solcott.activitytracker.lexicon.atgrp.MembersSpaceType
 import io.github.solcott.activitytracker.lexicon.atgrp.MetaSpaceType
 import io.github.solcott.activitytracker.lexicon.community.CalendarCollectionSpaceType
+import io.github.solcott.activitytracker.lexicon.formy.FormyActivityRecord
 
 /**
  * Every NSID this app defines. [NAMESPACE] is a placeholder: rename it here (and the `lexicons/` directory + `id` fields) before any real
@@ -525,6 +526,16 @@ object Nsid {
     const val ATGRP_MOD_QUERY_SELF_HISTORY = "org.atgrp.mod.querySelfHistory"
     const val ATGRP_MOD_DEFS = "org.atgrp.mod.defs"
 
+    /*
+     * for-my.space (`space.for-my.*`, mirrored in `lexicon/formy`), the app-neutral activity record other atproto fitness apps write. Not
+     * ours: it keeps its own names whatever NAMESPACE becomes.
+     */
+    /**
+     * Another app's activity in an athlete's repo (feed/formy-activities), indexed from the firehose for athletes with an [ACTOR_PROFILE]
+     * and shown read-only; a copy in a space is ignored. The AppView never writes it.
+     */
+    const val FORMY_ACTIVITY = FormyActivityRecord.TYPE
+
     /** A label written as a record in a space (atproto Spaces): how a club moderates its own spaces (clubs/club-moderation). */
     const val LABEL_RECORD = "com.atproto.label.record"
 
@@ -552,5 +563,6 @@ object Nsid {
             GRAPH_FOLLOW_APPROVAL,
             BSKY_GRAPH_BLOCK,
             ATGRP_DECLARATION,
+            FORMY_ACTIVITY,
         )
 }

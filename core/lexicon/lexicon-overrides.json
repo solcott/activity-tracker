@@ -14,12 +14,14 @@
     "com.atproto.label.defs#labelValueDefinition": "io.github.solcott.activitytracker.lexicon.atproto.LabelValueDefinition",
     "app.bsky.richtext.facet": "io.github.solcott.activitytracker.lexicon.app.RichTextFacet",
     "org.atgrp.internal.defs#actorView": "io.github.solcott.activitytracker.lexicon.atgrp.AtgrpActorView",
-    "org.atgrp.internal.defs#modRecordView": "io.github.solcott.activitytracker.lexicon.atgrp.ModRecordView"
+    "org.atgrp.internal.defs#modRecordView": "io.github.solcott.activitytracker.lexicon.atgrp.ModRecordView",
+    "com.atproto.label.defs#selfLabels": "kotlinx.serialization.json.JsonObject"
   },
   "packages": {
     "app.activitytracker": "io.github.solcott.activitytracker.lexicon.app",
     "org.atgrp": "io.github.solcott.activitytracker.lexicon.atgrp",
-    "community.lexicon": "io.github.solcott.activitytracker.lexicon.community"
+    "community.lexicon": "io.github.solcott.activitytracker.lexicon.community",
+    "space.for-my": "io.github.solcott.activitytracker.lexicon.formy"
   },
   "generated": [
     "app.activitytracker.actor",
@@ -32,7 +34,8 @@
     "app.activitytracker.place",
     "app.activitytracker.space",
     "community.lexicon",
-    "org.atgrp"
+    "org.atgrp",
+    "space.for-my"
   ],
   "defs": {
     "app.activitytracker.actor.activityDefaults#details": {
@@ -2438,6 +2441,92 @@
     "org.atgrp.space": {
       "kotlin": "SpaceIndexRecord",
       "reason": "Named for what it is: an entry in the group's space index."
+    },
+    "space.for-my.activity": {
+      "kotlin": "FormyActivityRecord",
+      "reason": "Named for the shared lexicon, apart from our own feed.activity's ActivityRecord.",
+      "fields": {
+        "utcOffsetMinutes": {
+          "long": true,
+          "reason": "64-bit in the lexicon, and another app's record isn't checked by us before it's read: a larger value than Int holds would otherwise fail the whole record."
+        },
+        "movingTime": {
+          "long": true,
+          "reason": "64-bit in the lexicon, and another app's record isn't checked by us before it's read: a larger value than Int holds would otherwise fail the whole record."
+        },
+        "elapsedTime": {
+          "long": true,
+          "reason": "64-bit in the lexicon, and another app's record isn't checked by us before it's read: a larger value than Int holds would otherwise fail the whole record."
+        },
+        "officialTimeMs": {
+          "long": true,
+          "reason": "64-bit in the lexicon, and another app's record isn't checked by us before it's read: a larger value than Int holds would otherwise fail the whole record."
+        },
+        "labels": {
+          "unread": true,
+          "reason": "A union of com.atproto.label.defs#selfLabels, which nothing here generates; the app doesn't show another app's self-labels yet."
+        }
+      }
+    },
+    "space.for-my.defs#lap": {
+      "fields": {
+        "startOffsetMs": {
+          "long": true,
+          "reason": "64-bit in the lexicon, and another app's record isn't checked by us before it's read: a larger value than Int holds would otherwise fail the whole record."
+        },
+        "elapsedTimeMs": {
+          "long": true,
+          "reason": "64-bit in the lexicon, and another app's record isn't checked by us before it's read: a larger value than Int holds would otherwise fail the whole record."
+        },
+        "movingTimeMs": {
+          "long": true,
+          "reason": "64-bit in the lexicon, and another app's record isn't checked by us before it's read: a larger value than Int holds would otherwise fail the whole record."
+        },
+        "lengths": {
+          "long": true,
+          "reason": "64-bit in the lexicon, and another app's record isn't checked by us before it's read: a larger value than Int holds would otherwise fail the whole record."
+        },
+        "strokes": {
+          "long": true,
+          "reason": "64-bit in the lexicon, and another app's record isn't checked by us before it's read: a larger value than Int holds would otherwise fail the whole record."
+        },
+        "avgHeartRate": {
+          "long": true,
+          "reason": "64-bit in the lexicon, and another app's record isn't checked by us before it's read: a larger value than Int holds would otherwise fail the whole record."
+        }
+      }
+    },
+    "space.for-my.defs#metrics": {
+      "fields": {
+        "avgHeartRate": {
+          "long": true,
+          "reason": "64-bit in the lexicon, and another app's record isn't checked by us before it's read: a larger value than Int holds would otherwise fail the whole record."
+        },
+        "maxHeartRate": {
+          "long": true,
+          "reason": "64-bit in the lexicon, and another app's record isn't checked by us before it's read: a larger value than Int holds would otherwise fail the whole record."
+        },
+        "avgPower": {
+          "long": true,
+          "reason": "64-bit in the lexicon, and another app's record isn't checked by us before it's read: a larger value than Int holds would otherwise fail the whole record."
+        },
+        "maxPower": {
+          "long": true,
+          "reason": "64-bit in the lexicon, and another app's record isn't checked by us before it's read: a larger value than Int holds would otherwise fail the whole record."
+        },
+        "weightedAvgPower": {
+          "long": true,
+          "reason": "64-bit in the lexicon, and another app's record isn't checked by us before it's read: a larger value than Int holds would otherwise fail the whole record."
+        },
+        "calories": {
+          "long": true,
+          "reason": "64-bit in the lexicon, and another app's record isn't checked by us before it's read: a larger value than Int holds would otherwise fail the whole record."
+        },
+        "totalWork": {
+          "long": true,
+          "reason": "64-bit in the lexicon, and another app's record isn't checked by us before it's read: a larger value than Int holds would otherwise fail the whole record."
+        }
+      }
     }
   }
 }
