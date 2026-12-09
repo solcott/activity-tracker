@@ -4,9 +4,12 @@ import androidx.compose.runtime.Immutable
 import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
+import io.github.solcott.activitytracker.app.PublishesNew
 import io.github.solcott.activitytracker.app.RouteMap
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
 import io.github.solcott.activitytracker.textfield.TextFieldState
@@ -57,15 +60,29 @@ data class CreateSegmentState(
     /** The athlete has created as many segments as they may today. */
     val limitReached: Boolean = false,
     /** Checking and publishing. */
-    val publishing: Boolean = false,
+    override val publishing: Boolean = false,
     /** Why the last check or publish failed; never a loading failure, which is [content]'s. */
     val actionError: UiError? = null,
     /** The one strip open (Stretch at first, and again when the stretch can't be a segment); null with all closed. */
     val openStrip: CreateSegmentStrip? = CreateSegmentStrip.Stretch,
+    /** The athlete's units, which the publish bar's line gives a stretch's length in. */
+    val units: UnitSystem = UnitSystem.Metric,
     val eventSink: (CreateSegmentEvent) -> Unit = {},
-) : CircuitUiState {
+) : CircuitUiState, PublishesNew {
+    /** The publish bar's first line ([CreateSegmentTexts.barTitle]). */
+    override val publishTitle: AppText
+        get() = CreateSegmentTexts.barTitle
+
+    /** The publish bar's second line ([CreateSegmentTexts.barLine]). */
+    override val publishLine: AppText
+        get() = CreateSegmentTexts.barLine(this, units)
+
+    /** Publish, or Publishing… while it runs. */
+    override val publishLabel: AppText
+        get() = CreatePlaceTexts.publish(publishing)
+
     /** A stretch that can be a segment, a name, and nothing pending. */
-    val canPublish: Boolean
+    override val canPublish: Boolean
         get() = selection is SelectionCheck.Ok && named && !publishing && !limitReached
 
     /** Whether [strip] is the one open. */

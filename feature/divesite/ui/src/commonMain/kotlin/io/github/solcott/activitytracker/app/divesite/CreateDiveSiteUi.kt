@@ -14,12 +14,12 @@ import io.github.solcott.activitytracker.app.segment.CreatePlaceMapCard
 import io.github.solcott.activitytracker.app.segment.CreatePlaceMessage
 import io.github.solcott.activitytracker.app.segment.CreatePlaceNameStrip
 import io.github.solcott.activitytracker.app.segment.CreatePlaceNotices
-import io.github.solcott.activitytracker.app.segment.CreatePlacePublishBar
 import io.github.solcott.activitytracker.app.segment.CreatePlaceTexts
 import io.github.solcott.activitytracker.app.segment.CreatePlaceVisibilityStrip
 import io.github.solcott.activitytracker.app.ui.ActivityMap
 import io.github.solcott.activitytracker.app.ui.EditFormScaffold
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
+import io.github.solcott.activitytracker.app.ui.PublishBar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSlider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
@@ -51,7 +51,7 @@ fun CreateDiveSiteUi(state: CreateDiveSiteState, modifier: Modifier = Modifier) 
         loadError = state.loadErrorKind,
         onRetry = { state.eventSink(CreateDiveSiteEvent.Retry) },
         showsSaveBar = state.showsForm,
-        saveBar = { inPane -> PublishBar(state, inPane) },
+        saveBar = { inPane -> PublishBar(state, onPublish = { state.eventSink(CreateDiveSiteEvent.Publish) }, inPane = inPane) },
         modifier = modifier,
     ) {
         val unavailable = state.unavailable
@@ -61,18 +61,6 @@ fun CreateDiveSiteUi(state: CreateDiveSiteState, modifier: Modifier = Modifier) 
             outline != null -> Form(state, outline)
         }
     }
-}
-
-@Composable
-private fun PublishBar(state: CreateDiveSiteState, inPane: Boolean) {
-    CreatePlacePublishBar(
-        title = CreateDiveSiteTexts.barTitle.string(),
-        line = CreateDiveSiteTexts.barLine(state).string(),
-        publishing = state.publishing,
-        enabled = state.canPublish,
-        inPane = inPane,
-        onPublish = { state.eventSink(CreateDiveSiteEvent.Publish) },
-    )
 }
 
 @Composable

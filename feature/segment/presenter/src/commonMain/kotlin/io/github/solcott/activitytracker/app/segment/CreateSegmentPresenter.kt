@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.segment
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -28,6 +29,7 @@ import io.github.solcott.activitytracker.data.segments.SegmentPublisher
 import io.github.solcott.activitytracker.data.segments.SegmentRepository
 import io.github.solcott.activitytracker.data.segments.SegmentRoute
 import io.github.solcott.activitytracker.data.segments.SegmentSelection
+import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.SegmentSport
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
@@ -49,7 +51,9 @@ fun CreateSegmentPresenter(
     privacy: PrivacyZones,
     segments: SegmentRepository,
     publisher: SegmentPublisher,
+    units: UnitsRepository,
 ): CreateSegmentState {
+    val unitSystem by units.units.collectAsState()
     val uri = AtUri(screen.activityUri)
     // Retained, so coming back from a duplicate segment shows the route at once. The zones are read fresh, since they cut a line that will
     // be public.
@@ -119,6 +123,7 @@ fun CreateSegmentPresenter(
         publishing = flights.isRunning(CreateSegmentEvent.Publish),
         actionError = checks.error,
         openStrip = openStrip,
+        units = unitSystem,
     ) { event ->
         when (event) {
             CreateSegmentEvent.Back -> navigator.pop()

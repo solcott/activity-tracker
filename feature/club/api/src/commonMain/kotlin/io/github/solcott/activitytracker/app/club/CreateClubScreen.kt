@@ -5,6 +5,7 @@ import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.MapCameraRequest
+import io.github.solcott.activitytracker.app.PublishesNew
 import io.github.solcott.activitytracker.app.SegmentsMap
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.text.AppText
@@ -91,7 +92,27 @@ data class CreateClubState(
     val savedAvatar: String? = null,
     val savedCover: String? = null,
     val eventSink: (CreateClubEvent) -> Unit = {},
-) : CircuitUiState {
+) : CircuitUiState, PublishesNew {
+    /** The bar's first line: what pressing it does ([CreateClubTexts.barTitle]). */
+    override val publishTitle: AppText
+        get() = CreateClubTexts.barTitle(editing)
+
+    /** The bar's second line: why it can't yet, or what it makes ([CreateClubTexts.barLine]). */
+    override val publishLine: AppText
+        get() = CreateClubTexts.barLine(this)
+
+    /** Create club, or Save in Edit profile. */
+    override val publishLabel: AppText
+        get() = CreateClubTexts.submit(editing)
+
+    /** Creating or saving. */
+    override val publishing: Boolean
+        get() = creating
+
+    /** The bar's action can be pressed ([canSubmit]). */
+    override val canPublish: Boolean
+        get() = canSubmit
+
     /** Every sport group a club may ride, in the app's order. */
     val sportOptions: ImmutableList<String>
         get() = SegmentSportGroup.all.toImmutableList()

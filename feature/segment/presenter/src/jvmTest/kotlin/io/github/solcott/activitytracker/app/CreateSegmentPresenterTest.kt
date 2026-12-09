@@ -58,7 +58,9 @@ class CreateSegmentPresenterTest : ActivityTestBase() {
         block: suspend app.cash.turbine.ReceiveTurbine<CreateSegmentState>.(Repos) -> Unit,
     ) {
         val r = repos()
-        presenterTestOf({ CreateSegmentPresenter(createScreen, navigator, r.feed, r.activities, r.privacy, r.segments, r.publisher) }) {
+        presenterTestOf({
+            CreateSegmentPresenter(createScreen, navigator, r.feed, r.activities, r.privacy, r.segments, r.publisher, r.units)
+        }) {
             block(r)
             cancelAndIgnoreRemainingEvents()
         }
@@ -368,6 +370,7 @@ class CreateSegmentPresenterTest : ActivityTestBase() {
                         r.privacy,
                         r.segments,
                         r.publisher,
+                        r.units,
                     )
                 else CreateSegmentState()
             }

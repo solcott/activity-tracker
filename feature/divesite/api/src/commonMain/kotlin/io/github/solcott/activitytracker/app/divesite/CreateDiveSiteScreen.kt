@@ -4,9 +4,12 @@ import androidx.compose.runtime.Immutable
 import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
+import io.github.solcott.activitytracker.app.PublishesNew
 import io.github.solcott.activitytracker.app.RouteEnds
 import io.github.solcott.activitytracker.app.RouteMap
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.segment.CreatePlaceTexts
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.DEFAULT_RADIUS
@@ -50,13 +53,25 @@ data class CreateDiveSiteState(
     /** The athlete has created as many sites as they may today. */
     val limitReached: Boolean = false,
     /** Checking and publishing. */
-    val publishing: Boolean = false,
+    override val publishing: Boolean = false,
     /** Why the last check or publish failed; never a loading failure, which is [content]'s. */
     val actionError: UiError? = null,
     /** The one strip open (Radius at first); null with all closed. */
     val openStrip: CreateDiveSiteStrip? = CreateDiveSiteStrip.Radius,
     val eventSink: (CreateDiveSiteEvent) -> Unit = {},
-) : CircuitUiState {
+) : CircuitUiState, PublishesNew {
+    /** The publish bar's first line ([CreateDiveSiteTexts.barTitle]). */
+    override val publishTitle: AppText
+        get() = CreateDiveSiteTexts.barTitle
+
+    /** The publish bar's second line ([CreateDiveSiteTexts.barLine]). */
+    override val publishLine: AppText
+        get() = CreateDiveSiteTexts.barLine(this)
+
+    /** Publish, or Publishing… while it runs. */
+    override val publishLabel: AppText
+        get() = CreatePlaceTexts.publish(publishing)
+
     /** The smallest [radius] a site may have, in meters: the lexicon's minimum, which both UIs' sliders start at. */
     val minRadius: Int
         get() = DiveSiteRecord.MIN_RADIUS
@@ -66,7 +81,7 @@ data class CreateDiveSiteState(
         get() = DiveSiteRecord.MAX_RADIUS
 
     /** A site that can be made, a name, and nothing pending. */
-    val canPublish: Boolean
+    override val canPublish: Boolean
         get() = unavailable == null && outline != null && named && !publishing && !limitReached
 
     /** Whether [strip] is the one open. */
