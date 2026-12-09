@@ -44,6 +44,7 @@ import io.github.solcott.activitytracker.appview.segments.ridersAmong
 import io.github.solcott.activitytracker.appview.segments.servedElevation
 import io.github.solcott.activitytracker.appview.segments.suggestable
 import io.github.solcott.activitytracker.appview.segments.terrainProfile
+import io.github.solcott.activitytracker.appview.segments.visibleEfforts
 import io.github.solcott.activitytracker.appview.todayUtc
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -526,7 +527,7 @@ class SegmentViews(
         val uris = segments.map { it[Segments.uri] }
         if (uris.isEmpty()) return emptyList()
         // What boardOf picks for every segment and type at once, all time and everyone.
-        val visible = (SegmentBoardEfforts.segmentUri inList uris) and boardVisible(viewer) and rankable()
+        val visible = (SegmentBoardEfforts.segmentUri inList uris) and boardRows(viewer)
         val picks = pathBests(visible).groupBy { it.board.segment }.mapNotNull { (_, rows) -> boardPick(viewer, rows) }
         val wanted =
             picks.flatMap { pick -> listOfNotNull(pick.board to pick.leader.first, pick.own?.let { pick.board to it.first }) }.toSet()
@@ -597,6 +598,10 @@ class SegmentViews(
 
     /** The board a board effort row counts on: its segment and [SegmentBoard] type. */
     private fun boardKeyOf(r: ResultRow) = BoardKey(r[SegmentBoardEfforts.segmentUri], r[SegmentBoardEfforts.board])
+
+    /** The board [effort], of an activity of [sport], counts on: its segment, and [SegmentBoard.E_BIKE] or [sport]. */
+    private fun boardKeyOf(effort: EffortView, sport: String) =
+        BoardKey(effort.segment.uri.value, if (effort.eBike == true) SegmentBoard.E_BIKE else sport)
 
     /** Of one athlete's board effort [rows], the ID of the effort shown: the earliest of their fastest, ties by ID. */
     private fun earliestFastest(rows: List<ResultRow>): String =
@@ -1083,11 +1088,6 @@ class SegmentViews(
         }
     }
 
-    /** Efforts joined to their activity and segment. */
-    private fun visibleEfforts() =
-        SegmentEfforts.join(Activities, JoinType.INNER, SegmentEfforts.activityUri, Activities.uri)
-            .join(Segments, JoinType.INNER, SegmentEfforts.segmentUri, Segments.uri)
-
     /**
      * The efforts boards rank, joined to their segment: `segment_board_efforts` (dev/appview-read-path), which holds only efforts
      * [rankableEffort] allows, each with its board type, its narrowest tier and until when it is withheld (`segments/BoardEfforts.kt`).
@@ -1095,10 +1095,10 @@ class SegmentViews(
     private fun rankedEfforts() = SegmentBoardEfforts.join(Segments, JoinType.INNER, SegmentBoardEfforts.segmentUri, Segments.uri)
 
     /**
-     * Board efforts [viewer] may see ([boardRowsVisibleTo]) on a segment served to them: over [rankedEfforts], what
-     * [SegmentPlace.usesVisibleTo] admits over the efforts' own tables.
+     * Board efforts [viewer] may see ([boardRowsVisibleTo]) on a segment served to them that is [rankable]: over [rankedEfforts], what
+     * [SegmentPlace.usesVisibleTo] and the rank rule admit over the efforts' own tables. Every board read starts from it.
      */
-    private fun boardVisible(viewer: Did?): Op<Boolean> = boardRowsVisibleTo(viewer) and SegmentPlace.servedTo(viewer)
+    private fun boardRows(viewer: Did?): Op<Boolean> = boardRowsVisibleTo(viewer) and SegmentPlace.servedTo(viewer) and rankable()
 
     /**
      * Efforts a leaderboard ranks, over [rankedEfforts]: on an active segment that isn't a lift. The table holds only efforts from an
@@ -1122,8 +1122,7 @@ class SegmentViews(
     ): Op<Boolean> {
         return (SegmentBoardEfforts.segmentUri eq segment) and
             boardType(board) and
-            boardVisible(viewer) and
-            rankable() and
+            boardRows(viewer) and
             inWindow(SegmentBoardEfforts.startedOn, since, until) and
             followedOrOwn(SegmentBoardEfforts.authorDid, viewer, following)
     }
@@ -1142,7 +1141,7 @@ class SegmentViews(
         val counts = customPlanned {
             rankedEfforts()
                 .select(SegmentBoardEfforts.board, count)
-                .where { (SegmentBoardEfforts.segmentUri eq segment) and boardVisible(viewer) and rankable() }
+                .where { (SegmentBoardEfforts.segmentUri eq segment) and boardRows(viewer) }
                 .groupBy(SegmentBoardEfforts.board)
                 .map { it[SegmentBoardEfforts.board] to it[count] }
         }
@@ -1252,7 +1251,7 @@ class SegmentViews(
      */
     private fun JdbcTransaction.topRanks(viewer: Did?, author: String, candidates: List<EffortView>, sport: String): Map<String, Int> {
         if (candidates.isEmpty()) return emptyMap()
-        val visible = boardVisible(viewer) and rankable()
+        val visible = boardRows(viewer)
         // A candidate is on its own board exactly when it is visible and rankable: its segment and type are its board's.
         val onBoards =
             rankedEfforts()
@@ -1263,31 +1262,28 @@ class SegmentViews(
         val places = placesOnBoards(listed, visible, author, sport)
         return listed
             .mapNotNull { effort ->
-                val (best, place) = places[effort.segment.uri.value to (effort.eBike == true)] ?: return@mapNotNull null
+                val (best, place) = places[boardKeyOf(effort, sport)] ?: return@mapNotNull null
                 (effortId(effort) to place.toInt()).takeIf { best == effort.elapsed && place <= TOP_RANKS }
             }
             .toMap()
     }
 
     /**
-     * [author]'s best and `RANK()` on the board of each of [efforts] (of an activity of [sport]) over the [visible] efforts, by segment URI
-     * and e-bike or not: one statement for every board.
+     * [author]'s best and `RANK()` on the board of each of [efforts] (of an activity of [sport]) over the [visible] efforts, by board: one
+     * statement for every board.
      */
     private fun JdbcTransaction.placesOnBoards(
         efforts: List<EffortView>,
         visible: Op<Boolean>,
         author: String,
         sport: String,
-    ): Map<Pair<String, Boolean>, Pair<Long?, Long>> {
+    ): Map<BoardKey, Pair<Long?, Long>> {
         if (efforts.isEmpty()) return emptyMap()
-        // Each board is one segment and type; within the read, a segment's non-e-bike efforts are all of [sport], so (segment, e-bike)
-        // partitions the boards exactly.
         val boards =
             efforts
-                .map {
-                    (SegmentBoardEfforts.segmentUri eq it.segment.uri.value) and
-                        boardType(if (it.eBike == true) SegmentBoard.E_BIKE else sport)
-                }
+                .map { boardKeyOf(it, sport) }
+                .distinct()
+                .map { (SegmentBoardEfforts.segmentUri eq it.segment) and boardType(it.type) }
                 .compoundOr()
         val ranked =
             rankedEfforts()
@@ -1300,7 +1296,7 @@ class SegmentViews(
                 .select(ranked[SegmentBoardEfforts.segmentUri], ranked[SegmentBoardEfforts.board], ranked[BEST_TIME], ranked[BOARD_PLACE])
                 .where { ranked[SegmentBoardEfforts.authorDid] eq author }
                 .associate {
-                    (it[ranked[SegmentBoardEfforts.segmentUri]] to (it[ranked[SegmentBoardEfforts.board]] == SegmentBoard.E_BIKE)) to
+                    BoardKey(it[ranked[SegmentBoardEfforts.segmentUri]], it[ranked[SegmentBoardEfforts.board]]) to
                         (it[ranked[BEST_TIME]] to it[ranked[BOARD_PLACE]])
                 }
         }
