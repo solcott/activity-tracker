@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.appview.auth.AuthException
 import io.github.solcott.activitytracker.appview.auth.ServiceAuthVerifier
 import io.github.solcott.activitytracker.appview.index.ClubSpaceTypes
 import io.github.solcott.activitytracker.appview.moderation.ModeratorSubjects
+import io.github.solcott.activitytracker.appview.net.FormyClients
 import io.github.solcott.activitytracker.appview.ops.Readiness
 import io.github.solcott.activitytracker.appview.places.PlaceSearchViews
 import io.github.solcott.activitytracker.appview.sync.ClubDiscovery
@@ -492,6 +493,9 @@ fun Route.wellKnownRoutes(config: AppViewConfig, signingKey: AppViewSigningKey? 
             put("scope", OAuthClientConfig.DECLARED_SCOPE)
             put("token_endpoint_auth_method", "none")
             put("dpop_bound_access_tokens", true)
+            // Where another app links a for-my record we wrote (feed/formy-mirror): the activity's page, which the app opens too
+            // (ui/deep-links).
+            put(FormyClients.TEMPLATE_KEY, "${config.publicUrl}/profile/{did}/activity/{rkey}")
         }
         call.respondText(metadata.toString(), ContentType.Application.Json)
     }

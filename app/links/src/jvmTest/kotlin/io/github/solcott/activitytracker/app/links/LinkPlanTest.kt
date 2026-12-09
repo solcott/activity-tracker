@@ -47,6 +47,14 @@ class LinkPlanTest {
     }
 
     @Test
+    fun anotherAppsLinkToASharedRecordOpensItsActivity() = runTest {
+        // The AppView's client metadata template (feed/formy-mirror), the DID encoded as another app expands it.
+        val expanded = "https://appview.example.com/profile/${BOB.replace(":", "%3A")}/activity/3kact"
+
+        assertEquals(LinkPlan(LinkTab.Current, listOf(ActivityDetailScreen(bobActivity))), open(expanded))
+    }
+
+    @Test
     fun ownProfileIsTheYouTabAlone() = runTest {
         assertEquals(LinkPlan(LinkTab.You, emptyList()), open("/profile/$VIEWER"))
         assertEquals(LinkPlan(LinkTab.You, emptyList()), open("/profile/$VIEWER_HANDLE"), "by handle too")
