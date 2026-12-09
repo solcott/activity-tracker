@@ -1,0 +1,120 @@
+# AppView in production (Fly.io)
+
+How the AppView runs on Fly.io (dev/production-deploy), what has to be true before the first deploy, and what has to be true before real athletes use it. The database's backups and restores have their own runbook, [appview-backup-restore.md](appview-backup-restore.md).
+
+Placeholders: `<app>` is the Fly app (the `FLY_APP` repository variable), `<host>` the AppView's public hostname, `<cluster>` the Managed Postgres cluster ID. None of them is committed anywhere.
+
+## 1. What runs where
+
+| Piece | Where | Config |
+|---|---|---|
+| AppView, API and worker in one process | Fly app `<app>`, one shared-cpu-1x machine, 1 GB, 512 MB swap, region `iad` | [`deploy/fly/appview.toml`](../../deploy/fly/appview.toml), secrets |
+| Database | Fly Managed Postgres `<cluster>`, Postgres 17, `iad`, Developer plan to start | reached by its `direct.` host |
+| Jetstream | Bluesky's public v2, US-East: `wss://jetstream.us-east.bsky.network`, no auth, 36-hour cursor lookback | `JETSTREAM_URL` in the config |
+| PLC | `https://plc.directory` | `PLC_URL` in the config |
+| Daily encrypted dump | Fly app `<app>-backup`, a scheduled machine (`docker/appview-backup.Dockerfile`) | its secrets |
+| Images | `ghcr.io/<owner>/<repo>/appview` and `…/appview-backup`, tagged by commit SHA | `.github/workflows/appview-image.yml` |
+| Deploys | `.github/workflows/appview-deploy.yml`, after each published image on main | `FLY_APP` variable, `FLY_API_TOKEN` secret in the `production` environment |
+
+Secrets on `<app>` (set by `scripts/fly-setup.sh`, listed by `flyctl secrets list --app <app>`): `APPVIEW_PUBLIC_URL`, `APPVIEW_DID`, `APPVIEW_SIGNING_KEY`, `DATABASE_URL` (JDBC, direct host, `sslmode=require`), `DATABASE_USER`, `DATABASE_PASSWORD`, and when given `APPVIEW_ADMINS` and `SEGMENT_IMPORTER_DID`. Anything else the AppView reads (labelers, app links, terrain tiles, trail datasets) is unset, which leaves those features off as they are locally without it.
+
+Cost at this size: about $7 a month for the machine, $4 for Postgres on the Developer plan ($38 on Basic, plus $0.28 a GB), cents for the backup machine, plus the backup bucket.
+
+## 2. Before the first deploy to Fly
+
+Each item is needed for `scripts/fly-setup.sh` to finish, or for the result to be reachable.
+
+- [ ] **Choose the hostname.** It becomes the AppView's identity (`did:web:<host>`), which every athlete space's policy names and every client build points at, so it can't change later without re-pointing every space. Use a domain the project will keep.
+- [ ] **A Fly account and organization**, with a payment method, and `flyctl` installed and logged in (`brew install flyctl`, `flyctl auth login`).
+- [ ] **The images are published and public.** `ghcr.io/<owner>/<repo>/appview` is public already. `…/appview-backup` is first published by the image workflow after this change lands on main: check its package settings on GitHub and make it public too, or Fly can't pull it without credentials.
+- [ ] **DNS for `<host>`** you can edit, to add the records the setup prints.
+- [ ] **For the dump** (can be added later by re-running setup with `--backup-bucket`):
+  - an S3-compatible bucket at another provider (Backblaze B2 or Cloudflare R2) with object lock on, a lock and lifecycle of 14 days on `daily/` and 92 days on `monthly/`, and a write key that can't delete or shorten locks;
+  - an `age` key pair made by an operator (`age-keygen -o appview-backup.txt`), the identity kept offline by the two key custodians (backup runbook, section 2), only the `age1…` recipient given to setup;
+  - a dead-man's-switch check (for example healthchecks.io, period 1 day, grace a few hours) alerting the operators, its ping URL given to setup.
+- [ ] **Run the setup** (first `--dry-run` to see each command, secrets masked):
+
+  ```bash
+  scripts/fly-setup.sh --app <app> --host <host> --admin <your did>=operator --dry-run
+  ```
+
+  Without `--cluster` it creates the Postgres cluster and stops; re-run it with `--cluster <cluster>` and `FLY_PG_DIRECT_URL` unset to be asked for the direct connection string (dashboard: Managed Postgres, Connect, the `direct.` host). It enables `pg_trgm`, stages the secrets (generating the signing key straight into Fly, never printed), deploys the last published image, and adds the certificate.
+- [ ] **Create the DNS records** it prints, then check `https://<host>/.well-known/did.json` names `did:web:<host>` and `https://<host>/xrpc/_ready` answers 200.
+- [ ] **Turn on deploys from CI**:
+
+  ```bash
+  flyctl tokens create deploy --app <app> --expiry 8760h | gh secret set FLY_API_TOKEN --env production
+  ```
+
+  ```bash
+  gh variable set FLY_APP --body <app>
+  ```
+
+  Optionally add a required reviewer to the `production` environment in the repository settings, so each deploy waits for approval. Renew the token before it expires in a year.
+- [ ] **Record what Fly doesn't document**: the cluster's backup retention and point-in-time restore window (dashboard), and its connection limit. The AppView opens up to 11 connections (Hikari's 10 plus the worker lock), 22 during a blue-green deploy.
+
+## 3. Before releasing to production
+
+The AppView can run on Fly before all of this is done (for testing with a few accounts). Real athletes should not use it until every item is checked. The ones marked **blocker** stop the app from working for anyone outside the local stack.
+
+**Protocol and identity**
+- [ ] **blocker:** **Athletes' PDSes support Spaces.** Non-public activities, details, streams, likes, comments, blocks and club spaces all live in atproto Spaces with the AppView as managing app (`checkAccess`). That's in PDS 0.6.0, still beta: the PDSes athletes sign in with (bsky.social and others) must run a release with it. Until then only Public activities work.
+- [ ] **blocker:** **Our lexicons resolve.** A PDS grants an OAuth `space:` scope only when it resolves the space type's lexicon (`app.activitytracker.space.athlete` and the others in `lexicons/`). Locally a fake authority serves them (dev/local-stack). In production the `app.activitytracker` NSIDs need a DNS `_lexicon` TXT record under the domain they reverse to, pointing at an account that publishes them as `com.atproto.lexicon.schema` records. That needs control of that domain (or new NSIDs under a domain the project owns, which is a lexicon change everywhere).
+- [ ] **Clubs need a group host.** Clubs run on an Atmosphere Groups host; locally that's the reference host in Docker. Production needs a host athletes can use (one we run, a follow-up, or a public one), its `CLUB_HANDLE_DOMAINS` and `HANDLE_RESOLVERS` set, or clubs stay off.
+
+**Database and backups**
+- [ ] **Postgres on Basic or bigger** (`flyctl mpg` dashboard, or a new cluster and a restore): the Developer plan has no high availability, 256 MB of memory and a 5 GB cap.
+- [ ] **The daily dump runs** and the dead-man's-switch check has seen a week of pings.
+- [ ] **A restore drill passed** against a production dump and a point-in-time restore (backup runbook, section 7), timed against the RTO.
+- [ ] **Key custody**: the two operators holding the `age` identity are named in the backup runbook, section 8.
+
+**Clients**
+- [ ] **Release builds point at `https://<host>`** (`activitytracker.appviewPublicUrl`, `NativeOAuthConventionPlugin`), so their OAuth client ID is the AppView's hosted client metadata.
+- [ ] **App links verify**: set `ANDROID_APP_PACKAGE` and `ANDROID_CERT_SHA256` (the release signing certificate) and `APPLE_APP_IDS` as secrets on `<app>`, then check `/.well-known/assetlinks.json` and `/.well-known/apple-app-site-association`.
+- [ ] **The web app is hosted** with the production AppView URL (a follow-up: Cloudflare Pages or similar).
+
+**Moderation and safety**
+- [ ] **A labeler is trusted**: the project's Ozone instance (`LABELER_DID`, `LABELER_URL`), and a decision on also honouring Bluesky's moderation labels (`BSKY_LABELER_DID`). App stores require a way to report and remove abusive content; reports reach moderators only with Ozone and `APPVIEW_TRIAGE_DID`/`APPVIEW_TRIAGE_PASSWORD`.
+- [ ] **Admins are set** (`APPVIEW_ADMINS`), at least one operator, and the admin site signs in at `https://<host>/admin`.
+- [ ] **A privacy policy and terms** say what the AppView stores (the list in the backup runbook, section 1) and how deleting an account removes it.
+
+**Content**
+- [ ] **Segments and trails are imported** for the launch regions: create the importer account, set `SEGMENT_IMPORTER_DID`, and run `scripts/segment-import.sh` against the production AppView. Optionally a terrain tiles volume (`TERRAIN_TILES_DIR`) for segment elevation and the trail datasets (`TRAIL_DATASETS_DIR`) for official trail status.
+
+**Operations**
+- [ ] **Alerts**: an uptime check on `https://<host>/xrpc/_ready` from outside Fly, the dump's dead-man's switch, and a look at Fly's metrics (Grafana) for Jetstream lag (`appview_jetstream_lag`), worker failures and memory.
+- [ ] **A load test at expected size** on the production plan (`docs/perf/appview-read-path.md`'s harness against a copy), and the machine size confirmed: it uses about 420 MB idle.
+- [ ] **Final RTO and RPO** recorded in the backup runbook, with a quarterly restore drill owner.
+
+## 4. Deploys and rollbacks
+
+Every commit on main whose CI passes publishes its images, and `appview-deploy.yml` deploys `appview:<sha>`. Deploys are blue-green: Fly boots a new machine, waits for `/xrpc/_ready`, moves traffic, then stops the old one. The new machine's worker waits on the worker lock until the old one stops, so two never index together. A machine that never becomes ready fails the deploy and leaves the old one serving.
+
+- **Roll back**: Actions, "AppView deploy", Run workflow, with the SHA of an earlier published image. Or by hand:
+
+  ```bash
+  flyctl deploy --config deploy/fly/appview.toml --app <app> --image ghcr.io/<owner>/<repo>/appview:<sha>
+  ```
+
+- **Migrations are expand-then-contract.** Flyway migrates when the new machine starts, while the old version still serves for a minute against the new schema. A migration that drops or renames something the previous release reads ships one release after the code that stopped reading it. Rolling back past a migration leaves the newer schema in place (Flyway never downgrades), so roll back only to a release that works with it; after a destructive migration, roll forward or restore (backup runbook, section 5).
+- **Watch**: `flyctl logs --app <app>` (JSON lines), `flyctl status --app <app>`, and the admin site's Health page.
+
+## 5. Changing things
+
+- **Secrets**: `flyctl secrets set NAME=value --app <app>` restarts the machine with it (blue-green). Rotating the signing key: backup runbook, section 3.
+- **Bigger machine**: `flyctl scale memory 2048 --app <app>`, or edit `[[vm]]` in the config so deploys keep it.
+- **Bigger database**: change the plan in the dashboard (check how Fly applies it: in place or by a new cluster and restore), then update the secrets if the host changed.
+- **Split the API from the worker** (dev/appview-roles): add `[processes]` with `api` and `worker` running `/app/bin/server-appview`, set `APPVIEW_ROLES` per group, put `processes = ["api"]` on `[http_service]`, and scale `api` to two machines. `/admin` is served by the worker, so route it there or keep one machine with both roles.
+- **Stop it** (restore procedure, freeze): `flyctl scale count 0 --app <app> --yes`; start again with `flyctl scale count 1 --app <app>`.
+- **Another Jetstream**: a v2 cursor belongs to its instance. Switching to `jetstream.us-west.bsky.network` starts from the live tail; reindex the accounts active in the gap (admin site, Accounts).
+- **The backup machine's image** after a change to it: `flyctl machine update <id> --app <app>-backup --image ghcr.io/<owner>/<repo>/appview-backup:<sha>`.
+
+## 6. Checks this setup was built against
+
+Run before relying on a changed config (2026-12-08, the published image under emulation against a throwaway Postgres 17, with the config's environment):
+
+- `/xrpc/_ready` answered 200 about 5 seconds after start, and `/.well-known/did.json` 200.
+- `/metrics` answered on port 9464 bound to `::`, which Fly reaches over the private network only.
+- The Jetstream consumer connected to Bluesky's US-East v2 and stored a current cursor.
+- The process used about 420 MB resident.
+- The backup image's dump of a test database, encrypted to a throwaway `age` key and written through an `rclone` local remote, decrypted and listed with `pg_restore --list`.

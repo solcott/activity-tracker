@@ -82,7 +82,7 @@ class LintConventionPlugin : Plugin<Project> {
             val dockerfiles = fileTree("docker") { include("*.Dockerfile", "**/Dockerfile") }
             val toml =
                 fileTree(".") {
-                    include("*.toml", "gradle/*.toml", ".gemini/**/*.toml")
+                    include("*.toml", "gradle/*.toml", ".gemini/**/*.toml", "deploy/**/*.toml")
                     exclude("**/build/**")
                 }
 

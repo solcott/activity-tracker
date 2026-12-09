@@ -1,0 +1,59 @@
+# The production AppView on Fly.io (dev/production-deploy; docs/runbooks/appview-production.md). It holds only what is the same for
+# any deployment: the app name comes from `--app` (the FLY_APP repository variable), and the hostname, identity, signing key, database
+# credentials, admins and importer are Fly secrets set by scripts/fly-setup.sh. Deployed by .github/workflows/appview-deploy.yml as
+# `flyctl deploy --config deploy/fly/appview.toml --app <app> --image ghcr.io/<repo>/appview:<sha>`.
+primary_region = "iad"
+
+# One process with both roles (dev/appview-roles). To split them, add `[processes]` with `api` and `worker` groups running
+# `/app/bin/server-appview` under APPVIEW_ROLES=api and =worker, and give `[http_service]` `processes = ["api"]`.
+
+[env]
+APPVIEW_PORT = "8081"
+# Bluesky's public Jetstream v2 (no auth, 36-hour cursor lookback). A cursor is tied to its instance: switching to US-West starts
+# at the live tail, and the gap needs per-account reindexes (docs/runbooks/appview-backup-restore.md).
+JETSTREAM_URL = "wss://jetstream.us-east.bsky.network/xrpc/network.bsky.jetstream.subscribeEvents"
+PLC_URL = "https://plc.directory"
+RATE_LIMIT_PER_MINUTE = "1200"
+# Fly's proxy appends the client's address to X-Forwarded-For; trust that one hop only (dev/rate-limits).
+RATE_LIMIT_FORWARDED_HOPS = "1"
+# Metrics on every interface of the machine, which Fly reaches only over the private network: port 9464 is in no service below.
+METRICS_HOST = "::"
+METRICS_PORT = "9464"
+
+[http_service]
+internal_port = 8081
+force_https = true
+# A stopped AppView fails every athlete's private reads on their PDS (checkAccess), so it never scales to zero.
+auto_stop_machines = "off"
+auto_start_machines = true
+min_machines_running = 1
+
+[http_service.concurrency]
+type = "requests"
+soft_limit = 200
+hard_limit = 250
+
+# Answers 200 while the database answers. Blue-green deploys move traffic to a new machine only once this passes.
+[[http_service.checks]]
+grace_period = "90s"
+interval = "15s"
+timeout = "5s"
+method = "GET"
+path = "/xrpc/_ready"
+
+# The new machine serves the API at once; its worker waits on WorkerLock until the old machine stops, so two never index together.
+# Migrations run on its start while the old version still serves: they must be expand-then-contract (appview-production.md).
+[deploy]
+strategy = "bluegreen"
+
+[[vm]]
+size = "shared-cpu-1x"
+memory = "1gb"
+
+# The image caps the heap at 75% of memory; swap absorbs a spike instead of the kernel's OOM killer.
+swap_size_mb = 512
+
+# Scraped by Fly's managed Prometheus over the private network.
+[metrics]
+port = 9464
+path = "/metrics"
