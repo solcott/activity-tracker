@@ -27,8 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -37,9 +35,10 @@ import io.github.solcott.activitytracker.app.report.Reporting
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.Avatar
+import io.github.solcott.activitytracker.app.ui.CardAction
+import io.github.solcott.activitytracker.app.ui.CardActionRow
 import io.github.solcott.activitytracker.app.ui.ErrorRetryRow
 import io.github.solcott.activitytracker.app.ui.ErrorText
-import io.github.solcott.activitytracker.app.ui.LikeButton
 import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.ModerationNotice
@@ -48,20 +47,17 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.handleLabel
 import io.github.solcott.activitytracker.app.ui.shownNameLabel
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.comment_cancel_reply
-import io.github.solcott.activitytracker.composeApp.resources.comment_reply
 import io.github.solcott.activitytracker.composeApp.resources.comment_replying_to
 import io.github.solcott.activitytracker.composeApp.resources.detail_comment_placeholder
 import io.github.solcott.activitytracker.composeApp.resources.detail_send_comment
 import io.github.solcott.activitytracker.data.feed.SentComment
 import io.github.solcott.activitytracker.data.moderation.ModerationDecision
-import io.github.solcott.activitytracker.data.units.formatWhole
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.CommentView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
@@ -237,20 +233,36 @@ private fun CommentRow(
                 )
             }
             val offersReply = CommentAction.Reply in actions
-            if (offersReply || likes.shown) {
-                // Pulled back by the buttons' own inset, so "Reply" (or the like icon) starts in line with the comment's text.
-                Row(Modifier.offset(x = -TEXT_BUTTON_INSET), verticalAlignment = Alignment.CenterVertically) {
-                    if (offersReply) {
-                        AppTextButton(onClick = { state.eventSink(CommentEvent.ReplyTo(uri)) }) {
-                            Text(stringResource(Res.string.comment_reply), style = MaterialTheme.typography.labelMedium)
-                        }
-                    }
-                    if (likes.shown) CommentLikeControl(likes) { state.eventSink(CommentEvent.Like(uri)) }
-                }
+            val menu = actions.filterTo(mutableSetOf()) { it != CommentAction.Reply }.toImmutableSet()
+            if (offersReply || likes.shown || menu.isNotEmpty()) {
+                // Pulled back by the actions' own inset, so the like icon starts in line with the comment's text.
+                CardActionRow(
+                    like =
+                        if (likes.shown) {
+                            {
+                                CardAction(
+                                    AppIcon.Like,
+                                    CommentsTexts.likes(likes.count),
+                                    CommentsTexts.like.string(),
+                                    if (likes.offered) ({ state.eventSink(CommentEvent.Like(uri)) }) else null,
+                                    given = likes.liked,
+                                )
+                            }
+                        } else null,
+                    comment =
+                        if (offersReply) {
+                            {
+                                val reply = CommentsTexts.reply.string()
+                                CardAction(AppIcon.Reply, null, reply, { state.eventSink(CommentEvent.ReplyTo(uri)) }, text = reply)
+                            }
+                        } else null,
+                    modifier = Modifier.offset(x = -ACTION_INSET),
+                    menu =
+                        if (menu.isNotEmpty()) ({ key(uri) { CommentMenu(uri, author, menu, state.eventSink, onReport = onReport) } })
+                        else null,
+                )
             }
         }
-        val menu = actions.filterTo(mutableSetOf()) { it != CommentAction.Reply }.toImmutableSet()
-        if (menu.isNotEmpty()) key(uri) { CommentMenu(uri, author, menu, state.eventSink, onReport = onReport) }
     }
 }
 
@@ -368,6 +380,9 @@ internal fun CommentAuthorLine(author: String, createdAt: Instant, modifier: Mod
 /** A text button's own start padding (Material's 12dp), which a button lined up with text above it is pulled back by. */
 private val TEXT_BUTTON_INSET = 12.dp
 
+/** How far a comment's action row is pulled back so its first icon lines up with the text: the row's 4dp and the highlight's 12dp. */
+private val ACTION_INSET = 16.dp
+
 /** A comment's likes as the viewer left them: [count], whether they [liked] it, and whether they may ([offered]). */
 @Immutable
 internal data class CommentLikes(val count: Long, val liked: Boolean, val offered: Boolean) {
@@ -377,25 +392,5 @@ internal data class CommentLikes(val count: Long, val liked: Boolean, val offere
 
     companion object {
         val None = CommentLikes(0, liked = false, offered = false)
-    }
-}
-
-/**
- * The like button (filled in the like colour once [likes] says liked), at the size of the Reply text beside it on a full-size touch target,
- * and the count after it; on the viewer's own comment, which can't be liked, the icon and count alone.
- */
-@Composable
-private fun CommentLikeControl(likes: CommentLikes, onLike: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        LikeButton(likes.liked, CommentsTexts.likeLabel(likes.liked).string(), onLike, compact = true, enabled = likes.offered)
-        if (likes.count > 0) {
-            val spoken = CommentsTexts.likeCount(likes.count).string()
-            Text(
-                formatWhole(likes.count),
-                Modifier.semantics { contentDescription = spoken },
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
     }
 }

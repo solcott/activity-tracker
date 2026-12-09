@@ -80,7 +80,7 @@ struct DiveSitePage: View {
             viewerDid: state.viewerDid,
             revealed: state.revealed,
             authorClickable: false,
-            likeable: false
+            showsActions: false
         ) { event in
             if event is ActivityListEvent.Open || event is ActivityListEvent.OpenMedia {
                 send(DiveSiteEvent.OpenDive(uri: dive.uri))

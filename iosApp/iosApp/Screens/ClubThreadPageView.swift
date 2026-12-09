@@ -2,7 +2,7 @@ import SwiftUI
 
 /// A club thread's page (clubs/club-discussions "The thread page", redesign-club-page D6), drawn from the states `ClubThreadPresenter`
 /// publishes, as the shared page lays it out: a post card (the author's person line with their role's badge, the Pin icon and Announcement badge, the title,
-/// the text, the photos, what it shares or "Unavailable", and its like and reply counts on the shared `SocialCountsRow`), then its replies
+/// the text, the photos, what it shares or "Unavailable", and its action row, `CardActionRow`), then its replies
 /// with the shared comments block (`CommentsSection`) and, for members, the field at the foot reading "Reply to Carol's thread"; a non-member's comments are read-only (`CommentsState.readOnly`), with no field, Reply or like. The bar's menu
 /// offers Pin, Mark as announcement and Unpin to owners and admins and Delete to the author, which asks first. Once a side pane fits
 /// (`SidePane`), the club's threads stay in a 400-point pane beside it, the open one marked. A thread the AppView doesn't serve the
@@ -210,16 +210,14 @@ private struct ClubThreadBody: View {
             if let embed = thread.embed {
                 embedCard(embed)
             }
-            SocialCountsRow {
-                SocialCount(
-                    icon: .like, count: AppStrings.string(ClubPageTexts.shared.likeCount(thread: thread)),
-                    label: CommentsTexts.shared.likeCount(count: thread.likeCount), filled: page.liked,
-                    iconLabel: page.offersLike ? texts.likeLabel(liked: page.liked) : nil,
-                    iconAction: page.offersLike ? { send(ClubThreadEvent.Like.shared) } : nil)
-                SocialCount(
-                    icon: .comment, count: AppStrings.string(ClubPageTexts.shared.commentCount(comments: page.comments)),
-                    label: CommentsTexts.shared.count(state: page.comments))
-            }
+            CardActionRow(
+                like: CardAction(
+                    icon: .like, count: CommentsTexts.shared.likes(count: thread.likeCount), label: CommentsTexts.shared.like,
+                    given: page.liked, action: page.offersLike ? { send(ClubThreadEvent.Like.shared) } : nil),
+                comment: CardAction(
+                    icon: .comment, count: ClubPageTexts.shared.replies(comments: page.comments),
+                    label: ClubPageTexts.shared.repliesLabel, action: nil)
+            )
         }
     }
 

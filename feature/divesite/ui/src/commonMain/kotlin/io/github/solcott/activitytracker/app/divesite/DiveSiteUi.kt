@@ -293,7 +293,15 @@ private fun LazyListScope.dives(state: DiveSiteState) {
     pagedRefreshStatus(state.dives, UiError.Kind.LoadDiveSiteDives) { state.eventSink(DiveSiteEvent.RetryDives) }
     items(state.dives.items, key = { it.uri.value }) { dive ->
         val open = { state.eventSink(DiveSiteEvent.OpenDive(dive.uri)) }
-        ActivityCard(dive, onClick = open, onAuthorClick = null, onLike = null, onOpenMedia = { open() }, Modifier.padding(bottom = 12.dp))
+        ActivityCard(
+            dive,
+            onClick = open,
+            onAuthorClick = null,
+            onLike = null,
+            onOpenMedia = { open() },
+            Modifier.padding(bottom = 12.dp),
+            showActions = false,
+        )
     }
     pagedFooter(state.dives, UiError.Kind.LoadDiveSiteDives, onRetry = { state.eventSink(DiveSiteEvent.RetryDives) }) {
         EmptyListText(DiveSiteTexts.noDives.string(), color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -93,7 +93,17 @@ fun EditProfilePresenter(
                         visibility = visibility,
                         approveFollowers = approveFollowers == true,
                     )
-                EditProfileChanges.of(it, entered, form.units)
+                val saved =
+                    EditProfileChanges.Entered(
+                        displayName = it.displayName.orEmpty(),
+                        description = it.description.orEmpty(),
+                        photoChanged = false,
+                        sports = it.sports.toImmutableList(),
+                        details = EditProfileChanges.asEntered(it.details, form.units),
+                        visibility = it.visibility,
+                        approveFollowers = it.followPolicy == FollowPolicy.APPROVE,
+                    )
+                EditProfileChanges.of(saved, entered)
             }
             .orEmpty()
 

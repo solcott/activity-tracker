@@ -75,12 +75,14 @@ class PostsUiTest {
         val events = mutableListOf<FeedEvent>()
         setContent { AppPreview { FeedUi(FeedSamples.reposted.copy(eventSink = { events += it })) } }
         onNodeWithText("Reposted by Bob and 1 other").assertExists()
-        // Each count beside its icon, read as the count (feed/feed-cards).
-        mapOf(TestTags.POST_LIKE to "3 likes", TestTags.POST_REPOST to "2 reposts", TestTags.POST_QUOTE to "0 quotes").forEach {
+        // Each action read as its name and its count, none at zero (DESIGN.md "Action row").
+        mapOf(TestTags.POST_LIKE to "Like, 3 likes", TestTags.POST_REPOST to "Repost, 2 reposts", TestTags.POST_QUOTE to "Quote").forEach {
             (tag, count) ->
             onNodeWithTag(tag, useUnmergedTree = true).assertContentDescriptionEquals(count)
         }
-        onAllNodesWithTag(TestTags.CARD_COMMENTS, useUnmergedTree = true).onFirst().assertContentDescriptionEquals("1 comment")
+        onAllNodesWithTag(TestTags.CARD_COMMENTS, useUnmergedTree = true)
+            .onFirst()
+            .assertContentDescriptionEquals("Show comments, 1 comment")
         onNodeWithTag(TestTags.POST_REPOSTED_BY, useUnmergedTree = true).performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(Fixed.BOB, assertIs<PostEvent.OpenReposter>(postEvents(events).last()).reposter.did)
     }

@@ -60,7 +60,7 @@ struct ImportBatchView: View {
             revealed: state.revealed,
             authorClickable: false,
             // An import batch's cards offer no Like (ui/card-pages).
-            likeable: false
+            showsActions: false
         ) { send(ImportBatchEvent.Activity(event: $0)) }
     }
 

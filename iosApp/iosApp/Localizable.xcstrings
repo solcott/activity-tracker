@@ -7261,17 +7261,6 @@
         }
       }
     },
-    "club_thread_like" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Like thread"
-          }
-        }
-      }
-    },
     "club_thread_mark_announcement" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7477,17 +7466,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Title"
-          }
-        }
-      }
-    },
-    "club_thread_unlike" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unlike thread"
           }
         }
       }
@@ -8064,17 +8042,6 @@
         }
       }
     },
-    "comment_like" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Like comment"
-          }
-        }
-      }
-    },
     "comment_more" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8115,17 +8082,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Comment unavailable"
-          }
-        }
-      }
-    },
-    "comment_unlike" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unlike comment"
           }
         }
       }
@@ -10788,28 +10744,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "detail_like" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Like (%1$@)"
-          }
-        }
-      }
-    },
-    "detail_liked" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Liked (%1$@)"
           }
         }
       }

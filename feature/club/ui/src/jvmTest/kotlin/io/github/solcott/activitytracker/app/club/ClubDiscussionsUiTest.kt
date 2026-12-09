@@ -3,8 +3,10 @@ package io.github.solcott.activitytracker.app.club
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -154,11 +156,11 @@ class ClubDiscussionsUiTest {
         assertEquals(ClubThreadEvent.Menu(ClubThreadMenuItem.Unpin), events.last())
 
         show({ ClubThreadUi(ClubThreadSamples.variants.getValue("reader")) }) {
-            onNodeWithContentDescription("Like thread").assertDoesNotExist()
+            onAllNodes(hasContentDescription("Like", substring = true) and hasClickAction()).assertCountEquals(0)
             onNodeWithContentDescription("Thread options").assertDoesNotExist()
         }
         show({ ClubThreadUi(ClubThreadSamples.all.getValue(SampleKind.LOADED)) }) {
-            onNodeWithContentDescription("Like thread").assertExists()
+            onAllNodes(hasContentDescription("Like", substring = true) and hasClickAction()).onFirst().assertExists()
         }
     }
 
@@ -166,15 +168,14 @@ class ClubDiscussionsUiTest {
     fun aReadersCommentsOfferNoReplyLikeOrField() {
         show({ ClubThreadUi(ClubThreadSamples.variants.getValue("reader")) }) {
             onNodeWithText("I'm in. Bringing the spare light.").assertExists()
-            onNodeWithText("Reply").assertDoesNotExist()
-            onNodeWithContentDescription("Like comment").assertDoesNotExist()
+            onNodeWithContentDescription("Reply").assertDoesNotExist()
             onNodeWithText("Reply to", substring = true).assertDoesNotExist()
         }
         show({ ClubThreadUi(ClubThreadSamples.all.getValue(SampleKind.LOADED)) }) {
             // The author's person line carries their role in the club (design D6).
             onNodeWithText("Owner").assertExists()
-            onAllNodesWithText("Reply").onFirst().assertExists()
-            onAllNodesWithContentDescription("Like comment").onFirst().assertExists()
+            onAllNodesWithContentDescription("Reply").onFirst().assertExists()
+            onAllNodes(hasContentDescription("Like", substring = true) and hasClickAction()).onFirst().assertExists()
             // The field names the thread it answers (design D6).
             onNodeWithText("'s thread", substring = true).assertExists()
         }

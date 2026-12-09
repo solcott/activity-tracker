@@ -58,6 +58,7 @@ enum AppIcon: CaseIterable {
     case series
     case quote
     case comment
+    case reply
     case star
     case feed
     case clubs
@@ -121,6 +122,7 @@ enum AppIcon: CaseIterable {
         case .series: "repeat"
         case .quote: "quote.bubble"
         case .comment: "bubble.left"
+        case .reply: "arrowshape.turn.up.left"
         case .star: "star"
         case .feed: "house"
         case .clubs: "person.3"

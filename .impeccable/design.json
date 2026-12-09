@@ -621,6 +621,14 @@
       "css": ".ds-mosaic { display: flex; gap: 8px; width: 360px; height: 300px; font-family: Inter, system-ui, sans-serif; } .ds-mosaic-large { flex: 2; border-radius: 16px; overflow: hidden; background: #E8E8E8; } .ds-mosaic-side { flex: 1; display: flex; flex-direction: column; gap: 8px; } .ds-mosaic-photo { flex: 1; border-radius: 16px; background: #C6C6C6; } .ds-mosaic-more { display: flex; align-items: center; justify-content: center; background: linear-gradient(rgba(0,0,0,0.45), rgba(0,0,0,0.45)), #9E9E9E; color: #FFFFFF; font-size: 24px; font-weight: 600; }"
     },
     {
+      "name": "Action Row",
+      "kind": "row",
+      "refersTo": "",
+      "description": "Every place people act on an activity, a post, a comment or a club thread draws one row (CardActionRow and CardAction in :app-common-ui; iOS CardActionRow and CardAction): Like, Comment (Reply on a comment, its word beside the icon), Repost, Quote, then ⋯ at the far end, never reordered. A given like or repost is filled and Blaze Amber, icon and number; everything else is ink muted, never violet. A zero shows the icon alone. Never a filled button. On a subject's page the row heads its social card and splits each action: the icon acts, the number opens its list. Each action reads as its name and count (\"Like, 3 likes\"), selected once given. Cards where actions don't apply draw no row.",
+      "html": "<div class=\"ds-ar\"><span class=\"ds-ar-a ds-ar-given\"><svg viewBox=\"0 0 24 24\"><path d=\"M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z\"/></svg>3</span><span class=\"ds-ar-a\"><svg viewBox=\"0 0 24 24\"><path d=\"M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H6l-2 2V4h16v12z\"/></svg>12</span><span class=\"ds-ar-a\"><svg viewBox=\"0 0 24 24\"><path d=\"M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z\"/></svg></span><span class=\"ds-ar-a\"><svg viewBox=\"0 0 24 24\"><path d=\"M6 17h3l2-4V7H5v6h3zm8 0h3l2-4V7h-6v6h3z\"/></svg></span><span class=\"ds-ar-more\">⋯</span></div>",
+      "css": ".ds-ar { font-family: Inter, system-ui, sans-serif; width: 360px; display: flex; align-items: center; gap: 4px; color: #474747; } .ds-ar-a { display: inline-flex; align-items: center; gap: 6px; height: 48px; padding: 0 12px; border-radius: 12px; font-size: 14px; font-weight: 500; cursor: pointer; } .ds-ar-a:hover { background: rgba(28,28,28,0.08); } .ds-ar-a svg { width: 20px; height: 20px; fill: currentColor; } .ds-ar-given { color: #7C5800; } .ds-ar-more { margin-left: auto; padding: 0 12px; font-size: 20px; }"
+    },
+    {
       "name": "Month Grid",
       "kind": "custom",
       "refersTo": "card",

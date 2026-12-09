@@ -487,9 +487,19 @@ A page holding two views of one thing (a profile's Activities and Posts, a club'
 Every list of activities or posts (the feed, a profile, an import batch, a post's quotes) draws one card per platform (`ActivityCard`, `PostCard`; iOS `ActivityCardView`, `PostCardView`), over the lines `ActivityCardContent` and `PostCardContent` choose. An activity card is its page in brief:
 - **The picture first:** the activity page's mosaic flush to the card's top and sides, clipped by its corners (200dp tall, 280dp once the card is 480dp wide), or, with no route or photos, its preview chart on a tonal tile; with neither, the card opens with its author line.
 - **Then the words:** a 32px avatar, the name and "Today at 7:12 AM · with Carol" in ink muted (never the device), and the visibility badge when it isn't public; the sport icon and title; three figures, value over label, in equal thirds.
-- **One quiet action row:** each action an icon with its count (Like, comments, a post's Repost and Quote), amber only on a given like or repost, a trailing ⋯ for the rest. The comment count opens the Comments screen. Never a filled button.
+- **One quiet action row** at its foot, as "Action row" below draws it. The comment count opens the Comments screen.
 - **A post** has no picture: its author line gives when it was posted, with the badge as an activity's. What it carries sits inset: a name proposal in a tonal tile led by the place's sport icon, with Vote for outlined and Against as text, and a quoted post in an outlined card. "Reposted by" leads it in a muted line.
 - **One column:** cards list in one readable column (720dp) at every width, under day headings outside the cards. Never side by side.
+
+### Action row
+Every place people act on an activity, a post, a comment or a club thread draws one row (`CardActionRow` and `CardAction` in `:app-common-ui`; iOS `CardActionRow` and `CardAction` in `Screens/`): the feed cards, a subject page's social card, quotes, comments and replies, and a thread.
+- **One order:** Like, Comment (Reply on a comment), Repost, Quote, then ⋯ at the far end. A surface leaves out what it doesn't offer and never reorders the rest; the row takes them as slots, so it can't.
+- **One colour rule:** a given like or repost is filled and amber, icon and number. Everything else is ink muted. Never violet: a count is not a link.
+- **Zero is the icon alone:** an action with nothing yet shows no number (`CardCount.of` gives none).
+- **Never a filled button:** each action is an icon and its number on a quiet highlight. Reply carries its word beside its icon, since an arrow alone doesn't say it.
+- **On a page, split taps:** the icon acts (like, repost, quote) and the number opens its list (who liked it, who reposted it, the quotes, the comments). The page shows each action once, at the head of its social card; the post's own card there draws none.
+- **Read as one:** each action reads as its name and count ("Like, 3 likes"), selected once given; a number that opens a list reads as its count and says what a tap shows.
+- **Where actions don't apply** (a dive site's dives, a report's subject, an import preview) the card draws no row, rather than controls that do nothing.
 
 ### Badges and audience
 - **`VisibilityBadge`:** a small tonal pill on a content item (an activity, a card) that isn't public. Viewers see it. A moderator's subject names Public too (`includePublic`), so every tier is said.
@@ -633,6 +643,7 @@ A large, semibold value with a small muted label and unit, laid out in rows or g
 - **Do** build Save, Manual activity and a single import from the one activity form, and Edit activity from its strips grouped by what they change.
 - **Do** put Save for an edit of something saved in the save bar, naming what changed.
 - **Do** draw every listed activity or post with the feed card: picture first, one quiet action row, one column.
+- **Do** draw every like, comment, repost and quote control through the action row; **don't** colour a count violet or print a zero.
 - **Do** put items that need a decision first, with a count and a filter to them.
 - **Do** draw a status as an ink icon, and say it in words when it changes.
 - **Do** list three or more choices as rows in their strip, each with a line saying what it means.

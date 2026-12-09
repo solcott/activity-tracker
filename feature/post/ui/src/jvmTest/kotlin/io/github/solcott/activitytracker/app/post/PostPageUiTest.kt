@@ -5,7 +5,6 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -109,7 +108,7 @@ class PostPageUiTest {
     fun theQuoteCountOpensTheQuotes() {
         val events = mutableListOf<PostPageEvent>()
         show(PostPageSamples.all.getValue("loaded").copy(eventSink = { events += it })) {
-            onNodeWithTag(TestTags.POST_QUOTE_COUNT).assert(clickLabelled("Show quotes")).performClick()
+            onNode(clickLabelled("Show quotes")).performClick()
             assertEquals(PostPageEvent.OpenQuotes, events.last())
         }
     }

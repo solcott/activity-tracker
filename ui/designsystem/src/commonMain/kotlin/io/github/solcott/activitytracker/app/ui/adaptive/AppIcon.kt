@@ -123,6 +123,7 @@ enum class AppIcon(
     Series(MaterialIcons.Repeat, "repeat"),
     Quote(MaterialIcons.FormatQuote, "quote.bubble"),
     Comment(MaterialIcons.ChatBubbleOutline, "bubble.left"),
+    Reply(MaterialIcons.Reply, "arrowshape.turn.up.left"),
     Star(MaterialIcons.StarBorder, "star", Icons.Filled.Star, "star.fill"),
     Feed(Icons.Outlined.Home, "house", Icons.Filled.Home, "house.fill"),
     Clubs(MaterialIcons.PeopleOutline, "person.3", MaterialIcons.People, "person.3.fill"),

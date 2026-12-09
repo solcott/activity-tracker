@@ -605,8 +605,6 @@
     <string name="detail_title">Activity</string>
     <string name="detail_show_likes">Show likes</string>
     <string name="detail_hide_likes">Hide likes</string>
-    <string name="detail_liked">Liked (%1$d)</string>
-    <string name="detail_like">Like (%1$d)</string>
     <string name="detail_no_likes">No likes yet.</string>
     <string name="detail_comment_placeholder">Add a comment</string>
     <string name="detail_send_comment">Send</string>
@@ -622,8 +620,6 @@
     <string name="comments_view_all">View all</string>
     <string name="comments_loading">Loading comments…</string>
     <string name="posted_just_now">Just now</string>
-    <string name="comment_like">Like comment</string>
-    <string name="comment_unlike">Unlike comment</string>
     <plurals name="posted_minutes_ago">
         <item quantity="one">%1$d minute ago</item>
         <item quantity="other">%1$d minutes ago</item>
@@ -3716,8 +3712,6 @@
     <string name="club_thread_share">Share</string>
     <string name="club_thread_post">Post</string>
     <string name="club_thread_menu">Thread options</string>
-    <string name="club_thread_like">Like thread</string>
-    <string name="club_thread_unlike">Unlike thread</string>
     <string name="club_thread_not_found">This thread isn't here any more</string>
     <string name="club_thread_pin_sign_in">Sign in as the club again to pin threads</string>
     <string name="club_threads_heading">Threads</string>

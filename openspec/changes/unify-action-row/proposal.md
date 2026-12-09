@@ -16,8 +16,9 @@ This is the most-tapped control in the social half of the app, so muscle memory 
 **One shared action row per platform** (Compose in `:app-common-ui`, iOS in `Design/`), which every surface that shows social actions uses:
 - **Fixed order:** Like, Comment, Repost, Quote, then the trailing ⋯. A surface leaves out actions it doesn't offer, but never reorders them.
 - **Colour:** amber only for the viewer's given like or repost. Everything else, counts included, is in ink muted. Never violet.
-- **Zero counts:** one rule, which planning decides (hide zero counts everywhere, or show them everywhere).
-- **Accessibility:** each action's label carries its name, count and state ("Like, 3, liked").
+- **Zero counts:** hidden everywhere: an action with nothing yet shows its icon alone.
+- **Pages:** one row, split taps. The icon acts and the count opens its list, so the pages' separate violet counts row goes.
+- **Accessibility:** each action's label carries its name, count and state ("Like, 3 likes", selected once given).
 
 **Surfaces moved onto it:**
 - The activity page's social card.
@@ -38,6 +39,7 @@ This is the most-tapped control in the social half of the app, so muscle memory 
 ### Modified Capabilities
 - `feed/feed-cards`: the action row's order, colour and count rules, now shared.
 - `feed/post-page`: the post's and replies' actions.
+- `feed/comments`: the page's social card opens with the action row; a comment's row reads Like, Reply, ⋯.
 - `feed/comment-likes`: a comment's like in the shared row.
 - `clubs/club-discussions`: a thread's and replies' actions.
 

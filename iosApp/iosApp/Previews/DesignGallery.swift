@@ -903,18 +903,35 @@
             .padding(24)
         }
 
-        /// Like buttons liked and not, full and in a comment row's compact form, and More as a menu's label.
+        /// The action row (DESIGN.md "Action row"): Like given with its count, a comment count, Repost and Quote with none (zero), and
+        /// More as a menu's label; then a comment's row, Like and Reply.
         static var likes: some View {
-            HStack(spacing: 16) {
-                LikeButton(liked: false, label: .likeContentDescription) {}
-                LikeButton(liked: true, label: .likeContentDescription) {}
-                LikeButton(liked: false, label: .likeContentDescription, compact: true) {}
-                LikeButton(liked: true, label: .likeContentDescription, compact: true) {}
-                Menu {
-                    Button(String(localized: .actionEdit)) {}
-                } label: {
-                    AppIconLabel(.more)
+            let texts = CommentsTexts.shared
+            let card = PostCardContent.Companion.shared
+            return VStack(alignment: .leading, spacing: 16) {
+                CardActionRow(
+                    like: CardAction(
+                        icon: .like, count: CardCount.Companion.shared.of(count: 3, name: "like_count"), label: texts.like, given: true,
+                        action: {}),
+                    comment: CardAction(
+                        icon: .comment, count: CardCount.Companion.shared.of(count: 12, name: "comments_count"),
+                        label: card.openComments(), action: {}),
+                    repost: CardAction(icon: .repost, count: nil, label: card.quote(), action: {}),
+                    quote: CardAction(icon: .quote, count: nil, label: card.quote(), action: {})
+                ) {
+                    Menu {
+                        Button(String(localized: .actionEdit)) {}
+                    } label: {
+                        AppIconLabel(.more)
+                    }
+                    .tint(.secondary)
                 }
+                CardActionRow(
+                    like: CardAction(
+                        icon: .like, count: CardCount.Companion.shared.of(count: 2, name: "like_count"), label: texts.like, action: {}),
+                    comment: CardAction(icon: .reply, count: nil, label: texts.reply, text: texts.reply, action: {})
+                )
+                .font(.footnote)
             }
             .padding(24)
         }

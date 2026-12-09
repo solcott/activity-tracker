@@ -115,6 +115,15 @@ internal object MaterialIcons {
             )
         }
 
+    /** A curved arrow back (Material's Reply), a comment's Reply. */
+    val Reply: ImageVector =
+        materialIcon("AutoMirrored.Filled.Reply", autoMirror = true) {
+            addPath(
+                PathParser().parsePathString("M10,9V5l-7,7 7,7v-4.1c5,0 8.5,1.6 11,5.1 -1,-5 -4,-10 -11,-11z").toNodes(),
+                fill = SolidColor(Color.Black),
+            )
+        }
+
     val FormatQuote: ImageVector =
         materialIcon("Filled.FormatQuote") {
             addPath(

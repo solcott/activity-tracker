@@ -1,11 +1,11 @@
 package io.github.solcott.activitytracker.app.interactions
 
 import androidx.compose.runtime.Immutable
+import io.github.solcott.activitytracker.app.activitylist.CardCount
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.feed.SentComment
 import io.github.solcott.activitytracker.data.moderation.ModerationDecision
-import io.github.solcott.activitytracker.data.units.formatWhole
 import io.github.solcott.activitytracker.lexicon.Did
 import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
@@ -17,7 +17,7 @@ import kotlinx.datetime.TimeZone
 
 /**
  * The comments block an activity's or a post's page shows near its top: [count] comments (hidden ones left out, moved by the viewer's own
- * changes), which its counts row shows by a comment icon, the first [rows] in brief, or "Loading comments…" while the first page is
+ * changes), which its action row shows beside the comment icon, the first [rows] in brief, or "Loading comments…" while the first page is
  * [loading], and its events, which open the subject's Comments screen.
  */
 @Immutable
@@ -27,19 +27,19 @@ data class CommentsPreview(
     val loading: Boolean = false,
     val eventSink: (CommentsPreviewEvent) -> Unit = {},
 ) {
-    /** "14 comments": the comment count's spoken name beside its icon. */
-    val countText: AppText
-        get() = AppText.count("detail_comment_count", count)
+    /** The comment count in the page's action row: "14", read "14 comments"; none at zero. */
+    val cardCount: CardCount?
+        get() = CardCount.of(count, "detail_comment_count")
 
-    /** The count alone, "14", shown beside the comment icon. */
-    val countNumber: String
-        get() = formatWhole(count)
+    /** What a tap on the comment icon or its count says: open the Comments screen. */
+    val openText: AppText
+        get() = AppText.named("card_open_comments")
 
     /** "Loading comments…" while the first page is on its way and there are comments to show. */
     val loadingText: AppText?
         get() = if (loading && count > 0 && rows.isEmpty()) AppText.named("comments_loading") else null
 
-    /** "View all" while there are more than the preview shows (the count is in the counts row); null otherwise, and while loading. */
+    /** "View all" while there are more than the preview shows (the count is in the action row); null otherwise, and while loading. */
     val viewAll: AppText?
         get() = if (count > rows.size && loadingText == null) AppText.named("comments_view_all") else null
 

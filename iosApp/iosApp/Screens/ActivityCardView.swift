@@ -18,9 +18,9 @@ struct ActivityCardView: View {
     var authorClickable = true
     /// The viewer revealed this card's blurred photos on this page.
     var revealed = false
-    /// False where the page offers no Like on its cards (a dive site's dives, an import batch), as the shared page passes none: the like
-    /// count still shows.
-    var likeable = true
+    /// False where its actions don't apply (a dive site's dives, an import batch, a report's subject): no action row, so nothing looks
+    /// tappable.
+    var showsActions = true
     let send: (any ActivityListEvent) -> Void
     var reveal: () -> Void = {}
 
@@ -56,7 +56,9 @@ struct ActivityCardView: View {
             if content.previewBelow {
                 CardPreviewBody(content: content)
             }
-            actions
+            if showsActions {
+                actions
+            }
         }
         .padding(.top, 4)
         .cardRow(open: open)
@@ -160,17 +162,16 @@ struct ActivityCardView: View {
         }
     }
 
-    /// Like on someone else's activity where the page offers it, its count alone otherwise, and the comment count opening the comments.
+    /// Like on someone else's activity, its count alone otherwise, and the comment count opening the comments (DESIGN.md "Action row").
     private var actions: some View {
-        let likes = likeable && content.offersLike
-        return CardActionRow {
-            CardAction(
+        CardActionRow(
+            like: CardAction(
                 icon: .like, count: content.likes(), label: PostCardContent.Companion.shared.like(), given: content.liked,
-                action: likes ? { send(ActivityListEvent.ToggleLike(activity: content.activity)) } : nil)
-            CardAction(
+                action: content.offersLike ? { send(ActivityListEvent.ToggleLike(activity: content.activity)) } : nil),
+            comment: CardAction(
                 icon: .comment, count: content.comments(), label: content.openComments(),
                 action: { send(ActivityListEvent.OpenComments(activity: content.activity)) })
-        }
+        )
     }
 }
 
@@ -263,7 +264,7 @@ struct CardPreviewBody: View {
 extension ActivityCardView {
     /// The card for `activity` as `viewerDid` sees it, its photos revealed by and revealing through the page's `revealed`.
     init(
-        activity: ActivityView, viewerDid: String, revealed: Revealed, authorClickable: Bool = true, likeable: Bool = true,
+        activity: ActivityView, viewerDid: String, revealed: Revealed, authorClickable: Bool = true, showsActions: Bool = true,
         send: @escaping (any ActivityListEvent) -> Void
     ) {
         let uri = activity.uri.value
@@ -271,7 +272,7 @@ extension ActivityCardView {
             content: ActivityCardContent.Companion.shared.of(activity: activity, viewerDid: viewerDid),
             authorClickable: authorClickable,
             revealed: revealed.contains(key: uri),
-            likeable: likeable,
+            showsActions: showsActions,
             send: send,
             reveal: { revealed.eventSink(uri) }
         )

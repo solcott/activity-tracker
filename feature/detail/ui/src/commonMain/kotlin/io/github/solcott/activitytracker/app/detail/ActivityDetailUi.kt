@@ -39,19 +39,20 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.interactions.CommentCount
 import io.github.solcott.activitytracker.app.interactions.CommentsPreviewBlock
+import io.github.solcott.activitytracker.app.interactions.CommentsPreviewEvent
 import io.github.solcott.activitytracker.app.interactions.LikersList
-import io.github.solcott.activitytracker.app.interactions.SocialCount
-import io.github.solcott.activitytracker.app.interactions.SocialCountsRow
 import io.github.solcott.activitytracker.app.media.MediaMosaic
 import io.github.solcott.activitytracker.app.media.mediaItems
 import io.github.solcott.activitytracker.app.report.ReportingHost
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.ui.ActivityMap
 import io.github.solcott.activitytracker.app.ui.ActivityTypeIcon
+import io.github.solcott.activitytracker.app.ui.CardAction
+import io.github.solcott.activitytracker.app.ui.CardActionRow
 import io.github.solcott.activitytracker.app.ui.CategoryLock
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
+import io.github.solcott.activitytracker.app.ui.CountTap
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.HiddenCard
 import io.github.solcott.activitytracker.app.ui.MOSAIC_HEIGHT
@@ -447,18 +448,15 @@ private fun HeroCard(figures: ImmutableList<Figure>, modifier: Modifier = Modifi
 }
 
 /**
- * Everything social about the activity in one card: its counts on one line (likes, with the like button on someone else's, and comments),
- * who liked it once shown and why a like couldn't be given, then, over a hairline, its comments in brief (feed/comments), which open the
- * Comments screen.
+ * Everything social about the activity in one card: its action row (Like on someone else's, with its count, and comments), who liked it
+ * once shown and why a like couldn't be given, then, over a hairline, its comments in brief (feed/comments), which open the Comments
+ * screen.
  */
 @Composable
 private fun Social(state: ActivityDetailPage, modifier: Modifier = Modifier) {
     AppCard(modifier) {
         Column(Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
-            SocialCountsRow {
-                LikeCount(state)
-                CommentCount(state.comments)
-            }
+            Actions(state)
             val inset = Modifier.padding(horizontal = 12.dp)
             state.likeError?.let { ErrorText(it, inset) }
             state.blockError?.let { ErrorText(it, inset) }
@@ -470,22 +468,33 @@ private fun Social(state: ActivityDetailPage, modifier: Modifier = Modifier) {
 }
 
 /**
- * The like count, which shows or hides who liked it while anyone has (hiding stays offered if the last like goes while the list is open),
- * after the like button on someone else's activity.
+ * The page's action row (DESIGN.md "Action row"): Like (on someone else's activity), whose count shows or hides who liked it while anyone
+ * has, and the comment icon and count, which open the Comments screen.
  */
 @Composable
-private fun LikeCount(state: ActivityDetailPage) {
+private fun Actions(state: ActivityDetailPage) {
     val activity = state.activity
-    val toggles = ActivityPageTexts.showsLikesToggle(state)
-    SocialCount(
-        AppIcon.Like,
-        ActivityPageTexts.likeNumber(activity),
-        ActivityPageTexts.likeCount(activity).string(),
-        onClickLabel = ActivityPageTexts.likesToggle(shown = state.likesList != null).string(),
-        onClick = if (toggles) ({ state.eventSink(ActivityDetailEvent.ToggleLikesList) }) else null,
-        filled = activity.viewer?.like != null,
-        iconLabel = ActivityPageTexts.like.string(),
-        onIconClick = if (state.isOwn) null else ({ state.eventSink(ActivityDetailEvent.ToggleLike) }),
+    val comments = state.comments
+    val openComments = { comments.eventSink(CommentsPreviewEvent.OpenAll) }
+    CardActionRow(
+        like = {
+            CardAction(
+                AppIcon.Like,
+                ActivityPageTexts.likes(state),
+                ActivityPageTexts.like.string(),
+                if (state.isOwn) null else ({ state.eventSink(ActivityDetailEvent.ToggleLike) }),
+                given = activity.viewer?.like != null,
+                countTap =
+                    CountTap(ActivityPageTexts.likesToggle(shown = state.likesList != null).string()) {
+                            state.eventSink(ActivityDetailEvent.ToggleLikesList)
+                        }
+                        .takeIf { ActivityPageTexts.showsLikesToggle(state) },
+            )
+        },
+        comment = {
+            val label = comments.openText.string()
+            CardAction(AppIcon.Comment, comments.cardCount, label, openComments, countTap = CountTap(label, openComments))
+        },
     )
 }
 

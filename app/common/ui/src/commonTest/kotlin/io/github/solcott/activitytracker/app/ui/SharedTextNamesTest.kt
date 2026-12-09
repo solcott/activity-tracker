@@ -447,7 +447,9 @@ class SharedTextNamesTest {
         val now = Instant.parse("2026-06-01T21:00:00Z")
         val zone = TimeZone.UTC
         val posted = listOf(now, now - 5.minutes, now - 3.hours).map { CommentsTexts.posted(it, now, zone) }
-        assertAllExist(listOfNotNull(block.countText, block.viewAll, block.addComment, loading.loadingText) + posted)
+        assertAllExist(
+            listOfNotNull(block.cardCount?.spoken, block.openText, block.viewAll, block.addComment, loading.loadingText) + posted,
+        )
     }
 
     @Test
