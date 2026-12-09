@@ -25,8 +25,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppMapButton
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.map_expand
 import io.github.solcott.activitytracker.composeApp.resources.map_recenter
-import io.github.solcott.activitytracker.composeApp.resources.map_zoom_in
-import io.github.solcott.activitytracker.composeApp.resources.map_zoom_out
 import io.github.solcott.activitytracker.location.RouteCurve
 import io.github.solcott.activitytracker.location.TrackMath
 import kotlinx.collections.immutable.ImmutableList
@@ -182,16 +180,7 @@ fun ActivityMap(
                                     }
                                 },
                             )
-                            AppMapButton(
-                                AppIcon.ZoomIn,
-                                stringResource(Res.string.map_zoom_in),
-                                onClick = { scope.launch { mapState.zoomBy(1.0) } },
-                            )
-                            AppMapButton(
-                                AppIcon.ZoomOut,
-                                stringResource(Res.string.map_zoom_out),
-                                onClick = { scope.launch { mapState.zoomBy(-1.0) } },
-                            )
+                            ZoomButtons(mapState)
                         }
                     onExpand != null ->
                         AppMapButton(
