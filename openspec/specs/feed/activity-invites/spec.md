@@ -226,11 +226,15 @@ Join activity SHALL be drawn as the shared activity form (`record/record-screen-
 - **THEN** the page shows Bob's row, the route and figures, Title reading "Gravel loop", Who sees it, the intro's one line with More, Join and Decline
 
 ### Requirement: Join activity leaves out what a copy can't hold
-Join activity SHALL offer no Photos, Gear, Sport or description. The intro on what's copied and left out SHALL be one line with More. The overlap warning SHALL stay visible. Join SHALL be the page's one filled action, and Decline a quiet text action shown only when the session can decline.
+Join activity SHALL offer no Photos, Gear, Sport or description. The intro on what's copied and left out SHALL be one line with More. The overlap warning SHALL stay visible. Join SHALL be the one filled action, in the form's bar (`ui/card-pages`), reading what it adds over the copy's title and audience. Decline SHALL be a quiet text action beside the inviter's person row, shown only when the session can decline.
 
 #### Scenario: No extra strips
 - **WHEN** alice opens any invite
 - **THEN** the form has no Photos, Gear, Sport or description
+
+#### Scenario: Join and Decline
+- **WHEN** alice opens Bob's invite to "Gravel loop" with her audience set to Public
+- **THEN** the bar reads "Adds your copy" over "Gravel loop · Public" beside Join, and Decline sits beside Bob's row
 
 ### Requirement: Add people finds a follower by name or handle
 Add people SHALL offer a search field over the athlete's followers that narrows the list to those whose name or handle has a word starting with what's typed, ignoring case and accents. The field SHALL start empty, so every follower is listed until the athlete types. When nothing matches, the list SHALL say so with Clear search.
