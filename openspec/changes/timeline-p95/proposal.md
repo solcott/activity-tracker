@@ -28,7 +28,7 @@ None.
 
 ## Impact
 
-- `server/appview` API code: `api/TimelineWalk.kt`, `api/ImportCards.kt` (`PageCards`), `api/Views.kt` (the timeline and its hydration counts), the shared predicates in `api/TierAccess.kt`, `api/Blocks.kt` and `api/ActorDetails.kt` only where a set form is added beside the per-row one.
+- `server/appview` API code: `api/TimelineWalk.kt`, `api/ImportCards.kt` (`PageCards`), `api/Views.kt` (the timeline), `api/InteractionCounts.kt` (the like and comment counts, shared with post views and club discussion threads, which change with them), the shared predicates in `api/TierAccess.kt`, `api/Blocks.kt` and `api/ActorDetails.kt` only where a set form is added beside the per-row one.
 - A PostgreSQL-only migration in `db/vendor/postgresql` for the new partial index, and possibly one portable migration if the floor needs `uri` in an author index.
 - Tests: `ImportCardsTest`, `RuleParityTest` and the timeline tests, plus tests for a floor guessed too high.
 - `docs/perf/appview-read-path.md` records each fix's numbers, landed or not; `.agents/rules/appview.md`'s timeline note changes with the code.

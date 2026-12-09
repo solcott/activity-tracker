@@ -7,7 +7,7 @@
 
 ## 2. Guessed floor (D2)
 
-- [ ] 2.1 Tests first: timeline pages for a viewer whose followed authors' newest rows are Only me, Mutuals behind a one-way follow, labelled, muted, combined members and recordings, so a cheap floor lands too high; plus a page at the end of history. Each gives the same pages and cursors with the per-author read forced as with the walk (`TimelineWalk.forced`), passing on the current code
+- [ ] 2.1 Tests first: timeline pages for a viewer whose followed authors' newest rows are Only me, Mutuals behind a one-way follow, labelled, muted, combined members and recordings, so a cheap floor lands too high; a viewer with two follow records of one athlete and a follow of themself (the case `302b00ea` fixed); plus a page at the end of history. Each gives the same pages and cursors with the per-author read forced as with the walk (`TimelineWalk.forced`), passing on the current code
 - [ ] 2.2 Implement the guessed floor in `TimelineWalk`: each author's k-th row under the tier-only predicate read in index order, the page read above it with the full predicate, and doubling k and reading again while fewer than a page come back, falling back to no floor once k reaches the page size; done when 2.1 and `ImportCardsTest`, `RuleParityTest` and the timeline tests pass
 - [ ] 2.3 Read the floor statement's plan on the seed; add the covering `(author_did, sort_at, visibility)` index (portable migration, next free version) only if the plan reads the heap per row; done when the plan shows an ordered index scan stopping after about k entries per author
 - [ ] 2.4 Measure against the baseline: bodies identical (`diff -r`), no viewer's p95 slower; record the numbers in the perf doc, and revert 2.2 and 2.3 if it fails
@@ -20,14 +20,14 @@
 
 ## 4. Follow set once per request (D4)
 
-- [ ] 4.1 Tests first: the timeline read with the follow set as a list and as the subquery gives the same pages for every viewer kind (follower, pending follower, approved mid-test, each side of a block, a muter), on H2
+- [ ] 4.1 Tests first: the timeline read with the follow set as a list and as the subquery gives the same pages for every viewer kind (follower, pending follower, approved mid-test, each side of a block, a muter, a viewer following themself or one athlete twice), on H2
 - [ ] 4.2 Read the effective follows once per request in `TimelineWalk`, derive `follows` from the list, and pass the list to the post, repost, card-window and walk statements behind a switch per statement; done when 4.1 and the timeline tests pass
 - [ ] 4.3 Measure each statement's switch on its own for the heavy, importer-follower and sparse viewers; keep the list form only where that statement is no slower, the walk over every activity included; record per statement
 
 ## 5. Counts per distinct giver (D5)
 
-- [ ] 5.1 Tests first: like and comment counts on timeline pages, both ways, over the viewer matrix (the athlete, a follower, a mutual, a pending follower, each side of a block with a giver, a muter, a taken-down or `!hide` giver, a deactivated giver, a hidden comment, a narrower audience, a combined activity's members), equal to the current per-row counts
-- [ ] 5.2 Split `likeCounts` and the comment counts into the per-pair read and a per-distinct-giver check, with the single-statement form kept above a distinct-giver bound; done when 5.1 and the existing like, comment and timeline tests pass
+- [ ] 5.1 Tests first: like and comment counts on activity, post and club thread subjects (`likeCounts` and `commentCounts` serve all three), both ways, over the viewer matrix (the athlete, a follower, a mutual, a pending follower, each side of a block with a giver, a muter, a taken-down or `!hide` giver, a deactivated giver, a hidden comment, a narrower audience, a combined activity's members), equal to the current per-row counts
+- [ ] 5.2 Split `likeCounts` and `commentCounts` (`api/InteractionCounts.kt`) into the per-pair read and a per-distinct-giver check, with the single-statement form kept above a distinct-giver bound; done when 5.1 and the existing like, comment, post, club discussion and timeline tests pass
 - [ ] 5.3 Measure as in 2.4, the follower of popular and average viewers first; record the numbers and revert if it fails
 
 ## 6. Finish
