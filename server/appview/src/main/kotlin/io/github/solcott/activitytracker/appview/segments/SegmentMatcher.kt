@@ -567,6 +567,7 @@ class SegmentMatcher(
         rewriteEfforts({ activityUri eq track.activity }) {
             insertEfforts(efforts, trackUri, track, grouped, visibility, startedOn, activity[Activities.startedAt])
         }
+        refreshBoardEfforts(BoardScope.Activity(track.activity))
         promoteSegments(efforts.map { it.segment }.toSet(), activeAthletes)
     }
 
@@ -791,6 +792,7 @@ class SegmentMatcher(
         val tiers = activityTiers(row)
         val visibility = effortVisibility(tiers)
         SegmentEfforts.update({ SegmentEfforts.activityUri eq activity }) { it[SegmentEfforts.visibility] = visibility }
+        refreshBoardEfforts(BoardScope.Activity(activity))
         if (!DiveSiteVisits.select(DiveSiteVisits.activityUri).where { DiveSiteVisits.activityUri eq activity }.empty()) {
             val visits = visitTiers(tiers)
             DiveSiteVisits.update({ DiveSiteVisits.activityUri eq activity }) { visits(it) }

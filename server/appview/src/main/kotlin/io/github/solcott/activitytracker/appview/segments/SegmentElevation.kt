@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.appview.segments
 
+import io.github.solcott.activitytracker.appview.db.SegmentBoardEfforts
 import io.github.solcott.activitytracker.appview.db.SegmentEfforts
 import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.lexicon.app.SegmentElevationSource
@@ -14,6 +15,7 @@ import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.inSubQuery
 import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
@@ -89,6 +91,8 @@ internal fun JdbcTransaction.rewriteEfforts(where: SegmentEfforts.() -> Op<Boole
             .where { SegmentEfforts.where() and SegmentEfforts.fitM.isNotNull() }
             .withDistinct()
             .map { it[SegmentEfforts.segmentUri] }
+    // Their board rows go with them (segments/BoardEfforts.kt); the caller that inserts refreshes the new ones.
+    SegmentBoardEfforts.deleteWhere { id inSubQuery SegmentEfforts.select(SegmentEfforts.id).where { SegmentEfforts.where() } }
     SegmentEfforts.deleteWhere { SegmentEfforts.where() }
     markLinesForRefit(fitted, drop = true)
     val inserted = insert()

@@ -8,19 +8,24 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.LabelView
+import org.jetbrains.exposed.v1.core.Coalesce
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.Expression
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.compoundOr
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.exists
 import org.jetbrains.exposed.v1.core.greater
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.core.isNull
+import org.jetbrains.exposed.v1.core.longLiteral
+import org.jetbrains.exposed.v1.core.max
 import org.jetbrains.exposed.v1.core.not
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.stringParam
+import org.jetbrains.exposed.v1.core.wrapAsExpression
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.select
 
@@ -63,7 +68,24 @@ private fun trustedLabel(sources: List<String>, now: Long = System.currentTimeMi
     (Labels.src inList sources) and (Labels.exp.isNull() or (Labels.exp greater now))
 
 /**
- * Whether the account [author] is served: its hosting status is active (`actors.status` null) and it carries no `!takedown`. Correlated to
+ * When the trusted labels with one of [values] on any of [subjects] (columns of the outer query; a label naming a CID counts whatever the
+ * record's version) stop applying, as of [now]: the latest `exp`, [Long.MAX_VALUE] for one without; SQL null while none applies. Null with
+ * no trusted labeler. For a derived row that holds a label's effect until it lapses (`segments/BoardEfforts.kt`), so [labelled]'s rule
+ * needs no write when a label expires.
+ */
+internal fun labelledUntil(subjects: List<Expression<String>>, values: List<String>, now: Long): Expression<Long?>? {
+    val sources = LabelSources.trusted
+    if (sources.isEmpty()) return null
+    val end = Coalesce(Labels.exp, longLiteral(Long.MAX_VALUE)).max()
+    return wrapAsExpression(
+        Labels.select(end).where {
+            subjects.map { Labels.uri eq it }.compoundOr() and (Labels.value inList values) and trustedLabel(sources, now)
+        },
+    )
+}
+
+/**
+ * Whether the account [author] is served:its hosting status is active (`actors.status` null) and it carries no `!takedown`. Correlated to
  * the outer query's author column.
  */
 internal fun accountServed(author: Expression<String>): Op<Boolean> =

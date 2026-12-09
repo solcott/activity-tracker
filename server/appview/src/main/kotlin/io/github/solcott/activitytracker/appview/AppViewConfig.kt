@@ -138,6 +138,10 @@ data class AppViewConfig(
      */
     val roles: Set<AppViewRole> = AppViewRole.ALL,
 ) {
+    /** The labelers whose labels apply (`LabelSources`): the app's own and Bluesky's, when configured. */
+    val trustedLabelers: List<String>
+        get() = listOfNotNull(labeler?.did, bskyLabeler?.did)
+
     /**
      * How much a reindex reads and how many run: the largest repo it fetches ([maxCarBytes], `REINDEX_MAX_CAR_BYTES`) and its most blocks
      * ([maxBlocks], `REINDEX_MAX_BLOCKS`), the longest one run takes ([timeout], `REINDEX_TIMEOUT`, a Kotlin duration such as `30m`), how

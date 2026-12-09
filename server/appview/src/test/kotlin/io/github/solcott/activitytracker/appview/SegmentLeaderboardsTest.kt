@@ -480,6 +480,8 @@ class SegmentLeaderboardsTest : SegmentTestBase() {
     fun athletesAndActivitiesHiddenByALabelLeaveTheBoard() = testApplication {
         val labeler = "did:plc:labeler"
         application { appView(config.copy(labeler = AppViewConfig.Labeler(labeler, "http://labeler.test")), db, verifier) }
+        // The labeler applies labels only once the AppView runs, which is when it learns whom it trusts (segments/BoardEfforts.kt).
+        startApplication()
         segment("3ks", did = carol)
         effort(alice, "3ka", speed = 6.0)
         effort(bob, "3kb", speed = 5.5)

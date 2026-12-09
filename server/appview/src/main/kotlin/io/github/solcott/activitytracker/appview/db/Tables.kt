@@ -680,6 +680,35 @@ object SegmentEfforts : Table("segment_efforts"), ActivityTierRow {
 }
 
 /**
+ * The efforts segment boards rank (dev/appview-read-path), derived from [SegmentEfforts] and the rows it joins by
+ * `segments/BoardEfforts.kt` alone: one row per effort that passes every check the same for every viewer, keyed by the effort's [id].
+ * [board] is its `SegmentBoard` type; [tier] the narrowest of the effort's and its activity's tiers as a level (0 public, 1 followers, 2
+ * mutuals, 3 only the athlete); [withheldUntil] null while it is served and unhidden to everyone, else when that ends (epoch millis,
+ * [Long.MAX_VALUE] for never). Never served; only boards read it.
+ */
+object SegmentBoardEfforts : Table("segment_board_efforts") {
+    val id = varchar("id", 1100)
+    val segmentUri = varchar("segment_uri", 512)
+    val authorDid = varchar("author_did", 255)
+    val activityUri = varchar("activity_uri", 512)
+    val board = varchar("board", 64)
+    val elapsedS = long("elapsed_s")
+    val startedOn = varchar("started_on", 10)
+    val startedAt = long("started_at")
+    val tier = short("tier")
+    val withheldUntil = long("withheld_until").nullable()
+    override val primaryKey = PrimaryKey(id)
+}
+
+/** The trusted labelers [SegmentBoardEfforts] was last built with ([labelers], sorted and comma-joined): one row, id 1. */
+object SegmentBoardBuilds : Table("segment_board_builds") {
+    val id = integer("id")
+    val labelers = text("labelers")
+    val builtAt = long("built_at")
+    override val primaryKey = PrimaryKey(id)
+}
+
+/**
  * A candidate segment the segment importer staged (segments/segment-candidates): a public line held only here, never served by a feed
  * query, matched for efforts or counted as a duplicate. [distanceM] and the bounding box are computed from [line].
  */
