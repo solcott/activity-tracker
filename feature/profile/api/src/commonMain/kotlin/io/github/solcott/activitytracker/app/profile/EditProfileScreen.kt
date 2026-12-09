@@ -5,6 +5,7 @@ import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.ChangeTexts
+import io.github.solcott.activitytracker.app.DiscardsChanges
 import io.github.solcott.activitytracker.app.SavesChanges
 import io.github.solcott.activitytracker.app.SignInAgainNotice
 import io.github.solcott.activitytracker.app.UiError
@@ -82,9 +83,15 @@ data class EditProfileState(
     /** What's unsaved, by name ([EditProfileChanges]): Photo, Display name, Bio, Sports, each detail, Approve followers. */
     val changes: ImmutableList<AppText> = persistentListOf(),
     /** Asking whether to drop [changes] before leaving. */
-    val confirmDiscard: Boolean = false,
+    override val confirmDiscard: Boolean = false,
     val eventSink: (EditProfileEvent) -> Unit,
-) : CircuitUiState, SavesChanges {
+) : CircuitUiState, SavesChanges, DiscardsChanges {
+    override fun back() = eventSink(EditProfileEvent.Back)
+
+    override fun discard() = eventSink(EditProfileEvent.Discard)
+
+    override fun keepEditing() = eventSink(EditProfileEvent.KeepEditing)
+
     /**
      * [description] under a name Swift export carries: it leaves out a member named `description`, which every Swift object already has
      * (dev/ios-swift-interop).
@@ -109,7 +116,7 @@ data class EditProfileState(
      * already.
      */
     override val canSave: Boolean
-        get() = loaded && changes.isNotEmpty() && valid && !saving
+        get() = ChangeTexts.canSave(loaded, changes.isNotEmpty(), valid, saving)
 
     /** "2 changes", or "No changes". */
     override val changesTitle: AppText

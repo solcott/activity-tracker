@@ -116,14 +116,11 @@ fun SportZonesPresenter(
         confirmRemove = confirmRemove,
     ) { event ->
         when (event) {
-            SportZonesEvent.Back -> {
-                discard.back(changes.isNotEmpty(), saving = saving)
-            }
+            SportZonesEvent.Back -> discard.back(changes.isNotEmpty(), saving = saving)
 
-            SportZonesEvent.Discard,
-            SportZonesEvent.KeepEditing -> {
-                discard.answer(discarding = event == SportZonesEvent.Discard)
-            }
+            SportZonesEvent.Discard -> discard.discard()
+
+            SportZonesEvent.KeepEditing -> discard.keepEditing()
 
             SportZonesEvent.Retry -> {
                 reload.retry()

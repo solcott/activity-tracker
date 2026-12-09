@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.gear
 
 import androidx.compose.runtime.Immutable
+import io.github.solcott.activitytracker.app.ChangeTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.LabelText
@@ -113,8 +114,7 @@ object EditGearTexts {
     fun changesTitle(changes: List<GearChange>, isNew: Boolean = false, collection: Boolean = false): AppText =
         when {
             isNew -> AppText.named(if (collection) "gear_collection_new" else "gear_new_item")
-            changes.isEmpty() -> AppText.named("edit_no_changes")
-            else -> AppText.count("edit_changes", changes.size)
+            else -> ChangeTexts.title(changes.size)
         }
 
     /**
@@ -124,7 +124,7 @@ object EditGearTexts {
     fun changesLine(changes: List<GearChange>, isNew: Boolean = false, named: Boolean = true): AppText =
         when {
             isNew && !named -> AppText.named("gear_name_to_save")
-            else -> AppText.joined(changes.map { it.name }) ?: AppText.named("edit_nothing_to_save")
+            else -> ChangeTexts.line(changes.map { it.name })
         }
 
     /** Under Retire while the form has unsaved changes. */

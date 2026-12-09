@@ -134,17 +134,11 @@ fun EditProfilePresenter(
         confirmDiscard = discard.confirming,
     ) { event ->
         when (event) {
-            EditProfileEvent.Back -> {
-                discard.back(changes.isNotEmpty(), saving = saving)
-            }
+            EditProfileEvent.Back -> discard.back(changes.isNotEmpty(), saving = saving)
 
-            EditProfileEvent.Discard -> {
-                discard.discard()
-            }
+            EditProfileEvent.Discard -> discard.discard()
 
-            EditProfileEvent.KeepEditing -> {
-                discard.keepEditing()
-            }
+            EditProfileEvent.KeepEditing -> discard.keepEditing()
 
             is EditProfileEvent.AvatarPicked -> {
                 picked = AvatarImage.Picked(event.jpeg)
