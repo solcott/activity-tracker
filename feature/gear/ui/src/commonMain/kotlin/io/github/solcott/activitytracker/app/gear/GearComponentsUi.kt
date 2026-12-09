@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
+import io.github.solcott.activitytracker.app.ui.adaptive.AppAddRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCheckbox
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDatePickerDialog
@@ -88,7 +89,7 @@ internal fun ComponentCards(state: GearState, page: GearPage) {
                 AppStripDivider()
             }
             if (state.managesComponents) {
-                ActionRow(
+                AppAddRow(
                     stringResource(Res.string.gear_components_mount),
                     onClick = { state.eventSink(GearEvent.Mount) },
                     enabled = state.mountEnabled,

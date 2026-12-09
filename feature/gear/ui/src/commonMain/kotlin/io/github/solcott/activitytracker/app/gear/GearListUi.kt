@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.app.gear
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -17,12 +16,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
+import io.github.solcott.activitytracker.app.ui.adaptive.AppAddRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
@@ -35,8 +34,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.highlight
-import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.gear_add
@@ -115,25 +112,7 @@ private fun CollectionsCard(lists: GearLists, eventSink: (GearListEvent) -> Unit
             )
             AppStripDivider()
         }
-        ActionRow(stringResource(Res.string.gear_collection_new), onClick = { eventSink(GearListEvent.AddCollection) })
-    }
-}
-
-/** A card's last row that adds something: a plus and its label in violet, as an action (DESIGN.md "Buttons"). */
-@Composable
-internal fun ActionRow(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    val color = MaterialTheme.colorScheme.primary
-    Row(
-        modifier
-            .fillMaxWidth()
-            .highlight(placement = HighlightPlacement.Fill)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .highlightInset(placement = HighlightPlacement.Fill),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        PlatformIcon(AppIcon.Add, null, tint = color)
-        Text(label, style = MaterialTheme.typography.bodyLarge, color = color)
+        AppAddRow(stringResource(Res.string.gear_collection_new), onClick = { eventSink(GearListEvent.AddCollection) })
     }
 }
 

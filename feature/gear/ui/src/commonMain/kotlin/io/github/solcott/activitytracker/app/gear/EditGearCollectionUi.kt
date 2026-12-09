@@ -31,6 +31,7 @@ import io.github.solcott.activitytracker.app.ui.ChangesSaveBar
 import io.github.solcott.activitytracker.app.ui.DiscardChangesDialog
 import io.github.solcott.activitytracker.app.ui.EditFormScaffold
 import io.github.solcott.activitytracker.app.ui.ErrorText
+import io.github.solcott.activitytracker.app.ui.adaptive.AppAddRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCheckbox
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
@@ -153,7 +154,7 @@ private fun ColumnScope.CollectionForm(state: EditGearCollectionState) {
             }
             AppStripDivider()
             if (state.canAdd) {
-                ActionRow(stringResource(Res.string.gear_collection_add_items), onClick = { adding = true }, enabled = enabled)
+                AppAddRow(stringResource(Res.string.gear_collection_add_items), onClick = { adding = true }, enabled = enabled)
             } else {
                 Text(
                     stringResource(Res.string.gear_collection_full),

@@ -83,15 +83,7 @@ struct EditGearCollectionView: View {
                     }
                 }
                 if state.canAdd {
-                    Button {
-                        adding = true
-                    } label: {
-                        Label {
-                            Text(.gearCollectionAddItems)
-                        } icon: {
-                            Image(.add)
-                        }
-                    }
+                    AddRow(.gearCollectionAddItems) { adding = true }
                 } else {
                     Text(.gearCollectionFull).foregroundStyle(.secondary)
                 }
