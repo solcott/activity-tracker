@@ -26,7 +26,7 @@ See proposal.md for why. What the approach builds on:
 - The title rule holds on every page with a headline, not just place pages.
 
 **Non-Goals:**
-- No new data, queries or presenter loading.
+- No new queries or presenter loading. The one new field is the dive site conditions' `latestOn`, the newest dive's date, which the AppView already read when it summarised them; it is served as the Regulars board serves each regular's latest visit date.
 - The dive site's photo strip uses the dives it has already loaded; it doesn't add a media query.
 - Map browse, the place rows and their swatches are unchanged.
 - The activity page's look waits for `trailhead-activity-page`.

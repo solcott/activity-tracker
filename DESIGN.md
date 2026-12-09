@@ -150,7 +150,7 @@ components:
 
 **Creative North Star: "The Trailhead Board"**
 
-At a trailhead you need the map board to be clear, signed and trustworthy: what's here, how hard it is, where you are. Nothing on it is decorative, and its one loud vocabulary, the green, blue and black of trail signs, is loud because it carries meaning. This system works the same way. The athlete's data (routes, splits, heart rate, segments, ratings) is the content. The chrome around it is calm, neutral and each platform's own, and colour shows up where it says something: the brand violet on actions and selection, amber on kudos, trail-sign colours on difficulty, and a fixed palette for zones and grades.
+At a trailhead you need the map board to be clear, signed and trustworthy: what's here, how hard it is, where you are. Nothing on it is decorative, and its one loud vocabulary, the green, blue and black of trail signs, is loud because it carries meaning. A place's own page is headed by that sign itself: the park-brown board at a trailhead, the asphalt of a paved path, the navy of a dive flag (Place sign). This system works the same way. The athlete's data (routes, splits, heart rate, segments, ratings) is the content. The chrome around it is calm, neutral and each platform's own, and colour shows up where it says something: the brand violet on actions and selection, amber on kudos, trail-sign colours on difficulty, and a fixed palette for zones and grades.
 
 The system is **adaptive, not uniform**. Android draws Material 3 with Roboto at Material's sizes. Desktop and web draw the same Compose UI with bundled Inter, a denser type scale, tighter corners and 40px touch targets for pointers. iOS draws every screen natively in SwiftUI with SF and system controls, tinted with the same brand colour. Consistency lives in colour, content, terminology and behaviour, never in identical pixels.
 
@@ -192,10 +192,17 @@ The "High country" violet-and-amber brand over plain grey neutrals, beside fixed
 - **Trail ratings** (`trail-*`): Easiest is a white line on a dark casing, Easy green, Intermediate blue, Difficult black, Extreme a double black line with a white centre, and unrated grey. Every non-Easiest line sits on a white casing so it reads on any basemap. Dark mode brightens green and blue slightly (`#43A047`, `#1E88E5`) and unrated to `#8A8A8A`. Defined once in `TrailRatingColors` and mirrored by `TrailRatingStyle.swift`.
 - **Route markers** (`route-start`, `route-end`, `route-break`): green start, red end, amber pause or break.
 - **Grade bands**: five steps from green to red for gradient on charts (light `#43A047 → #9E9D24 → #F57F17 → #EF6C00 → #D32F2F`, dark `#81C784 → #D4E157 → #FFD54F → #FFB74D → #E57373`).
+- **Place sign** (`PlaceSignColors`; iOS `PlaceSignStyle`): the same in light and dark, since a sign is a sign.
+  - **Trail:** park brown `#5A3E2B` with cream `#F3E6C8` lettering, muted `#D9C6A3`, a routed groove, and a cream rating tile.
+  - **Paved:** asphalt `#2B2B2B` with white lettering, muted `#C9C9C9`, white edge lines, and a dashed yellow `#F2C200` centre line.
+  - **Dive:** navy `#1A3A8F` with white lettering, muted `#C9D4F2`, and the diver-down flag's red `#D21F26` with its white stripe.
+  - The name reaches 7:1 on its panel and the kicker 4.5:1. In dark, the paved and dive signs draw a faint white hairline under them to part them from the sheet.
 - **Training zones**: recovery grey, then blue, green, yellow, orange, red and purple (`ZoneBars.kt`). The same seven colours wherever a zone is drawn: an activity's zone times, a strip's zone bar, the settings zone pages' bars and their Z1… labels.
 
 ### Named Rules
 **The Sign Colours Mean Difficulty Rule.** Green, blue and black lines with their casings are reserved for trail ratings. Never use them as decoration, category colour or brand.
+
+**The Sign Colours Stay On Signs Rule.** Park brown, asphalt, the centre-line yellow and dive navy belong to the place sign alone. They never tint a card, chip, button or map line, and nothing else on the page borrows them; a status badge on a sign takes the sign's ink over a faint fill of it, never the theme's colours.
 
 **The Amber Is Kudos Rule.** The warm accent marks likes and highlights: a like, a repost, the Mayor's crown, a podium rank, the selected segment on a Trail page's map and a highlighted stretch of a route (map browse marks its selection with a violet halo instead). It never becomes a second call to action, a warning, a personal record, a leader's title, a status label or a chart's default first series.
 
@@ -374,8 +381,23 @@ Every page that browses places on a map (Trails & roads, Dive sites) is the map 
 ### Place row
 Every list of places (browse rows, dive sites, starred segments) draws a place one way (`PlaceRow` in `:app-common-ui`; `PlaceRow` in `iosApp/iosApp/Design`): the trail-sign swatch (a violet ring for a dive site), the name, a muted line of what it is, and how far away it is trailing as value over unit ("0.12" over "km away"), or the item's length on a list that isn't about where you are, then any trailing control (a starred segment's star). Rows fill their card (Card rows); in a lazy list each row draws its share of the card (`Modifier.lazyCardRow`), so the card is never one composable.
 
+### Place sign (signature)
+The board heading a place's page (`PlaceSignView` in Compose and SwiftUI, drawing Kotlin's `PlaceSign`), edge to edge at the top of its sheet:
+- **Look by what's underfoot:** a trail or segment that isn't paved takes the trail sign; one browse classes as paved (80% or more), or a road whose surface isn't known, takes the paved sign; a dive site takes the dive sign. Mixed and unknown trails stay trail signs.
+- **Its lines:** the mark (the rating shapes on a cream tile on a trail sign, the drawn diver-down flag on a dive sign), then the muted kicker ("Ride · Intermediate", "Road · Ride", "Dive site") over the name in a semibold headline (the page's heading, up to three lines), and the status badge at the trailing end in the sign's ink. Under the name, the page's own lines in the sign's colours: "originally" an old name, and "on" the trails a segment lies on, underlined.
+- **The paved centre line** is a row of its own between the name and the figures, edge to edge, so a name that wraps never runs over it.
+- **Figures:** up to four Stat Blocks with muted labels, each with its detail under it (a segment's loss under its gain).
+- **Margins:** 16px sides and bottom, and 24px on top, which leaves room for the sheet's grabber, drawn over the sign in its muted colour.
+
 ### Place page
-A single place's page (a segment, a dive site) opens the same way: the map, the sport or "Dive site" and its status over the name, a figures card of Stat Blocks in thirds, and two leader cards side by side (a segment's Leaderboard and Mayor; a dive site's Top regular and your dives). A dive site then folds Conditions, Names and About into one card of summary strips, all closed on arrival and kept as left on return. Wide, it is one centred column, the figures and leader cards on one row.
+A single place's page (a segment, a trail, a dive site) is a map with a sheet over it (`MapSheetLayout`, iOS's moved to `Design/`), as Map browse and Live capture are:
+- **The map** fills the page, interactive, and frames the place between the bars and the sheet where it opens.
+- **The sheet** is headed by the place sign, which stays at its top at every height while the list scrolls under it; at its lowest it shows the sign alone, and it opens showing the sign and the first card (`mapSheetLead()`: a dive site's Conditions, a segment's boards or first effort, a trail's Conditions or profile) with the top of the next, leaving the map at least a quarter of the page; halfway until that card is laid out.
+- **The list** follows the page's own order: a segment's choices, boards, efforts, Conditions, profile, Trail details, names and footer; a trail's steward, Conditions, photo and description, details, filters and groups, with its data credit last; a dive site's Conditions card (water, visibility and typical depth as Stat Blocks over the months, and how many dives they come from with the latest one's date), photos from the dives there (eight, the last saying how many more), Top regular and your dives, then Names and About as strips and the dives.
+- **The bar** has back and the page's actions (Star) but no title: the sign names the page. The name stays the bar's accessible title, for screen readers, the back menu and the app switcher.
+- **Wide** (Expanded; iOS `SidePane`), the sign and the list are a 380px column beside the map.
+
+**The Headline Names The Page Rule.** A page whose own headline names it (a place sign) leaves the bar's visible title empty rather than say the name twice (`AppTopBar(titleShown = false)`; iOS `pageTitle(titleShown: false)`, an empty principal item), and keeps the name as the bar's title for assistive technology. A headline that scrolls (not a place sign, which stays at its sheet's head) hands the name to the bar once it is wholly out of view and takes it back when it returns: `rememberHeadlineGone(listState)` in Compose, `headlineTitle(_:headlineBottom:)` on iOS.
 
 ### Live capture (signature)
 A screen used mid-effort (recording) is a map with a figures sheet, not a form.
@@ -627,7 +649,7 @@ The first screen says what's different in three numbered promises (your activiti
 - **Style:** platform shells. Material bottom bar or rail on Android, a sidebar on wide desktop and web windows, and the system tab bar on iOS. The active destination takes the brand colour.
 
 ### Trail Rating Line (signature)
-A map line or swatch drawn in trail-sign colours on a contrasting casing: white on dark for Easiest, a white casing for the rest, and a double black line with a white centre for Extreme. The same drawing appears on maps and as a short swatch beside a rating's name in lists (`RatingSwatch`), so the legend and the map always match.
+A map line or swatch drawn in trail-sign colours on a contrasting casing: white on dark for Easiest, a white casing for the rest, and a double black line with a white centre for Extreme. The same drawing appears on maps and as a short swatch beside a rating's name in lists (`RatingSwatch`), so the legend and the map always match. On a trail sign the ratings are shapes instead, as trailhead boards draw them, on a cream tile: a circle (white for Easiest, green for Easy), a blue square, a black diamond, two black diamonds.
 
 ### Stat Block (signature)
 A large, semibold value with a small muted label and unit, laid out in rows or grids on activity cards and detail pages. It's the most repeated pattern in the app and the main place the type hierarchy shows.

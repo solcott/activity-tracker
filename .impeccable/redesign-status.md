@@ -65,7 +65,7 @@ The whole-app critique (27/40) found drift between the redesigns rather than unr
 | 1 | `adopt-save-bar` | Every edit and create form commits from the save or publish bar; one rule for sheets; a guard against top-bar Save | done |
 | 2 | `unify-action-row` | One shared Like · Comment · Repost · Quote row (order, amber-only liked state, counts, labels) on every surface | not started |
 | 3 | `align-actions-and-badges` | One rule each for create actions and row actions; `StatusBadge` apart from role badges; Our trails' Closed off trail-sign black; Import activity's main action | not started |
-| 4 | `trailhead-place-pages` | Decision round: one map-led "trailhead board" skeleton for the segment, trail and dive site pages; titles collapse into the bar | not started |
+| 4 | `trailhead-place-pages` | One map-led skeleton for the segment, trail and dive site pages: the map under a sheet headed by a place sign (park brown for a trail, asphalt with a centre line for a paved one, navy with the diver-down flag for a dive site); the bar untitled (`surfaces/activitytracker-app-segment-segmentui-kt-place-pages.md`) | applied and checked |
 | 5 | `trailhead-activity-page` | Decision round: the activity page's opening in that identity; All data's section jumps | not started |
 | 6 | `plain-words-sweep` | Internal terms out of athlete-facing copy; More once per card or page | not started |
 | 7 | `small-ui-fixes` | Invite to club's search field, All data's laps overflow, the iOS feed's doubled scope, Edit collection's reordering across platforms | not started |
