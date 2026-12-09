@@ -58,12 +58,21 @@ When an activity's rkey holds a public for-my record another app wrote, Edit and
 - **THEN** no such notice is shown
 
 ### Requirement: Follow deletes in the other app
-When another app's for-my record at an rkey holding an activity of the athlete's is deleted, the athlete's client SHALL delete that activity, as deleting it here would. It SHALL first confirm that the PDS reports the record as not found. A failed or uncertain read SHALL leave the activity.
+While the athlete's Delete here when deleted in another app setting is on, which it is by default, when another app's for-my record at an rkey holding an activity of the athlete's is deleted, the athlete's client SHALL delete that activity, as deleting it here would. It SHALL first confirm that the PDS reports the record as not found. A failed or uncertain read SHALL leave the activity.
 
 #### Scenario: Deleted in Kimbia
 - **GIVEN** an activity at rkey K that shares K with a Kimbia for-my record
 - **WHEN** the athlete deletes the workout in Kimbia and next opens the app
 - **THEN** the activity at K is deleted with its streams, track and source
+
+#### Scenario: Setting off
+- **GIVEN** an athlete who turned Delete here when deleted in another app off
+- **WHEN** they delete a workout in Kimbia that shares its rkey with an activity here
+- **THEN** the activity here is kept
+
+#### Scenario: Unknown writer
+- **WHEN** a for-my record that names no writing app is deleted at an rkey holding an activity of the athlete's
+- **THEN** the activity is kept
 
 #### Scenario: PDS unreachable
 - **WHEN** the client can't read the athlete's repo to confirm the delete
