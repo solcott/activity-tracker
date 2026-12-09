@@ -40,7 +40,7 @@ import org.jetbrains.exposed.v1.jdbc.update
  * frank is approved (and she follows him back), dave is pending. Gina's account is deactivated. Hank hides from leaderboards. Bob, carol
  * and frank ride too, at times that tie with alice's and erin's.
  */
-abstract class BoardFixture : SegmentTestBase() {
+open class BoardFixture : SegmentTestBase() {
     protected val dave = "did:plc:dave"
     protected val erin = "did:plc:erin"
     protected val frank = "did:plc:frank"

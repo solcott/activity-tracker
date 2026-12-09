@@ -117,7 +117,7 @@ internal fun boardRowValues(now: Long): List<Expression<*>> =
         SegmentEfforts.segmentUri,
         SegmentEfforts.authorDid,
         SegmentEfforts.activityUri,
-        boardOfEffort(),
+        BOARD_OF_EFFORT,
         SegmentEfforts.elapsedS,
         SegmentEfforts.startedOn,
         SegmentEfforts.startedAt,
@@ -145,14 +145,13 @@ internal val BOARD_COLUMNS =
  * named first, in order. Labels on anything else (segments, proposals, profiles) don't touch these rows.
  */
 internal fun JdbcTransaction.refreshBoardEffortsLabelled(subjects: Collection<String>) {
-    val scopes =
-        subjects.mapNotNull { subject ->
-            when {
-                subject.startsWith("did:") -> BoardScope.Author(subject)
-                runCatching { AtUri(subject).collection }.getOrNull() == Nsid.FEED_ACTIVITY -> BoardScope.Activity(subject)
-                else -> null
-            }
+    val scopes = subjects.mapNotNull { subject ->
+        when {
+            subject.startsWith("did:") -> BoardScope.Author(subject)
+            runCatching { AtUri(subject).collection }.getOrNull() == Nsid.FEED_ACTIVITY -> BoardScope.Activity(subject)
+            else -> null
         }
+    }
     lockBoardAuthors(scopes.map { it.author })
     scopes.forEach { refreshBoardEfforts(it) }
 }
@@ -173,7 +172,7 @@ internal fun boardRowsVisibleTo(viewer: Did?, now: Long = System.currentTimeMill
 }
 
 /** An effort's board type: [SegmentBoard.E_BIKE] for an e-bike effort, else its activity's sport. */
-private fun boardOfEffort(): Expression<String> =
+private val BOARD_OF_EFFORT: Expression<String> =
     Case().When(SegmentEfforts.eBike eq true, stringLiteral(SegmentBoard.E_BIKE)).Else(Activities.sport)
 
 /**
@@ -189,10 +188,9 @@ private fun narrowestTier(a: Column<String>, b: Column<String>): Expression<Int>
 }
 
 /**
- * Until when an effort is withheld from everyone but its athlete, as of [now]: for good while the account isn't active
- * ([accountInactive]), else until the trusted `!takedown` and `!hide` labels on the account and the activity lapse; null when nothing
- * withholds it. As `served` and `unhidden` judge the effort and its activity row together, a label naming another version of the activity
- * counts too.
+ * Until when an effort is withheld from everyone but its athlete, as of [now]: for good while the account isn't active ([accountInactive]),
+ * else until the trusted `!takedown` and `!hide` labels on the account and the activity lapse; null when nothing withholds it. As `served`
+ * and `unhidden` judge the effort and its activity row together, a label naming another version of the activity counts too.
  */
 private fun withheldUntil(now: Long): Expression<Long> {
     val labels =

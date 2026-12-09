@@ -85,8 +85,8 @@ internal fun labelledUntil(subjects: List<Expression<String>>, values: List<Stri
 }
 
 /**
- * Whether the account [author] is served: its hosting status is active (not [accountInactive]) and it carries no `!takedown`. Correlated
- * to the outer query's author column.
+ * Whether the account [author] is served: its hosting status is active (not [accountInactive]) and it carries no `!takedown`. Correlated to
+ * the outer query's author column.
  */
 internal fun accountServed(author: Expression<String>): Op<Boolean> =
     not(accountInactive(author)) and not(labelled(author, LabelValues.TAKEDOWN))

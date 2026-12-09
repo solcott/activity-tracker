@@ -85,8 +85,8 @@ private fun sampleOf(segment: Column<String>, n: Int): List<String> =
 
 /**
  * For up to [sample] segments with efforts or rows, picked at random: each one's rows compared, value by value, with those a rebuild would
- * give it now, derived by the same select [refreshBoardEfforts] inserts ([boardRowsOf]). A `withheld_until` already past counts as none,
- * as readers take it. Only the segments that differ, so an empty list means no drift was found.
+ * give it now, derived by the same select [refreshBoardEfforts] inserts ([boardRowsOf]). A `withheld_until` already past counts as none, as
+ * readers take it. Only the segments that differ, so an empty list means no drift was found.
  */
 internal fun JdbcTransaction.boardDrift(sample: Int, now: Long = System.currentTimeMillis()): List<BoardDrift> {
     val segments =
@@ -115,13 +115,12 @@ internal fun JdbcTransaction.boardDrift(sample: Int, now: Long = System.currentT
  * One board row's values read from [row] by [values] (in [BOARD_COLUMNS]' order), comparable whichever side they came from: numbers as
  * longs, as the stored level is a short and the derived one an int, and a `withheld_until` at or before [now] as null.
  */
-private fun boardRow(row: ResultRow, values: List<Expression<*>>, now: Long): List<Any?> =
-    values.mapIndexed { i, value ->
-        when (val v = row[value]) {
-            is Number -> v.toLong().takeUnless { i == WITHHELD_UNTIL && it <= now }
-            else -> v
-        }
+private fun boardRow(row: ResultRow, values: List<Expression<*>>, now: Long): List<Any?> = values.mapIndexed { i, value ->
+    when (val v = row[value]) {
+        is Number -> v.toLong().takeUnless { i == WITHHELD_UNTIL && it <= now }
+        else -> v
     }
+}
 
 /** Where [boardRow] holds the segment and `withheld_until`. */
 private const val SEGMENT = 1
