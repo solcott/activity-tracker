@@ -30,8 +30,7 @@ Planning keeps what works: the mosaic and metric cards' strips.
 - None expected.
 
 ### Modified Capabilities
-- `feed/activity-page-layout`: the page's opening and order.
-- `feed/activity-stats`: All data's section navigation.
+- `feed/activity-page-layout`: the page's opening (the logbook panel), the bar's title, and how the page and All data jump between sections.
 
 ## Impact
 
