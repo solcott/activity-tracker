@@ -74,7 +74,14 @@ class Harness(private val config: LoadTestConfig, private val dataSource: DataSo
     )
 
     fun run() {
-        val subjects = dataSource.connection.use { Subjects.pick(it, heavy = Seeder.didOf(config.athletes - HEAVY_FROM_END)) }
+        val subjects =
+            dataSource.connection.use {
+                Subjects.pick(
+                    it,
+                    heavy = Seeder.didOf(config.athletes - HEAVY_FROM_END),
+                    sparse = Seeder.didOf(config.athletes - SPARSE_FROM_END),
+                )
+            }
         println(subjects)
         val db = Database.connect(dataSource)
         val app = TestApplication { application { appView(appConfig, db, verifier) } }
@@ -110,6 +117,11 @@ class Harness(private val config: LoadTestConfig, private val dataSource: DataSo
             add(Read("getTimeline p1", "follower of popular", timeline, emptyMap(), s.follower))
             deepCursor(s.average)?.let { add(Read("getTimeline p$DEEP_PAGE", "average", timeline, mapOf("cursor" to it), s.average)) }
             deepCursor(s.heavy)?.let { add(Read("getTimeline p$DEEP_PAGE", "heavy", timeline, mapOf("cursor" to it), s.heavy)) }
+            // A sparse follower walks far back; an importers' follower meets import cards (timeline-at-scale).
+            for ((kind, did) in listOf("sparse" to s.sparse, "importer follower" to s.importerFollower)) {
+                add(Read("getTimeline p1", kind, timeline, emptyMap(), did))
+                deepCursor(did)?.let { add(Read("getTimeline p$DEEP_PAGE", kind, timeline, mapOf("cursor" to it), did)) }
+            }
             val author = GetAuthorActivities.method.nsid
             add(Read("getAuthorActivities own", "average", author, mapOf("actor" to s.average), s.average))
             add(Read("getAuthorActivities followed", "average", author, mapOf("actor" to s.followedByAverage), s.average))
@@ -325,6 +337,9 @@ class Harness(private val config: LoadTestConfig, private val dataSource: DataSo
 
     private companion object {
         const val HEAVY_FROM_END = 999
+
+        /** One of the sparse followers the seed makes (`seed-base.sql`, follow graph). */
+        const val SPARSE_FROM_END = 975
         const val DEEP_PAGE = 11
         const val TOKEN_SECONDS = 3600L
         const val NANOS_PER_MS = 1e6

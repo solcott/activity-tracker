@@ -56,6 +56,11 @@ FROM (SELECT i, LEAST(1500, floor(exp(ln(8) + 1.2 * sqrt(-2 * ln(1 - random())) 
 INSERT INTO lt_follow
 SELECT h, 1 + ((k::bigint * 6007 + h * 31) % {{ATHLETES}})::int
 FROM generate_series({{ATHLETES}} - 999, {{ATHLETES}} - 980) h, generate_series(1, 2000) k;
+-- 10 sparse followers follow 200 athletes each from the quiet end (just before the last 1,300, who post least), so their timeline walks
+-- far back to fill a page.
+INSERT INTO lt_follow
+SELECT s, ({{ATHLETES}} - 1300) - ((k::bigint * 37 + s) % LEAST(2000, {{ATHLETES}} / 5))::int
+FROM generate_series({{ATHLETES}} - 979, {{ATHLETES}} - 970) s, generate_series(1, 200) k;
 -- Popular athletes follow 150 of their followers back, so they have mutuals.
 INSERT INTO lt_follow
 SELECT subject, author
@@ -63,7 +68,11 @@ FROM (SELECT author, subject, row_number() OVER (PARTITION BY subject ORDER BY r
       FROM lt_follow WHERE subject <= 200) f
 WHERE rn <= 150;
 DELETE FROM lt_follow WHERE author = subject;
+-- Sorted, not hashed: at 100,000 athletes a hash aggregate of the unanalysed table spilled for over 15 minutes without finishing.
+ANALYZE lt_follow;
+SET enable_hashagg = off;
 CREATE UNLOGGED TABLE lt_f AS SELECT DISTINCT author, subject FROM lt_follow;
+RESET enable_hashagg;
 DROP TABLE lt_follow;
 ANALYZE lt_f;
 INSERT INTO follows (uri, author_did, subject_did, created_at, indexed_at)
@@ -100,13 +109,13 @@ ON CONFLICT DO NOTHING;
 
 -- step: activities
 -- Over the last two years, authors skewed toward the popular end (the first athlete posts ~650, the median ~25), 70/15/10/5% public,
--- followers, mutuals, Only me.
+-- followers, mutuals, Only me. `batch` is the import batch of the imported history added below.
 CREATE UNLOGGED TABLE lt_act AS
 SELECT k, author, sport, tier, started, elapsed, created, gain,
        (elapsed * 0.9 * CASE sport WHEN 'run' THEN 2.6 + random() * 1.2 WHEN 'ride' THEN 6 + random() * 3
                                    WHEN 'swim' THEN 0.6 + random() * 0.3 ELSE 1.1 + random() * 0.4 END)::bigint AS distance,
        'at://' || pg_temp.did(author) || '/app.activitytracker.feed.activity/' || pg_temp.tid(created * 1024000 + k) AS uri,
-       'bafyreiloadtestact' || k AS cid
+       'bafyreiloadtestact' || k AS cid, NULL::text AS batch
 FROM (SELECT k, author, sport, tier, started, elapsed, started + elapsed * 1000 + floor(random() * 7200000)::bigint AS created,
              floor(random() * 1200)::bigint AS gain
       FROM (SELECT k,
@@ -117,22 +126,46 @@ FROM (SELECT k, author, sport, tier, started, elapsed, started + elapsed * 1000 
                    {{NOW}} - floor(random() * 730 * 86400000)::bigint AS started,
                    (1200 + floor(random() * 9000))::bigint AS elapsed
             FROM (SELECT k, random() AS r1, random() AS r2 FROM generate_series(1, {{ACTIVITIES}}) k) r) s) t;
+-- Imported history (feed/import-cards): 30 of the popular athletes ranked 101 to 200 and 2% of the others imported in 1 to 3 batches,
+-- each saved at once within the last two years, of 50 to 1,500 activities (median about 270) that ended 6 days to 10 years before the
+-- save, so every one is backfilled and a batch collapses into an import card. The same sport and tier shares as above.
+CREATE UNLOGGED TABLE lt_batch AS
+SELECT row_number() OVER ()::int AS b, a.author, n.imported, floor(50 * power(30, random()))::int AS size
+FROM (SELECT i AS author FROM generate_series(1, {{ATHLETES}}) i
+      WHERE (i BETWEEN 101 AND 200 AND i % 10 < 3) OR (i > 300 AND random() < 0.02)) a,
+     LATERAL (SELECT {{NOW}} - floor(random() * 700 * 86400000)::bigint + a.author * 0 AS imported
+              FROM generate_series(1, 1 + floor(random() * 3)::int + a.author * 0)) n;
+INSERT INTO lt_act (k, author, sport, tier, started, elapsed, created, gain, distance, uri, cid, batch)
+SELECT k, author, sport, tier, started, elapsed, created, gain,
+       (elapsed * 0.9 * CASE sport WHEN 'run' THEN 2.6 + random() * 1.2 WHEN 'ride' THEN 6 + random() * 3
+                                   WHEN 'swim' THEN 0.6 + random() * 0.3 ELSE 1.1 + random() * 0.4 END)::bigint,
+       'at://' || pg_temp.did(author) || '/app.activitytracker.feed.activity/' || pg_temp.tid(created * 1024000 + k),
+       'bafyreiloadtestact' || k, pg_temp.tid(imported * 1024 + b)
+FROM (SELECT {{ACTIVITIES}} + (row_number() OVER ())::int AS k, b, author, imported, imported + g * 200 AS created,
+             CASE WHEN r1 < 0.45 THEN 'run' WHEN r1 < 0.80 THEN 'ride' WHEN r1 < 0.87 THEN 'swim' WHEN r1 < 0.95 THEN 'hike'
+                  ELSE 'walk' END AS sport,
+             CASE WHEN r2 < 0.70 THEN 'public' WHEN r2 < 0.85 THEN 'followers' WHEN r2 < 0.95 THEN 'mutuals' ELSE 'self' END AS tier,
+             imported - (6 + floor(random() * 3650)) * 86400000::bigint AS started,
+             (1200 + floor(random() * 9000))::bigint AS elapsed, floor(random() * 1200)::bigint AS gain
+      FROM (SELECT x.*, g, random() AS r1, random() AS r2 FROM lt_batch x, LATERAL generate_series(1, x.size) g) y) z;
+DROP TABLE lt_batch;
 CREATE INDEX ON lt_act (author);
 CREATE INDEX ON lt_act (k);
 ANALYZE lt_act;
 INSERT INTO activities (uri, cid, author_did, record, sport, started_at, sort_at, indexed_at, visibility, origin, elapsed_time,
                         moving_time, distance, elevation_gain, elevation_loss, started_on, started_year, posted_at, ended_at,
-                        clubs_hidden, stat_sport)
+                        clubs_hidden, stat_sport, import_batch)
 SELECT uri, cid, pg_temp.did(author),
-       jsonb_build_object('$type', 'app.activitytracker.feed.activity', 'sport', sport, 'startedAt', pg_temp.iso(started),
+       (jsonb_build_object('$type', 'app.activitytracker.feed.activity', 'sport', sport, 'startedAt', pg_temp.iso(started),
                           'elapsedTime', elapsed, 'movingTime', (elapsed * 0.9)::bigint, 'distance', distance, 'elevationGain', gain,
                           'elevationLoss', gain, 'title', initcap(sport) || ' #' || k,
-                          'polyline', repeat('_p~iF~ps|U_ulLnnqC_mqNvxq`@', 20), 'createdAt', pg_temp.iso(created))::text,
+                          'polyline', repeat('_p~iF~ps|U_ulLnnqC_mqNvxq`@', 20), 'createdAt', pg_temp.iso(created))
+           || CASE WHEN batch IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('importBatch', batch) END)::text,
        sport, started, LEAST(created, started + elapsed * 1000 + 5 * 86400000::bigint), created + 3000, tier,
        CASE WHEN tier = 'public' THEN 'repo' ELSE pg_temp.space(author, tier) END,
        elapsed, (elapsed * 0.9)::bigint, distance, gain, gain, floor(started / 86400000.0)::bigint,
        extract(year FROM to_timestamp(started / 1000.0) AT TIME ZONE 'UTC')::int, created, started + elapsed * 1000, false,
-       CASE sport WHEN 'walk' THEN 'hike' ELSE sport END
+       CASE sport WHEN 'walk' THEN 'hike' ELSE sport END, batch
 FROM lt_act;
 
 -- step: details and streams
