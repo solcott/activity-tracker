@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.android.screenshots
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import com.android.tools.screenshot.PreviewTest
 import io.github.solcott.activitytracker.app.detail.ActivityDetailMosaicSamples
@@ -47,4 +48,12 @@ class ActivityDetailMosaicStates : OtherSamples<ActivityDetailState>(ActivityDet
 @Composable
 private fun ActivityDetailNoCards() {
     ScreenPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("noCards")) }
+}
+
+/** Another app's shared activity (feed/formy-activities): the app it came from in place of likes and comments, a tall phone to reach it. */
+@PreviewTest
+@Preview(name = "tallPhone", widthDp = 400, heightDp = 1_400, device = SCREENSHOT_DEVICE)
+@Composable
+private fun ActivityDetailShared() {
+    ScreenPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("shared")) }
 }

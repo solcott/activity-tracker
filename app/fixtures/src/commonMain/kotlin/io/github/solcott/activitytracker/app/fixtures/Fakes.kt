@@ -19,6 +19,7 @@ import io.github.solcott.activitytracker.lexicon.app.ProfileDetails
 import io.github.solcott.activitytracker.lexicon.app.ProfileView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewerState
+import io.github.solcott.activitytracker.lexicon.app.SharedFrom
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import kotlin.time.Instant
@@ -113,6 +114,46 @@ fun fakeActivity(
         commentCount = commentCount,
         indexedAt = Fixed.CREATED_AT,
         visibility = visibility,
+    )
+
+/**
+ * [author]'s activity shared through for-my.space by another app (feed/formy-activities), as the AppView serves it: a
+ * `space.for-my.activity` URI, no likes or comments, and the app it came from, [app] (null for one the AppView couldn't name), given only
+ * by day when [dateOnly].
+ */
+private const val DAY_SECONDS = 86_400L
+
+fun fakeSharedActivity(
+    rkey: String = "3kshared1",
+    author: ProfileViewBasic = fakeProfileBasic(),
+    app: String? = "Treeline",
+    dateOnly: Boolean = false,
+): ActivityView =
+    ActivityView(
+        uri = Fixed.uri(author.did, Nsid.FORMY_ACTIVITY, rkey),
+        cid = Fixed.cid(rkey),
+        author = author,
+        record =
+            fakeActivityRecord(
+                sport = Sport.RUN,
+                title = "Lunch run",
+                // A day-only record starts at its day's start in UTC, with no offset.
+                startedAt =
+                    if (dateOnly) Instant.fromEpochSeconds(Fixed.STARTED_AT.epochSeconds.floorDiv(DAY_SECONDS) * DAY_SECONDS)
+                    else Fixed.STARTED_AT,
+                utcOffset = if (dateOnly) null else MDT_OFFSET_MINUTES,
+            ),
+        likeCount = 0,
+        commentCount = 0,
+        indexedAt = Fixed.CREATED_AT,
+        visibility = Visibility.PUBLIC,
+        sharedFrom =
+            SharedFrom(
+                clientId = app?.let { "https://treeline.example/oauth/client-metadata.json" },
+                name = app,
+                url = app?.let { "https://treeline.example/activities/$rkey" },
+                dateOnly = dateOnly.takeIf { it },
+            ),
     )
 
 /** [author]'s activity [rkey], done together with another's (feed/group-activities). */

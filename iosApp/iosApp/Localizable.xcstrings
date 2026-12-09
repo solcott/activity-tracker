@@ -32583,6 +32583,39 @@
         }
       }
     },
+    "shared_from_another_app" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From another app"
+          }
+        }
+      }
+    },
+    "shared_from_app" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From %1$@"
+          }
+        }
+      }
+    },
+    "shared_open_in_app" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in %1$@"
+          }
+        }
+      }
+    },
     "shifting_front_rear" : {
       "extractionState" : "manual",
       "localizations" : {

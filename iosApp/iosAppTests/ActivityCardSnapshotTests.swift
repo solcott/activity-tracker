@@ -11,7 +11,7 @@ struct ActivityCardSnapshotTests {
     nonisolated private static let cards = [
         "ride", "liked", "untitled", "group", "photos", "mosaic", "followers", "routeSplits", "blurred", "own", "warned", "takenDown",
         "dive", "strength", "dateOnly", "broken",
-        "longTitle", "splits", "depth", "runs",
+        "longTitle", "splits", "depth", "runs", "shared",
     ]
     nonisolated private static let pages = [
         "loading", "failed", "loaded", "refreshing", "refreshFailed", "empty", "loadingMore", "pageFailed", "end",

@@ -5,9 +5,11 @@ import io.github.solcott.activitytracker.app.activitylist.ActivityCardHead
 import io.github.solcott.activitytracker.app.activitylist.ActivityCardSamples
 import io.github.solcott.activitytracker.app.activitylist.CardCount
 import io.github.solcott.activitytracker.app.fixtures.Fixed
+import io.github.solcott.activitytracker.app.fixtures.fakeSharedActivity
 import io.github.solcott.activitytracker.app.media.MediaMosaic
 import io.github.solcott.activitytracker.app.moderation.NoticeText
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.allStringResources
 import io.github.solcott.activitytracker.data.moderation.BlurReason
@@ -22,12 +24,45 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 
 /** What an activity card shows, chosen once for both UIs (dev/shared-display-text), over the card samples. */
 class ActivityCardContentTest {
     private fun card(activity: ActivityView) = ActivityCardContent.of(activity, ActivityCardSamples.viewer)
 
     private fun named(name: String, vararg args: AppText) = AppText.named(name, *args)
+
+    @Test
+    fun aSharedActivityNamesItsAppAndOffersNoLikesOrComments() {
+        val card = card(fakeSharedActivity())
+        assertTrue(card.shared)
+        assertFalse(card.offersLike)
+        assertFalse(card.offersComments)
+        assertEquals(named("shared_from_app", AppText.written("Treeline")), card.sharedFrom())
+        assertEquals("https://treeline.example/activities/3kshared1", card.sharedLink)
+    }
+
+    @Test
+    fun aSharedActivityTheAppCouldNotNameIsFromAnotherApp() {
+        val card = card(fakeSharedActivity(app = null))
+        assertEquals(named("shared_from_another_app"), card.sharedFrom())
+        assertNull(card.sharedLink)
+    }
+
+    @Test
+    fun aDayOnlySharedActivityShowsItsDateAlone() {
+        val shared = fakeSharedActivity(dateOnly = true)
+        val start = card(shared).start(Fixed.NOW, TimeZone.of("America/Denver"))
+        assertEquals(DateText.of(shared.record.startedAt.toLocalDateTime(TimeZone.UTC).date), start)
+    }
+
+    @Test
+    fun oursIsNotShared() {
+        val card = card(ActivityCardSamples.ride)
+        assertFalse(card.shared)
+        assertTrue(card.offersComments)
+        assertNull(card.sharedFrom())
+    }
 
     @Test
     fun aFollowersRide() {

@@ -470,6 +470,12 @@
     </plurals>
     <string name="card_open_comments">Show comments</string>
     <string name="card_after_author">· %1$s</string>
+    <!-- Another app's shared activity (feed/formy-activities): the app it came from, by its name. -->
+    <string name="shared_from_app">From %1$s</string>
+    <!-- A shared activity whose app isn't named. -->
+    <string name="shared_from_another_app">From another app</string>
+    <!-- Opens a shared activity's page in the app it came from. -->
+    <string name="shared_open_in_app">Open in %1$s</string>
     <string name="detail_device_after_type">· %1$s</string>
 
     <!-- Login -->

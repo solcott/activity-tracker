@@ -53,10 +53,13 @@ fun rememberActivityListEventSink(
                 }
 
                 is ActivityListEvent.ToggleLike -> {
-                    flights.launch(event.activity.uri) {
-                        runSuspendCatching { activities.toggleLike(event.activity) }
-                            .onSuccess { currentOnLike(event.activity) }
-                            .onFailure { interactionErrorOf(it)?.let(currentOnError) }
+                    // Another app's shared activity takes no likes here (feed/formy-activities).
+                    if (event.activity.sharedFrom == null) {
+                        flights.launch(event.activity.uri) {
+                            runSuspendCatching { activities.toggleLike(event.activity) }
+                                .onSuccess { currentOnLike(event.activity) }
+                                .onFailure { interactionErrorOf(it)?.let(currentOnError) }
+                        }
                     }
                 }
             }

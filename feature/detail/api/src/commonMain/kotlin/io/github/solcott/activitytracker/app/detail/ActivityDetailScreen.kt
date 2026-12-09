@@ -6,10 +6,12 @@ import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.ShownRoute
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.activitylist.ActivityCardContent
 import io.github.solcott.activitytracker.app.interactions.CommentsPreview
 import io.github.solcott.activitytracker.app.interactions.LikesList
 import io.github.solcott.activitytracker.app.moderation.Revealed
 import io.github.solcott.activitytracker.app.report.Reporting
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.visibility.CategoryVisibility
 import io.github.solcott.activitytracker.data.activity.CombineCue
 import io.github.solcott.activitytracker.data.activity.DataKind
@@ -162,6 +164,21 @@ data class ActivityDetailPage(
     /** On a wide window, the side pane shows All data, from this section, in place of the page's summary; null while it doesn't. */
     val allData: DataSection? = null,
 ) {
+    /**
+     * The app another app's shared activity came from (feed/formy-activities), "From Treeline" or "From another app", shown in place of
+     * likes and comments, which it has none of here; null for one of ours.
+     */
+    val sharedFrom: AppText?
+        get() = ActivityCardContent.sharedFromText(activity)
+
+    /** The shared activity's page in the app it came from, which the page opens in the browser; null when the app gave none. */
+    val sharedLink: String?
+        get() = activity.sharedFrom?.url
+
+    /** The label of the link to [sharedLink]: "Open in Treeline". */
+    val openShared: AppText?
+        get() = activity.sharedFrom?.name?.let { AppText.named("shared_open_in_app", AppText.written(it)) }
+
     /** Whether the page has a Together with section: partners, or something for the owner to do about them. */
     val showsGroup: Boolean
         get() = partners.isNotEmpty() || ownGroup != null || canAddPeople || isOwnCopy

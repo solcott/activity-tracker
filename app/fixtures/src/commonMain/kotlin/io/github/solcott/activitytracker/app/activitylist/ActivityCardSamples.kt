@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.app.fixtures.fakeActivity
 import io.github.solcott.activitytracker.app.fixtures.fakeActivityRecord
 import io.github.solcott.activitytracker.app.fixtures.fakeGroupPartner
 import io.github.solcott.activitytracker.app.fixtures.fakeProfileBasic
+import io.github.solcott.activitytracker.app.fixtures.fakeSharedActivity
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -247,6 +248,9 @@ object ActivityCardSamples {
                     ),
         )
 
+    /** Another app's activity shared through for-my.space (feed/formy-activities): its app named, given by day, with no action row. */
+    val shared: ActivityView = fakeSharedActivity(rkey = "3kcardshared", author = bob, dateOnly = true)
+
     /** Every card, by name. */
     val all: Map<String, ActivityView>
         get() =
@@ -271,5 +275,6 @@ object ActivityCardSamples {
                 "splits" to splits,
                 "depth" to depth,
                 "runs" to runs,
+                "shared" to shared,
             )
 }

@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.app.fixtures.fakeProfileBasic
 import io.github.solcott.activitytracker.app.fixtures.fakeSegment
 import io.github.solcott.activitytracker.app.fixtures.fakeSegmentBasic
 import io.github.solcott.activitytracker.app.fixtures.fakeSegmentRecord
+import io.github.solcott.activitytracker.app.fixtures.fakeSharedActivity
 import io.github.solcott.activitytracker.app.interactions.CommentThread
 import io.github.solcott.activitytracker.app.interactions.CommentsPreview
 import io.github.solcott.activitytracker.app.interactions.LikesList
@@ -128,6 +129,30 @@ object ActivityDetailSamples {
                     fakeEffort(run, activity.uri, elapsed = 212, startOffset = 600, best = true),
                     fakeEffort(run, activity.uri, elapsed = 230, startOffset = 1500),
                 ),
+            )
+        }
+
+    /** Another app's activity shared through for-my.space (feed/formy-activities): the app it came from in place of likes and comments. */
+    val sharedPage: ActivityDetailPage
+        get() {
+            val shared = fakeSharedActivity()
+            return ActivityDetailPage(
+                activity = shared,
+                comments = CommentsPreview.of(0, emptyList(), sent = emptyList(), viewer = Fixed.BOB),
+                viewerDid = Fixed.BOB,
+                isOwn = false,
+                likesList = null,
+                eventSink = {},
+                page =
+                    ActivityPageContent(
+                        start =
+                            Figure(
+                                FigureKey.StartTime,
+                                FigureValue.StartTime(shared.record.startedAt.epochSeconds, shared.record.utcOffset, dateOnly = false),
+                            ),
+                    ),
+                route = shared.record.polyline?.let { ShownRoute(it, gaps = null, ends = null) },
+                cardsSettled = true,
             )
         }
 
@@ -538,6 +563,7 @@ object ActivityDetailSamples {
             val own = page.copy(viewerDid = Fixed.ALICE, isOwn = true)
             fun state(page: ActivityDetailPage) = ActivityDetailState(ContentStates.loaded(page), eventSink = {})
             return mapOf(
+                "shared" to state(sharedPage),
                 "ownRide" to
                     state(
                         own.copy(

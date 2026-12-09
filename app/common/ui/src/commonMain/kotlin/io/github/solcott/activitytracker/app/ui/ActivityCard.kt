@@ -105,23 +105,25 @@ fun ActivityCard(
                 if (isOwn) CategoryLocks(remember(activity) { narrowerCategories(activity) })
                 if (content.previewBelow) CardPreviewBody(content)
             }
-            CardActionRow(Modifier.padding(top = 4.dp)) {
-                CardAction(
-                    AppIcon.Like,
-                    content.likes(),
-                    stringResource(Res.string.like_content_description),
-                    onLike,
-                    Modifier.testTag(TestTags.CARD_LIKE),
-                    given = content.liked,
-                )
-                CardAction(
-                    AppIcon.Comment,
-                    content.comments(),
-                    content.openComments().string(),
-                    onOpenComments,
-                    Modifier.testTag(TestTags.CARD_COMMENTS),
-                )
-            }
+            // A shared activity from another app has no likes or comments here, so it has no action row.
+            if (content.offersComments)
+                CardActionRow(Modifier.padding(top = 4.dp)) {
+                    CardAction(
+                        AppIcon.Like,
+                        content.likes(),
+                        stringResource(Res.string.like_content_description),
+                        onLike,
+                        Modifier.testTag(TestTags.CARD_LIKE),
+                        given = content.liked,
+                    )
+                    CardAction(
+                        AppIcon.Comment,
+                        content.comments(),
+                        content.openComments().string(),
+                        onOpenComments,
+                        Modifier.testTag(TestTags.CARD_COMMENTS),
+                    )
+                }
         }
     }
 }

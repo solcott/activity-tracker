@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.app.moderation.NoticeText
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.CardStatsText
+import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.LabeledText
 import io.github.solcott.activitytracker.app.text.StartText
@@ -34,6 +35,7 @@ import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 
 /**
  * What opens an activity card (feed/feed-cards): its [Mosaic] of route and photos, its preview [Chart] on a tonal tile when it has neither,
@@ -81,9 +83,27 @@ class ActivityCardContent(val activity: ActivityView, val isOwn: Boolean) {
     val takenDown: Boolean
         get() = decision == ModerationDecision.Takedown
 
-    /** Like is offered on others' activities only. */
+    /**
+     * Whether it's another app's shared activity (feed/formy-activities): it has no likes, comments, segments, gear or group here, and
+     * names the app it came from ([sharedFrom]).
+     */
+    val shared: Boolean
+        get() = activity.sharedFrom != null
+
+    /** Like is offered on others' activities only, never on a shared one. */
     val offersLike: Boolean
-        get() = !isOwn
+        get() = !isOwn && !shared
+
+    /** Whether the action row shows its likes and comments: a shared activity has neither. */
+    val offersComments: Boolean
+        get() = !shared
+
+    /** The app a shared activity came from, "From Treeline", or "From another app" when it isn't named; null for one of ours. */
+    fun sharedFrom(): AppText? = sharedFromText(activity)
+
+    /** The shared record's page in the app it came from, to open in the browser; null for one of ours or an app with no link. */
+    val sharedLink: String?
+        get() = activity.sharedFrom?.url
 
     /** Whether the viewer gave it a like. */
     val liked: Boolean
@@ -175,8 +195,13 @@ class ActivityCardContent(val activity: ActivityView, val isOwn: Boolean) {
     /** What a screen reader says for [badge]. */
     fun badgeDescription(): AppText? = VisibilityTexts.badgeDescription(activity.visibilityOrPublic)
 
-    /** Its start on its own clock, beside [now]'s day; [zone] is the viewer's, for a start with no offset. */
-    fun start(now: Instant, zone: TimeZone): AppText = StartText.of(record, now, zone)
+    /**
+     * Its start on its own clock, beside [now]'s day; [zone] is the viewer's, for a start with no offset. A shared activity that gives only
+     * its day shows that date alone.
+     */
+    fun start(now: Instant, zone: TimeZone): AppText =
+        if (activity.sharedFrom?.dateOnly == true) DateText.of(record.startedAt.toLocalDateTime(TimeZone.UTC).date)
+        else StartText.of(record, now, zone)
 
     /** Whom it was done with (feed/group-activities); null for no one. */
     fun together(): AppText? = togetherWith(activity.group.orEmpty())
@@ -187,7 +212,9 @@ class ActivityCardContent(val activity: ActivityView, val isOwn: Boolean) {
      */
     fun authorDetail(now: Instant, zone: TimeZone): AppText {
         val start = start(now, zone)
-        return AppText.named("card_after_author", together()?.let { AppText.dotted(start, it) } ?: start)
+        val withOthers = together()?.let { AppText.dotted(start, it) } ?: start
+        // A shared activity names the app it came from after its start: "· Mar 3 · From Treeline".
+        return AppText.named("card_after_author", sharedFrom()?.let { AppText.dotted(withOthers, it) } ?: withOthers)
     }
 
     /** The lines its labels show above it (`ModerationTexts.notices`). */
@@ -231,6 +258,12 @@ class ActivityCardContent(val activity: ActivityView, val isOwn: Boolean) {
         /** [activity]'s card for the signed-in [viewerDid]. */
         fun of(activity: ActivityView, viewerDid: String): ActivityCardContent =
             ActivityCardContent(activity, isOwn = activity.author.did.value == viewerDid)
+
+        /** The app shared [activity] came from ([sharedFrom]); the activity page asks it too. */
+        fun sharedFromText(activity: ActivityView): AppText? {
+            val from = activity.sharedFrom ?: return null
+            return from.name?.let { AppText.named("shared_from_app", AppText.written(it)) } ?: AppText.named("shared_from_another_app")
+        }
 
         /** Whom an activity was done with: "with Bob", "with Bob and Carol", or "with Bob and 2 others"; null for no one. */
         fun togetherWith(partners: List<GroupPartner>): AppText? {

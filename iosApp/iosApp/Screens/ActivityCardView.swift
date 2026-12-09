@@ -56,7 +56,10 @@ struct ActivityCardView: View {
             if content.previewBelow {
                 CardPreviewBody(content: content)
             }
-            actions
+            // Another app's shared activity has no likes or comments here, so it has no action row.
+            if content.offersComments {
+                actions
+            }
         }
         .padding(.top, 4)
         .cardRow(open: open)

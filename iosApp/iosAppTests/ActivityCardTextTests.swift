@@ -24,7 +24,7 @@ struct ActivityCardTextTests {
     }
 
     @Test func everyCardSampleReads() throws {
-        #expect(Samples.activityCards.count == 20)
+        #expect(Samples.activityCards.count == 21)
         for name in Samples.activityCards.keys {
             let content = try card(name)
             #expect(!(read(content.title()) ?? "").isEmpty, "\(name) has no title")

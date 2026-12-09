@@ -485,7 +485,11 @@ class SharedTextNamesTest {
                 // The cards' action rows (ActivityCardContent and PostCardContent): each count as read, and what the comment count does.
                 listOf("like_count", "comments_count", "repost_count", "quote_count").map { AppText.count(it, 2) } +
                 AppText.named("card_open_comments") +
-                AppText.named("card_after_author")
+                AppText.named("card_after_author") +
+                // A shared activity's app (ActivityCardContent.sharedFrom), named and not, and its link.
+                listOf("shared_from_app", "shared_from_another_app", "shared_open_in_app").map {
+                    AppText.named(it, AppText.written("Treeline"))
+                }
         assertAllExist(texts)
     }
 

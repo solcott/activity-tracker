@@ -440,11 +440,21 @@ private struct ActivitySections {
         }
     }
 
-    /// Everything social about the activity in one section: its counts and likers, then its comments in brief.
-    var social: some View {
-        Section {
-            ActivityLikes(page: page)
-            CommentsPreviewRows(preview: page.comments)
+    /// Everything social about the activity in one section: its counts and likers, then its comments in brief. Another app's shared
+    /// activity (feed/formy-activities) has none here: the section names the app it came from, with a link to its page there.
+    @ViewBuilder var social: some View {
+        if let from = page.sharedFrom {
+            Section {
+                Text(from)
+                if let link = page.sharedLink.flatMap(URL.init(string:)), let label = page.openShared {
+                    Link(destination: link) { Text(label) }
+                }
+            }
+        } else {
+            Section {
+                ActivityLikes(page: page)
+                CommentsPreviewRows(preview: page.comments)
+            }
         }
     }
 

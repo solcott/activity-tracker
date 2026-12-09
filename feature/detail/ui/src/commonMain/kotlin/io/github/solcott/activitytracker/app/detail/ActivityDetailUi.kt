@@ -240,7 +240,7 @@ private fun ColumnPage(
                     item(key = "header") { Header(state, editMembers) }
                     item(key = "hero") { HeroCard(page.hero) }
                 }
-                item(key = "social") { Social(state) }
+                item(key = "social") { if (state.sharedFrom != null) SharedFrom(state) else Social(state) }
                 if (state.showsGroup) item(key = "group") { TogetherWith(state) }
                 item(key = "trainingLoad") { TrainingLoadCard(page.trainingLoad) }
                 if (rows.isNotEmpty()) item(key = CARDS_KEY) { CardGrid(state, rows, inPane = false, tops) }
@@ -317,7 +317,7 @@ private fun PanedPage(
                     item(key = MEDIA_KEY) { PageMedia(state) }
                     item(key = "header") { Header(state, editMembers) }
                     item(key = "hero") { HeroCard(page.hero) }
-                    item(key = "social") { Social(state) }
+                    item(key = "social") { if (state.sharedFrom != null) SharedFrom(state) else Social(state) }
                     if (state.showsGroup) item(key = "group") { TogetherWith(state) }
                     item(key = "trainingLoad") { TrainingLoadCard(page.trainingLoad) }
                     if (offersData) item(key = PageJump.ALL_DATA) { AllDataRow(state, inPane = true) }
