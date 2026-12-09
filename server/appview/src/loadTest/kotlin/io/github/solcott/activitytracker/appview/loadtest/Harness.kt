@@ -88,7 +88,7 @@ class Harness(private val config: LoadTestConfig, private val dataSource: DataSo
         val results = runBlocking {
             app.start()
             val client = app.client
-            val reads = reads(subjects, client)
+            val reads = reads(subjects, client).filter { read -> config.only?.let(read.name::startsWith) ?: true }
             reads.map { read -> measure(client, read).also { println(line(it)) } }.also { app.stop() }
         }
         report(subjects, results)
