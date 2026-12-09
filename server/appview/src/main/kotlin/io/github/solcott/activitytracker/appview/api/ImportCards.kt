@@ -78,9 +78,20 @@ private fun inBatches(keys: List<BatchKey>): Op<Boolean> =
  * The import cards one page of a viewer's timeline needs, found from the page instead of the viewer's whole history (timeline-at-scale D2):
  * a batch is decided once per request, exactly as [cardBatches] decides it (at least [MIN_CARD_ACTIVITIES] of its backfilled [rows]), and
  * only for batches with rows the page reads ([activityPage]) or whose card may fall in the page's range ([cardsBefore]). Since a card's
- * rows are dropped wherever they fall, and a card shows only where its position is, pages are the same as from [cardBatches].
+ * rows are dropped wherever they fall, and a card shows only where its position is, pages are the same as from [cardBatches]. [walk] reads
+ * the first rows of a condition newest first, such as a [TimelineWalk]'s.
  */
-internal class PageCards(private val tx: JdbcTransaction, private val rows: Op<Boolean>) {
+internal class PageCards(
+    private val tx: JdbcTransaction,
+    private val rows: Op<Boolean>,
+    private val walk: (Op<Boolean>, Int) -> List<ResultRow> = { where, limit ->
+        Activities.selectAll()
+            .where { where }
+            .orderBy(Activities.sortAt to SortOrder.DESC, Activities.uri to SortOrder.DESC)
+            .limit(limit)
+            .toList()
+    },
+) {
     private val decided = mutableMapOf<BatchKey, CardBatch?>()
 
     /** Every batch decided so far that is a card. */
@@ -111,12 +122,7 @@ internal class PageCards(private val tx: JdbcTransaction, private val rows: Op<B
         var from = cursor
         var size = pageSize + PAGE_MARGIN
         do {
-            val read =
-                Activities.selectAll()
-                    .where { rows and notCollapsedInto(cards) and keysetBefore(Activities.sortAt, Activities.uri, from) }
-                    .orderBy(Activities.sortAt to SortOrder.DESC, Activities.uri to SortOrder.DESC)
-                    .limit(size)
-                    .toList()
+            val read = walk(rows and notCollapsedInto(cards) and keysetBefore(Activities.sortAt, Activities.uri, from), size)
             decide(read.mapNotNull(::batchOf))
             page += read.filterNot(::collapsed).take(pageSize - page.size)
             read.lastOrNull()?.let { from = cursorOf(it[Activities.sortAt], it[Activities.uri]) }

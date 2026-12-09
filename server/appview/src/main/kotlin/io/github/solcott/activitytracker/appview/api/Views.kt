@@ -88,7 +88,7 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
         // Posts and reposts only unfiltered: they have no sport or start (feed/feed-filter).
         val postAuthors = ownOrFollowed(Posts.authorDid, viewer.value, followed)
         val posts = postAuthors and notMuted(viewer, Posts.authorDid) and postRows(viewer)
-        cardedTimeline(shown and feedRows(viewer), TimelinePosts(posts, postAuthors, followed), params.limit, params.cursor, viewer)
+        cardedTimeline(shown and timelineFeedRows(viewer), TimelinePosts(posts, postAuthors, followed), params.limit, params.cursor, viewer)
     }
 
     /** [GetAuthorPosts]: an athlete's posts the viewer may see, newest first; blocks hide them, mutes don't (feed/posts). */
@@ -123,9 +123,10 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
     ): GetTimeline.Output {
         val pageSize = Paging.clamp(limit)
         val after = cursor?.let(::parseCursor)
-        val batches = PageCards(this, rows)
+        val walk = TimelineWalk(viewer.value, firstPage = cursor == null)
+        val batches = PageCards(this, rows, walk::read)
         val activityRows = batches.activityPage(pageSize, cursor)
-        val postRows = postPage(posts.rows and notRepostedLater(viewer, posts.followed), pageSize, cursor)
+        val postRows = postPage(posts.rows and notRepostedLater(viewer, posts.followed) and walk.named(Posts.authorDid), pageSize, cursor)
         val repostRows = timelineRepostPage(viewer, posts.followed, posts.authors, pageSize, cursor)
         val order = compareByDescending<Triple<Long, String, Any>> { it.first }.thenByDescending { it.second }
         val others =
@@ -529,6 +530,15 @@ class Views(private val db: Database, private val avatars: AvatarUrls, private v
  * list's latest activity ([latestActivities]) follows it too, so a list row never shows an activity a feed leaves out.
  */
 internal fun feedRows(viewer: Did?): Op<Boolean> = listedActivityRows(viewer) and shownInFeeds()
+
+/**
+ * [feedRows] for the unfiltered timeline, whose rows are already limited to the viewer and their effective follows: [timelineVisibleTo] in
+ * place of [visibleTo] (timeline-at-scale D3).
+ */
+private fun timelineFeedRows(viewer: Did): Op<Boolean> =
+    (if (TimelineWalk.scopedAdmits) timelineVisibleTo(viewer) else visibleTo(viewer)) and
+        unhidden(viewer, Activities.authorDid, Activities.uri) and
+        shownInFeeds()
 
 /**
  * The activity rows a list or count may show [viewer]: those they may see ([visibleTo]) and not hidden from them by a label on the activity
