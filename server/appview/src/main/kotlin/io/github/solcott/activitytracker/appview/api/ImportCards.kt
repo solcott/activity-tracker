@@ -66,6 +66,9 @@ internal fun JdbcTransaction.cardBatches(rows: Op<Boolean>): List<CardBatch> {
 }
 
 /** One import batch: [author]'s activities saved with [batch]. */
+/** Whether [PageCards]' card window names its authors; the load harness turns it off to measure it (timeline-p95 D3). */
+@Volatile internal var namedWindow: Boolean = true
+
 internal data class BatchKey(val author: String, val batch: String)
 
 /** [row]'s batch when it is a backfilled row in one, which a card may stand for; null otherwise. */
@@ -83,14 +86,16 @@ private fun inBatches(keys: List<BatchKey>): Op<Boolean> =
  * a batch is decided once per request, exactly as [cardBatches] decides it (at least [MIN_CARD_ACTIVITIES] of its backfilled [rows]), and
  * only for batches with rows the page reads ([activityPage]) or whose card may fall in the page's range ([cardsBefore]). Since a card's
  * rows are dropped wherever they fall, and a card shows only where its position is, pages are the same as from [cardBatches]. [walk] reads
- * the first rows of a condition newest first, such as a [TimelineWalk]'s.
+ * the first rows of a condition past a keyset condition, newest first, such as a [TimelineWalk]'s. [named] names the authors of [rows]
+ * where that lets the card window read by author ([TimelineWalk.named]); true when it doesn't.
  */
 internal class PageCards(
     private val tx: JdbcTransaction,
     private val rows: Op<Boolean>,
-    private val walk: (Op<Boolean>, Int) -> List<ResultRow> = { where, limit ->
-        Activities.selectAll().keysetPage(where, Activities.sortAt, Activities.uri, cursor = null, pageSize = limit).toList()
+    private val walk: (Op<Boolean>, Op<Boolean>, Int) -> List<ResultRow> = { where, before, limit ->
+        Activities.selectAll().keysetPage(where and before, Activities.sortAt, Activities.uri, cursor = null, pageSize = limit).toList()
     },
+    private val named: Op<Boolean> = Op.TRUE,
 ) {
     private val decided = mutableMapOf<BatchKey, CardBatch?>()
 
@@ -124,7 +129,7 @@ internal class PageCards(
             Activities.sortAt,
             Activities.uri,
             GrowingReads(first = pageSize + PAGE_MARGIN, growth = READ_GROWTH, max = MAX_READ),
-            read = { before, size -> walk(rows and notCollapsedInto(cards) and before, size) },
+            read = { before, size -> walk(rows and notCollapsedInto(cards), before, size) },
             keep = { read, room ->
                 decide(read.mapNotNull(::batchOf))
                 read.filterNot(::collapsed).take(room)
@@ -145,6 +150,7 @@ internal class PageCards(
                 Activities.select(Activities.authorDid, Activities.importBatch)
                     .where {
                         rows and
+                            (if (namedWindow) named else Op.TRUE) and
                             backfilled() and
                             Activities.importBatch.isNotNull() and
                             (Activities.postedAt greaterEq lowest.sort) and

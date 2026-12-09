@@ -19,7 +19,6 @@ import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.not
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
-import org.jetbrains.exposed.v1.jdbc.Query
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 
@@ -41,24 +40,21 @@ internal fun repostsShownTo(viewer: Did?): Op<Boolean> =
  * A repost by [reposter] (a column of `reposts` or an alias of it) of the post in the outer query's `posts` row that [viewer]'s timeline
  * takes: the reposter may see the post and is shown to the viewer, as in [repostsShownTo], is the viewer or in [followed], and isn't muted.
  */
-private fun timelineReposter(viewer: Did, followed: Query, reposter: Column<String>): Op<Boolean> =
-    Subject.POST.visibleTo(reposter) and
-        accountShownTo(viewer, reposter) and
-        ownOrFollowed(reposter, viewer.value, followed) and
-        notMuted(viewer, reposter)
+private fun timelineReposter(viewer: Did, followed: FollowSet, reposter: Column<String>): Op<Boolean> =
+    Subject.POST.visibleTo(reposter) and accountShownTo(viewer, reposter) and followed.ownOrAdmits(reposter) and notMuted(viewer, reposter)
 
 /**
  * The reposts in [viewer]'s timeline (feed/reposts): those [repostsShownTo] them by the viewer or an athlete in [followed], neither of whom
  * nor the post's author the viewer mutes.
  */
-internal fun timelineReposts(viewer: Did, followed: Query): Op<Boolean> =
+internal fun timelineReposts(viewer: Did, followed: FollowSet): Op<Boolean> =
     postRows(viewer) and notMuted(viewer, Posts.authorDid) and timelineReposter(viewer, followed, Reposts.authorDid)
 
 /**
  * Whether [viewer]'s timeline holds a repost of the outer query's post placed after ([sort], then [uri] when given): such a post is placed
  * at that repost instead (feed/timeline-order).
  */
-private fun laterTimelineRepost(viewer: Did, followed: Query, sort: Column<Long>, uri: Column<String>?): Op<Boolean> {
+private fun laterTimelineRepost(viewer: Did, followed: FollowSet, sort: Column<Long>, uri: Column<String>?): Op<Boolean> {
     val later = Reposts.alias("later_reposts")
     val after = keysetPast(listOfNotNull(keysetKey(later[Reposts.sortAt], sort), uri?.let { keysetKey(later[Reposts.uri], it) }))
     return exists(
@@ -69,7 +65,8 @@ private fun laterTimelineRepost(viewer: Did, followed: Query, sort: Column<Long>
 }
 
 /** Over a timeline's own post rows: leaves out a post its timeline places at a later repost instead. */
-internal fun notRepostedLater(viewer: Did, followed: Query): Op<Boolean> = not(laterTimelineRepost(viewer, followed, Posts.sortAt, null))
+internal fun notRepostedLater(viewer: Did, followed: FollowSet): Op<Boolean> =
+    not(laterTimelineRepost(viewer, followed, Posts.sortAt, null))
 
 /**
  * A page of [viewer]'s timeline reposts before [cursor], newest first, each the latest of its post there and later than the post itself
@@ -83,7 +80,7 @@ internal fun notRepostedLater(viewer: Did, followed: Query): Op<Boolean> = not(l
  */
 internal fun JdbcTransaction.timelineRepostPage(
     viewer: Did,
-    followed: Query,
+    followed: FollowSet,
     authors: Op<Boolean>,
     limit: Int,
     cursor: String?,
@@ -96,7 +93,7 @@ internal fun JdbcTransaction.timelineRepostPage(
         GrowingReads(first = limit * FIRST_BATCH_PAGES, growth = BATCH_GROWTH, max = MAX_BATCH),
         read = { before, size ->
             Reposts.select(Reposts.uri, Reposts.sortAt)
-                .where { ownOrFollowed(Reposts.authorDid, viewer.value, followed) and before }
+                .where { followed.ownOrAdmits(Reposts.authorDid) and before }
                 .orderBy(Reposts.sortAt to SortOrder.DESC)
                 .orderBy(Reposts.uri to SortOrder.DESC)
                 .limit(size)
@@ -131,7 +128,7 @@ private const val MAX_BATCH = 2_000
 internal fun JdbcTransaction.repostReasons(
     rows: List<ResultRow>,
     viewer: Did,
-    followed: Query,
+    followed: FollowSet,
     profiles: Map<String, ProfileViewBasic>,
 ): Map<String, ReasonRepost> {
     if (rows.isEmpty()) return emptyMap()

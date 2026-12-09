@@ -521,6 +521,52 @@ class ImportCardsTest : ModerationTestBase() {
         assertTrue("3mam" !in client.walk(bob, 100), "bob follows alice one way")
     }
 
+    /**
+     * Each followed athlete's newest rows are ones the viewer isn't shown (Only me, Mutuals behind a one-way follow, labelled, a muted
+     * athlete's, combined members, a recording), so a floor guessed from each athlete's newest rows by tier alone lands above rows the page
+     * needs: the per-author read still gives the walk's pages at every size, down to the end of the timeline (timeline-p95 D2).
+     */
+    @Test
+    fun aFloorGuessedTooHighStillFillsEveryPage() = testApplication {
+        start()
+        setUp()
+        val fay = "did:plc:fay"
+        for (did in listOf(carol, dan, fay)) profile(did)
+        for (subject in listOf(alice, dan, fay)) follow(carol, subject)
+        commit(carol, Nsid.GRAPH_FOLLOW, "3kfdup", """{"subject":"$dan","createdAt":"2026-10-02T09:00:00Z"}""")
+        follow(carol, carol)
+        follow(alice, carol)
+        // Older rides carol sees, a day apart, interleaved across the three athletes and her own.
+        repeat(4) { i ->
+            ride(alice, "3ma0$i", ago = (10 + 4 * i).days, postedAgo = (10 + 4 * i).days)
+            ride(dan, "3md0$i", ago = (11 + 4 * i).days, postedAgo = (11 + 4 * i).days)
+            ride(carol, "3mc0$i", ago = (12 + 4 * i).days, postedAgo = (12 + 4 * i).days)
+        }
+        // Newer rides on top that carol isn't shown.
+        repeat(3) { i -> ride(alice, "3mas$i", ago = (i + 1).hours, tier = Visibility.SELF) }
+        ride(alice, "3mal", ago = 5.hours)
+        label(activityUri(alice, "3mal"), "!hide")
+        ride(alice, "3mar", ago = 6.hours, extra = ""","recordingOf":"${activityUri(alice, "3ma00")}"""")
+        repeat(3) { i -> ride(dan, "3mdm$i", ago = (i + 1).hours, tier = Visibility.MUTUALS) }
+        ride(dan, "3mdx", ago = 3.days)
+        ride(dan, "3mdy", ago = 3.days + 1.hours)
+        val members = listOf("3mdx", "3mdy").joinToString(",") { "\"${activityUri(dan, it)}\"" }
+        ride(dan, "3mdc", ago = 9.days, extra = ""","combined":{"members":[$members],"sources":[]}""")
+        repeat(5) { i -> ride(fay, "3mf0$i", ago = (i + 1).hours) }
+        interactionsWrite(carol, Nsid.GRAPH_MUTE, fay)
+        val whole = client.walk(carol, 100)
+        val shown = (0..3).flatMap { listOf("3ma0$it", "3md0$it", "3mc0$it") } + "3mdc"
+        assertEquals(shown.toSet(), whole.toSet(), "only the older rides: $whole")
+        for (perAuthor in listOf(false, true)) {
+            TimelineWalk.forced = perAuthor
+            try {
+                for (limit in 1..14) assertEquals(whole, client.walk(carol, limit), "$limit a page, per author $perAuthor")
+            } finally {
+                TimelineWalk.forced = null
+            }
+        }
+    }
+
     @Test
     fun theBatchQueryListsTheWholeBatchByStart() = testApplication {
         start()

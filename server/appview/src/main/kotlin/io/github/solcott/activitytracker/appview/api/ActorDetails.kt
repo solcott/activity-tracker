@@ -13,7 +13,9 @@ import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.Expression
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
+import org.jetbrains.exposed.v1.core.TextColumnType
 import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.anyFrom
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.exists
 import org.jetbrains.exposed.v1.core.inSubQuery
@@ -73,6 +75,19 @@ internal fun effectiveFollowersOf(subject: String): Query =
  */
 internal fun ownOrFollowed(author: Column<String>, viewer: String, followed: Query = effectivelyFollowedBy(viewer)): Op<Boolean> =
     (author eq viewer) or (author inSubQuery followed)
+
+/**
+ * The athletes [viewer] effectively follows, for one statement of a request: [effectivelyFollowedBy] as a subquery, which the statement
+ * rebuilds, or, with [listed], the list the request read once ([TimelineWalk]), sent as one array parameter, so it's never too long for a
+ * query's parameters (timeline-p95 D4). Both admit the same athletes.
+ */
+internal class FollowSet(private val viewer: String, private val listed: List<String>?) {
+    fun admits(author: Column<String>): Op<Boolean> =
+        if (listed == null) author inSubQuery effectivelyFollowedBy(viewer) else author eq anyFrom(listed, TextColumnType())
+
+    /** [ownOrFollowed] over this set: the viewer's own rows, or an author it [admits]. */
+    fun ownOrAdmits(author: Column<String>): Op<Boolean> = (author eq viewer) or admits(author)
+}
 
 /**
  * True for a `follows` row that counts: its subject's policy is open (no `approve` on their actor row, or no row at all), or the subject

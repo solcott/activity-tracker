@@ -74,7 +74,6 @@ import org.jetbrains.exposed.v1.core.not
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
-import org.jetbrains.exposed.v1.jdbc.Query
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 
@@ -111,13 +110,19 @@ class Views(
                 val (views, cursor) = activityPage(shown, params.limit, params.cursor, viewer, shared = shared)
                 return@tx GetTimeline.Output.ofActivities(views, cursor)
             }
+            // The follows are read once for the request where a statement is no slower for it (timeline-p95 D4).
+            val walk = TimelineWalk(viewer.value, firstPage = params.cursor == null)
+            val activityAuthors = walk.followSet(TimelineWalk.FollowUse.ACTIVITIES).ownOrAdmits(Activities.authorDid)
+            val unfiltered = activityAuthors and notMuted(viewer, Activities.authorDid)
             // Posts and reposts only unfiltered: they have no sport or start (feed/feed-filter).
-            val postAuthors = ownOrFollowed(Posts.authorDid, viewer.value, followed)
+            val postFollows = walk.followSet(TimelineWalk.FollowUse.POSTS)
+            val postAuthors = postFollows.ownOrAdmits(Posts.authorDid)
             val posts = postAuthors and notMuted(viewer, Posts.authorDid) and postRows(viewer)
             cardedTimeline(
-                shown and timelineFeedRows(viewer),
-                TimelinePosts(posts, postAuthors, followed),
+                unfiltered and timelineFeedRows(viewer),
+                TimelinePosts(posts, postAuthors, postFollows),
                 shared,
+                walk,
                 params.limit,
                 params.cursor,
                 viewer,
@@ -149,24 +154,24 @@ class Views(
      * (feed/posts), and reposts (feed/reposts), each post coming once, at the latest of its own position and its reposts' there
      * (feed/timeline-order). All four share one keyset on (feed position, key) descending, with cursor `"<position>::<key>"`; a card's key
      * ([CardBatch.key]) is never a URI, and a post's, a repost's and an activity's URIs are in different collections, so the order is
-     * total.
+     * total. [walk] reads the activity page and holds the viewer's follows for the request.
      */
-    @Suppress("LongParameterList") // The activities, posts and shared activities, then the page.
+    @Suppress("LongParameterList") // The page's rows, posts, shared activities and walk, and the request.
     private fun JdbcTransaction.cardedTimeline(
         rows: Op<Boolean>,
         posts: TimelinePosts,
         shared: SharedRows?,
+        walk: TimelineWalk,
         limit: Int?,
         cursor: String?,
         viewer: Did,
     ): GetTimeline.Output {
         val pageSize = Paging.clamp(limit)
         val after = cursor?.let(::parseCursor)
-        val walk = TimelineWalk(viewer.value, firstPage = cursor == null)
-        val batches = PageCards(this, rows, walk::read)
+        val batches = PageCards(this, rows, walk::read, walk.named(Activities.authorDid))
         val activityRows = batches.activityPage(pageSize, cursor)
         val postRows = postPage(posts.rows and notRepostedLater(viewer, posts.followed) and walk.named(Posts.authorDid), pageSize, cursor)
-        val repostRows = timelineRepostPage(viewer, posts.followed, posts.authors, pageSize, cursor)
+        val repostRows = timelineRepostPage(viewer, walk.followSet(TimelineWalk.FollowUse.REPOSTS), posts.authors, pageSize, cursor)
         val sharedEntries =
             shared
                 ?.let { sharedEntries(SharedRows(it.filter and walk.named(FormyActivities.authorDid), it.sort), pageSize, cursor) }
@@ -814,4 +819,4 @@ private class RepostRow(val row: ResultRow)
  * The timeline's posts (feed/posts): its own post [rows], the [authors] whose posts it holds as themselves, and the athletes [followed],
  * whose reposts it holds too (feed/reposts).
  */
-private class TimelinePosts(val rows: Op<Boolean>, val authors: Op<Boolean>, val followed: Query)
+private class TimelinePosts(val rows: Op<Boolean>, val authors: Op<Boolean>, val followed: FollowSet)

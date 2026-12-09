@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.appview
 
+import io.github.solcott.activitytracker.appview.api.TimelineWalk
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
@@ -206,5 +207,63 @@ class TimelineRepostsTest : PostTestBase() {
         repost(bob, "3kr1", now - 10.minutes)
         assertTrue(timeline(carol, GetTimeline.Params(type = listOf("ride"))).reposted.isEmpty())
         assertTrue(timeline(carol, GetTimeline.Params(since = now - 48.hours)).reposted.isEmpty())
+    }
+
+    /** [viewer]'s whole timeline read [limit] at a time, as [items] labels them. */
+    private fun pages(viewer: String, limit: Int): List<String> {
+        val all = mutableListOf<String>()
+        var cursor: String? = null
+        do {
+            val page = timeline(viewer, GetTimeline.Params(limit = limit, cursor = cursor))
+            all += page.feed.map { it.label() }
+            cursor = page.cursor
+        } while (cursor != null)
+        return all
+    }
+
+    /**
+     * The follow list read once per request and the subquery each statement rebuilds give the same timeline, posts and reposts included,
+     * through both of the walk's reads: for a follower, a pending follower and the same follower approved, each side of a block, a muter,
+     * and a viewer following themself and one athlete twice (timeline-p95 D4).
+     */
+    @Test
+    fun theFollowListAndTheSubqueryGiveTheSameTimeline() {
+        aliceShares()
+        val erin = "did:plc:erin"
+        commit(erin, Nsid.ACTOR_PROFILE, "self", """{"displayName":"e","followPolicy":"approve"}""")
+        put(alice, Nsid.FEED_ACTIVITY, "3ka1", activityJson(now - 1.hours))
+        put(erin, Nsid.FEED_ACTIVITY, "3ke1", activityJson(now - 3.hours))
+        put(dan, Nsid.FEED_ACTIVITY, "3kd1", activityJson(now - 4.hours))
+        repost(bob, "3kr1", now - 10.minutes)
+        for (subject in listOf(alice, bob, dan, erin)) follow(carol, subject)
+        for (subject in listOf(alice, bob, erin)) follow(dan, subject)
+        follow(bob, alice)
+        follow(bob, bob)
+        commit(bob, Nsid.GRAPH_FOLLOW, "3kfdup", """{"subject":"$alice","createdAt":"2026-10-02T09:00:00Z"}""")
+        mute(carol, dan)
+        spaceWrite(space(AthleteSpace.INTERACTIONS, dan), Nsid.GRAPH_BLOCK, alice, """{"subject":"$alice","createdAt":"$now"}""")
+        val default = TimelineWalk.followList
+        fun sameBothWays(state: String) {
+            for (viewer in listOf(alice, bob, carol, dan)) {
+                for (forced in listOf(null, false)) {
+                    TimelineWalk.forced = forced
+                    try {
+                        TimelineWalk.followList = emptySet()
+                        val subquery = listOf(items(viewer)) + (1..3).map { pages(viewer, it) }
+                        TimelineWalk.followList = TimelineWalk.FollowUse.entries.toSet()
+                        val listed = listOf(items(viewer)) + (1..3).map { pages(viewer, it) }
+                        assertEquals(subquery, listed, "$state, $viewer, forced $forced")
+                    } finally {
+                        TimelineWalk.followList = default
+                        TimelineWalk.forced = null
+                    }
+                }
+            }
+        }
+        sameBothWays("erin pending")
+        assertTrue("3ke1" !in items(carol), "a pending follow shows nothing")
+        commit(erin, Nsid.GRAPH_FOLLOW_APPROVAL, carol, """{"subject":"$carol","createdAt":"2026-10-03T09:00:00Z"}""")
+        sameBothWays("erin approved")
+        assertTrue("3ke1" in items(carol) && "3kd1" !in items(carol), "approved, and dan muted: ${items(carol)}")
     }
 }
