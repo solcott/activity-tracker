@@ -687,8 +687,10 @@ fun ImportActivityPresenter(
                         val first = again?.let { saveStore.nextPosition(it) } ?: 0
                         // An activity a failed run may have queued already keeps its record key, so it isn't queued twice.
                         val kept = again?.let { saveStore.pending(it) }.orEmpty()
-                        val save =
+                        val planned =
                             newBatchSave(scan, pickedSources, plan, selection, event.defaultTitles, choices, scan.uploadSource, first, kept)
+                        // Workouts another app already shared keep its rkey (feed/formy-mirror), looked up once, briefly, for the batch.
+                        val save = withFormyRkeys(planned, scan, activities, kept)
                         if (again == null) saveStore.start(save) else saveStore.replacePending(again, save.items)
                         // Followed only once it's written: until then, no plan would read as a save already finished.
                         savingDevices = linked

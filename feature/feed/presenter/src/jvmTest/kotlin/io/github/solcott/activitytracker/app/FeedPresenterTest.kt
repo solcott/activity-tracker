@@ -33,8 +33,8 @@ import io.github.solcott.activitytracker.data.activity.BulkWrites
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.activity.PrivacyZones
 import io.github.solcott.activitytracker.data.activity.RejectedChanges
-import io.github.solcott.activitytracker.data.activity.RouteTrimmer
 import io.github.solcott.activitytracker.data.activity.UploadQueue
+import io.github.solcott.activitytracker.data.activity.testFormy
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.OutboxEntity
 import io.github.solcott.activitytracker.data.di.SessionClients
@@ -135,13 +135,14 @@ class FeedPresenterTest {
                 zones.store,
                 ActivityPlaces(clients, Clock.System, Logger),
                 privacy,
-                RouteTrimmer(db, clients, zones.writer, zones.outbox, privacy, zones.tracks, feed.state, Clock.System, Logger),
+                zones.routes(privacy, feed),
                 feed.state,
                 localLikes,
                 RecentActivityTypes(db, clients, feed),
                 Clock.System,
                 testSegments(db, clients, zones.writer, zones.outbox, privacy, zones.tracks).tracks,
                 testSegments(db, clients, zones.writer, zones.outbox, privacy, zones.tracks).sweeper,
+                testFormy(db, clients),
             )
         return Repos(
             feed,
@@ -316,13 +317,14 @@ class FeedPresenterTest {
                 zones.store,
                 ActivityPlaces(clients, Clock.System, Logger),
                 privacy,
-                RouteTrimmer(db, clients, zones.writer, zones.outbox, privacy, zones.tracks, feed.state, Clock.System, Logger),
+                zones.routes(privacy, feed),
                 feed.state,
                 localLikes,
                 RecentActivityTypes(db, clients, feed),
                 Clock.System,
                 testSegments(db, clients, zones.writer, zones.outbox, privacy, zones.tracks).tracks,
                 testSegments(db, clients, zones.writer, zones.outbox, privacy, zones.tracks).sweeper,
+                testFormy(db, clients),
             )
         val profiles = zones.profiles()
         val rejected = RejectedChanges(db, clients, zones.outbox, setOf(FeedDiscards(feed, localLikes, db)))

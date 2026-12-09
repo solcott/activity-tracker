@@ -85,6 +85,7 @@ class ActivityRepository(
     private val clock: Clock,
     private val segmentTracks: SegmentTrackWrites,
     private val segmentSweeper: SegmentTrackSweep,
+    private val formy: FormyMirror,
 ) {
     /** Writes still to upload: not rejected, and not held back by a rejected write (data/outbox). */
     val pendingWrites: Flow<Int> = db.outbox().pendingCount(clients.did.value)
@@ -98,7 +99,7 @@ class ActivityRepository(
         clients.requireDetailsSpaceFor(listOf(draft))
         requireSelfSpaceFor(listOf(draft))
         val photos = draft.photos.map { clients.upload(it, feed.heldPhotos) }
-        val uri = queue(draft, photos, privacy.forPublish())
+        val uri = queue(withReusedRkeys(listOf(draft)).single(), photos, privacy.forPublish())
         outbox.drain()
         if (privacy.hasStale()) routes.trimStale()
         recentTypes.remember(draft.type)
@@ -114,10 +115,20 @@ class ActivityRepository(
         drafts.forEach { clients.requireSpacesFor(it.visibility) }
         clients.requireDetailsSpaceFor(drafts)
         requireSelfSpaceFor(drafts)
-        val uris = queueEach(drafts.asFlow())
+        val uris = queueEach(withReusedRkeys(drafts).asFlow())
         outbox.drain()
         return uris
     }
+
+    /**
+     * For each of [drafts] with no rkey yet, the rkey of another app's for-my record of the same workout when there's exactly one
+     * (feed/formy-mirror), so the two are one workout everywhere; a batch save asks when it's planned, since its rkeys are chosen then.
+     * Gives fresh rkeys (null) when the athlete's for-my records can't be read quickly.
+     */
+    suspend fun reusedRkeys(drafts: List<ActivityDraft>): List<String?> = formy.reusedRkeys(drafts)
+
+    private suspend fun withReusedRkeys(drafts: List<ActivityDraft>): List<ActivityDraft> =
+        drafts.zip(reusedRkeys(drafts)) { draft, rkey -> if (rkey != null) draft.copy(rkey = rkey) else draft }
 
     /**
      * Publishes [drafts] as they arrive, like [publishAll] with one read of the zones and training for them all, but queueing each before
@@ -235,6 +246,7 @@ class ActivityRepository(
             }
             draft.source?.let { sources.put(uri, it) }
             draft.devices?.let { devices.put(uri, it) }
+            formy.queueSync(uri, layout.record.title)
         }
         return uri
     }

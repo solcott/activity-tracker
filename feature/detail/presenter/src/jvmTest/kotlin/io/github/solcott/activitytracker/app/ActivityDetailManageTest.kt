@@ -21,6 +21,7 @@ import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.CombineSuggestions
 import io.github.solcott.activitytracker.data.activity.PrivacyZones
 import io.github.solcott.activitytracker.data.activity.RouteTrimmer
+import io.github.solcott.activitytracker.data.activity.testFormy
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.divesites.DiveSiteRepository
 import io.github.solcott.activitytracker.data.feed.FeedRepository
@@ -179,13 +180,14 @@ class ActivityDetailManageTest {
                 zones.store,
                 ActivityPlaces(clients, Clock.System, Logger),
                 privacy,
-                RouteTrimmer(db, clients, writer, outbox, privacy, tracks, feed.state, Clock.System, Logger),
+                RouteTrimmer(db, clients, writer, outbox, privacy, tracks, feed.state, Clock.System, Logger, testFormy(db, clients)),
                 feed.state,
                 localLikes,
                 RecentActivityTypes(db, clients, feed),
                 Clock.System,
                 testSegments(db, clients, writer, outbox, privacy, tracks).tracks,
                 testSegments(db, clients, writer, outbox, privacy, tracks).sweeper,
+                testFormy(db, clients),
             )
         val profiles = zones.profiles()
         val manager =
@@ -206,6 +208,7 @@ class ActivityDetailManageTest {
                 Clock.System,
                 activities,
                 testSegments(db, clients, writer, outbox, privacy, tracks).tracks,
+                testFormy(db, clients),
             )
         return {
             ActivityDetailPresenter(

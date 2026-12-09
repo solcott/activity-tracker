@@ -56,6 +56,7 @@ data class PendingMove(val to: String, val tiers: Map<String, String>?)
 @ContributesIntoMap(SessionScope::class)
 @StringKey(ActivityMoves.KIND)
 @Inject
+@Suppress("LongParameterList") // What a move reads and writes, and the for-my record it syncs after (feed/formy-mirror).
 class ActivityMoves(
     db: AppDatabase,
     private val clients: SessionClients,
@@ -63,6 +64,7 @@ class ActivityMoves(
     private val zones: ActivityZonesStore,
     private val feed: FeedState,
     clock: Clock,
+    private val formy: FormyMirror,
 ) : OutboxOperation {
     override val kind = KIND
     override val changeKind = RejectedChange.Kind.Visibility
@@ -88,6 +90,9 @@ class ActivityMoves(
         val followers = (activity.recordings.orEmpty().map { it.uri } + activity.record.combined?.members.orEmpty()).distinct()
         enqueue(MovePayload(activity.uri.value, to, capped.tiers, gear?.map { it.value }, widenCoreCharts), label = activity.record.title)
         for (uri in followers - activity.uri) enqueue(MovePayload(uri.value, to), label = activity.record.title)
+        // After each move, its for-my record follows (feed/formy-mirror): written once Public, never left once narrower.
+        formy.queueSync(activity.uri, activity.record.title, combined = activity.combinedInto)
+        for (uri in followers - activity.uri) formy.queueSync(uri, activity.record.title, combined = activity.uri)
 
         val desired = Shares.of(to, capped.tiers)
         val saved = Visibility.all.associateWith { desired[it].records(full, null, activity.uri) }
@@ -106,6 +111,7 @@ class ActivityMoves(
     internal suspend fun queueFollow(uri: AtUri, to: String, label: String?) {
         clients.requireSpacesFor(to)
         enqueue(MovePayload(uri.value, Visibility.known(to)), label)
+        formy.queueSync(uri, label)
         feed.rewrites.setVisibility(uri, Visibility.known(to))
         feed.updateCached(uri) { it.copy(visibility = Visibility.known(to)) }
     }
@@ -128,9 +134,18 @@ class ActivityMoves(
                 ?: Shares.of(to, capped(summary), capped(channels), Visibility.narrower(stored.coreTier ?: to, to))
         val before = zonesTier(DetailCategory.tiers(from, summary + channels))
         val after = zonesTier(payload.tiers ?: capped(summary + channels))
+        // Our for-my record goes before anything narrows: the repo copy it was made from is about to (feed/formy-mirror). Another
+        // app's record is theirs to keep.
+        if (Visibility.known(to) != Visibility.PUBLIC && formy.sharing != false) withdrawFormy(requireNotNull(uri.rkey))
         // Zones first: a session that can't move them stops here, before the charts are narrower than their zones.
         if (before != after) zones.move(uri, after)
         places.save(stored, desired, stored.full?.withGear(payload.gear?.map(::AtUri)))
+    }
+
+    /** Deletes the for-my record at [rkey] when this app wrote it. */
+    private suspend fun withdrawFormy(rkey: String) {
+        val existing = clients.readOwn(Nsid.FORMY_ACTIVITY, rkey, null) ?: return
+        if (clients.isOurFormy(formyRecordOf(existing))) clients.deleteOwn(Nsid.FORMY_ACTIVITY, rkey, null)
     }
 
     /** The gear the last queued move of [uri] gives it, or null when no queued move changes its gear. */

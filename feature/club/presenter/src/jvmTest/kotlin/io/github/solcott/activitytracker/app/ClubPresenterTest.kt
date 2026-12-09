@@ -85,7 +85,7 @@ import io.github.solcott.activitytracker.atproto.segmentStarRkey
 import io.github.solcott.activitytracker.data.activity.ActivityPlaces
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.PrivacyZones
-import io.github.solcott.activitytracker.data.activity.RouteTrimmer
+import io.github.solcott.activitytracker.data.activity.testFormy
 import io.github.solcott.activitytracker.data.auth.AuthBrowser
 import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.auth.testAccountCleanups
@@ -878,13 +878,14 @@ class ClubPresenterTest {
                 zones.store,
                 ActivityPlaces(test.clients, Clock.System, Logger),
                 privacy,
-                RouteTrimmer(test.db, test.clients, zones.writer, zones.outbox, privacy, zones.tracks, feed.state, Clock.System, Logger),
+                zones.routes(privacy, feed),
                 feed.state,
                 likes,
                 RecentActivityTypes(test.db, test.clients, feed),
                 Clock.System,
                 segments.tracks,
                 segments.sweeper,
+                testFormy(test.db, test.clients),
             )
         prefs = ClubPrefsRepository(test.clients, Clock.System, zones.selfRecords)
         listingAsks = ClubListingAsks(test.db)

@@ -52,6 +52,7 @@ class RouteTrimmer(
     private val feed: FeedState,
     private val clock: Clock,
     logger: Logger,
+    private val formy: FormyMirror,
 ) {
     private val log = logger.withTag("RouteTrimmer")
     private val mutex = Mutex()
@@ -230,6 +231,8 @@ class RouteTrimmer(
         if (record == current) return false
         writer.put(Nsid.FEED_ACTIVITY, rkey, ActivityRecord.serializer(), record, space = clients.placeOf(at))
         val uri = AtUri.of(clients.did, Nsid.FEED_ACTIVITY, rkey)
+        // Its shared copy's route follows the new line (feed/formy-mirror).
+        if (at == Visibility.PUBLIC) formy.queueSync(uri, record.title)
         feed.rewrites.set(uri, record)
         feed.updateCached(uri) { feed.rewrites.rewritten(it, record) }
         return true

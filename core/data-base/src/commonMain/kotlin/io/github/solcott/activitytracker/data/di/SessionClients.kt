@@ -63,6 +63,15 @@ class SessionClients(
 
     val handle: Handle = session.handle
 
+    /**
+     * Our OAuth client id as other apps fetch it, named in the `createdWith` of the `space.for-my.activity` records we write
+     * (feed/formy-mirror): the session's own when it's an https URL, else the AppView-hosted client metadata (a web loopback session's),
+     * else null in a local stack with neither.
+     */
+    val formyClientId: String? =
+        config.oauth.clientId.takeIf { it.startsWith(HTTPS) }
+            ?: "${config.appViewUrl.trimEnd('/')}/oauth/client-metadata.json".takeIf { it.startsWith(HTTPS) }
+
     /** The app's labeler, which reports go to; null where none is configured, and then the app offers no Report. */
     val labelerDid: Did? = config.labelerDid
 
@@ -306,3 +315,5 @@ class SpacesUnsupportedException : IllegalStateException("This server doesn't su
 /** The values of [name] in [scope]'s query (`space:<type>?collection=a&collection=b`). */
 private fun scopeParams(scope: String, name: String): List<String> =
     parseQueryString(scope.substringAfter('?', ""), decode = false).getAll(name).orEmpty()
+
+private const val HTTPS = "https://"

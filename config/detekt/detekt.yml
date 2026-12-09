@@ -101,6 +101,9 @@ activitytracker:
       - GearDefaults
       - GearCollections
       - SelfRecordSaves
+      # The for-my mirror's operations (feed/formy-mirror).
+      - FormySync
+      - FormyBulk
       # The helpers they write through: writeOwn and deleteOwn, and writeSelfRecord.
       - Places
       - SelfRecords

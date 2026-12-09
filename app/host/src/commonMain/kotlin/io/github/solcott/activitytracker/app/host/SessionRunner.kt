@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.LegacyGroupMigration
 import io.github.solcott.activitytracker.data.activity.OutboxPacer
+import io.github.solcott.activitytracker.data.activity.SharePrefsRepository
 import io.github.solcott.activitytracker.data.activity.UploadQueue
 import io.github.solcott.activitytracker.data.auth.AccountMarks
 import io.github.solcott.activitytracker.data.di.SessionClients
@@ -125,6 +126,7 @@ class RepositorySessionSteps(
     private val dataExporter: DataExporter,
     private val legacyGroupMigration: LegacyGroupMigration,
     private val profileSetup: ProfileSetup,
+    private val sharePrefs: SharePrefsRepository,
 ) : SessionSteps {
     override val leaving: Flow<Boolean>
         get() = accountMarks.observeLeaving(session.did).map { it != null }
@@ -161,5 +163,7 @@ class RepositorySessionSteps(
         launch { legacyGroupMigration.runOncePerSession() }
         // So the AppView knows this athlete (and others can find them) before they post anything.
         launch { profileSetup.ensureProfile() }
+        // Whether the athlete shares with other apps, so a session that knows it's off queues nothing for them (feed/formy-mirror).
+        launch { runSuspendCatching { sharePrefs.load() } }
     }
 }

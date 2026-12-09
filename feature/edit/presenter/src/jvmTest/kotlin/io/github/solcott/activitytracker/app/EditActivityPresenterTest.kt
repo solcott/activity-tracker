@@ -34,8 +34,8 @@ import io.github.solcott.activitytracker.data.activity.ActivityPlaces
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.PrivacyZones
-import io.github.solcott.activitytracker.data.activity.RouteTrimmer
 import io.github.solcott.activitytracker.data.activity.cid
+import io.github.solcott.activitytracker.data.activity.testFormy
 import io.github.solcott.activitytracker.data.clubs.ClubPrefsRepository
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.di.signedInTestSession
@@ -323,13 +323,14 @@ class EditActivityPresenterTest {
                 zones.store,
                 places,
                 privacy,
-                RouteTrimmer(db, clients, zones.writer, zones.outbox, privacy, zones.tracks, feed.state, Clock.System, Logger),
+                zones.routes(privacy, feed),
                 feed.state,
                 LocalLikes(),
                 RecentActivityTypes(db, clients, feed),
                 Clock.System,
                 testSegments(db, clients, zones.writer, zones.outbox, privacy, zones.tracks).tracks,
                 testSegments(db, clients, zones.writer, zones.outbox, privacy, zones.tracks).sweeper,
+                testFormy(db, clients),
             )
         val manager =
             ActivityManager(
@@ -349,6 +350,7 @@ class EditActivityPresenterTest {
                 Clock.System,
                 activities,
                 testSegments(db, clients, zones.writer, zones.outbox, privacy, zones.tracks).tracks,
+                testFormy(db, clients),
             )
         val defaults = ActivityDefaults(clients, ClubPrefsRepository(clients, Clock.System, zones.selfRecords), zones.selfRecords)
         val profiles = zones.profiles()

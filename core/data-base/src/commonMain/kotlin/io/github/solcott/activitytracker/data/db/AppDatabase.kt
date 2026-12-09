@@ -486,6 +486,8 @@ object OutboxHold {
             Nsid.FEED_ACTIVITY_DEVICES,
             Nsid.FEED_ACTIVITY_ZONES,
             Nsid.FEED_SEGMENT_TRACK,
+            // Its shared copy for other apps (feed/formy-mirror), at the same rkey.
+            Nsid.FORMY_ACTIVITY,
         )
 
     /** The hold key of a write of [collection]/[rkey]. */

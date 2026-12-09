@@ -9,6 +9,9 @@ import io.github.solcott.activitytracker.data.activity.ActivityMoves
 import io.github.solcott.activitytracker.data.activity.ActivityPlaces
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.ActivityZonesStore
+import io.github.solcott.activitytracker.data.activity.FormyBulk
+import io.github.solcott.activitytracker.data.activity.FormyMirror
+import io.github.solcott.activitytracker.data.activity.FormySync
 import io.github.solcott.activitytracker.data.activity.OutboxOperation
 import io.github.solcott.activitytracker.data.activity.OutboxOperations
 import io.github.solcott.activitytracker.data.activity.OutboxPacing
@@ -22,6 +25,7 @@ import io.github.solcott.activitytracker.data.activity.PrivacyZones
 import io.github.solcott.activitytracker.data.activity.RejectedChanges
 import io.github.solcott.activitytracker.data.activity.RouteTrimmer
 import io.github.solcott.activitytracker.data.activity.SelfRecordSaves
+import io.github.solcott.activitytracker.data.activity.SharePrefsRepository
 import io.github.solcott.activitytracker.data.clubs.ClubPrefsRepository
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.FeedItemEntity
@@ -400,8 +404,14 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
                                     for (op in ops) {
                                         val key =
                                             "${op.getValue("collection").jsonPrimitive.content}/${op.getValue("rkey").jsonPrimitive.content}"
-                                        stored[repo]?.remove(key)
-                                        writes += "delete $repo $key"
+                                        val value = op["value"]?.jsonObject
+                                        if (value == null) {
+                                            stored[repo]?.remove(key)
+                                            writes += "delete $repo $key"
+                                        } else {
+                                            stored.getOrPut(repo) { mutableMapOf() }[key] = value
+                                            writes += "put $repo $key"
+                                        }
                                     }
                                     json("{}", limitHeaders)
                                 }
@@ -711,12 +721,15 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
         val gearCollections: GearCollections,
         /** Saves of the one-record settings in `self`, which [outbox] runs (data/outbox). */
         val selfRecords: SelfRecordSaves,
+        /** The for-my records' queue (feed/formy-mirror), whose operations [outbox] runs. */
+        val formy: FormyMirror,
+        /** Whether the athlete shares with other apps (feed/formy-mirror). */
+        val sharePrefs: SharePrefsRepository,
     ) {
         /** A profile repository whose saves [outbox] sends. */
         fun profiles(clock: Clock = Clock.System) = ProfileRepository(clients, clock, Logger, profileSaves)
     }
 
-    @Suppress("LongMethod") // Builds every store a test reaches for.
     suspend fun session(scope: String? = null, pacing: OutboxPacing = OutboxPacing(), clock: Clock = Clock.System): Session {
         val (db, _, clients) =
             signedInTestSession(
@@ -727,88 +740,104 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
                 clock = clock,
                 queryContext = dispatcher,
             )
-        // The operation kinds the outbox runs, each added once it's built.
-        val kinds = mutableListOf<OutboxOperation>()
-        val outbox = OutboxProcessor(db, clients, Logger, clock, OutboxOperations.of { kinds })
-        val likes = LocalLikes()
-        val feed = FeedRepository(db, clients, likes, Logger)
-        val gearSaves = GearSaves(db, clients, feed.state, Clock.System).also { kinds += it }
-        val writer = OutboxWriter(db, clients, Clock.System)
-        val zones = ActivityZonesStore(db, writer, clients, Clock.System, Logger, ProfileTrainingVisibility(db, clients, Clock.System))
-        val places = ActivityPlaces(clients, Clock.System, Logger)
-        val moves = ActivityMoves(db, clients, places, zones, feed.state, Clock.System).also { kinds += it }
-        val profileSaves = ProfileSaves(db, clients, Clock.System, zones, Logger).also { kinds += it }
-        val gearDefaults = GearDefaults(db, clients, Clock.System).also { kinds += it }
-        val gearCollections = GearCollections(db, clients, Clock.System).also { kinds += it }
-        val selfRecords = testSelfRecords(db, clients).also { kinds += it }
-        val streams = PdsActivityStreamsStore(writer, clients, Clock.System, zones)
-        val tracks = PdsActivityTrackStore(db, writer, clients, Clock.System)
-        val sources = PdsActivitySourceStore(db, writer, clients, Clock.System)
-        val devices = PdsActivityDevicesStore(db, writer, clients, Clock.System)
-        val privacy = PrivacyZones(clients, Clock.System, Logger)
-        val routes = RouteTrimmer(db, clients, writer, outbox, privacy, tracks, feed.state, Clock.System, Logger)
-        val activities =
-            ActivityRepository(
+        return athleteSession(db, clients, clock)
+    }
+
+    companion object {
+        /** Every store a test reaches for, over [clients]: the fake's, or a live account's (feed/formy-mirror's live test). */
+        @Suppress("LongMethod") // Builds every store a test reaches for.
+        suspend fun athleteSession(db: AppDatabase, clients: SessionClients, clock: Clock = Clock.System): Session {
+            // The operation kinds the outbox runs, each added once it's built.
+            val kinds = mutableListOf<OutboxOperation>()
+            val outbox = OutboxProcessor(db, clients, Logger, clock, OutboxOperations.of { kinds })
+            val likes = LocalLikes()
+            val feed = FeedRepository(db, clients, likes, Logger)
+            val gearSaves = GearSaves(db, clients, feed.state, Clock.System).also { kinds += it }
+            val writer = OutboxWriter(db, clients, Clock.System)
+            val zones = ActivityZonesStore(db, writer, clients, Clock.System, Logger, ProfileTrainingVisibility(db, clients, Clock.System))
+            val places = ActivityPlaces(clients, Clock.System, Logger)
+            val formy = FormyMirror(db, clients, Clock.System)
+            val tracks = PdsActivityTrackStore(db, writer, clients, Clock.System)
+            kinds += FormySync(db, clients, tracks, Clock.System, Logger)
+            kinds += FormyBulk(clients, tracks)
+            val moves = ActivityMoves(db, clients, places, zones, feed.state, Clock.System, formy).also { kinds += it }
+            val profileSaves = ProfileSaves(db, clients, Clock.System, zones, Logger).also { kinds += it }
+            val gearDefaults = GearDefaults(db, clients, Clock.System).also { kinds += it }
+            val gearCollections = GearCollections(db, clients, Clock.System).also { kinds += it }
+            val selfRecords = testSelfRecords(db, clients).also { kinds += it }
+            val streams = PdsActivityStreamsStore(writer, clients, Clock.System, zones)
+            val sources = PdsActivitySourceStore(db, writer, clients, Clock.System)
+            val devices = PdsActivityDevicesStore(db, writer, clients, Clock.System)
+            val privacy = PrivacyZones(clients, Clock.System, Logger)
+            val routes = RouteTrimmer(db, clients, writer, outbox, privacy, tracks, feed.state, Clock.System, Logger, formy)
+            val activities =
+                ActivityRepository(
+                    db,
+                    clients,
+                    outbox,
+                    writer,
+                    streams,
+                    tracks,
+                    sources,
+                    devices,
+                    zones,
+                    places,
+                    privacy,
+                    routes,
+                    feed.state,
+                    likes,
+                    RecentActivityTypes(db, clients, feed),
+                    Clock.System,
+                    testSegments(db, clients, writer, outbox, privacy, tracks).tracks,
+                    testSegments(db, clients, writer, outbox, privacy, tracks).sweeper,
+                    formy,
+                )
+            return Session(
                 db,
                 clients,
-                outbox,
-                writer,
+                feed,
+                activities,
+                ActivityManager(
+                    db,
+                    clients,
+                    outbox,
+                    writer,
+                    streams,
+                    tracks,
+                    sources,
+                    devices,
+                    moves,
+                    places,
+                    feed.state,
+                    feed,
+                    privacy,
+                    Clock.System,
+                    activities,
+                    testSegments(db, clients, writer, outbox, privacy, tracks).tracks,
+                    formy,
+                ),
                 streams,
                 tracks,
                 sources,
                 devices,
+                ActivityDefaults(clients, ClubPrefsRepository(clients, Clock.System, selfRecords), selfRecords),
                 zones,
-                places,
                 privacy,
                 routes,
-                feed.state,
-                likes,
-                RecentActivityTypes(db, clients, feed),
-                Clock.System,
-                testSegments(db, clients, writer, outbox, privacy, tracks).tracks,
-                testSegments(db, clients, writer, outbox, privacy, tracks).sweeper,
-            )
-        return Session(
-            db,
-            clients,
-            feed,
-            activities,
-            ActivityManager(
-                db,
-                clients,
+                ActivityExporter(db, clients, tracks, sources, feed),
+                BlockRepository(clients, writer, outbox, feed.state, Clock.System),
+                RejectedChanges(db, clients, outbox, setOf(FeedDiscards(feed, likes, db)), OutboxOperations.of { kinds }),
                 outbox,
-                writer,
-                streams,
-                tracks,
-                sources,
-                devices,
-                moves,
-                places,
-                feed.state,
-                feed,
-                privacy,
-                Clock.System,
-                activities,
-                testSegments(db, clients, writer, outbox, privacy, tracks).tracks,
-            ),
-            streams,
-            tracks,
-            sources,
-            devices,
-            ActivityDefaults(clients, ClubPrefsRepository(clients, Clock.System, selfRecords), selfRecords),
-            zones,
-            privacy,
-            routes,
-            ActivityExporter(db, clients, tracks, sources, feed),
-            BlockRepository(clients, writer, outbox, feed.state, Clock.System),
-            RejectedChanges(db, clients, outbox, setOf(FeedDiscards(feed, likes, db)), OutboxOperations.of { kinds }),
-            outbox,
-            gearSaves,
-            profileSaves,
-            gearDefaults,
-            gearCollections,
-            selfRecords,
-        )
+                gearSaves,
+                profileSaves,
+                gearDefaults,
+                gearCollections,
+                selfRecords,
+                formy,
+                // Read at the start, as the app's session does, so one that knows sharing is off queues nothing for other apps.
+                SharePrefsRepository(clients, Clock.System, selfRecords, formy).also { runCatching { it.load() } },
+            )
+        }
     }
 }
 

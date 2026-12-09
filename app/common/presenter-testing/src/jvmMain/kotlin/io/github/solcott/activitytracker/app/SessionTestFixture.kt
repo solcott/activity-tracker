@@ -15,7 +15,7 @@ import io.github.solcott.activitytracker.data.activity.CombineSuggestions
 import io.github.solcott.activitytracker.data.activity.OutboxPacer
 import io.github.solcott.activitytracker.data.activity.PrivacyZones
 import io.github.solcott.activitytracker.data.activity.RejectedChanges
-import io.github.solcott.activitytracker.data.activity.RouteTrimmer
+import io.github.solcott.activitytracker.data.activity.SharePrefsRepository
 import io.github.solcott.activitytracker.data.activity.UploadQueue
 import io.github.solcott.activitytracker.data.auth.AccountMarks
 import io.github.solcott.activitytracker.data.auth.AuthRepository
@@ -251,6 +251,9 @@ class SessionTestFixture {
     /** Alice's `actor.segmentPrefs` record in her `self` space, as JSON; null for none. Saving one replaces it. */
     var segmentPrefs: String? = null
 
+    /** Alice's `actor.sharePrefs` record in her `self` space (feed/formy-mirror), as JSON; null for none. Saving one replaces it. */
+    var sharePrefs: String? = null
+
     /** Alice's `actor.groupPrefs` record in her `self` space, as JSON; null for none. Saving one replaces it. */
     var groupPrefs: String? = null
 
@@ -468,6 +471,14 @@ class SessionTestFixture {
                                 headers = json,
                             )
                         }
+                        if (request.url.parameters["collection"] == Nsid.ACTOR_SHARE_PREFS) {
+                            val value =
+                                sharePrefs ?: return@MockEngine respond("""{"error":"RecordNotFound"}""", HttpStatusCode.BadRequest, json)
+                            return@MockEngine respond(
+                                """{"uri":"at://$did/${Nsid.ACTOR_SHARE_PREFS}/self","cid":"bafyrec","value":$value}""",
+                                headers = json,
+                            )
+                        }
                         if (request.url.parameters["collection"] == Nsid.ACTOR_SEGMENT_PREFS) {
                             val value =
                                 segmentPrefs ?: return@MockEngine respond("""{"error":"RecordNotFound"}""", HttpStatusCode.BadRequest, json)
@@ -545,6 +556,7 @@ class SessionTestFixture {
                             if (collection == Nsid.ACTOR_ACTIVITY_DEFAULTS) activityDefaults = record?.toString()
                             if (collection == Nsid.ACTOR_PRIVACY_ZONES) privacyZones = record?.toString()
                             if (collection == Nsid.ACTOR_SEGMENT_PREFS) segmentPrefs = record?.toString()
+                            if (collection == Nsid.ACTOR_SHARE_PREFS) sharePrefs = record?.toString()
                             if (collection == Nsid.ACTOR_GROUP_PREFS) groupPrefs = record?.toString()
                             if (collection == Nsid.ACTOR_LEADERBOARD_BRACKETS) leaderboardBrackets = record?.toString()
                             if (collection == Nsid.GEAR_AUTO_ASSIGN) gearAutoAssign = record?.toString()
@@ -813,6 +825,8 @@ class SessionTestFixture {
         val followRequests: FollowRequestsRepository,
         /** Alice's club moderation (clubs/club-moderation), against the same group host as [clubs]. */
         val clubModeration: ClubModerationRepository,
+        /** Whether Alice shares her Public activities with other apps (feed/formy-mirror), over [sharePrefs]. */
+        val sharePrefs: SharePrefsRepository,
     ) {
 
         /** The gear picker's producer, as Metro injects it into the record, manual entry, import and edit presenters. */
@@ -853,13 +867,14 @@ class SessionTestFixture {
                 zones.store,
                 places,
                 privacy,
-                RouteTrimmer(db, clients, zones.writer, zones.outbox, privacy, zones.tracks, feed.state, Clock.System, Logger),
+                zones.routes(privacy, feed),
                 feed.state,
                 localLikes,
                 recentTypes,
                 Clock.System,
                 testSegments(db, clients, zones.writer, zones.outbox, privacy, zones.tracks).tracks,
                 testSegments(db, clients, zones.writer, zones.outbox, privacy, zones.tracks).sweeper,
+                zones.formy,
             )
         val profiles = zones.profiles()
         val units = UnitsRepository(profiles, Logger, defaultUnits)
@@ -882,6 +897,7 @@ class SessionTestFixture {
                 Clock.System,
                 activities,
                 testSegments(db, clients, zones.writer, zones.outbox, privacy, zones.tracks).tracks,
+                zones.formy,
             )
         val recorder = ActivityRecorder(FakeLocationTracker(), Clock.System)
         val auth = AuthRepository(manager, db, http, recorder, testAccountCleanups(db, saves, exports, testClubSessions(db)), Logger)
@@ -938,6 +954,7 @@ class SessionTestFixture {
             testClubEventRepository(session, http, sessions = clubSessions),
             FollowRequestsRepository(clients, zones.writer, Clock.System),
             testClubModerationRepository(session, http, sessions = clubSessions, clubs = clubs),
+            SharePrefsRepository(clients, Clock.System, zones.selfRecords, zones.formy),
         )
     }
 

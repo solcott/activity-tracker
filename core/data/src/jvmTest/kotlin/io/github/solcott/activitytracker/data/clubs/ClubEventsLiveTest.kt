@@ -23,6 +23,7 @@ import io.github.solcott.activitytracker.data.activity.PdsActivityStreamsStore
 import io.github.solcott.activitytracker.data.activity.PdsActivityTrackStore
 import io.github.solcott.activitytracker.data.activity.PrivacyZones
 import io.github.solcott.activitytracker.data.activity.RouteTrimmer
+import io.github.solcott.activitytracker.data.activity.testFormy
 import io.github.solcott.activitytracker.data.auth.AccountMarks
 import io.github.solcott.activitytracker.data.auth.InMemorySecretCipher
 import io.github.solcott.activitytracker.data.auth.RoomOAuthStore
@@ -405,6 +406,7 @@ class ClubEventsLiveTest {
 
         companion object {
             /** Signs [handle] in through its PDS's authorization pages, as the app's loopback client, and builds its repositories. */
+            @Suppress("LongMethod") // Builds every repository the live test reaches for.
             suspend fun signIn(http: HttpClient, config: AtprotoConfig, handle: String, password: String): Live {
                 val identity = IdentityResolver(http, config)
                 val oauth = OAuthClient(http, identity, config.oauth)
@@ -439,13 +441,25 @@ class ClubEventsLiveTest {
                         zones,
                         ActivityPlaces(clients, Clock.System, Logger),
                         privacy,
-                        RouteTrimmer(db, clients, writer, outbox, privacy, tracks, feed.state, Clock.System, Logger),
+                        RouteTrimmer(
+                            db,
+                            clients,
+                            writer,
+                            outbox,
+                            privacy,
+                            tracks,
+                            feed.state,
+                            Clock.System,
+                            Logger,
+                            testFormy(db, clients),
+                        ),
                         feed.state,
                         likes,
                         RecentActivityTypes(db, clients, feed),
                         Clock.System,
                         segments.tracks,
                         segments.sweeper,
+                        testFormy(db, clients),
                     )
                 return Live(
                     session.did,

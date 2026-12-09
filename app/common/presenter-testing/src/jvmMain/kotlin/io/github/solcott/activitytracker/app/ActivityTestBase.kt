@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.data.activity.PdsActivityStreamsStore
 import io.github.solcott.activitytracker.data.activity.PdsActivityTrackStore
 import io.github.solcott.activitytracker.data.activity.PrivacyZones
 import io.github.solcott.activitytracker.data.activity.RouteTrimmer
+import io.github.solcott.activitytracker.data.activity.testFormy
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.signedInTestSession
@@ -472,7 +473,7 @@ open class ActivityTestBase {
         val writer = OutboxWriter(db, clients, Clock.System)
         val zones = ActivityZonesStore(db, writer, clients, Clock.System, Logger, ProfileTrainingVisibility(db, clients, Clock.System))
         val places = ActivityPlaces(clients, Clock.System, Logger)
-        moves = ActivityMoves(db, clients, places, zones, feed.state, Clock.System)
+        moves = ActivityMoves(db, clients, places, zones, feed.state, Clock.System, testFormy(db, clients))
         val streams = PdsActivityStreamsStore(writer, clients, Clock.System, zones)
         val tracks = PdsActivityTrackStore(db, writer, clients, Clock.System)
         val sources = PdsActivitySourceStore(db, writer, clients, Clock.System)
@@ -491,13 +492,14 @@ open class ActivityTestBase {
                 zones,
                 places,
                 privacy,
-                RouteTrimmer(db, clients, writer, outbox, privacy, tracks, feed.state, Clock.System, Logger),
+                RouteTrimmer(db, clients, writer, outbox, privacy, tracks, feed.state, Clock.System, Logger, testFormy(db, clients)),
                 feed.state,
                 localLikes,
                 RecentActivityTypes(db, clients, feed),
                 Clock.System,
                 testSegments(db, clients, writer, outbox, privacy, tracks).tracks,
                 testSegments(db, clients, writer, outbox, privacy, tracks).sweeper,
+                testFormy(db, clients),
             )
         profileSaves = ProfileSaves(db, clients, Clock.System, zones, Logger)
         val profiles = ProfileRepository(clients, Clock.System, Logger, profileSaves)
@@ -525,6 +527,7 @@ open class ActivityTestBase {
                 Clock.System,
                 activities,
                 testSegments(db, clients, writer, outbox, privacy, tracks).tracks,
+                testFormy(db, clients),
             ),
             ActivityExporter(db, clients, tracks, sources, feed),
             UnitsRepository(profiles, Logger, units),

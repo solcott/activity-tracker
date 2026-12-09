@@ -4,6 +4,8 @@ import co.touchlab.kermit.Logger
 import io.github.solcott.activitytracker.data.activity.ActivityMoves
 import io.github.solcott.activitytracker.data.activity.ActivityPlaces
 import io.github.solcott.activitytracker.data.activity.ActivityZonesStore
+import io.github.solcott.activitytracker.data.activity.FormyBulk
+import io.github.solcott.activitytracker.data.activity.FormySync
 import io.github.solcott.activitytracker.data.activity.OutboxOperation
 import io.github.solcott.activitytracker.data.activity.OutboxOperations
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
@@ -12,7 +14,10 @@ import io.github.solcott.activitytracker.data.activity.PdsActivityDevicesStore
 import io.github.solcott.activitytracker.data.activity.PdsActivitySourceStore
 import io.github.solcott.activitytracker.data.activity.PdsActivityStreamsStore
 import io.github.solcott.activitytracker.data.activity.PdsActivityTrackStore
+import io.github.solcott.activitytracker.data.activity.PrivacyZones
+import io.github.solcott.activitytracker.data.activity.RouteTrimmer
 import io.github.solcott.activitytracker.data.activity.SelfRecordSaves
+import io.github.solcott.activitytracker.data.activity.testFormy
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.inMemoryDatabase
 import io.github.solcott.activitytracker.data.di.SessionClients
@@ -63,6 +68,17 @@ class TestZones(private val db: AppDatabase, private val clients: SessionClients
     val gearCollections: GearCollections by lazy { GearCollections(db, clients, Clock.System).also { kinds += it } }
 
     /** Visibility changes over [places] and [feed], which [outbox] then runs. */
+    /** The session's for-my.space mirror (feed/formy-mirror), sharing known off until the share setting is read or saved. */
+    val formy =
+        testFormy(db, clients).also {
+            kinds += FormySync(db, clients, tracks, Clock.System, Logger)
+            kinds += FormyBulk(clients, tracks)
+        }
+
+    /** The route trimmer over these stores and [privacy], sharing [formy]. */
+    fun routes(privacy: PrivacyZones, feed: FeedRepository): RouteTrimmer =
+        RouteTrimmer(db, clients, writer, outbox, privacy, tracks, feed.state, Clock.System, Logger, formy)
+
     fun moves(places: ActivityPlaces, feed: FeedRepository): ActivityMoves =
-        ActivityMoves(db, clients, places, store, feed.state, Clock.System).also { kinds += it }
+        ActivityMoves(db, clients, places, store, feed.state, Clock.System, formy).also { kinds += it }
 }

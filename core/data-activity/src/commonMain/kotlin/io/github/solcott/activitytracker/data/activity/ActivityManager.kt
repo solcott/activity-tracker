@@ -66,11 +66,15 @@ class ActivityManager(
     private val clock: Clock,
     private val activities: ActivityRepository,
     private val segmentTracks: SegmentTrackWrites,
+    private val formy: FormyMirror,
 ) {
     /**
      * Deletes [activity], its streams, its track and its original file. A main activity's other recordings go too [withRecordings], or else
      * are split off first, each to stand as an activity of its own, so none is left pointing at one that's gone.
      */
+    /** Another app's copy of [activity] that deleting it removes too (feed/formy-mirror); null for none or ours. Reads the PDS. */
+    suspend fun otherAppCopy(activity: ActivityView): OtherAppCopy? = formy.otherAppCopy(activity.uri)
+
     suspend fun delete(activity: ActivityView, withRecordings: Boolean) {
         val recordings = activity.recordings.orEmpty().map { it.uri }
         // A primary's recordings, and a combined activity's members, share its visibility, and so its place.
@@ -81,6 +85,7 @@ class ActivityManager(
             members.forEach { queueDelete(it, visibility) }
         } else {
             recordings.forEach { queueUngroup(it, from = activity.uri, visibility) }
+            members.forEach { formy.queueSync(it) }
             feed.deletes.release(members)
         }
         queueDelete(activity.uri, visibility, recordingOf = activity.record.recordingOf)
@@ -142,6 +147,7 @@ class ActivityManager(
         val record = change(current) ?: return
         UploadLog.queued(db, clients.did.value, rkey, UploadItemEntity.KIND_EDIT, record, batchId = null, clock.now())
         writer.put(Nsid.FEED_ACTIVITY, rkey, ActivityRecord.serializer(), record, space = clients.placeOf(visibility))
+        formy.queueSync(uri, record.title)
         feed.rewrites.set(uri, record)
         feed.updateCached(uri) { feed.rewrites.rewritten(it, record) }
     }
@@ -194,7 +200,7 @@ class ActivityManager(
             members.map { read(it) },
             visibility,
         )
-        hideMembers(members)
+        hideMembers(members, uri)
         return uri
     }
 
@@ -235,7 +241,7 @@ class ActivityManager(
             visibility,
             batchId = drafts.first().importBatch,
         )
-        hideMembers(stored + saved)
+        hideMembers(stored + saved, uri)
         return uri
     }
 
@@ -260,7 +266,7 @@ class ActivityManager(
             visibility,
             batchId = drafts.first().importBatch,
         )
-        hideMembers(saved)
+        hideMembers(saved, uri)
         return uri
     }
 
@@ -279,7 +285,7 @@ class ActivityManager(
         val uri = AtUri.of(clients.did, Nsid.FEED_ACTIVITY, Tid.next(clock))
         // A migration the athlete didn't ask for: not listed in the upload queue.
         build(uri, base = primary.uri, members.map { read(it) }, primary.visibilityOrPublic, logged = false)
-        hideMembers(members)
+        hideMembers(members, uri)
         return uri
     }
 
@@ -295,6 +301,7 @@ class ActivityManager(
             val record = current.copy(recordingOf = null)
             writer.put(Nsid.FEED_ACTIVITY, rkey, ActivityRecord.serializer(), record, space = clients.placeOf(visibility))
         }
+        formy.queueSync(recording)
         outbox.drain()
     }
 
@@ -302,8 +309,12 @@ class ActivityManager(
     private suspend fun publish(drafts: List<ActivityDraft>): List<AtUri> =
         drafts.singleOrNull()?.let { listOf(activities.publish(it)) } ?: activities.publishAll(drafts)
 
-    /** Hides [members] from lists until the AppView catches up with their combined activity, then sends what's queued. */
-    private suspend fun hideMembers(members: List<AtUri>) {
+    /**
+     * Hides [members] from lists until the AppView catches up with their combined activity, [combined], withdraws their for-my records (the
+     * combined activity stands for them), then sends what's queued.
+     */
+    private suspend fun hideMembers(members: List<AtUri>, combined: AtUri) {
+        for (member in members) formy.queueSync(member, combined = combined)
         feed.deletes.combine(members)
         members.forEach { db.feed().deleteByUri(it.value) }
         outbox.drain()
@@ -346,12 +357,14 @@ class ActivityManager(
     suspend fun split(combined: ActivityView) {
         val members = requireNotNull(combined.record.combined) { "Not a combined activity" }.members
         queueDelete(combined.uri, combined.visibilityOrPublic)
+        for (member in members) formy.queueSync(member)
         feed.deletes.release(members)
         outbox.drain()
     }
 
     private suspend fun without(combined: ActivityView, member: AtUri) {
         val members = combined.record.combined?.members.orEmpty() - member
+        formy.queueSync(member)
         feed.deletes.release(listOf(member))
         if (members.size < CombinedActivity.MIN_MEMBERS) {
             split(combined)
@@ -535,6 +548,7 @@ class ActivityManager(
             // The detail page's charts show these at once, as its figures show the record, until the AppView indexes them.
             rebuilt.servedAs(uri)?.let { served -> feed.localStreams.set(uri, served) }
         }
+        formy.queueSync(uri, record.title)
         feed.rewrites.set(uri, record)
         feed.updateCached(uri) { feed.rewrites.rewritten(it, record) }
     }
@@ -606,6 +620,8 @@ class ActivityManager(
         segmentTracks.delete(uri)
         sources.delete(uri)
         devices.delete(uri)
+        // Its copy shared with other apps (feed/formy-mirror), whichever app wrote it: the activity it stood for is gone.
+        writer.delete(Nsid.FORMY_ACTIVITY, rkey, null)
         // A copy an interrupted move left at another place goes too, last, so a refusal can't hold back the rest. Deleting what isn't
         // there counts as done, and a session that can't write activities to spaces never put one there.
         for (other in Visibility.all - Visibility.known(visibility)) {

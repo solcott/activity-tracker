@@ -26,6 +26,7 @@ import io.github.solcott.activitytracker.data.activity.PdsActivityTrackStore
 import io.github.solcott.activitytracker.data.activity.PrivacyZones
 import io.github.solcott.activitytracker.data.activity.RouteTrimmer
 import io.github.solcott.activitytracker.data.activity.cid
+import io.github.solcott.activitytracker.data.activity.testFormy
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feedstate.LocalLikes
@@ -210,7 +211,7 @@ class ActivityRepositoryTest {
         val sources = PdsActivitySourceStore(db, writer, clients, Clock.System)
         val devices = PdsActivityDevicesStore(db, writer, clients, Clock.System)
         val places = ActivityPlaces(clients, Clock.System, logger)
-        moves = ActivityMoves(db, clients, places, zones, feed.state, Clock.System)
+        moves = ActivityMoves(db, clients, places, zones, feed.state, Clock.System, testFormy(db, clients))
         val privacy = PrivacyZones(clients, Clock.System, Logger)
         val activities =
             ActivityRepository(
@@ -225,13 +226,14 @@ class ActivityRepositoryTest {
                 zones,
                 places,
                 privacy,
-                RouteTrimmer(db, clients, writer, outbox, privacy, tracks, feed.state, Clock.System, Logger),
+                RouteTrimmer(db, clients, writer, outbox, privacy, tracks, feed.state, Clock.System, Logger, testFormy(db, clients)),
                 feed.state,
                 localLikes,
                 RecentActivityTypes(db, clients, feed),
                 Clock.System,
                 testSegments(db, clients, writer, outbox, privacy, tracks).tracks,
                 testSegments(db, clients, writer, outbox, privacy, tracks).sweeper,
+                testFormy(db, clients),
             )
         manager =
             ActivityManager(
@@ -251,6 +253,7 @@ class ActivityRepositoryTest {
                 Clock.System,
                 activities,
                 testSegments(db, clients, writer, outbox, privacy, tracks).tracks,
+                testFormy(db, clients),
             )
         return activities
     }
@@ -479,6 +482,7 @@ class ActivityRepositoryTest {
                 "delete ${Nsid.FEED_ACTIVITY}/3kgone",
                 "delete ${Nsid.FEED_ACTIVITY_STREAMS}/3kgone",
                 "delete ${Nsid.FEED_ACTIVITY_ZONES}/3kgone",
+                "delete ${Nsid.FORMY_ACTIVITY}/3kgone",
             ),
             writes,
         )
@@ -499,6 +503,7 @@ class ActivityRepositoryTest {
                     "delete ${Nsid.FEED_ACTIVITY}/$it",
                     "delete ${Nsid.FEED_ACTIVITY_STREAMS}/$it",
                     "delete ${Nsid.FEED_ACTIVITY_ZONES}/$it",
+                    "delete ${Nsid.FORMY_ACTIVITY}/$it",
                 )
             },
             writes,
@@ -523,6 +528,7 @@ class ActivityRepositoryTest {
                 "delete ${Nsid.FEED_ACTIVITY}/3kmain",
                 "delete ${Nsid.FEED_ACTIVITY_STREAMS}/3kmain",
                 "delete ${Nsid.FEED_ACTIVITY_ZONES}/3kmain",
+                "delete ${Nsid.FORMY_ACTIVITY}/3kmain",
             ),
             writes,
         )

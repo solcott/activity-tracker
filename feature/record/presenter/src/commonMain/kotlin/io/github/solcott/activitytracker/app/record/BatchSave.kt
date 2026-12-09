@@ -109,6 +109,37 @@ internal fun newBatchSave(
     )
 }
 
+/**
+ * [save] with each activity saved on its own taking the rkey of another app's for-my record of the same workout, where there's exactly one
+ * (feed/formy-mirror): one lookup for the batch, made as it's planned since the plan fixes the rkeys. Kept items (a failed run may have
+ * queued them), combine groups (their copies become members) and zone-less files (their start isn't placed yet) keep theirs. A lookup that
+ * can't finish quickly leaves the plan as it is.
+ */
+internal suspend fun withFormyRkeys(
+    save: NewImportSave,
+    scan: ScannedBatch,
+    activities: ActivityRepository,
+    kept: List<ImportSaveItemEntity>,
+): NewImportSave {
+    val keptIndexes = kept.mapTo(mutableSetOf()) { it.batchIndex }
+    val open =
+        save.items.mapNotNull { item ->
+            val planned = PlannedActivity.decode(item.planJson)
+            if (item.groupKey != null || item.batchIndex in keptIndexes || planned.zone != null) return@mapNotNull null
+            item to ActivityDraft.fromImport(scan.items[item.batchIndex].summary, planned.type, planned.title)
+        }
+    val reused =
+        if (open.isEmpty()) emptyMap() else open.map { it.first.position }.zip(activities.reusedRkeys(open.map { it.second })).toMap()
+    if (reused.values.all { it == null }) return save
+    return NewImportSave(
+        batchId = save.batchId,
+        source = save.source,
+        sources = save.sources,
+        items = save.items.map { item -> reused[item.position]?.let { item.copy(rkey = it) } ?: item },
+        choicesJson = save.choicesJson,
+    )
+}
+
 /** Plans saving [selection] of [scan] with its [matches] and writes it, then starts it running where the platform keeps it alive. */
 @Suppress("LongParameterList") // What the screen reviewed.
 internal suspend fun startBatchSave(
