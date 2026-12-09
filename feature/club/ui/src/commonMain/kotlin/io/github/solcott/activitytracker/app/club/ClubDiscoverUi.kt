@@ -37,7 +37,7 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * Club search (clubs/club-search, design D5 of redesign-clubs-home), the Clubs tab's Discover view and the search page's content: the
  * field, choice chips (Near me first, then each sport group), then the results under "Near you (n)" or "Clubs (n)" as club rows in one
- * card, paged, then Create club. Rows carry no Join, so joining happens on the club's page, after reading its rules; ranked Near me, each
+ * card, paged. Rows carry no Join, so joining happens on the club's page, after reading its rules; ranked Near me, each
  * says how far away its club is.
  */
 @SubCircuitInject(ClubDiscoverSubScreen::class, SessionScope::class)

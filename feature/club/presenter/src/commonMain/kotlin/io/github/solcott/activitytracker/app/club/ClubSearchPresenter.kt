@@ -15,7 +15,6 @@ fun ClubSearchPresenter(navigator: Navigator): ClubSearchState {
         when (event) {
             ClubSearchEvent.Back -> navigator.pop()
             is ClubSearchEvent.Open -> navigator.goTo(ClubScreen(event.club))
-            ClubSearchEvent.Create -> navigator.goTo(CreateClubScreen)
         }
     }
 }

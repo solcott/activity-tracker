@@ -38,7 +38,6 @@ fun ClubSearchUi(state: ClubSearchState, modifier: Modifier = Modifier) {
                 outerEventSink = { event ->
                     when (event) {
                         is ClubDiscoverOuterEvent.Open -> state.eventSink(ClubSearchEvent.Open(event.club))
-                        ClubDiscoverOuterEvent.Create -> state.eventSink(ClubSearchEvent.Create)
                     }
                 },
             )

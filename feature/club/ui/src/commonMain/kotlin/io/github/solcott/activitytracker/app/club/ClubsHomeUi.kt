@@ -68,8 +68,10 @@ import org.jetbrains.compose.resources.stringResource
  * The Clubs tab (clubs/club-page, redesign-clubs-home design D1): the title with a search action, then a segmented control between Your
  * clubs and Discover, in one readable column at every width.
  * - **Your clubs:** the invite row while any invite waits, Coming up (the next events across the athlete's clubs), "Your clubs (n)" over
- *   one card of rows with the clubs asked to join last, marked Pending, then Create club.
- * - **Discover:** club search ([ClubDiscoverSubScreen]), then Create club.
+ *   one card of rows with the clubs asked to join last, marked Pending.
+ * - **Discover:** club search ([ClubDiscoverSubScreen]).
+ *
+ * Create club is the bar's add icon beside search, in both views.
  *
  * A new athlete's views lead with a notice on what clubs are, and a session that must sign in again shows that notice instead, with no
  * Create club (design D6, D7).
@@ -198,7 +200,6 @@ private fun Discover(state: ClubsHomeState, padding: PaddingValues) {
             outerEventSink = { event ->
                 when (event) {
                     is ClubDiscoverOuterEvent.Open -> state.eventSink(ClubsHomeEvent.Open(event.club))
-                    ClubDiscoverOuterEvent.Create -> state.eventSink(ClubsHomeEvent.Create)
                 }
             },
         )
