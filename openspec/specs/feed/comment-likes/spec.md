@@ -35,3 +35,14 @@ Every comment the AppView lists SHALL carry its like count and, for a signed-in 
 #### Scenario: Duplicate likes
 - **WHEN** a giver's repo holds two likes naming the same comment
 - **THEN** the comment's count includes them once
+
+### Requirement: A comment's Like follows the action row
+A comment's Like SHALL be the first action in its row and follow the shared action row's rules (`feed/feed-cards`): filled and amber once the viewer gave it, otherwise its icon and count in ink muted, and its count hidden at zero.
+
+#### Scenario: Liked comment
+- **WHEN** a viewer has liked a comment with 3 likes
+- **THEN** its Like is filled and amber with 3, and is read as "Like, 3 likes" and selected
+
+#### Scenario: Comment nobody liked
+- **WHEN** a viewer looks at someone else's comment with no likes
+- **THEN** its row shows the Like icon with no number
