@@ -230,14 +230,15 @@ class JobQueuesPage(private val queue: SegmentQueue, private val clock: Clock = 
     private fun FlowContent.summaryTable(summary: List<KindSummary>) {
         val now = clock.now().toEpochMilliseconds()
         dataTable(
-            listOf("Kind", "Queued", "Due now", "Oldest due", "Retrying", "Gave up"),
-            numeric = setOf("Queued", "Due now", "Oldest due", "Retrying", "Gave up"),
+            listOf("Kind", "Queued", "Due now", "Running", "Oldest due", "Retrying", "Gave up"),
+            numeric = setOf("Queued", "Due now", "Running", "Oldest due", "Retrying", "Gave up"),
         ) {
             summary.forEach { s ->
                 tr {
                     td { +s.kind }
                     num(s.queued)
                     num(s.due)
+                    num(s.running)
                     num(s.oldestDueAt?.let { durationText((now - it).coerceAtLeast(0).milliseconds) } ?: "–")
                     num(s.retrying)
                     td("num") { if (s.failed > 0) badge(s.failed.toString(), TileStatus.Bad) else +"0" }

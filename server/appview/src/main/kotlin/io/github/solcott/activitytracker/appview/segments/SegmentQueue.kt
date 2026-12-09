@@ -32,8 +32,19 @@ import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 
-/** One kind's line of the queue summary: queued, due now, the oldest due job's due time, retrying, and gave up. */
-data class KindSummary(val kind: String, val queued: Long, val due: Long, val oldestDueAt: Long?, val retrying: Long, val failed: Long)
+/**
+ * One kind's line of the queue summary: queued, due now, the oldest due job's due time, retrying, gave up, and running (held by a live
+ * claim, dev/segment-job-claims).
+ */
+data class KindSummary(
+    val kind: String,
+    val queued: Long,
+    val due: Long,
+    val oldestDueAt: Long?,
+    val retrying: Long,
+    val failed: Long,
+    val running: Long = 0,
+)
 
 /** A queued job that has failed at least once. Its error is `ErrorSummary` text, never record content. */
 data class RetryingJob(
@@ -128,20 +139,24 @@ class SegmentQueue(private val db: Database, private val jobs: SegmentJobs, priv
         val queued = SegmentMatchJobs.kind.count()
         val dueCount = Case().When(due, intLiteral(1)).Else(intLiteral(0)).sum()
         val retrying = Case().When(SegmentMatchJobs.firstFailedAt.isNotNull(), intLiteral(1)).Else(intLiteral(0)).sum()
+        val running = Case().When(SegmentMatchJobs.leaseUntil greaterEq now, intLiteral(1)).Else(intLiteral(0)).sum()
         // Not due counts as never, so the minimum is the oldest due job's; no FILTER clause, which H2 lacks.
         val oldestDue = Case().When(due, SegmentMatchJobs.enqueuedAt).Else(longLiteral(NOT_DUE)).min()
         val queues =
-            SegmentMatchJobs.select(SegmentMatchJobs.kind, queued, dueCount, retrying, oldestDue).groupBy(SegmentMatchJobs.kind).associate {
-                it[SegmentMatchJobs.kind] to
-                    KindSummary(
-                        it[SegmentMatchJobs.kind],
-                        queued = it[queued],
-                        due = it[dueCount]?.toLong() ?: 0,
-                        oldestDueAt = it[oldestDue]?.takeIf { at -> at != NOT_DUE },
-                        retrying = it[retrying]?.toLong() ?: 0,
-                        failed = 0,
-                    )
-            }
+            SegmentMatchJobs.select(SegmentMatchJobs.kind, queued, dueCount, retrying, running, oldestDue)
+                .groupBy(SegmentMatchJobs.kind)
+                .associate {
+                    it[SegmentMatchJobs.kind] to
+                        KindSummary(
+                            it[SegmentMatchJobs.kind],
+                            queued = it[queued],
+                            due = it[dueCount]?.toLong() ?: 0,
+                            oldestDueAt = it[oldestDue]?.takeIf { at -> at != NOT_DUE },
+                            retrying = it[retrying]?.toLong() ?: 0,
+                            failed = 0,
+                            running = it[running]?.toLong() ?: 0,
+                        )
+                }
         val failedCount = SegmentJobFailures.kind.count()
         val failed =
             SegmentJobFailures.select(SegmentJobFailures.kind, failedCount).groupBy(SegmentJobFailures.kind).associate {
@@ -229,7 +244,10 @@ class SegmentQueue(private val db: Database, private val jobs: SegmentJobs, priv
         RequeuedKind(requeued, SegmentJobFailures.selectAll().where { SegmentJobFailures.kind eq kind }.count())
     }
 
-    /** Removes the retrying job from the queue without running it; false when it isn't retrying. */
+    /**
+     * Removes the retrying job from the queue without running it; false when it isn't retrying. A run of it in progress loses its claim, so
+     * its end records nothing (dev/segment-job-claims).
+     */
     suspend fun dropRetrying(kind: String, subject: String): Boolean = db.tx {
         SegmentMatchJobs.deleteWhere {
             (SegmentMatchJobs.kind eq kind) and (subjectUri eq subject) and SegmentMatchJobs.firstFailedAt.isNotNull()
