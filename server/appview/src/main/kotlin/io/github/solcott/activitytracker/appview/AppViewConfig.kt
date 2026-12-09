@@ -340,7 +340,6 @@ data class AppViewConfig(
             return TerrainTilesConfig(dir, zoom)
         }
 
-        /** `<prefix>_DID` and the optional `<prefix>_URL`; null without a DID. */
         /** `SEGMENT_JOB_PARALLELISM`, at least 1; 1 when unset or not a number. */
         private fun segmentJobParallelism(env: Map<String, String>): Int =
             nonBlank(env, "SEGMENT_JOB_PARALLELISM")?.toIntOrNull()?.coerceAtLeast(1) ?: 1
@@ -349,6 +348,7 @@ data class AppViewConfig(
         private fun athletes(env: Map<String, String>, key: String): Int =
             env[key]?.trim()?.toIntOrNull()?.coerceAtLeast(1) ?: SegmentMatcher.DEFAULT_ACTIVE_ATHLETES
 
+        /** `<prefix>_DID` and the optional `<prefix>_URL`; null without a DID. */
         private fun labeler(env: Map<String, String>, prefix: String): Labeler? {
             val did = env["${prefix}_DID"]?.trim()?.takeIf { it.startsWith("did:") } ?: return null
             return Labeler(did, env["${prefix}_URL"]?.trim()?.trimEnd('/')?.takeIf { it.isNotEmpty() })
