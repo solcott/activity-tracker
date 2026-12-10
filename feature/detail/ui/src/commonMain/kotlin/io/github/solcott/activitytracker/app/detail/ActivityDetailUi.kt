@@ -263,10 +263,7 @@ private fun ColumnPage(
                     item(key = PANEL_KEY) { LogbookPanel(state, logbook, onJump, title.item, onTitleLayout = title::placed) }
                 }
                 if (ActivityPageTexts.showsManageLines(state)) item(key = MANAGE_KEY) { ManageLines(state, editMembers) }
-                item(key = "social") {
-                    if (state.sharedFrom != null) SharedFrom(state, onBringIn = { state.eventSink(ActivityDetailEvent.BringIn) })
-                    else Social(state)
-                }
+                item(key = "social") { SocialOrShared(state) }
                 if (state.showsGroup) item(key = PageJump.GROUP) { TogetherWith(state) }
                 item(key = "trainingLoad") { TrainingLoadCard(page.trainingLoad) }
                 if (rows.isNotEmpty()) item(key = CARDS_KEY) { CardGrid(state, rows, inPane = false, tops) }
@@ -362,10 +359,7 @@ private fun PanedPage(
                     item(key = MEDIA_KEY) { PageMedia(state) }
                     item(key = PANEL_KEY) { LogbookPanel(state, logbook, onJump, title.item, onTitleLayout = title::placed) }
                     if (ActivityPageTexts.showsManageLines(state)) item(key = MANAGE_KEY) { ManageLines(state, editMembers) }
-                    item(key = "social") {
-                        if (state.sharedFrom != null) SharedFrom(state, onBringIn = { state.eventSink(ActivityDetailEvent.BringIn) })
-                        else Social(state)
-                    }
+                    item(key = "social") { SocialOrShared(state) }
                     if (state.showsGroup) item(key = PageJump.GROUP) { TogetherWith(state) }
                     item(key = "trainingLoad") { TrainingLoadCard(page.trainingLoad) }
                     if (offersData) item(key = PageJump.ALL_DATA) { AllDataRow(state, inPane = true) }
@@ -457,6 +451,15 @@ private fun PageMedia(state: ActivityDetailPage, modifier: Modifier = Modifier, 
         )
         state.page.mapMark?.let { CategoryLock(DetailCategory.MAP, it) }
     }
+}
+
+/**
+ * The social card, or on another app's shared activity the card naming that app, with Bring into the app on the owner's own
+ * (feed/formy-activities, feed/formy-adoption).
+ */
+@Composable
+private fun SocialOrShared(state: ActivityDetailPage) {
+    if (state.sharedFrom != null) SharedFrom(state, onBringIn = { state.eventSink(ActivityDetailEvent.BringIn) }) else Social(state)
 }
 
 /**
