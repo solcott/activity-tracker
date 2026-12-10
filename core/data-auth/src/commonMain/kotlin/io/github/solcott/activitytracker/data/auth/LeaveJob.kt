@@ -8,6 +8,7 @@ import dev.zacsweers.metro.OnGraphClose
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
+import io.github.solcott.activitytracker.data.activity.applyWrites
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -240,14 +241,8 @@ class LeaveJob(
         var deleted = 0
         for (collection in collections) {
             val rkeys = listRecords(collection).mapNotNull { it.uri.rkey }
-            for (batch in rkeys.chunked(ApplyWrites.MAX_WRITES)) {
-                paced {
-                    clients.pds.procedure(
-                        ApplyWrites.method,
-                        ApplyWrites.Input(did, batch.map { ApplyWrites.delete(collection, it) }),
-                    )
-                }
-                deleted += batch.size
+            clients.applyWrites(rkeys.map { ApplyWrites.delete(collection, it) }, each = { paced { it() } }) { count ->
+                deleted += count
                 onDeleted(deleted)
                 progress.value = progress.value?.copy(recordsDeleted = deleted)
             }

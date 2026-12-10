@@ -4,6 +4,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
+import io.github.solcott.activitytracker.data.activity.applyWrites
 import io.github.solcott.activitytracker.data.activity.requireSpacesFor
 import io.github.solcott.activitytracker.data.activity.selfSpace
 import io.github.solcott.activitytracker.data.di.SessionClients
@@ -142,17 +143,15 @@ internal suspend fun approveCurrentFollowers(clients: SessionClients, clock: Clo
         .items
         .mapNotNullTo(mutableSetOf()) { it.uri.rkey }
     val now = clock.now()
-    current
-        .filter { isRecordKey(it) && FollowApprovalRecord.rkey(it) !in approved }
-        .chunked(ApplyWrites.MAX_WRITES)
-        .forEach { chunk ->
-            val writes = chunk.map { follower ->
+    val writes =
+        current
+            .filter { isRecordKey(it) && FollowApprovalRecord.rkey(it) !in approved }
+            .map { follower ->
                 ApplyWrites.create(
                     Nsid.GRAPH_FOLLOW_APPROVAL,
                     FollowApprovalRecord.rkey(follower),
                     AtJson.encodeToJsonElement(FollowApprovalRecord.serializer(), FollowApprovalRecord(follower, createdAt = now)),
                 )
             }
-            clients.pds.procedure(ApplyWrites.method, ApplyWrites.Input(clients.did, writes))
-        }
+    clients.applyWrites(writes)
 }

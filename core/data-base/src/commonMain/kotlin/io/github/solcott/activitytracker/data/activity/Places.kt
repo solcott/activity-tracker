@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.lexicon.app.CommentView
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.known
 import io.github.solcott.activitytracker.lexicon.app.narrower
+import io.github.solcott.activitytracker.lexicon.atproto.ApplyWrites
 import io.github.solcott.activitytracker.lexicon.atproto.DeleteRecord
 import io.github.solcott.activitytracker.lexicon.atproto.GetRecord
 import io.github.solcott.activitytracker.lexicon.atproto.ListRecords
@@ -114,6 +115,33 @@ private fun SessionClients.spacesRefused(scopeMessage: String): Exception =
 /** A write the session's `space:` grant doesn't cover, refused as the PDS would: sign in again ([message] says what for). */
 fun scopeMissing(message: String): XrpcException = XrpcException(SCOPE_MISSING_STATUS, SpaceErrors.SCOPE_MISSING, message)
 
+/**
+ * Every place the athlete's activities may be stored that this session can read: the repo (null), then each tier space when it can use
+ * spaces.
+ */
+fun SessionClients.activityPlaces(): List<SpaceUri?> =
+    listOf(null) + if (canUseSpaces) (Visibility.all - Visibility.PUBLIC).mapNotNull(::placeOf) else emptyList()
+
+/**
+ * Whether one of the athlete's own activities is at [rkey], in any place this session can read ([activityPlaces]). A failed read throws.
+ */
+suspend fun SessionClients.ownActivityAt(rkey: String): Boolean = activityPlaces().any { readOwn(Nsid.FEED_ACTIVITY, rkey, it) != null }
+
+/**
+ * Sends [writes] to the athlete's repo with `applyWrites`, [ApplyWrites.MAX_WRITES] at a time, each batch through [each] (pacing, say) and
+ * then reported to [sent] with its size. A failed batch throws; the batches before it stay written.
+ */
+suspend fun SessionClients.applyWrites(
+    writes: List<ApplyWrites.Write>,
+    each: suspend (suspend () -> Unit) -> Unit = { it() },
+    sent: (Int) -> Unit = {},
+) {
+    for (batch in writes.chunked(ApplyWrites.MAX_WRITES)) {
+        each { pds.procedure(ApplyWrites.method, ApplyWrites.Input(did, batch)) }
+        sent(batch.size)
+    }
+}
+
 /** The athlete's own [collection]/[rkey] at [place], as stored now; null when it isn't there. */
 suspend fun SessionClients.readOwn(collection: String, rkey: String, place: SpaceUri?): JsonObject? =
     if (place == null) {
@@ -162,14 +190,8 @@ suspend fun SessionClients.listOwn(collection: String, place: SpaceUri?): Map<St
         }
         return records.items.mapNotNull { r -> r.uri.rkey?.let { it to r.value } }.toMap()
     }
-    val read =
-        try {
-            spaces.listAllRecords(place, did, collection, LIST_PAGE)
-        } catch (e: XrpcException) {
-            if (e.error != SpaceErrors.SPACE_NOT_FOUND) throw e
-            SpaceRead.NotFound
-        }
-    return when (read) {
+    // A tier space not made yet reads as not found ([io.github.solcott.activitytracker.atproto.space.SpaceClient]).
+    return when (val read = spaces.listAllRecords(place, did, collection, LIST_PAGE)) {
         is SpaceRead.Found -> read.value.mapNotNull { r -> r.value?.let { r.rkey to it } }.toMap()
         SpaceRead.NotFound -> emptyMap()
         SpaceRead.NoAccess -> throw XrpcException(SCOPE_MISSING_STATUS, SpaceErrors.NOT_AUTHORIZED, "Can't read $place")

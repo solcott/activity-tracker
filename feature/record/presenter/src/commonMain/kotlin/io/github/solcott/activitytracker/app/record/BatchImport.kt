@@ -17,6 +17,7 @@ import io.github.solcott.activitytracker.data.activity.OwnActivity
 import io.github.solcott.activitytracker.data.activity.SharedWorkout
 import io.github.solcott.activitytracker.data.activity.UploadSource
 import io.github.solcott.activitytracker.data.activity.VisibilityChoice
+import io.github.solcott.activitytracker.data.activity.appHost
 import io.github.solcott.activitytracker.data.importsave.PlannedShared
 import io.github.solcott.activitytracker.data.importsave.SHARED_SOURCE
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -27,7 +28,6 @@ import io.github.solcott.activitytracker.lexicon.app.TrainingDetails
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.known
 import io.github.solcott.activitytracker.lexicon.app.narrower
-import io.github.solcott.activitytracker.lexicon.formy.FormyActivityRecord
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -131,7 +131,7 @@ internal fun sharedBatch(workouts: List<SharedWorkout>, zone: TimeZone): Scanned
         val size = FormyDraft.attachedFile(workout.record)?.file?.size ?: 0L
         BatchFile(
             ref = EntryRef(SHARED_SOURCE),
-            name = appHost(workout.record),
+            name = workout.record.appHost().orEmpty(),
             size = size,
             originalTooLarge = size > FormyDraft.MAX_FILE_BYTES,
             zoneless = false,
@@ -147,9 +147,6 @@ internal fun sharedBatch(workouts: List<SharedWorkout>, zone: TimeZone): Scanned
 }
 
 /** The host of the app that wrote [record], from its client id ("kimbia.app"); empty when it names none. */
-private fun appHost(record: FormyActivityRecord): String =
-    record.createdWith?.clientId?.substringAfter("://")?.substringBefore('/').orEmpty()
-
 /** The batch's items placed in their files' zones: [zoneOf] a file index, for a zone-less file. */
 internal fun ScannedBatch.placed(zoneOf: (Int) -> TimeZone): List<ImportedActivity> = items.map { item ->
     if (files[item.file].zoneless) item.summary.inZone(zoneOf(item.file)) else item.summary

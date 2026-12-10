@@ -8,7 +8,6 @@ import dev.zacsweers.metro.StringKey
 import io.github.solcott.activitytracker.activityfile.SourceFile
 import io.github.solcott.activitytracker.atproto.crypto.sha256Hex
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
-import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.OutboxEntity
 import io.github.solcott.activitytracker.data.di.SessionClients
@@ -19,15 +18,14 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.Tid
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivitySourceRecord
-import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.atproto.ApplyWrites
 import io.github.solcott.activitytracker.lexicon.atproto.ListRecords
-import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
-import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.github.solcott.activitytracker.lexicon.decodeOrNull
 import io.github.solcott.activitytracker.lexicon.formy.FormyActivityRecord
 import io.github.solcott.activitytracker.lexicon.formy.FormyMatch
 import io.github.solcott.activitytracker.lexicon.formy.FormyWorkout
+import io.ktor.http.URLProtocol
+import io.ktor.http.parseUrl
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.seconds
@@ -92,21 +90,8 @@ class FormyMirror(private val db: AppDatabase, private val clients: SessionClien
      * deleting the activity removes too; null when there's none or it's ours. Reads the PDS, so it throws offline.
      */
     suspend fun otherAppCopy(uri: AtUri): OtherAppCopy? {
-        val record =
-            formyRecordOf(clients.readOwn(Nsid.FORMY_ACTIVITY, requireNotNull(uri.rkey), null))?.takeUnless(clients::isOurFormy)
-                ?: return null
-        // The client id's host: an https URL by the lexicon, else nothing to name it by.
-        val host =
-            record.createdWith
-                ?.clientId
-                ?.takeIf { it.startsWith("https://") }
-                ?.removePrefix("https://")
-                ?.substringBefore('/')
-                ?.substringBefore('?')
-                ?.substringBefore('#')
-                ?.substringAfterLast('@')
-                ?.substringBefore(':')
-        return OtherAppCopy(host?.takeIf { it.isNotBlank() })
+        val record = clients.foreignFormyOf(clients.readOwn(Nsid.FORMY_ACTIVITY, requireNotNull(uri.rkey), null)) ?: return null
+        return OtherAppCopy(record.appHost())
     }
 
     /**
@@ -158,7 +143,7 @@ class FormyMirror(private val db: AppDatabase, private val clients: SessionClien
             val page = clients.pds.query(ListRecords.method, ListRecords.Params(clients.did.value, Nsid.FORMY_ACTIVITY, PAGE, cursor))
             found +=
                 page.records.mapNotNull { r ->
-                    val record = formyRecordOf(r.value)?.takeUnless(clients::isOurFormy)
+                    val record = clients.foreignFormyOf(r.value)
                     val rkey = r.uri.rkey
                     if (record == null || rkey == null || record.startedAt < horizon) null else FormyWorkout(rkey, record)
                 }
@@ -179,9 +164,7 @@ class FormyMirror(private val db: AppDatabase, private val clients: SessionClien
     /** Whether [rkey] still holds another app's for-my record and no activity of ours, in the repo or any tier space. */
     private suspend fun stillFree(rkey: String): Boolean =
         runSuspendCatching {
-            val record = formyRecordOf(clients.readOwn(Nsid.FORMY_ACTIVITY, rkey, null))
-            val tiers = if (clients.canUseSpaces) (Visibility.all - Visibility.PUBLIC).map(clients::placeOf) else emptyList()
-            record != null && !clients.isOurFormy(record) && (listOf(null) + tiers).all { activityAt(rkey, it) == null }
+            clients.foreignFormyOf(clients.readOwn(Nsid.FORMY_ACTIVITY, rkey, null)) != null && !clients.ownActivityAt(rkey)
         }
             .getOrNull() == true
 
@@ -191,23 +174,13 @@ class FormyMirror(private val db: AppDatabase, private val clients: SessionClien
      * couldn't make: a failure throws, so nothing is written over an activity it couldn't see.
      */
     suspend fun requireFree(rkey: String) {
-        val tiers = if (clients.canUseSpaces) (Visibility.all - Visibility.PUBLIC).map(clients::placeOf) else emptyList()
-        if ((listOf(null) + tiers).any { activityAt(rkey, it) != null }) throw AlreadyBroughtInException(rkey)
+        if (clients.ownActivityAt(rkey)) throw AlreadyBroughtInException(rkey)
     }
 
     /** [block]'s result, or null once [LOOKUP_TIMEOUT] of real time passes: the clock a save waits by, whatever dispatcher it runs on. */
     @Suppress("InjectDispatcher") // Taken for its real clock alone: the lookup's work is a network call on any dispatcher.
     private suspend fun <T> timed(block: suspend () -> T?): T? =
         withContext(Dispatchers.Default) { withTimeoutOrNull(LOOKUP_TIMEOUT) { block() } }
-
-    /** Our activity at [rkey] in [place], or null; a tier space not made yet holds none. */
-    private suspend fun activityAt(rkey: String, place: SpaceUri?): JsonObject? =
-        try {
-            clients.readOwn(Nsid.FEED_ACTIVITY, rkey, place)
-        } catch (e: XrpcException) {
-            if (e.error != SpaceErrors.SPACE_NOT_FOUND) throw e
-            null
-        }
 
     companion object {
         /** The rkey a bulk row is queued under: it holds no record's rkey back. */
@@ -301,8 +274,7 @@ class FormySync(db: AppDatabase, private val clients: SessionClients, tracks: Ac
     /** Whether the combined activity [combined] (in any place) still lists the activity at [rkey] as a member. */
     private suspend fun isMember(rkey: String, combined: String?): Boolean {
         val combinedRkey = combined?.let(::AtUri)?.rkey ?: return false
-        val places = if (clients.canUseSpaces) Visibility.all.map(clients::placeOf) else listOf(null)
-        return places.any { place ->
+        return clients.activityPlaces().any { place ->
             clients
                 .readOwn(Nsid.FEED_ACTIVITY, combinedRkey, place)
                 ?.let { AtJson.decodeOrNull(ActivityRecord.serializer(), it) }
@@ -349,9 +321,7 @@ class FormyBulk(private val clients: SessionClients, tracks: ActivityTrackStore)
             }
             for (rkey in ours.keys - wanted.keys) add(ApplyWrites.delete(Nsid.FORMY_ACTIVITY, rkey))
         }
-        for (batch in writes.chunked(ApplyWrites.MAX_WRITES)) {
-            clients.pds.procedure(ApplyWrites.method, ApplyWrites.Input(clients.did, batch))
-        }
+        clients.applyWrites(writes)
     }
 
     /**
@@ -389,6 +359,22 @@ internal fun formyRecordOf(value: JsonObject?): FormyActivityRecord? = value?.le
 /** Whether [record] is one this app wrote: its `createdWith` names our client (both absent in a local stack without one). */
 internal fun SessionClients.isOurFormy(record: FormyActivityRecord?): Boolean =
     record != null && record.createdWith?.clientId == formyClientId
+
+/** [value] as another app's for-my record: null when it doesn't decode or this app wrote it. */
+internal fun SessionClients.foreignFormyOf(value: JsonObject?): FormyActivityRecord? = formyRecordOf(value)?.takeUnless(::isOurFormy)
+
+/** Deletes the for-my record at [rkey] when this app wrote it; another app's is theirs to keep. */
+internal suspend fun SessionClients.withdrawOurFormy(rkey: String) {
+    val existing = readOwn(Nsid.FORMY_ACTIVITY, rkey, null) ?: return
+    if (isOurFormy(formyRecordOf(existing))) deleteOwn(Nsid.FORMY_ACTIVITY, rkey, null)
+}
+
+/**
+ * The host of the app that wrote this record, from its `createdWith` client id (an https URL by the lexicon), for naming it; null when it
+ * names none.
+ */
+fun FormyActivityRecord.appHost(): String? =
+    createdWith?.clientId?.let(::parseUrl)?.takeIf { it.protocol == URLProtocol.HTTPS }?.host?.takeIf { it.isNotBlank() }
 
 private fun encode(record: FormyActivityRecord): JsonObject =
     AtJson.encodeToJsonElement(FormyActivityRecord.serializer(), record).jsonObject

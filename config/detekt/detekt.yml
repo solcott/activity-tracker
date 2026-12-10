@@ -108,7 +108,9 @@ activitytracker:
       # The for-my mirror's operations (feed/formy-mirror).
       - FormySync
       - FormyBulk
-      # The helpers they write through: writeOwn and deleteOwn, and writeSelfRecord.
+      # ProfileSaves' approvals of current followers, before a profile turns to approve.
+      - approveCurrentFollowers
+      # The helpers they write through: writeOwn and deleteOwn, applyWrites, and writeSelfRecord.
       - Places
       - SelfRecords
     allowed:

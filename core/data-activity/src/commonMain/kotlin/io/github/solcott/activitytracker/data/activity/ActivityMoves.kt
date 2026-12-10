@@ -136,16 +136,10 @@ class ActivityMoves(
         val after = zonesTier(payload.tiers ?: capped(summary + channels))
         // Our for-my record goes before anything narrows: the repo copy it was made from is about to (feed/formy-mirror). Another
         // app's record is theirs to keep.
-        if (Visibility.known(to) != Visibility.PUBLIC && formy.sharing != false) withdrawFormy(requireNotNull(uri.rkey))
+        if (Visibility.known(to) != Visibility.PUBLIC && formy.sharing != false) clients.withdrawOurFormy(requireNotNull(uri.rkey))
         // Zones first: a session that can't move them stops here, before the charts are narrower than their zones.
         if (before != after) zones.move(uri, after)
         places.save(stored, desired, stored.full?.withGear(payload.gear?.map(::AtUri)))
-    }
-
-    /** Deletes the for-my record at [rkey] when this app wrote it. */
-    private suspend fun withdrawFormy(rkey: String) {
-        val existing = clients.readOwn(Nsid.FORMY_ACTIVITY, rkey, null) ?: return
-        if (clients.isOurFormy(formyRecordOf(existing))) clients.deleteOwn(Nsid.FORMY_ACTIVITY, rkey, null)
     }
 
     /** The gear the last queued move of [uri] gives it, or null when no queued move changes its gear. */

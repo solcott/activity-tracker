@@ -1,13 +1,14 @@
 package io.github.solcott.activitytracker.data.activity
 
 import io.github.solcott.activitytracker.data.di.SessionClients
+import io.github.solcott.activitytracker.data.readPages
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Nsid
-import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.atproto.ListRecords
 import io.github.solcott.activitytracker.lexicon.formy.FormyActivityRecord
 import io.github.solcott.activitytracker.lexicon.formy.FormyRecords
+import io.github.solcott.uistate.pageOf
 
 /**
  * Another app's shared workout in the athlete's repo, not brought in yet (feed/formy-adoption): its record as listed, at [uri] and [cid].
@@ -24,14 +25,8 @@ class SharedWorkout(val uri: AtUri, val cid: Cid, val record: FormyActivityRecor
  */
 internal suspend fun SessionClients.notBroughtIn(): List<SharedWorkout> {
     val taken = activityRkeys()
-    val found = mutableListOf<SharedWorkout>()
-    var cursor: String? = null
-    do {
-        val page = sharedPage(cursor)
-        found += page.records.mapNotNull { foreignWorkout(it) }.filter { it.rkey !in taken }
-        cursor = page.cursor.takeUnless { page.records.isEmpty() }
-    } while (cursor != null)
-    return found
+    val listed = readPages { cursor -> sharedPage(cursor).let { pageOf(it.records, it.cursor) } }.items
+    return listed.mapNotNull { foreignWorkout(it) }.filter { it.rkey !in taken }
 }
 
 /**
@@ -60,15 +55,13 @@ private suspend fun SessionClients.sharedPage(cursor: String?): ListRecords.Outp
     pds.query(ListRecords.method, ListRecords.Params(did.value, Nsid.FORMY_ACTIVITY, SHARED_PAGE, cursor))
 
 private fun SessionClients.foreignWorkout(listed: ListRecords.Record): SharedWorkout? {
-    val record = formyRecordOf(listed.value)?.takeUnless(this::isOurFormy)?.let(FormyRecords::sanitize) ?: return null
+    val record = foreignFormyOf(listed.value)?.let(FormyRecords::sanitize) ?: return null
     return listed.uri.rkey?.let { SharedWorkout(listed.uri, listed.cid, record) }
 }
 
 /** The rkeys of the athlete's own activities, in the repo and every tier space this session can read. */
 private suspend fun SessionClients.activityRkeys(): Set<String> =
-    (listOf(null) + tierPlaces()).flatMapTo(mutableSetOf()) { listOwn(Nsid.FEED_ACTIVITY, it).keys }
-
-private fun SessionClients.tierPlaces() = if (canUseSpaces) (Visibility.all - Visibility.PUBLIC).mapNotNull(::placeOf) else emptyList()
+    activityPlaces().flatMapTo(mutableSetOf()) { listOwn(Nsid.FEED_ACTIVITY, it).keys }
 
 private const val SHARED_PAGE = 100
 
