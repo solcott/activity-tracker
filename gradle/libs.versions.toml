@@ -56,12 +56,12 @@ kotlinxDatetime = "0.8.0"
 #noinspection UnusedVersionCatalogEntry
 jsJodaTimezone = "2.22.0"
 kotlinxIo = "0.9.3"
-kmpZip = "2.1.0"
+kmpZip = "3.0.0"
 # Retry with backoff for the data export's reads (DataExporter.withRetries).
 kotlinRetry = "2.0.2"
 # Unicode normalization on every target, for stripping diacritics in search (data/text/Diacritics.kt).
 normalize = "1.4.0"
-kmpZlib = "2.1.0"
+kmpZlib = "3.0.0"
 maplibreCompose = "0.21.0"
 filekit = "0.17.1"
 # Drag to reorder in Compose lists and columns (Edit collection), on every Compose target.
