@@ -8,8 +8,6 @@ struct ClubsSettingsView: View {
     let state: ClubsSettingsState
     /// The club whose strip is open, by DID.
     @State private var open: String?
-    /// The defaults section's one More (ui/card-pages).
-    @State private var defaultsMore = ExplanationGroup()
 
     var body: some View {
         // The clubs are read from `rows`, never from the content's erased value, which an empty list can't be read through.
@@ -25,20 +23,16 @@ struct ClubsSettingsView: View {
             RefreshStatusView(state: state.clubs, errorKind: .LoadClubs) { send(ClubsSettingsEvent.Retry.shared) }
                 .listStatusRow()
             SaveWaitingSection(waiting: state.saveWaiting)
-            Section {
+            let byDefault = SettingExplanation(explanation: texts.defaultExplanation, note: texts.status(state: state))
+            let stats = SettingExplanation(explanation: texts.statsExplanation, note: nil)
+            ExplainedSection(settings: [byDefault, stats]) {
                 SettingSwitchRow(
-                    title: Text(texts.defaultTitle), isOn: state.defaultSwitchOn, enabled: state.canChangeDefault,
-                    explanation: texts.defaultExplanation, note: texts.status(state: state)
+                    title: Text(texts.defaultTitle), isOn: state.defaultSwitchOn, enabled: state.canChangeDefault, setting: byDefault
                 ) { send(ClubsSettingsEvent.ShowByDefaultChanged(show: $0)) }
                 SettingSwitchRow(
-                    title: Text(texts.statsTitle), isOn: state.listedInStats != false, enabled: state.canChangeStatsDefault,
-                    explanation: texts.statsExplanation, note: nil
+                    title: Text(texts.statsTitle), isOn: state.listedInStats != false, enabled: state.canChangeStatsDefault, setting: stats
                 ) { send(ClubsSettingsEvent.ListedInStatsChanged(listed: $0)) }
-                ExplanationGroupMore(
-                    group: defaultsMore,
-                    shown: [texts.status(state: state) == nil ? texts.defaultExplanation : nil, texts.statsExplanation])
             }
-            .environment(\.explanationGroup, defaultsMore)
             if clubs.isEmpty {
                 EmptyMessage(texts.noClubs).listStatusRow()
             } else {

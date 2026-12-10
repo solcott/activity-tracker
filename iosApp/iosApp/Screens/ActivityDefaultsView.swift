@@ -11,8 +11,6 @@ struct ActivityDefaultsView: View {
     let state: ActivityDefaultsState
     /// The open strip: "activity", a category's token, or none.
     @State private var open: String?
-    /// The Other apps section's one More (ui/card-pages).
-    @State private var sharingMore = ExplanationGroup()
 
     var body: some View {
         Form {
@@ -31,22 +29,18 @@ struct ActivityDefaultsView: View {
     /// Whether Public activities are shared with other apps as for-my.space records (feed/formy-mirror), with one More for both switches.
     private var sharing: some View {
         let texts = SettingsTexts.shared
-        return Section {
-            SettingSwitchRow(
-                title: Text(.settingsSharing), isOn: state.sharingShownOn, enabled: state.canChangeSharing,
-                explanation: texts.sharingExplanation, note: texts.sharingStatus(state: state)
-            ) { state.eventSink(ActivityDefaultsEvent.SharingChanged(on: $0)) }
+        let sharing = SettingExplanation(explanation: texts.sharingExplanation, note: texts.sharingStatus(state: state))
+        let followDeletes = SettingExplanation(explanation: texts.followDeletesExplanation, note: texts.followDeletesStatus(state: state))
+        return ExplainedSection(settings: [sharing, followDeletes], header: Text(.settingsSharingHeading)) {
+            SettingSwitchRow(title: Text(.settingsSharing), isOn: state.sharingShownOn, enabled: state.canChangeSharing, setting: sharing) {
+                state.eventSink(ActivityDefaultsEvent.SharingChanged(on: $0))
+            }
             // Deletes made in another app follow here (feed/formy-adoption); on unless turned off.
             SettingSwitchRow(
                 title: Text(texts.followDeletes), isOn: state.followDeletesShownOn, enabled: state.canChangeFollowDeletes,
-                explanation: texts.followDeletesExplanation, note: texts.followDeletesStatus(state: state)
+                setting: followDeletes
             ) { state.eventSink(ActivityDefaultsEvent.FollowDeletesChanged(on: $0)) }
-            ExplanationGroupMore(
-                group: sharingMore,
-                shown: [
-                    texts.sharingStatus(state: state) == nil ? texts.sharingExplanation : nil,
-                    texts.followDeletesStatus(state: state) == nil ? texts.followDeletesExplanation : nil,
-                ])
+        } after: {
             // Offered only once the athlete's repo holds a workout another app shared that isn't here yet (feed/formy-adoption).
             if state.offersBringInAll {
                 AppListRow(
@@ -55,10 +49,7 @@ struct ActivityDefaultsView: View {
                         state.eventSink(ActivityDefaultsEvent.BringInAll.shared)
                     })
             }
-        } header: {
-            SectionHeader(Text(.settingsSharingHeading))
         }
-        .environment(\.explanationGroup, sharingMore)
     }
 
     @ViewBuilder private func content(_ defaults: VisibilityFields) -> some View {

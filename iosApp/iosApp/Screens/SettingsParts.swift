@@ -25,6 +25,11 @@ struct SettingSwitchRow: View {
         self.change = change
     }
 
+    /// A setting with its explanation, or its note in its place while one applies (`setting`, which its section's one More counts too).
+    init(title: Text, isOn: Bool, enabled: Bool, setting: SettingExplanation, change: @escaping (Bool) -> Void) {
+        self.init(title: title, isOn: isOn, enabled: enabled, explanation: setting.explanation, note: setting.note, change: change)
+    }
+
     /// A switch with one plain help line under it (`note`, when there is one), such as Manage club's Show members.
     init(title: Text, isOn: Bool, enabled: Bool = true, note: Text?, change: @escaping (Bool) -> Void) {
         self.title = title
@@ -108,6 +113,55 @@ extension ChoiceStripRow where Accessory == EmptyView {
         self.init(
             title: title, summary: summary, options: options, selected: selected, enabled: enabled, isOpen: isOpen, help: help, note: note,
             accessory: { EmptyView() }, choose: choose)
+    }
+}
+
+/// A setting's explanation and the note that stands in for it while one applies (saving, sign in again): what its row draws, and what
+/// its section's one More counts (`ExplainedSection`).
+struct SettingExplanation {
+    let explanation: ExplanationText?
+    let note: (any AppText)?
+
+    /// The explanation under the row: none while a note stands in for it.
+    var shown: ExplanationText? { note == nil ? explanation : nil }
+}
+
+/// A section of settings whose explanations open together (DESIGN.md "Explanations", as `AppExplanationGroup`): `rows`, each drawing
+/// no More of its own, then one More while any of `settings` shows a rest, then `after` (rows that explain nothing, such as Bring in
+/// all). `settings` are the rows' own, in their order, only those `rows` show, since a list's rows can't report up to their section.
+struct ExplainedSection<Rows: View, After: View>: View {
+    let settings: [SettingExplanation]
+    let header: Text?
+    @ViewBuilder let rows: () -> Rows
+    @ViewBuilder let after: () -> After
+    /// The section's one More, open or not, for as long as the page.
+    @State private var group = ExplanationGroup()
+
+    init(
+        settings: [SettingExplanation], header: Text? = nil, @ViewBuilder rows: @escaping () -> Rows,
+        @ViewBuilder after: @escaping () -> After
+    ) {
+        self.settings = settings
+        self.header = header
+        self.rows = rows
+        self.after = after
+    }
+
+    var body: some View {
+        Section {
+            rows()
+            ExplanationGroupMore(group: group, shown: settings.map(\.shown))
+            after()
+        } header: {
+            if let header { SectionHeader(header) }
+        }
+        .environment(\.explanationGroup, group)
+    }
+}
+
+extension ExplainedSection where After == EmptyView {
+    init(settings: [SettingExplanation], header: Text? = nil, @ViewBuilder rows: @escaping () -> Rows) {
+        self.init(settings: settings, header: header, rows: rows, after: { EmptyView() })
     }
 }
 

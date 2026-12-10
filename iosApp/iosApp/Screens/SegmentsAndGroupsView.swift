@@ -6,42 +6,32 @@ import SwiftUI
 struct SegmentsAndGroupsView: View {
     let state: SegmentsAndGroupsState
     @State private var groupsOpen = false
-    /// The Segments section's one More (ui/card-pages).
-    @State private var segmentsMore = ExplanationGroup()
 
     var body: some View {
         let texts = SettingsTexts.shared
-        let note = texts.segmentsStatus(state: state)
+        let matching = SettingExplanation(explanation: texts.matchingExplanation, note: texts.segmentsStatus(state: state))
+        let leaderboards = state.offersLeaderboards ? SettingExplanation(explanation: texts.leaderboardsExplanation, note: nil) : nil
+        let brackets = state.offersBracketBoards ? SettingExplanation(explanation: texts.bracketsExplanation, note: nil) : nil
         Form {
             SaveWaitingSection(waiting: state.saveWaiting)
-            Section {
+            ExplainedSection(settings: [matching, leaderboards, brackets].compactMap { $0 }, header: Text(.settingsSegmentsHeading)) {
                 SettingSwitchRow(
                     title: Text(.settingsSegmentsMatching), isOn: state.segmentMatching == true, enabled: state.canChangeMatching,
-                    explanation: texts.matchingExplanation, note: note
+                    setting: matching
                 ) { state.eventSink(SegmentsAndGroupsEvent.SegmentMatchingChanged(on: $0)) }
-                if state.offersLeaderboards {
+                if let leaderboards {
                     SettingSwitchRow(
                         title: Text(.settingsSegmentsLeaderboards), isOn: state.showOnLeaderboards == true,
-                        enabled: state.canChangeLeaderboards, explanation: texts.leaderboardsExplanation, note: nil
+                        enabled: state.canChangeLeaderboards, setting: leaderboards
                     ) { state.eventSink(SegmentsAndGroupsEvent.LeaderboardsChanged(shown: $0)) }
                 }
-                if state.offersBracketBoards {
+                if let brackets {
                     SettingSwitchRow(
                         title: Text(.settingsSegmentsBrackets), isOn: state.bracketBoards == true, enabled: state.canChangeBracketBoards,
-                        explanation: texts.bracketsExplanation, note: nil
+                        setting: brackets
                     ) { state.eventSink(SegmentsAndGroupsEvent.BracketBoardsChanged(on: $0)) }
                 }
-                ExplanationGroupMore(
-                    group: segmentsMore,
-                    shown: [
-                        note == nil ? texts.matchingExplanation : nil,
-                        state.offersLeaderboards ? texts.leaderboardsExplanation : nil,
-                        state.offersBracketBoards ? texts.bracketsExplanation : nil,
-                    ])
-            } header: {
-                SectionHeader(Text(.settingsSegmentsHeading))
             }
-            .environment(\.explanationGroup, segmentsMore)
             Section {
                 groups
                 SettingNote(explanation: texts.groupsExplanation, note: texts.groupsStatus(state: state))
