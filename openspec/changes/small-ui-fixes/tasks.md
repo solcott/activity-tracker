@@ -27,6 +27,7 @@
 - [x] 4.4 Add a UI test that runs a row's Move up custom action and sees the Move event, and checks that the first row has no Move up and the last no Move down (the save bar's "1 change" after a move is the presenter's, already tested; no drag test, since the move is sent by the library on settle)
 - [x] 4.5 Record in DESIGN.md that ordered lists reorder by dragging a handle on every platform, with Move up and Move down as accessibility actions
 - [x] 4.6 Re-record the Edit collection screenshots
+- [x] 4.7 Fold each row's Remove into a "…" menu with Move up and Move down (none past either end), so a keyboard alone can reorder on desktop and web, with a UI test that moves and removes through it, and re-record the Edit collection screenshots
 
 ## 5. Verify
 

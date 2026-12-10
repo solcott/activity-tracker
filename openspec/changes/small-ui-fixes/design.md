@@ -85,7 +85,7 @@ There are four unrelated fixes, each on Compose and SwiftUI. See proposal.md for
 - The visible Up and Down buttons go.
 - Each row's semantics get `customActions` for Move up and Move down, except Move up on the first row and Move down on the last, using the existing `gearCollectionMoveUp/Down` strings iOS uses.
 - The handle has `clearAndSetSemantics {}` with no label of its own, so screen readers hear the row and its actions.
-- Keyboard users on desktop and web reach the same actions through the semantics only where the platform exposes custom actions. The handle is not keyboard-draggable.
+- The handle is not keyboard-draggable, and custom actions reach screen readers but not plain keyboard focus on desktop and web. So each row's Remove button becomes a "…" menu holding Move up, Move down and Remove, which a keyboard reaches.
 
 **Alternatives:**
 - Hand-written drag with `detectDragGesturesAfterLongPress`. Rejected by the repo's prefer-libraries rule.
@@ -94,7 +94,7 @@ There are four unrelated fixes, each on Compose and SwiftUI. See proposal.md for
 ## Risks / Trade-offs
 
 - **[Frozen-column row heights drift between the two parts]** → On Compose each row is one `Row`, so it keeps one height. On iOS every cell of a split table is one line in the same fonts. A screenshot of the 7-column laps table on a phone, scrolled, checks it.
-- **[Desktop and web keyboard users lose the visible arrows]** → Custom actions reach screen readers but not plain keyboard focus on desktop and web. If that matters, keep Move up and Move down in an overflow menu on each row. That is a follow-up, not this change.
+- **[Remove is one step deeper]** → It moves into the row's "…" menu with Move up and Move down, rather than a third control on every row. It stays red and still asks nothing, like the button did.
 - **[Reorderable pulls a Compose version that conflicts with ours]** → Check the resolved Compose version after adding it. Gradle's resolution picks ours; if its API breaks, use an older release.
 - **[Scope chip scrolled away]** → The status-bar tap returns to the top. This is accepted as the cost of showing the scope once.
 

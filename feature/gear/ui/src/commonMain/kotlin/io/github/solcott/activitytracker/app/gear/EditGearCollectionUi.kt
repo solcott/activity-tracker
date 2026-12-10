@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.gear
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -41,6 +42,8 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCheckbox
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
+import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
@@ -58,14 +61,17 @@ import io.github.solcott.activitytracker.composeApp.resources.gear_collection_ad
 import io.github.solcott.activitytracker.composeApp.resources.gear_collection_add_items_done
 import io.github.solcott.activitytracker.composeApp.resources.gear_collection_empty
 import io.github.solcott.activitytracker.composeApp.resources.gear_collection_full
+import io.github.solcott.activitytracker.composeApp.resources.gear_collection_item_menu
 import io.github.solcott.activitytracker.composeApp.resources.gear_collection_items
+import io.github.solcott.activitytracker.composeApp.resources.gear_collection_menu_move_down
+import io.github.solcott.activitytracker.composeApp.resources.gear_collection_menu_move_up
+import io.github.solcott.activitytracker.composeApp.resources.gear_collection_menu_remove
 import io.github.solcott.activitytracker.composeApp.resources.gear_collection_move_down
 import io.github.solcott.activitytracker.composeApp.resources.gear_collection_move_up
 import io.github.solcott.activitytracker.composeApp.resources.gear_collection_name
 import io.github.solcott.activitytracker.composeApp.resources.gear_collection_name_required
 import io.github.solcott.activitytracker.composeApp.resources.gear_collection_no_more_items
 import io.github.solcott.activitytracker.composeApp.resources.gear_collection_notes
-import io.github.solcott.activitytracker.composeApp.resources.gear_collection_remove
 import io.github.solcott.activitytracker.composeApp.resources.gear_collections_help
 import io.github.solcott.activitytracker.data.di.SessionScope
 import kotlinx.collections.immutable.ImmutableList
@@ -199,8 +205,8 @@ private fun ColumnScope.CollectionForm(state: EditGearCollectionState) {
 }
 
 /**
- * A member with Remove and its [handle] (the Reorderable item's drag handle) after it. Move up and Move down are its accessibility actions,
- * for moving it without dragging; the handle has no semantics of its own.
+ * A member with its "…" menu (Move up, Move down and Remove, so a keyboard alone can reorder it) and its [handle] (the Reorderable item's
+ * drag handle) after it. Move up and Move down are also its accessibility actions; the handle has no semantics of its own.
  */
 @Composable
 private fun MemberRow(
@@ -219,14 +225,33 @@ private fun MemberRow(
             CustomAccessibilityAction(moveDown) { true.also { send(EditGearCollectionEvent.Move(index, index + 1)) } }
                 .takeIf { index < last },
         )
+    var menuOpen by remember { mutableStateOf(false) }
+    val menu =
+        listOfNotNull(
+                AppMenuItem(stringResource(Res.string.gear_collection_menu_move_up)) {
+                        send(EditGearCollectionEvent.Move(index, index - 1))
+                    }
+                    .takeIf { index > 0 },
+                AppMenuItem(stringResource(Res.string.gear_collection_menu_move_down)) {
+                        send(EditGearCollectionEvent.Move(index, index + 1))
+                    }
+                    .takeIf { index < last },
+                AppMenuItem(stringResource(Res.string.gear_collection_menu_remove), destructive = true) {
+                    send(EditGearCollectionEvent.Remove(row.rkey))
+                },
+            )
+            .toImmutableList()
     GearRowItem(row, onOpen = null, Modifier.semantics { if (enabled) customActions = actions }, showRetired = true) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            AppIconButton(
-                AppIcon.Close,
-                stringResource(Res.string.gear_collection_remove, row.name),
-                { send(EditGearCollectionEvent.Remove(row.rkey)) },
-                enabled = enabled,
-            )
+            Box {
+                AppIconButton(
+                    AppIcon.More,
+                    stringResource(Res.string.gear_collection_item_menu, row.name),
+                    { menuOpen = true },
+                    enabled = enabled,
+                )
+                AppMenu(expanded = menuOpen, onDismiss = { menuOpen = false }, items = menu)
+            }
             handle()
         }
     }
