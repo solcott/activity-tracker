@@ -26,10 +26,8 @@ object SegmentPageTexts {
      * The heading's first line (segments/segment-page, segments/segment-favorites): what it is, then its status unless it is active
      * ("Ride", "Ski lift · Proposed").
      */
-    fun heading(segment: SegmentView): AppText {
-        val type = SegmentTexts.type(segment.record.sport, segment.record.kind)
-        return PlaceTexts.status(segment.status)?.let { AppText.dotted(type, it) } ?: type
-    }
+    fun heading(segment: SegmentView): AppText =
+        PlaceTexts.withStatus(SegmentTexts.type(segment.record.sport, segment.record.kind), segment.status)
 
     /**
      * The sign's kicker (segments/segment-page): what it is and its rating's level, "Ride · Intermediate", or what it is alone when nothing

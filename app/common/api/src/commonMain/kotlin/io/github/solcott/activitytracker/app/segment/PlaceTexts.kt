@@ -38,6 +38,9 @@ object PlaceTexts {
             else -> null
         }
 
+    /** [text], then [status] after a dot unless the place is active ("Ride · Proposed", "Ride"). */
+    fun withStatus(text: AppText, status: String?): AppText = status(status)?.let { AppText.dotted(text, it) } ?: text
+
     /**
      * What [status] means for this kind of place: the string named [proposedHelp], [duplicateHelp] or [archivedHelp] (a segment's and a
      * site's say it in their own words); null for an active place.
