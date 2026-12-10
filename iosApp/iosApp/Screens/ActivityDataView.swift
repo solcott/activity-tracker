@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// An activity's All data page (feed/activity-page-layout), pushed over the activity page on a phone: every figure in its groups, the
-/// avg/max table, each table in full and a combined activity's sources, under chips for its sections, opening at the section it was
+/// avg/max table, each table in full and a combined activity's sources, under its section bar, opening at the section it was
 /// opened from. What it holds and every word are Kotlin's (`ActivityData`, `ActivityDataTexts`), as the shared page's are.
 struct ActivityDataView: View {
     let state: ActivityDataState
@@ -20,9 +20,9 @@ struct ActivityDataView: View {
     }
 }
 
-/// All data as one inset grouped list under its section chips, which stay at the top: the stats list, the avg/max table, each table in
+/// All data as one inset grouped list under its section bar (`SectionBar`), which stays at the top from the first: the stats list, the avg/max table, each table in
 /// full and the sources, scrolled to `data.start` when it opens. The All data page and a wide activity page's side pane both draw it;
-/// the pane puts its own `header` (its title and close) over the chips.
+/// the pane puts its own `header` (its title and close) over the bar.
 struct ActivityDataList<Before: View, Header: View>: View {
     let data: ActivityData
     let openGear: (String) -> Void
@@ -30,8 +30,12 @@ struct ActivityDataList<Before: View, Header: View>: View {
     @ViewBuilder let header: () -> Header
 
     @Environment(\.stats) private var stats
-    /// The sections with a row on screen, by key, so the chip of the first one shows as selected.
+    /// The sections with a row on screen, by key, so the bar names the first of them.
     @State private var visible: Set<String> = []
+    /// The section last chosen from the bar, named until the reader scrolls themselves: a section near the end can't scroll to the top.
+    @State private var chosen: Int?
+    /// Whether rows have scrolled under the bar, which then shows its hairline.
+    @State private var scrolled = false
     /// Whether it has scrolled to `data.start` yet.
     @State private var started = false
 
@@ -47,7 +51,7 @@ struct ActivityDataList<Before: View, Header: View>: View {
 
     var body: some View {
         let options = data.sections.elements(as: DataSectionOption.self)
-        let selected = options.firstIndex { visible.contains(Self.key($0.section)) }
+        let selected = chosen ?? options.firstIndex { visible.contains(Self.key($0.section)) }
         ScrollViewReader { proxy in
             List {
                 before()
@@ -57,10 +61,19 @@ struct ActivityDataList<Before: View, Header: View>: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .onScrollPhaseChange { _, phase in
+                if phase == .interacting { chosen = nil }
+            }
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                geometry.contentOffset.y + geometry.contentInsets.top > 0
+            } action: { _, now in
+                scrolled = now
+            }
             .safeAreaInset(edge: .top, spacing: 0) {
                 VStack(spacing: 0) {
                     header()
-                    SectionChips(labels: options.map(\.label), selected: selected) { index in
+                    SectionBar(labels: options.map(\.label), selected: selected, scrolledUnder: scrolled) { index in
+                        chosen = index
                         withAnimation { proxy.scrollTo(Self.key(options[index].section), anchor: .top) }
                     }
                 }
@@ -126,18 +139,18 @@ struct ActivityDataList<Before: View, Header: View>: View {
 }
 
 extension DataSectionOption {
-    /// Its key in the All data list, which its chip and an opening at it scroll to.
+    /// Its key in the All data list, which the section bar and an opening at it scroll to.
     var key: String { ActivityDataList<EmptyView, EmptyView>.key(section) }
 }
 
-/// A row a page's chips scroll to: its key as the row's id, and whether it is on screen, for the chip that shows as selected.
+/// A row a page's section bar scrolls to: its key as the row's id, and whether it is on screen, for the section the bar names.
 struct PageAnchor {
     let key: String
     let seen: (Bool) -> Void
 }
 
 extension View {
-    /// Marks the row `anchor` names, so a chip can scroll to it and follow it; nothing for none. Apply it before a row's list modifiers
+    /// Marks the row `anchor` names, so the section bar can scroll to it and follow it; nothing for none. Apply it before a row's list modifiers
     /// (`listRowInsets`, `listRowBackground`): the list doesn't read those through the id.
     @ViewBuilder func anchored(_ anchor: PageAnchor?) -> some View {
         if let anchor {
@@ -151,34 +164,53 @@ extension View {
     }
 }
 
-/// A row of capsule chips naming a page's sections, `selected` tinted, scrolling sideways when they don't fit and keeping the selected
-/// one in view.
-struct SectionChips: View {
+/// A page's section bar (DESIGN.md "Section bar"), pinned under the bar: where the section in view is ("Section 2 of 9") over its name,
+/// and Sections, opening a menu of every section with the one in view checked; choosing one runs `select` with its index. A hairline
+/// parts it from content scrolled under it. It replaces a row of chips, which scrolled off the edge and read as filters. Its words are
+/// Kotlin's (`LogbookTexts.place`, `LogbookTexts.sections`), as the shared bar's are.
+struct SectionBar: View {
     let labels: [any AppText]
     let selected: Int?
+    var scrolledUnder = true
     let select: (Int) -> Void
 
     var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView(.horizontal, showsIndicators: false) {
+        if !labels.isEmpty {
+            let shown = min(max(selected ?? 0, 0), labels.count - 1)
+            VStack(spacing: 0) {
                 HStack(spacing: 8) {
-                    ForEach(Array(labels.enumerated()), id: \.offset) { index, label in
-                        AppChip(filled: index == selected) {
-                            select(index)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(LogbookTexts.shared.place(index: Int32(shown), count: Int32(labels.count)))
+                            .font(.caption).foregroundStyle(.secondary)
+                        Text(labels[shown]).font(.headline).lineLimit(1)
+                    }
+                    .accessibilityElement(children: .combine)
+                    Spacer(minLength: 0)
+                    Menu {
+                        // An inline picker, so the section in view carries the system's checkmark.
+                        Picker(selection: Binding(get: { shown }, set: { select($0) })) {
+                            ForEach(labels.indices, id: \.self) { index in
+                                Text(labels[index]).tag(index)
+                            }
                         } label: {
-                            Text(label)
+                            Text(LogbookTexts.shared.sections)
                         }
-                        .accessibilityAddTraits(index == selected ? .isSelected : [])
-                        .id(index)
+                        .pickerStyle(.inline)
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text(LogbookTexts.shared.sections)
+                            Image(.chevronDown).imageScale(.small)
+                        }
+                        .font(.subheadline.weight(.semibold))
                     }
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
+                if scrolledUnder {
+                    Divider()
+                }
             }
-            .onChange(of: selected) { _, index in
-                guard let index else { return }
-                withAnimation { proxy.scrollTo(index, anchor: .center) }
-            }
+            .background(.bar)
         }
     }
 }
