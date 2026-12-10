@@ -1,0 +1,33 @@
+# Proposal
+
+## Why
+
+Climb, Bouldering and Mountaineering are tracked sports, but a climbing activity has nowhere to belong: no crag page, no regulars, no conditions. Crags have the same shape as dive sites (a named place people go, where conditions such as wet rock and seasonal closures matter), and OpenStreetMap's `climbing=*` scheme maps many of them.
+
+## What Changes
+
+- **Import.** `extract-sites` reads named elements tagged `climbing=area`, `climbing=crag` or `climbing=boulder` (or `sport=climbing` on a cliff or rock) as `crag` sites. A polygon is placed at its centroid with a radius from its extent; a node gets a default radius. The details keep what OSM says: route count (`climbing:routes`), grade range (`climbing:grade:*:min/max` as strings), styles (sport, trad, top-rope, boulder) and rock. An area that contains crags is kept as the crags' parent, not as a site of its own (open question 1).
+- **Other sources.** OpenBeta is evaluated for US coverage, and used only if its current licence allows it (open question 2). Mountain Project and theCrag are out: their data isn't openly licensed. Agency climbing-management layers can come through the existing dataset mapping files.
+- **Visits.** A Climb, Bouldering or Mountaineering activity visits the crag whose radius holds most of its track, or its start when the track is short. When a track can't tell (no GPS, or two crags in range), the athlete can pick the crag on the activity. That pick is a detail at the activity's Map category tier, never in the public record.
+- **Conditions and closures.** Crag pages show the site conditions card, and official seasonal closures (raptor nesting) when an agency dataset gives them, like `segments/official-trail-status`.
+- **Not in this change:** individual routes and ticks (`climbing-route-ticks`) and climbing gyms (`indoor-venues`).
+
+## Capabilities
+
+### New Capabilities
+- `sites/crags`: crag sites, their import and details, the visit rule (track or athlete's pick), and seasonal closures.
+
+### Modified Capabilities
+- `dive-sites/site-import`: extraction gains the climbing rules.
+- `dive-sites/site-conditions`: conditions reports apply to crags, with climbing-specific choices (dry, damp, wet, seeping).
+
+## Impact
+
+- **Importer:** climbing rules in `OsmData`, area/crag parentage, and possibly an OpenBeta reader.
+- **AppView:** crag visits, the athlete's crag pick in detail visibility, and closures.
+- **Clients:** the crag sign look, a "Crag" picker on climbing activities, and fixtures.
+- **Depends on** `generic-sites`. `climbing-route-ticks` depends on this.
+- **Open questions:**
+  1. Should areas be sites too (a big area like Red River Gorge), or only crags and boulders?
+  2. OpenBeta's licence and terms for redistribution as public repo records.
+  3. Should a boulder field with hundreds of `climbing=boulder` nodes collapse into one site?
