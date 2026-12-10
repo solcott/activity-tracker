@@ -1,15 +1,12 @@
 package io.github.solcott.activitytracker.app.segment
 
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.boards.RankBoardTexts
 import io.github.solcott.activitytracker.app.ui.LeaderCard
+import io.github.solcott.activitytracker.app.ui.ListNote
 import io.github.solcott.activitytracker.app.ui.RankBoardScreen
 import io.github.solcott.activitytracker.app.ui.RankRow
 import io.github.solcott.activitytracker.app.ui.string
@@ -52,14 +49,7 @@ fun SegmentMayorsUi(state: SegmentMayorsState, modifier: Modifier = Modifier) {
         header = { SegmentBoardChipRow(state.filters) },
         // Who is Mayor, over the entries whether or not there are any (segments/segment-mayors).
         top = {
-            item(key = "explained") {
-                Text(
-                    SegmentBoardTexts.mayorsExplained.string(),
-                    Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            item(key = "explained") { ListNote(SegmentBoardTexts.mayorsExplained.string()) }
         },
     ) { entry ->
         MayorRow(state, entry, onClick = { state.eventSink(SegmentMayorsEvent.OpenAthlete(entry.athlete.did)) })
