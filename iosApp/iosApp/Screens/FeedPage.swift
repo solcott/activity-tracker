@@ -4,8 +4,8 @@ import SwiftUI
 /// publishes: one inset grouped list of the filter bar (the host's sub-screen, `FeedFilterBar`), the upload rows opening the queue, a
 /// refresh's failure and a failed action, the segments and grouping prompts, and the timeline as native activity, import and post cards
 /// in its order under day headers (`FeedDays`), or the empty message, with Clear filters when the filters left nothing. Until the first answer the bar stays and the
-/// load's progress or failure shows under it. Its large title names the scope, which a chip leading the filters chooses (a large
-/// title shows no title menu) as the title's menu does once it collapses inline; Add sits in the bar; the list pulls to refresh. Every word and condition is Kotlin's (`FeedTexts`, `ImportCardTexts`, `FeedState`), shared with the Compose feed.
+/// load's progress or failure shows under it. Its title names the scope, which only a chip leading the filters chooses (a large
+/// title shows no menu, and a menu on the inline title would offer the scope twice); Add sits in the bar; the list pulls to refresh. Every word and condition is Kotlin's (`FeedTexts`, `ImportCardTexts`, `FeedState`), shared with the Compose feed.
 ///
 /// The quote sheet is the posts' (`quoteSheet`), and the report sheet shows once a post's Report sends `ReportingEvent.Open`
 /// (`reporting(_:)`), which a post card's menu offers on someone else's post while reporting is available. The feed loads one page,
@@ -36,7 +36,6 @@ struct FeedPage: View {
         .cardSpacing()
         .pullToRefresh(refreshing: refreshing(shown)) { refresh() }
         .pageTitle(Text(FeedTexts.shared.title(state: state))) { addMenu }
-        .toolbarTitleMenu { scopeMenu }
         .quoteSheet(state.quote)
         .reporting(state.reporting)
     }
@@ -53,8 +52,8 @@ struct FeedPage: View {
         }
     }
 
-    /// The scopes as a chip leading the filters: a large title shows no title menu, so this is where the scope is chosen while the title
-    /// is large. It never fills, since a scope chooses whose activities rather than narrowing them.
+    /// The scopes as a chip leading the filters, the one place the scope is chosen (feed/feed-filter): a large title shows no menu, and
+    /// the inline title offers none so the scope isn't offered twice. It never fills, since a scope chooses whose activities rather than narrowing them.
     private var scopeChip: some View {
         let options = FeedTexts.shared.scopes(state: state)
         return AppMenuChip(
@@ -69,19 +68,6 @@ struct FeedPage: View {
         if let changed = event as? FeedFilterOuterEvent.Changed {
             send(FeedEvent.FilterChanged(filter: changed.filter))
         }
-    }
-
-    /// The scopes again in the title's menu, which the system offers once the title has collapsed inline.
-    private var scopeMenu: some View {
-        let options = FeedTexts.shared.scopes(state: state)
-        return Picker(selection: Binding(get: { state.scope }, set: { send(FeedEvent.SetScope(scope: $0)) })) {
-            ForEach(Array(options.enumerated()), id: \.offset) { _, option in
-                Text(option.label).tag(option.scope)
-            }
-        } label: {
-            Text(FeedTexts.shared.title(state: state))
-        }
-        .pickerStyle(.inline)
     }
 
     private var addMenu: some View {
