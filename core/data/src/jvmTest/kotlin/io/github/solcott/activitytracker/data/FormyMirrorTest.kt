@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.Tid
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
@@ -33,6 +34,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
@@ -223,6 +225,26 @@ class FormyMirrorTest {
         s.outbox.drain()
 
         assertNotNull(formy(uri.rkey!!))
+    }
+
+    @Test
+    fun aWorkoutKeyedBelowTheTidRangeIsFoundPastOlderRecords() = runTest {
+        val s = pds.session()
+        s.share()
+        // Listed newest first, as the PDS lists: a page and a half of another app's older records under TIDs, then its copy of this ride
+        // under a key of its own that sorts below every TID.
+        val older = start - 30.days
+        repeat(150) { i ->
+            val rkey = Tid.of((older.epochSeconds - i * 60L) * 1_000_000L, 0)
+            val record = FormyActivityRecord(sport = "run", startedAt = older, createdAt = start, createdWith = Client(otherApp))
+            pds.stored.getOrPut(repo) { mutableMapOf() }["${Nsid.FORMY_ACTIVITY}/$rkey"] =
+                AtJson.encodeToJsonElement(FormyActivityRecord.serializer(), record).jsonObject
+        }
+        putOtherAppsWorkout("1elsewhere")
+
+        val uri = s.activities.publish(draft())
+
+        assertEquals("1elsewhere", uri.rkey)
     }
 
     @Test

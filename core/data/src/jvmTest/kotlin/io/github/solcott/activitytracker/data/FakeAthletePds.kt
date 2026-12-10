@@ -481,10 +481,13 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
                                     val place = params["space"]?.substringAfterLast('/') ?: repo
                                     // A space's listing without a collection lists every collection, as the PDS's does.
                                     val collection = params["collection"]
+                                    // A cursor that isn't one of ours (below) is an rkey, as the PDS's are: only keys below it follow.
+                                    val below = params["cursor"]?.takeIf { it.toIntOrNull() == null }
                                     val records =
                                         stored[place]
                                             .orEmpty()
                                             .filterKeys { collection == null || it.startsWith("$collection/") }
+                                            .filterKeys { below == null || it.substringAfter('/') < below }
                                             .map { (key, value) ->
                                                 val rkey = key.substringAfter('/')
                                                 val of = key.substringBefore('/')
@@ -492,7 +495,7 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
                                                 else """{"collection":"$of","rkey":"$rkey","cid":"bafyrec","value":$value}"""
                                             }
                                     // Pages by position when asked for a limit, the cursor the next record's index.
-                                    val from = params["cursor"]?.toInt() ?: 0
+                                    val from = params["cursor"]?.toIntOrNull() ?: 0
                                     val limit = params["limit"]?.toInt() ?: records.size
                                     val page = records.drop(from).take(limit)
                                     val next = (from + page.size).takeIf { it < records.size }?.let { ""","cursor":"$it"""" }.orEmpty()

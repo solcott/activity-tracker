@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.Tid
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivitySourceRecord
 import io.github.solcott.activitytracker.lexicon.app.Visibility
@@ -112,21 +113,26 @@ class FormyMirror(private val db: AppDatabase, private val clients: SessionClien
      * For each of [drafts], the rkey of another app's for-my record of the same workout that it should take, or null for a fresh one
      * (feed/formy-mirror, "Reuse another app's record for the same workout"). One listing covers them all, reaching back to a day before
      * the earliest start; each match is unique by the shared rules ([FormyMatch]), taken by one draft at most, and checked again: the
-     * record is still another app's and no activity of ours is at its rkey. A draft that already has an rkey keeps it. Never slow: a
-     * listing or check that can't finish within [LOOKUP_TIMEOUT] gives fresh rkeys.
+     * record is still another app's and no activity of ours is at its rkey. A draft that already has an rkey keeps it. Never slow: the
+     * listing and every check share one [LOOKUP_TIMEOUT], and the drafts not matched once it runs out get fresh rkeys.
      */
     suspend fun reusedRkeys(drafts: List<ActivityDraft>): List<String?> {
+        val reused = arrayOfNulls<String>(drafts.size)
         val open = drafts.filter { it.rkey == null }
-        val records = if (open.isEmpty()) null else foreignSince(open.minOf { it.startedAt } - 1.days)
-        if (records.isNullOrEmpty()) return drafts.map { null }
-        val taken = mutableSetOf<String>()
-        val now = clock.now()
-        return drafts.map { draft ->
-            if (draft.rkey != null) return@map null
-            val probe = FormyWorkout(PROBE, candidate(draft, now))
-            val rkey = FormyMatch.pairs(listOf(probe), records.filter { it.rkey !in taken })[PROBE]
-            rkey?.takeIf { stillFree(it) }?.also(taken::add)
+        if (open.isEmpty()) return reused.toList()
+        timed {
+            val records = foreignSince(open.minOf { it.startedAt } - 1.days)
+            if (records.isNullOrEmpty()) return@timed null
+            val taken = mutableSetOf<String>()
+            val now = clock.now()
+            drafts.forEachIndexed { i, draft ->
+                if (draft.rkey != null) return@forEachIndexed
+                val probe = FormyWorkout(PROBE, candidate(draft, now))
+                val rkey = FormyMatch.pairs(listOf(probe), records.filter { it.rkey !in taken })[PROBE]
+                reused[i] = rkey?.takeIf { stillFree(it) }?.also(taken::add)
+            }
         }
+        return reused.toList()
     }
 
     /** [draft] in its for-my form, for matching only: its whole record as if Public, with its file's hash. */
@@ -136,41 +142,48 @@ class FormyMirror(private val db: AppDatabase, private val clients: SessionClien
         return FormyProjection.of(draft.toRecord(now), exactStart = true, source = source, clientId = null)
     }
 
-    /** Another app's for-my records starting from [horizon], read newest first; null when they can't be read in time. */
-    private suspend fun foreignSince(horizon: Instant): List<FormyWorkout>? = timed {
-        runSuspendCatching {
-            val found = mutableListOf<FormyWorkout>()
-            var cursor: String? = null
-            var pages = 0
-            do {
-                val page = clients.pds.query(ListRecords.method, ListRecords.Params(clients.did.value, Nsid.FORMY_ACTIVITY, PAGE, cursor))
-                found +=
-                    page.records.mapNotNull { r ->
-                        val record = formyRecordOf(r.value)?.takeUnless(clients::isOurFormy)
-                        val rkey = r.uri.rkey
-                        if (record == null || rkey == null || record.startedAt < horizon) null else FormyWorkout(rkey, record)
-                    }
-                // Newest first by rkey, so once a page reaches records made before the horizon, none further back starts after it.
-                val oldest = page.records.lastOrNull()?.let { formyRecordOf(it.value)?.createdAt }
-                val reachedHorizon = oldest != null && oldest < horizon
-                cursor = page.cursor.takeUnless { reachedHorizon || page.records.isEmpty() }
-                pages++
-            } while (cursor != null && pages < MAX_PAGES)
-            found
-        }
-            .getOrNull()
+    /**
+     * Another app's for-my records starting from [horizon]; null when they can't be read in time. The PDS lists records by rkey, newest TID
+     * first, and a record is written after its workout starts, so once the listing passes the horizon's TID nothing further down the TID
+     * range starts after it: the listing stops there and reads only the rkeys sorting below every TID ([TID_FLOOR]), where an app's own ids
+     * (numbers, say) may lie. A record's own `createdAt` is never trusted for that: another app writes it.
+     */
+    private suspend fun foreignSince(horizon: Instant): List<FormyWorkout>? = runSuspendCatching {
+        val horizonTid = Tid.of(horizon.epochSeconds.coerceAtLeast(0) * MICROS_PER_SECOND, 0)
+        val found = mutableListOf<FormyWorkout>()
+        var cursor: String? = null
+        var pages = 0
+        var belowTids = false
+        do {
+            val page = clients.pds.query(ListRecords.method, ListRecords.Params(clients.did.value, Nsid.FORMY_ACTIVITY, PAGE, cursor))
+            found +=
+                page.records.mapNotNull { r ->
+                    val record = formyRecordOf(r.value)?.takeUnless(clients::isOurFormy)
+                    val rkey = r.uri.rkey
+                    if (record == null || rkey == null || record.startedAt < horizon) null else FormyWorkout(rkey, record)
+                }
+            val last = page.records.lastOrNull()?.uri?.rkey
+            val passedHorizon = !belowTids && last != null && Tid.isValid(last) && last < horizonTid
+            cursor =
+                when {
+                    page.records.isEmpty() -> null
+                    passedHorizon -> TID_FLOOR.also { belowTids = true }
+                    else -> page.cursor
+                }
+            pages++
+        } while (cursor != null && pages < MAX_PAGES)
+        found
     }
+        .getOrNull()
 
     /** Whether [rkey] still holds another app's for-my record and no activity of ours, in the repo or any tier space. */
     private suspend fun stillFree(rkey: String): Boolean =
-        timed {
-            runSuspendCatching {
-                val record = formyRecordOf(clients.readOwn(Nsid.FORMY_ACTIVITY, rkey, null))
-                val tiers = if (clients.canUseSpaces) (Visibility.all - Visibility.PUBLIC).map(clients::placeOf) else emptyList()
-                record != null && !clients.isOurFormy(record) && (listOf(null) + tiers).all { activityAt(rkey, it) == null }
-            }
-                .getOrNull()
-        } == true
+        runSuspendCatching {
+            val record = formyRecordOf(clients.readOwn(Nsid.FORMY_ACTIVITY, rkey, null))
+            val tiers = if (clients.canUseSpaces) (Visibility.all - Visibility.PUBLIC).map(clients::placeOf) else emptyList()
+            record != null && !clients.isOurFormy(record) && (listOf(null) + tiers).all { activityAt(rkey, it) == null }
+        }
+            .getOrNull() == true
 
     /**
      * Refuses bringing another app's record in at [rkey] when one of our activities is already there, in the repo or any tier space
@@ -207,6 +220,10 @@ class FormyMirror(private val db: AppDatabase, private val clients: SessionClien
         private const val PROBE = "draft:"
         private const val PAGE = 100
         private const val MAX_PAGES = 20
+        private const val MICROS_PER_SECOND = 1_000_000L
+
+        /** The smallest TID: a listing from it as cursor gives only rkeys that sort below every TID. */
+        private const val TID_FLOOR = "2222222222222"
     }
 }
 
