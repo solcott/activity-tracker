@@ -48,7 +48,7 @@ Test in `src/test/.../AppViewTest.kt`: commit Jetstream events through the real 
 
 ## 4. Client: `core/data`
 
-- Reads: a repository method that calls `clients.appView.query(GetX.method, GetX.Params(...))` and, if the UI should render offline, caches through Room. A Room entity change requires an `AppDatabase.version` bump and a migration; never hand-edit `core/data/schemas`.
+- Reads: a repository method that calls `clients.appView.query(GetX.method, GetX.Params(...))` and, if the UI should render offline, caches through Room. A Room entity change requires an `AppDatabase.version` bump and a migration; never hand-edit `core/data-base/schemas`.
 - Writes: go through `ActivityRepository`'s outbox (a TID rkey, idempotent `putRecord`), with an optimistic `FeedRepository.updateCached` where a cached view changes.
 - Test in `core/data/src/jvmTest` with `inMemoryDatabase()` + `MockEngine`.
 
