@@ -42,6 +42,8 @@ object Actors : Table("actors") {
     val hasProfile = bool("has_profile").default(false)
     /** When its existing shared activities were queued to be read from its repo; null until then, and again once its profile goes. */
     val formyBackfillQueuedAt = long("formy_backfill_queued_at").nullable()
+    /** When a run that read its shared activities and profile succeeded; null until then, and again once its profile goes (V106). */
+    val formyBackfilledAt = long("formy_backfilled_at").nullable()
     override val primaryKey = PrimaryKey(did)
 }
 

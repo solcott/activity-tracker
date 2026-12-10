@@ -37,6 +37,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.jsonObject
@@ -46,6 +48,7 @@ import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.update
 
 /** admin/repo-reindex end to end: a run against a mocked PDS serving a signed repo, read back from the index and the run's record. */
 class RepoReindexerTest {
@@ -252,6 +255,47 @@ class RepoReindexerTest {
         assertEquals(setOf("3kf2"), follows(), "a run limited to shared activities deletes nothing else")
         assertEquals(emptySet(), repoActivities(), "nor indexes anything else")
         assertEquals(emptyList(), resyncs, "nor resyncs spaces")
+    }
+
+    @Test
+    fun `a backfill that fails is queued again an hour later, and one that succeeds is not`() = runBlocking {
+        live(Nsid.ACTOR_PROFILE, "self", profile("Alice"), "3a2")
+        refusal = "RepoNotFound"
+        assertEquals(1, reindexer.queueFormyBackfills())
+        reindexer.runDue(this)
+        assertEquals(ReindexState.UNAVAILABLE, reindexer.runs(alice).single().state)
+        assertEquals(0, reindexer.queueFormyBackfills(), "not straight away")
+
+        refusal = null
+        car = repo.repo(current, rev = "3b0")
+        clock.now += 61.minutes
+        assertEquals(1, reindexer.queueFormyBackfills(), "the failed one is due again")
+        reindexer.runDue(this)
+        assertEquals(ReindexState.SUCCEEDED, reindexer.runs(alice).first().state)
+        clock.now += 2.hours
+        assertEquals(0, reindexer.queueFormyBackfills(), "a backfill that succeeded isn't queued again")
+    }
+
+    @Test
+    fun `a backfill finding no profile in the repo drops what it read`() = runBlocking {
+        // V104 took every account indexed before it to have a profile; this one has none in its repo.
+        live(Nsid.GRAPH_FOLLOW, "3kf2", follow("did:plc:carol"), "3a1")
+        db.tx { Actors.update({ Actors.did eq alice.value }) { it[hasProfile] = true } }
+        val shared =
+            """{"${'$'}type":"${Nsid.FORMY_ACTIVITY}","sport":"run","startedAt":"2026-10-01T07:00:00Z",""" +
+                """"elapsedTime":1800,"createdAt":"2026-10-01T09:00:00Z"}"""
+        car = repo.repo(mapOf("${Nsid.FORMY_ACTIVITY}/3kshare" to record(shared)), rev = "3b0")
+
+        assertEquals(1, reindexer.queueFormyBackfills())
+        reindexer.runDue(this)
+
+        assertEquals(ReindexState.SUCCEEDED, reindexer.runs(alice).single().state)
+        assertEquals(0, db.tx { FormyActivities.selectAll().count() }.toInt(), "nothing kept from an account with no profile")
+        assertEquals(false, db.tx { Actors.select(Actors.hasProfile).where { Actors.did eq alice.value }.single()[Actors.hasProfile] })
+        assertEquals(0, reindexer.queueFormyBackfills(), "nor queued again")
+
+        live(Nsid.ACTOR_PROFILE, "self", profile("Alice"), "3c0")
+        assertEquals(1, reindexer.queueFormyBackfills(), "a profile made later is backfilled afresh")
     }
 
     @Test

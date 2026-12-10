@@ -41,6 +41,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.jsonObject
 import org.h2.jdbcx.JdbcDataSource
@@ -177,7 +178,11 @@ class FormyActivitiesTest {
         shared(bob, "3kshare")
         assertTrue(db.tx { FormyActivities.selectAll().empty() })
         profile(bob)
-        assertEquals(listOf(Did(bob)), db.tx { formyBackfillsDue(10) }, "its profile makes its repo due to be read")
+        assertEquals(
+            listOf(Did(bob)),
+            db.tx { formyBackfillsDue(10, now = 0L, retry = 1.hours) },
+            "its profile makes its repo due to be read",
+        )
     }
 
     @Test

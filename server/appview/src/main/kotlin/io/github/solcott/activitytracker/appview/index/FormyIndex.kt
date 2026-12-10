@@ -18,13 +18,16 @@ import io.github.solcott.activitytracker.lexicon.formy.FormyRecords
 import io.github.solcott.activitytracker.lexicon.formy.FormySports
 import io.github.solcott.activitytracker.lexicon.formy.FormyValues
 import io.github.solcott.activitytracker.lexicon.formy.FormyWorkout
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlinx.serialization.json.JsonObject
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.between
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.isNull
+import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.notExists
+import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.select
@@ -127,18 +130,37 @@ internal fun JdbcTransaction.hasProfile(author: Did): Boolean =
 internal fun JdbcTransaction.profileChanged(author: Did, present: Boolean) {
     Actors.update({ Actors.did eq author.value }) {
         it[hasProfile] = present
-        if (!present) it[formyBackfillQueuedAt] = null
+        if (!present) {
+            it[formyBackfillQueuedAt] = null
+            it[formyBackfilledAt] = null
+        }
     }
     if (!present) FormyActivities.deleteWhere { authorDid eq author.value }
 }
 
-/** Up to [limit] athletes with a profile whose shared activities haven't been read from their repo, oldest first. */
-internal fun JdbcTransaction.formyBackfillsDue(limit: Int): List<Did> =
+/**
+ * Up to [limit] athletes with a profile whose shared activities haven't been read from their repo, oldest first: never queued, or queued
+ * more than [retry] before [now] without a run that succeeded ([formyBackfilled]).
+ */
+internal fun JdbcTransaction.formyBackfillsDue(limit: Int, now: Long, retry: Duration): List<Did> =
     Actors.select(Actors.did)
-        .where { (Actors.hasProfile eq true) and Actors.formyBackfillQueuedAt.isNull() and Actors.status.isNull() }
+        .where {
+            (Actors.hasProfile eq true) and
+                Actors.formyBackfilledAt.isNull() and
+                (Actors.formyBackfillQueuedAt.isNull() or (Actors.formyBackfillQueuedAt less now - retry.inWholeMilliseconds)) and
+                Actors.status.isNull()
+        }
         .orderBy(Actors.indexedAt)
         .limit(limit)
         .map { Did(it[Actors.did]) }
+
+/**
+ * Marks [author]'s shared activities as read from their repo by a run that succeeded, so they aren't queued again; only while they have a
+ * profile, since a profile that appears later must be backfilled afresh.
+ */
+internal fun JdbcTransaction.formyBackfilled(author: Did, now: Long) {
+    Actors.update({ (Actors.did eq author.value) and (Actors.hasProfile eq true) }) { it[formyBackfilledAt] = now }
+}
 
 /** Marks [author]'s shared activities as queued to be read. */
 internal fun JdbcTransaction.formyBackfillQueued(author: Did, now: Long) {
