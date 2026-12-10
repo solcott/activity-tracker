@@ -32,3 +32,13 @@ private fun ImportActivityBatch() {
 }
 
 class ImportActivityStates : OtherSamples<ImportActivityState>(ImportActivitySamples.all)
+
+/** Bringing a shared workout in (feed/formy-adoption): its From card in place of picking files, read from a file or only a summary. */
+@PreviewTest
+@PreviewPhoneSize
+@Composable
+private fun ImportActivityShared(@PreviewParameter(ImportSharedStates::class) state: ImportActivityState) {
+    ScreenPreview { ImportActivityUi(state) }
+}
+
+class ImportSharedStates : OtherSamples<ImportActivityState>(ImportActivitySamples.variants.filterKeys { it.startsWith("shared") })

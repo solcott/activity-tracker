@@ -156,6 +156,13 @@ object ActivityDetailSamples {
             )
         }
 
+    /**
+     * The athlete's own activity shared by another app (feed/formy-adoption): theirs, so no Report, but another app's record, so no owner
+     * tools (`manage` stays null) and nothing on the page can edit or delete it.
+     */
+    val ownSharedPage: ActivityDetailPage
+        get() = sharedPage.copy(viewerDid = sharedPage.activity.author.did, isOwn = true)
+
     val all: Map<String, ActivityDetailState>
         get() = contentSamples<ActivityDetailPage?, ActivityDetailState>(null, page) { ActivityDetailState(it, eventSink = {}) }
 
@@ -564,6 +571,7 @@ object ActivityDetailSamples {
             fun state(page: ActivityDetailPage) = ActivityDetailState(ContentStates.loaded(page), eventSink = {})
             return mapOf(
                 "shared" to state(sharedPage),
+                "ownShared" to state(ownSharedPage),
                 "ownRide" to
                     state(
                         own.copy(

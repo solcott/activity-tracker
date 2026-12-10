@@ -120,6 +120,23 @@ private fun Sharing(state: ActivityDefaultsState, modifier: Modifier = Modifier)
             SettingsTexts.sharingExplanation,
             SettingsTexts.sharingStatus(state),
         )
+        // Deletes made in another app follow here (feed/formy-adoption); on unless turned off.
+        SettingSwitch(
+            SettingsTexts.followDeletes.string(),
+            state.followDeletes != false,
+            state.canChangeFollowDeletes,
+            { state.eventSink(ActivityDefaultsEvent.FollowDeletesChanged(it)) },
+            SettingsTexts.followDeletesExplanation,
+            SettingsTexts.followDeletesStatus(state),
+        )
+        // Offered only once the athlete's repo holds a workout another app shared that isn't here yet (feed/formy-adoption).
+        if (state.offersBringInAll) {
+            PageRow(
+                SettingsTexts.bringInAll.string(),
+                SettingsTexts.bringInAllLine.string(),
+                onClick = { state.eventSink(ActivityDefaultsEvent.BringInAll) },
+            )
+        }
     }
 }
 

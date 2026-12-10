@@ -80,6 +80,7 @@ import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
 import io.github.solcott.activitytracker.lexicon.app.of
 import io.github.solcott.activitytracker.lexicon.app.visibilityOrPublic
+import io.github.solcott.activitytracker.lexicon.formy.isSharedActivity
 import io.github.solcott.dataresult.mapData
 import io.github.solcott.uistate.circuit.produceRetainedContentState
 import kotlinx.collections.immutable.persistentListOf
@@ -151,27 +152,43 @@ fun ActivityDetailPresenter(
     // As shown: every detail the viewer was served on the record, with what they weren't left out.
     val shown = remember(served) { served?.let { it.copy(record = it.effectiveRecord()) } }
     val isOwn = shown?.author?.did == profiles.did
+    val managesRecord = managesRecord(isOwn, shown)
     val approvesFollowers = rememberApprovesFollowers(profiles, enabled = isOwn)
     // A visibility change saved on Edit returns at once; until the outbox sends it, the page says so. Only the owner queues moves.
     val visibilityWaiting by remember(uri) { manager.visibilityWaiting(uri) }.collectAsState(false)
     val sport = shown?.record?.sport
     val shownCharts = remember(sport, charts.charts, segments.liftEfforts) { chartsFor(sport, charts.charts, segments.liftEfforts) }
     val sections = shown?.let { detailSections(it, shownCharts) } ?: persistentListOf()
-    val narrower = narrowerCategories(served?.takeIf { isOwn }, charts.streams)
+    val narrower = narrowerCategories(served?.takeIf { managesRecord }, charts.streams)
     val pageContent = rememberPage(shown, shownCharts, narrower)
-    val manage = rememberManage(activity.takeIf { isOwn }, extrasKey, feed, manager, navigator, flights) { reload.retry() }
-    val dataSources = rememberDataSources(activity.takeIf { isOwn }, extrasKey, manager, flights) { reload.retry() }
+    val manage = rememberManage(activity.takeIf { managesRecord }, extrasKey, feed, manager, navigator, flights) { reload.retry() }
+    val dataSources = rememberDataSources(activity.takeIf { managesRecord }, extrasKey, manager, flights) { reload.retry() }
     val chartSources = remember(shown, sections) { chartSources(shown, sections) }
     val suggestion =
-        rememberCombineSuggestion(activity.takeIf { isOwn }, extrasKey, screen.suggestOnOpen, suggestions, manager, navigator, flights)
+        rememberCombineSuggestion(
+            activity.takeIf { managesRecord },
+            extrasKey,
+            screen.suggestOnOpen,
+            suggestions,
+            manager,
+            navigator,
+            flights,
+        )
     val ownRoute =
-        rememberOwnRoute(activity?.uri?.takeIf { isOwn }, extrasKey, activities, flights, combined = activity?.record?.combined != null)
-    val ownCopy = rememberOwnCopy(activity?.takeIf { isOwn }, manager, flights) { reload.retry() }
-    val ownGroup = rememberOwnGroup(activity?.uri?.takeIf { isOwn }, extrasKey, groups, flights)
+        rememberOwnRoute(
+            activity?.uri?.takeIf { managesRecord },
+            extrasKey,
+            activities,
+            flights,
+            combined = activity?.record?.combined != null,
+        )
+    val ownCopy = rememberOwnCopy(activity?.takeIf { managesRecord }, manager, flights) { reload.retry() }
+    val ownGroup = rememberOwnGroup(activity?.uri?.takeIf { managesRecord }, extrasKey, groups, flights)
     val hasStreams = charts.charts != null
     val isDive = shown?.record?.sport == Sport.DIVE
     val formats = remember(ownRoute.track, hasStreams, isDive) { exportFormats(ownRoute.track, hasStreams, isDive) }
-    val export = rememberExport(shown?.takeIf { isOwn }, extrasKey, formats, !charts.charts?.laps.isNullOrEmpty(), exporter, flights)
+    val export =
+        rememberExport(shown?.takeIf { managesRecord }, extrasKey, formats, !charts.charts?.laps.isNullOrEmpty(), exporter, flights)
 
     // A like toggles as it does in a list, one at a time per activity.
     val likes = rememberActivityListEventSink(navigator, activities) { likeError = it }
@@ -204,6 +221,7 @@ fun ActivityDetailPresenter(
             ActivityDetailEvent.Edit,
             ActivityDetailEvent.Combine,
             ActivityDetailEvent.AddRecording,
+            ActivityDetailEvent.BringIn,
             ActivityDetailEvent.OpenMap,
             ActivityDetailEvent.CreateSegment,
             ActivityDetailEvent.CreateDiveSite,
@@ -280,7 +298,7 @@ fun ActivityDetailPresenter(
             eventSink = sink,
             charts = shownCharts,
             poolLength = poolLength(it.record.poolLength),
-            chartsMissingZones = charts.missingZones(isOwn),
+            chartsMissingZones = charts.missingZones(managesRecord),
             narrowerCategories = narrower,
             approvesFollowers = approvesFollowers,
             visibilityWaiting = visibilityWaiting,
@@ -300,17 +318,17 @@ fun ActivityDetailPresenter(
             cardsSettled = charts.settled && segments.settled,
             segments = segments.runs,
             lifts = segments.lifts,
-            canCreateSegment = canCreateSegment(isOwn, ownRoute, it.record),
+            canCreateSegment = canCreateSegment(managesRecord, ownRoute, it.record),
             segmentCreated = uri in segmentsCreated,
-            canCreateDiveSite = canCreateDiveSite(isOwn, ownRoute, it.record, it.diveSite),
+            canCreateDiveSite = canCreateDiveSite(managesRecord, ownRoute, it.record, it.diveSite),
             diveSiteCreated = uri in sitesCreated,
             // Offered once the streams answer: until then a workout's sets or a multisport's legs are unknown.
             canTrim =
                 charts.answered &&
-                    TrimRules.canTrim(it.record, isOwner = isOwn, isCombinedMember = it.combinedInto != null, charts.streams?.data),
+                    TrimRules.canTrim(it.record, isOwner = managesRecord, isCombinedMember = it.combinedInto != null, charts.streams?.data),
             partners = ownGroup.shown(it.group),
             ownGroup = ownGroup.offered(it.group),
-            canAddPeople = isOwn,
+            canAddPeople = managesRecord,
             isOwnCopy = ownCopy.isOwnCopy,
             leavingCopyGroup = ownCopy.leaving,
             copyGroupError = ownCopy.error,
@@ -502,6 +520,13 @@ private fun Navigator.open(event: ActivityDetailEvent, uri: String, current: Act
         ActivityDetailEvent.AddPeople -> goTo(AddPeopleScreen(uri))
         ActivityDetailEvent.Combine -> goTo(CombinePickerScreen(uri))
         ActivityDetailEvent.AddRecording -> goTo(ImportActivityScreen(combineInto = uri))
+        ActivityDetailEvent.BringIn -> goTo(ImportActivityScreen(shared = uri))
         else -> Unit
     }
 }
+
+/**
+ * Whether the viewer's owner tools apply to [shown]: their own activity, but not another app's record shown as theirs
+ * (feed/formy-activities), which is theirs but not ours to change, so nothing here edits or deletes it (feed/formy-adoption).
+ */
+private fun managesRecord(isOwn: Boolean, shown: ActivityView?): Boolean = isOwn && shown != null && !shown.uri.isSharedActivity

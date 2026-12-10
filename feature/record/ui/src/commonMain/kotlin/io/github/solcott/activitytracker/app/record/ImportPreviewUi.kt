@@ -42,7 +42,7 @@ import kotlinx.collections.immutable.ImmutableList
 @Composable
 internal fun PreviewContent(state: ImportActivityState, preview: ImportPreview) {
     Column(verticalArrangement = Arrangement.spacedBy(ITEM_GAP)) {
-        FromCard(preview, state.page?.start)
+        FromCard(preview, state.shared, state.page?.start)
         preview.clock?.let { clock ->
             TimeZoneNotice(clock, { state.eventSink(ImportActivityEvent.TimeZoneChanged(it)) }, enabled = !state.saving)
         }
@@ -57,12 +57,12 @@ internal fun PreviewContent(state: ImportActivityState, preview: ImportPreview) 
 
 /** Where the activity comes from: the file, the device that recorded it and when it started. */
 @Composable
-private fun FromCard(preview: ImportPreview, start: Figure?) {
+private fun FromCard(preview: ImportPreview, shared: SharedImport?, start: Figure?) {
     AppCard(Modifier.fillMaxWidth().testTag(ImportTags.FROM)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(ImportActivityTexts.fromTitle.string(), style = MaterialTheme.typography.bodyLarge)
             Text(
-                ImportActivityTexts.fromLine(preview).string(),
+                ImportActivityTexts.fromLine(preview, shared).string(),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

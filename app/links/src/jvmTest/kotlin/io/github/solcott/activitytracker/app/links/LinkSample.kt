@@ -79,6 +79,7 @@ const val BOB = "did:plc:bob"
 
 private const val ACT = "at://$BOB/${Nsid.FEED_ACTIVITY}/3kact"
 private const val OWN_ACT = "at://$VIEWER/${Nsid.FEED_ACTIVITY}/3kown"
+private const val OWN_SHARED = "at://$VIEWER/${Nsid.FORMY_ACTIVITY}/3kshared"
 private const val SEG = "at://did:plc:carol/${Nsid.FEED_SEGMENT}/3kseg"
 private const val TRAIL_PATH = "at://did:plc:imp/${Nsid.FEED_PATH}/3kpath"
 private const val SITE = "at://did:plc:carol/${Nsid.FEED_DIVE_SITE}/3ksite"
@@ -147,6 +148,8 @@ val linkSamples: Map<String, LinkSample> =
             LinkSample(RecordScreen, "/record"),
             LinkSample(ManualActivityScreen, "/record/manual"),
             LinkSample(ImportActivityScreen(OWN_ACT), "/import?combineInto=${OWN_ACT.replace(":", "%3A").replace("/", "%2F")}"),
+            LinkSample(ImportActivityScreen(shared = OWN_SHARED), "/import?shared=${OWN_SHARED.replace(":", "%3A").replace("/", "%2F")}"),
+            LinkSample(ImportActivityScreen(bringInAll = true), "/import?bring-in=all"),
             LinkSample(SettingsScreen, "/settings"),
             LinkSample(AccountScreen, "/settings/account"),
             LinkSample(ActivityDefaultsScreen, "/settings/activity-defaults"),

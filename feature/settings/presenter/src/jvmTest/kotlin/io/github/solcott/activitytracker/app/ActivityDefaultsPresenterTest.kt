@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app
 
 import com.slack.circuit.test.FakeNavigator
+import io.github.solcott.activitytracker.app.record.ImportActivityScreen
 import io.github.solcott.activitytracker.app.settings.ActivityDefaultsEvent
 import io.github.solcott.activitytracker.app.settings.ActivityDefaultsPresenter
 import io.github.solcott.activitytracker.app.settings.ActivityDefaultsScreen
@@ -27,9 +28,48 @@ class ActivityDefaultsPresenterTest {
     fun backPops() = runTest {
         val repos = fixture.repos()
         val navigator = FakeNavigator(ActivityDefaultsScreen)
-        presenterTestOf({ ActivityDefaultsPresenter(navigator, repos.defaults, repos.sharePrefs) }) {
+        presenterTestOf({ ActivityDefaultsPresenter(navigator, repos.defaults, repos.sharePrefs, repos.activities) }) {
             awaitItem().eventSink(ActivityDefaultsEvent.Back)
             navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** feed/formy-adoption: following deletes reads on when never set, and turning it off saves it to the record in `self`. */
+    @Test
+    fun followingDeletesIsOnUntilTurnedOff() = runTest {
+        val repos = fixture.repos()
+        presenterTestOf({
+            ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults, repos.sharePrefs, repos.activities)
+        }) {
+            val loaded = awaitUntil { it.followDeletes != null }
+            assertEquals(true, loaded.followDeletes)
+            assertTrue(loaded.canChangeFollowDeletes)
+            loaded.eventSink(ActivityDefaultsEvent.FollowDeletesChanged(false))
+            assertEquals(false, awaitUntil { it.followDeletes == false && !it.savingFollowDeletes }.followDeletes)
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(false, repos.sharePrefs.followDeletes.value)
+    }
+
+    /** feed/formy-adoption: Bring in all is offered once the repo holds another app's workout not in the app yet, and opens the batch. */
+    @Test
+    fun bringInAllIsOfferedOnlyForASharedWorkoutNotYetHere() = runTest {
+        val navigator = FakeNavigator(ActivityDefaultsScreen)
+        val first = fixture.repos()
+        presenterTestOf({ ActivityDefaultsPresenter(navigator, first.defaults, first.sharePrefs, first.activities) }) {
+            assertFalse(awaitUntil { it.defaults != null }.offersBringInAll, "nothing shared")
+            cancelAndIgnoreRemainingEvents()
+        }
+        fixture.formyRecords["3kshared"] =
+            """{"${'$'}type":"${Nsid.FORMY_ACTIVITY}","sport":"run",""" +
+                """"startedAt":"2026-11-02T07:00:00Z","createdAt":"2026-11-02T07:00:00Z",""" +
+                """"createdWith":{"clientId":"https://kimbia.app/oauth/client-metadata.json"}}"""
+        fixture.activityRecordsAt["3kshared"] = null
+        val repos = fixture.repos()
+        presenterTestOf({ ActivityDefaultsPresenter(navigator, repos.defaults, repos.sharePrefs, repos.activities) }) {
+            awaitUntil { it.offersBringInAll }.eventSink(ActivityDefaultsEvent.BringInAll)
+            assertEquals(ImportActivityScreen(bringInAll = true), navigator.awaitNextScreen())
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -37,7 +77,9 @@ class ActivityDefaultsPresenterTest {
     @Test
     fun defaultVisibilitiesSaveCappedAndReload() = runTest {
         val repos = fixture.repos()
-        presenterTestOf({ ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults, repos.sharePrefs) }) {
+        presenterTestOf({
+            ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults, repos.sharePrefs, repos.activities)
+        }) {
             val loaded = awaitUntil { it.defaults != null }
             assertEquals(Visibility.PUBLIC, loaded.defaults?.activity, "never set: Public")
             assertEquals(
@@ -65,7 +107,9 @@ class ActivityDefaultsPresenterTest {
 
         // Opening the page again, in a new session, reads them back.
         val again = fixture.repos()
-        presenterTestOf({ ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), again.defaults, again.sharePrefs) }) {
+        presenterTestOf({
+            ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), again.defaults, again.sharePrefs, again.activities)
+        }) {
             val reloaded = awaitUntil { it.defaults != null }.defaults
             assertEquals(Visibility.MUTUALS, reloaded?.activity)
             assertEquals(Visibility.SELF, reloaded?.tierOf(DetailCategory.HEART_RATE))
@@ -77,7 +121,9 @@ class ActivityDefaultsPresenterTest {
     fun narrowingTheActivityDefaultCapsTheCategories() = runTest {
         fixture.activityDefaults = """{"visibility":"followers","details":{"calories":"followers"}}"""
         val repos = fixture.repos()
-        presenterTestOf({ ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults, repos.sharePrefs) }) {
+        presenterTestOf({
+            ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults, repos.sharePrefs, repos.activities)
+        }) {
             val defaults = awaitUntil { it.defaults != null }.defaults!!
             // A save only queues and shows the change (the outbox sends it), so `saving` may come and go between two states: wait for
             // the change itself.
@@ -92,7 +138,9 @@ class ActivityDefaultsPresenterTest {
     @Test
     fun aChangeOfflineShowsAtOnceSaysItsWaitingAndIsSentLater() = runTest {
         val repos = fixture.repos()
-        presenterTestOf({ ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults, repos.sharePrefs) }) {
+        presenterTestOf({
+            ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults, repos.sharePrefs, repos.activities)
+        }) {
             val loaded = awaitUntil { it.defaults != null }
             fixture.failWrites = true
             loaded.defaults!!.eventSink(VisibilityEvent.CategoryChanged(DetailCategory.HEART_RATE, Visibility.SELF))
@@ -114,7 +162,9 @@ class ActivityDefaultsPresenterTest {
         // A session whose grant lists the athlete's spaces but not the defaults record.
         fixture.scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}"
         val repos = fixture.repos()
-        presenterTestOf({ ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults, repos.sharePrefs) }) {
+        presenterTestOf({
+            ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults, repos.sharePrefs, repos.activities)
+        }) {
             awaitUntil { it.defaults != null }.defaults!!.eventSink(VisibilityEvent.ActivityChanged(Visibility.SELF))
             val failed = awaitUntil { it.error != null && !it.saving }
             assertEquals(UiError.Kind.SignInAgain, failed.error?.kind)
@@ -127,7 +177,9 @@ class ActivityDefaultsPresenterTest {
     @Test
     fun twoQuickChangesAreSentInOrder() = runTest {
         val repos = fixture.repos()
-        presenterTestOf({ ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults, repos.sharePrefs) }) {
+        presenterTestOf({
+            ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults, repos.sharePrefs, repos.activities)
+        }) {
             val defaults = awaitUntil { it.defaults != null }.defaults!!
             defaults.eventSink(VisibilityEvent.ActivityChanged(Visibility.SELF))
             awaitUntil { !it.saving && it.defaults?.activity == Visibility.SELF }
@@ -146,7 +198,9 @@ class ActivityDefaultsPresenterTest {
     @Test
     fun sharingWithOtherAppsStartsOffAndTurningItOnIsSavedToSelf() = runTest {
         val repos = fixture.repos()
-        presenterTestOf({ ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults, repos.sharePrefs) }) {
+        presenterTestOf({
+            ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults, repos.sharePrefs, repos.activities)
+        }) {
             val off = awaitUntil { it.shareWithOtherApps != null }
             assertEquals(false, off.shareWithOtherApps, "never set: off")
             assertTrue(off.canChangeSharing)
@@ -165,7 +219,9 @@ class ActivityDefaultsPresenterTest {
         // A session whose grant lists the athlete's spaces but not the share setting.
         fixture.scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}"
         val repos = fixture.repos()
-        presenterTestOf({ ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults, repos.sharePrefs) }) {
+        presenterTestOf({
+            ActivityDefaultsPresenter(FakeNavigator(ActivityDefaultsScreen), repos.defaults, repos.sharePrefs, repos.activities)
+        }) {
             val state = awaitUntil { it.defaults != null }
             assertFalse(state.canUseSharing)
             assertFalse(state.canChangeSharing)

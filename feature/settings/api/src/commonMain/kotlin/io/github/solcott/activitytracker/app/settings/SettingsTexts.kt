@@ -117,6 +117,27 @@ object SettingsTexts {
     val sharingExplanation: ExplanationText
         get() = ExplanationText(AppText.named("settings_sharing_line"), AppText.named("settings_sharing_more"))
 
+    /** The Other apps card's switch for following other apps' deletes. */
+    val followDeletes: AppText
+        get() = AppText.named("settings_follow_deletes")
+
+    /** What following other apps' deletes does (feed/formy-adoption), as one line and the rest under More. */
+    val followDeletesExplanation: ExplanationText
+        get() = ExplanationText(AppText.named("settings_follow_deletes_line"), AppText.named("settings_follow_deletes_more"))
+
+    /**
+     * What stands in for its explanation while it saves; else null. A session that must sign in again is told once, by the share switch
+     * above it, and this one is only held off.
+     */
+    fun followDeletesStatus(state: ActivityDefaultsState): AppText? = AppText.named("settings_saving").takeIf { state.savingFollowDeletes }
+
+    /** The Other apps card's row opening Bring in all (feed/formy-adoption): its title and the line under it. */
+    val bringInAll: AppText
+        get() = AppText.named("settings_bring_in_all")
+
+    val bringInAllLine: AppText
+        get() = AppText.named("settings_bring_in_all_line")
+
     /** What stands in for sharing's explanation while it applies: to sign in again, or that it is saving; else null. */
     fun sharingStatus(state: ActivityDefaultsState): AppText? =
         when {

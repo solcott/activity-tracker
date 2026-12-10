@@ -76,4 +76,18 @@ class ActivityVisibilityFormUiTest {
         onNodeWithText("Match the activity").performClick()
         assertEquals(listOf<VisibilityEvent>(VisibilityEvent.MatchActivity), events)
     }
+
+    /** feed/formy-adoption: another app's public copy is named under the choices, with More; an unnamed app is "Another app". */
+    @Test
+    fun anotherAppsPublicCopyIsNamedUnderTheChoices() = runComposeUiTest {
+        var shown by mutableStateOf(fields.copy(keptPublicBy = "Kimbia"))
+        setContent { AppPreview { ActivityVisibilityForm(shown) } }
+        onNodeWithText("Kimbia keeps this workout public, whatever you choose here.").assertExists()
+        onNodeWithText("More").performClick()
+        onNodeWithText("delete or change it in Kimbia", substring = true).assertExists()
+        shown = fields.copy(keptPublicBy = "")
+        onNodeWithText("Another app keeps this workout public, whatever you choose here.").assertExists()
+        shown = fields
+        onNodeWithText("keeps this workout public", substring = true).assertDoesNotExist()
+    }
 }

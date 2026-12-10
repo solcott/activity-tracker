@@ -35,4 +35,4 @@ private fun ActivityDefaultsSharing(@PreviewParameter(ActivityDefaultsSharingSta
 
 class ActivityDefaultsSharingStates : OtherSamples<ActivityDefaultsState>(ActivityDefaultsSamples.all.filterKeys { it in SHARING })
 
-private val SHARING = setOf("sharing", "sharingSignInAgain")
+private val SHARING = setOf("sharing", "sharingSignInAgain", "followDeletesOff", "bringInAll")

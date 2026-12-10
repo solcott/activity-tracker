@@ -37,6 +37,7 @@ import io.github.solcott.activitytracker.app.ui.ChoiceOptions
 import io.github.solcott.activitytracker.app.ui.DiscardChangesDialog
 import io.github.solcott.activitytracker.app.ui.EditFormScaffold
 import io.github.solcott.activitytracker.app.ui.ErrorText
+import io.github.solcott.activitytracker.app.ui.KeptPublicNote
 import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
@@ -230,6 +231,8 @@ private fun Audience(fields: VisibilityFields, waiting: Boolean, enabled: Boolea
                 )
             }
         }
+        // Another app's public copy stays whatever is chosen here (feed/formy-adoption): said first, under the card.
+        KeptPublicNote(fields, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
         AppSectionFooter(VisibilityTexts.activityNote(fields).string(), Modifier.padding(top = 8.dp))
         if (waiting) {
             AppSectionFooter(

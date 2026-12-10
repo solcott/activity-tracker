@@ -11,11 +11,16 @@ import io.github.solcott.activitytracker.activityfile.FoundFile
 import io.github.solcott.activitytracker.activityfile.ImportSource
 import io.github.solcott.activitytracker.activityfile.ImportedFile
 import io.github.solcott.activitytracker.activityfile.SourceFile
+import io.github.solcott.activitytracker.activityfile.TimeZones
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.activity.ActivityManager
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
+import io.github.solcott.activitytracker.data.activity.AlreadyBroughtInException
 import io.github.solcott.activitytracker.data.activity.BulkWrites
 import io.github.solcott.activitytracker.data.activity.DraftSource
+import io.github.solcott.activitytracker.data.activity.FormyDraft
+import io.github.solcott.activitytracker.data.activity.SharedActivity
+import io.github.solcott.activitytracker.data.activity.SharedActivityGoneException
 import io.github.solcott.activitytracker.data.activity.UploadSource
 import io.github.solcott.activitytracker.data.db.ImportSaveEntity
 import io.github.solcott.activitytracker.data.db.ImportSaveItemEntity
@@ -28,6 +33,8 @@ import io.github.solcott.activitytracker.data.importsave.NewImportSave
 import io.github.solcott.activitytracker.data.importsave.PlannedActivity
 import io.github.solcott.activitytracker.data.importsave.PlannedChoices
 import io.github.solcott.activitytracker.data.importsave.PlannedInto
+import io.github.solcott.activitytracker.data.importsave.PlannedShared
+import io.github.solcott.activitytracker.data.importsave.SHARED_SOURCE
 import io.github.solcott.activitytracker.data.importsave.SaveSource
 import io.github.solcott.activitytracker.data.importsave.decodePath
 import io.github.solcott.activitytracker.data.importsave.encodePath
@@ -80,6 +87,7 @@ internal fun newBatchSave(
                 startedAt = item.summary.startedAt.toEpochMilliseconds(),
                 into = into,
                 combinedRkey = combinedRkey,
+                shared = file.shared,
             )
         items +=
             ImportSaveItemEntity(
@@ -89,7 +97,8 @@ internal fun newBatchSave(
                 sourceIdx = file.ref.source,
                 pathJson = encodePath(file.ref.path),
                 entry = item.entry,
-                rkey = keptRkeys[index] ?: Tid.next(),
+                // A shared workout is brought in at its own record's rkey (feed/formy-adoption).
+                rkey = file.shared?.uri?.rkey ?: keptRkeys[index] ?: Tid.next(),
                 planJson = planned.encode(),
                 groupKey = groupKey,
             )
@@ -125,7 +134,8 @@ internal suspend fun withFormyRkeys(
     val open =
         save.items.mapNotNull { item ->
             val planned = PlannedActivity.decode(item.planJson)
-            if (item.groupKey != null || item.batchIndex in keptIndexes || planned.zone != null) return@mapNotNull null
+            val fixed = item.groupKey != null || item.batchIndex in keptIndexes || planned.zone != null || planned.shared != null
+            if (fixed) return@mapNotNull null
             item to ActivityDraft.fromImport(scan.items[item.batchIndex].summary, planned.type, planned.title)
         }
     val reused =
@@ -208,12 +218,20 @@ class BatchSaveRunner(
         val sources = store.open(batchId)
         try {
             val pending = store.pending(batchId)
-            val (reachable, unreachable) = pending.partition { sources.getOrNull(it.sourceIdx) is SaveSource.Open }
+            // A shared workout's item names no file: it's read again from the PDS (feed/formy-adoption).
+            val (reachable, unreachable) =
+                pending.partition { it.sourceIdx == SHARED_SOURCE || sources.getOrNull(it.sourceIdx) is SaveSource.Open }
             // A file kept but gone (deleted, access revoked) is skipped, as a file that vanished before saving is; one never kept stops the
             // save, since the file may still be there to pick again.
             skip(batchId, unreachable.filter { sources.getOrNull(it.sourceIdx) !is SaveSource.NotKept })
             val drafting =
-                PlanDrafting(BatchReader(sources.map { (it as? SaveSource.Open)?.source ?: Unreachable }, files), files, choices, batchId)
+                PlanDrafting(
+                    BatchReader(sources.map { (it as? SaveSource.Open)?.source ?: Unreachable }, files),
+                    files,
+                    choices,
+                    batchId,
+                    readShared = ::readShared,
+                )
             for (group in reachable.filter { it.groupKey != null }.groupBy { it.groupKey }.values) {
                 if (store.isCancelled(batchId)) throw SaveCancelled()
                 saveGroup(batchId, drafting, group)
@@ -248,6 +266,7 @@ class BatchSaveRunner(
         } else if (drafts.size == 1) {
             activities.publishAll(drafts)
         }
+        broughtIn(read.filter { it.draft != null }.map { it.item })
         store.markDone(batchId, read.filter { it.draft != null }.map { it.item.position })
         store.counted(batchId)
     }
@@ -264,7 +283,29 @@ class BatchSaveRunner(
                 }
             }
         }
-        activities.publishBatch(bulk, drain = false) { _, uri -> store.markDone(batchId, listOfNotNull(byRkey[uri.rkey]?.position)) }
+        activities.publishBatch(bulk, drain = false) { _, uri ->
+            val item = byRkey[uri.rkey]
+            broughtIn(listOfNotNull(item))
+            store.markDone(batchId, listOfNotNull(item?.position))
+        }
+    }
+
+    /**
+     * A shared workout read again from the athlete's PDS, record then attached file: null when it's gone, no longer a valid record, or
+     * already brought in (another device, a stale page), so it's skipped. A failed read throws, so the run stops and retries later.
+     */
+    private suspend fun readShared(shared: PlannedShared, zone: TimeZone): SharedActivity? =
+        try {
+            activities.readShared(shared.uri, files, zone).also { activities.requireFreeRkey(it.rkey) }
+        } catch (_: SharedActivityGoneException) {
+            null
+        } catch (_: AlreadyBroughtInException) {
+            null
+        }
+
+    /** Hides the shared copies of [items] that brought one in, until the AppView indexes ours (feed/formy-adoption). */
+    private fun broughtIn(items: List<ImportSaveItemEntity>) {
+        items.forEach { item -> PlannedActivity.decode(item.planJson).shared?.let { activities.broughtIn(it.uri) } }
     }
 
     /** Marks [items] skipped, each listed in the upload queue as a file that couldn't be read again. */
@@ -301,6 +342,8 @@ internal class PlanDrafting(
     private val files: ActivityFileReader,
     private val choices: PlannedChoices,
     private val batchId: String,
+    /** Reads a shared workout again (feed/formy-adoption); null when it's to be skipped. */
+    private val readShared: suspend (PlannedShared, TimeZone) -> SharedActivity? = { _, _ -> null },
 ) {
     private val originals = mutableMapOf<EntryRef, SourceFile?>()
     private val remaining = mutableMapOf<EntryRef, Int>()
@@ -320,7 +363,9 @@ internal class PlanDrafting(
      * null for one whose file can't be read again.
      */
     suspend fun each(items: List<ImportSaveItemEntity>, onDraft: suspend (ImportSaveItemEntity, ActivityDraft?) -> Unit) {
-        val byFile = items.groupBy { it.ref }
+        val (shared, fromFiles) = items.partition { it.sourceIdx == SHARED_SOURCE }
+        shared.forEach { item -> onDraft(item, sharedDraft(item)) }
+        val byFile = fromFiles.groupBy { it.ref }
         byFile.forEach { (ref, of) -> remaining[ref] = (remaining[ref] ?: 0) + of.size }
         val done = mutableSetOf<EntryRef>()
         reader.readEach(byFile.keys) { ref, result ->
@@ -348,6 +393,26 @@ internal class PlanDrafting(
             remaining.remove(ref)
             originals.remove(ref)
         } else remaining[ref] = left
+    }
+
+    /** A shared workout's draft, from its record and attached file read again, as planned and at its own rkey. */
+    private suspend fun sharedDraft(item: ImportSaveItemEntity): ActivityDraft? {
+        val plan = PlannedActivity.decode(item.planJson)
+        val zone = plan.zone?.let(TimeZone::of) ?: TimeZones.device()
+        val shared = plan.shared?.let { readShared(it, zone) } ?: return null
+        val kept = shared.read.kept.takeUnless { plan.originalTooLarge }
+        val draft =
+            importDraft(shared.read.activity, plan.type, plan.title, choices.training, emptyList(), kept?.let { DraftSource(it) })
+                // The record's description is the athlete's own words, written to share.
+                .copy(
+                    description = plan.description ?: shared.read.activity.description,
+                    gear = choices.gear,
+                    importBatch = batchId,
+                    rkey = shared.rkey,
+                    clubsHidden = choices.clubsHidden,
+                )
+                .withVisibility(plan.visibilityChoice)
+        return FormyDraft.overlay(draft, shared.record, shared.rkey, fromFile = shared.read.fallback == null)
     }
 
     private suspend fun draft(item: ImportSaveItemEntity, found: FoundFile, read: ImportedFile): ActivityDraft? {

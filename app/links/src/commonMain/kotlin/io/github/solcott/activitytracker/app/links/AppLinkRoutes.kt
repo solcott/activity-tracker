@@ -158,7 +158,7 @@ object AppLinkRoutes {
                     listOf(MANUAL) -> here(ManualActivityScreen)
                     else -> null
                 }
-            IMPORT -> here(ImportActivityScreen(query[COMBINE_INTO])).takeIf { rest.isEmpty() }
+            IMPORT -> here(ImportActivityScreen(query[COMBINE_INTO], query[SHARED], query[BRING_IN] == ALL)).takeIf { rest.isEmpty() }
             SETTINGS -> settings(rest, query)?.let { LinkPlan(LinkTab.You, it) }
             else -> null
         }
@@ -270,7 +270,12 @@ object AppLinkRoutes {
             UploadsScreen -> AppLink.of(UPLOADS)
             RecordScreen -> AppLink.of(RECORD)
             ManualActivityScreen -> AppLink.of(RECORD, MANUAL)
-            is ImportActivityScreen -> AppLink.of(IMPORT, query = mapOf(COMBINE_INTO to screen.combineInto))
+            is ImportActivityScreen ->
+                AppLink.of(
+                    IMPORT,
+                    query =
+                        mapOf(COMBINE_INTO to screen.combineInto, SHARED to screen.shared, BRING_IN to ALL.takeIf { screen.bringInAll }),
+                )
             else -> settingsLink(screen)
         }
 
@@ -602,6 +607,9 @@ object AppLinkRoutes {
     private const val BOARD = "board"
     private const val SPORT = "sport"
     private const val COMBINE_INTO = "combineInto"
+    private const val SHARED = "shared"
+    private const val BRING_IN = "bring-in"
+    private const val ALL = "all"
     private const val MOUNT_ON = "mountOn"
     private const val REPLACING = "replacing"
 }

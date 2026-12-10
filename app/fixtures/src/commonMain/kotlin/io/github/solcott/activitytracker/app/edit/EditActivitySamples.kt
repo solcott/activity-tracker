@@ -158,6 +158,8 @@ object EditActivitySamples {
                 "confirmNarrowing" to twoChanges.copy(confirmNarrowing = true),
                 "confirmCoreCharts" to twoChanges.copy(confirmCoreCharts = Visibility.FOLLOWERS),
                 "visibilityWaiting" to full.copy(visibilityWaiting = true),
+                // Brought in from Kimbia, whose public copy stays whatever is chosen here (feed/formy-adoption).
+                "keptPublic" to full.copy(visibility = full.visibility?.copy(keptPublicBy = "Kimbia")),
             )
 
     private const val LONG_REPEATS = 80

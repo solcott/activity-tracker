@@ -57,3 +57,11 @@ private fun ActivityDetailNoCards() {
 private fun ActivityDetailShared() {
     ScreenPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("shared")) }
 }
+
+/** The athlete's own shared workout (feed/formy-adoption): the From card's Bring into the app under the read-only line. */
+@PreviewTest
+@Preview(name = "tallPhone", widthDp = 400, heightDp = 1_400, device = SCREENSHOT_DEVICE)
+@Composable
+private fun ActivityDetailOwnShared() {
+    ScreenPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("ownShared")) }
+}

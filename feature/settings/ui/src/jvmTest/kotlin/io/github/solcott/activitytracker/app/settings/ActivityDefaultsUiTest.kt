@@ -82,4 +82,26 @@ class ActivityDefaultsUiTest {
         onNodeWithText("Sign in again to share with other apps.").performScrollTo().assertExists()
         onNodeWithText("Share Public activities with other apps").assertIsNotEnabled()
     }
+
+    /** feed/formy-adoption: the Other apps card offers Bring in all only while there's a shared workout to bring in. */
+    @Test
+    fun bringInAllShowsOnlyWhenOfferedAndOpensTheImport() = runComposeUiTest {
+        val events = mutableListOf<ActivityDefaultsEvent>()
+        var state by mutableStateOf(ActivityDefaultsSamples.default.copy(eventSink = { events += it }))
+        setContent { AppPreview { ActivityDefaultsUi(state) } }
+        onNodeWithText("Bring in workouts from other apps").assertDoesNotExist()
+        state = ActivityDefaultsSamples.all.getValue("bringInAll").copy(eventSink = { events += it })
+        onNodeWithText("Bring in workouts from other apps").performScrollTo().performClick()
+        assertEquals(ActivityDefaultsEvent.BringInAll, events.last())
+    }
+
+    /** feed/formy-adoption: following other apps' deletes is a switch in Other apps, on by default, that sends the choice. */
+    @Test
+    fun followingDeletesIsOnByDefaultAndTurnsOff() = runComposeUiTest {
+        val events = mutableListOf<ActivityDefaultsEvent>()
+        setContent { AppPreview { ActivityDefaultsUi(ActivityDefaultsSamples.default.copy(eventSink = { events += it })) } }
+        onNodeWithText("When you delete a workout in the app that shared it", substring = true).performScrollTo().assertExists()
+        onNodeWithText("Delete here when deleted in another app").performScrollTo().performClick()
+        assertEquals(ActivityDefaultsEvent.FollowDeletesChanged(false), events.last())
+    }
 }

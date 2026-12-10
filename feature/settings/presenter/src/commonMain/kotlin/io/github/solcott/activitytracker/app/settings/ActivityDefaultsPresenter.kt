@@ -11,9 +11,11 @@ import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.launchAction
+import io.github.solcott.activitytracker.app.record.ImportActivityScreen
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityDefaults
+import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.SharePrefsRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import kotlinx.coroutines.flow.combine
@@ -24,6 +26,7 @@ fun ActivityDefaultsPresenter(
     navigator: Navigator,
     defaults: ActivityDefaults,
     sharePrefs: SharePrefsRepository,
+    activities: ActivityRepository,
 ): ActivityDefaultsState {
     var error by remember { mutableStateOf<UiError?>(null) }
     val flights = rememberSingleFlight()
@@ -32,7 +35,14 @@ fun ActivityDefaultsPresenter(
         remember(defaults, sharePrefs) { combine(defaults.waiting, sharePrefs.waiting) { a, b -> a || b } }.collectAsState(false)
     val sharing by remember(sharePrefs) { sharePrefs.current }.collectAsState()
     // Read again on opening: another device may have changed it.
-    LaunchedEffect(sharePrefs) { runSuspendCatching { sharePrefs.refresh() } }
+    val followDeletes by remember(sharePrefs) { sharePrefs.followDeletes }.collectAsState()
+    LaunchedEffect(sharePrefs) {
+        runSuspendCatching { sharePrefs.refresh() }
+        runSuspendCatching { sharePrefs.refreshFollowDeletes() }
+    }
+    // One page of the athlete's shared workouts decides whether Bring in all is offered; a failed read just leaves it out.
+    var offersBringInAll by remember { mutableStateOf(false) }
+    LaunchedEffect(activities) { offersBringInAll = runSuspendCatching { activities.hasSharedToBringIn() }.getOrDefault(false) }
     return ActivityDefaultsState(
         settings.fields,
         settings.saving,
@@ -41,9 +51,18 @@ fun ActivityDefaultsPresenter(
         shareWithOtherApps = sharing,
         canUseSharing = sharePrefs.canUse,
         savingSharing = flights.isRunning(SHARING_KEY),
+        offersBringInAll = offersBringInAll,
+        followDeletes = followDeletes,
+        savingFollowDeletes = flights.isRunning(FOLLOW_KEY),
     ) { event ->
         when (event) {
             ActivityDefaultsEvent.Back -> navigator.pop()
+            is ActivityDefaultsEvent.FollowDeletesChanged ->
+                if (event.on != followDeletes) {
+                    error = null
+                    flights.launchAction(FOLLOW_KEY, UiError.Kind.SaveSettings, { error = it }) { sharePrefs.saveFollowDeletes(event.on) }
+                }
+            ActivityDefaultsEvent.BringInAll -> navigator.goTo(ImportActivityScreen(bringInAll = true))
             is ActivityDefaultsEvent.SharingChanged ->
                 if (event.on != sharing) {
                     error = null
@@ -54,3 +73,4 @@ fun ActivityDefaultsPresenter(
 }
 
 private val SHARING_KEY = ActivityDefaultsEvent.SharingChanged::class
+private val FOLLOW_KEY = ActivityDefaultsEvent.FollowDeletesChanged::class

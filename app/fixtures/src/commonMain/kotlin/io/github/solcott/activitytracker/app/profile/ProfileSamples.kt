@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.app.fixtures.fakeAdoptedPost
 import io.github.solcott.activitytracker.app.fixtures.fakeProfile
 import io.github.solcott.activitytracker.app.fixtures.fakeProfileBasic
+import io.github.solcott.activitytracker.app.fixtures.fakeSharedActivity
 import io.github.solcott.activitytracker.app.fixtures.fakeVotedPost
 import io.github.solcott.activitytracker.app.fixtures.pagedSamples
 import io.github.solcott.activitytracker.app.people.RowFollows
@@ -38,6 +39,7 @@ import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.io.bytestring.ByteString
 
 object ProfileSamples {
@@ -188,6 +190,18 @@ object ProfileSamples {
                     ),
                 "warned" to state(ContentStates.loaded(profile.copy(labels = listOf(LabelView(labeler, value = "!warn"))))),
                 "hidden" to state(ContentStates.loaded(profile.copy(labels = listOf(LabelView(labeler, value = "!hide"))))),
+                // Her own list holds two workouts other apps shared: the Bring in all banner leads it (feed/formy-adoption).
+                "ownShared" to
+                    own.copy(
+                        activities =
+                            ContentStates.loaded(
+                                (listOf(
+                                        fakeSharedActivity(rkey = "3kshared1", app = "Kimbia"),
+                                        fakeSharedActivity(rkey = "3kshared2", app = "Treeline", dateOnly = true),
+                                    ) + FeedSamples.activities)
+                                    .toImmutableList(),
+                            ),
+                    ),
                 "actionFailed" to loaded.copy(error = UiError(UiError.Kind.UpdateFollow, DataError.Network)),
             )
         }

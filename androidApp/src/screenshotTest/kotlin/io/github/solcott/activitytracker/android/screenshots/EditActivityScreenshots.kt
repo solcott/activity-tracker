@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.android.screenshots
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import com.android.tools.screenshot.PreviewTest
 import io.github.solcott.activitytracker.app.edit.EditActivitySamples
@@ -22,4 +23,12 @@ private fun EditActivityStates(@PreviewParameter(EditActivityStates::class) stat
     ScreenPreview { EditActivityUi(state) }
 }
 
-class EditActivityStates : OtherSamples<EditActivityState>(EditActivitySamples.all + (EditActivitySamples.variants - "full"))
+class EditActivityStates : OtherSamples<EditActivityState>(EditActivitySamples.all + (EditActivitySamples.variants - "full" - "keptPublic"))
+
+/** Brought in from another app (feed/formy-adoption): the ink line under Who sees it, a tall phone to reach the card. */
+@PreviewTest
+@Preview(name = "tallPhone", widthDp = 400, heightDp = 1_800, device = SCREENSHOT_DEVICE)
+@Composable
+private fun EditActivityKeptPublic() {
+    ScreenPreview { EditActivityUi(EditActivitySamples.variants.getValue("keptPublic")) }
+}

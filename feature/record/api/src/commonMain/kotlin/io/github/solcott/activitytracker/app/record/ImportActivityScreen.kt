@@ -38,9 +38,13 @@ import kotlinx.io.bytestring.ByteString
 /**
  * Import activities from FIT, GPX, TCX or Shearwater dive files, UDDF or Subsurface logbooks, gzipped or not, or zips of them (a Strava or
  * Garmin Connect account export among them), several at once. With [combineInto], the AT-URI of the athlete's own activity, the one file
- * picked is another recording of it ("Add a recording…"): it's saved and combined with that activity.
+ * picked is another recording of it ("Add a recording…"): it's saved and combined with that activity. With [shared], the AT-URI of one of
+ * the athlete's shared activities (another app's `space.for-my.activity`), no file is picked: the shared record, with its attached file
+ * when it has one, is the preview, and saving brings it into the app at its rkey (feed/formy-adoption). With [bringInAll], the batch is
+ * every shared workout from other apps not brought in yet (Bring in all), each brought in at its own rkey.
  */
-@CircuitSerializable(SessionScope::class) data class ImportActivityScreen(val combineInto: String? = null) : Screen
+@CircuitSerializable(SessionScope::class)
+data class ImportActivityScreen(val combineInto: String? = null, val shared: String? = null, val bringInAll: Boolean = false) : Screen
 
 @Immutable
 data class ImportActivityState(
@@ -123,6 +127,8 @@ data class ImportActivityState(
     val trimKept: String? = null,
     /** A duplicate, or the recording being added, opened beside what it repeats (feed/duplicate-compare); null when none is. */
     val compare: DuplicateCompare? = null,
+    /** Bringing in another app's shared activity ([ImportActivityScreen.shared]): where it comes from; null for a picked file. */
+    val shared: SharedImport? = null,
     val eventSink: (ImportActivityEvent) -> Unit,
 ) : CircuitUiState, PublishesNew {
     /** Files have been read: the screen offers Choose other files, and errors are saving's. */
@@ -215,6 +221,22 @@ data class ImportActivityState(
                 ?.let { ImportActivityTexts.defaultTitles(it) { title -> ImportActivityTexts.defaultTitle(title).resolve(source) } }
                 .orEmpty(),
         )
+}
+
+/**
+ * Another app's shared activity being brought in (feed/formy-adoption): the app's [appName] (null: "Another app"), shown on the From card
+ * above the form, and why the preview holds only the record's summary, if it does ([note]); [loading] until the record is read.
+ */
+@Immutable data class SharedImport(val appName: String? = null, val note: SharedImportNote? = null, val loading: Boolean = false)
+
+/** Why a brought-in preview holds only the shared record's summary. */
+enum class SharedImportNote {
+    /** The record has no file attached: no charts, laps or segment matching. */
+    NoFile,
+    /** Its attached file is over the size the app reads. */
+    TooLarge,
+    /** Its attached file couldn't be read. */
+    Unreadable,
 }
 
 /** Which of its panels the import screen shows ([ImportActivityState.panel]). */
@@ -542,6 +564,9 @@ sealed interface ImportActivityEvent {
 
     /** Search the athlete's log for duplicates again, after it couldn't all be read (feed/import-duplicates). */
     data object RetryDuplicateCheck : ImportActivityEvent
+
+    /** Read the shared activity being brought in again, after it couldn't be read (feed/formy-adoption). */
+    data object RetryShared : ImportActivityEvent
 
     /** The athlete read that an import stopped, and dismissed the notice; it stays in the upload queue with what it saved. */
     data class StoppedImportDismissed(val batchId: String) : ImportActivityEvent

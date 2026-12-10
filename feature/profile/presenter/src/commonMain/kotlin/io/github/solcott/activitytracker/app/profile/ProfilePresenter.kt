@@ -20,6 +20,7 @@ import io.github.solcott.activitytracker.app.mapContent
 import io.github.solcott.activitytracker.app.moderation.rememberRevealed
 import io.github.solcott.activitytracker.app.posts.rememberPostEventSink
 import io.github.solcott.activitytracker.app.posts.rememberQuoting
+import io.github.solcott.activitytracker.app.record.ImportActivityScreen
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberRetainedExtra
 import io.github.solcott.activitytracker.app.rememberSingleFlight
@@ -208,6 +209,10 @@ fun ProfilePresenter(
 
             is ProfileEvent.SelectTab -> {
                 tab = event.tab
+            }
+
+            ProfileEvent.BringInAll -> {
+                navigator.goTo(ImportActivityScreen(bringInAll = true))
             }
 
             is ProfileEvent.Post -> {

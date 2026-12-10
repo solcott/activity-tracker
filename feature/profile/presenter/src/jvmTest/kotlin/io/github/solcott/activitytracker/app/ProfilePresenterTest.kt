@@ -20,6 +20,7 @@ import io.github.solcott.activitytracker.app.profile.ProfileEvent
 import io.github.solcott.activitytracker.app.profile.ProfilePresenter
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.profile.ProfileState
+import io.github.solcott.activitytracker.app.record.ImportActivityScreen
 import io.github.solcott.activitytracker.app.report.ReportOuterEvent
 import io.github.solcott.activitytracker.app.report.ReportingEvent
 import io.github.solcott.activitytracker.app.segment.StarredSegmentsScreen
@@ -584,6 +585,16 @@ class ProfilePresenterTest {
             cancelAndIgnoreRemainingEvents()
         }
         assertEquals(reads, ownReads, "someone else's profile never reads the viewer's own details")
+    }
+
+    /** feed/formy-adoption: the banner's Bring in opens the batch import of every shared workout not in the app yet. */
+    @Test
+    fun bringInAllOpensTheSharedBatch() = runTest {
+        presenterTestOf(presenter(actor = alice.value)) {
+            awaitUntil { it.isSelf }.eventSink(ProfileEvent.BringInAll)
+            assertEquals(ImportActivityScreen(bringInAll = true), navigator.awaitNextScreen())
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
     @Test

@@ -39,6 +39,11 @@ data class VisibilityFields(
      * no club, or the defaults page).
      */
     val clubsShown: Boolean? = null,
+    /**
+     * The app whose public copy of this workout stays whatever is chosen here (feed/formy-adoption): its name, empty when it has none to
+     * show ("Another app"), or null when no other app's copy is public. The pickers say so under their choices.
+     */
+    val keptPublicBy: String? = null,
     val eventSink: (VisibilityEvent) -> Unit = {},
 ) {
     /** What the activity may be shown to: every visibility, widest first. */

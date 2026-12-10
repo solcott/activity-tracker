@@ -598,6 +598,16 @@ object ImportActivitySamples {
                 "saving" to read.copy(saving = true),
                 "saveFailed" to read.copy(error = UiError(UiError.Kind.SaveActivity)),
                 "loadFailed" to state(false, null).copy(error = UiError(UiError.Kind.ReadActivityFile)),
+                // Bringing another app's shared workout in (feed/formy-adoption): read from its file, or only its summary.
+                "shared" to
+                    read.copy(shared = SharedImport(appName = "Kimbia"), visibility = read.visibility.copy(keptPublicBy = "Kimbia")),
+                "sharedSummaryOnly" to
+                    read.copy(
+                        preview = read.preview?.copy(fileName = ""),
+                        shared = SharedImport(appName = "Kimbia", note = SharedImportNote.NoFile),
+                    ),
+                "sharedReading" to state(false, null).copy(shared = SharedImport(appName = "Kimbia", loading = true)),
+                "sharedReadFailed" to state(false, null).copy(shared = SharedImport(), error = UiError(UiError.Kind.ReadSharedActivity)),
                 "batchPreview" to batchPreview,
                 "batchChecking" to batchState(mixed).copy(duplicateCheck = DuplicateCheck.Failed),
                 "savedSuggestions" to

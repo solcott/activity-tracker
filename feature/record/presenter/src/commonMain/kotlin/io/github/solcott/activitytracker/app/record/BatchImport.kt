@@ -12,9 +12,13 @@ import io.github.solcott.activitytracker.activityfile.summary
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.activity.ActivityMatch
 import io.github.solcott.activitytracker.data.activity.DuplicateOf
+import io.github.solcott.activitytracker.data.activity.FormyDraft
 import io.github.solcott.activitytracker.data.activity.OwnActivity
+import io.github.solcott.activitytracker.data.activity.SharedWorkout
 import io.github.solcott.activitytracker.data.activity.UploadSource
 import io.github.solcott.activitytracker.data.activity.VisibilityChoice
+import io.github.solcott.activitytracker.data.importsave.PlannedShared
+import io.github.solcott.activitytracker.data.importsave.SHARED_SOURCE
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Tid
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
@@ -23,13 +27,15 @@ import io.github.solcott.activitytracker.lexicon.app.TrainingDetails
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.known
 import io.github.solcott.activitytracker.lexicon.app.narrower
+import io.github.solcott.activitytracker.lexicon.formy.FormyActivityRecord
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
-/** A file a batch read activities from: [ref] finds it again. */
+/** A file a batch read activities from: [ref] finds it again, or for a shared workout [shared] does. */
 internal class BatchFile(
     val ref: EntryRef,
     val name: String,
@@ -38,6 +44,8 @@ internal class BatchFile(
     val originalTooLarge: Boolean,
     /** Its times have no zone, so the athlete places it. */
     val zoneless: Boolean,
+    /** Another app's shared workout it stands for (feed/formy-adoption), read again from the PDS; null for a picked file. */
+    val shared: PlannedShared? = null,
 ) {
     /** At most what its original keeps on this device until uploaded: none when it's too large to keep. */
     val originalBytes: Long
@@ -112,6 +120,35 @@ internal suspend fun BatchReader.collect(onProgress: (ReadProgress) -> Unit): Sc
         exports.map { (kind, privacy) -> BatchExport(kind, privacy) },
     )
 }
+
+/**
+ * Another apps' shared [workouts] as a batch (feed/formy-adoption): one stand-in file per workout, named by the app that wrote it, and its
+ * summary as the item, so the duplicate search and the in-batch check run as for files. Each is read in full (record, then attached file)
+ * only when it's opened or saved.
+ */
+internal fun sharedBatch(workouts: List<SharedWorkout>, zone: TimeZone): ScannedBatch {
+    val files = workouts.map { workout ->
+        val size = FormyDraft.attachedFile(workout.record)?.file?.size ?: 0L
+        BatchFile(
+            ref = EntryRef(SHARED_SOURCE),
+            name = appHost(workout.record),
+            size = size,
+            originalTooLarge = size > FormyDraft.MAX_FILE_BYTES,
+            zoneless = false,
+            shared = PlannedShared(workout.uri, workout.cid),
+        )
+    }
+    val items = workouts.mapIndexed { index, workout ->
+        val summary = FormyDraft.summary(workout.record, zone)
+        val draft = ActivityDraft.fromImport(summary, summary.type, null)
+        BatchItem(index, 0, summary, export = null, draft.heldCategories(), draft.hasRunningForm)
+    }
+    return ScannedBatch(files, items.sortedBy { it.summary.startedAt }, persistentListOf(), ignored = 0, exports = emptyList())
+}
+
+/** The host of the app that wrote [record], from its client id ("kimbia.app"); empty when it names none. */
+private fun appHost(record: FormyActivityRecord): String =
+    record.createdWith?.clientId?.substringAfter("://")?.substringBefore('/').orEmpty()
 
 /** The batch's items placed in their files' zones: [zoneOf] a file index, for a zone-less file. */
 internal fun ScannedBatch.placed(zoneOf: (Int) -> TimeZone): List<ImportedActivity> = items.map { item ->
@@ -323,5 +360,6 @@ internal class BatchChoices(
 /** What the upload queue names a batch's import by (feed/batch-import): the exports recognized, else the files. */
 internal val ScannedBatch.uploadSource: UploadSource
     get() =
-        if (exports.isNotEmpty()) UploadSource.Export(exports.map { it.kind.name })
+        if (files.isNotEmpty() && files.all { it.shared != null }) UploadSource.Shared(files.size)
+        else if (exports.isNotEmpty()) UploadSource.Export(exports.map { it.kind.name })
         else UploadSource.Files(files.firstOrNull()?.name.orEmpty(), files.size)

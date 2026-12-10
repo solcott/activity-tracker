@@ -27,43 +27,43 @@ class RecordTextNamesTest {
         val units = UnitSystem.Metric
         val states = ImportActivitySamples.all.values + ImportActivitySamples.variants.values + ImportActivitySamples.batchPreview
         val texts =
-            listOf(
-                t.hint,
-                t.cancel,
-                t.retry,
-                t.originalTooLarge,
-                t.savingTitle,
-                t.viewUploads,
-                t.stoppedDismiss,
-                t.thresholdsHeading,
-                t.tooFar,
-                t.detailsHint,
-                t.batchVisibilityHeading,
-                t.bulkHeading,
-                t.itemTitle,
-                t.itemDone,
-                t.itemTitleLabel,
-                t.compareThis,
-                t.batchSavedTitle,
-                t.suggestionsTitle,
-                t.suggestionsExplained,
-                t.suggestionCombine,
-                t.savedDone,
-                t.timeZone,
-                t.afterTitle,
-                t.afterLinksNotSaved,
-                t.afterDone,
-                t.pastApply,
-                t.pastSkip,
-                t.newDevicesTitle,
-                t.newDevicesHelp,
-                t.deviceNameLabel,
-                t.deviceTypeLabel,
-                t.deviceKindLabel,
-                t.deviceMountLabel,
-                t.deviceCollectionsLabel,
-                t.profileLinkHelp,
-            ) +
+            sharedTexts() +
+                listOf(
+                    t.hint,
+                    t.cancel,
+                    t.retry,
+                    t.savingTitle,
+                    t.viewUploads,
+                    t.stoppedDismiss,
+                    t.thresholdsHeading,
+                    t.tooFar,
+                    t.detailsHint,
+                    t.batchVisibilityHeading,
+                    t.bulkHeading,
+                    t.itemTitle,
+                    t.itemDone,
+                    t.itemTitleLabel,
+                    t.compareThis,
+                    t.batchSavedTitle,
+                    t.suggestionsTitle,
+                    t.suggestionsExplained,
+                    t.suggestionCombine,
+                    t.savedDone,
+                    t.timeZone,
+                    t.afterTitle,
+                    t.afterLinksNotSaved,
+                    t.afterDone,
+                    t.pastApply,
+                    t.pastSkip,
+                    t.newDevicesTitle,
+                    t.newDevicesHelp,
+                    t.deviceNameLabel,
+                    t.deviceTypeLabel,
+                    t.deviceKindLabel,
+                    t.deviceMountLabel,
+                    t.deviceCollectionsLabel,
+                    t.profileLinkHelp,
+                ) +
                 listOf(true, false).flatMap { listOf(t.title(it), t.pick(it), t.save(it), t.uploadingNote(it)) } +
                 PartOfDay.entries.map { t.defaultTitle(DefaultTitle(it, ActivityType(Sport.RIDE))) } +
                 DuplicateAction.entries.map(t::action) +
@@ -76,6 +76,20 @@ class RecordTextNamesTest {
         val plurals = Res.allPluralStringResources.keys
         val missing = texts.flatMap(::names).distinct().filterNot { it in strings || it in plurals }
         assertTrue(missing.isEmpty(), "No string for $missing")
+    }
+
+    /** What bringing in another app's shared workout says (feed/formy-adoption). */
+    private fun sharedTexts(): List<AppText> {
+        val t = ImportActivityTexts
+        return SharedImportNote.entries.map(t::sharedNote) +
+            listOf(
+                t.originalTooLarge,
+                t.sharedExplained,
+                t.sharedReading,
+                t.sharedFrom(SharedImport()),
+                t.sharedFrom(SharedImport(appName = "Kimbia")),
+                AppText.named("import_from_another_app"),
+            )
     }
 
     @Test

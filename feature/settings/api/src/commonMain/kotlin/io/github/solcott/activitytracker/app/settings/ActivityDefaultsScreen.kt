@@ -26,6 +26,17 @@ data class ActivityDefaultsState(
     /** Whether this session can change it: false for one signed in before its `space:` grant listed the setting. */
     val canUseSharing: Boolean = true,
     val savingSharing: Boolean = false,
+    /**
+     * Whether the athlete's repo holds a workout another app shared that isn't in the app yet (feed/formy-adoption): the Other apps card
+     * then offers Bring in all. False until the PDS answers, and when it can't.
+     */
+    val offersBringInAll: Boolean = false,
+    /**
+     * Whether an activity here is deleted when the athlete deletes, in another app, that app's copy of it (feed/formy-adoption); null while
+     * unknown. On when never set.
+     */
+    val followDeletes: Boolean? = null,
+    val savingFollowDeletes: Boolean = false,
     val eventSink: (ActivityDefaultsEvent) -> Unit,
 ) : CircuitUiState {
     /** Whether the defaults can be changed now: loaded, a session that can choose, and no save running. */
@@ -37,6 +48,10 @@ data class ActivityDefaultsState(
      */
     val canChangeSharing: Boolean
         get() = canUseSharing && shareWithOtherApps != null && !savingSharing
+
+    /** Whether following other apps' deletes can be turned on or off now, by the same rule as sharing. */
+    val canChangeFollowDeletes: Boolean
+        get() = canUseSharing && followDeletes != null && !savingFollowDeletes
 }
 
 sealed interface ActivityDefaultsEvent {
@@ -44,4 +59,10 @@ sealed interface ActivityDefaultsEvent {
 
     /** Shares the athlete's Public activities with other apps ([on]), or withdraws every record this app shared. */
     data class SharingChanged(val on: Boolean) : ActivityDefaultsEvent
+
+    /** Deletes activities here when deleted in another app ([on]), or stops (feed/formy-adoption). */
+    data class FollowDeletesChanged(val on: Boolean) : ActivityDefaultsEvent
+
+    /** Opens the batch import of every shared workout from other apps not in the app yet (feed/formy-adoption). */
+    data object BringInAll : ActivityDefaultsEvent
 }

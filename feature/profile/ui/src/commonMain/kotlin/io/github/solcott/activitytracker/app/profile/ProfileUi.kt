@@ -51,6 +51,8 @@ import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.HiddenCard
 import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
+import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
+import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
@@ -62,6 +64,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppVerticalScrollbar
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
@@ -232,6 +235,21 @@ private fun LazyListScope.activitiesSection(state: ProfileState, retry: () -> Un
         item(key = HIDDEN_KEY) { HiddenCard(onShow = { state.revealed.eventSink(state.hiddenKey) }) }
     } else if (state.showsActivities) {
         item(key = ACTIVITIES_STATUS_KEY) { RefreshStatus(state.activities, UiError.Kind.LoadActivities, retry) }
+        // Workouts other apps shared lead the athlete's own list with one way to bring them all in (feed/formy-adoption).
+        if (state.sharedToBringIn > 0) {
+            item(key = BRING_IN_ALL_KEY) {
+                AppBanner(
+                    AppBannerTone.Info,
+                    action = {
+                        AppTextButton(onClick = { state.eventSink(ProfileEvent.BringInAll) }) {
+                            Text(ProfileTexts.bringInAllAction.string())
+                        }
+                    },
+                ) {
+                    Text(ProfileTexts.bringInAll(state.sharedToBringIn).string())
+                }
+            }
+        }
         val onEvent = { event: ActivityListEvent -> state.eventSink(ProfileEvent.Activity(event)) }
         items(state.activities.data, key = { it.uri.value }) { activity ->
             ActivityListCard(
@@ -425,5 +443,6 @@ private const val HEADER_KEY = "header"
 private const val ACTIVITIES_STATUS_KEY = "activitiesStatus"
 private const val TABS_KEY = "tabs"
 private const val NO_ACTIVITIES_KEY = "noActivities"
+private const val BRING_IN_ALL_KEY = "bringInAll"
 
 private val LIST_MAX_WIDTH = 720.dp

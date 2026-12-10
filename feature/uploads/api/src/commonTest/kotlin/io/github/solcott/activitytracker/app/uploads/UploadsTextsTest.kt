@@ -184,6 +184,11 @@ class UploadsTextsTest {
             AppText.Plural("uploads_source_files", 11, persistentListOf(written("ride.fit"), written("11"))),
             UploadImportTexts.source(UploadSource.Files("ride.fit", 12)),
         )
+        assertEquals(
+            AppText.Plural("uploads_source_shared", 3, persistentListOf(written("3"))),
+            UploadImportTexts.source(UploadSource.Shared(3)),
+        )
+        assertEquals(UploadSource.Shared(3), UploadSource.decode(UploadSource.Shared(3).encode()))
     }
 
     @Test

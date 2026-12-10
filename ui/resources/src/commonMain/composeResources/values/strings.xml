@@ -187,6 +187,10 @@
     <string name="error_save_privacy_zones">Couldn't save your privacy zones</string>
     <string name="error_too_many_zones">You can keep up to 10 privacy zones</string>
     <string name="error_no_location">Couldn't find your location</string>
+    <string name="error_read_shared_activity">Couldn't read this workout from your account.</string>
+    <string name="error_already_brought_in">This workout is already in the app.</string>
+    <string name="error_list_shared_workouts">Couldn't list the workouts other apps shared to your account.</string>
+    <string name="error_no_shared_workouts">Every workout other apps shared is already in the app.</string>
     <string name="error_writes_pending">Some of your changes haven't been sent yet. Try again once you're back online.</string>
     <string name="error_export_activity">Couldn't export this activity. Check your connection and try again.</string>
     <string name="error_export_not_sent">This activity can be exported once it's sent.</string>
@@ -477,6 +481,9 @@
     <string name="shared_from_another_app">From another app</string>
     <!-- Opens a shared activity's page in the app it came from. -->
     <string name="shared_open_in_app">Open in %1$s</string>
+    <!-- On the owner's own shared workout (feed/formy-adoption): it's read-only here until brought in. -->
+    <string name="shared_bring_in_explained">It's read-only here. Bring it in to choose who sees it, add gear and match segments.</string>
+    <string name="shared_bring_in">Bring into the app</string>
     <string name="detail_device_after_type">· %1$s</string>
 
     <!-- Login -->
@@ -890,6 +897,15 @@
     <!-- Explanations as one line, then More (DESIGN.md "Explanations"). -->
     <string name="settings_sharing_line">Puts a summary of each Public activity in your repo as a for-my.space record, so other fitness apps can show it.</string>
     <string name="settings_sharing_more">It holds what your Public activity already shows: the sport, start, distance, time, a simplified route and the figures you made public. Never your original files, followers-only details or anything private. Turning this off deletes every record this app shared; records other apps wrote stay theirs.</string>
+    <string name="visibility_kept_public">%1$s keeps this workout public, whatever you choose here.</string>
+    <string name="visibility_kept_public_more">%1$s shared it to your account as a public record, and that copy stays as %1$s wrote it: who you choose here only decides who sees this app's copy and its details. To hide the other copy too, delete or change it in %1$s.</string>
+    <string name="visibility_kept_public_another_app">Another app</string>
+    <string name="shared_bring_in_all_action">Bring in</string>
+    <string name="settings_follow_deletes">Delete here when deleted in another app</string>
+    <string name="settings_follow_deletes_line">When you delete a workout in the app that shared it, the copy you brought in here goes too.</string>
+    <string name="settings_follow_deletes_more">This app checks your account each time you open it. It deletes an activity here only once the other app's record at the same place is really gone from your account, never because a server said so, and with it go its likes, comments and segment efforts. Turn this off to keep what you brought in whatever happens in other apps.</string>
+    <string name="settings_bring_in_all">Bring in workouts from other apps</string>
+    <string name="settings_bring_in_all_line">Choose who sees them, add gear and match segments. Workouts already here are flagged.</string>
     <string name="settings_sharing_sign_in_again">Sign in again to share with other apps.</string>
     <string name="settings_segments_matching_line">Shares a copy of your routes, without your privacy zones, with the app's server to find the segments you've done.</string>
     <string name="settings_segments_matching_more">Hidden starts and ends are removed too, and no one else sees it. Your times can appear on segment leaderboards to people who may see those activities. Turning this off deletes those copies.</string>
@@ -1897,6 +1913,13 @@
     <string name="import_reading">Reading files…</string>
     <string name="import_reading_progress">%1$s files read, %2$s activities found…</string>
     <string name="import_original_too_large">This file is over 10 MB even compressed, so its original file won't be kept and you can't download it later. Everything read from it still imports.</string>
+    <!-- Bringing another app's shared workout into the app (feed/formy-adoption). -->
+    <string name="import_from_another_app">Another app</string>
+    <string name="import_shared_explained">Bringing it in saves it here as your own activity, to choose who sees it, add gear and match segments. The other app keeps its copy.</string>
+    <string name="import_shared_reading">Reading the workout…</string>
+    <string name="import_shared_no_file">No file came with this workout, so it has no charts or laps and won't match segments.</string>
+    <string name="import_shared_file_too_large">Its file is too large to read here, so only its summary comes in.</string>
+    <string name="import_shared_file_unreadable">Its file couldn't be read, so only its summary comes in.</string>
     <plurals name="import_batch_found">
         <item quantity="one">%1$d activity to import</item>
         <item quantity="other">%1$d activities to import</item>
@@ -4213,6 +4236,15 @@
     <string name="uploads_source_exports_unknown">Account export</string>
     <string name="uploads_list_pair">%1$s, %2$s</string>
     <string name="uploads_list_last">%1$s and %2$s</string>
+    <!-- An import of workouts other apps shared, brought in together (feed/formy-adoption). -->
+    <plurals name="shared_bring_in_all_banner">
+        <item quantity="one">%1$s workout from another app isn't in the app yet.</item>
+        <item quantity="other">%1$s workouts from other apps aren't in the app yet.</item>
+    </plurals>
+    <plurals name="uploads_source_shared">
+        <item quantity="one">%1$s workout from another app</item>
+        <item quantity="other">%1$s workouts from other apps</item>
+    </plurals>
     <plurals name="uploads_source_files">
         <item quantity="one">%1$d and %2$d more</item>
         <item quantity="other">%1$d and %2$d more</item>

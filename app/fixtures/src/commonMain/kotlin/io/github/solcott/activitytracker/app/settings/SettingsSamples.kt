@@ -146,7 +146,15 @@ object ActivityDefaultsSamples {
         )
 
     val default: ActivityDefaultsState
-        get() = ActivityDefaultsState(defaults = defaults, saving = false, error = null, shareWithOtherApps = false, eventSink = {})
+        get() =
+            ActivityDefaultsState(
+                defaults = defaults,
+                saving = false,
+                error = null,
+                shareWithOtherApps = false,
+                followDeletes = true,
+                eventSink = {},
+            )
 
     val all: Map<String, ActivityDefaultsState>
         get() =
@@ -172,6 +180,10 @@ object ActivityDefaultsSamples {
                 // Shared with other apps as for-my.space records (feed/formy-mirror), and a grant from before the setting.
                 "sharing" to default.copy(shareWithOtherApps = true),
                 "sharingSignInAgain" to default.copy(canUseSharing = false),
+                // Other apps' workouts in the repo aren't in the app yet: Bring in all is offered (feed/formy-adoption).
+                // Activities brought in from other apps stay when deleted there (feed/formy-adoption).
+                "followDeletesOff" to default.copy(followDeletes = false),
+                "bringInAll" to default.copy(shareWithOtherApps = true, offersBringInAll = true),
             )
 }
 

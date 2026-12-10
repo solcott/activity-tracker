@@ -81,6 +81,12 @@ object ActivityPageTexts {
     val title: AppText = AppText.named("detail_title")
     val more: AppText = AppText.named("detail_more")
 
+    /** On the owner's own shared activity: it's read-only here until brought in (feed/formy-adoption). */
+    val bringInExplained: AppText = AppText.named("shared_bring_in_explained")
+
+    /** The owner's action on their own shared activity: opens its import preview. */
+    val bringIn: AppText = AppText.named("shared_bring_in")
+
     /** Like, the like icon's name on someone else's activity in the action row. */
     val like: AppText = AppText.named("like_content_description")
 

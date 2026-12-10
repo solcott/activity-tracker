@@ -109,7 +109,10 @@ object UploadsTexts {
 /** What the upload queue says of an import's group (data/upload-queue), for the shared and the native UI (dev/shared-display-text). */
 @Suppress("TooManyFunctions") // One per line an import's group shows.
 object UploadImportTexts {
-    /** "Strava export", "Strava and Garmin exports", "Account export", or the files picked: "ride.fit", "ride.fit and 11 more". */
+    /**
+     * "Strava export", "Strava and Garmin exports", "Account export", the files picked: "ride.fit", "ride.fit and 11 more", or workouts
+     * other apps shared: "3 workouts from other apps".
+     */
     fun source(source: UploadSource): AppText =
         when (source) {
             is UploadSource.Export ->
@@ -118,6 +121,7 @@ object UploadImportTexts {
                     1 -> AppText.named("uploads_source_export", AppText.written(source.kinds.single()))
                     else -> AppText.named("uploads_source_exports", list(source.kinds))
                 }
+            is UploadSource.Shared -> AppText.Plural("uploads_source_shared", source.count, persistentListOf(AppText.whole(source.count)))
             is UploadSource.Files -> {
                 val more = source.count - 1
                 if (more <= 0) {

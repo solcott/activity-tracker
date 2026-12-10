@@ -91,4 +91,11 @@ class EditActivityUiTest {
         waitForIdle()
         onNodeWithText("Description").assertExists()
     }
+
+    /** feed/formy-adoption: a workout brought in from another app says under Who sees it that the app keeps its copy public. */
+    @Test
+    fun whoSeesItNamesTheAppThatKeepsItPublic() = runComposeUiTest {
+        setContent { AppPreview { EditActivityUi(EditActivitySamples.variants.getValue("keptPublic")) } }
+        onNodeWithText("Kimbia keeps this workout public, whatever you choose here.").performScrollTo().assertExists()
+    }
 }

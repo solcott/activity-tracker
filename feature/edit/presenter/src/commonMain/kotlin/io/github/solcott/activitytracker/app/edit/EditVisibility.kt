@@ -39,6 +39,7 @@ internal constructor(
     private var choice by mutableStateOf<VisibilityChoice?>(null)
     private var offered by mutableStateOf(emptyList<String>())
     private var runningForm by mutableStateOf(false)
+    private var keptPublicBy by mutableStateOf<String?>(null)
 
     /** The athlete's defaults once loaded, which "Use my defaults" applies to the categories; null before. */
     internal var defaults by mutableStateOf<VisibilityChoice?>(null)
@@ -66,6 +67,8 @@ internal constructor(
         clubsHidden = savedClubsHidden
         offered = DetailCategory.all.filter { it in tiers }
         runningForm = streams?.channels.orEmpty().any { it in DetailCategory.RUNNING_FORM_CHANNELS }
+        // Another app's public copy at this rkey stays public whatever is chosen (feed/formy-adoption); its name, or "" for none.
+        keptPublicBy = view.viewer?.sharedCore?.takeIf { it.public }?.let { it.name.orEmpty() }
     }
 
     // Gear picked on the form is data too: its category is offered from the first pick.
@@ -82,6 +85,7 @@ internal constructor(
                     defaults = defaults.defaultsFor(offeredNow),
                     // An activity already kept off shows the switch even outside clubs, so it can be put back.
                     clubsShown = (!clubsHidden).takeIf { clubsOffered || savedClubsHidden },
+                    keptPublicBy = keptPublicBy,
                 )
         }
 

@@ -216,6 +216,15 @@ class SessionTestFixture {
     /** What `getRecord` serves for any of Alice's activities, as JSON. */
     var activityRecord: String = "{}"
 
+    /** What `getRecord` serves for Alice's activities at these rkeys, before [activityRecord]; null for none there. */
+    val activityRecordsAt = mutableMapOf<String, String?>()
+
+    /** Other apps' `space.for-my.activity` records in Alice's repo, as JSON, by rkey (feed/formy-adoption). */
+    val formyRecords = mutableMapOf<String, String>()
+
+    /** The bytes `sync.getBlob` serves, by CID. */
+    val blobs = mutableMapOf<String, ByteArray>()
+
     /** The athlete's `gear.item` records by place (`repo` or a tier), then rkey. */
     val gear = mutableMapOf<String, MutableMap<String, JsonObject>>()
 
@@ -355,13 +364,26 @@ class SessionTestFixture {
                 }
                 when (request.url.encodedPath) {
                     "/xrpc/com.atproto.repo.getRecord" -> {
-                        val record = if (request.url.parameters["collection"] == Nsid.FEED_ACTIVITY) activityRecord else profileRecord
-                        if (request.url.parameters["collection"] != Nsid.FEED_ACTIVITY) profileReads++
+                        val collection = request.url.parameters["collection"]
+                        val rkey = request.url.parameters["rkey"].orEmpty()
+                        val record =
+                            when (collection) {
+                                Nsid.FEED_ACTIVITY -> if (rkey in activityRecordsAt) activityRecordsAt[rkey] else activityRecord
+                                Nsid.FORMY_ACTIVITY -> formyRecords[rkey]
+                                else -> profileRecord
+                            }
+                        if (collection != Nsid.FEED_ACTIVITY && collection != Nsid.FORMY_ACTIVITY) profileReads++
                         if (record == null) {
                             respond("""{"error":"RecordNotFound"}""", HttpStatusCode.BadRequest, json)
                         } else {
                             respond("""{"uri":"at://$did/app.activitytracker.actor.profile/self","value":$record}""", headers = json)
                         }
+                    }
+
+                    "/xrpc/com.atproto.sync.getBlob" -> {
+                        val bytes = blobs[request.url.parameters["cid"]]
+                        if (bytes == null) respond("""{"error":"BlobNotFound"}""", HttpStatusCode.BadRequest, json)
+                        else respond(bytes, headers = headersOf("Content-Type", "application/octet-stream"))
                     }
 
                     "/xrpc/com.atproto.repo.uploadBlob" -> {
@@ -709,6 +731,10 @@ class SessionTestFixture {
                             else if (request.url.parameters["collection"] == Nsid.GEAR_COLLECTION && place == "self")
                                 gearCollections.map { (rkey, value) ->
                                     """{"collection":"${Nsid.GEAR_COLLECTION}","rkey":"$rkey","cid":"bafyrec","value":$value}"""
+                                }
+                            else if (collection == Nsid.FORMY_ACTIVITY && place == "repo")
+                                formyRecords.map { (rkey, value) ->
+                                    """{"uri":"at://$did/$collection/$rkey","cid":"bafyrec","value":$value}"""
                                 }
                             else if (collection == Nsid.GRAPH_FOLLOW_DECLINE && place == "self")
                                 followDeclines.map {

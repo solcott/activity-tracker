@@ -271,6 +271,18 @@ data class UiError(val kind: Kind, val reason: DataError? = null) {
          */
         SpacesUnsupported,
 
+        /** Another app's shared activity couldn't be read from the athlete's repo to bring it in (feed/formy-adoption). */
+        ReadSharedActivity,
+
+        /** The shared activity was already brought in, from another device or an earlier visit (feed/formy-adoption). */
+        AlreadyBroughtIn,
+
+        /** The athlete's shared workouts couldn't be listed from their repo for Bring in all (feed/formy-adoption). */
+        ListSharedWorkouts,
+
+        /** Bring in all found no workout from another app that isn't in the app already (feed/formy-adoption). */
+        NoSharedWorkouts,
+
         /** Writes the save depends on haven't been sent yet (offline, or refused for now); trying again later sends them. */
         WritesPending,
 

@@ -71,7 +71,8 @@ import kotlinx.serialization.json.jsonPrimitive
  */
 open class ActivityTestBase {
     protected val alice = Did("did:plc:alice")
-    protected val activityUri = "at://did:plc:bob/${Nsid.FEED_ACTIVITY}/3kbob1"
+    /** The served activity's URI; a test of another kind of activity (another app's shared one) overrides it with a getter. */
+    protected open val activityUri: String = "at://did:plc:bob/${Nsid.FEED_ACTIVITY}/3kbob1"
     protected val bob = """{"did":"did:plc:bob","handle":"bob.test","displayName":"Bob"}"""
     protected val carol = """{"did":"did:plc:carol","handle":"carol.test"}"""
     protected val staleAlice = """{"did":"did:plc:alice","handle":"alice.test"}"""

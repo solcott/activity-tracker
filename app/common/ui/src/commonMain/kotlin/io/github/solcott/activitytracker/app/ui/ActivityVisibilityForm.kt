@@ -48,6 +48,8 @@ fun ActivityVisibilityForm(
             label = stringResource(label),
         )
         DetailVisibilityPicker(fields, Modifier.fillMaxWidth(), enabled = enabled, collapsible = true)
+        // Another app's public copy stays whatever is chosen here (feed/formy-adoption).
+        KeptPublicNote(fields)
         more?.invoke(this)
         Text(
             VisibilityTexts.activityNote(fields).string(),

@@ -98,6 +98,9 @@ class EditActivityPresenterTest {
     /** Where the activity is stored, as the AppView serves it. */
     private var visibility = Visibility.PUBLIC
 
+    /** The viewer state the AppView serves the owner: `sharedCore` when another app's copy is at the rkey (feed/formy-adoption). */
+    private var viewer = "{}"
+
     /** What the AppView appends to each photo URL: a non-public activity's are signed for the viewer. */
     private var photoQuery = ""
 
@@ -105,7 +108,7 @@ class EditActivityPresenterTest {
         get() =
             """{"uri":"$uri","cid":"bafyact","author":{"did":"${alice.value}","handle":"alice.test"},"record":$record,""" +
                 """"visibility":"$visibility",""" +
-                """"likeCount":0,"commentCount":0,"indexedAt":"2026-09-30T10:31:01Z","viewer":{},"media":[""" +
+                """"likeCount":0,"commentCount":0,"indexedAt":"2026-09-30T10:31:01Z","viewer":$viewer,"media":[""" +
                 listOf("bafkone", "bafktwo").joinToString(",") {
                     """{"${'$'}type":"app.activitytracker.feed.defs#imageView",""" +
                         """"fullsize":"https://appview/img/media/${alice.value}/$it$photoQuery"}"""
@@ -422,6 +425,30 @@ class EditActivityPresenterTest {
             assertEquals("Dahab", saved.dive?.site)
             assertEquals(3000, saved.dive?.maxDepth)
             assertEquals(listOf("bafktwo", "bafknew"), saved.media.orEmpty().map { it.cid })
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** feed/formy-adoption: another app's public copy at the rkey is named under Who sees it; none is named when there's no such copy. */
+    @Test
+    fun anotherAppsPublicCopyIsNamedOnTheVisibilityFields() = runTest {
+        viewer = """{"sharedCore":{"name":"Kimbia","public":true}}"""
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            assertEquals("Kimbia", awaitUntil { it.visibility != null }.visibility?.keptPublicBy)
+            cancelAndIgnoreRemainingEvents()
+        }
+        viewer = """{"sharedCore":{"public":true}}"""
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            assertEquals("", awaitUntil { it.visibility != null }.visibility?.keptPublicBy, "an app with no name to show")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** Our own for-my record at the rkey isn't another app's copy: the AppView serves no `sharedCore`, and nothing is named. */
+    @Test
+    fun anActivityWhoseSharedCopyIsOursNamesNoApp() = runTest {
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            assertNull(awaitUntil { it.visibility != null }.visibility?.keptPublicBy)
             cancelAndIgnoreRemainingEvents()
         }
     }

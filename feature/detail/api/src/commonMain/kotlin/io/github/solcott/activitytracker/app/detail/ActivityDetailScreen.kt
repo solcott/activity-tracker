@@ -23,6 +23,7 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.GroupPartner
 import io.github.solcott.activitytracker.lexicon.app.MemberView
+import io.github.solcott.activitytracker.lexicon.formy.isSharedActivity
 import io.github.solcott.uistate.ContentState
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
@@ -186,6 +187,13 @@ data class ActivityDetailPage(
     /** Whether the viewer has liked the activity. */
     val liked: Boolean
         get() = activity.viewer?.like != null
+
+    /**
+     * The owner's own shared activity, another app's copy that's read-only here, offers Bring into the app (feed/formy-adoption); anyone
+     * else sees only where it came from.
+     */
+    val canBringIn: Boolean
+        get() = isOwn && activity.uri.isSharedActivity
 
     /** Whether the page has a Together with section: partners, or something for the owner to do about them. */
     val showsGroup: Boolean
@@ -364,6 +372,9 @@ sealed interface ActivityDetailEvent {
 
     /** The owner picks a file, another device's recording of this activity, to combine with it (`ImportActivityScreen.combineInto`). */
     data object AddRecording : ActivityDetailEvent
+
+    /** The owner brings their own shared activity into the app ([ActivityDetailPage.canBringIn]), from its import preview. */
+    data object BringIn : ActivityDetailEvent
 
     /** The owner takes [uri] out of this combined activity, which is rebuilt without it, or split when one member would be left. */
     data class RemoveMember(val uri: AtUri) : ActivityDetailEvent

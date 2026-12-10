@@ -59,9 +59,17 @@ object ImportActivityTexts {
     /** The From card's title, over where the file came from. */
     val fromTitle: AppText = AppText.named("import_from_title")
 
-    /** Where a single file came from: its name, then its device when the file names one, "ride.fit · Garmin Edge 840". */
-    fun fromLine(preview: ImportPreview): AppText =
-        preview.device?.let { AppText.dotted(AppText.written(preview.fileName), AppText.written(it)) } ?: AppText.written(preview.fileName)
+    /**
+     * Where a single file came from: its name, then its device when the file names one, "ride.fit · Garmin Edge 840"; a shared workout with
+     * no file ([shared], feed/formy-adoption) names the app it came from instead.
+     */
+    fun fromLine(preview: ImportPreview, shared: SharedImport? = null): AppText =
+        if (shared != null && preview.fileName.isEmpty()) {
+            shared.appName?.let(AppText::written) ?: AppText.named("import_from_another_app")
+        } else {
+            preview.device?.let { AppText.dotted(AppText.written(preview.fileName), AppText.written(it)) }
+                ?: AppText.written(preview.fileName)
+        }
 
     private const val BYTES_PER_MB = 1024L * 1024
 
@@ -69,6 +77,25 @@ object ImportActivityTexts {
     val cancel: AppText = AppText.named("action_cancel")
     val retry: AppText = AppText.named("action_retry")
     val originalTooLarge: AppText = AppText.named("import_original_too_large")
+
+    /** The From card's title over a shared activity being brought in: the app it came from, or "another app" when unnamed. */
+    fun sharedFrom(shared: SharedImport): AppText =
+        shared.appName?.let { AppText.named("shared_from_app", AppText.written(it)) } ?: AppText.named("shared_from_another_app")
+
+    /** What bringing a shared activity in does: the other app keeps its copy. */
+    val sharedExplained: AppText = AppText.named("import_shared_explained")
+
+    /** While the shared activity is read from the athlete's account. */
+    val sharedReading: AppText = AppText.named("import_shared_reading")
+
+    /** Why the preview holds only the shared record's summary. */
+    fun sharedNote(note: SharedImportNote): AppText =
+        when (note) {
+            SharedImportNote.NoFile -> AppText.named("import_shared_no_file")
+            SharedImportNote.TooLarge -> AppText.named("import_shared_file_too_large")
+            SharedImportNote.Unreadable -> AppText.named("import_shared_file_unreadable")
+        }
+
     val savingTitle: AppText = AppText.named("import_saving_title")
     val viewUploads: AppText = AppText.named("import_view_uploads")
     val stoppedDismiss: AppText = AppText.named("import_stopped_dismiss")

@@ -45,8 +45,11 @@ import io.github.solcott.activitytracker.data.activity.ActivityManager
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.CombineSuggestions
 import io.github.solcott.activitytracker.data.activity.DuplicateOf
+import io.github.solcott.activitytracker.data.activity.FormyDraft
+import io.github.solcott.activitytracker.data.activity.FormyFallback
 import io.github.solcott.activitytracker.data.activity.OwnActivity
 import io.github.solcott.activitytracker.data.activity.SegmentedPolyline
+import io.github.solcott.activitytracker.data.activity.SharedActivity
 import io.github.solcott.activitytracker.data.activity.matchSpan
 import io.github.solcott.activitytracker.data.activity.trim.ActivityTrimmer
 import io.github.solcott.activitytracker.data.activity.trim.KeptSpan
@@ -65,6 +68,7 @@ import io.github.solcott.activitytracker.data.profile.applyDeviceThresholds
 import io.github.solcott.activitytracker.data.training.ThresholdChange
 import io.github.solcott.activitytracker.data.training.ThresholdUpdates
 import io.github.solcott.activitytracker.data.units.UnitsRepository
+import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Tid
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.FollowPolicy
@@ -154,6 +158,9 @@ fun ImportActivityPresenter(
     // Where a zone-less file's clock was; null for this device's zone.
     var zoneId by rememberSaveable { mutableStateOf<String?>(null) }
     var error by rememberRetained { mutableStateOf<UiError?>(null) }
+    // Bringing in another app's shared activity (feed/formy-adoption): the record as read, and the app's name from its shared view.
+    var sharedRead by rememberRetained { mutableStateOf<SharedActivity?>(null) }
+    var sharedName by rememberRetained { mutableStateOf<String?>(null) }
     var savedSuggestions by rememberRetained { mutableStateOf<ImmutableList<SavedSuggestion>?>(null) }
     val flights = rememberSingleFlight()
     val saveCounts by saveStore.counts.collectAsState(null)
@@ -314,6 +321,9 @@ fun ImportActivityPresenter(
         val scan = checkNotNull(scanned)
         val item = scan.items[index]
         val batchFile = scan.files[item.file]
+        batchFile.shared?.let {
+            return activities.readShared(it.uri, reader, zone).read.activity
+        }
         val read = reader.readFile(checkNotNull(batchFiles).read(batchFile.ref).bytes).activities[item.entry]
         return if (batchFile.zoneless) read.inZone(zoneOf(item.file)) else read
     }
@@ -451,6 +461,48 @@ fun ImportActivityPresenter(
         )
     }
 
+    /** Takes in a shared activity as the single-file form shows a file's: its record, read from the attached file when it has one. */
+    fun takeSingleShared(shared: SharedActivity) {
+        // A summary with no file names no file: the From line names the app instead (ImportActivityTexts.fromLine).
+        takeSingle(shared.read.kept?.fileName.orEmpty(), listOf(shared.read.activity), shared.read.kept)
+        originalTooLarge = shared.read.originalTooLarge
+    }
+
+    // The shared record is the import's one activity, read once; Retry from its error reads it again.
+    val sharedAttempt = rememberReload()
+    LaunchedEffect(screen.shared, sharedAttempt.key) {
+        val uri = screen.shared?.let(::AtUri) ?: return@LaunchedEffect
+        if (sharedRead != null) return@LaunchedEffect
+        error = null
+        runSuspendCatching { activities.readShared(uri, reader, zone) }
+            .onSuccess { read ->
+                sharedRead = read
+                takeSingleShared(read)
+            }
+            .onFailure { e -> error = uiErrorOf(UiError.Kind.ReadSharedActivity, e) }
+        sharedName = runSuspendCatching { feed.activity(uri).sharedFrom?.name }.getOrNull()
+    }
+
+    // Bring in all: every shared workout from other apps not brought in yet, as a batch, listed once; Retry lists them again.
+    @Suppress("UnnecessaryLaunchedEffect") // Once per Retry: a SideEffect would list them again on every state until the list comes back.
+    LaunchedEffect(screen.bringInAll, sharedAttempt.key) {
+        if (!screen.bringInAll || scanned != null) return@LaunchedEffect
+        error = null
+        readJob =
+            flights.launchLatest(ImportActivityEvent.FilePicked::class) {
+                runSuspendCatching { activities.sharedNotBroughtIn() }
+                    .onSuccess { workouts ->
+                        if (workouts.isEmpty()) error = UiError(UiError.Kind.NoSharedWorkouts)
+                        else {
+                            pickedSources = emptyList()
+                            scanned = sharedBatch(workouts, zone)
+                            selection = BatchSelection(batch = true)
+                        }
+                    }
+                    .onFailure { e -> error = uiErrorOf(UiError.Kind.ListSharedWorkouts, e) }
+            }
+    }
+
     fun pick(sources: List<ImportSource>) {
         // Drop the previous files first, so a failed pick can't leave their preview (and Save) behind.
         clear()
@@ -530,7 +582,13 @@ fun ImportActivityPresenter(
         error = error,
         thresholdChanges = thresholdChanges,
         // Show in club feeds is a single activity's choice (clubs/club-feed): a batch keeps each activity's from the default.
-        visibility = if (scanned != null) visibility.fields.copy(clubsShown = null) else visibility.fields,
+        visibility =
+            when {
+                scanned != null -> visibility.fields.copy(clubsShown = null)
+                // The shared record stays as its app wrote it, public, whatever is chosen here (feed/formy-adoption).
+                screen.shared != null -> visibility.fields.copy(keptPublicBy = sharedName.orEmpty())
+                else -> visibility.fields
+            },
         batch = batch,
         readProgress = readProgress,
         duplicateCheck = own.check,
@@ -559,6 +617,14 @@ fun ImportActivityPresenter(
                 .toImmutableList(),
         textsFit = textsFit,
         compare = compare,
+        shared =
+            screen.shared?.let {
+                SharedImport(
+                    appName = sharedName,
+                    note = sharedRead?.read?.fallback?.let(::sharedNoteOf),
+                    loading = sharedRead == null && error == null,
+                )
+            },
     ) { event ->
         when (event) {
             is ImportActivityEvent.FilePicked -> pick(listOf(ByteArrayImportSource(event.name, event.bytes.toByteArray())))
@@ -594,14 +660,9 @@ fun ImportActivityPresenter(
                 opened = event.index
                 openedTitle.setTextAndPlaceCursorAtEnd(row.title.orEmpty())
                 openedType.select(row.type)
-                val files = batchFiles ?: return@ImportActivityState
-                val batchFile = checkNotNull(scanned).files[item.file]
+                if (batchFiles == null && scanned?.files?.getOrNull(item.file)?.shared == null) return@ImportActivityState
                 flights.launchLatest(ImportActivityEvent.ItemOpened::class) {
-                    runSuspendCatching {
-                        val read = reader.readFile(files.read(batchFile.ref).bytes)
-                        val full = read.activities[item.entry]
-                        openedActivity = if (batchFile.zoneless) full.inZone(zoneOf(item.file)) else full
-                    }
+                    runSuspendCatching { openedActivity = readItem(event.index) }
                         .onFailure { e -> openedError = UiError.of(UiError.Kind.ReadActivityFile, e) }
                 }
             }
@@ -702,6 +763,8 @@ fun ImportActivityPresenter(
 
             ImportActivityEvent.RetryDuplicateCheck -> own.retry()
 
+            ImportActivityEvent.RetryShared -> sharedAttempt.retry()
+
             is ImportActivityEvent.StoppedImportDismissed ->
                 flights.launch(event) { runSuspendCatching { saveStore.dismiss(event.batchId) } }
 
@@ -731,7 +794,11 @@ fun ImportActivityPresenter(
                                 .withDetails(details, isDive = type.sport == Sport.DIVE)
                                 .copy(gear = linked.gear)
                                 .let(visibility::applyTo)
-                        val saved = saveSingle(activities, manager, draft, adding.into(combineTarget(match, selection.action(0, match))))
+                        val into = adding.into(combineTarget(match, selection.action(0, match)))
+                        val bringing = sharedRead
+                        val saved =
+                            if (bringing == null) saveSingle(activities, manager, draft, into)
+                            else bringIn(activities, manager, bringing, draft, into)
                         drafts.drop(IMPORT_DRAFT)
                         updateThresholds(profiles, activity, type.sport, previewed = thresholdChanges)
                         val after = newDevices.afterSave(linked, setOf(saved.uri))
@@ -746,6 +813,31 @@ fun ImportActivityPresenter(
             }
         }
     }
+}
+
+/** Why a shared record's preview holds only its summary, as the screen says it. */
+private fun sharedNoteOf(fallback: FormyFallback): SharedImportNote =
+    when (fallback) {
+        FormyFallback.NO_FILE -> SharedImportNote.NoFile
+        FormyFallback.TOO_LARGE -> SharedImportNote.TooLarge
+        FormyFallback.UNREADABLE -> SharedImportNote.Unreadable
+    }
+
+/**
+ * Saves [draft] of the shared activity [shared] at its rkey (feed/formy-adoption): brought in on its own, or, as a duplicate the athlete
+ * chose to combine, published at that rkey and combined with the logged activity [into].
+ */
+private suspend fun bringIn(
+    activities: ActivityRepository,
+    manager: ActivityManager,
+    shared: SharedActivity,
+    draft: ActivityDraft,
+    into: OwnActivity?,
+): SavedSingle {
+    val ready = FormyDraft.overlay(draft, shared.record, shared.rkey, fromFile = shared.read.fallback == null)
+    if (into == null) return SavedSingle(activities.bringIn(shared.uri, ready), combined = false)
+    activities.requireFreeRkey(shared.rkey)
+    return saveSingle(activities, manager, ready, into)
 }
 
 /** Saved batches this size or smaller are looked through for combine suggestions. */

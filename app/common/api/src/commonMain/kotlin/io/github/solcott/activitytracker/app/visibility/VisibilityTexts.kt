@@ -77,6 +77,16 @@ object VisibilityTexts {
         }
 
     /** The note under the activity's visibility: what the tiers mean while it can be chosen, else why it can't ([lockedNote]). */
+    /**
+     * The ink line under the choices when another app keeps a public copy of the workout ([VisibilityFields.keptPublicBy]), with More: what
+     * stays public and where to change it. Null when there's no such copy. An app with no name to show is "Another app".
+     */
+    fun keptPublic(fields: VisibilityFields): ExplanationText? =
+        fields.keptPublicBy?.let { name ->
+            val app = name.takeIf { it.isNotBlank() }?.let(AppText::written) ?: AppText.named("visibility_kept_public_another_app")
+            ExplanationText(AppText.named("visibility_kept_public", app), AppText.named("visibility_kept_public_more", app))
+        }
+
     fun activityNote(fields: VisibilityFields): AppText =
         if (fields.canChoose) AppText.named("activity_visibility_help") else lockedNote(fields)
 

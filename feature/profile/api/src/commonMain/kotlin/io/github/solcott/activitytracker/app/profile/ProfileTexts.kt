@@ -21,6 +21,7 @@ import io.github.solcott.activitytracker.lexicon.app.TrainingDetails
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import kotlin.math.roundToLong
 import kotlin.time.Instant
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
@@ -308,6 +309,13 @@ object ProfileTexts {
     /** The note where only Bluesky can remove the viewer's block. */
     val blockedOnBluesky: AppText
         get() = AppText.named("blocked_on_bluesky")
+
+    /** The Bring in all banner over the athlete's own activities: how many loaded ones other apps shared (feed/formy-adoption). */
+    fun bringInAll(count: Int): AppText = AppText.Plural("shared_bring_in_all_banner", count, persistentListOf(AppText.whole(count)))
+
+    /** The banner's one action, opening the batch import of every shared workout not in the app yet. */
+    val bringInAllAction: AppText
+        get() = AppText.named("shared_bring_in_all_action")
 
     /** What the activities say when the athlete has none the viewer may see. */
     val activitiesEmpty: AppText

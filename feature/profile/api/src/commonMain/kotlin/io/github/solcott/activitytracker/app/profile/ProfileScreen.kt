@@ -23,6 +23,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.FollowPolicy
 import io.github.solcott.activitytracker.lexicon.app.PostView
 import io.github.solcott.activitytracker.lexicon.app.ProfileView
+import io.github.solcott.activitytracker.lexicon.formy.isSharedActivity
 import io.github.solcott.uistate.ContentState
 import io.github.solcott.uistate.PagedState
 import io.github.solcott.uistate.hasLoaded
@@ -144,6 +145,13 @@ data class ProfileState(
             return ModerationDecision.of(shown.labels, null, isSelf) == ModerationDecision.Hidden && hiddenKey !in revealed
         }
 
+    /**
+     * How many of the loaded activities on the athlete's own profile are workouts other apps shared that aren't in the app yet
+     * (feed/formy-adoption): the Bring in all banner leads the list while there's one; 0 on anyone else's.
+     */
+    val sharedToBringIn: Int
+        get() = if (isSelf && !activitiesHidden) activities.data.count { it.uri.isSharedActivity } else 0
+
     /** The athlete has no activities the viewer may see, once they have loaded. */
     val activitiesEmpty: Boolean
         get() = activities.hasLoaded && activities.data.isEmpty()
@@ -213,6 +221,9 @@ sealed interface ProfileEvent {
     data object Back : ProfileEvent
 
     data class SelectTab(val tab: ProfileTab) : ProfileEvent
+
+    /** Opens the batch import of every shared workout from other apps not in the app yet (Bring in all; feed/formy-adoption). */
+    data object BringInAll : ProfileEvent
 
     /** A tap on one of [ProfileState.posts]. */
     data class Post(val event: PostEvent) : ProfileEvent
