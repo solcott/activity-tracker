@@ -596,6 +596,22 @@ object PathSegments : Table("path_segments") {
 }
 
 /**
+ * The importer's segments a path names, in its sections or outside them (segments/segment-paths), by URI whether or not the segment is
+ * indexed yet; a named segment lies on the path once it follows it as far as any segment must. Replaced with the path, dropped with it.
+ */
+object PathMembers : Table("path_members") {
+    val pathUri = varchar("path_uri", 512)
+    val segmentUri = varchar("segment_uri", 512)
+    override val primaryKey = PrimaryKey(pathUri, segmentUri)
+}
+
+/** Run segments whose paths are worked out once again (segments/segment-paths), drained by the path-repath worker. */
+object PathRepaths : Table("path_repaths") {
+    val segmentUri = varchar("segment_uri", 512)
+    override val primaryKey = PrimaryKey(segmentUri)
+}
+
+/**
  * The sections of a trail path (segments/segment-paths): each importer segment named after one, by URI, with the section's name and place
  * in the path record. A segment is in at most one section of a path.
  */

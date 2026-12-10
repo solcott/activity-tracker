@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "A trail or a road that segments lie on (segments/segment-paths): public, published only by the segment importer, and indexed only from its repo. Pure grouping: the AppView works out which segments lie on it from their lines, and lying on a path changes nothing about a segment. Not bound by segment lengths. Keyed by the importer's stable path id.",
+      "description": "A trail or a road that segments lie on (segments/segment-paths): public, published only by the segment importer, and indexed only from its repo. Pure grouping: the AppView works out which segments lie on it from their lines and from the segments it names (its sections and segments), and lying on a path changes nothing about a segment. Not bound by segment lengths. Keyed by the importer's stable path id.",
       "key": "any",
       "record": {
         "type": "object",
@@ -40,6 +40,12 @@
             "maxLength": 64,
             "items": { "type": "ref", "ref": "#section" },
             "description": "The sections of the path's trail family that its imported segments are named after (segments/segment-paths), in the order the Trail page lists them by. A segment is in the first section naming it. Absent means none."
+          },
+          "segments": {
+            "type": "array",
+            "maxLength": 1000,
+            "items": { "type": "string", "format": "record-key" },
+            "description": "Record keys of the segment importer's feed.segment records on the path outside any section (segments/segment-paths): a segment named here or in a section lies on the path once it follows it for a quarter of its length or 1 km. A key naming no indexed segment is ignored. Absent means none."
           },
           "features": { "type": "array", "maxLength": 256, "items": { "type": "string", "maxLength": 128 }, "description": "As feed.segment#features: the mapped datasets' features the path lies along (segments/official-trail-status). Honoured only for the segment importer's records." },
           "description": { "type": "ref", "ref": "#officialText", "description": "Its land manager's own description of the trail (segments/path-media): plain text from a mapped dataset whose licence covers it. Honoured only for the segment importer's records." },

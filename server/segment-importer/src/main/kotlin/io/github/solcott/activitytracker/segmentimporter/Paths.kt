@@ -48,6 +48,12 @@ internal data class PathEntry(
      */
     val sections: List<PathSection>? = null,
     /**
+     * The ids of the extract's kept candidates on it that none of its [sections] lists (segments/path-import): its family's candidates
+     * whose ways are on it and the members of agency paths written only as it, sorted, at most [PathRecord.MAX_SEGMENTS]; null for none.
+     * Files written before members read as none.
+     */
+    val segments: List<String>? = null,
+    /**
      * What its ways say about it, combined over all of them across its sport groups (segments/trail-attributes); null when nothing is
      * known.
      */
@@ -161,20 +167,23 @@ internal object TrailPaths {
         val byFeature = candidates.filter { it.agencyFeatures.isNotEmpty() }.groupBy { it.agencyFeatures.first() }
         val members = mutableMapOf<String, List<String>>()
         // By dataset, not source, so two agency datasets' trails of one name stay apart and precedence picks between them ([folded]).
-        val sectioned =
+        val byFamily =
             candidates
-                .filter { it.section != null && it.family != null }
+                .filter { it.family != null }
                 .groupBy { it.family to (it.agencyFeatures.firstOrNull()?.substringBefore(':') ?: it.source) }
+        val sectioned = byFamily.mapValues { (_, family) -> family.filter { it.section != null } }
         val kinds = mutableMapOf<String, String>()
         val entries =
             trails
                 .groupBy { trail -> trail.familyKey to ((trail.rules as? AgencyRules)?.kind ?: trail.rules.source) }
                 .flatMap { (key, family) ->
                     touching(family).mapNotNull { near ->
+                        val sections = PathMemberLists.sectionsOf(near, sectioned[key].orEmpty(), agencyKeys)
                         val path =
                             entry(key.first, near, agencyKeys)
                                 ?.copy(
-                                    sections = sectionsOf(near, sectioned[key].orEmpty(), agencyKeys),
+                                    sections = sections,
+                                    segments = PathMemberLists.unsectionedOf(near, byFamily[key].orEmpty(), agencyKeys, sections),
                                     trail = attributesOf(near, ways, tread),
                                 )
                                 ?.withMediaOf(near, agencyKeys, media)
@@ -187,7 +196,8 @@ internal object TrailPaths {
                         path
                     }
                 }
-        return folded(entries, kinds, precedence, NameAgreement(words), members)
+        val pointsOf = candidates.associate { it.id to it.points }
+        return folded(entries, kinds, precedence, NameAgreement(words), members).map { PathMemberLists.onItsLine(it, pointsOf) }
     }
 
     /**
@@ -267,30 +277,6 @@ internal object TrailPaths {
         .copy(difficulty = map { it.difficulty }.distinct().singleOrNull())
 
     /**
-     * The sections of [candidates] of one family and source that lie wholly on [trails]' ways, by name, each with its candidates' ids
-     * sorted (segments/path-import); null when there are none. Over the record's limits, the first sections and ids by order are kept.
-     */
-    private fun sectionsOf(trails: List<Trail>, candidates: List<Candidate>, agencyKeys: Map<Long, String>): List<PathSection>? {
-        if (candidates.isEmpty()) return null
-        val ways = trails.flatMapTo(mutableSetOf()) { it.ways }
-        val features = ways.mapNotNullTo(mutableSetOf(), agencyKeys::get)
-        fun onPath(candidate: Candidate) =
-            if (candidate.osmWays.isNotEmpty()) ways.containsAll(candidate.osmWays)
-            else candidate.agencyFeatures.isNotEmpty() && features.containsAll(candidate.agencyFeatures)
-        val sections =
-            candidates.filter(::onPath).groupBy({ requireNotNull(it.section) }, { it.id }).toSortedMap().map { (name, ids) ->
-                PathSection(name, segments = ids.distinct().sorted())
-            }
-        if (sections.size > PathRecord.MAX_SECTIONS || sections.any { it.segments.size > PathSection.MAX_SEGMENTS }) {
-            println("Kept only part of the sections of ${trails.first().familyKey}: more than a path record holds")
-        }
-        return sections
-            .take(PathRecord.MAX_SECTIONS)
-            .map { it.copy(segments = it.segments.take(PathSection.MAX_SEGMENTS)) }
-            .ifEmpty { null }
-    }
-
-    /**
      * [paths] without each agency trail path that mostly follows one OSM trail path, and then without each agency trail path that mostly
      * follows one left of a dataset [precedence] ranks earlier (its dataset's kind in [kinds]). Mostly follows means at least
      * [PathOverlap.IMPORTED_SHARE] of its length by the AppView's test among the paths near it, or, into an OSM path whose name or one of
@@ -330,6 +316,9 @@ internal object TrailPaths {
         return paths
             .filter { it.id !in into }
             .map { path -> byOsm.sections[path.id]?.let { path.copy(sections = it, sectionPhotos = byOsm.sectionPhotos[path.id]) } ?: path }
+            .map { path ->
+                PathMemberLists.withAbsorbed(path, absorbed[path.id].orEmpty().flatMap { members[it].orEmpty() })
+            }
             .map { path ->
                 val more = opened[path.id] ?: return@map path
                 val sports = (path.sports.orEmpty() + more).distinct()

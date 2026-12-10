@@ -397,6 +397,28 @@ class PublishPathsTest {
     }
 
     @Test
+    fun aPathWhoseMembersChangedIsRefreshedWithOnlyPublishedSegments() = runTest {
+        services()
+        repo[Nsid.FEED_PATH to "anns"] = pathRecord(anns, clock, listOf(VT))
+        segments +=
+            GetSegmentLines.SegmentLine(
+                AtUri("at://${FakeServices.DID}/${Nsid.FEED_SEGMENT}/hidden-to-longview"),
+                sport = "ride",
+                line = line(0.0, 1_000.0, 2_500.0),
+            )
+        val result = publishPaths(clients, listOf(anns.copy(segments = listOf("hidden-to-longview", "unridden"))), VT, clock)
+        assertEquals(listOf("anns"), result.refreshed, "only its segments outside sections changed")
+        val record = AtJson.decodeFromJsonElement(PathRecord.serializer(), repo.getValue(Nsid.FEED_PATH to "anns"))
+        assertEquals(listOf("hidden-to-longview"), record.segments, "only the importer's published segments")
+        assertEquals(emptyList(), publishPaths(clients, listOf(anns.copy(segments = listOf("hidden-to-longview"))), VT, clock).refreshed)
+        publishPaths(clients, listOf(anns.copy(segments = listOf("unridden"))), VT, clock)
+        assertNull(
+            AtJson.decodeFromJsonElement(PathRecord.serializer(), repo.getValue(Nsid.FEED_PATH to "anns")).segments,
+            "none published",
+        )
+    }
+
+    @Test
     fun aPathWhoseSectionsChangedIsRefreshedWithOnlyPublishedSegments() = runTest {
         services()
         repo[Nsid.FEED_PATH to "anns"] = pathRecord(anns, clock, listOf(VT))
