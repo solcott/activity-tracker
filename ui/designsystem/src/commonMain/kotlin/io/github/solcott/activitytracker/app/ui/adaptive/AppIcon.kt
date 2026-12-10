@@ -125,6 +125,10 @@ enum class AppIcon(
         "line.3.horizontal.decrease.circle.fill",
     ),
     Crown(MaterialIcons.Crown, "crown.fill"),
+    /** A personal record, in the logbook panel's story. */
+    Trophy(MaterialIcons.EmojiEvents, "trophy.fill"),
+    /** Segments ridden, in the logbook panel's story. */
+    Segment(MaterialIcons.Landscape, "mountain.2.fill"),
     Repost(MaterialIcons.Repeat, "arrow.2.squarepath"),
     Series(MaterialIcons.Repeat, "repeat"),
     Quote(MaterialIcons.FormatQuote, "quote.bubble"),

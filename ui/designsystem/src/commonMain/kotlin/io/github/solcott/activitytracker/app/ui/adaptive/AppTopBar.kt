@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -16,9 +17,12 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -66,7 +70,8 @@ val LocalIsPaneRoot = compositionLocalOf { false }
  *
  * A page whose own headline names it (a place page's sign, ui/card-pages) passes [titleShown] false while that headline is on screen: the
  * bar then draws no title, fading it in once the headline has scrolled away, and keeps [title] as the bar's name for screen readers. A page
- * whose headline never scrolls away (a sign at a map sheet's head) passes false.
+ * with its headline in a lazy list passes [rememberHeadlineGone]; one whose headline never scrolls away (a sign at a map sheet's head)
+ * passes false. [titleIcon] leads the shown title (the activity page's sport).
  */
 @Composable
 fun AppTopBar(
@@ -77,15 +82,21 @@ fun AppTopBar(
     scrollBehavior: TopAppBarScrollBehavior? = null,
     titleMenu: ImmutableList<AppMenuItem>? = null,
     titleShown: Boolean = true,
+    titleIcon: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val back = onBack?.takeUnless { LocalIsNavRoot.current || LocalIsPaneRoot.current }
     TopAppBar(
         title = {
             AnimatedVisibility(titleShown, enter = fadeIn(), exit = fadeOut()) {
-                Column {
-                    TopBarTitle(title, LocalTextStyle.current, titleMenu)
-                    subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    titleIcon?.invoke()
+                    Column {
+                        TopBarTitle(title, LocalTextStyle.current, titleMenu)
+                        subtitle?.let {
+                            Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
                 }
             }
         },
@@ -99,6 +110,22 @@ fun AppTopBar(
         scrollBehavior = scrollBehavior,
     )
 }
+
+/**
+ * Whether a page's headline has scrolled out of view under the bar (ui/card-pages): the [AppTopBar]'s `titleShown`. The headline is the
+ * item at [headline] in [listState]'s list, down to [headlineBottom] pixels from the item's top (its whole height when null), and counts as
+ * gone once that bottom has passed [coveredTop] pixels below the viewport's start (the bar's height, for a list that scrolls under it).
+ */
+@Composable
+fun rememberHeadlineGone(listState: LazyListState, headline: Int = 0, headlineBottom: Int? = null, coveredTop: Int = 0): State<Boolean> =
+    remember(listState, headline, headlineBottom, coveredTop) {
+        computedStateOf {
+            val info = listState.layoutInfo
+            val shown = info.visibleItemsInfo.firstOrNull { it.index == headline }
+            if (shown == null) listState.firstVisibleItemIndex > headline
+            else shown.offset + (headlineBottom ?: shown.size) <= info.viewportStartOffset + coveredTop
+        }
+    }
 
 /** The bar's title in [style]; with a [menu], a button that opens it, marked by a down chevron sized to the text. */
 @Composable

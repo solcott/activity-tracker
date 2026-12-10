@@ -57,6 +57,8 @@ enum AppIcon: CaseIterable {
     case mutuals
     case filter
     case crown
+    case trophy
+    case segment
     case repost
     case series
     case quote
@@ -124,6 +126,8 @@ enum AppIcon: CaseIterable {
         case .mutuals: "person.line.dotted.person.fill"
         case .filter: "line.3.horizontal.decrease.circle"
         case .crown: "crown.fill"
+        case .trophy: "trophy.fill"
+        case .segment: "mountain.2.fill"
         case .repost: "arrow.2.squarepath"
         case .series: "repeat"
         case .quote: "quote.bubble"
