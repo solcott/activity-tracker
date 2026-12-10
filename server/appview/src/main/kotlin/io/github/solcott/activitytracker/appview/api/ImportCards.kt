@@ -65,10 +65,10 @@ internal fun JdbcTransaction.cardBatches(rows: Op<Boolean>): List<CardBatch> {
         }
 }
 
-/** One import batch: [author]'s activities saved with [batch]. */
 /** Whether [PageCards]' card window names its authors; the load harness turns it off to measure it (timeline-p95 D3). */
 @Volatile internal var namedWindow: Boolean = true
 
+/** One import batch: [author]'s activities saved with [batch]. */
 internal data class BatchKey(val author: String, val batch: String)
 
 /** [row]'s batch when it is a backfilled row in one, which a card may stand for; null otherwise. */
