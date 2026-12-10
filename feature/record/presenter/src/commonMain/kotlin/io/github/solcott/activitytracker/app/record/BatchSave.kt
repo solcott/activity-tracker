@@ -18,7 +18,6 @@ import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.AlreadyBroughtInException
 import io.github.solcott.activitytracker.data.activity.BulkWrites
 import io.github.solcott.activitytracker.data.activity.DraftSource
-import io.github.solcott.activitytracker.data.activity.FormyDraft
 import io.github.solcott.activitytracker.data.activity.SharedActivity
 import io.github.solcott.activitytracker.data.activity.SharedActivityGoneException
 import io.github.solcott.activitytracker.data.activity.UploadSource
@@ -412,7 +411,7 @@ internal class PlanDrafting(
                     clubsHidden = choices.clubsHidden,
                 )
                 .withVisibility(plan.visibilityChoice)
-        return FormyDraft.overlay(draft, shared.record, shared.rkey, fromFile = shared.read.fallback == null)
+        return shared.ready(draft)
     }
 
     private suspend fun draft(item: ImportSaveItemEntity, found: FoundFile, read: ImportedFile): ActivityDraft? {

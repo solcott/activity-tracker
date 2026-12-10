@@ -15,6 +15,9 @@ class SharedActivity(val uri: AtUri, val record: FormyActivityRecord, val read: 
     /** The rkey bringing it in saves our activity at: its own. */
     val rkey: String
         get() = checkNotNull(uri.rkey)
+
+    /** [draft], made from this activity's read, with its record laid over it to bring it in at its rkey ([FormyDraft.overlay]). */
+    fun ready(draft: ActivityDraft): ActivityDraft = FormyDraft.overlay(draft, record, rkey, fromFile = read.fallback == null)
 }
 
 /**

@@ -45,7 +45,6 @@ import io.github.solcott.activitytracker.data.activity.ActivityManager
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.CombineSuggestions
 import io.github.solcott.activitytracker.data.activity.DuplicateOf
-import io.github.solcott.activitytracker.data.activity.FormyDraft
 import io.github.solcott.activitytracker.data.activity.FormyFallback
 import io.github.solcott.activitytracker.data.activity.OwnActivity
 import io.github.solcott.activitytracker.data.activity.SegmentedPolyline
@@ -834,7 +833,7 @@ private suspend fun bringIn(
     draft: ActivityDraft,
     into: OwnActivity?,
 ): SavedSingle {
-    val ready = FormyDraft.overlay(draft, shared.record, shared.rkey, fromFile = shared.read.fallback == null)
+    val ready = shared.ready(draft)
     if (into == null) return SavedSingle(activities.bringIn(shared.uri, ready), combined = false)
     activities.requireFreeRkey(shared.rkey)
     return saveSingle(activities, manager, ready, into)
