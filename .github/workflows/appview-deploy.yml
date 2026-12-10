@@ -38,10 +38,14 @@ jobs:
     timeout-minutes: 20
     environment: production
     steps:
+      # Automatically, the commit the image run published, from its title (appview-image.yml's run-name), not its head_sha: that is
+      # main's tip when the image run started, which may be a later commit whose image doesn't exist yet.
       - id: sha
         env:
-          SHA: ${{ inputs.sha || github.event.workflow_run.head_sha }}
+          INPUT_SHA: ${{ inputs.sha }}
+          IMAGE_RUN_TITLE: ${{ github.event.workflow_run.display_title }}
         run: |
+          SHA=${INPUT_SHA:-${IMAGE_RUN_TITLE#AppView image }}
           if [[ ! $SHA =~ ^[0-9a-f]{40}$ ]]; then
             echo "::error::Not a full commit SHA: $SHA"
             exit 1

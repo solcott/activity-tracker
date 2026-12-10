@@ -4,6 +4,11 @@ name: AppView image
 # passed, so whatever host runs it pulls a tested build: ghcr.io/<owner>/<repo>/appview, tagged with the full commit SHA and `latest`.
 # .github/workflows/appview-deploy.yml deploys it once this succeeds; the backup image is its own workflow (appview-backup-image.yml), so
 # a failure there never holds a deploy back.
+
+# The run's title names the commit it publishes, and appview-deploy.yml deploys that one: a workflow_run's own head_sha is main's tip when
+# the run started, which may already be a later commit than the one CI ran.
+run-name: AppView image ${{ github.event.workflow_run.head_sha || github.sha }}
+
 on:
   workflow_run:
     workflows: [CI]
