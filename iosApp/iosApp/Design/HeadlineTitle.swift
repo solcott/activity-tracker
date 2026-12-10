@@ -10,6 +10,7 @@ enum HeadlineTitle {
     static func gone(headlineBottom: CGFloat, offset: CGFloat, topInset: CGFloat) -> Bool {
         headlineBottom > 0 && offset + topInset >= headlineBottom
     }
+
 }
 
 extension View {
@@ -21,5 +22,42 @@ extension View {
         } action: { _, now in
             gone.wrappedValue = now
         }
+    }
+
+    /// On a list whose headline is in a row: keeps [gone] true while the headline is scrolled out of view, as `headlineTitle` does,
+    /// from where [headline] says it ends in the content.
+    func listHeadlineTitle(_ gone: Binding<Bool>, _ headline: ListHeadline) -> some View {
+        onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.frame(in: .global).minY + proxy.safeAreaInsets.top
+        } action: { now in
+            headline.barBottom = now
+        }
+        .onScrollGeometryChange(for: CGFloat.self) { scroll in
+            scroll.contentOffset.y + scroll.contentInsets.top
+        } action: { _, now in
+            headline.scrolled = now
+        }
+        .headlineTitle(gone, headlineBottom: headline.bottom)
+    }
+}
+
+/// Where a headline in a list's row ends in the list's content, for `listHeadlineTitle`: a list doesn't give a row's place in its
+/// content, so the row reports where it is on screen (`placed`), which, with how far the list has scrolled and where its bar ends,
+/// gives the headline's bottom in the content.
+@Observable final class ListHeadline {
+    /// The headline's bottom in the content, once it and the bar have been placed; 0 before.
+    var bottom: CGFloat {
+        guard let placed, barBottom > 0 else { return 0 }
+        return placed.maxY - barBottom + placed.scrolled
+    }
+
+    fileprivate var barBottom: CGFloat = 0
+    fileprivate var scrolled: CGFloat = 0
+    /// Where the headline last ended on screen, and how far the list had scrolled then.
+    private var placed: (maxY: CGFloat, scrolled: CGFloat)?
+
+    /// The headline's bottom is at [maxY] on screen.
+    func placed(maxY: CGFloat) {
+        placed = (maxY, scrolled)
     }
 }

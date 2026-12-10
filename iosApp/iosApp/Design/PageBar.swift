@@ -24,9 +24,9 @@ extension View {
     /// The page's title with its `actions` (such as Add, or a menu) at the trailing end of the stack's bar alone, and of its header
     /// in a column.
     ///
-    /// `titleShown` false leaves the bar's title empty for a page whose own headline names it (a place page's sign, ui/card-pages): an
-    /// empty principal item stands in the title's place, while the navigation title stays set for VoiceOver, the back button's menu and
-    /// the app switcher, as the shared bar's `titleShown` keeps it as the pane title.
+    /// `titleShown` false leaves the bar's title empty for a page whose own headline names it (a place page's sign, ui/card-pages): the
+    /// bar's title is removed, while the navigation title stays set for VoiceOver, the back button's menu and the app switcher, as the
+    /// shared bar's `titleShown` keeps it as the pane title. It may change as the page scrolls (`headlineTitle`).
     func pageTitle(
         _ title: Text, subtitle: Text? = nil, back: (() -> Void)? = nil, canGoBack: Bool = true, titleShown: Bool = true,
         @ViewBuilder actions: () -> some View
@@ -62,11 +62,10 @@ private struct PageTitle: ViewModifier {
                 .navigationBarTitleDisplayMode(tabRoot ? .large : .inline)
                 // The stack's back button pops the Kotlin stack itself; a page that can't go back hides it, and its edge swipe with it.
                 .navigationBarBackButtonHidden(!canGoBack)
+                // The title's place, left empty while the page's headline names it. Removing the bar's title, rather than covering it
+                // with an empty principal item, comes back when the headline scrolls away: a principal item, once set, stays.
+                .toolbar(removing: titleShown ? nil : .title)
                 .appToolbar {
-                    if !titleShown {
-                        // The title's place, left empty: the page's headline names it.
-                        ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) }
-                    }
                     if let actions {
                         ToolbarItemGroup(placement: .topBarTrailing) { actions }
                     }
