@@ -10,7 +10,6 @@ import io.github.solcott.activitytracker.appview.api.blockedAmong
 import io.github.solcott.activitytracker.appview.api.boardShows
 import io.github.solcott.activitytracker.appview.api.commentTier
 import io.github.solcott.activitytracker.appview.api.commentsVisibleTo
-import io.github.solcott.activitytracker.appview.api.effectivelyFollowedBy
 import io.github.solcott.activitytracker.appview.api.feedRows
 import io.github.solcott.activitytracker.appview.api.isAccountServed
 import io.github.solcott.activitytracker.appview.api.isBlocked
@@ -177,7 +176,7 @@ class RuleParityTest : CommentTestBase() {
         val shown = mutableMapOf<String, Set<String>>()
         for (viewer in authors) {
             transaction(db) {
-                val timeline = ownOrFollowed(Activities.authorDid, viewer, effectivelyFollowedBy(viewer))
+                val timeline = ownOrFollowed(Activities.authorDid, viewer)
                 fun rows(rule: Op<Boolean>) =
                     Activities.select(Activities.uri).where { timeline and rule }.map { it[Activities.uri].substringAfterLast('/') }.toSet()
                 val expected = rows(visibleTo(Did(viewer)))

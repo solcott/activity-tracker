@@ -70,22 +70,22 @@ internal fun effectiveFollowersOf(subject: String): Query =
     Follows.select(Follows.authorDid).where { (Follows.subjectDid eq subject) and effectiveFollow() }
 
 /**
- * Rows whose [author] is [viewer] or an account in [followed], the viewer's [effectivelyFollowedBy]: whose rows a timeline or a following
- * board takes. Callers that test several columns pass one [followed] query to all of them.
+ * Rows whose [author] is [viewer] or an account the viewer effectively follows ([effectivelyFollowedBy]): whose rows a timeline or a
+ * following board takes. [FollowSet.ownOrAdmits] over the subquery.
  */
-internal fun ownOrFollowed(author: Column<String>, viewer: String, followed: Query = effectivelyFollowedBy(viewer)): Op<Boolean> =
-    (author eq viewer) or (author inSubQuery followed)
+internal fun ownOrFollowed(author: Column<String>, viewer: String): Op<Boolean> = FollowSet(viewer, null).ownOrAdmits(author)
 
 /**
  * The athletes [viewer] effectively follows, for one statement of a request: [effectivelyFollowedBy] as a subquery, which the statement
  * rebuilds, or, with [listed], the list the request read once ([TimelineWalk]), sent as one array parameter, so it's never too long for a
- * query's parameters (timeline-p95 D4). Both admit the same athletes.
+ * query's parameters (timeline-p95 D4). Both admit the same rows through [ownOrAdmits]: the list leaves out a follow of the viewer
+ * themself, which the subquery keeps, so [admits] alone would differ for them and stays private.
  */
 internal class FollowSet(private val viewer: String, private val listed: List<String>?) {
-    fun admits(author: Column<String>): Op<Boolean> =
+    private fun admits(author: Column<String>): Op<Boolean> =
         if (listed == null) author inSubQuery effectivelyFollowedBy(viewer) else author eq anyFrom(listed, TextColumnType())
 
-    /** [ownOrFollowed] over this set: the viewer's own rows, or an author it [admits]. */
+    /** The viewer's own rows, or an author it [admits]: [ownOrFollowed], from the list when this set has one. */
     fun ownOrAdmits(author: Column<String>): Op<Boolean> = (author eq viewer) or admits(author)
 }
 

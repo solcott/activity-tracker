@@ -92,34 +92,33 @@ class Views(
     /** [features] are the client's ([ClientFeatures]): shared activities join the timeline only for a client that names them. */
     suspend fun timeline(viewer: Did, params: GetTimeline.Params, features: Set<String> = emptySet()): GetTimeline.Output {
         val output = db.tx {
-            // A subquery rather than a list of DIDs: an athlete may follow more accounts than a query takes parameters.
-            val followed = effectivelyFollowedBy(viewer.value)
-            val authors = ownOrFollowed(Activities.authorDid, viewer.value, followed)
+            val filtered = params.type != null || params.since != null || params.until != null
+            // The unfiltered timeline reads the follows once for the request where a statement is no slower for it (timeline-p95 D4); a
+            // filtered one names them by subquery.
+            val walk = if (filtered) null else TimelineWalk(viewer.value, firstPage = params.cursor == null)
+            val activityFollows = walk?.followSet(TimelineWalk.FollowUse.ACTIVITIES) ?: FollowSet(viewer.value, null)
             val filter = { columns: FeedColumns -> feedFilter(params.type, params.since, params.until, columns) }
             // A muted athlete's activities leave only the muter's timeline; their profile still lists them.
-            val shown = authors and filter(ActivityColumns) and notMuted(viewer, Activities.authorDid)
+            val shown =
+                activityFollows.ownOrAdmits(Activities.authorDid) and filter(ActivityColumns) and notMuted(viewer, Activities.authorDid)
             val shared =
                 sharedRows(
                     features,
-                    ownOrFollowed(FormyActivities.authorDid, viewer.value, followed) and formyListedTo(viewer),
+                    ownOrFollowed(FormyActivities.authorDid, viewer.value) and formyListedTo(viewer),
                     FormyActivities.sortAt,
                     filter,
                 )
-            if (params.type != null || params.since != null || params.until != null) {
+            if (walk == null) {
                 // A filtered timeline lists matching activities on their own (feed/import-cards).
                 val (views, cursor) = activityPage(shown, params.limit, params.cursor, viewer, shared = shared)
                 return@tx GetTimeline.Output.ofActivities(views, cursor)
             }
-            // The follows are read once for the request where a statement is no slower for it (timeline-p95 D4).
-            val walk = TimelineWalk(viewer.value, firstPage = params.cursor == null)
-            val activityAuthors = walk.followSet(TimelineWalk.FollowUse.ACTIVITIES).ownOrAdmits(Activities.authorDid)
-            val unfiltered = activityAuthors and notMuted(viewer, Activities.authorDid)
             // Posts and reposts only unfiltered: they have no sport or start (feed/feed-filter).
             val postFollows = walk.followSet(TimelineWalk.FollowUse.POSTS)
             val postAuthors = postFollows.ownOrAdmits(Posts.authorDid)
             val posts = postAuthors and notMuted(viewer, Posts.authorDid) and postRows(viewer)
             cardedTimeline(
-                unfiltered and timelineFeedRows(viewer),
+                shown and timelineFeedRows(viewer),
                 TimelinePosts(posts, postAuthors, postFollows),
                 shared,
                 walk,
