@@ -67,6 +67,16 @@ class SharedWorkoutsTest {
     }
 
     @Test
+    fun anotherAppsWorkoutPastPagesOfOurOwnIsStillOffered() = runTest {
+        val s = pds.session()
+        // With sharing on, the newest pages hold only the for-my records this app wrote for its own activities.
+        repeat(150) { putFormy("3kours$it", s.clients.formyClientId) }
+        putFormy("3kolder", OTHER_APP)
+
+        assertTrue(s.activities.hasSharedToBringIn())
+    }
+
+    @Test
     fun aFailedListingIsReportedRatherThanOfferingNothing() = runTest {
         val s = pds.session()
         putFormy("3knew", OTHER_APP)

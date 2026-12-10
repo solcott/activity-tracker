@@ -1,17 +1,13 @@
 package io.github.solcott.activitytracker.data.activity
 
-import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.atproto.ListRecords
-import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
-import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.github.solcott.activitytracker.lexicon.formy.FormyActivityRecord
 import io.github.solcott.activitytracker.lexicon.formy.FormyRecords
-import kotlinx.serialization.json.JsonObject
 
 /**
  * Another app's shared workout in the athlete's repo, not brought in yet (feed/formy-adoption): its record as listed, at [uri] and [cid].
@@ -39,17 +35,25 @@ internal suspend fun SessionClients.notBroughtIn(): List<SharedWorkout> {
 }
 
 /**
- * Whether the newest page of the athlete's for-my records holds another app's workout not brought in yet, for offering Bring in all without
- * reading every record; each candidate's rkey is checked in every place until one is free.
+ * Whether any of the athlete's for-my records is another app's workout not brought in yet, for offering Bring in all. Pages on past our own
+ * records (with sharing on, the newest pages may hold only ours) for at most [MAX_SHARED_PAGES]; the first page with another app's
+ * candidates on it lists the athlete's activity rkeys once, and each candidate after that is checked against them.
  */
 internal suspend fun SessionClients.hasAnySharedToBringIn(): Boolean {
-    val tiers = tierPlaces()
-    return sharedPage(cursor = null)
-        .records
-        .mapNotNull { foreignWorkout(it) }
-        .any { workout ->
-            (listOf(null) + tiers).none { place -> activityIn(workout.rkey, place) != null }
+    var taken: Set<String>? = null
+    var cursor: String? = null
+    var pages = 0
+    do {
+        val page = sharedPage(cursor)
+        val candidates = page.records.mapNotNull { foreignWorkout(it) }
+        if (candidates.isNotEmpty()) {
+            val rkeys = taken ?: activityRkeys().also { taken = it }
+            if (candidates.any { it.rkey !in rkeys }) return true
         }
+        cursor = page.cursor.takeUnless { page.records.isEmpty() }
+        pages++
+    } while (cursor != null && pages < MAX_SHARED_PAGES)
+    return false
 }
 
 private suspend fun SessionClients.sharedPage(cursor: String?): ListRecords.Output =
@@ -66,13 +70,7 @@ private suspend fun SessionClients.activityRkeys(): Set<String> =
 
 private fun SessionClients.tierPlaces() = if (canUseSpaces) (Visibility.all - Visibility.PUBLIC).mapNotNull(::placeOf) else emptyList()
 
-/** The athlete's activity at [rkey] in [place], or null; a tier space not made yet holds none. */
-private suspend fun SessionClients.activityIn(rkey: String, place: SpaceUri?): JsonObject? =
-    try {
-        readOwn(Nsid.FEED_ACTIVITY, rkey, place)
-    } catch (e: XrpcException) {
-        if (e.error != SpaceErrors.SPACE_NOT_FOUND) throw e
-        null
-    }
-
 private const val SHARED_PAGE = 100
+
+/** How many pages [hasAnySharedToBringIn] reads before giving up: 2,000 records. */
+private const val MAX_SHARED_PAGES = 20
