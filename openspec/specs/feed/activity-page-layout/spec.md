@@ -571,7 +571,7 @@ Laps, legs, lengths and sets on the activity page SHALL show their first five ro
 - **THEN** the laps table shows laps 1 to 5 and "Show all 13 laps", which opens All data at the laps
 
 ### Requirement: All data page
-All data SHALL show, under a section bar naming the section in view with a Sections button listing its sections, the all stats list, the avg/max table, every row of the laps, legs, lengths and sets tables, and, for a combined activity, which recording each chart's data came from. Its section bar SHALL show from the top, and it SHALL NOT use a row of chips. Opened from a Show all, it SHALL start at that table.
+All data SHALL show, under a section bar naming the section in view with a Sections button listing its sections, the all stats list, the avg/max table, every row of the laps, legs, lengths and sets tables, and, for a combined activity, which recording each chart's data came from. Its bar SHALL name the activity under its title. Its section bar SHALL show from the top, and it SHALL NOT use a row of chips. Each section SHALL be named by its card's own title, never by a heading over it repeating the section bar. Opened from a Show all, it SHALL start at that table.
 
 #### Scenario: Combined ride
 - **WHEN** the viewer opens All data on a ride combined from a bike computer and a heart rate strap's recording

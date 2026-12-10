@@ -371,13 +371,16 @@ struct LapTableView: View {
 struct AvgMaxSection: View {
     let rows: [AvgMaxRow]
     var anchor: PageAnchor?
+    /// Its title as the card's first row, as All data's sections have it, rather than over it.
+    var titleInside = false
 
     @Environment(\.stats) private var stats
     @Environment(\.clock) private var clock
 
-    init(rows: [AvgMaxRow], anchor: PageAnchor? = nil) {
+    init(rows: [AvgMaxRow], anchor: PageAnchor? = nil, titleInside: Bool = false) {
         self.rows = rows
         self.anchor = anchor
+        self.titleInside = titleInside
     }
 
     init(content: ActivityPageContent) {
@@ -389,6 +392,7 @@ struct AvgMaxSection: View {
             let texts = FigureTexts.shared
             let showsMin = texts.showsMin(rows: rows)
             Section {
+                if titleInside { CardTitleRow(Text(texts.avgMaxHeading)).anchored(anchor) }
                 Grid(alignment: .trailing, horizontalSpacing: 12, verticalSpacing: 8) {
                     GridRow {
                         Color.clear.frame(height: 1).gridCellUnsizedAxes(.vertical)
@@ -409,9 +413,9 @@ struct AvgMaxSection: View {
                         .monospacedDigit()
                     }
                 }
-                .anchored(anchor)
+                .anchored(titleInside ? nil : anchor)
             } header: {
-                SectionHeader(Text(texts.avgMaxHeading))
+                if !titleInside { SectionHeader(Text(texts.avgMaxHeading)) }
             }
         }
     }
@@ -437,11 +441,13 @@ struct TrainingLoadSection: View {
     }
 }
 
-/// Every figure, a group at a time under its name; a gear item's row opens its page.
+/// Every figure, a group at a time under its name; a gear item's row opens its page. `titled` false leaves out the list's own heading,
+/// for a page whose section bar already names it (All data).
 struct StatsSections: View {
     let groups: [StatsGroup]
-    /// All data's mark on its first row, for its chips.
+    /// All data's mark on its first row, for its section bar.
     var anchor: PageAnchor?
+    var titled = true
     let openGear: (String) -> Void
 
     var body: some View {
@@ -453,7 +459,7 @@ struct StatsSections: View {
             } header: {
                 VStack(alignment: .leading, spacing: 4) {
                     // The list's heading goes over its first group.
-                    if index == 0 { SectionHeader(FigureTexts.shared.allStats) }
+                    if titled && index == 0 { SectionHeader(FigureTexts.shared.allStats) }
                     Text(FigureTexts.shared.group(kind: group.kind))
                 }
             }
@@ -497,5 +503,18 @@ enum CardChartsCache {
         let value = make()
         store[ObjectIdentifier(card)] = Entry(card: card, charts: charts, units: unit, value: value)
         return value
+    }
+}
+
+/// A card's title as its first row, a heading in the list, for a section the page's section bar already names (All data's).
+struct CardTitleRow: View {
+    let title: Text
+
+    init(_ title: Text) {
+        self.title = title
+    }
+
+    var body: some View {
+        title.font(.headline).accessibilityAddTraits(.isHeader)
     }
 }

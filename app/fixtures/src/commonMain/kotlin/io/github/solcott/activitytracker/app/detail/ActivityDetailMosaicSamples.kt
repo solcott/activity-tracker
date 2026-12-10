@@ -205,7 +205,11 @@ object ActivityDataSamples {
     val data: ActivityData
         get() {
             val ride = checkNotNull(ActivityDetailMosaicSamples.variants.getValue("photos").content.data)
-            return ActivityData.of(ride.page, ActivityDetailSamples.combinedPage.chartSources)
+            return ActivityData.of(
+                ride.page,
+                ActivityDetailSamples.combinedPage.chartSources,
+                name = ActivityPageTexts.heading(ride.activity),
+            )
         }
 
     val all: Map<String, ActivityDataState>

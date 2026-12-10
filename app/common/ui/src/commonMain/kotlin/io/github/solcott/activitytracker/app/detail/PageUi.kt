@@ -113,7 +113,7 @@ fun LabelValueRow(label: String, value: String, modifier: Modifier = Modifier, m
 
 /** A card's title, marked with its category's visibility on the owner's page when it's narrower than the activity. */
 @Composable
-internal fun CardTitle(title: String, mark: String?, modifier: Modifier = Modifier) {
+fun CardTitle(title: String, mark: String?, modifier: Modifier = Modifier) {
     Row(
         modifier.fillMaxWidth().semantics(mergeDescendants = true) { heading() },
         horizontalArrangement = Arrangement.spacedBy(8.dp),

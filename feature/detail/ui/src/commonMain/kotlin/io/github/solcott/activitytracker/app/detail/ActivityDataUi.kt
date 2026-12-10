@@ -34,7 +34,6 @@ import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
@@ -53,6 +52,7 @@ fun ActivityDataUi(state: ActivityDataState, modifier: Modifier = Modifier) {
         topBar = {
             AppTopBar(
                 title = ActivityDataTexts.title.string(),
+                subtitle = state.content.data?.name?.string(),
                 onBack = { state.eventSink(ActivityDataEvent.Back) },
                 scrollBehavior = scrollBehavior,
             )
@@ -135,40 +135,40 @@ internal fun ActivityDataList(
 @Composable
 private fun DataSectionUi(data: ActivityData, section: DataSection, onOpenGear: (String) -> Unit) {
     when (section) {
-        DataSection.Stats -> StatsList(data.stats, onOpenGear = onOpenGear)
-        DataSection.AvgMax -> AvgMaxTable(data.avgMax)
+        // The section bar names the stats list, and each group names itself.
+        DataSection.Stats -> StatsList(data.stats, onOpenGear = onOpenGear, titled = false)
+        DataSection.AvgMax -> AvgMaxTable(data.avgMax, titleInside = true)
         DataSection.Laps,
         DataSection.Legs,
         DataSection.Lengths,
         DataSection.Sets -> {
             val charts = data.charts ?: return
             val table = DetailSection.entries.first { DataSection.of(it) == section }
-            Section(ActivityDataTexts.heading(section)) {
-                AppCard { Column(Modifier.padding(CARD_PADDING)) { DetailTableUi(table, charts) } }
-            }
+            TitledCard(ActivityDataTexts.heading(section)) { DetailTableUi(table, charts) }
         }
         DataSection.Sources ->
-            Section(ActivityDataTexts.heading(section)) {
-                AppCard {
-                    Column(Modifier.padding(horizontal = CARD_PADDING, vertical = 4.dp)) {
-                        data.sources.forEachIndexed { i, source ->
-                            if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            LabelValueRow(
-                                ActivityDataTexts.sourceLabel(source).string(),
-                                ActivityDataTexts.sourceValue(source)?.string().orEmpty(),
-                            )
-                        }
-                    }
+            TitledCard(ActivityDataTexts.heading(section)) {
+                data.sources.forEachIndexed { i, source ->
+                    if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    LabelValueRow(
+                        ActivityDataTexts.sourceLabel(source).string(),
+                        ActivityDataTexts.sourceValue(source)?.string().orEmpty(),
+                    )
                 }
             }
     }
 }
 
-/** A section's heading over its [content]. */
+/**
+ * A section as a card titled inside with its [title], as the activity page's table cards are: the section bar names the section in view, so
+ * a heading over the card would only say it again.
+ */
 @Composable
-private fun Section(heading: AppText, content: @Composable () -> Unit) {
-    Column {
-        AppSectionHeader(heading.string())
-        content()
+private fun TitledCard(title: AppText, content: @Composable () -> Unit) {
+    AppCard {
+        Column(Modifier.padding(CARD_PADDING), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            CardTitle(title.string(), mark = null)
+            content()
+        }
     }
 }

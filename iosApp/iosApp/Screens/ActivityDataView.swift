@@ -12,7 +12,7 @@ struct ActivityDataView: View {
                 RefreshStatusView(state: state.content, errorKind: .LoadActivity, retry: retry).listStatusRow()
             }
         }
-        .pageTitle(Text(ActivityDataTexts.shared.title))
+        .pageTitle(Text(ActivityDataTexts.shared.title), subtitle: (state.content.data as? ActivityData)?.name.map { Text($0) })
     }
 
     private func retry() {
@@ -110,17 +110,17 @@ struct ActivityDataList<Before: View, Header: View>: View {
         let texts = ActivityDataTexts.shared
         switch option.section {
         case .Stats:
-            StatsSections(groups: data.stats.elements(as: StatsGroup.self), anchor: anchor(.Stats), openGear: openGear)
+            // The section bar names the stats list, and each group names itself.
+            StatsSections(groups: data.stats.elements(as: StatsGroup.self), anchor: anchor(.Stats), titled: false, openGear: openGear)
         case .AvgMax:
-            AvgMaxSection(rows: data.avgMax.elements(as: AvgMaxRow.self), anchor: anchor(.AvgMax))
+            AvgMaxSection(rows: data.avgMax.elements(as: AvgMaxRow.self), anchor: anchor(.AvgMax), titleInside: true)
         case .Sources:
+            // Each section's name is its card's title: the section bar names the one in view, so a header over it would say it again.
             Section {
-                ForEach(Array(data.sources.elements(as: ChartSource.self).enumerated()), id: \.offset) { index, source in
+                CardTitleRow(Text(option.label)).anchored(anchor(.Sources))
+                ForEach(Array(data.sources.elements(as: ChartSource.self).enumerated()), id: \.offset) { _, source in
                     AppListRow(Text(texts.sourceLabel(source: source)), summary: texts.sourceValue(source: source).map { Text($0) })
-                        .anchored(index == 0 ? anchor(.Sources) : nil)
                 }
-            } header: {
-                SectionHeader(Text(option.label))
             }
         default:
             // A table, in full: the laps, legs, lengths or sets.
@@ -129,9 +129,8 @@ struct ActivityDataList<Before: View, Header: View>: View {
                 let table = StructureTableTexts.shared.of(section: detail, charts: charts, units: stats.units)
             {
                 Section {
-                    LapTableView(table: table).anchored(anchor(option.section))
-                } header: {
-                    SectionHeader(Text(option.label))
+                    CardTitleRow(Text(option.label)).anchored(anchor(option.section))
+                    LapTableView(table: table)
                 }
             }
         }

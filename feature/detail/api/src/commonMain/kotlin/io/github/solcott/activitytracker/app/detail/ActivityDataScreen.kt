@@ -76,8 +76,10 @@ data class ActivityData(
     /** On a combined activity, the members each card's data came from. */
     val sources: ImmutableList<ChartSource> = persistentListOf(),
     val start: DataSection? = null,
+    /** The activity's name, which the All data page shows under its title; null in the activity page's pane, beside the activity. */
+    val name: AppText? = null,
 ) {
-    /** The sections it has, in order, for its chips. */
+    /** The sections it has, in order, for its section bar. */
     val sections: ImmutableList<DataSectionOption>
         get() = DataSection.entries.filter { has(it) }.map { DataSectionOption(it, ActivityDataTexts.heading(it)) }.toImmutableList()
 
@@ -98,8 +100,12 @@ data class ActivityData(
         get() = stats.sumOf { it.rows.size }
 
     companion object {
-        fun of(page: ActivityPageContent, sources: ImmutableList<ChartSource>, start: DataSection? = null): ActivityData =
-            ActivityData(page.stats, page.avgMax, page.charts, sources, start)
+        fun of(
+            page: ActivityPageContent,
+            sources: ImmutableList<ChartSource>,
+            start: DataSection? = null,
+            name: AppText? = null,
+        ): ActivityData = ActivityData(page.stats, page.avgMax, page.charts, sources, start, name)
     }
 }
 
