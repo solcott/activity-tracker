@@ -24498,6 +24498,17 @@
         }
       }
     },
+    "mayors_explained" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whoever has the most efforts here in the period is Mayor. A tie goes to whoever reached it first."
+          }
+        }
+      }
+    },
     "mayors_mayor" : {
       "extractionState" : "manual",
       "localizations" : {

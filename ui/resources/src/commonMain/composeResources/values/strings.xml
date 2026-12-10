@@ -3282,6 +3282,7 @@
     <string name="detail_create_dive_site">Create dive site</string>
     <string name="detail_dive_site_created">Dive site published. It appears here once it's processed.</string>
     <string name="mayors_title">Mayors of %1$s</string>
+    <string name="mayors_explained">Whoever has the most efforts here in the period is Mayor. A tie goes to whoever reached it first.</string>
     <string name="mayors_reached">Reached %1$s</string>
     <string name="mayors_mayor">Mayor</string>
     <string name="mayors_reached_mayor">Mayor · Reached %1$s</string>

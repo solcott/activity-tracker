@@ -16,7 +16,8 @@ struct SegmentMayorsView: View {
             state.entries, of: MayorEntry.self, errorKind: .LoadMayors, id: { $0.athlete.did.value },
             retry: { send(SegmentMayorsEvent.Retry.shared) }, loadMore: { send(SegmentMayorsEvent.LoadMore.shared) }
         ) {
-            EmptyView()
+            // Who is Mayor, over the entries whether or not there are any (segments/segment-mayors).
+            Text(SegmentBoardTexts.shared.mayorsExplained).font(.footnote).foregroundStyle(.secondary).listStatusRow()
         } row: { entry in
             row(entry)
         } empty: {
