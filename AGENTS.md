@@ -114,6 +114,6 @@ Custom skills live in `.agents/skills/`, and `.claude/skills/` symlinks them, th
 - `lexicon-change`: Step-by-step checklist for modifying or adding lexicons and synchronizing all layers.
 - `new-screen`: Scaffold a new Circuit screen across a feature's `-api`, `-presenter` and `-ui` modules and `:app-fixtures`.
 - `gradle-runner`: Run Gradle tasks and get concise verdicts without huge log dumps. A subagent in Claude Code (`.agents/agents/`); the skill just points at it.
-- `reuse-audit`: Report-only audit for duplicated code, code that belongs in a shared module, and hand-rolled code a library could replace, in Kotlin and the iOS app's Swift (`cpdCheck` first, then agents read past it).
+- `reuse-audit`: Report-only audit for duplicated code, code that belongs in a shared module, and hand-rolled code a library could replace, in Kotlin, the iOS app's Swift, the Gradle build, scripts, CI, Dockerfiles, lexicon JSON and string resources (`cpdCheck` and a few scans first, then agents read past them).
 - `lexicon-auditor`: Read-only consistency audit across all lexicon layers before committing. Same agent/skill split.
 - `openspec-*`: OpenSpec specifications, changes, and verification workflows.
