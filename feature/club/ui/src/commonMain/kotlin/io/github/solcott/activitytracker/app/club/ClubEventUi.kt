@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -46,10 +45,10 @@ import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
-import io.github.solcott.activitytracker.app.ui.MarkBadge
 import io.github.solcott.activitytracker.app.ui.PersonRow
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
+import io.github.solcott.activitytracker.app.ui.StatusBadges
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
@@ -280,12 +279,7 @@ private fun TitleBlock(state: ClubEventState, event: ClubEventView, modifier: Mo
                 Text(kind.string(), style = MaterialTheme.typography.bodyMedium, color = muted)
             }
         }
-        val badges = state.badges
-        if (badges.isNotEmpty()) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                badges.forEach { MarkBadge(it.string()) }
-            }
-        }
+        StatusBadges(state.badges.toImmutableList())
         val point = event.meetingPoint
         val url = state.directionsUrl
         if (point != null && url != null) {

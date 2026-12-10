@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.app.segment
 
-import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.units.UnitSystem
@@ -27,8 +26,16 @@ object SegmentPageTexts {
     fun heading(segment: SegmentView): AppText =
         AppText.dotted(
             SegmentTexts.type(segment.record.sport, segment.record.kind),
-            PlaceTexts.status(segment.status) ?: AppText.named("segment_status_active"),
+            PlaceTexts.statusLabel(segment.status),
         )
+
+    /**
+     * The sign's kicker (segments/segment-page): what it is and its rating's level, "Ride · Intermediate", or what it is alone when nothing
+     * rates it ("Ski lift").
+     */
+    fun signKicker(segment: SegmentView): AppText =
+        AppText.dotted(listOfNotNull(SegmentTexts.type(segment.record.sport, segment.record.kind), TrailRating.of(segment)?.label))
+            ?: SegmentTexts.type(segment.record.sport, segment.record.kind)
 
     /** The word before the trails a segment lies on ("on Hogback Ridge Trail"). */
     val onTrails: AppText = AppText.named("segment_on_trails")
@@ -37,8 +44,8 @@ object SegmentPageTexts {
      * The figure row (segments/segment-page, segments/segment-elevation): its length, its gain with its loss and its average grade when the
      * AppView derived them, and the [profile]'s maximum grade when it measured one, in [units]. A figure it lacks is left out.
      */
-    fun figures(segment: SegmentView, profile: SegmentProfile?, units: UnitSystem): List<SegmentFigure> {
-        val distance = SegmentFigure(StatText.distance(segment.distanceMeters.toDouble(), units), named("segment_figure_distance"))
+    fun figures(segment: SegmentView, profile: SegmentProfile?, units: UnitSystem): List<SignFigure> {
+        val distance = SignFigure(StatText.distance(segment.distanceMeters.toDouble(), units), named("segment_figure_distance"))
         val gain = segment.elevationGain
         val elevation =
             gain
@@ -46,16 +53,16 @@ object SegmentPageTexts {
                     val loss = segment.elevationLoss ?: 0
                     val grade = if (segment.distanceMeters > 0) (gain - loss) * PERCENT / segment.distanceMeters else 0.0
                     listOf(
-                        SegmentFigure(
+                        SignFigure(
                             StatText.elevation(gain.toDouble(), units),
                             named("segment_figure_gain"),
                             detail = AppText.named("segment_figure_loss", StatText.elevation(loss.toDouble(), units)),
                         ),
-                        SegmentFigure(percent(grade, 1), named("segment_figure_avg_grade")),
+                        SignFigure(percent(grade, 1), named("segment_figure_avg_grade")),
                     )
                 }
                 .orEmpty()
-        val maxGrade = profile?.maxGradePercent?.let { listOf(SegmentFigure(percent(it, 0), named("segment_figure_max_grade"))) }.orEmpty()
+        val maxGrade = profile?.maxGradePercent?.let { listOf(SignFigure(percent(it, 0), named("segment_figure_max_grade"))) }.orEmpty()
         return listOf(distance) + elevation + maxGrade
     }
 
@@ -109,6 +116,3 @@ object SegmentPageTexts {
 
     private const val PERCENT = 100.0
 }
-
-/** One figure of a segment page's figure row (segments/segment-page): its [value] over its [label], and a smaller [detail] under them. */
-@Immutable data class SegmentFigure(val value: AppText, val label: AppText, val detail: AppText? = null)

@@ -150,7 +150,7 @@ components:
 
 **Creative North Star: "The Trailhead Board"**
 
-At a trailhead you need the map board to be clear, signed and trustworthy: what's here, how hard it is, where you are. Nothing on it is decorative, and its one loud vocabulary, the green, blue and black of trail signs, is loud because it carries meaning. This system works the same way. The athlete's data (routes, splits, heart rate, segments, ratings) is the content. The chrome around it is calm, neutral and each platform's own, and colour shows up where it says something: the brand violet on actions and selection, amber on kudos, trail-sign colours on difficulty, and a fixed palette for zones and grades.
+At a trailhead you need the map board to be clear, signed and trustworthy: what's here, how hard it is, where you are. Nothing on it is decorative, and its one loud vocabulary, the green, blue and black of trail signs, is loud because it carries meaning. A place's own page is headed by that sign itself: the park-brown board at a trailhead, the asphalt of a paved path, the navy of a dive flag (Place sign). This system works the same way. The athlete's data (routes, splits, heart rate, segments, ratings) is the content. The chrome around it is calm, neutral and each platform's own, and colour shows up where it says something: the brand violet on actions and selection, amber on kudos, trail-sign colours on difficulty, and a fixed palette for zones and grades.
 
 The system is **adaptive, not uniform**. Android draws Material 3 with Roboto at Material's sizes. Desktop and web draw the same Compose UI with bundled Inter, a denser type scale, tighter corners and 40px touch targets for pointers. iOS draws every screen natively in SwiftUI with SF and system controls, tinted with the same brand colour. Consistency lives in colour, content, terminology and behaviour, never in identical pixels.
 
@@ -192,10 +192,17 @@ The "High country" violet-and-amber brand over plain grey neutrals, beside fixed
 - **Trail ratings** (`trail-*`): Easiest is a white line on a dark casing, Easy green, Intermediate blue, Difficult black, Extreme a double black line with a white centre, and unrated grey. Every non-Easiest line sits on a white casing so it reads on any basemap. Dark mode brightens green and blue slightly (`#43A047`, `#1E88E5`) and unrated to `#8A8A8A`. Defined once in `TrailRatingColors` and mirrored by `TrailRatingStyle.swift`.
 - **Route markers** (`route-start`, `route-end`, `route-break`): green start, red end, amber pause or break.
 - **Grade bands**: five steps from green to red for gradient on charts (light `#43A047 → #9E9D24 → #F57F17 → #EF6C00 → #D32F2F`, dark `#81C784 → #D4E157 → #FFD54F → #FFB74D → #E57373`).
+- **Place sign** (`PlaceSignColors`; iOS `PlaceSignStyle`): the same in light and dark, since a sign is a sign.
+  - **Trail:** park brown `#5A3E2B` with cream `#F3E6C8` lettering, muted `#D9C6A3`, a routed groove, and a cream rating tile.
+  - **Paved:** asphalt `#2B2B2B` with white lettering, muted `#C9C9C9`, white edge lines, and a dashed yellow `#F2C200` centre line.
+  - **Dive:** navy `#1A3A8F` with white lettering, muted `#C9D4F2`, and the diver-down flag's red `#D21F26` with its white stripe.
+  - The name reaches 7:1 on its panel and the kicker 4.5:1. In dark, the paved and dive signs draw a faint white hairline under them to part them from the sheet.
 - **Training zones**: recovery grey, then blue, green, yellow, orange, red and purple (`ZoneBars.kt`). The same seven colours wherever a zone is drawn: an activity's zone times, a strip's zone bar, the settings zone pages' bars and their Z1… labels.
 
 ### Named Rules
 **The Sign Colours Mean Difficulty Rule.** Green, blue and black lines with their casings are reserved for trail ratings. Never use them as decoration, category colour or brand.
+
+**The Sign Colours Stay On Signs Rule.** Park brown, asphalt, the centre-line yellow and dive navy belong to the place sign alone. They never tint a card, chip, button or map line, and nothing else on the page borrows them; a status badge on a sign takes the sign's ink over a faint fill of it, never the theme's colours.
 
 **The Amber Is Kudos Rule.** The warm accent marks likes and highlights: a like, a repost, the Mayor's crown, a podium rank, the selected segment on a Trail page's map and a highlighted stretch of a route (map browse marks its selection with a violet halo instead). It never becomes a second call to action, a warning, a personal record, a leader's title, a status label or a chart's default first series.
 
@@ -278,7 +285,16 @@ Native but sturdy. Each platform's own control, tinted with the brand. Every Com
 - **Text** (`AppTextButton`): a violet label only, for tertiary actions and dialog actions. On iOS it's `.borderless`.
 - **Destructive** (`AppDestructiveButton`: Block, Leave, Discard): an outlined pill with its label and 1px outline in the error colour, never filled; disabled, its outline fades to 12%. On iOS it's `AppDestructiveButton`, `.bordered` with the destructive role. It never takes the region's one filled action: beside it, the way out (Done) is outlined.
 - **Icon** (`AppIconButton`): an icon at the minimum touch size, always with a content description, which VoiceOver and TalkBack read.
+- **A row's own action** (Unblock, Remove, Add, Invite, Revoke, Un-ignore, Forget) is an outlined pill at the row's trailing edge. A text button is a row's action only in a dense status row (an upload's Cancel and Send again).
+- **A section's action** (Invite people, Post to several) is a text button in the section heading's trailing slot (`AppSectionHeader(trailing:)`, iOS `SectionHeader(trailing:)`).
 - **Disabled:** dimmed, and does nothing when tapped.
+
+### Create actions
+Where adding or making something sits depends on how the page is used, never on the redesign that drew it:
+- **One floating button, for Record.** Feed's Record on Android is the app's only FAB. iOS keeps Record in Feed's add menu; desktop and web don't record.
+- **A page's own list:** a page listing things the athlete adds now and then (Feed, Gear, Clubs) offers adding as one add icon in its top bar, named for what it adds ("Add gear", "Create club"), in reach however long the list. Its empty state also offers it as an outlined button under the empty line.
+- **Making leads the page:** where making is the viewer's main act (a club's Events for organisers, Discussions for members), the action is the page's one filled button, leading the list.
+- **A list inside a card** that the athlete grows (a collection's items, a gear item's components, Gear's collections, Training zones' sports) ends with the add row (`AppAddRow`; iOS `AddRow`): the add icon and its label in violet as the card's last row, with an optional muted help line. Never a button floating after the card.
 
 ### Chips
 - **Style** (`AppFilterChip`): Material's filter chip, with an 8px corner and an outline at rest.
@@ -365,8 +381,23 @@ Every page that browses places on a map (Trails & roads, Dive sites) is the map 
 ### Place row
 Every list of places (browse rows, dive sites, starred segments) draws a place one way (`PlaceRow` in `:app-common-ui`; `PlaceRow` in `iosApp/iosApp/Design`): the trail-sign swatch (a violet ring for a dive site), the name, a muted line of what it is, and how far away it is trailing as value over unit ("0.12" over "km away"), or the item's length on a list that isn't about where you are, then any trailing control (a starred segment's star). Rows fill their card (Card rows); in a lazy list each row draws its share of the card (`Modifier.lazyCardRow`), so the card is never one composable.
 
+### Place sign (signature)
+The board heading a place's page (`PlaceSignView` in Compose and SwiftUI, drawing Kotlin's `PlaceSign`), edge to edge at the top of its sheet:
+- **Look by what's underfoot:** a trail or segment that isn't paved takes the trail sign; one browse classes as paved (80% or more), or a road whose surface isn't known, takes the paved sign; a dive site takes the dive sign. Mixed and unknown trails stay trail signs.
+- **Its lines:** the mark (the rating shapes on a cream tile on a trail sign, the drawn diver-down flag on a dive sign), then the muted kicker ("Ride · Intermediate", "Road · Ride", "Dive site") over the name in a semibold headline (the page's heading, up to three lines), and the status badge at the trailing end in the sign's ink. Under the name, the page's own lines in the sign's colours: "originally" an old name, and "on" the trails a segment lies on, underlined.
+- **The paved centre line** is a row of its own between the name and the figures, edge to edge, so a name that wraps never runs over it.
+- **Figures:** up to four Stat Blocks with muted labels, each with its detail under it (a segment's loss under its gain).
+- **Margins:** 16px sides and bottom, and 24px on top, which leaves room for the sheet's grabber, drawn over the sign in its muted colour.
+
 ### Place page
-A single place's page (a segment, a dive site) opens the same way: the map, the sport or "Dive site" and its status over the name, a figures card of Stat Blocks in thirds, and two leader cards side by side (a segment's Leaderboard and Mayor; a dive site's Top regular and your dives). A dive site then folds Conditions, Names and About into one card of summary strips, all closed on arrival and kept as left on return. Wide, it is one centred column, the figures and leader cards on one row.
+A single place's page (a segment, a trail, a dive site) is a map with a sheet over it (`MapSheetLayout`, iOS's moved to `Design/`), as Map browse and Live capture are:
+- **The map** fills the page, interactive, and frames the place between the bars and the sheet where it opens.
+- **The sheet** is headed by the place sign, which stays at its top at every height while the list scrolls under it; at its lowest it shows the sign alone, and it opens showing the sign and the first card (`mapSheetLead()`: a dive site's Conditions, a segment's boards or first effort, a trail's Conditions or profile) with the top of the next, leaving the map at least a quarter of the page; halfway until that card is laid out.
+- **The list** follows the page's own order: a segment's choices, boards, efforts, Conditions, profile, Trail details, names and footer; a trail's steward, Conditions, photo and description, details, filters and groups, with its data credit last; a dive site's Conditions card (water, visibility and typical depth as Stat Blocks over the months, and how many dives they come from with the latest one's date), photos from the dives there (eight, the last saying how many more), Top regular and your dives, then Names and About as strips and the dives.
+- **The bar** has back and the page's actions (Star) but no title: the sign names the page. The name stays the bar's accessible title, for screen readers, the back menu and the app switcher.
+- **Wide** (Expanded; iOS `SidePane`), the sign and the list are a 380px column beside the map.
+
+**The Headline Names The Page Rule.** A page whose own headline names it (a place sign) leaves the bar's visible title empty rather than say the name twice (`AppTopBar(titleShown = false)`; iOS `pageTitle(titleShown: false)`, an empty principal item), and keeps the name as the bar's title for assistive technology. A headline that scrolls (not a place sign, which stays at its sheet's head) hands the name to the bar once it is wholly out of view and takes it back when it returns: `rememberHeadlineGone(listState)` in Compose, `headlineTitle(_:headlineBottom:)` on iOS.
 
 ### Live capture (signature)
 A screen used mid-effort (recording) is a map with a figures sheet, not a form.
@@ -441,9 +472,25 @@ Changing a saved activity is three headed cards of folded strips and rows, by wh
 No map and figures card: the page already shows them. In a wide window the side pane shows the activity as its audience will see it ("As followers see it").
 
 ### Save bar
-A form that edits something already saved keeps Save at thumb height, beside what changed: "2 changes" over "Title, Who sees it", a change undone leaving the count (`AppSaveBar` in `ui/adaptive`; iOS `SaveBar` in a bottom `safeAreaInset`). A phone or narrow window has it at the bottom; a wide one puts it at the top of the side pane. With nothing changed, Save is unavailable and the line says so. The top bar keeps only the way out (Back; Cancel on iOS), which asks before dropping changes; Save is never in the top bar too. Used by Edit activity, Edit gear and Edit collection; other edit forms take it when they're redesigned.
+Every full-screen form commits from one bar at thumb height: at the bottom on a phone or narrow window, or at the top of the side pane when the page has one (Edit activity, a one-file import). The top bar keeps only the way out (Back; Cancel on iOS). Save is never in the top bar and never after the form's last field. The bar is `AppSaveBar` (`ui/adaptive`), drawn from a state through `SaveBar` or `PublishBar` (`:app-common-ui`), or given its lines directly (Trim, Create club and Edit club profile, Create dive site and Create segment); on iOS it's `SaveBar(changes:)` or `SaveBar(publishes:)` in a bottom `safeAreaInset`. It shows its progress inside the button while it commits.
 
-A create form takes the same bar to publish: what it makes public over its parts ("Publishes the site" over "Ring, centre, name · for anyone to reuse") and one filled Publish, unavailable with the reason on its line ("Name the site to publish"), with progress while publishing. Used by Create dive site and Create segment.
+**Editing something saved** (`SavesChanges`): Save sits beside what changed, "2 changes" over "Title, Who sees it". The line names at most three, then "and 1 more", and undoing a change takes it off the count. With nothing changed, Save is unavailable and the line says so. While a field holds a value it can't take, Save is unavailable too, the line names the field to fix ("Fix Threshold pace to save"), and the field says under it what it takes ("Enter minutes and seconds, like 4:30"). Back asks before dropping changes. Used by Edit activity, Edit gear, Edit collection, Trim, Edit profile, the default zones and a sport's zones.
+
+**Making something new** (`PublishesNew`): what it makes over its parts, beside one filled action named for what it does. While the form can't commit yet, the action is unavailable and the line gives the reason in its place.
+
+| Form | Title over line | Action | Held, for example |
+|---|---|---|---|
+| Record's Save step, Add activity, a one-file import | "Saves to your log" over "Ride · Followers · 2 photos" | Save | "Enter a duration to save" |
+| A batch import | "13 to save" over "11 new · 2 combined · 1 ignored" | Save 13 | nothing selected |
+| Join activity | "Adds your copy" over "Gravel loop · Public" | Join | |
+| An event | "Posts the event" over its parts | Save | "Add a title to post" |
+| A stewardship application | "Sends your application" over its trails and area | Submit | "Sign in as the club to submit" |
+| Create dive site, Create segment, Create club | "Publishes the site" over "Ring, centre, name · for anyone to reuse" | Publish | "Name the site to publish" |
+
+A batch's failure sits in a row just above its bar. Join activity's Decline is a quiet action beside the inviter, not a second action in the bar.
+
+### Sheet header
+A sheet that sends or saves something (Report, Propose a name, a quote, a trail report, a thread's post, a trail's status, an appeal) commits from its header, not a bar. Cancel sits at the leading end, the title in the middle, and the one confirm action at the trailing end, unavailable until it can act (`AppSheetHeader`). On iOS these are the toolbar's `.cancellationAction` and `.confirmationAction`.
 
 ### Gear item row
 Every list of gear (the gear list, a collection, Edit collection) draws an item one way (`GearItemRow` in `:app-common-ui`; `GearItemRow` in `iosApp/iosApp/Design`): a 44px thumbnail (the type's icon on a tonal tile without a photo), the name, its kind with the owner's audience mark, and its main total trailing, value over unit. Retired items carry the small Retired badge.
@@ -471,14 +518,26 @@ A page holding two views of one thing (a profile's Activities and Posts, a club'
 Every list of activities or posts (the feed, a profile, an import batch, a post's quotes) draws one card per platform (`ActivityCard`, `PostCard`; iOS `ActivityCardView`, `PostCardView`), over the lines `ActivityCardContent` and `PostCardContent` choose. An activity card is its page in brief:
 - **The picture first:** the activity page's mosaic flush to the card's top and sides, clipped by its corners (200dp tall, 280dp once the card is 480dp wide), or, with no route or photos, its preview chart on a tonal tile; with neither, the card opens with its author line.
 - **Then the words:** a 32px avatar, the name and "Today at 7:12 AM · with Carol" in ink muted (never the device), and the visibility badge when it isn't public; the sport icon and title; three figures, value over label, in equal thirds.
-- **One quiet action row:** each action an icon with its count (Like, comments, a post's Repost and Quote), amber only on a given like or repost, a trailing ⋯ for the rest. The comment count opens the Comments screen. Never a filled button.
+- **One quiet action row** at its foot, as "Action row" below draws it. The comment count opens the Comments screen.
 - **A post** has no picture: its author line gives when it was posted, with the badge as an activity's. What it carries sits inset: a name proposal in a tonal tile led by the place's sport icon, with Vote for outlined and Against as text, and a quoted post in an outlined card. "Reposted by" leads it in a muted line.
 - **One column:** cards list in one readable column (720dp) at every width, under day headings outside the cards. Never side by side.
+
+### Action row
+Every place people act on an activity, a post, a comment or a club thread draws one row (`CardActionRow` and `CardAction` in `:app-common-ui`; iOS `CardActionRow` and `CardAction` in `Screens/`): the feed cards, a subject page's social card, quotes, comments and replies, and a thread.
+- **One order:** Like, Comment (Reply on a comment), Repost, Quote, then ⋯ at the far end. A surface leaves out what it doesn't offer and never reorders the rest; the row takes them as slots, so it can't.
+- **One colour rule:** a given like or repost is filled and amber, icon and number. Everything else is ink muted. Never violet: a count is not a link.
+- **Zero is the icon alone:** an action with nothing yet shows no number (`CardCount.of` gives none).
+- **Never a filled button:** each action is an icon and its number on a quiet highlight. Reply carries its word beside its icon, since an arrow alone doesn't say it.
+- **On a page, split taps:** the icon acts (like, repost, quote) and the number opens its list (who liked it, who reposted it, the quotes, the comments). The page shows each action once, at the head of its social card; the post's own card there draws none.
+- **Read as one:** each action reads as its name and count ("Like, 3 likes"), selected once given; a number that opens a list reads as its count and says what a tap shows.
+- **Where actions don't apply** (a dive site's dives, a report's subject, an import preview) the card draws no row, rather than controls that do nothing.
 
 ### Badges and audience
 - **`VisibilityBadge`:** a small tonal pill on a content item (an activity, a card) that isn't public. Viewers see it. A moderator's subject names Public too (`includePublic`), so every tier is said.
 - **`AudienceMark`:** an icon and a word beside one of the owner's own details, the icon one per tier so its shape says who before the word does (`VisibilityTexts.markIcon`): a globe for Public, two people for Followers, two people trading arrows for Mutuals (iOS has no such SF Symbol and links the two people instead) and a lock for Only me. The words sit in a box as wide as the widest, so the icons line up down a card. Only the owner sees it.
-- **Small badges** ("Follows you", PR, a count): one shape per platform, a small corner on a quiet fill (4px in Compose, a 6pt continuous corner in iOS `MarkBadge`), never amber or violet.
+- **Small badges** come in two kinds, one shape per platform (a 4px corner in Compose, a 6pt continuous corner on iOS), never amber, violet or a trail-sign colour:
+  - **Role and label** (`MarkBadge`: Owner, Admin, Moderator, Mutual, "Follows you", PR, a count, the viewer's own answer): the quiet neutral fill in ink muted.
+  - **State** (`StatusBadge`: Pending, Cancelled, Time changed, Full, Retired, Banned, a trail's Open and Closed): a tinted fill with a leading icon, so a state reads as one. The Notice tone is the secondary container; the Alert tone, the error container, is for a closure or a failure alone (a trail's Closed, as its page's band). Which tone and icon a state takes is Kotlin's (`StatusMark`, `:app-common-api`), so the two UIs agree. A visibility badge shares the Notice fill but sits only on content items and has no icon.
 
 ### Person row
 Every list of people (search, recent searches, followers, following, the Inbox's requests and invites, Join activity's inviter, blocks and mutes, a club's members, invites and Invite people) draws a person one way (`PersonRow` in `:app-common-ui`; `PersonRow` in `iosApp/iosApp/Design`), over the rules in `:app-common-api`'s `app.people` (`Relationship`, `PeopleSections`, `PeopleTexts`):
@@ -499,7 +558,7 @@ A page that is already about one club, once the viewer belongs to it, names the 
 
 ### Trail stewards
 A trail organization keeps its trails from **Our trails**, one more view on its club page (`ClubTrailsUi`; iOS `ClubTrails.swift`), and riders read the result on the Trail and Segment pages.
-- **The board:** trails grouped under outside headings, Closed (n) first, then Open (n), each a card of rows: the name over a muted line (the reopening date, without its year in this one, the notice's first words or the tags, then "updated 2 days ago") and a trailing status pill, Closed filled in ink, Open outlined, never in sign colours, violet or amber. The pill says only Closed or Open. A row opens the trail; for those who may post the pill opens the status sheet on that trail, and Post to several is the heading's trailing link.
+- **The board:** trails grouped under outside headings, Closed (n) first, then Open (n), each a card of rows: the name over a muted line (the reopening date, without its year in this one, the notice's first words or the tags, then "updated 2 days ago") and a trailing status badge (`StatusBadge`), Closed in the Alert tone with the closed icon as the trail page's band, Open in the Notice tone with the check, never in sign colours, violet or amber. The badge says only Closed or Open. A row opens the trail; for those who may post the pill opens the status sheet on that trail, and Post to several is the heading's trailing text button.
 - **The status sheet:** Cancel, the trail and Post in its header; Open / Closed as a segmented control; Reopens; Notice; the trail report's condition tags less Closed, since the control above is the status; photos; and the muted posted-as line.
 - **On the trail:** a steward line under the name (the club's 24px rounded-square avatar, "Looked after by …" and the domain badge, a check icon before the domain), one element opening the club; then the steward's status leads the one Conditions card as the status band (closed in the error tint with the closed symbol, open on the quiet fill), its source muted under it, then the notice with its byline, the tags, and the next work day as a strip on its own clock with Help out outlined. The riders' word follows, its lead tag stepped down to a title so the band stays the card's headline. A land manager who disagrees gets its own band, the stricter first.
 - **The club:** an approved steward's domain badge and "Steward of 14 trails" sit in its header and its identity row.
@@ -510,7 +569,7 @@ A trail organization keeps its trails from **Our trails**, one more view on its 
 Every list of clubs (Your clubs, Discover and club search, the Inbox's club invites) draws a club one way (`ClubRow` in `:app-common-ui`; `ClubRow` in `iosApp/iosApp/Design`), over `ClubRowTexts` (`rowLine`, `rowBadge`, `rowLabel`) in `:app-common-api`:
 - **Identity:** a 40px avatar in a rounded square (12px corners), so a club never reads as a person's round avatar; its picture over the club's initial on a quiet tone picked from its DID (sage, sand, slate or clay, never violet or amber). Then the name in semibold, up to two lines.
 - **One muted line,** chosen by the list (`ClubRowKind`): a member's club says where it is and how many ("Draper, Utah · 37 members"); a request "Waiting for approval"; a search result its sports, its distance when ranked Near me, its members and how to join when it isn't open ("Ask to join", "Invite only"); an invite its sports and members.
-- **The badge:** a neutral small badge with the athlete's role (Owner, Admin, Moderator) or Pending; none for a plain member or a result. No Join button on a row: joining is the club page's.
+- **The badge:** the athlete's role (Owner, Admin, Moderator) as a role badge, or Pending as a status badge; none for a plain member or a result. No Join button on a row: joining is the club page's.
 - **One element:** the whole row opens the club and reads as name, badge, line. A list with its own control on the row (a declined invite's Accept) puts it in the badge's place, reachable on its own.
 - **In a card:** rows share a card under a heading with their count ("Your clubs (4)", "Near you (8)"), split by hairlines (Card rows).
 
@@ -520,15 +579,15 @@ A club event's date is a 56px tonal tile, never a plain line (`EventDateBlock` i
 ### Event card
 Every list of club events (a club's Events, Clubs home's Coming up) draws one card per platform (`ClubEventCard`; iOS `ClubEventCardView`), over `ClubEventTexts`:
 - **Leading,** the date block; at the largest text sizes it stacks above the rest instead of shrinking.
-- **Then the words:** the name in semibold (two lines at most, muted when cancelled), its neutral badges (Cancelled, Time changed, Full), the time on the event's own clock and, muted, "Your time …" when the viewer's zone differs, its range never broken across lines; the meeting place with its pin, or on Coming up the club with its avatar in its place; a series' "Every Tuesday" with "7 more dates" as a text link, which wraps under it whole rather than word by word.
-- **Trailing,** the Going count as a Stat Block and the viewer's own answer as a small badge, end-aligned whether or not the badge shows; at the largest text sizes the two sit start-aligned in one row under the rest. The card opens the event; the dates link is its only other action.
+- **Then the words:** the name in semibold (two lines at most, muted when cancelled), its status badges (Cancelled, Time changed, Full), the time on the event's own clock and, muted, "Your time …" when the viewer's zone differs, its range never broken across lines; the meeting place with its pin, or on Coming up the club with its avatar in its place; a series' "Every Tuesday" with "7 more dates" as a text link, which wraps under it whole rather than word by word.
+- **Trailing,** the Going count as a Stat Block and the viewer's own answer as a role badge, end-aligned whether or not the badge shows; at the largest text sizes the two sit start-aligned in one row under the rest. The card opens the event; the dates link is its only other action.
 - **Grouping:** a weekly series shows once, at its next date; Past follows Upcoming once Upcoming has ended, its cards muted. Headings sit a heading's gap above the first card.
 
 ### RSVP bar
 An event page keeps the member's answer at thumb height (`ClubEventUi`'s bar; iOS a bottom `safeAreaInset`): Going, Maybe and Not going as one segmented control of 48px segments (iOS: three 44pt buttons sharing the width, the chosen one violet with a check), and under it the pace group as a menu chip naming the chosen group, never filled, so the answer stays the bar's one strong mark. Its ground spans the window and its controls keep to the page's readable column. Choosing Going or Maybe on an event with groups and none chosen asks for a group first; a full event says "Full · you'll be on the waitlist" over the control, then the waitlist place. A refused answer is undone with the sign-in note over the control. A cancelled event shows its muted line in the bar's place; a past one, and a non-member, get no bar. The page's Pace groups card gives each group a card row: its name with its pace muted under it and its Going count trailing; the viewer's own is on the secondary container.
 
 ### Event title block and form
-- **Title block:** the date line names the event's zone after its time ("Sat, Dec 6 · 6:30 – 8:30 AM MST"), the platform's short name at the event's start (`AppText.Zone`), so "Your time" under it has a clock to differ from. The kind and sport follow as one muted line led by the sport's image ("Workout · Ride"); the badges are neutral `MarkBadge`s under it.
+- **Title block:** the date line names the event's zone after its time ("Sat, Dec 6 · 6:30 – 8:30 AM MST"), the platform's short name at the event's start (`AppText.Zone`), so "Your time" under it has a clock to differ from. The kind and sport follow as one muted line led by the sport's image ("Workout · Ride"); the states are `StatusBadge`s under it.
 - **New and Edit event** are one card of summary strips, as Create club is (`AppStripCard`; iOS a grouped `Form`): Title (with the description), Kind and sport (chips), When, Meeting point, Route, Pace groups and Cap, one open at a time, the title's open first, and Repeats weekly as a switch row under them for a new event. Each strip's summary says what's chosen ("Sat, Dec 6 · 6:30 AM · 2 h", "Not chosen", "None"). The zone sits muted under the meeting point by its full name ("Time zone Mountain Standard Time"), with Change opening its picker; it's never a field of its own.
 
 ### Relationship sections
@@ -548,7 +607,7 @@ The banner and the cards are built once (`WaitingBanner` and `DecisionCard` in `
 
 ### Manage club
 Manage club (`ClubSettingsScreen`) splits what changes the club from who is in it. Owners and admins choose between **People** (where it opens) and **Club** with a segmented control; a moderator sees People alone, with no control. Every choice saves at once; a failed save puts the earlier value back and says why under its area.
-- **People:** the requests as in the Inbox; "Invites waiting (n)" with Revoke on each and Invite people as the heading's trailing link; "Members (n)" as person rows in a card, the viewer first ("You · Owner"), then owners, admins and moderators. A member's role is a neutral small badge, and the trailing action is a ⋯ icon opening a menu of only the role changes the viewer may make (none on rows they can't change), Remove in the error colour. A filter field leads the list from 20 members. Open reports lead People as a second waiting banner, "3 reports to review" with Review as its trailing outlined action, over "2 waiting to join". A banned account's request carries a neutral "Banned" badge.
+- **People:** the requests as in the Inbox; "Invites waiting (n)" with Revoke on each and Invite people as the heading's trailing link; "Members (n)" as person rows in a card, the viewer first ("You · Owner"), then owners, admins and moderators. A member's role is a neutral small badge, and the trailing action is a ⋯ icon opening a menu of only the role changes the viewer may make (none on rows they can't change), Remove in the error colour. A filter field leads the list from 20 members. Open reports lead People as a second waiting banner, "3 reports to review" with Review as its trailing outlined action, over "2 waiting to join". A banned account's request carries a "Banned" status badge beside the name, with a no-entry sign.
 - **Club:** strips: Profile (one row naming the club over its sports and home, opening Edit club profile), Access (owners: who can find it, who can join, show members, app access), Rules (a strip with the count, opening to the rules, each opening a sheet to edit, ⋯ to move or delete), Features (Discussions, which only turns on), Ownership (owners: Hand over, opening a picker of members, and Delete club as a row in the error colour).
 
 ### Club moderation
@@ -590,7 +649,7 @@ The first screen says what's different in three numbered promises (your activiti
 - **Style:** platform shells. Material bottom bar or rail on Android, a sidebar on wide desktop and web windows, and the system tab bar on iOS. The active destination takes the brand colour.
 
 ### Trail Rating Line (signature)
-A map line or swatch drawn in trail-sign colours on a contrasting casing: white on dark for Easiest, a white casing for the rest, and a double black line with a white centre for Extreme. The same drawing appears on maps and as a short swatch beside a rating's name in lists (`RatingSwatch`), so the legend and the map always match.
+A map line or swatch drawn in trail-sign colours on a contrasting casing: white on dark for Easiest, a white casing for the rest, and a double black line with a white centre for Extreme. The same drawing appears on maps and as a short swatch beside a rating's name in lists (`RatingSwatch`), so the legend and the map always match. On a trail sign the ratings are shapes instead, as trailhead boards draw them, on a cream tile: a circle (white for Easiest, green for Easy), a blue square, a black diamond, two black diamonds.
 
 ### Stat Block (signature)
 A large, semibold value with a small muted label and unit, laid out in rows or grids on activity cards and detail pages. It's the most repeated pattern in the app and the main place the type hierarchy shows.
@@ -617,6 +676,7 @@ A large, semibold value with a small muted label and unit, laid out in rows or g
 - **Do** build Save, Manual activity and a single import from the one activity form, and Edit activity from its strips grouped by what they change.
 - **Do** put Save for an edit of something saved in the save bar, naming what changed.
 - **Do** draw every listed activity or post with the feed card: picture first, one quiet action row, one column.
+- **Do** draw every like, comment, repost and quote control through the action row; **don't** colour a count violet or print a zero.
 - **Do** put items that need a decision first, with a count and a filter to them.
 - **Do** draw a status as an ink icon, and say it in words when it changes.
 - **Do** list three or more choices as rows in their strip, each with a line saying what it means.
@@ -644,3 +704,4 @@ A large, semibold value with a small muted label and unit, laid out in rows or g
 - **Don't** draw a privacy zone in the brand colour or show where the athlete chose it: only the stored circle, dashed in ink.
 - **Don't** put a filled button on every row of a list; one filled action per card or region.
 - **Don't** fill a destructive action, or colour a notice that isn't a failure in the error colour.
+- **Don't** put Save in a top bar or after a form's last field: a form commits from its save bar, and a sheet from its header.

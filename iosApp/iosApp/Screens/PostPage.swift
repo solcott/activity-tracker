@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// A post's page (feed/post-page), drawn from the states `PostPagePresenter` publishes: the post's native card, a failed action, Show
-/// likes and Show reposts with who liked and reposted it, Show quotes, and its comments in brief (`CommentsPreviewRows`), all in one section, which open the Comments screen. A post the AppView doesn't
+/// A post's page (feed/post-page), drawn from the states `PostPagePresenter` publishes: the post's native card, a failed action, its
+/// action row with who liked and reposted it once shown, and its comments in brief (`CommentsPreviewRows`), all in one section, which
+/// open the Comments screen. A post the AppView doesn't
 /// serve the viewer says it isn't available. The quote sheet and the delete confirmation are the page's `QuoteFields`; Report on the
 /// post opens the native report sheet from its `Reporting` (`reporting(_:)`). Every word and condition is
 /// Kotlin's (`PostPageTexts`, `PostPage`'s getters, `PostCardContent`, `CommentsTexts`), shared with the Compose page.
@@ -32,13 +33,13 @@ struct PostPage: View {
                 PostCardView(
                     content: PostCardContent.Companion.shared.of(post: page.post, viewerDid: page.viewerDid.value, reason: nil),
                     send: { send(PostPageEvent.Post(event: $0)) },
-                    showsCounts: false, canReport: page.reporting.available)
+                    showsActions: false, canReport: page.reporting.available)
             }
             ListErrorRow(page.error)
-            // Everything social about the post in one section: its counts on one row, who liked and reposted it once shown, then its
-            // comments in brief. Liking, reposting and quoting stay on the card.
+            // Everything social about the post in one section: its action row, who liked and reposted it once shown, then its comments in
+            // brief.
             Section {
-                counts(page)
+                actions(page)
                 if let likers = page.likesList { people(likers) }
                 if let reposters = page.repostsList { people(reposters) }
                 CommentsPreviewRows(preview: page.comments)
@@ -49,25 +50,25 @@ struct PostPage: View {
         .reporting(page.reporting)
     }
 
-    /// The like, repost, quote and comment counts: the first two show or hide who liked and reposted it, the quotes open its quotes.
-    private func counts(_ page: LoadedPostPage) -> some View {
+    /// The post's action row (DESIGN.md "Action row"): Like, Repost and Quote act, and their counts show or hide who liked and reposted it
+    /// and open its quotes; the comment icon and count open the Comments screen.
+    private func actions(_ page: LoadedPostPage) -> some View {
         let texts = PostPageTexts.shared
-        let post = page.post
-        return SocialCountsRow {
-            SocialCount(
-                icon: .like, count: texts.number(count: post.likeCount), label: texts.count(name: "like_count", count: post.likeCount),
-                actionLabel: texts.likesToggle(shown: page.likesList != nil),
-                action: page.showsLikesToggle ? { send(PostPageEvent.ToggleLikesList.shared) } : nil)
-            SocialCount(
-                icon: .repost, count: texts.number(count: post.repostCount),
-                label: texts.count(name: "repost_count", count: post.repostCount),
-                actionLabel: texts.repostsToggle(shown: page.repostsList != nil),
-                action: page.showsRepostsToggle ? { send(PostPageEvent.ToggleRepostsList.shared) } : nil)
-            SocialCount(
-                icon: .quote, count: texts.number(count: post.quoteCount), label: texts.count(name: "quote_count", count: post.quoteCount),
-                actionLabel: texts.showQuotes, action: page.showsQuotes ? { send(PostPageEvent.OpenQuotes.shared) } : nil)
-            CommentCount(preview: page.comments)
-        }
+        let comments = page.comments
+        return PostActionRow(
+            content: PostCardContent.Companion.shared.of(post: page.post, viewerDid: page.viewerDid.value, reason: nil),
+            send: { send(PostPageEvent.Post(event: $0)) },
+            canReport: page.reporting.available,
+            likes: page.showsLikesToggle
+                ? CountTap(label: texts.likesToggle(shown: page.likesList != nil)) { send(PostPageEvent.ToggleLikesList.shared) } : nil,
+            comments: CountTap(label: comments.openText) { comments.eventSink(CommentsPreviewEvent.OpenAll.shared) },
+            reposts: page.showsRepostsToggle
+                ? CountTap(label: texts.repostsToggle(shown: page.repostsList != nil)) { send(PostPageEvent.ToggleRepostsList.shared) }
+                : nil,
+            quotes: page.showsQuotes ? CountTap(label: texts.showQuotes) { send(PostPageEvent.OpenQuotes.shared) } : nil
+        )
+        // The hairline under it runs the section's width, as under the rows that follow.
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
     }
 
     /// Who liked or reposted it: progress, why it couldn't load, the empty message, or a row per athlete opening their profile.

@@ -6,9 +6,18 @@ import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.RouteEnds
 import io.github.solcott.activitytracker.app.RouteMap
+import io.github.solcott.activitytracker.app.media.MediaItem
+import io.github.solcott.activitytracker.app.media.mediaItems
 import io.github.solcott.activitytracker.app.moderation.Revealed
 import io.github.solcott.activitytracker.app.names.PlaceNameFields
+import io.github.solcott.activitytracker.app.names.PlaceNameTexts
+import io.github.solcott.activitytracker.app.segment.PlaceSign
+import io.github.solcott.activitytracker.app.segment.PlaceSignLook
+import io.github.solcott.activitytracker.app.segment.SignFigure
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.moderation.ModerationDecision
+import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteConditions
@@ -78,9 +87,48 @@ data class DiveSiteState(
     val proposals: ImmutableList<SegmentNameProposalView>
         get() = site?.nameProposals.orEmpty().toImmutableList()
 
-    /** Whether the Conditions strip opens: the site has conditions, else it reads "No conditions yet" and stays closed. */
-    val offersConditionsStrip: Boolean
-        get() = DiveSitePageTexts.offersConditions(conditions)
+    /**
+     * The site's sign in [units] (dive-sites/site-records, ui/card-pages): "Dive site", its name and status, and its Deepest, Dives and
+     * Water; null before it loads.
+     */
+    fun sign(units: UnitSystem): PlaceSign? = site?.let {
+        PlaceSign(
+            look = PlaceSignLook.Dive,
+            kicker = AppText.named("dive_site_kind"),
+            name = it.currentName,
+            status = PlaceSign.statusMark(it.status),
+            figures = DiveSitePageTexts.signFigures(conditions, units).toImmutableList(),
+            original = originalName?.let(PlaceNameTexts::originally),
+        )
+    }
+
+    /** The Conditions card's figures in [units]: water, visibility and typical depth; empty without conditions. */
+    fun conditionFigures(units: UnitSystem): List<SignFigure> = DiveSitePageTexts.conditionFigures(conditions, units)
+
+    /**
+     * The photo strip (dive-sites/site-records): the newest photos from the dives loaded so far, at most [MAX_PHOTOS], leaving out any
+     * whose dive a label blurs; empty when there are none.
+     */
+    val photos: ImmutableList<DiveSitePhoto>
+        get() = allPhotos.take(MAX_PHOTOS).toImmutableList()
+
+    /** "+9": the loaded dives' photos beyond [photos]; null when it shows them all. */
+    val morePhotos: AppText?
+        get() = DiveSitePageTexts.morePhotos(allPhotos.size - MAX_PHOTOS)
+
+    /** [photos] as a plain list, a copy, for Swift. */
+    val shownPhotos: List<DiveSitePhoto>
+        get() = photos.toList()
+
+    private val allPhotos: List<DiveSitePhoto>
+        get() =
+            dives.items
+                .filter { ModerationDecision.mediaOf(it.labels, it.author.labels) == null }
+                .flatMap { dive ->
+                    dive.mediaItems().mapIndexedNotNull { index, item ->
+                        (item as? MediaItem.Photo)?.let { DiveSitePhoto(dive.uri, index, it.url, it.alt) }
+                    }
+                }
 
     /** Whether [strip] is the one open. */
     fun isOpen(strip: DiveSiteStrip): Boolean = openStrip == strip
@@ -89,6 +137,14 @@ data class DiveSiteState(
     val history: ImmutableList<SegmentNameAdoption>
         get() = site?.nameHistory.orEmpty().toImmutableList()
 }
+
+/**
+ * A photo in the site's strip: the [dive] it came from, its [index] among that dive's media (where its gallery opens), its [url] and [alt].
+ */
+@Immutable data class DiveSitePhoto(val dive: AtUri, val index: Int, val url: String, val alt: String?)
+
+/** The most photos the site's strip shows. */
+const val MAX_PHOTOS = 8
 
 /** An active site's Regulars board in brief: its [leader], null when it has none yet, and the [viewer]'s own entry when on it. */
 @Immutable data class RegularsSummary(val leader: DiveSiteRegularEntry?, val viewer: DiveSiteRegularEntry?)
@@ -113,6 +169,9 @@ sealed interface DiveSiteEvent {
 
     /** Opens the site's Regulars board; offered only for an active site. */
     data object OpenRegulars : DiveSiteEvent
+
+    /** Opens [photo] full screen, in its dive's photos. */
+    data class OpenPhoto(val photo: DiveSitePhoto) : DiveSiteEvent
 
     /** Opens [strip], closing the one open, or closes it when it's the one open. */
     data class ToggleStrip(val strip: DiveSiteStrip) : DiveSiteEvent

@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.edit.rememberDiscardGuard
 import io.github.solcott.activitytracker.app.formContent
 import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.rememberFormSeed
@@ -67,6 +68,7 @@ fun EditProfilePresenter(
     val saveWaiting by profiles.saveWaiting.collectAsState(false)
     val flights = rememberSingleFlight()
     val saving = flights.isRunning(EditProfileEvent.Save)
+    val discard = rememberDiscardGuard(navigator)
 
     // As the form was filled from: which details were public, for the warning when one is hidden.
     val own =
@@ -79,6 +81,31 @@ fun EditProfilePresenter(
     val details = form.details()
     val visibility = form.visibility()
     val nowHidden = own?.let { nowHidden(it, details, visibility) }.orEmpty().toImmutableList()
+    val changes =
+        own?.let {
+                val entered =
+                    EditProfileChanges.Entered(
+                        displayName = form.displayName.text.toString(),
+                        description = form.description.text.toString(),
+                        photoChanged = picked != null || (avatarRemoved && it.avatarUrl != null),
+                        sports = sports.orEmpty().toImmutableList(),
+                        details = details,
+                        visibility = visibility,
+                        approveFollowers = approveFollowers == true,
+                    )
+                val saved =
+                    EditProfileChanges.Entered(
+                        displayName = it.displayName.orEmpty(),
+                        description = it.description.orEmpty(),
+                        photoChanged = false,
+                        sports = it.sports.toImmutableList(),
+                        details = EditProfileChanges.asEntered(it.details, form.units),
+                        visibility = it.visibility,
+                        approveFollowers = it.followPolicy == FollowPolicy.APPROVE,
+                    )
+                EditProfileChanges.of(saved, entered)
+            }
+            .orEmpty()
 
     return EditProfileState(
         displayName = form.displayName,
@@ -103,11 +130,15 @@ fun EditProfilePresenter(
         saving = saving,
         saveWaiting = saveWaiting,
         error = error,
+        changes = changes.toImmutableList(),
+        confirmDiscard = discard.confirming,
     ) { event ->
         when (event) {
-            EditProfileEvent.Back -> {
-                navigator.pop()
-            }
+            EditProfileEvent.Back -> discard.back(changes.isNotEmpty(), saving = saving)
+
+            EditProfileEvent.Discard -> discard.discard()
+
+            EditProfileEvent.KeepEditing -> discard.keepEditing()
 
             is EditProfileEvent.AvatarPicked -> {
                 picked = AvatarImage.Picked(event.jpeg)
@@ -231,6 +262,8 @@ private class Form(
             is EditProfileEvent.ToggleSport,
             is EditProfileEvent.SetSports,
             EditProfileEvent.Back,
+            EditProfileEvent.Discard,
+            EditProfileEvent.KeepEditing,
             EditProfileEvent.RemoveAvatar,
             is EditProfileEvent.AvatarPicked -> Unit
         }

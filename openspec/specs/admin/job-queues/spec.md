@@ -6,7 +6,7 @@ Lets the AppView's operators see the segment job queue and the jobs that gave up
 ## Requirements
 
 ### Requirement: Queue summary per job kind
-The admin site SHALL have a queues page that shows, for every segment job kind, how many jobs are queued, how many are due now, how long the oldest due job has been due, how many are retrying after a failed attempt, and how many gave up. A kind with no jobs SHALL be listed with zeros.
+The admin site SHALL have a queues page that shows, for every segment job kind, how many jobs are queued, how many are due now, how many are running (held by a live claim), how long the oldest due job has been due, how many are retrying after a failed attempt, and how many gave up. A kind with no jobs SHALL be listed with zeros.
 
 #### Scenario: Jobs of several kinds
 - **WHEN** three `track` jobs are queued, two of them due since ten minutes ago, and one `group` job gave up
@@ -14,7 +14,11 @@ The admin site SHALL have a queues page that shows, for every segment job kind, 
 
 #### Scenario: Empty queue
 - **WHEN** no segment job is queued and none gave up
-- **THEN** the page lists every kind with zero queued, zero due, zero retrying and zero gave up
+- **THEN** the page lists every kind with zero queued, zero due, zero running, zero retrying and zero gave up
+
+#### Scenario: Jobs running
+- **WHEN** two `elevation` jobs are held by live claims
+- **THEN** the page shows `elevation` with two running
 
 ### Requirement: Retrying jobs are listed
 The queues page SHALL list the queued jobs that have failed at least once, oldest failure first and paged, each with its kind, its subject, its attempts so far, its last error, when its failures began and when it is next due. The list SHALL be filterable by kind.

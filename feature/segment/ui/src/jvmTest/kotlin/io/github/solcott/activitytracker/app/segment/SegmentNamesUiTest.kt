@@ -25,6 +25,7 @@ class SegmentNamesUiTest {
 
     private fun show(state: SegmentState, checks: ComposeUiTest.() -> Unit) = runComposeUiTest {
         setContent { AppPreview { SegmentUi(state.copy(names = state.names.copy(eventSink = { events += it }))) } }
+        expandSheet()
         checks()
     }
 

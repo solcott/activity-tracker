@@ -30,11 +30,8 @@ struct MarkBadge: View {
                 }
                 text
             }
-            .font(.caption.weight(.medium))
             .foregroundStyle(.secondary)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2)
-            .background(Color(uiColor: .secondarySystemFill), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .badgeShape(Color(uiColor: .secondarySystemFill))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(description ?? text)
         }

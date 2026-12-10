@@ -190,16 +190,16 @@ class PostCardContent(val post: PostView, val isOwn: Boolean, val viewerDid: Str
         get() = !post.isPending
 
     /** Its likes in the action row, beside Like: "2", read "2 likes". */
-    fun likes(): CardCount = CardCount(AppText.whole(post.likeCount), AppText.count("like_count", post.likeCount))
+    fun likes(): CardCount? = CardCount.of(post.likeCount, "like_count")
 
     /** Its comments in the action row, which open its Comments screen: "3", read "3 comments". */
-    fun comments(): CardCount = CardCount(AppText.whole(post.commentCount), AppText.count("comments_count", post.commentCount))
+    fun comments(): CardCount? = CardCount.of(post.commentCount, "comments_count")
 
     /** Its reposts in the action row, beside Repost: "1", read "1 repost". */
-    fun reposts(): CardCount = CardCount(AppText.whole(post.repostCount), AppText.count("repost_count", post.repostCount))
+    fun reposts(): CardCount? = CardCount.of(post.repostCount, "repost_count")
 
     /** Its quotes in the action row, beside Quote: "1", read "1 quote". */
-    fun quotes(): CardCount = CardCount(AppText.whole(post.quoteCount), AppText.count("quote_count", post.quoteCount))
+    fun quotes(): CardCount? = CardCount.of(post.quoteCount, "quote_count")
 
     /** Delete is offered on the viewer's own quote, after a confirmation (feed/quote-posts). */
     val offersDelete: Boolean

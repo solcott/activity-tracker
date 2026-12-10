@@ -17,6 +17,7 @@ import io.github.solcott.activitytracker.lexicon.app.AspectRatio
 import io.github.solcott.activitytracker.lexicon.app.GetPath
 import io.github.solcott.activitytracker.lexicon.app.OfficialPhotoView
 import io.github.solcott.activitytracker.lexicon.app.OfficialTextView
+import io.github.solcott.activitytracker.lexicon.app.PathKind
 import io.github.solcott.activitytracker.lexicon.app.PathOneWay
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
@@ -25,6 +26,8 @@ import io.github.solcott.activitytracker.lexicon.app.TrailDetail
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailInfo
 import io.github.solcott.activitytracker.lexicon.app.TrailDog
 import io.github.solcott.activitytracker.lexicon.app.TrailSource
+import io.github.solcott.activitytracker.lexicon.app.TrailSurface
+import io.github.solcott.activitytracker.lexicon.app.TrailSurfaces
 import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import kotlin.math.PI
@@ -452,6 +455,30 @@ object PathSamples {
             )
 
     /** [corner] searched for a name none has: no segments match. */
+    /** Wasatch Boulevard, a road with no surface data, which takes the paved sign (ui/card-pages). */
+    val pavedRoad: PathState
+        get() =
+            page(
+                ContentStates.loaded(
+                    content.copy(
+                        path = fakePath("wasatch", "Wasatch Boulevard", kind = PathKind.ROAD, lengthMeters = 12_400, groupCount = 2),
+                    ),
+                ),
+            )
+
+    /** A paved trail whose long name wraps, to show the centre line keeps below the name's last line. */
+    val pavedLongName: PathState
+        get() =
+            page(
+                ContentStates.loaded(
+                    content.copy(
+                        path =
+                            fakePath("jordan", "Jordan River Parkway: Legacy Nature Preserve to Center Street", lengthMeters = 5_000)
+                                .copy(trail = TrailAttributes(surfaces = listOf(TrailSurface(TrailSurfaces.PAVED, percent = 100)))),
+                    ),
+                ),
+            )
+
     val noMatches: PathState
         get() = page(ContentStates.loaded(corner), sport = SegmentSportGroup.RIDE, query = "zzz")
 
@@ -478,6 +505,8 @@ object PathSamples {
                     NO_MATCHES to noMatches,
                     PROFILE to profile,
                     PROFILE_SELECTED to profileSelected,
+                    PAVED_ROAD to pavedRoad,
+                    PAVED_LONG_NAME to pavedLongName,
                     MEDIA to media,
                     MEDIA_EXPANDED to mediaExpanded,
                     SECTION_MEDIA to sectionMedia,
@@ -505,6 +534,8 @@ object PathSamples {
     const val NO_MATCHES = "noMatches"
     const val PROFILE = "profile"
     const val PROFILE_SELECTED = "profileSelected"
+    const val PAVED_ROAD = "pavedRoad"
+    const val PAVED_LONG_NAME = "pavedLongName"
 }
 
 private const val BURLINGTON_LAT = 44.4759

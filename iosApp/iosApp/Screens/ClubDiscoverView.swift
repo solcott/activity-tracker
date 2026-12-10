@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Club search (clubs/club-search, redesign-clubs-home design D5), drawn from the states `ClubDiscoverPresenter` publishes: the system's
 /// search field over the results a page at a time, a sport and Near me as menu chips, the prompt while nothing is searched, the results
-/// headed "Near you (n)" or "Clubs (n)" as club rows, and Create club after them. The Clubs tab's Discover view and the search page
+/// headed "Near you (n)" or "Clubs (n)" as club rows. The Clubs tab's Discover view and the search page
 /// (`ClubSearchView`) both draw it. What it says is Kotlin's (`ClubSearchTexts`, `ClubRowTexts.rowLine`).
 ///
 /// `top` leads the list (the tab's view picker and notice). The field takes the focus when first shown if the state asks
@@ -40,9 +40,7 @@ struct ClubDiscoverView<Top: View>: View {
         } row: { club in
             ClubRow(club: club, kind: .Result, ranked: state.ranked) { send(ClubDiscoverEvent.Open(club: club.did.value)) }
         } after: {
-            if state.canCreate {
-                CreateClubRow { send(ClubDiscoverEvent.Create.shared) }
-            }
+            EmptyView()
         } empty: {
             if let empty = texts.empty(state: state) {
                 EmptyMessage(empty)
@@ -103,27 +101,13 @@ struct ClubDiscoverView<Top: View>: View {
     }
 }
 
-/// Create club, an outlined button centred under a list's last section, as the shared tab ends its views.
-struct CreateClubRow: View {
-    let create: () -> Void
-
-    var body: some View {
-        Section {
-            AppSecondaryButton(.clubsCreate, action: create).frame(maxWidth: .infinity)
-        }
-        .listRowBackground(Color.clear)
-        .listRowInsets(EdgeInsets())
-    }
-}
-
 /// Where a page draws Discover (`ClubDiscoverSubScreen`): the host's sub-screen for its record, or `sample` where no host runs it
-/// (previews and snapshots), drawn by `content`. Discover's outer events go to the page's own: opening a club (its DID) and Create club.
+/// (previews and snapshots), drawn by `content`. Discover's outer event goes to the page's own: opening a club (its DID).
 /// The Clubs tab and the search page both place it.
 struct ClubDiscoverHost<Content: View>: View {
     let screen: ClubDiscoverSubScreen
     let sample: ClubDiscoverState?
     let open: (String) -> Void
-    let create: () -> Void
     @ViewBuilder let content: (ClubDiscoverState) -> Content
     @Environment(\.hostRecord) private var record
 
@@ -140,8 +124,6 @@ struct ClubDiscoverHost<Content: View>: View {
     private func outer(_ event: any SubCircuitOuterEvent) {
         if let open = event as? ClubDiscoverOuterEvent.Open {
             self.open(open.club)
-        } else if event is ClubDiscoverOuterEvent.Create {
-            create()
         }
     }
 }

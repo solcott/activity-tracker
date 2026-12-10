@@ -633,16 +633,18 @@ internal fun feedRows(viewer: Did?): Op<Boolean> = listedActivityRows(viewer) an
  * place of [visibleTo] (timeline-at-scale D3).
  */
 private fun timelineFeedRows(viewer: Did): Op<Boolean> =
-    (if (TimelineWalk.scopedAdmits) timelineVisibleTo(viewer) else visibleTo(viewer)) and
-        unhidden(viewer, Activities.authorDid, Activities.uri) and
-        shownInFeeds()
+    listedActivityRows(viewer, visible = if (TimelineWalk.scopedAdmits) timelineVisibleTo(viewer) else visibleTo(viewer)) and shownInFeeds()
 
 /**
  * The activity rows a list or count may show [viewer]: those they may see ([visibleTo]) and not hidden from them by a label on the activity
- * or its athlete ([unhidden], their own excepted). Feeds also leave out recordings and members ([feedRows]).
+ * or its athlete ([unhidden], their own excepted). Feeds also leave out recordings and members ([feedRows]). [visible] replaces [visibleTo]
+ * only with a rule that admits the same rows over the caller's rows, such as the timeline's [timelineVisibleTo].
  */
-internal fun listedActivityRows(viewer: Did?, viewerSets: Boolean = false): Op<Boolean> =
-    visibleTo(viewer, viewerSets = viewerSets) and unhidden(viewer, Activities.authorDid, Activities.uri)
+internal fun listedActivityRows(
+    viewer: Did?,
+    viewerSets: Boolean = false,
+    visible: Op<Boolean> = visibleTo(viewer, viewerSets = viewerSets),
+): Op<Boolean> = visible and unhidden(viewer, Activities.authorDid, Activities.uri)
 
 /**
  * Leaves out a member of a combined activity ([isMember]): the feed shows the combined activity, listing its members. Leaves out another

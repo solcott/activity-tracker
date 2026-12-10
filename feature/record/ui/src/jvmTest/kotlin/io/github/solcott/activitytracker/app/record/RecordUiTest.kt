@@ -1,6 +1,9 @@
 package io.github.solcott.activitytracker.app.record
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -101,6 +104,16 @@ class RecordUiTest {
         onNodeWithText("Discard").performClick()
         onNodeWithText("Discard this recording?", substring = true).assertExists()
         assertEquals(null, sent, "nothing is thrown away until confirmed")
+    }
+
+    @Test
+    fun theSaveStepSavesFromTheBarSayingWhatItSaves() = runComposeUiTest {
+        var sent: RecordEvent? = null
+        setContent { AppPreview { RecordUi(sample("saveStep").copy(eventSink = { sent = it })) } }
+        onNodeWithText("Saves to your log").assertExists()
+        onNodeWithText("2 photos", substring = true).assertExists()
+        onNode(hasText("Save") and hasClickAction()).assertIsEnabled().performClick()
+        assertEquals(RecordEvent.Save, sent)
     }
 
     @Test

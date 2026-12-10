@@ -13,9 +13,9 @@ struct ZonesPagesSnapshotTests {
     nonisolated private static let trainingSamples = ["loading", "failed", "loaded", "refreshing", "refreshFailed"]
     nonisolated private static let trainingVariants = ["sports", "runDefaults", "noZones", "saveFailed", "saveWaiting"]
     nonisolated private static let zonesSamples = ["loading", "failed", "loaded", "invalid"]
-    nonisolated private static let zonesVariants = ["saving", "saveFailed", "autoUpdate", "missing"]
+    nonisolated private static let zonesVariants = ["saving", "saveFailed", "autoUpdate", "missing", "unchanged", "confirmDiscard"]
     nonisolated private static let sportSamples = ["loading", "failed", "loaded", "invalid"]
-    nonisolated private static let sportVariants = ["saved", "swim", "saving", "saveFailed"]
+    nonisolated private static let sportVariants = ["saved", "swim", "saving", "saveFailed", "confirmDiscard", "confirmRemove"]
     nonisolated private static let privacySamples = ["loading", "failed", "loaded"]
     nonisolated private static let privacyVariants = ["phone", "locating", "empty", "signInAgain", "saveFailed"]
 

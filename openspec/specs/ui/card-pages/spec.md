@@ -206,3 +206,194 @@ Editing a saved activity SHALL use the activity form's strips for the sport, the
 #### Scenario: Editing the ride
 - **WHEN** an athlete imports one ride file and then opens Edit on that ride
 - **THEN** the Sport, Title and description, Gear and Who sees it strips read as they did on the import form, with Photos as a strip under About it and no map and figures card
+
+### Requirement: One floating button, for Record
+A page SHALL show at most one floating action button, and only Feed SHALL have one: Record, on Android, while recording is offered. On iOS Record SHALL stay in Feed's add menu, and desktop and web, which don't record, SHALL show none.
+
+#### Scenario: Android feed
+- **WHEN** an athlete opens Feed on an Android phone
+- **THEN** Record is the page's one floating button, and no other page shows one
+
+#### Scenario: iOS feed
+- **WHEN** an athlete opens Feed on an iPhone
+- **THEN** no floating button shows, and Record is in the add menu
+
+### Requirement: Adding to a page's own list sits in its bar
+A page that lists things the athlete adds now and then (Feed's activities and posts, Gear, Clubs) SHALL offer adding them as one add icon in its top bar, named for what it adds, so it is in reach without scrolling however long the list. An empty list SHALL also offer it as an outlined button under its empty line.
+
+#### Scenario: Many clubs
+- **WHEN** an athlete in twelve clubs opens Clubs
+- **THEN** Create club is the add icon in the bar beside Search, reachable without scrolling
+
+#### Scenario: Screen reader
+- **WHEN** VoiceOver or TalkBack focuses Gear's add icon
+- **THEN** it reads "Add gear"
+
+### Requirement: Making something leads its page
+A page whose main act for the viewer is making something (a club's Events for its organisers, Discussions for its members) SHALL lead its list with that action as the page's one filled button.
+
+#### Scenario: Organiser on Events
+- **WHEN** an organiser opens a club's Events
+- **THEN** New event is a filled button above the list, and no other filled button shows there
+
+### Requirement: Growing a card's list is its last row
+A list inside a card that the athlete grows (a collection's items, a gear item's components, Gear's collections, Training zones' sports) SHALL end with an add row: the add icon and its label in the action colour, as a row of the card, never a button floating after the card.
+
+#### Scenario: Add a sport
+- **WHEN** an athlete opens Training zones
+- **THEN** Add a sport is the last row of the sports card, drawn as New collection is on Gear
+
+### Requirement: A row's own action is an outlined pill
+An action on the person or thing a row shows (Unblock, Remove, Add, Invite, Revoke, Un-ignore, Forget) SHALL be an outlined pill at the row's trailing edge. A text button SHALL be used for a row's action only in dense status rows, such as an upload's Cancel and Send again.
+
+#### Scenario: Sensors
+- **WHEN** an athlete opens Sensors with a paired heart rate strap
+- **THEN** its Forget is an outlined pill, as Un-ignore is on Ignored devices
+
+#### Scenario: Uploads
+- **WHEN** an upload is waiting in the queue
+- **THEN** its Cancel is a text button in the row's status line
+
+### Requirement: A section's action sits in its heading
+An action on a whole section (Invite people, Post to several) SHALL be a text button in the section heading's trailing slot, on both platforms.
+
+#### Scenario: Post to several on iOS
+- **WHEN** a steward opens Our trails on an iPhone
+- **THEN** Post to several is the Closed or Open heading's trailing text button, drawn as Invite people is in Manage club
+
+### Requirement: Badges say a role or a state
+A small badge SHALL be one of two kinds. A role badge (Owner, Admin, Moderator, Mutual, Follows you, the viewer's own answer) SHALL keep the quiet neutral fill. A status badge (Pending, Cancelled, Time changed, Full, Retired, a trail's Open) SHALL take the tonal notice fill with its own icon; only a closure or a failure SHALL take the error tint. Neither SHALL be violet, amber or a trail-sign colour.
+
+#### Scenario: A club row
+- **WHEN** an athlete's Clubs lists one club they own and one they asked to join
+- **THEN** Owner shows in the quiet role badge, and Pending in the tinted status badge with its icon
+
+#### Scenario: Retired gear
+- **WHEN** an athlete opens a retired pair of shoes
+- **THEN** Retired shows as a status badge, not a role badge
+
+### Requirement: A place page is a sheet over its map
+A segment's, a trail's or road's, and a dive site's page SHALL show its map filling the page, with the page's parts in a sheet over it that rests low, halfway or over the whole map. From an expanded width the parts SHALL sit in a pane beside the map instead.
+
+#### Scenario: Opening a segment on a phone
+- **WHEN** a viewer opens Ridge Trail on a phone
+- **THEN** the map fills the page and the sheet rests halfway over it
+
+### Requirement: The sign heads the sheet
+The sheet's head SHALL be the place's sign: a solid panel, edge to edge, holding a muted kicker line, the place's mark when it has one, its name, its status as a status badge, and up to four Stat Blocks of its figures. Beneath the sign the sheet SHALL turn to the page's own surface. The sign SHALL stay at the sheet's head at every height.
+
+#### Scenario: Ridge Trail's sign
+- **WHEN** a viewer opens Ridge Trail, an active Intermediate ride segment
+- **THEN** the sheet is headed by a sign reading "Ride · Intermediate" over "Ridge Trail", with an Open badge and its Distance, Climb and Grade figures
+
+#### Scenario: Sheet raised
+- **WHEN** the viewer drags the sheet up over the whole map
+- **THEN** the sign stays at the sheet's head and the parts under it scroll beneath it
+
+### Requirement: Unpaved places take the trail sign
+A segment, trail or road that browse's surface filter classes as unpaved or mixed (`segments/segment-browse`) SHALL take the trail sign: park brown with cream lettering, a routed inset border, and its trail rating shape on a cream tile. So SHALL a segment or trail whose surface is unknown.
+
+#### Scenario: Dirt segment
+- **WHEN** a viewer opens a segment whose known surface is 80% dirt and 20% gravel
+- **THEN** its sign is the trail sign, its rating shape on a cream tile
+
+#### Scenario: Mixed trail
+- **WHEN** a viewer opens a trail whose known surface is 70% paved and 30% gravel, which browse classes as mixed
+- **THEN** its sign is the trail sign
+
+#### Scenario: Trail with no surface data
+- **WHEN** a viewer opens a trail whose source gave no surface
+- **THEN** its sign is the trail sign
+
+### Requirement: Paved places take the paved sign
+A segment, trail or road that browse's surface filter classes as paved, and a road whose surface is unknown, SHALL take the paved sign: asphalt with white edge lines and a dashed yellow centre line, with no rating tile.
+
+#### Scenario: Paved trail
+- **WHEN** a viewer opens Jordan River Parkway, a trail whose known surface is 95% paved
+- **THEN** its sign is the paved sign
+
+#### Scenario: Road with no surface data
+- **WHEN** a viewer opens a road whose source gave no surface
+- **THEN** its sign is the paved sign
+
+### Requirement: Dive sites take the dive sign
+A dive site SHALL take the dive sign: navy, led by a large red-and-white diver-down flag.
+
+#### Scenario: Blue Hole
+- **WHEN** a viewer opens Blue Hole
+- **THEN** its sign is navy, led by the diver-down flag
+
+### Requirement: Signs look the same in dark mode
+A sign's colours SHALL be the same in light and dark schemes, the paved and dive signs keeping a hairline edge so they stand apart from a dark page.
+
+#### Scenario: Paved sign at night
+- **WHEN** a viewer in the dark scheme opens a road
+- **THEN** its sign is the same asphalt, edged by a hairline against the page
+
+### Requirement: The paved sign's centre line runs between the name and the figures
+On the paved sign the dashed yellow centre line SHALL run across the sign's full width as its own row between the name and the figures, so a name of any length or text size pushes the line down instead of running into it.
+
+#### Scenario: Long name
+- **WHEN** a viewer opens "Jordan River Parkway: Legacy Nature Preserve to Center St" on a phone, where its name wraps to three lines
+- **THEN** the centre line runs under the third line of the name, above the figures, crossing no text
+
+### Requirement: Sign colours keep their meanings
+The trail sign's brown and cream, the paved sign's asphalt, white and yellow, and the dive sign's navy, red and white SHALL appear only on place signs and their marks. The trail rating colours SHALL appear on a sign only in the rating shape, where they mean difficulty. No sign colour SHALL mark an action, a selection or a like.
+
+#### Scenario: Rated trail sign
+- **WHEN** a viewer opens an Intermediate segment
+- **THEN** blue appears on its sign only in the rating shape on the cream tile
+
+### Requirement: A page's title moves to the bar only once its headline is gone
+A page whose content shows its own name (a sign or a headline) SHALL leave its bar without a title while that name is on screen, and SHALL show the name in the bar once it has scrolled out of view, so the page never shows its name twice at once. A page whose name stays on screen (a place sign at a sheet's head) SHALL leave its bar untitled. Screen readers SHALL still read the page's name as its title.
+
+#### Scenario: Scrolling a profile
+- **WHEN** a viewer scrolls a page with a headline until the headline leaves the screen
+- **THEN** the bar takes the page's name, and gives it up again when the headline scrolls back
+
+#### Scenario: Place page
+- **WHEN** a viewer opens a dive site
+- **THEN** the bar holds only back and the page's actions, and the name shows once, on the sign
+
+### Requirement: Forms commit from one bar
+Every full-screen form SHALL commit from a bar at thumb height: at the bottom of a phone or narrow window, or at the top of the side pane when the page has one. The form's top bar SHALL hold only the way out, and the commit action SHALL NOT also be in the top bar or after the form's last field. The bar SHALL show progress while it commits.
+
+#### Scenario: Wide window with a side pane
+- **WHEN** alice imports one file in a window wide enough for a side pane
+- **THEN** the bar sits at the top of the side pane
+
+### Requirement: The bar names an edit's changes or what a new thing makes
+An edit form's bar SHALL count and name what changed, with Save unavailable while nothing has changed. A form that makes something new SHALL say what it makes over its parts, or why it can't be committed yet, beside one filled action named for what it does (Save, Publish, Join, Submit).
+
+#### Scenario: An edit form
+- **WHEN** alice changes her bio in Edit profile
+- **THEN** the bar at the bottom reads "1 change" over "Bio", Save is available, and the top bar shows only Back
+
+#### Scenario: A create form held
+- **WHEN** alice opens Add activity and hasn't entered a duration
+- **THEN** the bar says a duration is needed to save and Save is unavailable
+
+### Requirement: Sheets commit from their header
+A sheet that sends or saves something (Report, Propose a name, a quote, a trail report, a thread's post, a trail's status, an appeal) SHALL put Cancel at the leading end of its header and its one confirm action at the trailing end, unavailable until it can act. On iOS these SHALL be the toolbar's cancellation and confirmation actions.
+
+#### Scenario: Reporting
+- **WHEN** alice opens Report on a post and has chosen no reason
+- **THEN** the sheet's header shows Cancel and an unavailable Send
+
+### Requirement: The activity form says what it saves
+The activity form's bar (the Save step, Add activity and a one-file import) SHALL read what it saves over the sport, the audience and, when there are any, how many photos. A batch import's bar SHALL read the batch's counts: how many will be saved, new, combined and ignored.
+
+#### Scenario: Saving a recording
+- **WHEN** alice finishes a ride with two photos and her audience set to Followers
+- **THEN** the Save step's bar reads "Saves to your log" over "Ride · Followers · 2 photos"
+
+#### Scenario: A batch
+- **WHEN** alice imports 14 files, of which 2 combine and 1 is ignored
+- **THEN** the bar reads "13 to save · 11 new · 2 combined · 1 ignored" beside "Save 13"
+
+### Requirement: Edit forms ask before dropping changes
+Leaving an edit form with unsaved changes SHALL ask whether to discard them. Leaving with none SHALL NOT ask.
+
+#### Scenario: Leaving the zones with a change
+- **WHEN** alice changes her threshold power and taps Back
+- **THEN** she is asked whether to discard the change, and stays on the form if she keeps editing

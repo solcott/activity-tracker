@@ -18,8 +18,8 @@ struct SegmentSnapshotTests {
     nonisolated private static let variants = [
         "openStreetMap", "boardsFailed", "duplicate", "group", "oneWay", "groupByClimb", "localDataset",
     ]
-    /// Tall enough for the whole page down to its efforts.
-    private static let tall = CGSize(width: 393, height: 1_700)
+    /// A phone's screen: the map filling it under the sheet headed by the sign, open halfway (ui/card-pages).
+    private static let tall = CGSize(width: 393, height: 852)
 
     private func page(_ state: SegmentState) -> some View {
         NavigationStack { SegmentPage(state: state) }.environment(\.clock, Samples.clock)

@@ -1,0 +1,125 @@
+import SwiftUI
+
+/// What the place pages (segment, trail, dive site) share, as the shared UI's `PlacePageLayout` (ui/card-pages, DESIGN.md "Place page"):
+/// once a side pane fits (`SidePane`), the place's sign over its list in a `PlacePage.paneWidth` column beside the map, with anything
+/// `docked` under the map (the trail's profile); on a phone the map filling the page under a sheet (`MapSheetLayout`) headed by the sign,
+/// its grabber in the sign's muted ink. `lines` are the page's own lines under the sign's name (the trails a segment lies on); `list` is
+/// told whether it is beside the map, where a page may leave out what it docks there. A new `raisesSheet` (a line tapped on the map) lifts
+/// the sheet from its lowest, so the list's row for it shows.
+struct PlacePageLayout<Lines: View, Map: View, ListContent: View, Docked: View>: View {
+    let sign: PlaceSign
+    @ViewBuilder let lines: () -> Lines
+    @ViewBuilder let map: (_ coveredTop: CGFloat, _ coveredBottom: CGFloat) -> Map
+    @ViewBuilder let list: (_ wide: Bool) -> ListContent
+    @ViewBuilder let docked: () -> Docked
+    let raisesSheet: AnyHashable?
+
+    /// Whether the sign and list are a column beside the map (`SidePane`'s rule), rather than a sheet over it.
+    @State private var wide = false
+    /// Where the sheet rests over the map on a phone.
+    @State private var detent = MapSheetDetent.middle
+
+    init(
+        sign: PlaceSign, @ViewBuilder lines: @escaping () -> Lines,
+        @ViewBuilder map: @escaping (_ coveredTop: CGFloat, _ coveredBottom: CGFloat) -> Map,
+        @ViewBuilder list: @escaping (_ wide: Bool) -> ListContent, @ViewBuilder docked: @escaping () -> Docked,
+        raisesSheet: AnyHashable? = nil
+    ) {
+        self.sign = sign
+        self.lines = lines
+        self.map = map
+        self.list = list
+        self.docked = docked
+        self.raisesSheet = raisesSheet
+    }
+
+    var body: some View {
+        Group {
+            if wide {
+                SidePaneStack(paneWidth: PlacePage.paneWidth) {
+                    VStack(spacing: 0) {
+                        signView
+                        list(true)
+                    }
+                    .frame(maxHeight: .infinity, alignment: .top)
+                } main: {
+                    VStack(spacing: 0) {
+                        map(0, 0)
+                        docked()
+                    }
+                }
+            } else {
+                MapSheetLayout(detent: $detent, grabberColor: PlaceSignStyle.of(sign.look).muted) { top, bottom in
+                    map(top, bottom)
+                } sheet: {
+                    list(false)
+                } head: {
+                    signView
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .onGeometryChange(for: Bool.self) {
+            SidePane.fits($0.size)
+        } action: {
+            wide = $0
+        }
+        .onChange(of: raisesSheet) { _, raise in
+            if raise != nil, detent == .peek {
+                withAnimation { detent = .middle }
+            }
+        }
+    }
+
+    private var signView: some View {
+        PlaceSignView(sign: sign) { lines() }
+    }
+}
+
+extension PlacePageLayout where Lines == EmptyView {
+    init(
+        sign: PlaceSign, raisesSheet: AnyHashable? = nil,
+        @ViewBuilder map: @escaping (_ coveredTop: CGFloat, _ coveredBottom: CGFloat) -> Map,
+        @ViewBuilder list: @escaping (_ wide: Bool) -> ListContent, @ViewBuilder docked: @escaping () -> Docked
+    ) {
+        self.init(sign: sign, lines: { EmptyView() }, map: map, list: list, docked: docked, raisesSheet: raisesSheet)
+    }
+}
+
+extension PlacePageLayout where Docked == EmptyView, Map == PlaceRouteMap {
+    /// A segment's or a dive site's page: its route map (`routeMap`, the ground's colour without one) filling the page, nothing docked.
+    init(
+        sign: PlaceSign, routeMap: RouteMap?, @ViewBuilder lines: @escaping () -> Lines,
+        @ViewBuilder list: @escaping () -> ListContent
+    ) {
+        self.init(
+            sign: sign, lines: lines, map: { PlaceRouteMap(map: routeMap, coveredTop: $0, coveredBottom: $1) }, list: { _ in list() },
+            docked: { EmptyView() })
+    }
+}
+
+extension PlacePageLayout where Docked == EmptyView, Map == PlaceRouteMap, Lines == EmptyView {
+    init(sign: PlaceSign, routeMap: RouteMap?, @ViewBuilder list: @escaping () -> ListContent) {
+        self.init(sign: sign, routeMap: routeMap, lines: { EmptyView() }, list: list)
+    }
+}
+
+/// A place's line or outline on the native route map filling the page, framed between the bars and the sheet where it opens.
+struct PlaceRouteMap: View {
+    let map: RouteMap?
+    let coveredTop: CGFloat
+    let coveredBottom: CGFloat
+
+    var body: some View {
+        if let map {
+            RouteMapView(map: map, height: nil, interactive: true, overlayTop: coveredTop, overlayBottom: coveredBottom)
+        } else {
+            Color(.secondarySystemBackground)
+        }
+    }
+}
+
+/// What the place pages share: the column's width beside the map on a wide window, as the shared pages' `PlacePaneWidth`.
+enum PlacePage {
+    static let paneWidth: CGFloat = 380
+}

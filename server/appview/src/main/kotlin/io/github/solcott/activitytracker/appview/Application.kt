@@ -82,6 +82,7 @@ import io.github.solcott.activitytracker.appview.places.PlaceSearchViews
 import io.github.solcott.activitytracker.appview.reindex.RepoReindexer
 import io.github.solcott.activitytracker.appview.segments.ClubDomains
 import io.github.solcott.activitytracker.appview.segments.OfficialStatusPoller
+import io.github.solcott.activitytracker.appview.segments.SegmentClaims
 import io.github.solcott.activitytracker.appview.segments.SegmentJobOutcomes
 import io.github.solcott.activitytracker.appview.segments.SegmentJobs
 import io.github.solcott.activitytracker.appview.segments.SegmentMatcher
@@ -275,6 +276,8 @@ private fun segmentMatcher(config: AppViewConfig, db: Database, indexer: Indexer
         segmentImporter = config.segmentImporter,
         terrain = config.terrainTiles?.let { TerrainTiles(File(it.dir), it.zoom) },
         outcomes = outcomes,
+        parallelism = config.segmentJobParallelism,
+        machine = SegmentClaims.machine(config.flyMachineId),
     )
 
 /** The indexer for [config]: the segment importer, the naming rules, and whether terrain tiles are configured. */

@@ -1,9 +1,11 @@
 package io.github.solcott.activitytracker.app.club
 
 import androidx.compose.runtime.Immutable
+import io.github.solcott.activitytracker.app.activitylist.CardCount
 import io.github.solcott.activitytracker.app.calendar.WeekDay
 import io.github.solcott.activitytracker.app.calendar.WeekStrip
 import io.github.solcott.activitytracker.app.interactions.CommentsState
+import io.github.solcott.activitytracker.app.interactions.CommentsTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DomainText
 import io.github.solcott.activitytracker.app.text.LabelText
@@ -182,11 +184,12 @@ object ClubPageTexts {
         return thread.text?.takeIf { it.isNotBlank() }?.let { AppText.dotted(author, AppText.written(it.replace('\n', ' '))) } ?: author
     }
 
-    /** The post card's like count, the number alone beside the like icon. */
-    fun likeCount(thread: ClubThreadView): AppText = AppText.whole(thread.likeCount)
+    /** The thread's reply count in its action row: "6", read "6 comments"; none at zero. */
+    fun replies(comments: CommentsState): CardCount? = CommentsTexts.cardCount(comments.count)
 
-    /** The post card's reply count, the number alone beside the reply icon. */
-    fun commentCount(comments: CommentsState): AppText = AppText.whole(comments.count)
+    /** What the reply icon is read as when there are none. */
+    val repliesLabel: AppText
+        get() = CommentsTexts.title
 
     /** A thread row's trailing reply count, the number alone beside the reply icon. */
     fun replyCount(thread: ClubThreadView): AppText = AppText.whole(thread.replyCount)

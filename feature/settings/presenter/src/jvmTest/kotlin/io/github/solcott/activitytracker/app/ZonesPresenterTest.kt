@@ -3,9 +3,11 @@ package io.github.solcott.activitytracker.app
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import com.slack.circuit.test.FakeNavigator
+import io.github.solcott.activitytracker.app.settings.ZoneThreshold
 import io.github.solcott.activitytracker.app.settings.ZonesEvent
 import io.github.solcott.activitytracker.app.settings.ZonesPresenter
 import io.github.solcott.activitytracker.app.settings.ZonesScreen
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.training.ZoneModels
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.HeartRateZoneModel
@@ -111,6 +113,77 @@ class ZonesPresenterTest {
 
             byMax.maxHeartRate.setTextAndPlaceCursorAtEnd("999")
             assertFalse(awaitUntil { it.heartRateZones == null }.valid)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun theBarNamesEachChangeAndForgetsOneUndone() = runTest {
+        fixture.privateDetails = """{"details":{"training":{"thresholdHeartRate":168}},"visibility":{"training":"self"}}"""
+        val repos = fixture.repos()
+        presenterTestOf({ ZonesPresenter(FakeNavigator(ZonesScreen), repos.profiles, clock) }) {
+            val loaded = awaitUntil { it.loaded }
+            assertEquals(AppText.named("edit_no_changes"), loaded.changesTitle)
+            assertFalse(loaded.canSave, "nothing to save yet")
+
+            loaded.functionalThresholdPower.setTextAndPlaceCursorAtEnd("231")
+            loaded.eventSink(ZonesEvent.HeartRateModelChanged(HeartRateZoneModel.PERCENT_MAX))
+            val two = awaitUntil { it.changes.size == 2 }
+            assertEquals(
+                listOf(AppText.named("zones_summary_threshold_power"), AppText.named("zones_heart_rate_heading")),
+                two.changes,
+            )
+            assertEquals(AppText.count("edit_changes", 2), two.changesTitle)
+            assertTrue(two.canSave)
+
+            two.functionalThresholdPower.clearText()
+            assertEquals(listOf(AppText.named("zones_heart_rate_heading")), awaitUntil { it.changes.size == 1 }.changes)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aSwitchChangeNamesItsThreshold() = runTest {
+        val repos = fixture.repos()
+        presenterTestOf({ ZonesPresenter(FakeNavigator(ZonesScreen), repos.profiles, clock) }) {
+            val loaded = awaitUntil { it.loaded }
+            val on = !loaded.autoUpdates(ZoneThreshold.MaxHeartRate)
+            loaded.eventSink(ZonesEvent.AutoUpdateChanged(Threshold.MAX_HEART_RATE, on))
+            assertEquals(listOf(AppText.named("zones_summary_max_heart_rate")), awaitUntil { it.changes.isNotEmpty() }.changes)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun backAsksOnlyWithChanges() = runTest {
+        val repos = fixture.repos()
+        val navigator = FakeNavigator(ZonesScreen)
+        presenterTestOf({ ZonesPresenter(navigator, repos.profiles, clock) }) {
+            val loaded = awaitUntil { it.loaded }
+            loaded.maxHeartRate.setTextAndPlaceCursorAtEnd("190")
+            awaitUntil { it.changes.isNotEmpty() }.eventSink(ZonesEvent.Back)
+            awaitUntil { it.confirmDiscard }.eventSink(ZonesEvent.KeepEditing)
+            val kept = awaitUntil { !it.confirmDiscard }
+            assertEquals("190", kept.maxHeartRate.text.toString(), "keeping on leaves the form as it was")
+
+            kept.maxHeartRate.clearText()
+            awaitUntil { it.changes.isEmpty() }.eventSink(ZonesEvent.Back)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun discardLeaves() = runTest {
+        val repos = fixture.repos()
+        val navigator = FakeNavigator(ZonesScreen)
+        presenterTestOf({ ZonesPresenter(navigator, repos.profiles, clock) }) {
+            val loaded = awaitUntil { it.loaded }
+            loaded.functionalThresholdPower.setTextAndPlaceCursorAtEnd("250")
+            awaitUntil { it.changes.isNotEmpty() }.eventSink(ZonesEvent.Back)
+            awaitUntil { it.confirmDiscard }.eventSink(ZonesEvent.Discard)
+            navigator.awaitPop()
+            assertEquals(0, fixture.privateDetailsPuts.size, "nothing is saved")
             cancelAndIgnoreRemainingEvents()
         }
     }

@@ -1,12 +1,16 @@
 import SwiftUI
 
 /// A dive site's page (DESIGN.md "Place page"; dive-sites/site-records, site-conditions, site-regulars, site-names), drawn from the states
-/// `DiveSitePresenter` publishes, opened as the segment page is: its centre and radius on the native route map, "Dive site · Active" over
-/// its name, a figures row (Radius, Dives, Deepest), and for an active site Top regular and Your dives side by side; then one grouped
-/// section of strips (Conditions, Names with `PlaceNamesSection` inside, About with the credit and status) opening in place one at a time
-/// from `state.openStrip`; then the dives the viewer may see as native activity cards, page by page. Every word and condition is Kotlin's
-/// (`DiveSitePageTexts`, `DiveSiteTexts`, `PlaceNameTexts`, `DiveSiteState`), shared with the Compose page. The place-name sheet and its
-/// delete confirmation show over it (`placeNames(_:)`).
+/// `DiveSitePresenter` publishes, laid out as the segment page is (ui/card-pages): its centre and radius on the native route map filling
+/// the page, and over it a sheet (`MapSheetLayout`) headed by the site's place sign (`PlacePageLayout`, `PlaceSignView`: navy with the diver-down flag, "Dive
+/// site", its name and status, Deepest, Dives and Water, and "originally" its old name), on a wider window the sign and the list in a
+/// 380-point column beside the map. The sheet's list: the Conditions card (water, visibility and typical depth, and the months or ranges
+/// under them), photos from the dives here (the last saying how many more, each opening full screen in its dive's photos), Top regular
+/// and Your dives side by side for an active site, one grouped section of strips (Names with `PlaceNamesSection` inside, About with the
+/// credit and status) opening in place one at a time from `state.openStrip`, then the dives the viewer may see as native activity cards,
+/// page by page. The bar shows no title, since the sign names the page; the title stays for VoiceOver. Every word and condition is
+/// Kotlin's (`DiveSitePageTexts`, `DiveSiteTexts`, `PlaceNameTexts`, `DiveSiteState` and its `sign`), shared with the Compose page. The
+/// place-name sheet and its delete confirmation show over it (`placeNames(_:)`).
 ///
 /// Named `DiveSitePage` because `DiveSiteView` is the lexicon class it shows.
 struct DiveSitePage: View {
@@ -17,49 +21,44 @@ struct DiveSitePage: View {
     var body: some View {
         ContentStateView(state.content, errorKind: .LoadDiveSite, retry: retry) {
             // The site is read from the typed getter, never from the content's erased value.
-            if let site = state.site {
-                // Wide, one centred column at a readable width, the figures and leader cards on one row (DESIGN.md "Place page").
-                SidePaneReader { wide in
-                    if wide {
-                        loaded(site, wide: true)
-                            .frame(maxWidth: 720)
-                            .frame(maxWidth: .infinity)
-                            .background(Color(.systemGroupedBackground))
-                    } else {
-                        loaded(site, wide: false)
-                    }
-                }
+            if let site = state.site, let sign = state.sign(units: stats.units) {
+                PlacePageLayout(sign: sign, routeMap: state.routeMap) { list(site) }
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .cardSpacing()
-        .pageTitle(Text(verbatim: state.site.map { PlaceNameTexts.shared.currentName(site: $0) } ?? ""))
+        .pageTitle(
+            Text(verbatim: state.site.map { PlaceNameTexts.shared.currentName(site: $0) } ?? ""), titleShown: state.site == nil
+        )
         .placeNames(state.names)
     }
 
-    private func loaded(_ site: DiveSiteView, wide: Bool) -> some View {
-        let texts = DiveSitePageTexts.shared
-        return PagedList(
+    private func list(_ site: DiveSiteView) -> some View {
+        PagedList(
             state.dives, of: ActivityView.self, errorKind: .LoadDiveSiteDives, id: { $0.uri.value }, keepsTop: true,
             sections: { dives in PagedSection.each(dives) { $0.uri.value } }, retry: retryDives,
             loadMore: { send(DiveSiteEvent.LoadMoreDives.shared) }
         ) {
             RefreshStatusView(state: state.content, errorKind: .LoadDiveSite, retry: retry).listStatusRow()
-            if let map = state.routeMap {
+            // The middle detent shows the sign and this card (ui/card-pages).
+            DiveSiteConditionsSection(state: state).mapSheetLead()
+            let photos = state.shownPhotos
+            if !photos.isEmpty {
                 Section {
-                    RouteMapView(map: map).listRowInsets(EdgeInsets())
+                    DiveSitePhotos(photos: photos, more: state.morePhotos) { send(DiveSiteEvent.OpenPhoto(photo: $0)) }
+                        .listRowInsets(EdgeInsets())
+                } header: {
+                    SectionHeader(Text(DiveSitePageTexts.shared.photosTitle))
                 }
+                .listRowBackground(Color.clear)
             }
-            Section {
-                DiveSiteHeading(state: state, site: site)
+            if let regulars = state.regulars {
+                Section {
+                    DiveSiteLeaders(regulars: regulars) { send(DiveSiteEvent.OpenRegulars.shared) }
+                }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
             }
-            Section {
-                DiveSiteSummary(
-                    figures: texts.figures(site: site, conditions: state.conditions, units: stats.units), regulars: state.regulars,
-                    wide: wide
-                ) { send(DiveSiteEvent.OpenRegulars.shared) }
-            }
-            .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets())
             DiveSiteStrips(state: state, site: site, send: send)
             // The dives' heading, over their cards.
             Section {
@@ -80,7 +79,7 @@ struct DiveSitePage: View {
             viewerDid: state.viewerDid,
             revealed: state.revealed,
             authorClickable: false,
-            likeable: false
+            showsActions: false
         ) { event in
             if event is ActivityListEvent.Open || event is ActivityListEvent.OpenMedia {
                 send(DiveSiteEvent.OpenDive(uri: dive.uri))
@@ -101,95 +100,93 @@ struct DiveSitePage: View {
     }
 }
 
-/// "Dive site · Active" over the site's current name, and "originally" its old one when renamed, as the segment page's heading.
-private struct DiveSiteHeading: View {
+/// The Conditions card (dive-sites/site-conditions): water, visibility and typical depth as Stat Blocks, then how many dives they come
+/// from and a row per month when more than one month has dives, else the ranges; "No conditions yet" without any.
+private struct DiveSiteConditionsSection: View {
     let state: DiveSiteState
-    let site: DiveSiteView
+    @Environment(\.stats) private var stats
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(DiveSitePageTexts.shared.eyebrow(site: site)).font(.subheadline).foregroundStyle(.secondary)
-            Text(verbatim: PlaceNameTexts.shared.currentName(site: site)).font(.title2.weight(.bold))
-            if let original = state.originalName {
-                Text(PlaceNameTexts.shared.originally(original: original)).font(.subheadline).foregroundStyle(.secondary)
+        let texts = DiveSitePageTexts.shared
+        let figures = state.conditionFigures(units: stats.units)
+        Section {
+            if let conditions = state.conditions, !figures.isEmpty {
+                FigureRow(figures, spacing: 0, font: .headline).padding(.vertical, 4)
+                DiveSiteConditionsDetail(conditions: conditions)
+            } else {
+                Text(texts.conditionsNone).foregroundStyle(.secondary)
             }
+        } header: {
+            SectionHeader(Text(texts.conditionsTitle))
         }
-        .padding(.vertical, 2)
-        .accessibilityElement(children: .combine)
     }
 }
 
-/// The figures card and, for an active site, Top regular and Your dives as two cards of their own: the leader cards side by side under the
-/// figures (one under the other when too narrow), or `wide`, all three on one row.
-private struct DiveSiteSummary: View {
-    let figures: [SegmentFigure]
-    let regulars: RegularsSummary?
-    let wide: Bool
-    let open: () -> Void
+/// Photos from the dives loaded here, newest first, in a row that scrolls sideways; the last says how many more. A tap opens one full
+/// screen in its dive's photos.
+private struct DiveSitePhotos: View {
+    let photos: [DiveSitePhoto]
+    let more: (any AppText)?
+    let open: (DiveSitePhoto) -> Void
 
     var body: some View {
-        if wide, let regulars {
-            HStack(alignment: .top, spacing: 12) {
-                figuresCard
-                cards(regulars)
-            }
-            .fixedSize(horizontal: false, vertical: true)
-        } else {
-            VStack(spacing: 12) {
-                figuresCard
-                if let regulars {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(alignment: .top, spacing: 12) { cards(regulars) }.fixedSize(horizontal: false, vertical: true)
-                        VStack(spacing: 12) { cards(regulars) }
+        ScrollView(.horizontal, showsIndicators: false) {
+            LazyHStack(spacing: 6) {
+                ForEach(photos.indices, id: \.self) { index in
+                    let photo = photos[index]
+                    Button {
+                        open(photo)
+                    } label: {
+                        RemoteImage(photo.url, maxSize: CGSize(width: 88, height: 88)) { Color.clear }
+                            .frame(width: 88, height: 88)
+                            .background(Color(.secondarySystemFill))
+                            .overlay {
+                                if let more, index == photos.count - 1 { MorePhotosOverlay(more: more) }
+                            }
+                            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text(LabelText.shared.photoDescription(alt: photo.alt)))
+                    .accessibilityAddTraits(.isImage)
                 }
             }
         }
     }
+}
 
-    private var figuresCard: some View {
-        FigureRow(figures, columns: 3, font: .headline)
-            .padding(16)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .appCardBackground()
-    }
+/// For an active site, Top regular and Your dives as two cards side by side, one under the other when too narrow.
+private struct DiveSiteLeaders: View {
+    let regulars: RegularsSummary
+    let open: () -> Void
 
-    @ViewBuilder private func cards(_ regulars: RegularsSummary) -> some View {
+    var body: some View {
         let texts = DiveSitePageTexts.shared
-        LeaderCardView(
-            title: texts.topRegular, leader: regulars.leader?.athlete,
-            value: regulars.leader.map { DiveSiteRegularsTexts.shared.visits(entry: $0) }, none: DiveSiteTexts.shared.regularsNone,
-            own: nil, stacked: true, open: open
-        )
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .frame(minWidth: 150, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .appCardBackground()
-        LeaderCardView(
-            title: texts.yourDives, leader: regulars.viewer?.athlete, value: texts.yourDivesValue(viewer: regulars.viewer),
-            none: texts.yourDivesNone, own: texts.yourRank(viewer: regulars.viewer), stacked: true, open: open
-        )
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .frame(minWidth: 150, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .appCardBackground()
+        LeaderCardsRow {
+            LeaderCardView(
+                title: texts.topRegular, leader: regulars.leader?.athlete,
+                value: regulars.leader.map { DiveSiteRegularsTexts.shared.visits(entry: $0) }, none: DiveSiteTexts.shared.regularsNone,
+                own: nil, stacked: true, open: open
+            )
+            .leaderCardFrame(card: true)
+            LeaderCardView(
+                title: texts.yourDives, leader: regulars.viewer?.athlete, value: texts.yourDivesValue(viewer: regulars.viewer),
+                none: texts.yourDivesNone, own: texts.yourRank(viewer: regulars.viewer), stacked: true, open: open
+            )
+            .leaderCardFrame(card: true)
+        }
     }
 }
 
-/// Conditions, Names and About as disclosure rows of one grouped section, opened from `state.openStrip`, one at a time.
+/// Names and About as disclosure rows of one grouped section, opened from `state.openStrip`, one at a time.
 private struct DiveSiteStrips: View {
     let state: DiveSiteState
     let site: DiveSiteView
     let send: (any DiveSiteEvent) -> Void
 
-    @Environment(\.stats) private var stats
-
     var body: some View {
         let texts = DiveSitePageTexts.shared
         let proposals = state.proposals.elements(as: SegmentNameProposalView.self)
         let history = state.history.elements(as: SegmentNameAdoption.self)
-        let conditionsLabel = StripLabel(
-            Text(texts.conditionsTitle), summary: Text(texts.conditionsSummary(conditions: state.conditions, units: stats.units)))
         let namesLabel = StripLabel(
             Text(texts.namesTitle),
             summary: Text(
@@ -199,15 +196,6 @@ private struct DiveSiteStrips: View {
         let namesOpen = PlaceNameTexts.shared.shows(
             proposals: Int32(proposals.count), history: Int32(history.count), canPropose: state.canPropose, fields: state.names)
         Section {
-            if let conditions = state.conditions, state.offersConditionsStrip {
-                DisclosureGroup(isExpanded: binding(.Conditions)) {
-                    DiveSiteConditionsDetail(conditions: conditions)
-                } label: {
-                    conditionsLabel
-                }
-            } else {
-                conditionsLabel.accessibilityElement(children: .combine)
-            }
             if namesOpen {
                 DisclosureGroup(isExpanded: binding(.Names)) {
                     PlaceNamesRows(
@@ -232,7 +220,7 @@ private struct DiveSiteStrips: View {
     }
 }
 
-/// The conditions opened (dive-sites/site-conditions): how many dives they come from, then a row per month (month, water, visibility,
+/// The conditions' detail under their figures (dive-sites/site-conditions): how many dives they come from, then a row per month (month, water, visibility,
 /// dives) when more than one month has dives, else the ranges.
 private struct DiveSiteConditionsDetail: View {
     let conditions: DiveSiteConditions

@@ -24,7 +24,11 @@ class EditProfileTextNamesTest {
             ) +
                 UnitSystem.entries.flatMap { listOf(EditProfileTexts.weightLabel(it), EditProfileTexts.heightLabel(it)) } +
                 DetailGroup.profile.map(EditProfileTexts::nowHidden) +
-                GenderChoices.all.map(GenderChoices::label)
+                GenderChoices.all.map(GenderChoices::label) +
+                // Every name the save bar can list.
+                EditProfileSamples.variants.getValue("manyChanges").changes +
+                listOf("edit_profile_sports").map { AppText.named(it) } +
+                DetailGroup.profile.map(io.github.solcott.activitytracker.app.text.LabelText::detailGroup)
         val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources }
         assertTrue(missing.isEmpty(), "No string for $missing")
     }

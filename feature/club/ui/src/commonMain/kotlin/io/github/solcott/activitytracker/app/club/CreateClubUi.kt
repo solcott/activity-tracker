@@ -36,13 +36,13 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.ui.ChoiceOptions
+import io.github.solcott.activitytracker.app.ui.PublishBar
 import io.github.solcott.activitytracker.app.ui.SearchField
 import io.github.solcott.activitytracker.app.ui.SegmentsMap
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSaveBar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
@@ -216,14 +216,7 @@ private fun SubmitBar(state: CreateClubState) {
                 Text(error?.let { errorText(it) } ?: stringResource(Res.string.create_club_host_unavailable))
             }
         }
-        AppSaveBar(
-            title = CreateClubTexts.barTitle(state.editing).string(),
-            line = CreateClubTexts.barLine(state).string(),
-            saveLabel = CreateClubTexts.submit(state.editing).string(),
-            onSave = { state.eventSink(CreateClubEvent.Create) },
-            enabled = state.canSubmit,
-            busy = state.creating,
-        )
+        PublishBar(state, onPublish = { state.eventSink(CreateClubEvent.Create) })
     }
 }
 

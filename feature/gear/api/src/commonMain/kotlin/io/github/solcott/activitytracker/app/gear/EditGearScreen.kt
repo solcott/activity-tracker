@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
+import io.github.solcott.activitytracker.app.DiscardsChanges
 import io.github.solcott.activitytracker.app.SavesChanges
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.edit.PickedPhoto
@@ -98,11 +99,17 @@ data class EditGearState(
     /** What's unsaved, by strip, in the form's order, against the item as read (or a new item's blank form): the save bar names them. */
     val changes: ImmutableList<GearChange> = persistentListOf(),
     /** Asking whether to drop [changes] before leaving. */
-    val confirmDiscard: Boolean = false,
+    override val confirmDiscard: Boolean = false,
     /** Whether the name field holds a name, which a new item's save bar asks; the presenter reads it as typed, so a native bar follows. */
     val named: Boolean = true,
     val eventSink: (EditGearEvent) -> Unit,
-) : CircuitUiState, SavesChanges {
+) : CircuitUiState, SavesChanges, DiscardsChanges {
+    override fun back() = eventSink(EditGearEvent.Back)
+
+    override fun discard() = eventSink(EditGearEvent.Discard)
+
+    override fun keepEditing() = eventSink(EditGearEvent.KeepEditing)
+
     // What both UIs show and decide, from the fields above (dev/shared-display-text).
 
     /** "Add gear" or "Edit gear". */

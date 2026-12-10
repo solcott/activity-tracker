@@ -95,13 +95,20 @@ class ActivityCardContentTest {
     }
 
     @Test
+    fun aCountOfZeroShowsNoNumber() {
+        // DESIGN.md "Action row": an action with nothing yet is its icon alone.
+        assertNull(CardCount.of(0, "like_count"))
+        assertEquals(CardCount(AppText.written("3"), AppText.count("like_count", 3)), CardCount.of(3, "like_count"))
+    }
+
+    @Test
     fun aRideWithPhotosOpensWithItsMosaic() {
         val card = card(ActivityCardSamples.mosaic)
         assertEquals(ActivityCardHead.Mosaic, card.head)
         assertEquals(MediaMosaic(map = true, photos = 2, more = 1), card.mosaic)
         assertFalse(card.previewBelow)
-        assertEquals(AppText.written("5"), card.likes().value)
-        assertEquals(AppText.written("2"), card.comments().value)
+        assertEquals(AppText.written("5"), card.likes()?.value)
+        assertEquals(AppText.written("2"), card.comments()?.value)
     }
 
     @Test
@@ -166,8 +173,8 @@ class ActivityCardContentTest {
         val card = card(ActivityCardSamples.followers)
         assertEquals(named("activity_visibility_badge_followers"), card.badge())
         assertTrue(card.offersLike)
-        assertEquals(AppText.written("3"), card.likes().value)
-        assertEquals(AppText.written("1"), card.comments().value)
+        assertEquals(AppText.written("3"), card.likes()?.value)
+        assertEquals(AppText.written("1"), card.comments()?.value)
         assertEquals(named("card_open_comments"), card.openComments())
         assertTrue("card_open_comments" in Res.allStringResources)
     }

@@ -358,12 +358,7 @@ private fun Preview(preview: EditPreview) {
 /** The questions Edit asks: dropping unsaved changes, narrowing a public activity, and widening an older activity's core charts. */
 @Composable
 private fun Dialogs(state: EditActivityState) {
-    if (state.confirmDiscard) {
-        DiscardChangesDialog(
-            onDiscard = { state.eventSink(EditActivityEvent.Discard) },
-            onKeepEditing = { state.eventSink(EditActivityEvent.KeepEditing) },
-        )
-    }
+    DiscardChangesDialog(state)
     if (state.confirmNarrowing) {
         AppConfirmDialog(
             title = stringResource(Res.string.activity_visibility_narrowing_title),

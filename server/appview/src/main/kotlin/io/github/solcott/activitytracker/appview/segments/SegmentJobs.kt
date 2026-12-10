@@ -28,6 +28,14 @@ import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.update
 import org.jetbrains.exposed.v1.jdbc.upsert
 
+/** The queued job of [kind] for [subject]: a job's identity in [SegmentMatchJobs]. */
+internal fun queuedJob(kind: String, subject: String): Op<Boolean> =
+    (SegmentMatchJobs.kind eq kind) and (SegmentMatchJobs.subjectUri eq subject)
+
+/** The job of [kind] for [subject] that gave up: its identity in [SegmentJobFailures]. */
+internal fun failedJob(kind: String, subject: String): Op<Boolean> =
+    (SegmentJobFailures.kind eq kind) and (SegmentJobFailures.subjectUri eq subject)
+
 /**
  * The [SegmentMatcher]'s durable queue ([SegmentMatchJobs]). The indexer enqueues in the transaction of the change that calls for a match,
  * (each call must run in one), and each enqueue wakes the matcher. A job is keyed by its kind and subject, so enqueueing one already
@@ -137,9 +145,7 @@ class SegmentJobs(
      */
     fun retryNow(kind: String, subject: String, now: Long): Boolean {
         val updated =
-            SegmentMatchJobs.update({
-                (SegmentMatchJobs.kind eq kind) and (SegmentMatchJobs.subjectUri eq subject) and SegmentMatchJobs.firstFailedAt.isNotNull()
-            }) {
+            SegmentMatchJobs.update({ queuedJob(kind, subject) and SegmentMatchJobs.firstFailedAt.isNotNull() }) {
                 it[enqueuedAt] = now
             }
         if (updated > 0) wakeups.trySend(Unit)
@@ -150,7 +156,7 @@ class SegmentJobs(
      * Queues the job that gave up for [kind] and [subject] afresh and removes it as a failed job. False when there's no such failed job.
      */
     fun requeue(kind: String, subject: String, now: Long): Boolean {
-        val deleted = SegmentJobFailures.deleteWhere { (SegmentJobFailures.kind eq kind) and (subjectUri eq subject) }
+        val deleted = SegmentJobFailures.deleteWhere { failedJob(kind, subject) }
         if (deleted > 0) enqueue(kind, subject, now)
         return deleted > 0
     }

@@ -4,6 +4,8 @@ import androidx.compose.runtime.Immutable
 import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
+import io.github.solcott.activitytracker.app.ChangeTexts
+import io.github.solcott.activitytracker.app.DiscardsChanges
 import io.github.solcott.activitytracker.app.SavesChanges
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.record.ActivityTypeField
@@ -43,7 +45,7 @@ data class EditActivityState(
     /** Why a save failed. */
     val error: UiError?,
     /** The athlete went back with unsaved changes; ask before dropping them. */
-    val confirmDiscard: Boolean,
+    override val confirmDiscard: Boolean,
     /** Who may see the activity and each detail category it has data for; null while it loads. */
     val visibility: VisibilityFields? = null,
     /** Saving would narrow a Public activity: copies already published (on the firehose, in other apps) can't be recalled, so ask first. */
@@ -74,14 +76,20 @@ data class EditActivityState(
     /** A visibility change saved earlier is still waiting to upload (feed/activity-visibility): Who sees it says so. */
     val visibilityWaiting: Boolean = false,
     val eventSink: (EditActivityEvent) -> Unit,
-) : CircuitUiState, SavesChanges {
+) : CircuitUiState, SavesChanges, DiscardsChanges {
+    override fun back() = eventSink(EditActivityEvent.Back)
+
+    override fun discard() = eventSink(EditActivityEvent.Discard)
+
+    override fun keepEditing() = eventSink(EditActivityEvent.KeepEditing)
+
     /** The sport as edited, which names an untitled activity; null while it loads. */
     val type: ActivityType?
         get() = sport?.selected
 
     /** Save can be pressed: the activity has loaded, something changed, nothing is saving, and the title and description fit. */
     override val canSave: Boolean
-        get() = details != null && changes.isNotEmpty() && !saving && textsFit
+        get() = ChangeTexts.canSave(loaded = details != null, changed = changes.isNotEmpty(), valid = textsFit, saving = saving)
 
     /** Whether the save bar shows: the activity has loaded and its form is seeded. */
     val showsSaveBar: Boolean
@@ -144,11 +152,10 @@ object EditActivityTexts {
     fun coreChartsBody(visibility: String): AppText = AppText.named("core_charts_widening_body", LabelText.visibility(visibility))
 
     /** The save bar's first line: how many changes there are ("2 changes"), or "No changes". */
-    fun changesTitle(changes: List<EditChange>): AppText =
-        if (changes.isEmpty()) AppText.named("edit_no_changes") else AppText.count("edit_changes", changes.size)
+    fun changesTitle(changes: List<EditChange>): AppText = ChangeTexts.title(changes.size)
 
-    /** The save bar's second line: what changed, by part ("Title, Who sees it"); "Nothing to save" when nothing did. */
-    fun changesLine(changes: List<EditChange>): AppText = AppText.joined(changes.map { it.name }) ?: AppText.named("edit_nothing_to_save")
+    /** The save bar's second line: what changed, by part ("Title, Who sees it"), as [ChangeTexts.line] lists names. */
+    fun changesLine(changes: List<EditChange>): AppText = ChangeTexts.line(changes.map { it.name })
 
     /** Under The recording's rows while there are unsaved changes. */
     val saveFirst: AppText = AppText.named("edit_save_first")

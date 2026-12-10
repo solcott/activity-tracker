@@ -1,5 +1,8 @@
 package io.github.solcott.activitytracker.app.ui.adaptive
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +26,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -58,6 +63,10 @@ val LocalIsPaneRoot = compositionLocalOf { false }
  * under it.
  *
  * With a [titleMenu] the title is a button with a down chevron that opens it, for a screen whose title is a choice (the feed's scope).
+ *
+ * A page whose own headline names it (a place page's sign, ui/card-pages) passes [titleShown] false while that headline is on screen: the
+ * bar then draws no title, fading it in once the headline has scrolled away, and keeps [title] as the bar's name for screen readers. A page
+ * whose headline never scrolls away (a sign at a map sheet's head) passes false.
  */
 @Composable
 fun AppTopBar(
@@ -67,17 +76,21 @@ fun AppTopBar(
     subtitle: String? = null,
     scrollBehavior: TopAppBarScrollBehavior? = null,
     titleMenu: ImmutableList<AppMenuItem>? = null,
+    titleShown: Boolean = true,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val back = onBack?.takeUnless { LocalIsNavRoot.current || LocalIsPaneRoot.current }
     TopAppBar(
         title = {
-            Column {
-                TopBarTitle(title, LocalTextStyle.current, titleMenu)
-                subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            AnimatedVisibility(titleShown, enter = fadeIn(), exit = fadeOut()) {
+                Column {
+                    TopBarTitle(title, LocalTextStyle.current, titleMenu)
+                    subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                }
             }
         },
-        modifier = modifier,
+        // While the title is hidden, the bar still names the page to a screen reader.
+        modifier = if (titleShown) modifier else modifier.semantics { paneTitle = title },
         navigationIcon = {
             back?.let { AppIconButton(AppIcon.Back, stringResource(Res.string.action_back), it, Modifier.testTag(TestTags.BACK)) }
         },

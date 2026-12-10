@@ -2,8 +2,11 @@ package io.github.solcott.activitytracker.app.segment
 
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.solcott.activitytracker.app.fixtures.ContentStates
 import io.github.solcott.activitytracker.app.fixtures.fakeProfileBasic
@@ -41,6 +44,9 @@ class SegmentCreditUiTest {
     fun anOsmSegmentLinksToOsmsCopyrightPage() =
         show(state("osm", "ODbL-1.0", SegmentCredit.OpenStreetMap("ODbL-1.0"))) {
             onNodeWithText("Data licence: ODbL-1.0").assertExists()
+            // The credit ends the sheet's list, below the window until the sheet is up and the list scrolled to it.
+            expandSheet()
+            onNode(hasScrollToNodeAction()).performScrollToNode(hasText("© OpenStreetMap contributors"))
             onNodeWithText("© OpenStreetMap contributors").performClick()
             assertEquals(listOf("https://www.openstreetmap.org/copyright"), links.opened)
         }

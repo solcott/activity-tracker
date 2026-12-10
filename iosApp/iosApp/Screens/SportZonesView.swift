@@ -3,7 +3,8 @@ import SwiftUI
 /// A sport's own zones form (ui/settings-layout), drawn from the states `SportZonesPresenter` publishes: the thresholds its zone kinds
 /// use, each blank one showing the default it falls back to, each kind's model with its zones, and Remove for a sport that has its
 /// own. What it says, limits and enables is Kotlin's (`SportZonesTexts`, `ZoneThreshold`, `ZoneTexts`, the state's getters), shared
-/// with the Compose form. Save is in the bar, a failed save shows at the top, and saving or removing returns to Training zones.
+/// with the Compose form. Save is in a bottom `SaveBar` naming what changed, or the field to fix while one holds it back; a failed save
+/// shows at the top, and saving or removing (after a confirm saying the sport goes back to the defaults) returns to Training zones. Leaving with changes asks first (`unsavedEditor`).
 struct SportZonesView: View {
     let state: SportZonesState
 
@@ -24,18 +25,26 @@ struct SportZonesView: View {
     }
 
     var body: some View {
-        // Read so that each keystroke redraws Save, whose condition reads the Kotlin fields SwiftUI doesn't observe.
+        // Read so that each keystroke redraws the save bar, whose lines and condition read the Kotlin fields SwiftUI doesn't observe.
         let _ = (pace.text, thresholdHeartRate.text, maxHeartRate.text, power.text)
         ContentStateView(state.content, errorKind: .LoadProfile, retry: { send(SportZonesEvent.Retry.shared) }) {
             form
+                .saveBar(changes: state) { send(SportZonesEvent.Save.shared) }
         }
-        .pageTitle(Text(SportZonesTexts.shared.title(sport: state.sport)), back: { send(SportZonesEvent.Back.shared) }) {
-            if state.loaded {
-                AppBarAction(LabelText.shared.save(saving: state.saving), enabled: state.canSave) {
-                    send(SportZonesEvent.Save.shared)
-                }
+        .alert(
+            Text(SportZonesTexts.shared.removeTitle(sport: state.sport)),
+            isPresented: .shown(state.confirmRemove) { send(SportZonesEvent.ConfirmRemove(yes: false)) }
+        ) {
+            Button(role: .destructive) {
+                send(SportZonesEvent.ConfirmRemove(yes: true))
+            } label: {
+                Text(SportZonesTexts.shared.removeConfirm)
             }
+            Button(.actionCancel, role: .cancel) {}
+        } message: {
+            Text(SportZonesTexts.shared.removeBody(sport: state.sport))
         }
+        .unsavedEditor(title: Text(SportZonesTexts.shared.title(sport: state.sport)), form: state)
     }
 
     private var form: some View {
@@ -46,7 +55,7 @@ struct SportZonesView: View {
                     AppTextField(
                         label: SportZonesTexts.shared.paceLabel(unit: state.paceUnit), model: pace, state: state.thresholdPace,
                         layout: .row, options: ThresholdFields.options(.Pace),
-                        isError: !state.isValid(threshold: .Pace, text: pace.text))
+                        supportingText: problem(.Pace, text: pace.text), isError: !state.isValid(threshold: .Pace, text: pace.text))
                 }
                 field(.ThresholdHeartRate, label: .zonesThresholdHeartRate, model: thresholdHeartRate, state: state.thresholdHeartRate)
                 field(.MaxHeartRate, label: .zonesMaxHeartRate, model: maxHeartRate, state: state.maxHeartRate)
@@ -93,7 +102,12 @@ struct SportZonesView: View {
     ) -> some View {
         AppTextField(
             label: label, model: model, state: field, layout: .row, options: ThresholdFields.options(threshold), hint: hint(threshold),
-            isError: !state.isValid(threshold: threshold, text: model.text))
+            supportingText: problem(threshold, text: model.text), isError: !state.isValid(threshold: threshold, text: model.text))
+    }
+
+    /// What `threshold` takes, under its field while `text` isn't a value it takes.
+    private func problem(_ threshold: ZoneThreshold, text: String) -> String? {
+        state.problem(threshold: threshold, text: text).map { AppStrings.string($0) }
     }
 
     /// "Default: 190", what a blank `threshold` falls back to.

@@ -15,8 +15,8 @@ import SwiftUI
 struct PostCardView: View {
     let content: PostCardContent
     let send: (any PostEvent) -> Void
-    /// Off on the post page, whose social section has the counts: the actions' icons stand alone there.
-    var showsCounts = true
+    /// Off on the post page, whose social section holds the action row.
+    var showsActions = true
     /// A labeler is configured (`Reporting.available`), so someone else's post offers Report. Off where the caller doesn't say.
     var canReport = false
 
@@ -36,7 +36,9 @@ struct PostCardView: View {
             if content.embedUnknown {
                 Text(content.embedUnknownText()).font(.footnote).foregroundStyle(.secondary)
             }
-            actions
+            if showsActions {
+                actions
+            }
         }
         .padding(.vertical, 4)
         .contentShape(Rectangle())
@@ -185,39 +187,51 @@ struct PostCardView: View {
         }
     }
 
-    /// Like, the comment count, Repost and Quote, each with its count unless `showsCounts` is off; a button only where it's offered (Like
-    /// and Repost on someone else's post, Quote once the post is listed), its count alone otherwise; then ⋯ with Report or Delete.
     private var actions: some View {
+        PostActionRow(content: content, send: send, canReport: canReport)
+    }
+}
+
+/// A post's action row (DESIGN.md "Action row"), on its card and, with `taps`, in its page's social section, where each count opens its
+/// list: Like, the comment count, Repost and Quote, each with its count (none at zero); a button only where it's offered (Like and Repost
+/// on someone else's post, Quote once the post is listed), its count alone otherwise; then ⋯ with Report or Delete.
+struct PostActionRow: View {
+    let content: PostCardContent
+    let send: (any PostEvent) -> Void
+    var canReport = false
+    var likes: CountTap?
+    var comments: CountTap?
+    var reposts: CountTap?
+    var quotes: CountTap?
+
+    private var post: PostView { content.post }
+
+    var body: some View {
         let shared = PostCardContent.Companion.shared
-        return CardActionRow {
-            CardAction(
-                icon: .like, count: showsCounts ? content.likes() : nil, label: shared.like(), given: content.liked,
-                action: content.offersLike ? { send(PostEvent.Like(post: post)) } : nil)
-            CardAction(
-                icon: .comment, count: showsCounts ? content.comments() : nil, label: shared.openComments(),
-                action: { send(PostEvent.OpenComments(post: post)) })
-            CardAction(
-                icon: .repost, count: showsCounts ? content.reposts() : nil, label: content.repostLabel(), given: content.reposted,
-                action: content.offersRepost ? { send(PostEvent.Repost(post: post)) } : nil)
-            CardAction(
-                icon: .quote, count: showsCounts ? content.quotes() : nil, label: shared.quote(),
+        CardActionRow(
+            like: .like(
+                count: content.likes(), label: shared.like(), liked: content.liked, countTap: likes,
+                toggle: content.offersLike ? { send(PostEvent.Like(post: post)) } : nil),
+            comment: CardAction(
+                icon: .comment, count: content.comments(), label: shared.openComments(), countTap: comments,
+                action: { send(PostEvent.OpenComments(post: post)) }),
+            repost: CardAction(
+                icon: .repost, count: content.reposts(), label: content.repostLabel(), given: content.reposted, countTap: reposts,
+                action: content.offersRepost ? { send(PostEvent.Repost(post: post)) } : nil),
+            quote: CardAction(
+                icon: .quote, count: content.quotes(), label: shared.quote(), countTap: quotes,
                 action: content.offersQuote ? { send(PostEvent.Quote(post: post)) } : nil)
-            Spacer(minLength: 0)
+        ) {
             // Delete only on the viewer's own quote (feed/quote-posts), Report only on someone else's post.
             if content.offersMenu(reportAvailable: canReport) {
-                Menu {
+                // No taller than the actions beside it, so the row stays quiet.
+                CardActionMenu(label: shared.more(), size: 40) {
                     Button(role: content.offersDelete ? .destructive : nil) {
                         send(content.menuEvent())
                     } label: {
                         Text(content.menuItem())
                     }
-                } label: {
-                    // No taller than the actions beside it, so the row stays quiet.
-                    AppIconLabel(.more, size: 40)
                 }
-                // Quiet, as the row's other actions are.
-                .tint(.secondary)
-                .accessibilityLabel(Text(shared.more()))
             }
         }
     }

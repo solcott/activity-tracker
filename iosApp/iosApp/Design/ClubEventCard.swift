@@ -69,12 +69,7 @@ struct ClubEventCardView: View {
                 .font(.headline)
                 .foregroundStyle(texts.cancelled(event: event) ? Color.secondary : Color.primary)
                 .lineLimit(2)
-            let badges = texts.badges(event: event)
-            if !badges.isEmpty {
-                FlowRow(spacing: 6) {
-                    ForEach(badges.indices, id: \.self) { MarkBadge(text: badges[$0]) }
-                }
-            }
+            StatusBadges(marks: texts.badges(event: event))
             Text(verbatim: clock.string(texts.timeSpan(event: event))).font(.subheadline)
             if let own = texts.ownTime(event: event, viewerZone: clock.kotlinZone) {
                 // "Your time 6:00 – 7:30 PM" breaks only between words, never inside the range.
@@ -148,10 +143,7 @@ struct ClubEventDateRow: View {
                 EventDateBlock(date: texts.dateBlock(event: event), muted: texts.cancelled(event: event), size: 44)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: clock.string(texts.timeSpan(event: event)))
-                    let badges = texts.badges(event: event)
-                    if !badges.isEmpty {
-                        HStack(spacing: 6) { ForEach(badges.indices, id: \.self) { MarkBadge(text: badges[$0]) } }
-                    }
+                    StatusBadges(marks: texts.badges(event: event))
                     if let own = texts.ownTime(event: event, viewerZone: clock.kotlinZone) {
                         Text(verbatim: clock.string(own)).font(.footnote).foregroundStyle(.secondary)
                     }

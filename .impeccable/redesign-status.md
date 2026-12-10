@@ -55,3 +55,17 @@ New features whose screens went through a decision round:
 | `add-trail-stewards` | Trail organizations: domain identity, operator-approved stewardship, trail updates on Trail and Segment pages | direction chosen: Our trails board, recommended as the best fit with the places and club redesigns: steward clubs keep their trails as rows with status pills on an Our trails view, posting from a status sheet; riders see the steward line and the status with its source leading the Trail page's one Conditions card, with the next work day as a strip (`surfaces/t-activitytracker-app-club-ourtrailsui-kt-65b4d64d.md`) |
 
 Each change's proposal names the iOS views for its screens.
+
+## From the 2026-12-08 app critique
+
+The whole-app critique (27/40) found drift between the redesigns rather than unredesigned screens. Patterns come first, then the bolder "trailhead board" pages, chosen over refining the current look.
+
+| # | Change | What | Status |
+|---|---|---|---|
+| 1 | `adopt-save-bar` | Every edit and create form commits from the save or publish bar; one rule for sheets; a guard against top-bar Save | done |
+| 2 | `unify-action-row` | One shared Like · Comment · Repost · Quote row (order, amber-only liked state, counts, labels) on every surface | not started |
+| 3 | `align-actions-and-badges` | One rule each for create actions and row actions; `StatusBadge` apart from role badges; Our trails' Closed off trail-sign black; Import activity's main action | not started |
+| 4 | `trailhead-place-pages` | One map-led skeleton for the segment, trail and dive site pages: the map under a sheet headed by a place sign (park brown for a trail, asphalt with a centre line for a paved one, navy with the diver-down flag for a dive site); the bar untitled (`surfaces/activitytracker-app-segment-segmentui-kt-place-pages.md`) | applied and checked |
+| 5 | `trailhead-activity-page` | Decision round: the activity page's opening in that identity; All data's section jumps | not started |
+| 6 | `plain-words-sweep` | Internal terms out of athlete-facing copy; More once per card or page | not started |
+| 7 | `small-ui-fixes` | Invite to club's search field, All data's laps overflow, the iOS feed's doubled scope, Edit collection's reordering across platforms | not started |

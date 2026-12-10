@@ -61,6 +61,7 @@ class EditProfileTextsTest {
             needsSignIn = needsSignIn,
             saving = saving,
             error = error,
+            changes = persistentListOf(AppText.named("edit_profile_description")),
             eventSink = {},
         )
 
@@ -83,6 +84,7 @@ class EditProfileTextsTest {
     @Test
     fun saveIsOfferedOnlyWhenLoadedValidAndIdle() {
         assertTrue(state().canSave)
+        assertFalse(state().copy(changes = persistentListOf()).canSave, "nothing changed, nothing to save")
         assertFalse(state(saving = true).canSave)
         assertFalse(state(content = ContentState(Unit, null, LoadStatus.Loading)).canSave)
         assertFalse(state(weight = "heavy").canSave)

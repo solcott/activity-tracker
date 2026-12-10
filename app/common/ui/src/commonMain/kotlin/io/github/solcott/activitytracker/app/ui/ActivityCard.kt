@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -47,8 +49,8 @@ import org.jetbrains.compose.resources.stringResource
  * An activity in a list (feed/feed-cards), the activity page in brief: its picture flush to the card's top and sides ([ActivityCardHead]:
  * the mosaic of route and photos, or the preview chart on a tonal tile, or nothing), then the author line, the labels' notices, the sport
  * icon and title, a dive's site, the description, three figures, the owner's locks, the preview when the picture didn't take it, and one
- * quiet action row: Like with its count on someone else's activity, the like count alone on the viewer's own, and the comment count, which
- * opens the Comments screen. A warning's notice goes above the picture, so it's read first.
+ * quiet action row (DESIGN.md "Action row"): Like with its count on someone else's activity, the like count alone on the viewer's own, and
+ * the comment count, which opens the Comments screen. A warning's notice goes above the picture, so it's read first.
  */
 @Composable
 @Suppress("LongParameterList") // What each list varies, and the card's taps.
@@ -69,6 +71,8 @@ fun ActivityCard(
     onReveal: () -> Unit = {},
     /** Opens the activity's Comments screen from the comment count; null leaves the count unclickable. */
     onOpenComments: (() -> Unit)? = null,
+    /** False where its actions don't apply (a dive site's dives, a report's subject): no action row, so nothing looks tappable. */
+    showActions: Boolean = true,
 ) {
     val content = remember(activity, isOwn) { ActivityCardContent(activity, isOwn) }
     val units = LocalUnitSystem.current
@@ -106,24 +110,31 @@ fun ActivityCard(
                 if (content.previewBelow) CardPreviewBody(content)
             }
             // A shared activity from another app has no likes or comments here, so it has no action row.
-            if (content.offersComments)
-                CardActionRow(Modifier.padding(top = 4.dp)) {
-                    CardAction(
-                        AppIcon.Like,
-                        content.likes(),
-                        stringResource(Res.string.like_content_description),
-                        onLike,
-                        Modifier.testTag(TestTags.CARD_LIKE),
-                        given = content.liked,
-                    )
-                    CardAction(
-                        AppIcon.Comment,
-                        content.comments(),
-                        content.openComments().string(),
-                        onOpenComments,
-                        Modifier.testTag(TestTags.CARD_COMMENTS),
-                    )
-                }
+            if (showActions && content.offersComments) {
+                CardActionRow(
+                    like = {
+                        LikeAction(
+                            content.likes(),
+                            stringResource(Res.string.like_content_description),
+                            onLike,
+                            Modifier.testTag(TestTags.CARD_LIKE),
+                            liked = content.liked,
+                        )
+                    },
+                    comment = {
+                        CardAction(
+                            AppIcon.Comment,
+                            content.comments(),
+                            content.openComments().string(),
+                            onOpenComments,
+                            Modifier.testTag(TestTags.CARD_COMMENTS),
+                        )
+                    },
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            } else {
+                Spacer(Modifier.height(12.dp))
+            }
         }
     }
 }

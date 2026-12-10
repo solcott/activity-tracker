@@ -3,8 +3,8 @@ import SwiftUI
 /// The default zones' form (ui/settings-layout), drawn from the states `ZonesPresenter` publishes: the thresholds, each with whether
 /// imports may update it, under the Thresholds heading, then the heart rate and power zones, each folded to its model and opening to its
 /// picker, bar and zones. What it says, limits and enables is Kotlin's
-/// (`ZoneThreshold`, `ZoneTexts`, the state's getters), shared with the Compose form. Save is in the bar, a failed save shows at the
-/// top, and a save that succeeds returns to Training zones.
+/// (`ZoneThreshold`, `ZoneTexts`, the state's getters), shared with the Compose form. Save is in a bottom `SaveBar` naming what changed,
+/// a failed save shows at the top, and a save that succeeds returns to Training zones. Leaving with changes asks first (`unsavedEditor`).
 ///
 /// Beside Settings' list it is the column's second page, with a back button to Training zones.
 struct ZonesView: View {
@@ -25,16 +25,13 @@ struct ZonesView: View {
     }
 
     var body: some View {
-        // Read so that each keystroke redraws Save, whose condition reads the Kotlin fields SwiftUI doesn't observe.
+        // Read so that each keystroke redraws the save bar, whose lines and condition read the Kotlin fields SwiftUI doesn't observe.
         let _ = (thresholdHeartRate.text, maxHeartRate.text, restingHeartRate.text, power.text)
         ContentStateView(state.content, errorKind: .LoadProfile, retry: { send(ZonesEvent.Retry.shared) }) {
             form
+                .saveBar(changes: state) { send(ZonesEvent.Save.shared) }
         }
-        .pageTitle(Text(.zonesDefaultTitle), back: { send(ZonesEvent.Back.shared) }) {
-            if state.loaded {
-                AppBarAction(LabelText.shared.save(saving: state.saving), enabled: state.canSave) { send(ZonesEvent.Save.shared) }
-            }
-        }
+        .unsavedEditor(title: Text(.zonesDefaultTitle), form: state)
     }
 
     private var form: some View {
@@ -68,12 +65,14 @@ struct ZonesView: View {
         .disabled(state.saving)
     }
 
-    /// A threshold's row, in the error colour while its text isn't a value it takes, and whether imports may update it.
+    /// A threshold's row, in the error colour with what it takes under it while its text isn't a value it takes, and whether imports may
+    /// update it.
     @ViewBuilder private func threshold(
         _ threshold: ZoneThreshold, label: LocalizedStringResource, model: TextFieldModel, field: KotlinTextFieldState
     ) -> some View {
         AppTextField(
             label: label, model: model, state: field, layout: .row, options: ThresholdFields.options(threshold),
+            supportingText: state.problem(threshold: threshold, text: model.text).map { AppStrings.string($0) },
             isError: !state.isValid(threshold: threshold, text: model.text))
         Toggle(
             isOn: Binding(
@@ -82,6 +81,8 @@ struct ZonesView: View {
         ) {
             Text(.zonesAutoUpdate)
         }
+        // Named by its threshold, so VoiceOver tells the four switches apart.
+        .accessibilityLabel(Text(ZoneTexts.shared.autoUpdateName(threshold: threshold)))
         .disabled(!state.loaded)
     }
 

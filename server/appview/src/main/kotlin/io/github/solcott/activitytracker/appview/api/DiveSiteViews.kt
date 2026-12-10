@@ -323,6 +323,7 @@ internal fun conditionsOf(dives: List<DiveConditions>): DiveSiteConditions? {
         medianMaxDepth = medianOfLongs(depths),
         maxDepth = depths.maxOrNull(),
         months = months,
+        latestOn = dives.maxOf { it.startedOn },
     )
 }
 

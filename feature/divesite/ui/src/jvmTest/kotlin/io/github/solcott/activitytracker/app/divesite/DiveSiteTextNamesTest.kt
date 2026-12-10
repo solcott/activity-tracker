@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.composeApp.resources.allPluralStringRes
 import io.github.solcott.activitytracker.composeApp.resources.allStringResources
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.formatWhole
+import io.github.solcott.activitytracker.lexicon.app.DiveSiteConditions
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameVoteDirection
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import kotlin.test.Test
@@ -112,14 +113,21 @@ class DiveSiteTextNamesTest {
                     DiveSitePageTexts.yourRank(fakeRegularEntry(rank = 4, visits = 6)),
                 ) +
                 (statuses + site).flatMap { listOf(DiveSitePageTexts.eyebrow(it), DiveSitePageTexts.aboutSummary(it)) } +
-                UnitSystem.entries.flatMap { units ->
-                    DiveSitePageTexts.figures(site, conditions, units).flatMap { listOf(it.value, it.label) } +
-                        DiveSitePageTexts.conditionsSummary(conditions, units) +
-                        DiveSitePageTexts.months(conditions, units).flatMap { listOf(it.month, it.water, it.visibility, it.dives) }
-                }
+                pageFigureTexts(conditions)
         val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources || it in Res.allPluralStringResources }
         assertTrue(missing.isEmpty(), "No string for $missing")
     }
+
+    /** The page's figures, summaries and month rows from [conditions], in each unit system. */
+    private fun pageFigureTexts(conditions: DiveSiteConditions): List<AppText> =
+        UnitSystem.entries.flatMap { units ->
+            (DiveSitePageTexts.signFigures(conditions, units) + DiveSitePageTexts.conditionFigures(conditions, units)).flatMap {
+                listOf(it.value, it.label)
+            } +
+                listOfNotNull(DiveSitePageTexts.morePhotos(9)) +
+                DiveSitePageTexts.conditionsSummary(conditions, units) +
+                DiveSitePageTexts.months(conditions, units).flatMap { listOf(it.month, it.water, it.visibility, it.dives) }
+        }
 
     @Test
     fun conditionsReadInTheViewersUnits() {

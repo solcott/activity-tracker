@@ -40,9 +40,9 @@ import coil3.compose.AsyncImage
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.text.ChoiceOption
-import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.ActivityTypeIcon
 import io.github.solcott.activitytracker.app.ui.AudienceMark
+import io.github.solcott.activitytracker.app.ui.ChangesSaveBar
 import io.github.solcott.activitytracker.app.ui.ChoiceOptions
 import io.github.solcott.activitytracker.app.ui.DiscardChangesDialog
 import io.github.solcott.activitytracker.app.ui.EditFormScaffold
@@ -55,7 +55,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppCheckbox
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDestructiveButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSaveBar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
@@ -116,8 +115,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The gear form (gear-redesign, DESIGN.md "Save bar"): About it, Its usage, Who sees it and, for a saved item, Its life, each a headed card
- * of strips folded to one line, with Save in [AppSaveBar] naming what changed: at the bottom, or at the top of the side pane from Expanded.
- * Back asks before dropping changes.
+ * of strips folded to one line, with Save in [ChangesSaveBar] naming what changed: at the bottom, or at the top of the side pane from
+ * Expanded. Back asks before dropping changes.
  */
 @CircuitInject(EditGearScreen::class, SessionScope::class)
 @Composable
@@ -139,14 +138,7 @@ fun EditGearUi(state: EditGearState, modifier: Modifier = Modifier) {
 
 @Composable
 private fun SaveBar(state: EditGearState, inPane: Boolean) {
-    AppSaveBar(
-        title = state.changesTitle.string(),
-        line = state.changesLine.string(),
-        saveLabel = LabelText.save(state.saving).string(),
-        onSave = { state.eventSink(EditGearEvent.Save) },
-        enabled = state.canSave,
-        inPane = inPane,
-    )
+    ChangesSaveBar(state, onSave = { state.eventSink(EditGearEvent.Save) }, inPane = inPane)
 }
 
 /** The four cards, then why a save failed. One strip is open at a time; Name and notes opens by itself on a new item or a refused save. */
@@ -458,12 +450,7 @@ private fun StripNote(text: String) {
 /** Dropping unsaved changes, and deleting the item (offering Retire instead, while nothing else is unsaved). */
 @Composable
 private fun Dialogs(state: EditGearState) {
-    if (state.confirmDiscard) {
-        DiscardChangesDialog(
-            onDiscard = { state.eventSink(EditGearEvent.Discard) },
-            onKeepEditing = { state.eventSink(EditGearEvent.KeepEditing) },
-        )
-    }
+    DiscardChangesDialog(state)
     if (state.confirmingDelete) {
         val retire = AppDialogAction(stringResource(Res.string.gear_retire)) { state.eventSink(EditGearEvent.Retire) }
         val delete =

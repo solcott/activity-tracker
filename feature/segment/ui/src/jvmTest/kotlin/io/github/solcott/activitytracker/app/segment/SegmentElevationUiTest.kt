@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
+import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import kotlin.test.Test
@@ -87,10 +88,10 @@ class SegmentElevationUiTest {
         onNodeWithTag(SEGMENT_PROFILE_TAG).assertExists()
     }
 
-    /** Each of [texts] in the figure row (segments/segment-page). */
+    /** Each of [texts] in the sign's figure row (segments/segment-page). */
     private fun ComposeUiTest.assertFigures(vararg texts: String) {
         for (text in texts) {
-            onNode(hasText(text) and hasAnyAncestor(hasTestTag(SEGMENT_FIGURES_TAG)), useUnmergedTree = true).assertExists()
+            onNode(hasText(text) and hasAnyAncestor(hasTestTag(TestTags.PLACE_SIGN)), useUnmergedTree = true).assertExists()
         }
     }
 }

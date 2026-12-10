@@ -3,13 +3,12 @@ package io.github.solcott.activitytracker.app.segment
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -39,6 +38,7 @@ import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.MapBrowseHover
 import io.github.solcott.activitytracker.app.ui.MapSheetDetent
 import io.github.solcott.activitytracker.app.ui.MapSheetLayout
+import io.github.solcott.activitytracker.app.ui.PlacePageLayout
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.SegmentsMap
 import io.github.solcott.activitytracker.app.ui.SelectableRow
@@ -54,14 +54,13 @@ import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.StripMotion
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
-import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.chart.LineChartUi
 import io.github.solcott.activitytracker.app.ui.mapBrowseHover
+import io.github.solcott.activitytracker.app.ui.mapSheetLead
 import io.github.solcott.activitytracker.app.ui.rememberMapBrowseHover
 import io.github.solcott.activitytracker.app.ui.rememberMapSheetState
-import io.github.solcott.activitytracker.app.ui.rememberMovable
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.units.UnitSystem
@@ -73,11 +72,11 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
 
 /**
- * The Trail page (segments/path-page): the path's name, what it is and its credit, its line with its segments over it, and its segment
- * groups, longest first. On a phone the list is a sheet over the map that drags between three heights ([MapSheetLayout]), on a wider window
- * it is beside the map, and on web, which has no map, the list alone. The map and the list share a selection as browse's do, and the row or
- * line under a mouse pointer is this UI's own. The search and filters (segments/path-filters) sit in the header, over the list on every
- * width.
+ * The Trail page (segments/path-page): the path's sign (ui/card-pages) heading its list, which ends with its credit, its line with its
+ * segments over it, and its segment groups, longest first. On a phone the list is a sheet over the map that drags between three heights
+ * ([MapSheetLayout]), on a wider window it is beside the map, and on web, which has no map, the list alone. The map and the list share a
+ * selection as browse's do, and the row or line under a mouse pointer is this UI's own. The search and filters (segments/path-filters) sit
+ * in the header, over the list on every width.
  */
 @CircuitInject(PathScreen::class, SessionScope::class)
 @Composable
@@ -99,33 +98,32 @@ fun PathUi(state: PathState, modifier: Modifier = Modifier) {
     }
     AppScaffold(
         modifier = modifier,
-        topBar = { AppTopBar(title = (state.path?.name ?: PathTexts.title.string()), onBack = { state.eventSink(PathEvent.Back) }) },
+        topBar = {
+            // The sign names it (ui/card-pages); the bar keeps the name for screen readers.
+            AppTopBar(
+                title = (state.path?.name ?: PathTexts.title.string()),
+                onBack = { state.eventSink(PathEvent.Back) },
+                titleShown = false,
+            )
+        },
     ) { padding ->
         val retry = { state.eventSink(PathEvent.Retry) }
         ContentStateLayout(state.content, UiError.Kind.LoadPath, onRetry = retry, contentPadding = padding) {
-            // One map that moves between the layouts, so crossing a width keeps where it was panned and zoomed.
-            val map = rememberMovable { m: Modifier, covered: Dp -> PathMap(state, hover, state.profilePoint(scrubbed), covered, m) }
-            WithWindowWidth(Modifier.fillMaxSize().padding(padding)) { width ->
-                // The profile (segments/path-profile): docked under the map beside the list when wide, else the list's first row, so
-                // everything under a phone's map scrolls together.
-                val profile = @Composable { PathProfileChart(state, hover, onScrub = { scrubbed = it }) }
-                when {
-                    width == WindowWidth.Compact ->
-                        MapSheetLayout(
-                            map = { covered -> map(Modifier.fillMaxSize(), covered) },
-                            sheet = { PathList(state, listState, hover, Modifier.fillMaxSize(), profile) },
-                            state = sheet,
-                        )
-                    else ->
-                        Row(Modifier.fillMaxSize()) {
-                            PathList(state, listState, hover, Modifier.width(LIST_PANE_WIDTH).fillMaxHeight())
-                            Column(Modifier.weight(1f).fillMaxHeight()) {
-                                map(Modifier.fillMaxWidth().weight(1f), 0.dp)
-                                profile()
-                            }
-                        }
-                }
-            }
+            // The profile (segments/path-profile): docked under the map beside the list when wide, else the list's first row, so
+            // everything under a phone's map scrolls together.
+            val profile = @Composable { PathProfileChart(state, hover, onScrub = { scrubbed = it }) }
+            // The map sits beside the list from a medium width (segments/path-page: only a narrow window draws the sheet).
+            PlacePageLayout(
+                sign = state.sign(LocalUnitSystem.current),
+                map = { m, covered -> PathMap(state, hover, state.profilePoint(scrubbed), covered, m) },
+                list = { m, inSheet ->
+                    if (inSheet) PathList(state, listState, hover, m, profile) else PathList(state, listState, hover, m)
+                },
+                modifier = Modifier.fillMaxSize().padding(padding),
+                besideFrom = WindowWidth.Medium,
+                sheetState = sheet,
+                docked = profile,
+            )
         }
     }
 }
@@ -145,6 +143,10 @@ private fun PathProfileChart(state: PathState, hover: MapBrowseHover, onScrub: (
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         AppSectionHeader(state.profileTitle.string(), inset = 0.dp)
+        // How much it climbs, which the sign leaves to the profile (segments/path-profile).
+        state.climb(LocalUnitSystem.current)?.let {
+            Text(it.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         LineChartUi(chart, Modifier.fillMaxWidth(), height = PROFILE_HEIGHT, onScrub = onScrub)
     }
 }
@@ -186,20 +188,19 @@ private fun PathList(
     val units = LocalUnitSystem.current
     LazyColumn(modifier, state = listState) {
         // Always a row, empty while the profile is docked under the map, so the rows after it keep their indexes (HEADER_ROWS).
-        item(key = "profile") { profile() }
+        // The middle sheet shows the sign and the conditions card, or the profile without one (ui/card-pages).
+        item(key = "profile") { Box(if (state.conditions == null) Modifier.mapSheetLead() else Modifier) { profile() } }
         item(key = "header") {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                // Who looks after it (segments/trail-updates), under the name in the bar.
+                // Who looks after it (segments/trail-updates), under the sign.
                 state.steward?.let { line ->
                     StewardLineRow(line, onOpen = { state.eventSink(PathEvent.OpenClub(it)) }, Modifier.padding(bottom = 8.dp))
                 }
                 // What its segments are like now (segments/trail-reports), at the head of the list.
-                state.conditions?.let { card -> PathConditions(card, state.eventSink, Modifier.padding(bottom = 12.dp)) }
-                // Its numbers first, then the land manager's photo and description (segments/path-media).
-                state.summary(units)?.let { Text(it.string(), style = MaterialTheme.typography.bodyMedium) }
+                state.conditions?.let { card -> PathConditions(card, state.eventSink, Modifier.padding(bottom = 12.dp).mapSheetLead()) }
+                // The land manager's photo and description (segments/path-media); its numbers are on the sign.
                 OfficialPhoto(state, Modifier.padding(top = 12.dp))
                 OfficialDescription(state, Modifier.padding(top = 12.dp, bottom = 4.dp))
-                state.credit?.let { CreditLines(SegmentCreditTexts.lines(it).toImmutableList()) }
                 if (state.offersDetails) DetailsFold(state)
                 PathFilterBar(state, Modifier.padding(vertical = 8.dp))
                 if (state.offersAllSections) {
@@ -234,6 +235,14 @@ private fun PathList(
                     AppTextButton(onClick = { state.eventSink(PathEvent.ClearFilters) }, Modifier.testTag(TestTags.PATH_CLEAR_FILTERS)) {
                         Text(PathTexts.clearFilters.string())
                     }
+                }
+            }
+        }
+        // The data credit ends the sheet, as a segment page's does (segments/path-page).
+        state.credit?.let { credit ->
+            item(key = "credit") {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    CreditLines(SegmentCreditTexts.lines(credit).toImmutableList())
                 }
             }
         }
@@ -354,8 +363,6 @@ private val SECTION_INDENT = 24.dp
 
 /** The rows above the first segment group: the profile, the header and the refresh status. */
 private const val HEADER_ROWS = 3
-
-private val LIST_PANE_WIDTH = 380.dp
 
 /** The profile chart's height, short enough to leave a phone room for the map and the list. */
 private val PROFILE_HEIGHT = 110.dp

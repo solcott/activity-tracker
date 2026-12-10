@@ -47,8 +47,17 @@ enum class ActivityCardHead {
     None,
 }
 
-/** One count in a card's action row: the number beside its icon ("3") and what a screen reader says for it ("3 likes"). */
-@Immutable data class CardCount(val value: AppText, val spoken: AppText)
+/**
+ * One count in an action row: the number beside its icon ("3") and what a screen reader says for it ("3 likes"). A count of zero has none
+ * ([of] gives null), so its icon stands alone (DESIGN.md "Action row").
+ */
+@Immutable
+data class CardCount(val value: AppText, val spoken: AppText) {
+    companion object {
+        /** [count] under the plural [name] ("like_count"), or null at zero. */
+        fun of(count: Long, name: String): CardCount? = if (count > 0) CardCount(AppText.whole(count), AppText.count(name, count)) else null
+    }
+}
 
 /** A detail category's lock on the owner's card: its line ("Heart rate · Only me") and what a screen reader says for it. */
 @Immutable data class LockLine(val text: AppText, val spoken: AppText)
@@ -241,11 +250,11 @@ class ActivityCardContent(val activity: ActivityView, val isOwn: Boolean) {
     /** The label its photos are blurred under, as their cover names it; null when they aren't. */
     fun blurLabel(): AppText? = blur?.let(ModerationTexts::blur)
 
-    /** Its likes in the action row, beside Like: "3", read "3 likes". */
-    fun likes(): CardCount = CardCount(AppText.whole(activity.likeCount), AppText.count("like_count", activity.likeCount))
+    /** Its likes in the action row, beside Like: "3", read "3 likes"; none at zero. */
+    fun likes(): CardCount? = CardCount.of(activity.likeCount, "like_count")
 
-    /** Its comments in the action row, which open its Comments screen: "1", read "1 comment". */
-    fun comments(): CardCount = CardCount(AppText.whole(activity.commentCount), AppText.count("comments_count", activity.commentCount))
+    /** Its comments in the action row, which open its Comments screen: "1", read "1 comment"; none at zero. */
+    fun comments(): CardCount? = CardCount.of(activity.commentCount, "comments_count")
 
     /** What a screen reader says a tap on [comments] does. */
     fun openComments(): AppText = AppText.named("card_open_comments")

@@ -248,16 +248,8 @@ struct GearItemView: View {
             }
             ListErrorRow(state.componentsError)
             if state.managesComponents {
-                Button {
-                    send(GearEvent.Mount.shared)
-                } label: {
-                    Label {
-                        Text(.gearComponentsMount)
-                    } icon: {
-                        Image(.add)
-                    }
-                }
-                .disabled(!state.mountEnabled)
+                AddRow(.gearComponentsMount) { send(GearEvent.Mount.shared) }
+                    .disabled(!state.mountEnabled)
             }
             let previous = page.previous.elements(as: GearComponent.self)
             if !previous.isEmpty {
@@ -445,7 +437,7 @@ private struct GearIdentity: View {
                         AudienceMark(visibility: visibility)
                     }
                     if page.retired {
-                        MarkBadge(.gearRetired)
+                        StatusBadge(mark: GearTexts.shared.retired)
                     }
                 }
             }

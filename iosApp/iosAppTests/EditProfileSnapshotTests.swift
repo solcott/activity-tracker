@@ -12,6 +12,7 @@ struct EditProfileSnapshotTests {
     nonisolated private static let samples = ["loading", "failed", "loaded", "invalid"]
     nonisolated private static let variants = [
         "imperial", "savedPhoto", "pickedPhoto", "nowHidden", "approving", "saving", "saveFailed", "needsSignIn", "saveWaiting",
+        "unchanged", "manyChanges", "confirmDiscard",
     ]
 
     private static let size = CGSize(width: 393, height: 2_000)

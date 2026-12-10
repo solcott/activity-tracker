@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.app.club
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlexBox
 import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,7 +13,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -27,13 +25,11 @@ import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
 import io.github.solcott.activitytracker.app.ui.OpenNewResultsAtTop
 import io.github.solcott.activitytracker.app.ui.SearchField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
 import io.github.solcott.activitytracker.app.ui.pagedFooter
 import io.github.solcott.activitytracker.app.ui.pagedRefreshStatus
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
-import io.github.solcott.activitytracker.composeApp.resources.clubs_create
 import io.github.solcott.activitytracker.composeApp.resources.clubs_search_hint
 import io.github.solcott.activitytracker.data.di.SessionScope
 import org.jetbrains.compose.resources.stringResource
@@ -41,8 +37,8 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * Club search (clubs/club-search, design D5 of redesign-clubs-home), the Clubs tab's Discover view and the search page's content: the
  * field, choice chips (Near me first, then each sport group), then the results under "Near you (n)" or "Clubs (n)" as club rows in one
- * card, paged, then Create club. Rows carry no Join, so joining happens on the club's page, after reading its rules; ranked Near me, each
- * says how far away its club is.
+ * card, paged. Rows carry no Join, so joining happens on the club's page, after reading its rules; ranked Near me, each says how far away
+ * its club is.
  */
 @SubCircuitInject(ClubDiscoverSubScreen::class, SessionScope::class)
 @Composable
@@ -82,7 +78,6 @@ fun ClubDiscoverUi(state: ClubDiscoverState, modifier: Modifier = Modifier) {
             }
             pagedFooter(state.results, UiError.Kind.SearchClubs, retry) { ClubSearchTexts.empty(state)?.let { Message(it.string()) } }
             ClubSearchTexts.prompt(state)?.let { prompt -> item(key = "prompt") { Message(prompt.string()) } }
-            if (state.canCreate) item(key = "create") { CreateClubButton(onClick = { state.eventSink(ClubDiscoverEvent.Create) }) }
         }
     }
 }
@@ -113,14 +108,6 @@ private fun Chips(state: ClubDiscoverState) {
                 label = { Text(ClubSearchTexts.sportChoice(sport).string()) },
             )
         }
-    }
-}
-
-/** Create club at the end of a view (design D7): an outlined pill with a violet label, centred. */
-@Composable
-internal fun CreateClubButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-        AppSecondaryButton(onClick = onClick) { Text(stringResource(Res.string.clubs_create)) }
     }
 }
 

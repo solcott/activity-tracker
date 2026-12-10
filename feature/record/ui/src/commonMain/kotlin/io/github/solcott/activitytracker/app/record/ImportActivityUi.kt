@@ -1,26 +1,21 @@
 package io.github.solcott.activitytracker.app.record
 
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -29,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.detail.ITEM_GAP
 import io.github.solcott.activitytracker.app.ui.ErrorText
+import io.github.solcott.activitytracker.app.ui.PublishBar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
@@ -41,7 +37,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
 import io.github.solcott.activitytracker.app.ui.adaptive.ScrollbarBox
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
-import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.rememberMovable
 import io.github.solcott.activitytracker.app.ui.string
@@ -95,7 +90,7 @@ fun ImportActivityUi(state: ImportActivityState, modifier: Modifier = Modifier) 
             },
             bottomBar = {
                 when {
-                    pinnedSave -> SaveBar(state, save)
+                    pinnedSave -> PublishBar(state, onPublish = save)
                     state.panel == ImportPanel.Batch -> state.batch?.let { BatchSaveBar(state, it) }
                 }
             },
@@ -179,15 +174,28 @@ internal class ImportLayout(
 internal fun PickSection(state: ImportActivityState, onPick: () -> Unit, modifier: Modifier = Modifier) {
     val picked = state.picked
     Column(modifier, verticalArrangement = Arrangement.spacedBy(ITEM_GAP)) {
-        if (!picked) Text(ImportActivityTexts.hint.string())
-        AppSecondaryButton(onClick = onPick, enabled = !state.reading && !state.saving) { Text(ImportActivityTexts.pick(picked).string()) }
+        val enabled = !state.reading && !state.saving
+        val pick = @Composable { Text(ImportActivityTexts.pick(picked).string()) }
+        // Before anything is picked, choosing files is the screen's one act, with what it reads under it; after, Save is, so choosing
+        // others steps back to outlined (DESIGN.md "Create actions").
+        if (!picked) {
+            AppButton(onClick = onPick, enabled = enabled) { pick() }
+            Text(
+                ImportActivityTexts.hint.string(),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            AppSecondaryButton(onClick = onPick, enabled = enabled) { pick() }
+        }
         if (state.reading) {
             AppProgressIndicator()
             Text(ImportActivityTexts.reading(state.readProgress).string())
             AppTextButton(onClick = { state.eventSink(ImportActivityEvent.CancelReading) }) { Text(ImportActivityTexts.cancel.string()) }
         }
-        // Once a file is read, errors are saving's, shown by Save.
-        if (!picked) state.error?.let { ErrorText(it) }
+        // Before a file is read an error is reading's; after, one file's saving, at the top of the page as the edit forms show theirs. A
+        // batch's shows under its bar.
+        if (state.panel != ImportPanel.Batch) state.error?.let { ErrorText(it) }
         if (!picked) {
             state.savingImport?.let { SavingImportCard(it) { state.eventSink(ImportActivityEvent.Saved.ViewUploads) } }
             state.stoppedImports.forEach { stopped ->
@@ -202,39 +210,17 @@ internal fun PickSection(state: ImportActivityState, onPick: () -> Unit, modifie
 
 /**
  * What saving also does beyond the shared form (above it in [ImportForm]): threshold changes, gear the sensors matched twice and new
- * devices to add as gear; and Save, when [save] is given.
+ * devices to add as gear; under the publish bar (DESIGN.md "Save bar") at the top of the side pane when [save] is given.
  */
 @Composable
 private fun SavePanel(state: ImportActivityState, save: (() -> Unit)?) {
     Column(verticalArrangement = Arrangement.spacedBy(ITEM_GAP)) {
+        if (save != null && state.preview != null) PublishBar(state, onPublish = save, inPane = true)
         if (state.thresholdChanges.isNotEmpty()) ThresholdChanges(state.thresholdChanges)
         state.gear?.let { GearConflicts(it.conflicts) }
         NewDevicesForm(state.newDevices, enabled = !state.saving)
-        val preview = state.preview
-        if (save != null && preview != null) {
-            state.error?.let { ErrorText(it) }
-            AppButton(onClick = save, Modifier.fillMaxWidth(), enabled = state.canSave) { Text(saveLabel(state)) }
-        }
     }
 }
-
-/** Save, pinned under the preview on Android, desktop and web, so it stays in reach while the preview scrolls. */
-@Composable
-private fun SaveBar(state: ImportActivityState, save: () -> Unit) {
-    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer).navigationBarsPadding()) {
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        Column(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            state.error?.let { ErrorText(it, Modifier.readableWidth()) }
-            AppButton(onClick = save, Modifier.readableWidth(), enabled = state.canSave) { Text(saveLabel(state)) }
-        }
-    }
-}
-
-@Composable private fun saveLabel(state: ImportActivityState): String = ImportActivityTexts.save(state.saving).string()
 
 private val SAVE_PANEL_WIDTH = 380.dp
 private val PREVIEW_MAX_WIDTH = 900.dp

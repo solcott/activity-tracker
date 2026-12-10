@@ -78,7 +78,7 @@ class ClubDiscussionViews(
                     .map { it to pins.getValue(it[ClubThreads.uri]) }
                     .sortedWith(compareByDescending<Pair<ResultRow, Pin>> { it.second.at }.thenByDescending { it.first[ClubThreads.uri] })
                     .filter { (row, pin) ->
-                        after == null || pin.at < after.sort || (pin.at == after.sort && row[ClubThreads.uri] < after.key)
+                        after.admitsBefore(pin.at, row[ClubThreads.uri])
                     }
             pinned.take(pageSize).forEach { (row, pin) -> page += row to cursorOf(PINNED_PHASE, pin.at, row[ClubThreads.uri]) }
         }

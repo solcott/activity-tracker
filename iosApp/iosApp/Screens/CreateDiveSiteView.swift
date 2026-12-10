@@ -17,12 +17,7 @@ struct CreateDiveSiteView: View {
                 FormWithSaveBar {
                     CreateDiveSiteForm(state: state, map: map)
                 } bar: { inPane in
-                    CreatePlacePublishBar(
-                        title: CreateDiveSiteTexts.shared.barTitle, line: CreateDiveSiteTexts.shared.barLine(state: state),
-                        enabled: state.canPublish, publishing: state.publishing, inPane: inPane
-                    ) {
-                        send(CreateDiveSiteEvent.Publish.shared)
-                    }
+                    SaveBar(publishes: state, inPane: inPane) { send(CreateDiveSiteEvent.Publish.shared) }
                 }
             }
         }

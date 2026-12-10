@@ -1,0 +1,278 @@
+package io.github.solcott.activitytracker.app.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.app.segment.PlaceSign
+import io.github.solcott.activitytracker.app.segment.PlaceSignLook
+import io.github.solcott.activitytracker.app.segment.SignRating
+import io.github.solcott.activitytracker.app.segment.TrailRating
+import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
+import io.github.solcott.activitytracker.app.ui.map.TrailRatingColors
+import io.github.solcott.activitytracker.app.ui.theme.PlaceSignColors
+import kotlinx.collections.immutable.ImmutableList
+
+/** A sign's colours by its look. */
+fun PlaceSignLook.colors(): PlaceSignColors =
+    when (this) {
+        PlaceSignLook.Trail -> PlaceSignColors.Trail
+        PlaceSignLook.Paved -> PlaceSignColors.Paved
+        PlaceSignLook.Dive -> PlaceSignColors.Dive
+    }
+
+/**
+ * A place page's sign (ui/card-pages, DESIGN.md "Place sign"), heading its map sheet edge to edge: a trail sign in park brown with a routed
+ * groove and the rating shapes on a cream tile, a paved sign in asphalt with white edge lines and a dashed yellow centre line between the
+ * name and the figures, or a dive sign in navy with the diver-down flag. Then its kicker, name (the page's heading) and status badge, its
+ * original name when renamed, and its figures as Stat Blocks, each with its detail under it. [lines] are the page's own lines under those
+ * (the trails a segment lies on), drawn in the sign's ink. The top margin leaves room for the sheet's grabber. It looks the same in a dark
+ * theme, where the paved and dive signs draw a hairline under them to part them from the sheet.
+ */
+@Composable
+fun PlaceSignView(sign: PlaceSign, modifier: Modifier = Modifier, lines: @Composable ColumnScope.() -> Unit = {}) {
+    val colors = sign.look.colors()
+    val dark = MaterialTheme.colorScheme.surface.luminance() < DARK_SURFACE
+    val edge = colors.edge?.takeIf { dark }
+    Column(
+        modifier
+            .fillMaxWidth()
+            .testTag(TestTags.PLACE_SIGN)
+            .background(colors.panel)
+            .drawBehind {
+                when (sign.look) {
+                    PlaceSignLook.Trail -> routedGroove(colors.detail)
+                    PlaceSignLook.Paved -> edgeLines(colors.detail)
+                    PlaceSignLook.Dive -> Unit
+                }
+                edge?.let { drawLine(it, Offset(0f, size.height), Offset(size.width, size.height), HAIRLINE.toPx()) }
+            }
+            .padding(start = SIDE, end = SIDE, top = TOP, bottom = SIDE),
+    ) {
+        CompositionLocalProvider(LocalContentColor provides colors.ink) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MARK_GAP)) {
+                if (sign.showsRatings) RatingTile(sign.ratings, sign.ratingsLabel)
+                if (sign.showsFlag) DiveFlag()
+                Column(Modifier.weight(1f)) {
+                    Text(sign.kicker.string(), style = MaterialTheme.typography.bodySmall, color = colors.muted)
+                    Text(
+                        sign.name,
+                        Modifier.testTag(TestTags.PLACE_SIGN_NAME).semantics { heading() },
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = NAME_LINES,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                sign.status?.let { StatusBadge(it, onPanel = colors.ink) }
+            }
+            sign.original?.let { Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = colors.muted) }
+            Column(content = lines)
+            if (sign.showsCentreLine) CentreLine()
+            if (sign.figures.isNotEmpty()) {
+                Row(Modifier.fillMaxWidth().padding(top = if (sign.showsCentreLine) 0.dp else FIGURES_TOP)) {
+                    sign.figures.forEach { figure ->
+                        Column(Modifier.weight(1f)) {
+                            AppStat(figure.value.string(), figure.label.string(), labelColor = colors.muted)
+                            figure.detail?.let { Text(it.string(), style = MaterialTheme.typography.bodySmall, color = colors.muted) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The paved sign's dashed yellow centre line, edge to edge as its own row between the name and the figures, so no text runs over it. */
+@Composable
+private fun CentreLine() {
+    Box(
+        Modifier.testTag(TestTags.PLACE_SIGN_CENTRE_LINE)
+            .padding(top = LINE_ABOVE, bottom = LINE_BELOW)
+            .layout { measurable, constraints ->
+                // Out past the sign's side padding to its edges.
+                val extra = SIDE.roundToPx() * 2
+                val placeable =
+                    measurable.measure(constraints.copy(minWidth = constraints.maxWidth + extra, maxWidth = constraints.maxWidth + extra))
+                layout(constraints.maxWidth, placeable.height) { placeable.place(-extra / 2, 0) }
+            }
+            .fillMaxWidth()
+            .height(CENTRE_LINE_WIDTH)
+            .drawBehind {
+                val dash = DASH.toPx()
+                val gap = DASH_GAP.toPx()
+                var x = 0f
+                while (x < size.width) {
+                    drawRect(PlaceSignColors.CentreLine, Offset(x, 0f), Size(minOf(dash, size.width - x), size.height))
+                    x += dash + gap
+                }
+            },
+    )
+}
+
+/** The trail sign's tile: each of [ratings]' shapes on cream, as a trailhead's rating plate shows them, read as [label]. */
+@Composable
+private fun RatingTile(ratings: ImmutableList<SignRating>, label: AppText?) {
+    val description = label?.string().orEmpty()
+    val one = ratings.size == 1
+    Row(
+        Modifier.height(TILE)
+            .background(PlaceSignColors.RatingTile, RoundedCornerShape(TILE_CORNER))
+            .padding(horizontal = if (one) TILE_INSET else TILE_INSET_MANY)
+            .semantics(mergeDescendants = true) { contentDescription = description },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(SHAPE_GAP),
+    ) {
+        val shape = if (one) SHAPE else SHAPE_MANY
+        val palette = TrailRatingColors.ON_LIGHT
+        ratings.forEach { rating -> Canvas(Modifier.size(shape)) { ratingShape(rating.rating, palette) } }
+    }
+}
+
+/** The diver-down flag: red with a white stripe from top left to bottom right, edged in white. */
+@Composable
+private fun DiveFlag() {
+    Canvas(
+        Modifier.size(FLAG_WIDTH, FLAG_HEIGHT)
+            .border(FLAG_EDGE, Color.White, RoundedCornerShape(FLAG_CORNER))
+            .padding(FLAG_EDGE)
+            .clip(RoundedCornerShape(FLAG_CORNER)),
+    ) {
+        drawRect(PlaceSignColors.FlagRed)
+        val band = size.width * FLAG_BAND
+        val stripe =
+            Path().apply {
+                moveTo(0f, 0f)
+                lineTo(band, 0f)
+                lineTo(size.width, size.height - band * size.height / size.width)
+                lineTo(size.width, size.height)
+                lineTo(size.width - band, size.height)
+                lineTo(0f, band * size.height / size.width)
+                close()
+            }
+        drawPath(stripe, Color.White)
+    }
+}
+
+/** A rating's shape as trail signs draw it: a white or green circle, a blue square, a black diamond, or two black diamonds. */
+private fun DrawScope.ratingShape(rating: TrailRating, palette: TrailRatingColors) {
+    val color = palette.line(rating.ordinal)
+    val side = size.minDimension
+    when (rating) {
+        TrailRating.EASIEST -> {
+            drawCircle(color, side / 2)
+            drawCircle(palette.casing(rating.ordinal), side / 2 - OUTLINE.toPx() / 2, style = Stroke(OUTLINE.toPx()))
+        }
+        TrailRating.EASY -> drawCircle(color, side / 2)
+        TrailRating.INTERMEDIATE -> {
+            val inset = side * SQUARE_INSET
+            drawRoundRect(color, Offset(inset, inset), Size(side - inset * 2, side - inset * 2), CornerRadius(side * SQUARE_CORNER))
+        }
+        TrailRating.DIFFICULT -> diamond(color, center, side * DIAMOND)
+        TrailRating.EXTREME -> {
+            val half = side * DIAMOND / 2
+            diamond(color, Offset(center.x - half * DOUBLE_SPREAD, center.y), half * 2 * DOUBLE_SIZE)
+            diamond(color, Offset(center.x + half * DOUBLE_SPREAD, center.y), half * 2 * DOUBLE_SIZE)
+        }
+    }
+}
+
+/** A square of side [side] turned on its corner, centred on [at]. */
+private fun DrawScope.diamond(color: Color, at: Offset, side: Float) {
+    rotate(DIAMOND_TURN, at) { drawRect(color, Offset(at.x - side / 2, at.y - side / 2), Size(side, side)) }
+}
+
+/** The trail sign's routed groove, inset from its edges as a carved sign's border is. */
+private fun DrawScope.routedGroove(color: Color) {
+    val inset = GROOVE_INSET.toPx()
+    drawRoundRect(
+        color,
+        Offset(inset, inset),
+        Size(size.width - inset * 2, size.height - inset * 2),
+        CornerRadius(GROOVE_CORNER.toPx()),
+        style = Stroke(GROOVE.toPx()),
+    )
+}
+
+/** The paved sign's white edge lines along its top and bottom, as a road's fog lines run. */
+private fun DrawScope.edgeLines(color: Color) {
+    val inset = EDGE_LINE_INSET.toPx()
+    val width = EDGE_LINE.toPx()
+    drawLine(color, Offset(0f, inset), Offset(size.width, inset), width)
+    drawLine(color, Offset(0f, size.height - inset), Offset(size.width, size.height - inset), width)
+}
+
+private const val DARK_SURFACE = 0.5f
+private const val NAME_LINES = 3
+private const val FLAG_BAND = 0.24f
+private const val SQUARE_INSET = 0.1f
+private const val SQUARE_CORNER = 0.08f
+private const val DIAMOND = 0.7f
+private const val DIAMOND_TURN = 45f
+private const val DOUBLE_SPREAD = 0.95f
+private const val DOUBLE_SIZE = 0.9f
+
+private val SIDE: Dp = 16.dp
+private val TOP: Dp = 24.dp
+private val MARK_GAP: Dp = 12.dp
+private val FIGURES_TOP: Dp = 12.dp
+private val HAIRLINE: Dp = 1.dp
+private val LINE_ABOVE: Dp = 12.dp
+private val LINE_BELOW: Dp = 10.dp
+private val CENTRE_LINE_WIDTH: Dp = 4.dp
+private val DASH: Dp = 22.dp
+private val DASH_GAP: Dp = 14.dp
+private val TILE: Dp = 48.dp
+private val TILE_CORNER: Dp = 10.dp
+private val TILE_INSET: Dp = 8.dp
+private val TILE_INSET_MANY: Dp = 10.dp
+private val SHAPE: Dp = 32.dp
+private val SHAPE_MANY: Dp = 20.dp
+private val SHAPE_GAP: Dp = 6.dp
+private val OUTLINE: Dp = 2.dp
+private val FLAG_WIDTH: Dp = 64.dp
+private val FLAG_HEIGHT: Dp = 46.dp
+private val FLAG_EDGE: Dp = 3.dp
+private val FLAG_CORNER: Dp = 3.dp
+private val GROOVE: Dp = 2.dp
+private val GROOVE_INSET: Dp = 6.dp
+private val GROOVE_CORNER: Dp = 16.dp
+private val EDGE_LINE: Dp = 2.dp
+private val EDGE_LINE_INSET: Dp = 5.dp

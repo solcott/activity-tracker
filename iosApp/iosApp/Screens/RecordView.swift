@@ -701,7 +701,8 @@ private struct RecordLiveMap: View {
     }
 }
 
-/// The Save step: the shared activity form for the recording, Save in the bar, its back returning to the Finish question.
+/// The Save step: the shared activity form for the recording, a bottom `SaveBar` saying what it saves beside Save (its progress inside the
+/// button), its back returning to the Finish question.
 private struct RecordSaveStep: View {
     let state: RecordState
     @Environment(\.stats) private var stats
@@ -722,13 +723,9 @@ private struct RecordSaveStep: View {
             }
             // A strap no gear is linked to yet, offered as gear as an import's devices are (gear/gear-sensors).
             NewDevicesSections(fields: state.newDevices, enabled: !state.saving)
-            if state.saving { FormProgressSection() }
         }
-        .pageTitle(Text(texts.saveStepTitle), back: { state.eventSink(RecordEvent.Back.shared) }) {
-            AppBarAction(LabelText.shared.save(saving: state.saving), enabled: state.enabled(action: .Save)) {
-                state.eventSink(RecordEvent.Save.shared)
-            }
-        }
+        .saveBar(publishes: state) { state.eventSink(RecordEvent.Save.shared) }
+        .pageTitle(Text(texts.saveStepTitle), back: { state.eventSink(RecordEvent.Back.shared) })
     }
 }
 

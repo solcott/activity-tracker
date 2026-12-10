@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.edit.rememberDiscardGuard
 import io.github.solcott.activitytracker.app.formContent
 import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.rememberFormSeed
@@ -45,6 +46,7 @@ fun ZonesPresenter(navigator: Navigator, profiles: ProfileRepository, clock: Clo
     var error by remember { mutableStateOf<UiError?>(null) }
     val flights = rememberSingleFlight()
     val saving = flights.isRunning(ZonesEvent.Save)
+    val discard = rememberDiscardGuard(navigator)
 
     // As saved when the form was filled, for each value's setAt.
     val saved = rememberFormSeed(loaded, formIsSaveable = true, form::fill)?.let { it.details.training ?: TrainingDetails() }
@@ -53,6 +55,7 @@ fun ZonesPresenter(navigator: Navigator, profiles: ProfileRepository, clock: Clo
     val training = form.training()
     val heartRateModel = ZoneModels.heartRate(form.heartRateModel.value)
     val powerModel = ZoneModels.power(form.powerModel.value)
+    val changes = saved?.let { ZoneChanges.of(it, training) }.orEmpty()
 
     return ZonesState(
         thresholdHeartRate = form.thresholdHeartRate,
@@ -69,27 +72,24 @@ fun ZonesPresenter(navigator: Navigator, profiles: ProfileRepository, clock: Clo
         content = loaded.formContent(seeded = saved != null),
         saving = saving,
         error = error,
+        changes = changes.toImmutableList(),
+        confirmDiscard = discard.confirming,
     ) { event ->
         when (event) {
-            ZonesEvent.Back -> {
-                navigator.pop()
-            }
+            ZonesEvent.Back -> discard.back(changes.isNotEmpty(), saving = saving)
+
+            ZonesEvent.Discard -> discard.discard()
+
+            ZonesEvent.KeepEditing -> discard.keepEditing()
 
             ZonesEvent.Retry -> {
                 reload.retry()
             }
 
-            is ZonesEvent.HeartRateModelChanged -> {
-                form.heartRateModel.value = event.token
-            }
-
-            is ZonesEvent.PowerModelChanged -> {
-                form.powerModel.value = event.token
-            }
-
+            is ZonesEvent.HeartRateModelChanged,
+            is ZonesEvent.PowerModelChanged,
             is ZonesEvent.AutoUpdateChanged -> {
-                val others = form.autoUpdate.value - event.threshold
-                form.autoUpdate.value = if (event.enabled) others + event.threshold else others
+                form.edit(event)
             }
 
             ZonesEvent.Save -> {
@@ -120,6 +120,26 @@ private class Form(
     /** The `Threshold` values imports may update. A list, so it saves in a Bundle. */
     val autoUpdate: MutableState<List<String>>,
 ) {
+    /** A model picked, or a threshold's imports switch turned. */
+    fun edit(event: ZonesEvent) {
+        when (event) {
+            is ZonesEvent.HeartRateModelChanged -> {
+                heartRateModel.value = event.token
+            }
+
+            is ZonesEvent.PowerModelChanged -> {
+                powerModel.value = event.token
+            }
+
+            is ZonesEvent.AutoUpdateChanged -> {
+                val others = autoUpdate.value - event.threshold
+                autoUpdate.value = if (event.enabled) others + event.threshold else others
+            }
+
+            else -> {}
+        }
+    }
+
     fun fill(profile: OwnProfile) {
         val saved = profile.details.training ?: TrainingDetails()
         thresholdHeartRate.setTextAndPlaceCursorAtEnd(saved.thresholdHeartRate?.toString().orEmpty())

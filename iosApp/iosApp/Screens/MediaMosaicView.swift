@@ -55,13 +55,7 @@ struct MediaMosaicView<MapTile: View>: View {
             photo: photo, content: content, size: size, corner: corner, revealed: revealed, reveal: reveal,
             open: { open(Int32(index)) }, accessibilityValue: more.map { Text($0) }
         ) {
-            if let more {
-                // A neutral scrim, so the count reads on any photo; the tile still opens the gallery under it.
-                ZStack {
-                    Color.black.opacity(0.45)
-                    Text(more).font(.title2.weight(.semibold)).foregroundStyle(.white)
-                }
-            }
+            if let more { MorePhotosOverlay(more: more, font: .title2) }
         }
     }
 }

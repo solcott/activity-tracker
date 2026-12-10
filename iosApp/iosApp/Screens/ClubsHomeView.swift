@@ -4,8 +4,10 @@ import SwiftUI
 /// title with Search in the bar, a segmented picker between Your clubs and Discover leading each view's grouped list.
 /// - **Your clubs:** the invite row as a section of its own while any invite waits (opening the Inbox), Coming up (the next
 ///   events across the athlete's clubs, each card naming its club), "Your clubs (n)" over the athlete's clubs with those asked to
-///   join last, marked Pending, then Create club.
-/// - **Discover:** club search, the host's sub-screen (`ClubDiscoverView`, which the search page draws too), then Create club.
+///   join last, marked Pending.
+/// - **Discover:** club search, the host's sub-screen (`ClubDiscoverView`, which the search page draws too).
+///
+/// Create club is the bar's add button beside Search, in both views.
 ///
 /// A new athlete's views lead with a notice on what clubs are, and a session that must sign in again shows that notice instead, with no
 /// Create club (design D6, D7). What each row says is Kotlin's (`ClubTexts`, `ClubsHomeState`), shared with the Compose tab.
@@ -23,6 +25,10 @@ struct ClubsHomeView: View {
         }
         .pageTitle(Text(.clubsTitle)) {
             AppIconButton(.search, label: .clubsSearchAction) { send(ClubsHomeEvent.Search.shared) }
+            // Creating a club is rare, so it waits in the bar, in reach however many clubs the list holds (DESIGN.md "Create actions").
+            if state.canCreate {
+                AppIconButton(.add, label: .clubsCreate) { send(ClubsHomeEvent.Create.shared) }
+            }
         }
     }
 
@@ -86,9 +92,6 @@ struct ClubsHomeView: View {
                 }
                 comingUp
                 yourClubs
-                if state.canCreate {
-                    CreateClubRow { send(ClubsHomeEvent.Create.shared) }
-                }
             }
         }
         .listStyle(.insetGrouped)
@@ -115,7 +118,7 @@ struct ClubsHomeView: View {
     private var discover: some View {
         ClubDiscoverHost(
             screen: state.discover, sample: discoverSample, open: { send(ClubsHomeEvent.Open(club: $0)) },
-            create: { send(ClubsHomeEvent.Create.shared) }, content: discoverView
+            content: discoverView
         )
     }
 

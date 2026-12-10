@@ -66,8 +66,14 @@ object DiveSiteTexts {
     /** The conditions' heading. */
     val conditionsTitle: AppText = AppText.named("dive_site_conditions")
 
-    /** How many dives the conditions come from. */
-    fun conditionsFrom(conditions: DiveSiteConditions): AppText = AppText.count("dive_site_conditions_from", conditions.dives)
+    /**
+     * How many dives the conditions come from, and the newest one's date when the AppView gives it: "From 14 dives · Latest Oct 3, 2026".
+     */
+    fun conditionsFrom(conditions: DiveSiteConditions): AppText {
+        val from = AppText.count("dive_site_conditions_from", conditions.dives)
+        val latest = conditions.latestOn ?: return from
+        return AppText.dotted(from, AppText.named("dive_site_conditions_latest", DateText.isoDate(latest)))
+    }
 
     /** The water temperature, visibility and depth lines in [units], each only when some dive recorded it. */
     fun conditionLines(conditions: DiveSiteConditions, units: UnitSystem): List<AppText> =

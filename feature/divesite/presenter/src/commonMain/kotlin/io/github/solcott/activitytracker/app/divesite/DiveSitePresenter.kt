@@ -10,6 +10,7 @@ import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
+import io.github.solcott.activitytracker.app.media.MediaGalleryScreen
 import io.github.solcott.activitytracker.app.moderation.rememberRevealed
 import io.github.solcott.activitytracker.app.names.rememberPlaceNames
 import io.github.solcott.activitytracker.app.names.sharedPlaceOf
@@ -101,11 +102,8 @@ fun DiveSitePresenter(screen: DiveSiteScreen, navigator: Navigator, sites: DiveS
             DiveSiteEvent.OpenOriginal -> site?.duplicateOf?.let { navigator.goTo(DiveSiteScreen(it.value)) }
             DiveSiteEvent.OpenRegulars ->
                 site?.takeIf { active }?.let { navigator.goTo(DiveSiteRegularsScreen(it.uri.value, it.currentName)) }
-            is DiveSiteEvent.ToggleStrip ->
-                // Conditions opens only when the site has some.
-                if (event.strip != DiveSiteStrip.Conditions || conditions != null) {
-                    openStrip = event.strip.takeIf { it != openStrip }
-                }
+            is DiveSiteEvent.OpenPhoto -> navigator.goTo(MediaGalleryScreen(event.photo.dive.value, event.photo.index))
+            is DiveSiteEvent.ToggleStrip -> openStrip = event.strip.takeIf { it != openStrip }
         }
     }
 }

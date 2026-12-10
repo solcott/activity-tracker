@@ -43,7 +43,6 @@ private fun GearItemRows() {
                 "Road",
                 onClick = {},
                 retired = true,
-                retiredLabel = "Retired",
                 totalValue = "612",
                 totalUnit = "km",
             )

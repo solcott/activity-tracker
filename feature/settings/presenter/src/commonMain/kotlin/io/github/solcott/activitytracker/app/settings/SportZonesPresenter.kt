@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.edit.rememberDiscardGuard
 import io.github.solcott.activitytracker.app.formContent
 import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.rememberFormSeed
@@ -60,6 +61,8 @@ fun SportZonesPresenter(
     var error by remember { mutableStateOf<UiError?>(null) }
     val flights = rememberSingleFlight()
     val saving = flights.isRunning(SportZonesEvent.Save) || flights.isRunning(SportZonesEvent.Remove)
+    val discard = rememberDiscardGuard(navigator)
+    var confirmRemove by remember { mutableStateOf(false) }
 
     // As saved when the form was filled, for the defaults.
     val saved =
@@ -82,6 +85,9 @@ fun SportZonesPresenter(
     val heartRateModel = ZoneModels.heartRate(effective.heartRateZoneModel)
     val powerModel = ZoneModels.power(effective.powerZoneModel)
     val speedModel = ZoneModels.speed(effective.speedZoneModel, sport)
+    // Against the saved values as the form enters them, so a pace rounded through its m:ss text isn't a change.
+    val changes =
+        saved?.let { ZoneChanges.of(SportForm.entered(it.override(sport), sport, paceUnit), form.entry(sport, paceUnit)) }.orEmpty()
 
     return SportZonesState(
         sport = sport,
@@ -105,26 +111,25 @@ fun SportZonesPresenter(
         content = loaded.formContent(seeded = saved != null),
         saving = saving,
         error = error,
+        changes = changes.toImmutableList(),
+        confirmDiscard = discard.confirming,
+        confirmRemove = confirmRemove,
     ) { event ->
         when (event) {
-            SportZonesEvent.Back -> {
-                navigator.pop()
-            }
+            SportZonesEvent.Back -> discard.back(changes.isNotEmpty(), saving = saving)
+
+            SportZonesEvent.Discard -> discard.discard()
+
+            SportZonesEvent.KeepEditing -> discard.keepEditing()
 
             SportZonesEvent.Retry -> {
                 reload.retry()
             }
 
-            is SportZonesEvent.HeartRateModelChanged -> {
-                form.heartRateModel.value = event.token
-            }
-
-            is SportZonesEvent.PowerModelChanged -> {
-                form.powerModel.value = event.token
-            }
-
+            is SportZonesEvent.HeartRateModelChanged,
+            is SportZonesEvent.PowerModelChanged,
             is SportZonesEvent.SpeedModelChanged -> {
-                form.speedModel.value = event.token
+                form.pick(event)
             }
 
             SportZonesEvent.Save -> {
@@ -133,11 +138,27 @@ fun SportZonesPresenter(
                 write(SportZonesEvent.Save) { current -> current.withOverride(sport, entry.settingTimes(current.override(sport), now)) }
             }
 
-            SportZonesEvent.Remove -> {
-                write(SportZonesEvent.Remove) { it.withOverride(sport, null) }
+            SportZonesEvent.Remove,
+            is SportZonesEvent.ConfirmRemove -> {
+                confirmRemove =
+                    answerRemove(event, canRemove = saved?.override(sport) != null) {
+                        write(SportZonesEvent.Remove) { it.withOverride(sport, null) }
+                    }
             }
         }
     }
+}
+
+/**
+ * Whether to ask about removing after [event]: Remove asks while the sport has zones of its own ([canRemove]); the answer closes the
+ * question, and a yes runs [remove].
+ */
+private fun answerRemove(event: SportZonesEvent, canRemove: Boolean, remove: () -> Unit): Boolean {
+    if (event is SportZonesEvent.ConfirmRemove) {
+        if (event.yes) remove()
+        return false
+    }
+    return canRemove
 }
 
 /** The sport's thresholds as typed and its picked models, saved across configuration changes. A model is a token, or empty to inherit. */
@@ -151,6 +172,16 @@ private class SportForm(
     val powerModel: MutableState<String>,
     val speedModel: MutableState<String>,
 ) {
+    /** A zone model picked, or emptied to inherit the default's. */
+    fun pick(event: SportZonesEvent) {
+        when (event) {
+            is SportZonesEvent.HeartRateModelChanged -> heartRateModel.value = event.token
+            is SportZonesEvent.PowerModelChanged -> powerModel.value = event.token
+            is SportZonesEvent.SpeedModelChanged -> speedModel.value = event.token
+            else -> {}
+        }
+    }
+
     fun fill(saved: SportTraining?, paceUnit: PaceUnit) {
         thresholdHeartRate.setTextAndPlaceCursorAtEnd(saved?.thresholdHeartRate?.toString().orEmpty())
         maxHeartRate.setTextAndPlaceCursorAtEnd(saved?.maxHeartRate?.toString().orEmpty())
@@ -176,6 +207,27 @@ private class SportForm(
             powerZoneModel = powerModel.value.ifEmpty { null }.takeIf { power },
             speedZoneModel = speedModel.value.ifEmpty { null }.takeIf { speed },
         )
+    }
+
+    companion object {
+        /** [saved] as [fill] then [entry] would give it back: a sport's own values, its pace through the m:ss text the field shows. */
+        fun entered(saved: SportTraining?, sport: String, paceUnit: PaceUnit): SportTraining? {
+            saved ?: return null
+            val kinds = SportZones.kinds(sport)
+            val power = ZoneKind.Power in kinds
+            val speed = ZoneKind.Speed in kinds
+            return SportTraining(
+                sport = sport,
+                functionalThresholdPower = saved.functionalThresholdPower.takeIf { power },
+                maxHeartRate = saved.maxHeartRate,
+                thresholdHeartRate = saved.thresholdHeartRate,
+                thresholdSpeed =
+                    saved.thresholdSpeed?.let { ThresholdInput.pace(PaceText.format(it, paceUnit), paceUnit) }?.takeIf { speed },
+                heartRateZoneModel = saved.heartRateZoneModel,
+                powerZoneModel = saved.powerZoneModel.takeIf { power },
+                speedZoneModel = saved.speedZoneModel.takeIf { speed },
+            )
+        }
     }
 }
 

@@ -321,3 +321,14 @@ The batch form's save action SHALL say how many activities saving will save and,
 #### Scenario: Changing one choice
 - **WHEN** a batch would save 11 new and combine 2, ignoring 1, and the athlete sets the ignored one to Import anyway
 - **THEN** the save action says 14 to save: 12 new and 2 combined
+
+### Requirement: Choose files leads the import screen
+Before any file is picked, Import activity SHALL show Choose files as the screen's one filled button, with the formats it reads as the explanation under it. Once files are picked, Choose other files SHALL be an outlined button, so Save stays the screen's one filled action.
+
+#### Scenario: Opening Import activity
+- **WHEN** alice opens Import activity from the feed
+- **THEN** Choose files is a filled button at the top, with the list of formats under it
+
+#### Scenario: After picking
+- **WHEN** alice has picked a GPX file and its form shows
+- **THEN** Choose other files is outlined and Save is the only filled action

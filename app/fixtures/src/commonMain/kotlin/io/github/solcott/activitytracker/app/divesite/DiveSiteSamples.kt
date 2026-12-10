@@ -16,7 +16,9 @@ import io.github.solcott.activitytracker.app.fixtures.pagedSamples
 import io.github.solcott.activitytracker.app.names.PlaceNameFields
 import io.github.solcott.activitytracker.data.divesites.RegularsMeta
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.ActivityMediaView
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.AspectRatio
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteRegularEntry
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteView
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteViewerState
@@ -42,12 +44,24 @@ object DiveSiteSamples {
     val dives: ImmutableList<ActivityView> =
         persistentListOf(
             fakeActivity(
-                "3kdive1",
-                fakeProfileBasic(Fixed.BOB),
-                fakeActivityRecord(Sport.DIVE, "Blue Hole wall", distance = null, polyline = null),
-            ),
-            fakeActivity("3kdive2", record = fakeActivityRecord(Sport.DIVE, "Arch swim-through", distance = null, polyline = null)),
+                    "3kdive1",
+                    fakeProfileBasic(Fixed.BOB),
+                    fakeActivityRecord(Sport.DIVE, "Blue Hole wall", distance = null, polyline = null),
+                )
+                .copy(media = divePhotos("bafkreiwall", count = 6)),
+            fakeActivity("3kdive2", record = fakeActivityRecord(Sport.DIVE, "Arch swim-through", distance = null, polyline = null))
+                .copy(media = divePhotos("bafkreiarch", count = 5)),
         )
+
+    /** [loaded] whose dives have no photos, so the page shows no photo strip. */
+    val noPhotos: DiveSiteState
+        get() = loaded.copy(dives = PagedStates.end(dives.map { it.copy(media = null) }, Unit))
+
+    /** [count] photos of a dive, square, named from [cid]. */
+    private fun divePhotos(cid: String, count: Int): List<ActivityMediaView> =
+        List(count) { index ->
+            ActivityMediaView.Image("https://appview.example/img/media/did:plc:bob/$cid$index", aspectRatio = AspectRatio(1, height = 1))
+        }
 
     private fun state(content: ContentState<DiveSiteView?>, site: DiveSiteView? = content.data) =
         DiveSiteState(
@@ -181,10 +195,7 @@ object DiveSiteSamples {
             )
         }
 
-    /** [loaded] with each strip open in turn. */
-    val conditionsOpen: DiveSiteState
-        get() = loaded.copy(openStrip = DiveSiteStrip.Conditions)
-
+    /** [loaded] and [renamed] with each strip open in turn. */
     val namesOpen: DiveSiteState
         get() = renamed.copy(openStrip = DiveSiteStrip.Names)
 
@@ -214,8 +225,8 @@ object DiveSiteSamples {
                 "renamed" to renamed,
                 "votingUnavailable" to votingUnavailable,
                 "duplicate" to duplicate,
-                "conditionsOpen" to conditionsOpen,
                 "namesOpen" to namesOpen,
+                "noPhotos" to noPhotos,
                 "aboutOpen" to aboutOpen,
                 "noViewerDives" to noViewerDives,
                 "noConditions" to noConditions,

@@ -227,34 +227,27 @@ struct DecisionCardView: View {
     }
 }
 
-/// The bar under the batch: what saving will do, "13 to save · 11 new · 2 combined · 1 ignored", a save that stopped short, and Save.
+/// The bar under the batch, the shared publish bar (`SaveBar(publishes:)`): "13 to save" over "11 new · 2 combined · 1 ignored" and "Save
+/// 13", with a save that stopped short on the bar over it.
 struct BatchSaveBar: View {
     let state: ImportActivityState
     let batch: ImportBatch
 
     var body: some View {
-        let texts = ImportActivityTexts.shared
         VStack(spacing: 0) {
-            Divider()
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(BatchCalendar.shared.saveSummary(batch: batch)).font(.subheadline)
-                    if let failure = texts.saveFailure(state: state, batch: batch) {
-                        ErrorMessage(failure, layout: .row, font: .footnote)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                AppButton(texts.saveBatch(state: state, batch: batch)) {
-                    state.eventSink(state.saveBatchEvent(source: CatalogText.shared))
-                }
-                .lineLimit(1)
-                .fixedSize()
-                .disabled(!state.canSaveBatch)
+            // A save that stopped short, or anything else saving refused, on the bar's surface over it, by Save.
+            if let failure = ImportActivityTexts.shared.saveFailure(state: state, batch: batch) {
+                Divider()
+                ErrorMessage(failure, layout: .row, font: .footnote)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
+                    .background(.bar)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
+            SaveBar(publishes: state) {
+                state.eventSink(state.saveBatchEvent(source: CatalogText.shared))
+            }
         }
-        .background(.bar)
     }
 }
 

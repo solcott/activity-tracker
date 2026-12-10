@@ -73,19 +73,8 @@ struct TrainingZonesView: View {
                         Button(Labels.sport(sport)) { send(TrainingZonesEvent.EditSport(sport: sport)) }
                     }
                 } label: {
-                    // What adding a sport means is the row's own line, inside the card, as the shared page puts it: the plus beside
-                    // the label, the help leading-aligned under it in the plain secondary colour, not the menu's tint.
-                    HStack(alignment: .firstTextBaseline, spacing: 12) {
-                        Image(AppIcon.add)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(.zonesAddSport)
-                            Text(.zonesSportsHelp)
-                                .font(.footnote)
-                                .foregroundStyle(Color(.secondaryLabel))
-                                .multilineTextAlignment(.leading)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    // What adding a sport means is the row's own line, inside the card, as the shared page puts it.
+                    AddRowLabel(title: Text(.zonesAddSport), help: Text(.zonesSportsHelp))
                 }
             }
         } header: {

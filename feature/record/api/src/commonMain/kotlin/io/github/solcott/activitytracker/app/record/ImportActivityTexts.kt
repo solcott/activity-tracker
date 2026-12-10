@@ -111,6 +111,22 @@ object ImportActivityTexts {
             LabelText.activityType(title.type),
         )
 
+    /** A recording's bar: it joins the activity it was opened from. */
+    val addsRecording: AppText
+        get() = AppText.named("import_publish_adds_recording")
+
+    /** Why Save waits: the file starts too far from the activity it would join. */
+    val publishTooFar: AppText
+        get() = AppText.named("import_publish_too_far")
+
+    /** Why Save waits: the log is still being checked for this activity. */
+    val publishChecking: AppText
+        get() = AppText.named("import_publish_checking")
+
+    /** Why Save waits: the activity is a duplicate set to be ignored. */
+    val publishIgnored: AppText
+        get() = AppText.named("import_publish_ignored")
+
     /** A single activity's Save, or Saving… while it saves. */
     fun save(saving: Boolean): AppText = LabelText.save(saving)
 
@@ -356,6 +372,19 @@ object ImportActivityTexts {
             ErrorTexts.of(failure.error),
         )
     }
+
+    /** A batch's publish bar title (DESIGN.md "Save bar"): "13 to save". */
+    fun batchSaveTitle(batch: ImportBatch): AppText = AppText.count("import_summary_to_save", batch.selectedCount)
+
+    /** The bar's line under it, "11 new · 2 combined · 1 ignored", leaving out a kind there's none of; null when there's none of any. */
+    fun batchSaveParts(batch: ImportBatch): AppText? =
+        AppText.dotted(
+            listOfNotNull(
+                AppText.count("import_summary_new", batch.newToSave).takeIf { batch.newToSave > 0 },
+                AppText.count("import_summary_combined", batch.combinedToSave).takeIf { batch.combinedToSave > 0 },
+                AppText.count("import_summary_ignored", batch.ignoredCount).takeIf { batch.ignoredCount > 0 },
+            ),
+        )
 
     /** "Save 3", its progress while saving, or Import with nothing selected. */
     fun saveBatch(state: ImportActivityState, batch: ImportBatch): AppText {

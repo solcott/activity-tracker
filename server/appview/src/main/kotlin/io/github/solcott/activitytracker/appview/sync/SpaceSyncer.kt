@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.appview.index.ClubSpaceTypes
 import io.github.solcott.activitytracker.appview.index.Indexer
 import io.github.solcott.activitytracker.appview.ops.ErrorSummary
 import io.github.solcott.activitytracker.appview.ops.WorkerHandle
+import io.github.solcott.activitytracker.appview.ops.doublingPause
 import io.github.solcott.activitytracker.appview.ops.everyRound
 import io.github.solcott.activitytracker.atproto.space.SpaceMember
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
@@ -387,7 +388,7 @@ class SpaceSyncer(
      */
     private suspend fun failed(space: SpaceUri, state: ResultRow, e: Exception, notFoundSince: Long? = null) {
         val failures = state[SpaceSync.failures] + 1
-        val delay = minOf(BACKOFF_BASE * (1 shl minOf(failures - 1, BACKOFF_DOUBLINGS)), BACKOFF_MAX)
+        val delay = doublingPause(BACKOFF_BASE, failures - 1, BACKOFF_DOUBLINGS, BACKOFF_MAX)
         log.warn("Syncing {} failed ({} in a row), retrying in {}: {}", space, failures, delay, e.message)
         val now = clock.now()
         db.tx {

@@ -70,10 +70,10 @@ object CreateSegmentTexts {
      * The figures under the map in [units]: the stretch's Length and where it starts along the route ("0.40 km"), the length left out when
      * the stretch can't be a segment.
      */
-    fun figures(state: CreateSegmentState, units: UnitSystem): List<SegmentFigure> =
+    fun figures(state: CreateSegmentState, units: UnitSystem): List<SignFigure> =
         listOfNotNull(
-            length(state, units)?.let { SegmentFigure(it, AppText.named("segment_create_figure_length")) },
-            SegmentFigure(StatText.distance(state.start.toDouble(), units), AppText.named("segment_create_figure_start")),
+            length(state, units)?.let { SignFigure(it, AppText.named("segment_create_figure_length")) },
+            SignFigure(StatText.distance(state.start.toDouble(), units), AppText.named("segment_create_figure_start")),
         )
 
     /** The publish bar's first line: "Publishes the segment". */

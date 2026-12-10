@@ -107,6 +107,17 @@ struct DesignSnapshotTests {
 
     @Test func cards() { assertAppSnapshot(of: DesignGallery.cards, size: panel, named: "cards") }
 
+    @Test func placeSigns() {
+        assertAppSnapshot(of: DesignGallery.placeSigns, size: CGSize(width: 393, height: 620), named: "placeSigns")
+    }
+
+    /// A page's name in its bar only once its headline has scrolled away (ui/card-pages).
+    @Test(arguments: [false, true]) func headlinePage(scrolled: Bool) {
+        assertAppSnapshot(
+            of: DesignGallery.headlinePage(scrolled: scrolled), size: CGSize(width: 393, height: 600),
+            named: scrolled ? "headlinePageScrolled" : "headlinePage")
+    }
+
     @Test func ratings() { assertAppSnapshot(of: DesignGallery.ratings, size: CGSize(width: 393, height: 220), named: "ratings") }
     @Test func charts() { assertAppSnapshot(of: DesignGallery.charts, size: CGSize(width: 393, height: 800), named: "charts") }
     @Test func breakCharts() {

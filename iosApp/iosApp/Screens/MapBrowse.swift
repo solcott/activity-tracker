@@ -1,9 +1,8 @@
 import AppCommonApi
 import SwiftUI
 
-/// What the pages that list things beside a map share (segment browse, dive site browse and the Trail page), so they lay out and behave
-/// alike: the layout, and for the two browse pages, which follow Kotlin's `MapBrowseState`, the header, the map, the list's states and the
-/// row marks.
+/// What the browse pages that list things beside a map share (segment browse and dive site browse), so they lay out and behave alike: the
+/// layout, and, following Kotlin's `MapBrowseState`, the header, the map, the list's states and the row marks.
 
 /// How the map pages lay out, as the shared pages do (DESIGN.md "Map browse"): side by side once a side pane fits (`SidePane`), the list
 /// pane 400 wide; on a phone the map takes two fifths of the height under the header.
@@ -61,13 +60,6 @@ struct MapBrowseLayout<Header: View, Heading: View, Selection: View, Map: View, 
     }
 }
 
-extension MapBrowseLayout where Heading == EmptyView, Selection == EmptyView {
-    /// A page with no heading or selection over its list (the Trail page, whose list starts with its own).
-    init(@ViewBuilder header: () -> Header, @ViewBuilder map: () -> Map, @ViewBuilder list: () -> ListContent) {
-        self.init(header: header, heading: { EmptyView() }, selection: { EmptyView() }, map: map, list: list)
-    }
-}
-
 /// A browse list's heading ("In this area · 12", "Results") with the page's filter chips trailing, wrapping under it when they don't fit.
 struct MapBrowseHeading<Chips: View>: View {
     let heading: (any AppText)?
@@ -113,162 +105,6 @@ struct MapBrowseSelection: View {
         .clipped()
         .background(Color(uiColor: .systemGroupedBackground))
         .stripMotion(selection.map { AppStrings.string($0.name) })
-    }
-}
-
-extension MapBrowseLayout where Header == EmptyView, Heading == EmptyView, Selection == EmptyView {
-    /// A page with no header over its list (the Trail page, whose list starts with its own).
-    init(@ViewBuilder map: () -> Map, @ViewBuilder list: () -> ListContent) {
-        self.init(header: { EmptyView() }, heading: { EmptyView() }, selection: { EmptyView() }, map: map, list: list)
-    }
-}
-
-/// Where a phone map page's sheet rests (`MapSheetLayout`): low with only its top showing above the tab bar, over half the screen
-/// (where it opens), or up to the bars over the whole map.
-enum MapSheetDetent: CaseIterable {
-    case peek, middle, full
-
-    /// How tall the sheet stands at this detent, from the screen's bottom, on a screen [height] points tall whose bars take [top] and
-    /// [bottom] of it.
-    func height(in height: CGFloat, top: CGFloat, bottom: CGFloat) -> CGFloat {
-        switch self {
-        case .peek: MapSheetStyle.peek + bottom
-        case .middle: height * MapSheetStyle.middleShare
-        case .full: height - top
-        }
-    }
-}
-
-/// The sheet drawn as the system's own sheet is, measured from a `UISheetPresentationController` sheet at an undimmed detent: the top
-/// corners' continuous radius, the edge shadow (iOS 18 draws a thin one, iOS 26 none), and the background a presented sheet resolves
-/// `systemBackground` to, the elevated level's (white in light, a lifted grey in dark rather than black).
-enum MapSheetStyle {
-    static let peek: CGFloat = 96
-    /// How much of the screen's height the sheet takes where it opens.
-    static let middleShare: CGFloat = 0.5
-    /// How far past the list's top a pull goes before the sheet follows it down.
-    static let pullSlack: CGFloat = 4
-    static var cornerRadius: CGFloat {
-        if #available(iOS 26, *) { 38 } else { 10 }
-    }
-    static var shape: UnevenRoundedRectangle {
-        UnevenRoundedRectangle(topLeadingRadius: cornerRadius, topTrailingRadius: cornerRadius, style: .continuous)
-    }
-    static let background = Color(
-        uiColor: UIColor { traits in
-            UIColor.systemBackground.resolvedColor(with: traits.modifyingTraits { $0.userInterfaceLevel = .elevated })
-        })
-    /// The system sheet's shadow: none on iOS 26; on iOS 18 a 2-point one in black at 10% in light and 24% in dark.
-    static let shadow = Color(
-        uiColor: UIColor { traits in
-            if #available(iOS 26, *) { return .clear }
-            return UIColor.black.withAlphaComponent(traits.userInterfaceStyle == .dark ? 0.24 : 0.1)
-        })
-    static let shadowRadius: CGFloat = 2
-}
-
-/// A phone map page laid out as Apple Maps' is: the map filling the page and the list in a sheet over it, which drags between its
-/// detents (`MapSheetDetent`) by its grabber or its content. Below the top detent a drag on the list moves the sheet and the list stays
-/// put; at the top the list scrolls, and a pull down from the list's top brings the sheet down. The map and the sheet run on under the
-/// bars, the list's last rows scrolling up from under the tab bar. [map] is told how much of its top the bars cover and of its bottom the
-/// sheet where it opens, to frame what it shows between them.
-struct MapSheetLayout<Map: View, Sheet: View>: View {
-    @Binding var detent: MapSheetDetent
-    @ViewBuilder let map: (_ coveredTop: CGFloat, _ coveredBottom: CGFloat) -> Map
-    @ViewBuilder let sheet: Sheet
-
-    /// How far the current drag has moved the sheet up (negative) or down.
-    @State private var dragged: CGFloat = 0
-    /// Whether this drag moves the sheet, decided when it starts.
-    @State private var moving: Bool?
-    /// Whether the list is scrolled to its top.
-    @State private var listAtTop = true
-
-    var body: some View {
-        // The bars' heights from the safe area's frame within the whole screen's, which the search field under the bar is part of.
-        GeometryReader { safe in
-            GeometryReader { geometry in
-                let safeFrame = safe.frame(in: .global)
-                let screen = geometry.frame(in: .global)
-                let height = geometry.size.height
-                let top = max(safeFrame.minY - screen.minY, 0)
-                let bottom = max(screen.maxY - safeFrame.maxY, 0)
-                let detentHeight = { (detent: MapSheetDetent) in detent.height(in: height, top: top, bottom: bottom) }
-                let shown = min(max(detentHeight(detent) - dragged, detentHeight(.peek)), detentHeight(.full))
-                ZStack(alignment: .bottom) {
-                    map(top, detentHeight(.middle))
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    VStack(spacing: 0) {
-                        Capsule()
-                            .fill(Color(.tertiaryLabel))
-                            .frame(width: 36, height: 5)
-                            .padding(.vertical, 6)
-                            .frame(maxWidth: .infinity)
-                            .contentShape(Rectangle())
-                            .accessibilityElement()
-                            .accessibilityLabel(Text(.mapSheetHandle))
-                            .accessibilityAddTraits(.isButton)
-                            .accessibilityAction { cycle() }
-                        // The sheet's own background shows through a list in it, as in a system sheet.
-                        sheet
-                            .scrollContentBackground(.hidden)
-                            .scrollDisabled(detent != .full || moving == true)
-                            .onScrollGeometryChange(for: Bool.self) { scroll in
-                                scroll.contentOffset.y <= -scroll.contentInsets.top + MapSheetStyle.pullSlack
-                            } action: { _, atTop in
-                                listAtTop = atTop
-                            }
-                    }
-                    .frame(height: shown, alignment: .top)
-                    .frame(maxWidth: .infinity)
-                    // The content clipped to the rounded top, the background left whole to run on under the tab bar.
-                    .clipShape(MapSheetStyle.shape)
-                    .background {
-                        MapSheetStyle.shape
-                            .fill(MapSheetStyle.background)
-                            .shadow(color: MapSheetStyle.shadow, radius: MapSheetStyle.shadowRadius)
-                            .ignoresSafeArea(edges: .bottom)
-                    }
-                    .simultaneousGesture(drag(detentHeight))
-                }
-            }
-            // The whole screen, so the map shows under the bars and the list scrolls on under the tab bar, which still insets its end.
-            .ignoresSafeArea(.container)
-        }
-    }
-
-    private func drag(_ detentHeight: @escaping (MapSheetDetent) -> CGFloat) -> some Gesture {
-        DragGesture(minimumDistance: 8, coordinateSpace: .global)
-            .onChanged { value in
-                if moving == nil {
-                    let vertical = abs(value.translation.height) > abs(value.translation.width)
-                    // At the top detent the list scrolls; only a pull down from its top moves the sheet.
-                    moving = vertical && (detent != .full || (listAtTop && value.translation.height > 0))
-                }
-                if moving == true { dragged = value.translation.height }
-            }
-            .onEnded { value in
-                defer { moving = nil }
-                guard moving == true else { return }
-                let landing = detentHeight(detent) - value.predictedEndTranslation.height
-                let next = MapSheetDetent.allCases.min { abs(detentHeight($0) - landing) < abs(detentHeight($1) - landing) }
-                withAnimation(.snappy) {
-                    detent = next ?? detent
-                    dragged = 0
-                }
-            }
-    }
-
-    /// The grabber's action for VoiceOver: up a detent, and from the top back to the bottom.
-    private func cycle() {
-        withAnimation(.snappy) {
-            detent =
-                switch detent {
-                case .peek: .middle
-                case .middle: .full
-                case .full: .peek
-                }
-        }
     }
 }
 

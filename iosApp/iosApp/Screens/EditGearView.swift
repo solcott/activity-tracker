@@ -49,16 +49,9 @@ struct EditGearView: View {
     var body: some View {
         ContentStateView(state.content, errorKind: .LoadGear, retry: { send(EditGearEvent.Retry.shared) }) {
             form
-                .safeAreaInset(edge: .bottom, spacing: 0) {
-                    if state.showsSave {
-                        SaveBar(changes: state) { send(EditGearEvent.Save.shared) }
-                    }
-                }
+                .saveBar(changes: state, shown: state.showsSave) { send(EditGearEvent.Save.shared) }
         }
-        .unsavedEditor(
-            title: Text(state.title), confirmingDiscard: state.confirmDiscard, back: { send(EditGearEvent.Back.shared) },
-            discard: { send(EditGearEvent.Discard.shared) }, keepEditing: { send(EditGearEvent.KeepEditing.shared) }
-        )
+        .unsavedEditor(title: Text(state.title), form: state)
         .onChange(of: state.nameMissing) { _, missing in
             if missing { open = Self.nameStrip }
         }

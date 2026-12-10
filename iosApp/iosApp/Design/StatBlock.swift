@@ -8,19 +8,27 @@ struct StatBlock: View {
     private let label: Text
     private let alignment: HorizontalAlignment
     private let font: Font
+    private let ink: Color
+    private let muted: Color
 
-    /// `font` sizes the value: `.title3` for a profile's counts, `.headline` for a card's or a tile's smaller figures.
-    init(value: Text, label: Text, alignment: HorizontalAlignment = .center, font: Font = .title3) {
+    /// `font` sizes the value: `.title3` for a profile's counts, `.headline` for a card's or a tile's smaller figures. On a coloured panel
+    /// (a place sign) `ink` and `muted` are the panel's.
+    init(
+        value: Text, label: Text, alignment: HorizontalAlignment = .center, font: Font = .title3, ink: Color = Color(uiColor: .label),
+        muted: Color = Color(uiColor: .secondaryLabel)
+    ) {
         self.value = value
         self.label = label
         self.alignment = alignment
         self.font = font
+        self.ink = ink
+        self.muted = muted
     }
 
     var body: some View {
         VStack(alignment: alignment, spacing: 2) {
-            value.font(font.weight(.semibold)).monospacedDigit().foregroundStyle(Color(uiColor: .label))
-            label.font(.footnote).foregroundStyle(Color(uiColor: .secondaryLabel))
+            value.font(font.weight(.semibold)).monospacedDigit().foregroundStyle(ink)
+            label.font(.footnote).foregroundStyle(muted)
         }
         .accessibilityElement(children: .combine)
     }

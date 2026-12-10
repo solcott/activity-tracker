@@ -16,14 +16,7 @@ struct ClubEventEditView: View {
             }
         }
         .pageTitle(Text(state.pageTitle))
-        .safeAreaInset(edge: .bottom) {
-            SaveBar(
-                title: Text(state.publishLine), line: Text(state.publishParts), saveLabel: state.saveLabel, enabled: state.canSave,
-                busy: state.saving
-            ) {
-                state.eventSink(ClubEventEditEvent.Save.shared)
-            }
-        }
+        .saveBar(publishes: state) { state.eventSink(ClubEventEditEvent.Save.shared) }
         .alert(Text(.clubEventScopeTitle), isPresented: .shown(state.askingScope) { scope(nil) }) {
             scopeButtons
         }

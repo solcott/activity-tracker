@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import com.android.tools.screenshot.PreviewTest
+import io.github.solcott.activitytracker.app.ui.adaptive.AppAddRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCheckbox
@@ -22,6 +23,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitch
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
+import io.github.solcott.activitytracker.app.ui.adaptive.StatusBadge
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import kotlinx.collections.immutable.persistentListOf
 
@@ -101,6 +103,21 @@ private fun ListSectionAndRows() {
             AppListRow("Privacy zones", summary = "2 zones", onClick = {})
             AppListRow("Segment matching", trailing = { AppSwitch(true, onCheckedChange = null) })
             AppListRow("Blocked accounts", onClick = {}, enabled = false)
+            AppAddRow("Add a sport", onClick = {}, help = "Give a sport zones of its own")
+        }
+    }
+}
+
+@PreviewTest
+@PreviewComponentVariants
+@Composable
+private fun StatusBadges() {
+    ComponentPreview {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            StatusBadge("Pending", AppIcon.Schedule)
+            StatusBadge("Full", AppIcon.People)
+            StatusBadge("Open", AppIcon.Check)
+            StatusBadge("Closed", AppIcon.Closed, alert = true)
         }
     }
 }

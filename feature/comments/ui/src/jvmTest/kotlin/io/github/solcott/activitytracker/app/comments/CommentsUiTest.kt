@@ -3,6 +3,8 @@ package io.github.solcott.activitytracker.app.comments
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -43,7 +45,7 @@ class CommentsUiTest {
         val page = state.page!!
         val sink = state.copy(content = state.content.copy(data = page.copy(comments = page.comments.copy(eventSink = { events += it }))))
         setContent { AppPreview { CommentsUi(sink) } }
-        onAllNodesWithText("Reply")[0].performClick()
+        onAllNodesWithContentDescription("Reply")[0].performClick()
         assertEquals(CommentEvent.ReplyTo(page.comments.paging.items.first().uri), events.single())
     }
 
@@ -55,11 +57,10 @@ class CommentsUiTest {
         val sink = state.copy(content = state.content.copy(data = page.copy(comments = page.comments.copy(eventSink = { events += it }))))
         setContent { AppPreview { CommentsUi(sink) } }
         // Carol's comment, which Alice liked; Bob's reply and the question, which she hasn't.
-        onNodeWithContentDescription("Unlike comment").assertExists()
-        onNodeWithContentDescription("3 likes").assertExists()
-        onNodeWithContentDescription("1 like").assertExists()
-        onAllNodesWithContentDescription("Like comment").assertCountEquals(2)
-        onNodeWithContentDescription("Unlike comment").performClick()
+        onNodeWithContentDescription("Like, 3 likes").assertIsSelected()
+        onNodeWithContentDescription("Like, 1 like").assertIsNotSelected()
+        onNodeWithContentDescription("Like").assertIsNotSelected()
+        onNodeWithContentDescription("Like, 3 likes").performClick()
         assertEquals(CommentEvent.Like(page.comments.paging.items.first().uri), events.single())
     }
 

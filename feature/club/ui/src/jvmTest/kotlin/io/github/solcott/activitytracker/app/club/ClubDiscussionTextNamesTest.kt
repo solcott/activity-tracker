@@ -38,9 +38,7 @@ class ClubDiscussionTextNamesTest {
                 ClubDiscussionTexts.photosSummary(draft),
                 ClubDiscussionTexts.photosSummary(draft.copy(photos = kotlinx.collections.immutable.persistentListOf())),
                 ClubDiscussionTexts.embedSummary(draft.copy(embed = null)),
-                ClubDiscussionTexts.likes(thread),
-                ClubDiscussionTexts.likeLabel(liked = false),
-                ClubDiscussionTexts.likeLabel(liked = true),
+                ClubPageTexts.repliesLabel,
             ) +
                 ClubThreadSamples.thread.embed?.let { listOfNotNull(ClubDiscussionTexts.embedKind(it)) }.orEmpty() +
                 ClubThreadMenuItem.entries.map(ClubDiscussionTexts::menuLabel) +

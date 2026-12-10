@@ -127,7 +127,7 @@ class ActivityPageTextsTest {
             listOf(
                 ActivityPageTexts.title,
                 ActivityPageTexts.more,
-                ActivityPageTexts.likeButton(page.activity),
+                ActivityPageTexts.like,
                 ActivityPageTexts.likesToggle(true),
                 ActivityPageTexts.likesToggle(false),
                 ActivityPageTexts.togetherWith,

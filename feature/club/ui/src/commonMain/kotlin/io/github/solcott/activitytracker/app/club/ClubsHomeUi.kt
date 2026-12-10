@@ -54,6 +54,7 @@ import io.github.solcott.activitytracker.app.ui.clubAvatarShape
 import io.github.solcott.activitytracker.app.ui.signInAgainItem
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
+import io.github.solcott.activitytracker.composeApp.resources.clubs_create
 import io.github.solcott.activitytracker.composeApp.resources.clubs_empty
 import io.github.solcott.activitytracker.composeApp.resources.clubs_search_action
 import io.github.solcott.activitytracker.composeApp.resources.clubs_title
@@ -67,8 +68,10 @@ import org.jetbrains.compose.resources.stringResource
  * The Clubs tab (clubs/club-page, redesign-clubs-home design D1): the title with a search action, then a segmented control between Your
  * clubs and Discover, in one readable column at every width.
  * - **Your clubs:** the invite row while any invite waits, Coming up (the next events across the athlete's clubs), "Your clubs (n)" over
- *   one card of rows with the clubs asked to join last, marked Pending, then Create club.
- * - **Discover:** club search ([ClubDiscoverSubScreen]), then Create club.
+ *   one card of rows with the clubs asked to join last, marked Pending.
+ * - **Discover:** club search ([ClubDiscoverSubScreen]).
+ *
+ * Create club is the bar's add icon beside search, in both views.
  *
  * A new athlete's views lead with a notice on what clubs are, and a session that must sign in again shows that notice instead, with no
  * Create club (design D6, D7).
@@ -90,6 +93,11 @@ fun ClubsHomeUi(state: ClubsHomeState, modifier: Modifier = Modifier) {
                         stringResource(Res.string.clubs_search_action),
                         { state.eventSink(ClubsHomeEvent.Search) },
                     )
+                    // Creating a club is rare, so it waits in the bar, in reach however many clubs the list holds (DESIGN.md "Create
+                    // actions").
+                    if (state.canCreate) {
+                        AppIconButton(AppIcon.Add, stringResource(Res.string.clubs_create), { state.eventSink(ClubsHomeEvent.Create) })
+                    }
                 },
             )
         },
@@ -123,7 +131,6 @@ private fun Yours(state: ClubsHomeState, padding: PaddingValues) {
                 if (state.inviteTitle != null) item(key = "invites") { InviteRow(state) }
                 comingUp(state)
                 yours(state)
-                if (state.canCreate) item(key = "create") { CreateClubButton(onClick = { state.eventSink(ClubsHomeEvent.Create) }) }
             }
         }
     }
@@ -193,7 +200,6 @@ private fun Discover(state: ClubsHomeState, padding: PaddingValues) {
             outerEventSink = { event ->
                 when (event) {
                     is ClubDiscoverOuterEvent.Open -> state.eventSink(ClubsHomeEvent.Open(event.club))
-                    ClubDiscoverOuterEvent.Create -> state.eventSink(ClubsHomeEvent.Create)
                 }
             },
         )

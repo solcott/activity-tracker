@@ -7,6 +7,7 @@ import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.Expression
 import org.jetbrains.exposed.v1.core.ExpressionWithColumnType
 import org.jetbrains.exposed.v1.core.Op
+import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
@@ -110,6 +111,40 @@ internal fun Query.keysetPage(
     return where(rows and past).orderBy(sort to order, key to order).limit(pageSize)
 }
 
+/** How a [fillKeysetPage] reads grow: [first] rows, then each read [growth] times the last, up to [max]. */
+internal class GrowingReads(val first: Int, val growth: Int, val max: Int)
+
+/**
+ * A page of at most [pageSize] entries past [cursor] in descending ([sort], [key]) order, from rows read in [reads]' growing batches, each
+ * one's rows passed to [keep] with the room left on the page, until the page is full or a short read shows the rows ran out. [read] takes
+ * the keyset condition its batch starts after and the batch's size, and returns its rows in that order: for a page whose rows a rule drops
+ * after reading, such as collapsed or superseded ones, so a sparse page still takes few round trips.
+ */
+@Suppress("LongParameterList") // The page, its keyset, how reads grow, and the read and keep steps.
+internal fun <T> fillKeysetPage(
+    pageSize: Int,
+    cursor: String?,
+    sort: Column<Long>,
+    key: Column<String>,
+    reads: GrowingReads,
+    read: (before: Op<Boolean>, size: Int) -> List<ResultRow>,
+    keep: (batch: List<ResultRow>, room: Int) -> List<T>,
+): List<T> {
+    val page = mutableListOf<T>()
+    var from = cursor
+    var size = reads.first
+    do {
+        val batch = read(keysetBefore(sort, key, from), size)
+        if (batch.isNotEmpty()) {
+            page += keep(batch, pageSize - page.size)
+            from = batch.last().let { cursorOf(it[sort], it[key]) }
+        }
+        val more = batch.size == size
+        size = minOf(size * reads.growth, reads.max)
+    } while (more && page.size < pageSize)
+    return page
+}
+
 /** [keysetBefore] for an aggregate in a `GROUP BY … HAVING` keyset, such as each athlete's latest like, broken by [key]. */
 internal fun havingBefore(aggregate: ExpressionWithColumnType<Long?>, key: Column<String>, cursor: String?): Op<Boolean> {
     val (sortValue, keyValue) = cursor?.let(::parseCursor) ?: return Op.TRUE
@@ -191,6 +226,13 @@ internal class MalformedCursor : RuntimeException("malformed cursor")
 
 /** A `"<sort>::<key>"` keyset cursor: the [sort] value of the last row served, and its [key] (a URI or DID) breaking ties. */
 internal data class SortCursor(val sort: Long, val key: String)
+
+/**
+ * Whether a row at ([sort], [key]) lies strictly past this cursor in descending (sort, key) order: [keysetBefore] for rows already read,
+ * such as entries merged in memory. Every row does without a cursor.
+ */
+internal fun SortCursor?.admitsBefore(sort: Long, key: String): Boolean =
+    this == null || sort < this.sort || (sort == this.sort && key < this.key)
 
 /** A keyset cursor of [parts], each written as a string and joined by `::`, as [cursorParts] reads it back. */
 internal fun cursorOf(vararg parts: Any?): String = parts.joinToString(CURSOR_SEPARATOR)

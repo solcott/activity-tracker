@@ -171,7 +171,7 @@ class ClubModerationUiTest {
                     ClubModerationTexts.agreeAndJoin,
                     ClubModerationTexts.agreeAndRequest,
                     ClubModerationTexts.banned,
-                    ClubModerationTexts.bannedBadge,
+                    ClubModerationTexts.bannedBadge.text,
                 )
         val known = Res.allStringResources.keys + Res.allPluralStringResources.keys
         val missing = texts.flatMap(::names).distinct().filterNot { it in known }

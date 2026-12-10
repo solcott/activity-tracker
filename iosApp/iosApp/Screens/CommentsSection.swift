@@ -185,38 +185,32 @@ struct CommentRowView: View {
                 if let note = row.hiddenNote {
                     Text(note).font(.caption).foregroundStyle(.secondary)
                 }
-                if row.offersReply || row.offersLike || row.likeCount > 0 {
-                    HStack(spacing: 16) {
-                        if row.offersReply {
-                            AppTextButton(CommentsTexts.shared.label(action: .Reply)) {
-                                send(CommentEvent.ReplyTo(uri: row.uri))
-                            }
-                            .font(.footnote)
-                        }
-                        likes
-                    }
+                if row.showsActions {
+                    actions(author)
                 }
             }
             .opacity(row.hidden ? 0.55 : 1)
             .frame(maxWidth: .infinity, alignment: .leading)
-            menu(author)
         }
     }
 
-    /// The like button (filled in the like colour once liked) and the count after it (feed/comment-likes); on the viewer's own comment,
-    /// which can't be liked, the icon and count alone.
-    @ViewBuilder private var likes: some View {
-        HStack(spacing: 4) {
-            if row.offersLike {
-                LikeButton(liked: row.liked, label: row.likeLabel, compact: true) {
-                    send(CommentEvent.Like(uri: row.uri))
-                }
-            } else if row.likeCount > 0 {
-                Image(.like).likeTint(row.liked).accessibilityHidden(true)
-            }
-            if let number = row.likeNumber {
-                Text(verbatim: number).foregroundStyle(.secondary).accessibilityLabel(Text(row.likeCountText))
-            }
+    /// The comment's action row (DESIGN.md "Action row"): its like (feed/comment-likes), a button on someone else's and filled in the like
+    /// colour once liked, its count alone on the viewer's own; Reply, an icon with its word; then its menu.
+    private func actions(_ author: any AppText) -> some View {
+        let texts = CommentsTexts.shared
+        return CardActionRow(
+            like: row.showsLike
+                ? .like(
+                    count: row.likes, label: texts.like, liked: row.liked,
+                    toggle: row.offersLike ? { send(CommentEvent.Like(uri: row.uri)) } : nil)
+                : nil,
+            comment: row.offersReply
+                ? CardAction(
+                    icon: .reply, count: nil, label: texts.reply, text: texts.reply,
+                    action: { send(CommentEvent.ReplyTo(uri: row.uri)) })
+                : nil
+        ) {
+            menu(author)
         }
         .font(.footnote)
     }
@@ -231,7 +225,7 @@ struct CommentRowView: View {
     @ViewBuilder private func menu(_ author: any AppText) -> some View {
         let items = row.menu.elements(as: CommentMenuItem.self)
         if !items.isEmpty {
-            Menu {
+            CardActionMenu(label: CommentsTexts.shared.more) {
                 ForEach(Array(items.enumerated()), id: \.offset) { _, item in
                     Button(role: item.destructive ? .destructive : nil) {
                         choose(item, author)
@@ -239,10 +233,7 @@ struct CommentRowView: View {
                         Text(item.label)
                     }
                 }
-            } label: {
-                AppIconLabel(.more)
             }
-            .accessibilityLabel(Text(CommentsTexts.shared.more))
         }
     }
 }

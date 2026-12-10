@@ -2,53 +2,74 @@
 
 package io.github.solcott.activitytracker.app.divesite
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.RouteEnds
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.names.OriginalName
 import io.github.solcott.activitytracker.app.names.PlaceNameDialogs
 import io.github.solcott.activitytracker.app.names.PlaceNameTexts
 import io.github.solcott.activitytracker.app.names.PlaceNames
 import io.github.solcott.activitytracker.app.segment.CreatedBy
 import io.github.solcott.activitytracker.app.segment.CreditLines
 import io.github.solcott.activitytracker.app.segment.PlaceStatus
-import io.github.solcott.activitytracker.app.segment.SegmentFigure
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.ActivityCard
 import io.github.solcott.activitytracker.app.ui.ActivityMap
+import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.LeaderCard
-import io.github.solcott.activitytracker.app.ui.ListScreen
+import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
+import io.github.solcott.activitytracker.app.ui.PlacePageLayout
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
-import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
-import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
+import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
+import io.github.solcott.activitytracker.app.ui.mapSheetLead
 import io.github.solcott.activitytracker.app.ui.pagedFooter
 import io.github.solcott.activitytracker.app.ui.pagedRefreshStatus
 import io.github.solcott.activitytracker.app.ui.string
@@ -56,101 +77,146 @@ import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteConditions
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteView
 import io.github.solcott.activitytracker.lexicon.app.currentName
-import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
 /**
- * A dive site (DESIGN.md "Place page"): opened as the trail page is, its map, "Dive site · Active" over its name, a figures card and, for
- * an active site, Top regular and Your dives side by side; then one card of strips (Conditions, Names, About) that open in place one at a
- * time; then the dives at it the viewer may see. Wide, the figures and leader cards share a row in the one centred column.
+ * A dive site (DESIGN.md "Place page", ui/card-pages): its area on a map with a sheet over it, headed by the dive sign ("Dive site", its
+ * name and status, Deepest, Dives and Water), then a Conditions card, photos from its dives, for an active site Top regular and Your dives
+ * side by side, one card of strips (Names, About) that open in place one at a time, and the dives at it the viewer may see. On a phone the
+ * sheet drags between three heights; on a wide window it is a pane beside the map. The bar holds back alone: the sign names it.
  */
 @CircuitInject(DiveSiteScreen::class, SessionScope::class)
 @Composable
 fun DiveSiteUi(state: DiveSiteState, modifier: Modifier = Modifier) {
     val retry = { state.eventSink(DiveSiteEvent.Retry) }
-    ListScreen(
-        title = state.site?.currentName.orEmpty(),
-        onBack = { state.eventSink(DiveSiteEvent.Back) },
-        content = state.content,
-        errorKind = UiError.Kind.LoadDiveSite,
-        onRetry = retry,
+    AppScaffold(
         modifier = modifier,
-        canLoadMore = state.dives.canLoadMore,
-        onLoadMore = { state.eventSink(DiveSiteEvent.LoadMoreDives) },
-        verticalPadding = 12.dp,
-    ) { site ->
-        siteItems(state, site, retry)
+        topBar = {
+            AppTopBar(
+                title = state.site?.currentName.orEmpty(),
+                onBack = { state.eventSink(DiveSiteEvent.Back) },
+                // The sign names it (ui/card-pages); the bar keeps the name for screen readers.
+                titleShown = false,
+            )
+        },
+    ) { padding ->
+        ContentStateLayout(state.content, UiError.Kind.LoadDiveSite, onRetry = retry, contentPadding = padding) { site ->
+            if (site != null) Loaded(state, site, padding, retry)
+        }
     }
     PlaceNameDialogs(state.names)
 }
 
-private fun LazyListScope.siteItems(state: DiveSiteState, site: DiveSiteView, onRetry: () -> Unit) {
-    item { RefreshStatus(state.content, UiError.Kind.LoadDiveSite, onRetry) }
-    state.outline?.let { outline ->
-        item { ActivityMap(outline, Modifier.fillMaxWidth().padding(bottom = 12.dp), height = MAP_HEIGHT, ends = RouteEnds.HIDDEN) }
-    }
-    item { Heading(state, site, Modifier.padding(bottom = 12.dp)) }
-    item { Summary(state, site, Modifier.padding(bottom = 12.dp)) }
-    item { Strips(state, site, Modifier.padding(bottom = 12.dp)) }
-    dives(state)
+@Composable
+private fun Loaded(state: DiveSiteState, site: DiveSiteView, padding: PaddingValues, onRetry: () -> Unit) {
+    val sign = state.sign(LocalUnitSystem.current) ?: return
+    val listState = rememberLazyListState()
+    LoadMoreAtEnd(listState, state.dives.canLoadMore) { state.eventSink(DiveSiteEvent.LoadMoreDives) }
+    PlacePageLayout(
+        sign = sign,
+        map = { m, covered -> SiteMap(state, covered, m) },
+        list = { m, _ -> SheetList(state, site, listState, onRetry, m) },
+        modifier = Modifier.fillMaxSize().padding(padding),
+    )
 }
 
-/** "Dive site · Active" over the current name, and the original name when the community renamed it. */
+/** The site's area on the map filling the space, framed above what the resting sheet covers ([coveredBottom]). */
 @Composable
-private fun Heading(state: DiveSiteState, site: DiveSiteView, modifier: Modifier = Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
-            DiveSitePageTexts.eyebrow(site).string(),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+private fun SiteMap(state: DiveSiteState, coveredBottom: Dp, modifier: Modifier = Modifier) {
+    val outline = state.outline ?: return
+    BoxWithConstraints(modifier) {
+        ActivityMap(
+            outline,
+            Modifier.fillMaxSize(),
+            height = maxHeight,
+            ends = RouteEnds.HIDDEN,
+            interactive = true,
+            coveredBottom = coveredBottom,
         )
-        Text(site.currentName, style = MaterialTheme.typography.headlineSmall)
-        state.originalName?.let { OriginalName(it) }
+    }
+}
+
+/** The sheet under the sign, in the order dive-sites/site-records gives; a part with nothing to show is left out. */
+@Composable
+private fun SheetList(
+    state: DiveSiteState,
+    site: DiveSiteView,
+    listState: LazyListState,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(
+        modifier,
+        state = listState,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item { RefreshStatus(state.content, UiError.Kind.LoadDiveSite, onRetry) }
+        // The middle sheet shows the sign and this card (ui/card-pages).
+        item { ConditionsCard(state, Modifier.mapSheetLead()) }
+        if (state.photos.isNotEmpty()) item { Photos(state) }
+        state.regulars?.let { regulars ->
+            item {
+                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    TopRegularCard(regulars, state, Modifier.weight(1f).fillMaxHeight())
+                    YourDivesCard(regulars, state, Modifier.weight(1f).fillMaxHeight())
+                }
+            }
+        }
+        item { Strips(state, site) }
+        dives(state)
     }
 }
 
 /**
- * The figures card and, for an active site, the two leader cards: on a phone the leader cards side by side under the figures; in a column
- * wide enough (the centred column of a wide window) all three on one row. Cards on one row share its height.
+ * The Conditions card (dive-sites/site-conditions): water, visibility and typical depth as Stat Blocks, how many dives they come from, and
+ * a row per month when more than one month has dives, else the ranges; "No conditions yet" without any.
  */
 @Composable
-private fun Summary(state: DiveSiteState, site: DiveSiteView, modifier: Modifier = Modifier) {
-    val figures = DiveSitePageTexts.figures(site, state.conditions, LocalUnitSystem.current).toImmutableList()
-    val regulars = state.regulars
-    WithWindowWidth(modifier) { width ->
-        if (width != WindowWidth.Compact && regulars != null) {
-            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Figures(figures, Modifier.weight(FIGURES_WEIGHT).fillMaxHeight())
-                TopRegularCard(regulars, state, Modifier.weight(1f).fillMaxHeight())
-                YourDivesCard(regulars, state, Modifier.weight(1f).fillMaxHeight())
-            }
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Figures(figures, Modifier.fillMaxWidth())
-                regulars?.let {
-                    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        TopRegularCard(it, state, Modifier.weight(1f).fillMaxHeight())
-                        YourDivesCard(it, state, Modifier.weight(1f).fillMaxHeight())
-                    }
+private fun ConditionsCard(state: DiveSiteState, modifier: Modifier = Modifier) {
+    val units = LocalUnitSystem.current
+    val conditions = state.conditions
+    AppCard(modifier.fillMaxWidth().testTag(DiveSiteTags.CONDITIONS)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(DiveSitePageTexts.conditionsTitle.string(), style = MaterialTheme.typography.titleSmall)
+            val figures = state.conditionFigures(units)
+            if (conditions == null || figures.isEmpty()) {
+                Text(DiveSitePageTexts.conditionsNone.string(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                Row(Modifier.fillMaxWidth()) {
+                    figures.forEach { AppStat(it.value.string(), it.label.string(), Modifier.weight(1f)) }
                 }
+                ConditionsDetail(conditions)
             }
         }
     }
 }
 
-/** The figures card (DESIGN.md "Place page"): Radius, Dives and Deepest as Stat Blocks in thirds. */
+/**
+ * Photos from the dives loaded here, newest first, the last tile saying how many more; a tap opens one full screen in its dive's photos.
+ */
 @Composable
-private fun Figures(figures: ImmutableList<SegmentFigure>, modifier: Modifier = Modifier) {
-    AppCard(modifier.testTag(DIVE_SITE_FIGURES_TAG)) {
-        Row(Modifier.fillMaxHeight().padding(vertical = 16.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            figures.forEach { figure ->
-                AppStat(
-                    figure.value.string(),
-                    figure.label.string(),
-                    Modifier.weight(1f),
-                    valueStyle = MaterialTheme.typography.titleMedium,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                )
+private fun Photos(state: DiveSiteState) {
+    val photos = state.photos
+    val more = state.morePhotos
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        AppSectionHeader(DiveSitePageTexts.photosTitle.string(), inset = 0.dp)
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            itemsIndexed(photos, key = { _, photo -> "${photo.dive.value} ${photo.index}" }) { index, photo ->
+                val open = { state.eventSink(DiveSiteEvent.OpenPhoto(photo)) }
+                Box(Modifier.size(PHOTO_SIZE).clip(PHOTO_SHAPE).background(MaterialTheme.colorScheme.surfaceVariant)) {
+                    AsyncImage(
+                        photo.url,
+                        contentDescription = LabelText.photoDescription(photo.alt).string(),
+                        modifier = Modifier.fillMaxSize().clickable(role = Role.Image, onClick = open).handCursor(),
+                        contentScale = ContentScale.Crop,
+                    )
+                    if (more != null && index == photos.lastIndex) {
+                        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = COVER_ALPHA)), Alignment.Center) {
+                            Text(more.string(), style = MaterialTheme.typography.titleMedium, color = Color.White)
+                        }
+                    }
+                }
             }
         }
     }
@@ -187,25 +253,13 @@ private fun YourDivesCard(regulars: RegularsSummary, state: DiveSiteState, modif
     )
 }
 
-/** Conditions, Names and About in one card, each opening in place, one at a time. */
+/** Names and About in one card, each opening in place, one at a time. */
 @Composable
 private fun Strips(state: DiveSiteState, site: DiveSiteView, modifier: Modifier = Modifier) {
-    val units = LocalUnitSystem.current
     val toggle = { strip: DiveSiteStrip -> state.eventSink(DiveSiteEvent.ToggleStrip(strip)) }
     val proposals = remember(site.nameProposals) { state.proposals }
     val history = remember(site.nameHistory) { state.history }
     AppStripCard(modifier.fillMaxWidth()) {
-        AppSummaryStrip(
-            title = DiveSitePageTexts.conditionsTitle.string(),
-            summary = DiveSitePageTexts.conditionsSummary(state.conditions, units).string(),
-            isOpen = state.isOpen(DiveSiteStrip.Conditions),
-            onToggle = { toggle(DiveSiteStrip.Conditions) },
-            opens = state.offersConditionsStrip,
-            rowModifier = Modifier.testTag(DiveSiteTags.CONDITIONS),
-        ) {
-            state.conditions?.let { ConditionsDetail(it) }
-        }
-        AppStripDivider()
         AppSummaryStrip(
             title = DiveSitePageTexts.namesTitle.string(),
             summary = PlaceNameTexts.summary(site.currentName, proposals.size, state.canPropose).string(),
@@ -230,8 +284,8 @@ private fun Strips(state: DiveSiteState, site: DiveSiteView, modifier: Modifier 
 }
 
 /**
- * The conditions opened (dive-sites/site-conditions): how many dives they come from, then a row per month (month, water, visibility, dives)
- * when more than one month has dives, else the ranges.
+ * The conditions in detail (dive-sites/site-conditions): how many dives they come from, then a row per month (month, water, visibility,
+ * dives) when more than one month has dives, else the ranges.
  */
 @Composable
 private fun ConditionsDetail(conditions: DiveSiteConditions) {
@@ -293,7 +347,14 @@ private fun LazyListScope.dives(state: DiveSiteState) {
     pagedRefreshStatus(state.dives, UiError.Kind.LoadDiveSiteDives) { state.eventSink(DiveSiteEvent.RetryDives) }
     items(state.dives.items, key = { it.uri.value }) { dive ->
         val open = { state.eventSink(DiveSiteEvent.OpenDive(dive.uri)) }
-        ActivityCard(dive, onClick = open, onAuthorClick = null, onLike = null, onOpenMedia = { open() }, Modifier.padding(bottom = 12.dp))
+        ActivityCard(
+            dive,
+            onClick = open,
+            onAuthorClick = null,
+            onLike = null,
+            onOpenMedia = { open() },
+            showActions = false,
+        )
     }
     pagedFooter(state.dives, UiError.Kind.LoadDiveSiteDives, onRetry = { state.eventSink(DiveSiteEvent.RetryDives) }) {
         EmptyListText(DiveSiteTexts.noDives.string(), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -307,11 +368,12 @@ internal object DiveSiteTags {
     const val ABOUT = "dive-site-about"
 }
 
-/** Where a test finds the figures card. */
-internal const val DIVE_SITE_FIGURES_TAG = "dive-site-figures"
+/** The pane beside the map on a wide window, headed by the sign, as the Trail page's is. */
 
-/** The site's map: about a fifth of a phone's height, so the summary starts in the first view (DESIGN.md "Place page"). */
-private val MAP_HEIGHT = 200.dp
+/** A photo tile in the strip. */
+private val PHOTO_SIZE = 88.dp
 
-/** The figures card's share of a wide row, against one for each leader card. */
-private const val FIGURES_WEIGHT = 1.6f
+private val PHOTO_SHAPE = RoundedCornerShape(8.dp)
+
+/** How dark the "+9" cover over the last photo is. */
+private const val COVER_ALPHA = 0.5f

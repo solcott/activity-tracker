@@ -207,6 +207,37 @@ extension View {
     }
 }
 
+/// Two `LeaderCardView`s side by side (a segment's Leaderboard and Mayor, a dive site's Top regular and Your dives), one under the other
+/// when too narrow; side by side they share the taller one's height.
+struct LeaderCardsRow<Cards: View>: View {
+    var spacing: CGFloat = 12
+    @ViewBuilder let cards: Cards
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: spacing) { cards }.fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 12) { cards }
+        }
+    }
+}
+
+extension View {
+    /// A leader card's share of a `LeaderCardsRow`: at least 150 points, and as wide and tall as its row allows; `card` draws it on its
+    /// own raised card (a dive site's, whose cards aren't in list rows).
+    func leaderCardFrame(card: Bool = false) -> some View {
+        Group {
+            if card {
+                padding(.horizontal, 16)
+                    .padding(.vertical, 8)
+                    .frame(minWidth: 150, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .appCardBackground()
+            } else {
+                frame(minWidth: 150, maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+}
+
 /// A board's leader in brief, on the page it belongs to (a segment's Mayor, a dive site's top Regular): the board's title, the leader's
 /// picture, name and count, or that there is none yet, and the viewer's own count; a tap opens the board. Its words are Kotlin's.
 struct LeaderCardView: View {

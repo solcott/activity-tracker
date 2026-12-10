@@ -896,7 +896,14 @@ object SegmentMatchJobs : Table("segment_match_jobs") {
     val lastError = varchar("last_error", ErrorSummary.MAX_LENGTH).nullable()
     /** When its current run of failed attempts began, epoch millis. */
     val firstFailedAt = long("first_failed_at").nullable()
+    /** The runner holding it (dev/segment-job-claims), `<machine>/<lane>/<n>`; null while unclaimed. Enqueueing never changes it. */
+    val claimedBy = varchar("claimed_by", CLAIMED_BY_LENGTH).nullable()
+    /** When [claimedBy]'s claim runs out unless renewed, epoch millis; a passed one may be claimed again. */
+    val leaseUntil = long("lease_until").nullable()
     override val primaryKey = PrimaryKey(kind, subjectUri)
+
+    /** The longest runner id [claimedBy] holds. */
+    const val CLAIMED_BY_LENGTH = 64
 }
 
 /**

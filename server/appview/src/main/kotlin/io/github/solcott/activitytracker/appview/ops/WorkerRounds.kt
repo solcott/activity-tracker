@@ -93,3 +93,10 @@ suspend fun WorkerHandle.reconnecting(
 }
 
 private val INITIAL_BACKOFF = 1.seconds
+
+/**
+ * A pause that doubles from [base]: [base] times 2 to the power of [doublings], which stops growing past [maxDoublings] (and counts from
+ * none below zero), at most [max]. For backoff after failures in a row: callers pass how many doublings their count calls for.
+ */
+internal fun doublingPause(base: Duration, doublings: Int, maxDoublings: Int, max: Duration = Duration.INFINITE): Duration =
+    minOf(base * (1L shl doublings.coerceIn(0, maxDoublings)).toDouble(), max)

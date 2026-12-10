@@ -4,6 +4,9 @@ import androidx.compose.runtime.Immutable
 import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
+import io.github.solcott.activitytracker.app.ChangeTexts
+import io.github.solcott.activitytracker.app.DiscardsChanges
+import io.github.solcott.activitytracker.app.SavesChanges
 import io.github.solcott.activitytracker.app.SignInAgainNotice
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.sport.SportTypeGroup
@@ -72,13 +75,23 @@ data class EditProfileState(
     val content: ContentState<Unit>,
     /** A session signed in before its grant covered the athlete's spaces: hidden details can't be saved until they sign in again. */
     val needsSignIn: Boolean = false,
-    val saving: Boolean,
+    override val saving: Boolean,
     /** A save is queued and not sent yet (data/outbox): the form shows what it saved, and says it's waiting to upload. */
     val saveWaiting: Boolean = false,
     /** Why a save failed. */
     val error: UiError?,
+    /** What's unsaved, by name ([EditProfileChanges]): Photo, Display name, Bio, Sports, each detail, Approve followers. */
+    val changes: ImmutableList<AppText> = persistentListOf(),
+    /** Asking whether to drop [changes] before leaving. */
+    override val confirmDiscard: Boolean = false,
     val eventSink: (EditProfileEvent) -> Unit,
-) : CircuitUiState {
+) : CircuitUiState, SavesChanges, DiscardsChanges {
+    override fun back() = eventSink(EditProfileEvent.Back)
+
+    override fun discard() = eventSink(EditProfileEvent.Discard)
+
+    override fun keepEditing() = eventSink(EditProfileEvent.KeepEditing)
+
     /**
      * [description] under a name Swift export carries: it leaves out a member named `description`, which every Swift object already has
      * (dev/ios-swift-interop).
@@ -98,9 +111,20 @@ data class EditProfileState(
                 weightValid &&
                 heightValid
 
-    /** Whether Save can be used: the form is filled, every field holds what the lexicon allows, and it isn't saving already. */
-    val canSave: Boolean
-        get() = loaded && valid && !saving
+    /**
+     * Whether Save can be used: the form is filled, something changed, every field holds what the lexicon allows, and it isn't saving
+     * already.
+     */
+    override val canSave: Boolean
+        get() = ChangeTexts.canSave(loaded, changes.isNotEmpty(), valid, saving)
+
+    /** "2 changes", or "No changes". */
+    override val changesTitle: AppText
+        get() = ChangeTexts.title(changes.size)
+
+    /** The changes by name, at most three and then "and N more" ([ChangeTexts.line]). */
+    override val changesLine: AppText
+        get() = ChangeTexts.line(changes)
 
     val displayNameValid: Boolean
         get() = displayName.text.length <= DISPLAY_NAME_MAX_LENGTH
@@ -265,5 +289,10 @@ sealed interface EditProfileEvent {
     /** Signs out, so the athlete can sign in again with access to their spaces ([UiError.Kind.SignInAgain]). */
     data object SignInAgain : EditProfileEvent
 
+    /** Leaves, or asks first ([EditProfileState.confirmDiscard]) when there are unsaved changes. */
     data object Back : EditProfileEvent
+
+    data object Discard : EditProfileEvent
+
+    data object KeepEditing : EditProfileEvent
 }

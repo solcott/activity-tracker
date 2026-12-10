@@ -26,7 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -39,11 +38,12 @@ import coil3.compose.AsyncImage
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.text.AppText
-import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.AudienceMark
 import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.AvatarFrame
-import io.github.solcott.activitytracker.app.ui.ContentStateLayout
+import io.github.solcott.activitytracker.app.ui.ChangesSaveBar
+import io.github.solcott.activitytracker.app.ui.DiscardChangesDialog
+import io.github.solcott.activitytracker.app.ui.EditFormScaffold
 import io.github.solcott.activitytracker.app.ui.SaveWaitingNote
 import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
 import io.github.solcott.activitytracker.app.ui.VisibilityPicker
@@ -51,19 +51,14 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
-import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
-import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.countryName
 import io.github.solcott.activitytracker.app.ui.detailGroupLabel
 import io.github.solcott.activitytracker.app.ui.rememberAvatarPicker
@@ -89,40 +84,31 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * Edit profile, laid out like the profile it edits: the photo beside the name over the name, bio and sports in one card, then each detail
  * group folded to a line saying what it holds and who may see it, opening in place to edit both (one at a time, and any whose fields don't
- * hold a valid value), then Approve followers. Save is in the bar; a failed save or the need to sign in again shows at the top, and so does
- * a note while the last save is waiting to upload.
+ * hold a valid value), then Approve followers. Save is in [ChangesSaveBar] at the bottom, naming what changed, and Back asks before
+ * dropping changes; a failed save or the need to sign in again shows at the top, and so does a note while the last save is waiting to
+ * upload.
  */
 @CircuitInject(EditProfileScreen::class, SessionScope::class)
 @Composable
 fun EditProfileUi(state: EditProfileState, modifier: Modifier = Modifier) {
-    val scrollBehavior = rememberAppTopBarScrollBehavior()
-    AppScaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
-            AppTopBar(
-                title = stringResource(Res.string.edit_profile_title),
-                onBack = { state.eventSink(EditProfileEvent.Back) },
-                scrollBehavior = scrollBehavior,
-                actions = {
-                    if (state.loaded) {
-                        AppTextButton(onClick = { state.eventSink(EditProfileEvent.Save) }, enabled = state.canSave) {
-                            Text(LabelText.save(state.saving).string())
-                        }
-                    }
-                },
-            )
-        },
-    ) { padding ->
-        ContentStateLayout(state.content, UiError.Kind.LoadProfile, { state.eventSink(EditProfileEvent.Retry) }, contentPadding = padding) {
-            ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                state.signInAgainNotice?.let { SignInAgainNoticeUi(it, { state.eventSink(EditProfileEvent.SignInAgain) }) }
-                if (state.saveWaiting) SaveWaitingNote(EditProfileTexts.saveWaiting, Modifier.padding(horizontal = 16.dp))
-                IdentityCard(state)
-                DetailsCard(state)
-                AppCard { ApproveFollowers(state, Modifier.padding(horizontal = 16.dp)) }
-            }
-        }
+    EditFormScaffold(
+        title = stringResource(Res.string.edit_profile_title),
+        onBack = { state.eventSink(EditProfileEvent.Back) },
+        content = state.content,
+        loadError = UiError.Kind.LoadProfile,
+        onRetry = { state.eventSink(EditProfileEvent.Retry) },
+        showsSaveBar = state.loaded,
+        saveBar = { ChangesSaveBar(state, onSave = { state.eventSink(EditProfileEvent.Save) }) },
+        modifier = modifier,
+        sidePane = false,
+    ) {
+        state.signInAgainNotice?.let { SignInAgainNoticeUi(it, { state.eventSink(EditProfileEvent.SignInAgain) }) }
+        if (state.saveWaiting) SaveWaitingNote(EditProfileTexts.saveWaiting, Modifier.padding(horizontal = 16.dp))
+        IdentityCard(state)
+        DetailsCard(state)
+        AppCard { ApproveFollowers(state, Modifier.padding(horizontal = 16.dp)) }
     }
+    DiscardChangesDialog(state)
 }
 
 /** The photo beside the name as it will show, then the name, bio and sports: everything everyone sees, in one card. */

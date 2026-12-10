@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -25,14 +24,13 @@ import io.github.solcott.activitytracker.app.detail.ITEM_GAP
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.MonthGridCard
+import io.github.solcott.activitytracker.app.ui.PublishBar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
-import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
-import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
 import io.github.solcott.activitytracker.app.ui.string
 import kotlinx.collections.immutable.toImmutableMap
 
@@ -150,34 +148,28 @@ internal fun BeforeYouSave(state: ImportActivityState, batch: ImportBatch, enabl
     }
 }
 
-/** The bar under the batch: what saving will do, "13 to save · 11 new · 2 combined · 1 ignored", and Save. */
+/**
+ * The bar under the batch, the shared publish bar (DESIGN.md "Save bar"): "13 to save" over "11 new · 2 combined · 1 ignored", and "Save
+ * 13". A save that stopped short, or anything else saving refused, shows on the bar's surface over it, by Save where the athlete is looking
+ * (feed/batch-import).
+ */
 @Composable
 internal fun BatchSaveBar(state: ImportActivityState, batch: ImportBatch) {
     val labels = batch.rows.map { it.defaultTitle }.distinct().associateWith { defaultTitleLabel(it) }
     val defaultTitles = remember(batch.rows, labels) { ImportActivityTexts.defaultTitles(batch) { labels.getValue(it) }.toImmutableMap() }
-    Column(
-        Modifier.fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .navigationBarsPadding()
-            .testTag(ImportBatchTags.SAVE_BAR),
-    ) {
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        Row(
-            Modifier.fillMaxWidth().readableWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(BatchCalendar.saveSummary(batch).string(), style = MaterialTheme.typography.bodyMedium)
-                // A save that stopped short, and anything else saving refused, by Save where the athlete is looking (feed/batch-import).
-                ImportActivityTexts.saveFailure(state, batch)?.let {
-                    Text(it.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                }
-            }
-            AppButton(onClick = { state.eventSink(ImportActivityEvent.SaveBatch(defaultTitles)) }, enabled = state.canSaveBatch) {
-                Text(ImportActivityTexts.saveBatch(state, batch).string())
+    Column(Modifier.fillMaxWidth().testTag(ImportBatchTags.SAVE_BAR)) {
+        ImportActivityTexts.saveFailure(state, batch)?.let {
+            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Text(
+                    it.string(),
+                    Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
             }
         }
+        PublishBar(state, onPublish = { state.eventSink(ImportActivityEvent.SaveBatch(defaultTitles)) })
     }
 }
 

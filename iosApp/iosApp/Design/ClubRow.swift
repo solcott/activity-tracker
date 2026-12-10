@@ -3,7 +3,7 @@ import SwiftUI
 /// A club in a list (Your clubs, Discover, the Inbox's invites; DESIGN.md "Club row"), as the shared `ClubRow` draws it, like a person row:
 /// a 40-point avatar with 12-point corners (`ClubAvatar`), so a club never reads as a person's round avatar; the name in semibold, which
 /// wraps; one muted line Kotlin chooses for its `kind` (`ClubRowTexts.rowLine`, ranked by distance when `ranked`); and a neutral `MarkBadge`
-/// with the role or Pending. The whole row opens the club and reads as one element: name, badge, line.
+/// with the role, or a `StatusBadge` with Pending. The whole row opens the club and reads as one element: name, badge, line.
 ///
 /// `trailing` takes the badge's place where the list has its own control (a declined invite's Accept), which stays reachable on its own.
 struct ClubRow<Trailing: View>: View {
@@ -82,6 +82,8 @@ struct ClubRow<Trailing: View>: View {
     @ViewBuilder private var end: some View {
         if hasControl {
             trailing()
+        } else if let status = ClubRowTexts.shared.rowStatus(club: club, kind: kind) {
+            StatusBadge(mark: status)
         } else if let badge = ClubRowTexts.shared.rowBadge(club: club, kind: kind) {
             MarkBadge(text: badge)
         }

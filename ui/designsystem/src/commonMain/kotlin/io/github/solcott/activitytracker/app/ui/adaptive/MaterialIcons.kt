@@ -115,6 +115,15 @@ internal object MaterialIcons {
             )
         }
 
+    /** A curved arrow back (Material's Reply), a comment's Reply. */
+    val Reply: ImageVector =
+        materialIcon("AutoMirrored.Filled.Reply", autoMirror = true) {
+            addPath(
+                PathParser().parsePathString("M10,9V5l-7,7 7,7v-4.1c5,0 8.5,1.6 11,5.1 -1,-5 -4,-10 -11,-11z").toNodes(),
+                fill = SolidColor(Color.Black),
+            )
+        }
+
     val FormatQuote: ImageVector =
         materialIcon("Filled.FormatQuote") {
             addPath(
@@ -432,6 +441,50 @@ internal object MaterialIcons {
                 PathParser()
                     .parsePathString(
                         "M10,18h4v-2h-4v2zM3,6v2h18L21,6L3,6zM6,13h12v-2L6,11v2z",
+                    )
+                    .toNodes(),
+                fill = SolidColor(Color.Black),
+            )
+        }
+
+    /** A clock (Material's Schedule), for a state that waits or a time that moved: Pending, Time changed. */
+    val Schedule: ImageVector =
+        materialIcon("Filled.Schedule") {
+            addPath(
+                PathParser()
+                    .parsePathString(
+                        "M11.99,2C6.47,2 2,6.48 2,12s4.47,10 9.99,10C17.52,22 22,17.52 22,12S17.52,2 11.99,2z" +
+                            "M12,20c-4.42,0 -8,-3.58 -8,-8s3.58,-8 8,-8 8,3.58 8,8 -3.58,8 -8,8z" +
+                            "M12.5,7H11v6l5.25,3.15 0.75,-1.23 -4.5,-2.67z",
+                    )
+                    .toNodes(),
+                fill = SolidColor(Color.Black),
+            )
+        }
+
+    /** An archive box (Material's Archive), for a thing put away: retired gear. */
+    val Block: ImageVector =
+        materialIcon("Filled.Block") {
+            addPath(
+                PathParser()
+                    .parsePathString(
+                        "M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2z" +
+                            "M4,12c0,-4.42 3.58,-8 8,-8 1.85,0 3.55,0.63 4.9,1.69L5.69,16.9C4.63,15.55 4,13.85 4,12z" +
+                            "M12,20c-1.85,0 -3.55,-0.63 -4.9,-1.69L18.31,7.1C19.37,8.45 20,10.15 20,12c0,4.42 -3.58,8 -8,8z",
+                    )
+                    .toNodes(),
+                fill = SolidColor(Color.Black),
+            )
+        }
+
+    val Archive: ImageVector =
+        materialIcon("Filled.Archive") {
+            addPath(
+                PathParser()
+                    .parsePathString(
+                        "M20.54,5.23l-1.39,-1.68C18.88,3.21 18.47,3 18,3H6c-0.47,0 -0.88,0.21 -1.16,0.55L3.46,5.23" +
+                            "C3.17,5.57 3,6.02 3,6.5V19c0,1.1 0.9,2 2,2h14c1.1,0 2,-0.9 2,-2V6.5c0,-0.48 -0.17,-0.93 -0.46,-1.27z" +
+                            "M12,17.5L6.5,12H10v-2h4v2h3.5L12,17.5zM5.12,5l0.81,-1h12l0.94,1H5.12z",
                     )
                     .toNodes(),
                 fill = SolidColor(Color.Black),

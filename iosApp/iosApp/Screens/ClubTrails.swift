@@ -44,12 +44,7 @@ extension ClubPage {
                 Text(heading),
                 trailing: {
                     if first && state.canPostTrails {
-                        Button {
-                            send(ClubEvent.PostToSeveral.shared)
-                        } label: {
-                            Text(ClubStewardTexts.shared.postToSeveral)
-                        }
-                        .font(.footnote)
+                        AppTextButton(ClubStewardTexts.shared.postToSeveral) { send(ClubEvent.PostToSeveral.shared) }
                     }
                 })
         }
@@ -71,7 +66,7 @@ struct ClubTrailRowView: View {
             leading: { EmptyView() },
             trailing: {
                 if canPost {
-                    Button(action: changeStatus) { pill }.buttonStyle(.plain)
+                    Button(action: changeStatus) { pill.frame(minHeight: 44).contentShape(Rectangle()) }.buttonStyle(.plain)
                 } else {
                     pill
                 }
@@ -89,22 +84,9 @@ struct ClubTrailRowView: View {
         }
     }
 
-    /// Closed filled in ink, Open outlined.
+    /// Closed in red on a red tint, Open on the secondary container with a check (Kotlin's `statusMark`).
     private var pill: some View {
-        Text(row.status)
-            .font(.caption.weight(.medium))
-            .lineLimit(1)
-            .fixedSize()
-            .foregroundStyle(row.closed ? Color(.systemBackground) : Color.primary)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 3)
-            .background {
-                if row.closed {
-                    Capsule().fill(Color.primary)
-                } else {
-                    Capsule().strokeBorder(Color(.separator))
-                }
-            }
+        StatusBadge(mark: row.statusMark)
     }
 }
 

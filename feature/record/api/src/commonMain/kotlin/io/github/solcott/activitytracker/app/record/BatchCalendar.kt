@@ -57,16 +57,4 @@ object BatchCalendar {
 
     /** What a duplicate repeats: "In your log" or "Earlier in this batch". */
     fun repeats(info: DuplicateInfo): AppText = AppText.named(if (info.existing != null) "import_repeats_log" else "import_repeats_batch")
-
-    /** What saving will do, "13 to save · 11 new · 2 combined · 1 ignored", leaving out a kind there's none of beyond the first. */
-    fun saveSummary(batch: ImportBatch): AppText {
-        val parts =
-            listOfNotNull(
-                AppText.count("import_summary_to_save", batch.selectedCount),
-                AppText.count("import_summary_new", batch.newToSave).takeIf { batch.newToSave > 0 },
-                AppText.count("import_summary_combined", batch.combinedToSave).takeIf { batch.combinedToSave > 0 },
-                AppText.count("import_summary_ignored", batch.ignoredCount).takeIf { batch.ignoredCount > 0 },
-            )
-        return checkNotNull(AppText.dotted(parts))
-    }
 }

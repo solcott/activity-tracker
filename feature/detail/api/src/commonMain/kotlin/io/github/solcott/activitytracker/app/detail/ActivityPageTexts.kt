@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.detail
 
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.RouteMap
+import io.github.solcott.activitytracker.app.activitylist.CardCount
 import io.github.solcott.activitytracker.app.activitylist.LockLine
 import io.github.solcott.activitytracker.app.moderation.Revealed
 import io.github.solcott.activitytracker.app.report.ReportingEvent
@@ -16,7 +17,6 @@ import io.github.solcott.activitytracker.data.activity.CombineCue
 import io.github.solcott.activitytracker.data.activity.ExportFormat
 import io.github.solcott.activitytracker.data.moderation.ModerationDecision
 import io.github.solcott.activitytracker.data.moderation.ReportTarget
-import io.github.solcott.activitytracker.data.units.formatWhole
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.EffortView
@@ -81,18 +81,16 @@ object ActivityPageTexts {
     val title: AppText = AppText.named("detail_title")
     val more: AppText = AppText.named("detail_more")
 
-    /** "Like (3)" or "Liked (3)", on someone else's activity. */
-    fun likeButton(activity: ActivityView): AppText =
-        AppText.named(if (activity.viewer?.like != null) "detail_liked" else "detail_like", AppText.written("${activity.likeCount}"))
-
-    /** Like, the like icon's name on someone else's activity in the counts row. */
+    /** Like, the like icon's name on someone else's activity in the action row. */
     val like: AppText = AppText.named("like_content_description")
 
-    /** The like count alone, "3", beside the like icon in the counts row. */
-    fun likeNumber(activity: ActivityView): String = formatWhole(activity.likeCount)
-
-    /** "3 likes": the like count's spoken name, and the owner's count. */
-    fun likeCount(activity: ActivityView): AppText = AppText.count("like_count", activity.likeCount)
+    /**
+     * The like count in the action row: "3", read "3 likes"; none at zero, unless the likers list is open, so hiding it stays offered when
+     * the last like goes.
+     */
+    fun likes(page: ActivityDetailPage): CardCount? =
+        CardCount.of(page.activity.likeCount, "like_count")
+            ?: CardCount(AppText.whole(0), AppText.count("like_count", 0)).takeIf { page.likesList != null }
 
     /** Whether the page offers Show likes: someone liked it, or the list is open (hiding stays offered if the last like goes). */
     fun showsLikesToggle(page: ActivityDetailPage): Boolean = page.activity.likeCount > 0 || page.likesList != null

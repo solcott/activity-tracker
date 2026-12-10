@@ -3,7 +3,6 @@ package io.github.solcott.activitytracker.app.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -39,6 +38,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.isLargeText
 import io.github.solcott.activitytracker.lexicon.app.ClubEventView
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.activitytracker.lexicon.app.cancelled
+import kotlinx.collections.immutable.toImmutableList
 
 /**
  * An event's date (clubs/club-events, DESIGN.md "Event date block"): weekday over the day number over the month, the number largest, on a
@@ -113,12 +113,7 @@ fun ClubEventCardBody(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    val badges = ClubEventTexts.badges(event)
-                    if (badges.isNotEmpty()) {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            badges.forEach { MarkBadge(it.string()) }
-                        }
-                    }
+                    StatusBadges(ClubEventTexts.badges(event).toImmutableList())
                     Text(ClubEventTexts.timeSpan(event).string(), style = MaterialTheme.typography.bodyMedium)
                     ClubEventTexts.ownTime(event, LocalTimeZone.current)?.let {
                         Text(it.string(), style = MaterialTheme.typography.bodySmall, color = muted)
@@ -221,11 +216,7 @@ fun ClubEventDateRow(
             }
         },
     ) {
-        ClubEventTexts.badges(event)
-            .takeIf { it.isNotEmpty() }
-            ?.let { badges ->
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { badges.forEach { MarkBadge(it.string()) } }
-            }
+        StatusBadges(ClubEventTexts.badges(event).toImmutableList())
         ClubEventTexts.ownTime(event, LocalTimeZone.current)?.let {
             Text(it.string(), style = MaterialTheme.typography.bodySmall, color = muted)
         }

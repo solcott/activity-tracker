@@ -573,6 +573,8 @@ object ZonesSamples {
             content = content,
             saving = false,
             error = null,
+            // The threshold heart rate typed over the saved one.
+            changes = persistentListOf(ZoneTexts.thresholdName(ZoneThreshold.ThresholdHeartRate)),
             eventSink = {},
         )
 
@@ -586,8 +588,9 @@ object ZonesSamples {
             )
 
     /**
-     * States beside [all]: saving (`saving`), a failed save (`saveFailed`), imports updating the max heart rate (`autoUpdate`), and no
-     * threshold power, so no power zones (`missing`).
+     * States beside [all]: saving (`saving`), a failed save (`saveFailed`), imports updating the max heart rate (`autoUpdate`), no
+     * threshold power, so no power zones (`missing`), nothing changed (`unchanged`), and Back asking before dropping the change
+     * (`confirmDiscard`).
      */
     val variants: Map<String, ZonesState>
         get() {
@@ -597,6 +600,8 @@ object ZonesSamples {
                 "saveFailed" to loaded.copy(error = UiError(UiError.Kind.SaveZones)),
                 "autoUpdate" to loaded.copy(autoUpdate = persistentSetOf(Threshold.MAX_HEART_RATE)),
                 "missing" to loaded.copy(functionalThresholdPower = textFieldStateOf(), powerZones = null),
+                "unchanged" to loaded.copy(changes = persistentListOf()),
+                "confirmDiscard" to loaded.copy(confirmDiscard = true),
             )
         }
 }
@@ -625,6 +630,9 @@ object SportZonesSamples {
             content = content,
             saving = false,
             error = null,
+            // A new sport's pace and threshold heart rate, entered and not yet saved.
+            changes =
+                persistentListOf(ZoneTexts.thresholdName(ZoneThreshold.Pace), ZoneTexts.thresholdName(ZoneThreshold.ThresholdHeartRate)),
             eventSink = {},
         )
 
@@ -639,21 +647,23 @@ object SportZonesSamples {
 
     /**
      * States beside [all]: running saved with its own pace zones and max heart rate, so it can be removed (`saved`), swimming per 100 m
-     * (`swim`), saving (`saving`) and a failed save (`saveFailed`).
+     * (`swim`), saving (`saving`), a failed save (`saveFailed`), Back asking before dropping the changes (`confirmDiscard`), and Remove
+     * asking first (`confirmRemove`).
      */
     val variants: Map<String, SportZonesState>
         get() {
             val loaded = state(ContentStates.loaded(Unit))
             val run = training.copy(thresholdHeartRate = 172, maxHeartRate = 188, thresholdSpeed = RUN_THRESHOLD_SPEED)
             val swimming = training.copy(thresholdSpeed = SWIM_THRESHOLD_SPEED)
+            val saved =
+                loaded.copy(
+                    maxHeartRate = textFieldStateOf("188"),
+                    heartRateZones = Zones.compute(ZoneModels.defaultHeartRate, run)?.toImmutableList(),
+                    speedZones = Zones.compute(ZoneModels.frielRunningPace, run)?.toImmutableList(),
+                    saved = true,
+                )
             return mapOf(
-                "saved" to
-                    loaded.copy(
-                        maxHeartRate = textFieldStateOf("188"),
-                        heartRateZones = Zones.compute(ZoneModels.defaultHeartRate, run)?.toImmutableList(),
-                        speedZones = Zones.compute(ZoneModels.frielRunningPace, run)?.toImmutableList(),
-                        saved = true,
-                    ),
+                "saved" to saved,
                 "swim" to
                     loaded.copy(
                         sport = Sport.SWIM,
@@ -666,6 +676,8 @@ object SportZonesSamples {
                     ),
                 "saving" to loaded.copy(saving = true),
                 "saveFailed" to loaded.copy(error = UiError(UiError.Kind.SaveZones)),
+                "confirmDiscard" to loaded.copy(confirmDiscard = true),
+                "confirmRemove" to saved.copy(confirmRemove = true),
             )
         }
 }

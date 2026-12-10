@@ -112,7 +112,8 @@ enum ZoneRows {
                 ZoneRows.zones(zones, model: model, kind: kind, paceUnit: paceUnit)
             } label: {
                 StripLabel(
-                    Text(ZoneTexts.shared.heading(kind: kind)), summary: Text(ZoneTexts.shared.kindSummary(model: model, zones: zones)))
+                    Text(ZoneTexts.shared.heading(kind: kind)),
+                    summary: Text(ZoneTexts.shared.kindSummary(model: model, zones: zones, open: isExpanded)))
             }
         }
     }

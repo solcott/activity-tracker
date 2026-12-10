@@ -22,7 +22,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
@@ -32,6 +31,7 @@ import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.ActivityForm
 import io.github.solcott.activitytracker.app.ui.ActivityFormSport
 import io.github.solcott.activitytracker.app.ui.ErrorText
+import io.github.solcott.activitytracker.app.ui.FormScaffold
 import io.github.solcott.activitytracker.app.ui.LiveMap
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.MapSheetDetent
@@ -44,15 +44,10 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppHeartStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMapButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMapSurface
-import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStatusPill
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.GpsGlyph
 import io.github.solcott.activitytracker.app.ui.adaptive.HeartGlyph
-import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
-import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.rememberMapSheetState
 import io.github.solcott.activitytracker.app.ui.rememberPhotoPicks
 import io.github.solcott.activitytracker.app.ui.string
@@ -232,55 +227,44 @@ internal fun MapAction(icon: AppIcon, label: String, onClick: () -> Unit, enable
 
 /**
  * The Save step: the shared activity form for the recording (its map and figures, the photos taken on the way, and the sport, title and
- * description, gear and who sees it), Save in the bar; back returns to the Finish question.
+ * description, gear and who sees it), and [PublishBar] at the bottom saying what it saves beside Save; back returns to the Finish question.
  */
 @Composable
 internal fun SaveStep(state: RecordState, modifier: Modifier = Modifier) {
-    val scrollBehavior = rememberAppTopBarScrollBehavior()
     val units = LocalUnitSystem.current
-    AppScaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection).testTag(RecordTags.SAVE_STEP),
-        topBar = {
-            AppTopBar(
-                title = RecordTexts.saveStepTitle.string(),
-                onBack = { state.eventSink(RecordEvent.Back) },
-                scrollBehavior = scrollBehavior,
-                actions = {
-                    AppTextButton(onClick = { state.eventSink(RecordEvent.Save) }, enabled = state.enabled(RecordAction.Save)) {
-                        Text(LabelText.save(state.saving).string())
+    FormScaffold(
+        title = RecordTexts.saveStepTitle.string(),
+        onBack = { state.eventSink(RecordEvent.Back) },
+        publishes = state,
+        onPublish = { state.eventSink(RecordEvent.Save) },
+        modifier = modifier.testTag(RecordTags.SAVE_STEP),
+    ) {
+        state.error?.let { ErrorText(it) }
+        ActivityForm(
+            title = state.title,
+            titlePlaceholder = null,
+            details = state.details,
+            sport = ActivityFormSport(LabelText.activityType(state.type.selected), locked = true, type = state.type.selected),
+            figures = RecordTexts.finishSummary(state, units).toImmutableList(),
+            map =
+                state.route?.let { route ->
+                    {
+                        LiveMap(
+                            route,
+                            position = null,
+                            pins = state.photoMarks.map { it.at }.toImmutableList(),
+                            following = false,
+                            onPan = {},
+                            modifier = Modifier.fillMaxWidth().height(SAVE_MAP_HEIGHT),
+                        )
                     }
                 },
-            )
-        },
-    ) { padding ->
-        ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            state.error?.let { ErrorText(it) }
-            ActivityForm(
-                title = state.title,
-                titlePlaceholder = null,
-                details = state.details,
-                sport = ActivityFormSport(LabelText.activityType(state.type.selected), locked = true, type = state.type.selected),
-                figures = RecordTexts.finishSummary(state, units).toImmutableList(),
-                map =
-                    state.route?.let { route ->
-                        {
-                            LiveMap(
-                                route,
-                                position = null,
-                                pins = state.photoMarks.map { it.at }.toImmutableList(),
-                                following = false,
-                                onPan = {},
-                                modifier = Modifier.fillMaxWidth().height(SAVE_MAP_HEIGHT),
-                            )
-                        }
-                    },
-                gear = state.gear,
-                visibility = state.visibility,
-                enabled = !state.saving,
-            )
-            // A strap no gear is linked to yet, offered as gear as an import's devices are (gear/gear-sensors).
-            NewDevicesForm(state.newDevices, enabled = !state.saving)
-        }
+            gear = state.gear,
+            visibility = state.visibility,
+            enabled = !state.saving,
+        )
+        // A strap no gear is linked to yet, offered as gear as an import's devices are (gear/gear-sensors).
+        NewDevicesForm(state.newDevices, enabled = !state.saving)
     }
 }
 

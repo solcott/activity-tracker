@@ -93,7 +93,7 @@ struct CommentComposer: View {
     }
 }
 
-/// A subject's comments in brief (feed/comments), rows of its page's social section under its counts row (`SocialCountsRow`, which has
+/// A subject's comments in brief (feed/comments), rows of its page's social section under its action row (`CardActionRow`, which has
 /// the comment count): the first comments (two lines each), or "Loading comments…" by a spinner while they load, "View all" at the end
 /// while there are more, and "Add a comment", shaped like a field but a button. Each opens the Comments screen.
 struct CommentsPreviewRows: View {

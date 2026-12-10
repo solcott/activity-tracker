@@ -1,38 +1,32 @@
 package io.github.solcott.activitytracker.app.segment
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlexAlignItems
 import androidx.compose.foundation.layout.FlexBox
 import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.names.OriginalName
 import io.github.solcott.activitytracker.app.names.PlaceNameDialogs
 import io.github.solcott.activitytracker.app.names.PlaceNames
 import io.github.solcott.activitytracker.app.ui.ActivityMap
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.LeaderCard
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
+import io.github.solcott.activitytracker.app.ui.PlacePageLayout
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
@@ -40,35 +34,34 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
-import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
-import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
+import io.github.solcott.activitytracker.app.ui.colors
+import io.github.solcott.activitytracker.app.ui.mapSheetLead
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
 import io.github.solcott.activitytracker.lexicon.app.currentName
-import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
 /**
- * A segment: a star to keep it in the viewer's starred list, its line on a map, its original name when renamed, its length, sport group and
- * creator, what it's like now (segments/trail-reports), its community names (segments/segment-names), then the viewer's own efforts on it,
- * fastest first.
+ * A segment (segments/segment-page, ui/card-pages): its line on a map with a sheet over it, headed by its sign (kind, rating, name, status
+ * and figures), then its choices, boards, the viewer's own efforts on it fastest first, what it's like now (segments/trail-reports), its
+ * profile, trail details, community names (segments/segment-names) and credit. On a phone the sheet drags between three heights; on a wide
+ * window it is a pane beside the map. The bar holds back and a star to keep it in the viewer's starred list, with no title: the sign names
+ * it.
  */
 @CircuitInject(SegmentScreen::class, SessionScope::class)
 @Composable
 fun SegmentUi(state: SegmentState, modifier: Modifier = Modifier) {
     val segment = state.segment
-    val scrollBehavior = rememberAppTopBarScrollBehavior()
     AppScaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = modifier,
         topBar = {
             AppTopBar(
                 title = segment?.currentName.orEmpty(),
                 onBack = { state.eventSink(SegmentEvent.Back) },
-                scrollBehavior = scrollBehavior,
+                // The sign names it (ui/card-pages); the bar keeps the name for screen readers.
+                titleShown = false,
                 actions = {
                     val starred = state.starred
                     if (segment != null && starred != null) {
@@ -147,124 +140,89 @@ private fun GroupChoices(group: GroupSwitcher, eventSink: (SegmentEvent) -> Unit
 
 @Composable
 private fun Loaded(state: SegmentState, segment: SegmentView, padding: PaddingValues, onRetry: () -> Unit) {
-    val listState = rememberLazyListState()
+    val units = LocalUnitSystem.current
+    val sign = state.sign(units) ?: return
+    // A sheet over the map, or from an expanded width a pane beside it, headed by the sign (segments/segment-page).
+    PlacePageLayout(
+        sign = sign,
+        map = { m, covered -> SegmentMap(state, covered, m) },
+        list = { m, _ -> SheetList(state, segment, onRetry, m) },
+        modifier = Modifier.fillMaxSize().padding(padding),
+        lines = { SignLines(state, sign.look.colors().muted) },
+    )
+}
+
+/** The segment's line on the map filling the space, framed above what the resting sheet covers ([coveredBottom]). */
+@Composable
+private fun SegmentMap(state: SegmentState, coveredBottom: Dp, modifier: Modifier = Modifier) {
+    val line = state.polyline ?: return
+    BoxWithConstraints(modifier) {
+        ActivityMap(line, Modifier.fillMaxSize(), height = maxHeight, interactive = true, coveredBottom = coveredBottom)
+    }
+}
+
+/** The sheet under the sign, in the order segments/segment-page gives; a part with nothing to show is left out. */
+@Composable
+private fun SheetList(state: SegmentState, segment: SegmentView, onRetry: () -> Unit, modifier: Modifier = Modifier) {
     // A lift is matched but never ranked or renamed (segments/segment-lifts): no leaderboard, Mayor or names.
     val lift = state.isLift
-    val units = LocalUnitSystem.current
-    // The parts in the order segments/segment-page gives them; a part with nothing to show is left out.
-    ReadableList(listState, Modifier.fillMaxSize(), padding) { listPadding ->
-        LazyColumn(
-            Modifier.fillMaxSize(),
-            state = listState,
-            contentPadding = listPadding + PaddingValues(vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item { RefreshStatus(state.content, UiError.Kind.LoadSegment, onRetry, showProgress = state.showsRefreshProgress) }
-            state.polyline?.let { line ->
-                item { ActivityMap(line, Modifier.fillMaxWidth(), onExpand = { state.eventSink(SegmentEvent.OpenMap) }) }
-            }
-            item { Heading(state, segment) }
-            state.group?.takeIf { it.offered }?.let { group -> item { GroupChoices(group, state.eventSink) } }
-            item { Figures(state.figures(units).toImmutableList()) }
-            state.profile?.let { profile -> item { ProfileCard(profile) } }
-            // What it's like now (segments/trail-reports).
-            state.reports.card?.let { card ->
-                item { ConditionsCard(card, state.reports.eventSink, onOpenWorkday = { state.eventSink(SegmentEvent.OpenWorkday(it)) }) }
-            }
-            if (state.showsBoards) item { Boards(state) }
-            // After a recent ride, the details riders check (segments/trail-detail-suggestions).
-            state.trail.quickCheck?.let { check -> item { QuickCheckCard(check, state.trail.eventSink) } }
-            state
-                .trailGroups()
-                .takeIf { it.isNotEmpty() }
-                ?.let { groups ->
-                    item {
-                        TrailDetailGroups(groups.toImmutableList(), lastConfirmed = state.trailLastConfirmed) {
-                            state.trail.eventSink(TrailEvent.Open(it))
-                        }
-                    }
-                }
-            if (state.invitesTrailDetails || state.offersMissingDetail) {
-                item { MissingDetails(state.trail, invite = state.invitesTrailDetails) }
-            }
-            if (!lift) item { SegmentNames(state, segment) }
-            // Over the efforts' rows, whose text starts at the list's edge, with more room above it than under it.
-            item { AppSectionHeader(SegmentPageTexts.efforts(lift).string(), Modifier.padding(top = 8.dp), inset = 0.dp) }
-            if (state.efforts.isEmpty()) {
-                item { Text(SegmentPageTexts.noEfforts.string(), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            }
-            items(state.efforts, key = { "${it.activity.value} ${it.startOffset}" }) { effort ->
-                Column {
-                    EffortRow(
-                        effort,
-                        EffortTexts.date(effort).string(),
-                        onClick = { state.eventSink(SegmentEvent.OpenActivity(effort.activity)) },
-                    )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                }
-            }
-            item { Footer(state, segment) }
-        }
-    }
-}
-
-/**
- * The heading (segments/segment-page): what it is and its status, with the ski icon the activity page shows, its current name, its original
- * name when renamed, and the trails it lies on, each opening its Trail page.
- */
-@Composable
-private fun Heading(state: SegmentState, segment: SegmentView) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SegmentKindIcon(segment.record.sport, segment.record.kind)
-            Text(
-                SegmentPageTexts.heading(segment).string(),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Text(segment.currentName, style = MaterialTheme.typography.headlineSmall)
-        state.steward?.let { line -> StewardLineRow(line, onOpen = { state.eventSink(SegmentEvent.OpenClub(it)) }) }
-        state.originalName?.let { OriginalName(it) }
-        if (state.trails.isNotEmpty()) {
-            FlexBox(
-                config = {
-                    wrap(FlexWrap.Wrap)
-                    alignItems(FlexAlignItems.Center)
-                },
-            ) {
-                Text(SegmentPageTexts.onTrails.string(), style = MaterialTheme.typography.bodyMedium)
-                state.trails.forEach { trail ->
-                    AppTextButton(onClick = { state.eventSink(SegmentEvent.OpenTrail(trail.uri)) }) { Text(trail.name) }
-                }
+    LazyColumn(
+        modifier,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item { RefreshStatus(state.content, UiError.Kind.LoadSegment, onRetry, showProgress = state.showsRefreshProgress) }
+        // Who looks after it (segments/trail-updates), under the sign.
+        state.steward?.let { line -> item { StewardLineRow(line, onOpen = { state.eventSink(SegmentEvent.OpenClub(it)) }) } }
+        state.group?.takeIf { it.offered }?.let { group -> item { GroupChoices(group, state.eventSink) } }
+        // The middle sheet shows the sign and the boards, or the first effort without them (ui/card-pages).
+        if (state.showsBoards) item { Boards(state, Modifier.mapSheetLead()) }
+        // Over the efforts' rows, whose text starts at the list's edge, with more room above it than under it.
+        item { AppSectionHeader(SegmentPageTexts.efforts(lift).string(), Modifier.padding(top = 8.dp), inset = 0.dp) }
+        if (state.efforts.isEmpty()) {
+            item {
+                Text(
+                    SegmentPageTexts.noEfforts.string(),
+                    Modifier.mapSheetLead(!state.showsBoards),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
-    }
-}
-
-/** The figure row (segments/segment-page): each figure's value over its label, side by side in one card. */
-@Composable
-private fun Figures(figures: ImmutableList<SegmentFigure>) {
-    AppCard(Modifier.testTag(SEGMENT_FIGURES_TAG)) {
-        Row(Modifier.padding(vertical = 16.dp, horizontal = 4.dp)) {
-            figures.forEach { figure ->
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    AppStat(
-                        figure.value.string(),
-                        figure.label.string(),
-                        valueStyle = MaterialTheme.typography.titleMedium,
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    )
-                    figure.detail?.let {
-                        Text(it.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        itemsIndexed(state.efforts, key = { _, row -> "${row.activity.value} ${row.startOffset}" }) { index, effort ->
+            Column(Modifier.mapSheetLead(index == 0 && !state.showsBoards)) {
+                EffortRow(
+                    effort,
+                    EffortTexts.date(effort).string(),
+                    onClick = { state.eventSink(SegmentEvent.OpenActivity(effort.activity)) },
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
+        }
+        // What it's like now (segments/trail-reports).
+        state.reports.card?.let { card ->
+            item { ConditionsCard(card, state.reports.eventSink, onOpenWorkday = { state.eventSink(SegmentEvent.OpenWorkday(it)) }) }
+        }
+        state.profile?.let { profile -> item { ProfileCard(profile) } }
+        // After a recent ride, the details riders check (segments/trail-detail-suggestions).
+        state.trail.quickCheck?.let { check -> item { QuickCheckCard(check, state.trail.eventSink) } }
+        state
+            .trailGroups()
+            .takeIf { it.isNotEmpty() }
+            ?.let { groups ->
+                item {
+                    TrailDetailGroups(groups.toImmutableList(), lastConfirmed = state.trailLastConfirmed) {
+                        state.trail.eventSink(TrailEvent.Open(it))
                     }
                 }
             }
+        if (state.invitesTrailDetails || state.offersMissingDetail) {
+            item { MissingDetails(state.trail, invite = state.invitesTrailDetails) }
         }
+        if (!lift) item { SegmentNames(state, segment) }
+        item { Footer(state, segment) }
     }
 }
 
-/** The elevation profile in a card, headed by its high and low points (segments/segment-elevation). */
 @Composable
 private fun ProfileCard(profile: SegmentProfile) {
     val units = LocalUnitSystem.current
@@ -285,8 +243,9 @@ private fun ProfileCard(profile: SegmentProfile) {
  * narrow for both, and the Leaderboard card across the row when the Mayor isn't shown.
  */
 @Composable
-private fun Boards(state: SegmentState) {
+private fun Boards(state: SegmentState, modifier: Modifier = Modifier) {
     FlexBox(
+        modifier = modifier,
         config = {
             wrap(FlexWrap.Wrap)
             maxItemsInEachLine(2)
@@ -322,14 +281,17 @@ private fun LeaderboardCard(leaderboard: LeaderboardSummary?, onClick: () -> Uni
     )
 }
 
-/** The footer (segments/segment-page): who created it, its data credit, and what its status means, with Open the original. */
+/**
+ * The footer (segments/segment-page): who created it, its data credit, and what its status means, with Open the original. The status itself
+ * is on the sign.
+ */
 @Composable
 private fun Footer(state: SegmentState, segment: SegmentView) {
     Column(Modifier.padding(top = 8.dp)) {
         CreatedBy(segment.creator.handle.value)
         state.credit?.let { CreditLines(SegmentCreditTexts.lines(it).toImmutableList()) }
         PlaceStatus(
-            label = PlaceTexts.status(segment.status),
+            label = null,
             help = SegmentPageTexts.statusHelp(segment),
             offersOriginal = SegmentPageTexts.offersOriginal(segment),
             onOpenOriginal = { state.eventSink(SegmentEvent.OpenOriginal) },
@@ -337,8 +299,7 @@ private fun Footer(state: SegmentState, segment: SegmentView) {
     }
 }
 
-/** Where a test finds the figure row. */
-internal const val SEGMENT_FIGURES_TAG = "segment-figures"
+/** The pane beside the map on a wide window, headed by the sign, as the Trail page's list pane is. */
 
 /** The narrowest a board card gets before the row wraps it under the other. */
 private val BOARD_CARD_MIN_WIDTH = 160.dp

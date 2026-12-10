@@ -811,6 +811,10 @@
           "maxLength": 12,
           "items": { "type": "ref", "ref": "#diveSiteMonth" },
           "description": "One per calendar month with dives, by the dive's local date, January first."
+        },
+        "latestOn": {
+          "type": "string",
+          "description": "The local date of the newest dive used, as YYYY-MM-DD."
         }
       }
     },

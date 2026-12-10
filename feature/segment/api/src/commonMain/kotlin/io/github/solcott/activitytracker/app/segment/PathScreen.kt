@@ -10,14 +10,17 @@ import io.github.solcott.activitytracker.app.MapViewport
 import io.github.solcott.activitytracker.app.SegmentsMap
 import io.github.solcott.activitytracker.app.chart.LineChart
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.ui.StatusMark
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.GetPath
 import io.github.solcott.activitytracker.lexicon.app.OfficialPhotoView
 import io.github.solcott.activitytracker.lexicon.app.OfficialTextView
+import io.github.solcott.activitytracker.lexicon.app.PathKind
 import io.github.solcott.activitytracker.lexicon.app.PathView
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
+import io.github.solcott.activitytracker.lexicon.app.closed
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
@@ -169,8 +172,36 @@ data class PathState(
     val profile: PathProfile?
         get() = content.data.profile
 
+    /**
+     * The path's sign in [units] (segments/path-page, ui/card-pages): its look by its surface and kind, its kicker, name, official status,
+     * the levels of its listed segments, easiest first, and its figures; null before it loads.
+     */
+    fun sign(units: UnitSystem): PlaceSign? = path?.let { p ->
+        val rows =
+            content.data.items.flatMap { item ->
+                when (item) {
+                    is PathListItem.Group -> listOf(item.group)
+                    is PathListItem.Section -> item.rows
+                }
+            }
+        PlaceSign(
+            look = PlaceSignLook.of(p.trail, road = p.kind == PathKind.ROAD),
+            kicker = PathTexts.signKicker(p),
+            name = p.name,
+            status = p.officialStatus?.let { StatusMark.trail(it.closed) },
+            ratings = rows.mapNotNull { it.rating }.distinct().sorted().map(::SignRating).toImmutableList(),
+            figures = PathTexts.signFigures(p, conditions?.segments?.count { it.closed } ?: 0, units).toImmutableList(),
+        )
+    }
+
     /** The line under the path's name in [units], with the trail's climb and descent when it has a profile. */
     fun summary(units: UnitSystem): AppText? = path?.let { PathTexts.summary(it, units, profile) }
+
+    /**
+     * How much the trail climbs and descends in [units], beside the profile's heading ("2,969 ft up · 2,959 ft down"); null with no
+     * profile.
+     */
+    fun climb(units: UnitSystem): AppText? = profile?.let { AppText.dotted(PathProfileTexts.climb(it, units)) }
 
     /** The profile's heading over its chart. */
     val profileTitle: AppText

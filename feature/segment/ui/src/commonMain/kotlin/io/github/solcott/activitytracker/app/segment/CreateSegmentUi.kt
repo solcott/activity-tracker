@@ -15,6 +15,7 @@ import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.ui.ActivityMap
 import io.github.solcott.activitytracker.app.ui.EditFormScaffold
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
+import io.github.solcott.activitytracker.app.ui.PublishBar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppRangeSlider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
@@ -46,7 +47,7 @@ fun CreateSegmentUi(state: CreateSegmentState, modifier: Modifier = Modifier) {
         loadError = state.loadErrorKind,
         onRetry = { state.eventSink(CreateSegmentEvent.Retry) },
         showsSaveBar = state.showsForm,
-        saveBar = { inPane -> PublishBar(state, inPane) },
+        saveBar = { inPane -> PublishBar(state, onPublish = { state.eventSink(CreateSegmentEvent.Publish) }, inPane = inPane) },
         modifier = modifier,
     ) {
         val unavailable = state.unavailable
@@ -56,18 +57,6 @@ fun CreateSegmentUi(state: CreateSegmentState, modifier: Modifier = Modifier) {
             route != null -> Form(state, route)
         }
     }
-}
-
-@Composable
-private fun PublishBar(state: CreateSegmentState, inPane: Boolean) {
-    CreatePlacePublishBar(
-        title = CreateSegmentTexts.barTitle.string(),
-        line = CreateSegmentTexts.barLine(state, LocalUnitSystem.current).string(),
-        publishing = state.publishing,
-        enabled = state.canPublish,
-        inPane = inPane,
-        onPublish = { state.eventSink(CreateSegmentEvent.Publish) },
-    )
 }
 
 @Composable

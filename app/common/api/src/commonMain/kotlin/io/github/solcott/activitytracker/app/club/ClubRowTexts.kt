@@ -2,6 +2,8 @@ package io.github.solcott.activitytracker.app.club
 
 import io.github.solcott.activitytracker.app.people.PeopleTexts
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.ui.StatusKind
+import io.github.solcott.activitytracker.app.ui.StatusMark
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
@@ -57,6 +59,10 @@ object ClubRowTexts {
             ClubRowKind.Result,
             ClubRowKind.Invite -> null
         }
+
+    /** The badge's kind: a request's Pending is a state (a status badge); a role is a plain badge, so this is null for it. */
+    fun rowStatus(club: ClubViewBasic, kind: ClubRowKind): StatusMark? =
+        rowBadge(club, kind)?.takeIf { kind == ClubRowKind.Requested }?.let { StatusMark(it, StatusKind.Pending) }
 
     /** What a club row reads as, one element (design D9): its name, its badge, then its line. */
     fun rowLabel(club: ClubViewBasic, kind: ClubRowKind, units: UnitSystem, ranked: Boolean): AppText =

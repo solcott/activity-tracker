@@ -3,7 +3,7 @@ package io.github.solcott.activitytracker.app.divesite
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.segment.PlaceTexts
 import io.github.solcott.activitytracker.app.segment.SegmentCreditTexts
-import io.github.solcott.activitytracker.app.segment.SegmentFigure
+import io.github.solcott.activitytracker.app.segment.SignFigure
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.StatText
@@ -20,19 +20,39 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentSource
  */
 object DiveSitePageTexts {
     /** The line over the name: "Dive site · Active", or the status of a site that isn't active ("Dive site · Proposed"). */
-    fun eyebrow(site: DiveSiteView): AppText =
-        AppText.dotted(AppText.named("dive_site_kind"), PlaceTexts.status(site.status) ?: AppText.named("segment_status_active"))
+    fun eyebrow(site: DiveSiteView): AppText = AppText.dotted(AppText.named("dive_site_kind"), PlaceTexts.statusLabel(site.status))
 
     /**
-     * The figures card in [units]: Radius, then Dives (the [conditions]' count) and Deepest (their greatest depth), each left out when
-     * unknown.
+     * The dive sign's figures in [units] (dive-sites/site-records): Deepest (the [conditions]' greatest depth), Dives (their count) and
+     * Water (their median temperature), each left out when unknown.
      */
-    fun figures(site: DiveSiteView, conditions: DiveSiteConditions?, units: UnitSystem): List<SegmentFigure> =
+    fun signFigures(conditions: DiveSiteConditions?, units: UnitSystem): List<SignFigure> =
         listOfNotNull(
-            SegmentFigure(StatText.elevation(site.record.radius.toDouble(), units), AppText.named("dive_site_figure_radius")),
-            conditions?.let { SegmentFigure(AppText.whole(it.dives), AppText.named("dive_site_figure_dives")) },
-            conditions?.maxDepth?.let { SegmentFigure(meters(it, units), AppText.named("dive_site_figure_deepest")) },
+            conditions?.maxDepth?.let { SignFigure(meters(it, units), AppText.named("dive_site_figure_deepest")) },
+            conditions?.let { SignFigure(AppText.whole(it.dives), AppText.named("dive_site_figure_dives")) },
+            conditions?.medianTemperature?.let { SignFigure(StatText.temperature(it, units), AppText.named("dive_site_figure_water")) },
         )
+
+    /**
+     * The Conditions card's figures in [units] (dive-sites/site-conditions): the median water temperature, visibility and typical depth,
+     * each left out when no dive recorded it; empty without [conditions].
+     */
+    fun conditionFigures(conditions: DiveSiteConditions?, units: UnitSystem): List<SignFigure> =
+        conditions
+            ?.let { c ->
+                listOfNotNull(
+                    c.medianTemperature?.let { SignFigure(StatText.temperature(it, units), AppText.named("dive_site_figure_water")) },
+                    c.medianVisibility?.let { SignFigure(meters(it, units), AppText.named("dive_site_figure_visibility")) },
+                    c.medianMaxDepth?.let { SignFigure(meters(it, units), AppText.named("dive_site_figure_typical")) },
+                )
+            }
+            .orEmpty()
+
+    /** The photo strip's heading. */
+    val photosTitle: AppText = AppText.named("dive_site_photos")
+
+    /** The photo strip's count of photos beyond those shown: "+9"; null when it shows them all. */
+    fun morePhotos(more: Int): AppText? = more.takeIf { it > 0 }?.let { AppText.named("dive_site_more_photos", AppText.whole(it)) }
 
     /** The Conditions strip's title. */
     val conditionsTitle: AppText = AppText.named("dive_site_conditions")
@@ -54,9 +74,6 @@ object DiveSitePageTexts {
 
     /** The Conditions strip with nothing to open. */
     val conditionsNone: AppText = AppText.named("dive_site_conditions_none")
-
-    /** Whether the Conditions strip opens: the site has conditions. */
-    fun offersConditions(conditions: DiveSiteConditions?): Boolean = conditions != null
 
     /**
      * Opened, a row per month (month, water, visibility, dives) when more than one month has dives; else none, and the range lines show.
@@ -125,7 +142,6 @@ object DiveSitePageTexts {
 
 /** The strips of a dive site's page, which open one at a time. */
 enum class DiveSiteStrip {
-    Conditions,
     Names,
     About,
 }

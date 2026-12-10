@@ -4,12 +4,14 @@ import co.touchlab.kermit.Logger
 import com.slack.circuit.test.FakeNavigator
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.divesite.DiveSiteEvent
+import io.github.solcott.activitytracker.app.divesite.DiveSitePhoto
 import io.github.solcott.activitytracker.app.divesite.DiveSitePresenter
 import io.github.solcott.activitytracker.app.divesite.DiveSiteRegularsEvent
 import io.github.solcott.activitytracker.app.divesite.DiveSiteRegularsPresenter
 import io.github.solcott.activitytracker.app.divesite.DiveSiteRegularsScreen
 import io.github.solcott.activitytracker.app.divesite.DiveSiteScreen
 import io.github.solcott.activitytracker.app.divesite.DiveSiteStrip
+import io.github.solcott.activitytracker.app.media.MediaGalleryScreen
 import io.github.solcott.activitytracker.app.names.PlaceNameEvent
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
@@ -190,27 +192,12 @@ class DiveSitePresenterTest {
         presenterTestOf({ DiveSitePresenter(screen, FakeNavigator(screen), sites, names) }) {
             val loaded = awaitUntil { it.site != null && it.conditions != null }
             assertNull(loaded.openStrip, "all closed on arrival")
-            loaded.eventSink(DiveSiteEvent.ToggleStrip(DiveSiteStrip.Conditions))
-            awaitUntil { it.openStrip == DiveSiteStrip.Conditions }.eventSink(DiveSiteEvent.ToggleStrip(DiveSiteStrip.Names))
+            loaded.eventSink(DiveSiteEvent.ToggleStrip(DiveSiteStrip.About))
+            awaitUntil { it.openStrip == DiveSiteStrip.About }.eventSink(DiveSiteEvent.ToggleStrip(DiveSiteStrip.Names))
             val names = awaitUntil { it.openStrip == DiveSiteStrip.Names }
-            assertFalse(names.isOpen(DiveSiteStrip.Conditions), "opening Names closes Conditions")
+            assertFalse(names.isOpen(DiveSiteStrip.About), "opening Names closes About")
             names.eventSink(DiveSiteEvent.ToggleStrip(DiveSiteStrip.Names))
             assertNull(awaitUntil { it.openStrip == null }.openStrip)
-            cancelAndIgnoreRemainingEvents()
-        }
-    }
-
-    @Test
-    fun conditionsDoNotOpenWithoutConditions() = runTest {
-        conditions = null
-        val sites = sites()
-        presenterTestOf({ DiveSitePresenter(screen, FakeNavigator(screen), sites, names) }) {
-            val loaded = awaitUntil { it.site != null && it.regulars != null }
-            assertFalse(loaded.offersConditionsStrip)
-            loaded.eventSink(DiveSiteEvent.ToggleStrip(DiveSiteStrip.Conditions))
-            loaded.eventSink(DiveSiteEvent.ToggleStrip(DiveSiteStrip.About))
-            val about = awaitUntil { it.openStrip != null }
-            assertEquals(DiveSiteStrip.About, about.openStrip, "Conditions was refused")
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -227,6 +214,19 @@ class DiveSitePresenterTest {
             navigator.awaitNextScreen()
             // Retained with the record, which the return shows again, and never saved, so a new visit starts closed.
             assertEquals(DiveSiteStrip.Names, open.openStrip)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun tappingAPhotoOpensItInItsDivesGallery() = runTest {
+        val sites = sites()
+        val navigator = FakeNavigator(screen)
+        presenterTestOf({ DiveSitePresenter(screen, navigator, sites, names) }) {
+            val loaded = awaitUntil { it.site != null && it.dives.items.isNotEmpty() }
+            val photo = DiveSitePhoto(loaded.dives.items.first().uri, index = 2, url = "https://appview.example/p.webp", alt = null)
+            loaded.eventSink(DiveSiteEvent.OpenPhoto(photo))
+            assertEquals(MediaGalleryScreen(photo.dive.value, 2), navigator.awaitNextScreen())
             cancelAndIgnoreRemainingEvents()
         }
     }

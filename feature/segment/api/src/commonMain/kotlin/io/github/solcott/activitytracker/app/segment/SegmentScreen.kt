@@ -7,6 +7,7 @@ import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.RouteMap
 import io.github.solcott.activitytracker.app.chart.LineChart
 import io.github.solcott.activitytracker.app.names.PlaceNameFields
+import io.github.solcott.activitytracker.app.names.PlaceNameTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.units.UnitSystem
@@ -24,6 +25,7 @@ import io.github.solcott.uistate.ContentState
 import kotlin.math.abs
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 
 /**
  * The segment at [uri] (segments/segment-efforts): its line, name, length and sport group, and the viewer's own efforts on it. [board] is
@@ -138,7 +140,23 @@ data class SegmentState(
         get() = trail.missing.isNotEmpty() && !invitesTrailDetails
 
     /** The figure row in [units] (segments/segment-page); empty before the segment loads. */
-    fun figures(units: UnitSystem): List<SegmentFigure> = segment?.let { SegmentPageTexts.figures(it, profile, units) }.orEmpty()
+    fun figures(units: UnitSystem): List<SignFigure> = segment?.let { SegmentPageTexts.figures(it, profile, units) }.orEmpty()
+
+    /**
+     * The segment's sign in [units] (segments/segment-page, ui/card-pages): its look by its surface, its kicker, name and status, its
+     * rating's shape, and its figure row; null before it loads.
+     */
+    fun sign(units: UnitSystem): PlaceSign? = segment?.let { s ->
+        PlaceSign(
+            look = PlaceSignLook.of(s.trail, road = false),
+            kicker = SegmentPageTexts.signKicker(s),
+            name = s.currentName,
+            status = PlaceSign.statusMark(s.status),
+            ratings = listOfNotNull(TrailRating.of(s)).map(::SignRating).toImmutableList(),
+            figures = figures(units).take(PlaceSign.MAX_FIGURES).toImmutableList(),
+            original = originalName?.let(PlaceNameTexts::originally),
+        )
+    }
 
     /** [trails] as a plain list, a copy, for Swift. */
     val shownTrails: List<SegmentTrail>
