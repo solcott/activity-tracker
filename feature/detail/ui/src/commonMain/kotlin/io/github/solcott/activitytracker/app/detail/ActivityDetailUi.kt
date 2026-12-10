@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.app.detail
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -24,17 +23,22 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
@@ -45,7 +49,6 @@ import io.github.solcott.activitytracker.app.interactions.LikersList
 import io.github.solcott.activitytracker.app.media.MediaMosaic
 import io.github.solcott.activitytracker.app.media.mediaItems
 import io.github.solcott.activitytracker.app.report.ReportingHost
-import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.ui.ActivityMap
 import io.github.solcott.activitytracker.app.ui.ActivityTypeIcon
 import io.github.solcott.activitytracker.app.ui.CardAction
@@ -56,11 +59,11 @@ import io.github.solcott.activitytracker.app.ui.CountTap
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.HiddenCard
 import io.github.solcott.activitytracker.app.ui.LikeAction
+import io.github.solcott.activitytracker.app.ui.LocalClock
+import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.MOSAIC_HEIGHT
 import io.github.solcott.activitytracker.app.ui.MediaMosaicUi
-import io.github.solcott.activitytracker.app.ui.ModerationNotice
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
-import io.github.solcott.activitytracker.app.ui.VisibilityBadge
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
@@ -70,15 +73,13 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppVerticalScrollbar
 import io.github.solcott.activitytracker.app.ui.adaptive.CardsMaxWidth
-import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
 import io.github.solcott.activitytracker.app.ui.adaptive.SidePaneWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.TwoUpCardsMinWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
-import io.github.solcott.activitytracker.app.ui.adaptive.highlight
-import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
+import io.github.solcott.activitytracker.app.ui.adaptive.rememberHeadlineGone
 import io.github.solcott.activitytracker.app.ui.rememberFileHandOff
 import io.github.solcott.activitytracker.app.ui.shownNameLabel
 import io.github.solcott.activitytracker.app.ui.string
@@ -86,25 +87,27 @@ import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.moderation.ModerationDecision
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.activityType
-import io.github.solcott.activitytracker.lexicon.app.visibilityOrPublic
 import io.github.solcott.uistate.ContentState
-import kotlinx.collections.immutable.ImmutableList
+import kotlin.math.roundToInt
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.launch
 
 @CircuitInject(ActivityDetailScreen::class, SessionScope::class)
 @Composable
 fun ActivityDetailUi(state: ActivityDetailState, modifier: Modifier = Modifier) {
     val scrollBehavior = rememberAppTopBarScrollBehavior()
+    val headline = remember { PageHeadline() }
     AppScaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            // The bar names the activity and its sport once it has loaded, so it stays named as the page scrolls.
+            // The logbook panel names the page; the bar takes its sport and title once the panel's title has scrolled away (ui/card-pages).
             val shown = state.content.data?.activity
             AppTopBar(
                 title = (shown?.let(ActivityPageTexts::heading) ?: ActivityPageTexts.title).string(),
-                subtitle = shown?.let(ActivityPageTexts::typeLine)?.string(),
                 onBack = { state.eventSink(ActivityDetailEvent.Back) },
                 scrollBehavior = scrollBehavior,
+                titleShown = shown == null || headline.gone,
+                titleIcon = shown?.let { activity -> { ActivityTypeIcon(activity.record.activityType, Modifier.size(20.dp)) } },
                 actions = {
                     val loaded = state.content.data
                     loaded?.let { ManageMenu(it) }
@@ -116,7 +119,7 @@ fun ActivityDetailUi(state: ActivityDetailState, modifier: Modifier = Modifier) 
         val retry = { state.eventSink(ActivityDetailEvent.Retry) }
         ContentStateLayout(state.content, UiError.Kind.LoadActivity, retry, contentPadding = padding) { page ->
             // Built whenever the activity has loaded.
-            page?.let { LoadedContent(it, state.content, padding) }
+            page?.let { LoadedContent(it, state.content, padding, headline) }
         }
     }
 }
@@ -142,6 +145,7 @@ private fun LoadedContent(
     state: ActivityDetailPage,
     content: ContentState<*>,
     contentPadding: PaddingValues,
+    headline: PageHeadline,
     modifier: Modifier = Modifier,
 ) {
     ReportingHost(state.reporting)
@@ -167,13 +171,17 @@ private fun LoadedContent(
     var editing by rememberSaveable(combined) { mutableStateOf(false) }
     val editMembers = if (state.manage != null) ({ editing = true }) else null
     val carry = remember { PageScrollCarry() }
+    val now = LocalClock.current.now()
+    val zone = LocalTimeZone.current
+    val logbook = remember(state, zone) { LogbookTexts.of(state, now, zone) }
     WithWindowWidth(modifier.fillMaxSize()) { width ->
         // Nothing will fill a cards column without panes, so the summary is the page: the medium layout, centred at a readable width.
         // One branch for the column at every width, so its list keeps its place between them.
         if (width == WindowWidth.Expanded && state.panesCards) {
-            PanedPage(state, content, contentPadding, carry, editMembers)
+            PanedPage(state, logbook, content, contentPadding, carry, headline, editMembers)
         } else {
-            ColumnPage(state, content, contentPadding, if (width == WindowWidth.Expanded) WindowWidth.Medium else width, carry, editMembers)
+            val columnWidth = if (width == WindowWidth.Expanded) WindowWidth.Medium else width
+            ColumnPage(state, logbook, content, contentPadding, columnWidth, carry, headline, editMembers)
         }
     }
     if (editing && combined) {
@@ -183,31 +191,44 @@ private fun LoadedContent(
 }
 
 /**
- * Under 840dp: one list (feed/activity-page-layout). Compact windows stack the mosaic, header, hero, likes and comments card, training
- * load, the cards in the sport's order (the lead open, the rest as strips, tables five rows long), segments, lifts and the All data row;
- * medium ones put the mosaic and the hero side by side and set the strips two to a row. Once the mosaic scrolls away, chips for the page's
- * sections stick under the bar. A wider window lays out the medium page too, in a centred readable column, once it knows it has no charts,
- * segments or lifts to set beside a pane ([ActivityDetailPage.panesCards]).
+ * Under 840dp: one list (feed/activity-page-layout). Compact windows stack the mosaic, the logbook panel, the owner's lines about the
+ * recording, the likes and comments card, training load, the cards in the sport's order (the lead open, the rest as strips, tables five
+ * rows long), segments, lifts and the All data row; medium ones put the mosaic and the panel side by side and set the strips two to a row.
+ * Once the panel scrolls away, the section bar sticks under the bar. A wider window lays out the medium page too, in a centred readable
+ * column, once it knows it has no charts, segments or lifts to set beside a pane ([ActivityDetailPage.panesCards]).
  */
 @Composable
 private fun ColumnPage(
     state: ActivityDetailPage,
+    logbook: ActivityLogbook,
     content: ContentState<*>,
     contentPadding: PaddingValues,
     width: WindowWidth,
     carry: PageScrollCarry,
+    headline: PageHeadline,
     editMembers: (() -> Unit)?,
 ) {
     val page = state.page
     val medium = width == WindowWidth.Medium
     val rows = cardRows(state, if (medium) 2 else 1)
     val offersData = ActivityDataTexts.offered(state.data)
-    // Every item's key, in the list's order, so a chip finds the item it scrolls to.
+    // Every item's key, in the list's order, so a section finds the item it scrolls to.
     val keys = pageKeys(state, rows, medium, offersData)
     // Started where the paned page was, when the window has just narrowed past 840dp.
     val listState = rememberSaveable(saver = LazyListState.Saver) { carry.intoColumn(keys) }
     carry.column(listState, keys)
     val tops = remember { CardTops() }
+    // The panel's item: the overview's on a medium window, where it sits beside the mosaic.
+    val panelIndex = keys.indexOf(if (medium) PageJump.OVERVIEW else PANEL_KEY)
+    val title = remember { TitlePlace() }
+    val coveredTop = with(LocalDensity.current) { contentPadding.calculateTopPadding().roundToPx() }
+    val gone = rememberHeadlineGone(listState, panelIndex, title.bottom, coveredTop)
+    SideEffect { headline.source = gone }
+    val scope = rememberCoroutineScope()
+    val onJump = { key: String ->
+        keys.indexOf(key).takeIf { it >= 0 }?.let { scope.launch { listState.animateScrollToItem(it) } }
+        Unit
+    }
     Box(Modifier.fillMaxSize()) {
         ReadableList(listState, Modifier.fillMaxSize(), contentPadding) { listPadding ->
             LazyColumn(
@@ -223,15 +244,15 @@ private fun ColumnPage(
                 }
                 if (medium) {
                     item(key = PageJump.OVERVIEW) {
-                        Column {
+                        Column(title.item) {
                             refresh()
+                            // The panel beside the mosaic, or alone across the column when there's no mosaic.
                             Row(horizontalArrangement = Arrangement.spacedBy(ITEM_GAP)) {
-                                PageMedia(state, Modifier.weight(1f), height = MEDIUM_MOSAIC_HEIGHT)
-                                HeroCard(page.hero, Modifier.weight(1f))
+                                if (hasMedia(state)) PageMedia(state, Modifier.weight(1f), height = MEDIUM_MOSAIC_HEIGHT)
+                                LogbookPanel(state, logbook, onJump, Modifier.weight(1f), onTitleLayout = title::placed)
                             }
                         }
                     }
-                    item(key = "header") { Header(state, editMembers) }
                 } else {
                     item(key = PageJump.OVERVIEW) {
                         Column {
@@ -239,14 +260,14 @@ private fun ColumnPage(
                             PageMedia(state)
                         }
                     }
-                    item(key = "header") { Header(state, editMembers) }
-                    item(key = "hero") { HeroCard(page.hero) }
+                    item(key = PANEL_KEY) { LogbookPanel(state, logbook, onJump, title.item, onTitleLayout = title::placed) }
                 }
+                if (ActivityPageTexts.showsManageLines(state)) item(key = MANAGE_KEY) { ManageLines(state, editMembers) }
                 item(key = "social") {
                     if (state.sharedFrom != null) SharedFrom(state, onBringIn = { state.eventSink(ActivityDetailEvent.BringIn) })
                     else Social(state)
                 }
-                if (state.showsGroup) item(key = "group") { TogetherWith(state) }
+                if (state.showsGroup) item(key = PageJump.GROUP) { TogetherWith(state) }
                 item(key = "trainingLoad") { TrainingLoadCard(page.trainingLoad) }
                 if (rows.isNotEmpty()) item(key = CARDS_KEY) { CardGrid(state, rows, inPane = false, tops) }
                 segments(state)
@@ -254,7 +275,7 @@ private fun ColumnPage(
                 if (offersData) item(key = PageJump.ALL_DATA) { AllDataRow(state, inPane = false) }
             }
         }
-        // A card's chip scrolls to its place in the cards' item.
+        // A card's section scrolls to its place in the cards' item.
         val positionOf = { jump: PageJump ->
             val card = jump.card
             if (card == null) keys.indexOf(jump.key).takeIf { it >= 0 }?.let { JumpPosition(it) }
@@ -263,7 +284,7 @@ private fun ColumnPage(
         StickyJumps(
             state,
             listState,
-            keys.indexOf(PageJump.OVERVIEW),
+            gone.value,
             positionOf,
             Modifier.align(Alignment.TopCenter).padding(top = contentPadding.calculateTopPadding()),
         )
@@ -271,16 +292,19 @@ private fun ColumnPage(
 }
 
 /**
- * From 840dp: a side pane with the mosaic, header, hero, likes and comments card, Together with, training load and the All data row (or All
- * data itself, once opened there), scrolling on its own so it stays in view, beside the cards, their strips two to a row once their pane
- * has room. Only while it has cards or may still get them ([ActivityDetailPage.panesCards]).
+ * From 840dp: a side pane with the mosaic, the logbook panel, the owner's lines about the recording, the likes and comments card, Together
+ * with, training load and the All data row (or All data itself, once opened there), scrolling on its own so it stays in view, beside the
+ * cards, their strips two to a row once their pane has room. Only while it has cards or may still get them
+ * ([ActivityDetailPage.panesCards]).
  */
 @Composable
 private fun PanedPage(
     state: ActivityDetailPage,
+    logbook: ActivityLogbook,
     content: ContentState<*>,
     contentPadding: PaddingValues,
     carry: PageScrollCarry,
+    headline: PageHeadline,
     editMembers: (() -> Unit)?,
 ) {
     val page = state.page
@@ -292,6 +316,22 @@ private fun PanedPage(
     val cardsState = rememberSaveable(saver = LazyListState.Saver) { carry.intoCards(cardsKeys) }
     carry.paned(paneState, paneKeys, cardsState, cardsKeys)
     val padding = contentPadding + PaddingValues(CARD_PADDING)
+    // The pane scrolls on its own, so its place decides the bar's title; with All data open there, the panel is gone.
+    val title = remember { TitlePlace() }
+    val coveredTop = with(LocalDensity.current) { contentPadding.calculateTopPadding().roundToPx() }
+    val paneGone = rememberHeadlineGone(paneState, paneKeys.indexOf(PANEL_KEY), title.bottom, coveredTop)
+    val dataOpen = remember { mutableStateOf(true) }
+    SideEffect { headline.source = if (state.allData != null) dataOpen else paneGone }
+    val scope = rememberCoroutineScope()
+    val onJump = { key: String ->
+        val inCards = cardsKeys.indexOf(key)
+        val inPane = paneKeys.indexOf(key)
+        when {
+            inCards >= 0 -> scope.launch { cardsState.animateScrollToItem(inCards) }
+            inPane >= 0 -> scope.launch { paneState.animateScrollToItem(inPane) }
+        }
+        Unit
+    }
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.Center) {
         Box(Modifier.width(SidePaneWidth).fillMaxHeight()) {
             val allData = state.allData
@@ -320,13 +360,13 @@ private fun PanedPage(
                         RefreshStatus(content, UiError.Kind.LoadActivity, onRetry = { state.eventSink(ActivityDetailEvent.Retry) })
                     }
                     item(key = MEDIA_KEY) { PageMedia(state) }
-                    item(key = "header") { Header(state, editMembers) }
-                    item(key = "hero") { HeroCard(page.hero) }
+                    item(key = PANEL_KEY) { LogbookPanel(state, logbook, onJump, title.item, onTitleLayout = title::placed) }
+                    if (ActivityPageTexts.showsManageLines(state)) item(key = MANAGE_KEY) { ManageLines(state, editMembers) }
                     item(key = "social") {
                         if (state.sharedFrom != null) SharedFrom(state, onBringIn = { state.eventSink(ActivityDetailEvent.BringIn) })
                         else Social(state)
                     }
-                    if (state.showsGroup) item(key = "group") { TogetherWith(state) }
+                    if (state.showsGroup) item(key = PageJump.GROUP) { TogetherWith(state) }
                     item(key = "trainingLoad") { TrainingLoadCard(page.trainingLoad) }
                     if (offersData) item(key = PageJump.ALL_DATA) { AllDataRow(state, inPane = true) }
                 }
@@ -357,47 +397,12 @@ private fun PanedPage(
 private val MEDIUM_MOSAIC_HEIGHT = 240.dp
 
 /**
- * Who, when and what: the author, the club event it was at, the start, the title and type, the dive site and description, the other
- * recordings, and what an action reported.
+ * The owner's lines about the recording, right after the logbook panel: the other recordings or the activity it's one of, the members or
+ * the combined activity it's in, the combine suggestion, and what an action reported.
  */
 @Composable
-private fun Header(state: ActivityDetailPage, editMembers: (() -> Unit)?, modifier: Modifier = Modifier) {
-    val record = state.activity.record
-    val activity = state.activity
+private fun ManageLines(state: ActivityDetailPage, editMembers: (() -> Unit)?, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        ModerationNotice(
-            remember(activity, state.isOwn) { ModerationDecision.of(activity.labels, activity.author.labels, state.isOwn) },
-            state.isOwn,
-            warn = ModerationDecision.warnOf(activity.labels, activity.author.labels),
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                state.activity.author.shownName,
-                Modifier.highlight(placement = HighlightPlacement.Bleed)
-                    .clickable(role = Role.Button) { state.eventSink(ActivityDetailEvent.OpenAuthor) }
-                    .highlightInset(compact = true),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            VisibilityBadge(state.activity.visibilityOrPublic)
-        }
-        ClubEventLine(state)
-        StartLine(state.page.start)
-        Text(ActivityPageTexts.heading(activity).string(), style = MaterialTheme.typography.headlineSmall)
-        val device = ActivityPageTexts.deviceLine(activity)
-        ActivityPageTexts.typeLine(activity)?.let { type ->
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                ActivityTypeIcon(record.activityType, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(
-                    type.string(),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                device?.let { DeviceText(it.string(), Modifier.weight(1f, fill = false)) }
-            }
-        } ?: device?.let { DeviceText(it.string()) }
-        DiveSiteLine(state, Modifier.padding(top = 2.dp))
-        record.description?.let { Text(it, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium) }
         Recordings(state.activity, onOpen = { state.eventSink(ActivityDetailEvent.OpenActivity(it)) })
         Members(state.activity, onOpen = { state.eventSink(ActivityDetailEvent.OpenActivity(it)) }, onEdit = editMembers)
         state.combineSuggestion?.takeIf { !it.asPrompt }?.let { CombineSuggestionBanner(it, state.eventSink) }
@@ -405,6 +410,13 @@ private fun Header(state: ActivityDetailPage, editMembers: (() -> Unit)?, modifi
         state.routeError?.let { ErrorText(it) }
         ActivityPageTexts.notices(state).forEach { Text(it.string(), style = MaterialTheme.typography.bodySmall) }
     }
+}
+
+/** Whether the page has a mosaic: a route or photos. */
+@Composable
+private fun hasMedia(state: ActivityDetailPage): Boolean {
+    val media = remember(state.activity) { state.activity.mediaItems() }
+    return remember(media, state.route) { MediaMosaic.of(state.route != null, media.size) } != null
 }
 
 /**
@@ -445,13 +457,6 @@ private fun PageMedia(state: ActivityDetailPage, modifier: Modifier = Modifier, 
         )
         state.page.mapMark?.let { CategoryLock(DetailCategory.MAP, it) }
     }
-}
-
-/** The hero figures in a hairline card; nothing when there are none. */
-@Composable
-private fun HeroCard(figures: ImmutableList<Figure>, modifier: Modifier = Modifier) {
-    if (figures.isEmpty()) return
-    AppCard(modifier) { HeroRow(figures, Modifier.padding(CARD_PADDING)) }
 }
 
 /**
@@ -503,15 +508,32 @@ private fun Actions(state: ActivityDetailPage) {
     )
 }
 
-/** What recorded the activity, muted beside its type (or alone under an untitled heading), cut short when it doesn't fit. */
-@Composable
-private fun DeviceText(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text,
-        modifier,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
+/** The logbook panel's item, and the owner's lines about the recording after it. */
+internal const val PANEL_KEY = "panel"
+internal const val MANAGE_KEY = "manage"
+
+/** Whether the bar shows the page's title: the page in view says, by the panel's title having scrolled away ([rememberHeadlineGone]). */
+@Stable
+internal class PageHeadline {
+    var source: State<Boolean>? by mutableStateOf(null)
+
+    val gone: Boolean
+        get() = source?.value ?: false
+}
+
+/** Where the logbook panel's title ends in its list item, for [rememberHeadlineGone]: [item] marks the item's root, [placed] the title. */
+@Stable
+internal class TitlePlace {
+    private var root: LayoutCoordinates? = null
+
+    /** Pixels from the item's top to the title's bottom; null until laid out. */
+    var bottom: Int? by mutableStateOf(null)
+        private set
+
+    val item: Modifier = Modifier.onPlaced { root = it }
+
+    fun placed(title: LayoutCoordinates) {
+        val item = root?.takeIf { it.isAttached } ?: return
+        bottom = (item.localPositionOf(title, Offset.Zero).y + title.size.height).roundToInt()
+    }
 }

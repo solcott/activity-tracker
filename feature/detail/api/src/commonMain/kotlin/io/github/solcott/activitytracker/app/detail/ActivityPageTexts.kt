@@ -161,6 +161,22 @@ object ActivityPageTexts {
         return if (typeLine(activity) != null) AppText.named("detail_device_after_type", device) else device
     }
 
+    /**
+     * Whether the page has lines about managing the recording after its logbook panel (feed/activity-page-layout): its other recordings or
+     * the activity it's one of, its members or the combined activity it's in, the combine suggestion's banner, an error or a notice.
+     */
+    fun showsManageLines(page: ActivityDetailPage): Boolean {
+        val activity = page.activity
+        return !activity.recordings.isNullOrEmpty() ||
+            activity.record.recordingOf != null ||
+            !activity.members.isNullOrEmpty() ||
+            activity.combinedInto != null ||
+            page.combineSuggestion?.asPrompt == false ||
+            page.manage?.error != null ||
+            page.routeError != null ||
+            notices(page).isNotEmpty()
+    }
+
     /** The author, by the name the app shows them. */
     fun author(activity: ActivityView): AppText = AppText.written(activity.author.shownName)
 
@@ -200,8 +216,8 @@ object ActivityPageTexts {
     val moreCharts: AppText = AppText.named("detail_more_charts")
 
     /**
-     * The section chips of a one-column page (feed/activity-page-layout), in page order: Overview, each card, Segments when it has efforts,
-     * and All data when it's offered.
+     * The sections a one-column page's section bar lists (feed/activity-page-layout), in page order: Overview, each card, Segments when it
+     * has efforts, and All data when it's offered.
      */
     fun jumps(page: ActivityDetailPage): List<PageJump> = buildList {
         add(PageJump(PageJump.OVERVIEW, AppText.named("detail_jump_overview")))
@@ -401,14 +417,17 @@ object ActivityPageTexts {
 }
 
 /**
- * A section chip of the activity page: [key] names the list item it scrolls to, and [card] the card it opens, if any. A class so Swift can
- * read a list of them.
+ * A section of the activity page, as its section bar's menu lists it: [key] names the list item it scrolls to, and [card] the card it
+ * opens, if any. A class so Swift can read a list of them.
  */
 @Immutable
 class PageJump(val key: String, val label: AppText, val card: DetailSection? = null) {
     companion object {
         const val OVERVIEW = "overview"
         const val SEGMENTS = "segments"
+
+        /** Together with, which the logbook panel's "with Bob" scrolls to. */
+        const val GROUP = "group"
         const val ALL_DATA = "allData"
 
         /** The key of [section]'s card in the page's list. */

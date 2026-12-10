@@ -250,6 +250,7 @@ Most pages are a column of cards, some under a section heading.
 - **Between cards:** 12px, on every page (iOS: `cardSpacing()`).
 - **Heading to card:** 8px; to a list's rows 4px, since a row's own highlight inset makes up the rest. A heading has more space above it (the 12px card gap plus its own top inset) than below.
 - **Card padding:** 16px for a card of content. A card of rows (strips, a toggle or header row, rows split by dividers) pads 16px at the sides and nothing above or below: each row's highlight reaches the card's edges (see Interactive highlight, "Card rows").
+- **The activity page:** the mosaic, then the logbook panel (beside the mosaic from Medium), then any recordings or members as a card of their own, then the social card, Together with, the training load, the cards and the segments; a wide window keeps the mosaic, panel and social in its side pane.
 - **Tiles inside a card:** one tonal step up from the card (`AppCardColors.tile`: Surface Container on light, Surface Container High on dark; iOS `tertiarySystemFill`), a 12px corner, no border, 12px padding.
 
 ### Wide windows
@@ -399,6 +400,15 @@ A single place's page (a segment, a trail, a dive site) is a map with a sheet ov
 
 **The Headline Names The Page Rule.** A page whose own headline names it (a place sign) leaves the bar's visible title empty rather than say the name twice (`AppTopBar(titleShown = false)`; iOS `pageTitle(titleShown: false)`, an empty principal item), and keeps the name as the bar's title for assistive technology. A headline that scrolls (not a place sign, which stays at its sheet's head) hands the name to the bar once it is wholly out of view and takes it back when it returns: `rememberHeadlineGone(listState)` in Compose, `headlineTitle(_:headlineBottom:)` on iOS.
 
+### Logbook panel (signature)
+The card that names an activity on its page (`LogbookPanel` in Compose, `LogbookPanelView` in SwiftUI, both drawing Kotlin's `ActivityLogbook`): the place sign's shape in the page's own neutrals. It never takes a sign's colours, which stay on places.
+- **The top rule:** a 5px ink bar along the card's top, inside its shape, so the card's corners round it.
+- **The head** (16px sides, 14px top and bottom): the kicker in small caps, muted and semibold with wide tracking ("RIDE · YESTERDAY AT 7:12 AM"), after the sport's icon, with the start's narrower visibility beside it and the activity's badge at its trailing end, read as one sentence; the title in a bold headline (headlineMedium; iOS title), the page's heading, which no figure under it outranks; the author's 22px avatar and name in ink, opening their profile through a quiet highlight with a full touch target, never violet, then the device muted ("· Garmin Edge 840"); then the club event, the dive site and the description.
+- **The figures:** the hero's Stat Blocks in a grid ruled by hairlines, under a hairline: as many columns as `FigureTexts.heroColumns` says, two from 150% text (iOS the accessibility sizes), and three or fewer in one row set larger while every value fits, always a step under the title (titleLarge, headlineSmall when few; iOS title3, title2).
+- **The story** along a dashed foot, in caption size (labelMedium; iOS footnote): what was special about the effort, each item an icon and its words and a button to its section with a full touch target ("1 PR" with a trophy in the like colour, "2 segments" to Segments, "with Bob" to Together with). With nothing to tell there is no foot.
+- **Where it sits:** under the mosaic on a phone, beside it from Medium, at the top of a wide window's side pane. The other recordings, members, the combine banner and what an action reported follow it as a card of their own, never inside it.
+- **The bar** stays untitled while the panel's title shows, and takes the title (with the sport's icon) once it scrolls under the bar (The Headline Names The Page Rule).
+
 ### Live capture (signature)
 A screen used mid-effort (recording) is a map with a figures sheet, not a form.
 - **The map** fills the screen and follows the athlete's position until they pan; Recenter follows again.
@@ -500,7 +510,7 @@ A total built up over years (an item's usage) is drawn as one bar per year in th
 
 ### Media mosaic
 An activity's route and photos as one picture (`MediaMosaicUi` in `:app-common-ui`; iOS `MediaMosaicView`): the route map as the large tile, two thirds wide, with up to two photos stacked beside it, the last saying how many more over a dark scrim (with no route, the first photo takes the large tile); one tile alone fills the width. Two forms, the same tiles:
-- **On a page** (the activity page, a club's header): tiles with 16px corners (16pt continuous on iOS, not a grouped card's 12), 8px apart. 300px tall on a phone's activity page.
+- **On a page** (the activity page, a club's header): tiles with 16px corners (16pt continuous on iOS, not a grouped card's 12), 8px apart. 300px tall on a phone's activity page, with the logbook panel under it, or beside it from Medium.
 - **Heading a card** (Feed card): square tiles 4px apart, flush to the card's top and sides, so the card's own corners round the picture.
 - **One shape:** a tile's corner comes from one place per platform (`MOSAIC_TILE_SHAPE`, `RectangleShape` for a card's head; iOS `MediaMosaicLayout.tile(corner:)`), never a rounded rectangle drawn again beside it.
 - **A club's header** (`ClubHeaderMosaic`, both platforms) is the page form with the club's pieces: its cover photo as the large tile and its home area's map beside it, either alone filling the width, 180px tall; with neither, a plain header card. The map is static, marks no start or end, and outlines the area dashed in ink, as a privacy zone's ring, never violet. It is decorative: the club's name always follows under it.
@@ -511,6 +521,7 @@ A page holding two views of one thing (a profile's Activities and Posts, a club'
 - **On a reading view** (a club's About) the full header stays, mosaic and all, with the control under it.
 - **In a wide window** the identity sits in the side pane and the control heads the content pane.
 - A viewer who can see only one view gets no control: a club's non-member sees About alone.
+- **Section bar** (`SectionBar` in `feature/detail/ui`; iOS `SectionBar`): jumps between the sections of one long page (the activity page, All data) are never chips, which scroll off the edge and read as filters. A bar on the page's background (iOS the bar material) names where the reader is, the place muted over the section's name ("Section 3 of 4" over "Laps"), with Sections and a chevron in the primary colour at its trailing end opening the platform's menu of every section, the one in view checked; choosing one scrolls there, opening the strip it names. A hairline parts it from content scrolled under it. On the activity page it pins under the bar once the logbook panel's title has gone; on All data it stays from the top. Under it, All data names each section in its card's own title (as the activity page's table cards are titled), never in a heading over the card, which would say the bar's name again; its stats groups keep their own headings, and its bar names the activity under "All data".
 - **More than four views** (a club's Feed, Events, Discussions, Stats and About) take a view row instead (`AppViewRow` in `ui/adaptive`; iOS capsules in a sideways `ScrollView`, `ClubViewRow`): the same pills (the chosen one on the secondary container with a check) in one row that scrolls sideways on a compact width, the chosen pill snapped into view and a fade at an edge that cuts a pill off, so the cut reads as more; from Medium width they sit in one row with no scroll. It pins under the bar as the segmented control does.
 - **A totals view** (a club's Stats) is a list view too: the folded header, then the board's choice chips (sport, period, rank by), then one totals card, then the board. The card's title line names the period's span in ink muted ("This week · Dec 1 – 7"), its figures are Stat Blocks in equal thirds, and one muted line under them counts what they sum ("48 activities · 17 members"). It opens nothing, so it takes no highlight. The board follows under a "Leaderboard" heading as rank rows (podium accent on 1–3, the "you" tint on the viewer's own, no crowns), the viewer's place pinned under it or why they aren't listed with a text button, and a section footer saying what counts. A period with nothing reads as zeros and one muted line, never a blank page; changing a chip keeps the old figures under the refresh status until the new ones arrive.
 
@@ -653,7 +664,7 @@ A map line or swatch drawn in trail-sign colours on a contrasting casing: white 
 
 ### Stat Block (signature)
 A large, semibold value with a small muted label and unit, laid out in rows or grids on activity cards and detail pages. It's the most repeated pattern in the app and the main place the type hierarchy shows.
-- **Order:** the value over its label, everywhere: the hero, an open card's headline, profile counts, segment figures, a feed card's stats, overview tiles. A strip's single line reads value then label.
+- **Order:** the value over its label, everywhere: the logbook panel's figures (the activity's hero), an open card's headline, profile counts, segment figures, a feed card's stats, overview tiles. A strip's single line reads value then label.
 - **Drawing:** one component per platform (`AppStat`; iOS `StatBlock`), with tabular figures so columns of numbers line up.
 - **A totals card** (a club's Stats) holds two or three Stat Blocks in equal thirds under a muted title line, never a figure strip: it doesn't open.
 - **Tables are the exception:** in a label-and-value table (a card's other figures, threshold rows), the label leads on the left and the value sits on the right, at body size and medium weight.

@@ -237,17 +237,21 @@ fun TrainingLoadCard(figures: ImmutableList<Figure>, modifier: Modifier = Modifi
     }
 }
 
-/** Every figure, a group at a time under its name, in a grid of [columns]. A gear item's row opens its page with [onOpenGear]. */
+/**
+ * Every figure, a group at a time under its name, in a grid of [columns]. A gear item's row opens its page with [onOpenGear]. [titled]
+ * false leaves out the list's own heading, for a page whose section bar already names it (All data).
+ */
 @Composable
 fun StatsList(
     groups: ImmutableList<StatsGroup>,
     modifier: Modifier = Modifier,
     columns: Int = 1,
     onOpenGear: ((String) -> Unit)? = null,
+    titled: Boolean = true,
 ) {
     if (groups.isEmpty()) return
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ITEM_GAP)) {
-        AppSectionHeader(stringResource(Res.string.page_all_stats))
+        if (titled) AppSectionHeader(stringResource(Res.string.page_all_stats))
         Grid(
             config = {
                 repeat(columns) { column(1.fr) }
@@ -270,15 +274,18 @@ private fun StatsGroupCard(group: StatsGroup, modifier: Modifier = Modifier, onO
 
 /**
  * A row per metric with an average or maximum, and columns for each. A Min column joins them when a row has a minimum (temperature); the
- * other rows leave it empty, as their minimum is a stop rather than missing.
+ * other rows leave it empty, as their minimum is a stop rather than missing. [titleInside] puts its title in the card, as All data's
+ * sections have it, rather than over it.
  */
 @Composable
-fun AvgMaxTable(rows: ImmutableList<AvgMaxRow>, modifier: Modifier = Modifier) {
+fun AvgMaxTable(rows: ImmutableList<AvgMaxRow>, modifier: Modifier = Modifier, titleInside: Boolean = false) {
     if (rows.isEmpty()) return
     val showsMin = FigureTexts.showsMin(rows)
+    val title = stringResource(Res.string.page_avg_max_heading)
     Column(modifier) {
-        AppSectionHeader(stringResource(Res.string.page_avg_max_heading))
+        if (!titleInside) AppSectionHeader(title)
         AppCard {
+            if (titleInside) CardTitle(title, mark = null, Modifier.padding(start = CARD_PADDING, end = CARD_PADDING, top = CARD_PADDING))
             val valueColumns = if (showsMin) 3 else 2
             // The metric's name takes the free width and wraps; each value column is as wide as its widest value, so every row lines up.
             Grid(

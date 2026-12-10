@@ -15,7 +15,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
@@ -53,54 +52,56 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * The section chips, shown under the bar once the mosaic has scrolled out of view. A chip scrolls to its item, opening the strip it names;
- * the chip of the section at the top shows as selected.
+ * The section bar ([SectionBar]), shown under the top bar once the logbook panel has scrolled out of view ([shown]). Choosing a section
+ * scrolls to its item, opening the strip it names; the bar names the section at the top.
  */
 @Composable
 internal fun StickyJumps(
     state: ActivityDetailPage,
     listState: LazyListState,
-    overview: Int,
+    shown: Boolean,
     positionOf: (PageJump) -> JumpPosition?,
     modifier: Modifier = Modifier,
 ) {
     val jumps = ActivityPageTexts.jumps(state).mapNotNull { jump -> positionOf(jump)?.let { jump to it } }
-    val shown by remember(overview) { derivedStateOf { listState.firstVisibleItemIndex > overview } }
     if (!shown || jumps.size < 2) return
     val scope = rememberCoroutineScope()
     val latest by rememberUpdatedState(state)
     val latestPositionOf by rememberUpdatedState(positionOf)
+    val chosen = rememberChosenSection(listState)
     val top = JumpPosition(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset + 1)
-    val selected = jumps.indexOfLast { (_, at) -> at <= top }
+    val selected = chosen.index?.takeIf { it in jumps.indices } ?: jumps.indexOfLast { (_, at) -> at <= top }
     ReadableList(rememberLazyListState(), modifier.fillMaxWidth()) { padding ->
-        SectionChips(
+        SectionBar(
             jumps.map { it.first.label }.toImmutableList(),
-            selected = selected,
-            onSelect = { i ->
+            current = selected.coerceAtLeast(0),
+            onChoose = { i ->
                 val (jump, at) = jumps[i]
                 val card = jump.card?.let { section -> state.page.cards.firstOrNull { it.section == section } }
                 val opening = card != null && !state.isOpen(card)
                 if (opening) state.eventSink(ActivityDetailEvent.ToggleCard(checkNotNull(card).section))
                 scope.launch {
-                    // Opening a strip moves it to a row of its own and the cards after it down, so its place is read again once the open
-                    // card has been laid out.
-                    val target =
-                        if (!opening) at
-                        else
-                            withTimeoutOrNull(OPEN_WAIT_MS) {
-                                snapshotFlow { latest.isOpen(checkNotNull(card)) }.first { it }
-                                withFrameNanos {}
-                                latestPositionOf(jump)
-                            } ?: at
-                    listState.animateScrollToItem(target.index, target.offset)
+                    chosen.jump(i) {
+                        // Opening a strip moves it to a row of its own and the cards after it down, so its place is read again once the
+                        // open card has been laid out.
+                        val target =
+                            if (!opening) at
+                            else
+                                withTimeoutOrNull(OPEN_WAIT_MS) {
+                                    snapshotFlow { latest.isOpen(checkNotNull(card)) }.first { it }
+                                    withFrameNanos {}
+                                    latestPositionOf(jump)
+                                } ?: at
+                        listState.animateScrollToItem(target.index, target.offset)
+                    }
                 }
             },
-            modifier = Modifier.background(MaterialTheme.colorScheme.background).padding(padding).padding(vertical = 8.dp),
+            modifier = Modifier.background(MaterialTheme.colorScheme.background).padding(padding),
         )
     }
 }
 
-/** Where a chip scrolls to: its item, and how far into the item (a card's place in the card grid). */
+/** Where a section scrolls to: its item, and how far into the item (a card's place in the card grid). */
 internal data class JumpPosition(val index: Int, val offset: Int = 0) : Comparable<JumpPosition> {
     override fun compareTo(other: JumpPosition): Int = compareValuesBy(this, other, { it.index }, { it.offset })
 }
@@ -133,7 +134,7 @@ internal fun AllDataRow(state: ActivityDetailPage, inPane: Boolean) {
 internal fun cardRows(state: ActivityDetailPage, columns: Int): ImmutableList<CardRow> =
     if (state.page.charts == null) persistentListOf() else ActivityPageCards.rows(state.page, columns, state::isOpen)
 
-/** Where each card's row starts in a [CardGrid], by its jump key ([PageJump.card]), in pixels from the grid's top, for the chips. */
+/** Where each card's row starts in a [CardGrid], by its jump key ([PageJump.card]), in pixels from the grid's top, for the section bar. */
 @Stable
 internal class CardTops {
     /** Snapshot state, so the chips follow a card that moves without the list scrolling. */
@@ -290,10 +291,10 @@ internal const val CARDS_KEY = "cards"
 /** The keys of a one-column page's items, in order, as its list lays them out. */
 internal fun pageKeys(state: ActivityDetailPage, rows: List<CardRow>, medium: Boolean, offersData: Boolean): List<String> = buildList {
     add(PageJump.OVERVIEW)
-    add("header")
-    if (!medium) add("hero")
+    if (!medium) add(PANEL_KEY)
+    if (ActivityPageTexts.showsManageLines(state)) add(MANAGE_KEY)
     add("social")
-    if (state.showsGroup) add("group")
+    if (state.showsGroup) add(PageJump.GROUP)
     add("trainingLoad")
     if (rows.isNotEmpty()) add(CARDS_KEY)
     if (state.segments.isNotEmpty()) add(PageJump.SEGMENTS)

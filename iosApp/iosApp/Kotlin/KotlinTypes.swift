@@ -847,9 +847,13 @@ typealias CombinationTexts = DetailPackage.CombinationTexts
 typealias DataSources = DetailPackage.DataSources
 typealias DataSourceRow = DetailPackage.DataSourceRow
 typealias ChartSource = DetailPackage.ChartSource
-// The activity page's mosaic and All data (feed/activity-page-layout): which tiles the mosaic holds, the section chips, and All data's
-// screen, what it shows and its words.
+// The activity page's mosaic, logbook panel and All data (feed/activity-page-layout): which tiles the mosaic holds, the panel's lines and
+// story, the section bar's jumps and words, and All data's screen, what it shows and its words.
 typealias MediaMosaic = AppPackage.media.MediaMosaic
+typealias ActivityLogbook = DetailPackage.ActivityLogbook
+typealias LogbookStory = DetailPackage.LogbookStory
+typealias LogbookStoryKind = DetailPackage.LogbookStoryKind
+typealias LogbookTexts = DetailPackage.LogbookTexts
 typealias PageJump = DetailPackage.PageJump
 typealias ActivityPageCards = DetailPackage.ActivityPageCards
 typealias CardRow = DetailPackage.CardRow

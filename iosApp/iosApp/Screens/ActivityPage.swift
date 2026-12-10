@@ -19,16 +19,23 @@ struct ActivityPage: View {
     let state: ActivityDetailState
 
     @State private var exporting = false
+    /// The logbook panel's title has scrolled under the bar, which then names the page.
+    @State private var titleGone = false
 
     var body: some View {
         let page = state.content.data as? ActivityDetailPage
+        // The panel's title names the page while it shows (the Headline Names The Page Rule); behind the hidden warning there is none.
+        let panelShown = page.map { !ActivityPageTexts.shared.waitsHidden(page: $0) } ?? false
+        let shown = !panelShown || titleGone
         ContentStateView(state.content, as: ActivityDetailPage.self, errorKind: .LoadActivity, retry: retry) { page in
-            ActivityPageBody(page: page, content: state.content, exporting: $exporting, retry: retry)
+            ActivityPageBody(page: page, content: state.content, exporting: $exporting, titleGone: $titleGone, retry: retry)
         }
-        // Named for the activity and its sport once it has loaded, so the bar keeps saying what the page is as it scrolls.
+        // Named for the activity, with its sport under it, once the panel's title has gone, so the bar keeps saying what the page is.
         .pageTitle(
             Text(page.map { ActivityPageTexts.shared.heading(activity: $0.activity) } ?? ActivityPageTexts.shared.title),
-            subtitle: page.flatMap { ActivityPageTexts.shared.typeLine(activity: $0.activity) }.map { Text($0) }
+            // Set throughout, so the page under the bar isn't rebuilt when the title comes and goes; it goes with the title.
+            subtitle: page.flatMap { ActivityPageTexts.shared.typeLine(activity: $0.activity) }.map { Text($0) },
+            titleShown: shown
         ) {
             if let page {
                 ActivityPageMenu(page: page, exporting: $exporting)
@@ -46,6 +53,7 @@ private struct ActivityPageBody: View {
     let page: ActivityDetailPage
     let content: KotlinContentState
     @Binding var exporting: Bool
+    @Binding var titleGone: Bool
     let retry: () -> Void
 
     @Environment(\.clock) private var clock
@@ -68,17 +76,21 @@ private struct ActivityPageBody: View {
                 SidePaneReader { wide in
                     if wide {
                         if page.panesCards {
-                            ActivityPanes(page: page, openings: openings, memo: memo, content: content, retry: retry)
+                            ActivityPanes(
+                                page: page, openings: openings, memo: memo, content: content, titleGone: $titleGone, retry: retry)
                         } else {
                             // Nothing will fill a cards pane, so the summary is the page: one column at a readable width.
-                            ActivityColumn(page: page, openings: openings, memo: memo, content: content, retry: retry)
-                                .frame(maxWidth: 720)
-                                .frame(maxWidth: .infinity)
-                                // The list's grouped ground runs to the window's edges, not just under the column.
-                                .background(Color(.systemGroupedBackground))
+                            ActivityColumn(
+                                page: page, openings: openings, memo: memo, content: content, titleGone: $titleGone, retry: retry
+                            )
+                            .frame(maxWidth: 720)
+                            .frame(maxWidth: .infinity)
+                            // The list's grouped ground runs to the window's edges, not just under the column.
+                            .background(Color(.systemGroupedBackground))
                         }
                     } else {
-                        ActivityColumn(page: page, openings: openings, memo: memo, content: content, retry: retry)
+                        ActivityColumn(
+                            page: page, openings: openings, memo: memo, content: content, titleGone: $titleGone, retry: retry)
                     }
                 }
             }
@@ -127,17 +139,21 @@ private struct ActivityPageBody: View {
     }
 }
 
-/// Without room for a side pane, or a wide page with no cards (`panesCards`): one list, the shared page's compact order, the mosaic first. Once the mosaic has scrolled
-/// away, the page's section chips (`ActivityPageTexts.jumps`) stay under the bar; a chip scrolls to its section, opening the strip it
-/// names, and the chip of the first section on screen is tinted.
+/// Without room for a side pane, or a wide page with no cards (`panesCards`): one list, the shared page's compact order, the mosaic
+/// first, then the logbook panel. Once the panel's title has scrolled away, the page's section bar (`SectionBar`, over
+/// `ActivityPageTexts.jumps`) stays under the bar: choosing a section scrolls to it, opening the strip it names, and the bar names the
+/// first section on screen.
 private struct ActivityColumn: View {
     let page: ActivityDetailPage
     let openings: CardOpenings
     let memo: PageMemo
     let content: KotlinContentState
+    @Binding var titleGone: Bool
     let retry: () -> Void
 
-    @State private var pinned = false
+    @Environment(\.clock) private var clock
+    /// Where the panel's title ends in the list, which titles the bar once it has scrolled away.
+    @State private var headline = ListHeadline()
     @State private var visible: Set<String> = []
     /// The section a chip asked for, until the list has scrolled it on screen.
     @State private var pending: String?
@@ -146,18 +162,22 @@ private struct ActivityColumn: View {
     @State private var jumped: String?
 
     var body: some View {
-        let sections = ActivitySections(page: page, openings: openings, memo: memo) { key, seen in
+        let logbook = LogbookTexts.shared.of(page: page, now: clock.now, zone: clock.kotlinZone)
+        let sections = ActivitySections(
+            page: page, openings: openings, memo: memo, logbook: logbook, jump: { jump(key: $0) },
+            titlePlaced: headline.placed(maxY:)
+        ) { key, seen in
             if seen { visible.insert(key) } else { visible.remove(key) }
         }
-        let jumps = ActivityPageTexts.shared.jumps(page: page)
-        // The chips show once the mosaic (or, without one, the header) has gone under the bar.
-        let overview: CGFloat = sections.hasMosaic ? MediaMosaicLayout.height + 24 : 120
+        let jumps = self.jumps
+        // The section bar shows once the panel's title has gone under the bar.
+        let pinned = titleGone
         ScrollViewReader { proxy in
             List {
                 RefreshStatusView(state: content, errorKind: .LoadActivity, retry: retry).listStatusRow()
                 sections.media
-                sections.header(overview: !sections.hasMosaic)
-                sections.hero
+                sections.panel(overview: !sections.hasMosaic)
+                sections.manage
                 sections.social
                 sections.group
                 sections.trainingLoad
@@ -181,21 +201,29 @@ private struct ActivityColumn: View {
             .onScrollPhaseChange { _, phase in
                 if phase == .interacting { jumped = nil }
             }
-            .onScrollGeometryChange(for: Bool.self) { geometry in
-                geometry.contentOffset.y + geometry.contentInsets.top > overview
-            } action: { _, past in
-                withAnimation(.easeInOut(duration: 0.2)) { pinned = past }
-            }
+            .listHeadlineTitle($titleGone, headline)
             .safeAreaInset(edge: .top, spacing: 0) {
                 if pinned && jumps.count > 1 {
                     let selected = jumps.firstIndex { $0.key == jumped } ?? jumps.firstIndex { visible.contains($0.key) }
-                    SectionChips(labels: jumps.map(\.label), selected: selected) { index in
+                    SectionBar(labels: jumps.map(\.label), selected: selected) { index in
                         jump(jumps[index])
                     }
-                    .background(.bar)
                     .transition(.move(edge: .top).combined(with: .opacity))
                 }
             }
+            .animation(.easeInOut(duration: 0.2), value: pinned)
+        }
+    }
+
+    private var jumps: [PageJump] { ActivityPageTexts.shared.jumps(page: page) }
+
+    /// Scrolls to the section a story item names: its jump when the section bar has one (opening a strip), else its row.
+    private func jump(key: String) {
+        if let target = jumps.first(where: { $0.key == key }) {
+            jump(target)
+        } else {
+            pending = key
+            jumped = key
         }
     }
 
@@ -212,7 +240,7 @@ private struct ActivityColumn: View {
     }
 }
 
-/// With room for a side pane: a 400-point pane with the mosaic, header, hero, likes and comments, group, training load and the
+/// With room for a side pane: a 400-point pane with the mosaic, the logbook panel, likes and comments, group, training load and the
 /// All data row, or All data itself once opened there, each scrolling on its own, beside the cards, segments and lifts, their strips two
 /// to a row once the cards' pane is 640 points wide, as the shared page's are.
 private struct ActivityPanes: View {
@@ -220,15 +248,28 @@ private struct ActivityPanes: View {
     let openings: CardOpenings
     let memo: PageMemo
     let content: KotlinContentState
+    @Binding var titleGone: Bool
     let retry: () -> Void
 
+    @Environment(\.clock) private var clock
     @State private var cardsWidth: CGFloat = 0
+    /// Where the panel's title ends in the pane's list, which titles the bar once it has scrolled away.
+    @State private var headline = ListHeadline()
 
     /// The cards' pane's width from which its strips go two to a row: the shared page's `TWO_CARD_COLUMNS`.
     private static let twoColumns: CGFloat = 640
 
     var body: some View {
-        let sections = ActivitySections(page: page, openings: openings, memo: memo)
+        let logbook = LogbookTexts.shared.of(page: page, now: clock.now, zone: clock.kotlinZone)
+        ScrollViewReader { proxy in
+            let sections = ActivitySections(
+                page: page, openings: openings, memo: memo, logbook: logbook,
+                jump: { key in withAnimation { proxy.scrollTo(key, anchor: .top) } }, titlePlaced: headline.placed(maxY:))
+            panes(sections)
+        }
+    }
+
+    private func panes(_ sections: ActivitySections) -> some View {
         SidePaneStack {
             Group {
                 if page.allData != nil {
@@ -249,8 +290,8 @@ private struct ActivityPanes: View {
                     List {
                         RefreshStatusView(state: content, errorKind: .LoadActivity, retry: retry).listStatusRow()
                         sections.media
-                        sections.header(overview: false)
-                        sections.hero
+                        sections.panel(overview: false)
+                        sections.manage
                         sections.social
                         sections.group
                         sections.trainingLoad
@@ -258,6 +299,7 @@ private struct ActivityPanes: View {
                     }
                     .listStyle(.insetGrouped)
                     .cardSpacing()
+                    .listHeadlineTitle($titleGone, headline)
                 }
             }
         } main: {
@@ -274,6 +316,10 @@ private struct ActivityPanes: View {
             } action: {
                 cardsWidth = $0
             }
+        }
+        // All data in the pane hides the panel, so the bar names the page while it shows.
+        .onChange(of: page.allData != nil, initial: true) { _, open in
+            if open { titleGone = true }
         }
     }
 }
@@ -369,11 +415,15 @@ private struct PageCard {
     }
 }
 
-/// The page's sections, each placed by the layout above. `seen` hears which of the chips' sections are on screen.
+/// The page's sections, each placed by the layout above. `jump` scrolls to a story item's section; `titlePlaced` hears where the panel's
+/// title ends on screen (`ListHeadline`); `seen` hears which of the section bar's sections are on screen.
 private struct ActivitySections {
     let page: ActivityDetailPage
     let openings: CardOpenings
     let memo: PageMemo
+    let logbook: ActivityLogbook
+    let jump: (String) -> Void
+    var titlePlaced: ((CGFloat) -> Void)?
     var seen: ((String, Bool) -> Void)?
 
     private var texts: ActivityPageTexts { ActivityPageTexts.shared }
@@ -395,9 +445,21 @@ private struct ActivitySections {
 
     var hasMosaic: Bool { mosaic != nil }
 
-    /// Who and when; the overview's mark when there's no mosaic to carry it.
-    func header(overview: Bool) -> some View {
-        Section { ActivityHeader(page: page, card: card).anchored(overview ? anchor(PageJump.Companion.shared.OVERVIEW) : nil) }
+    /// The logbook panel, edge to edge in its card; the overview's mark when there's no mosaic to carry it.
+    func panel(overview: Bool) -> some View {
+        Section {
+            LogbookPanelView(page: page, card: card, logbook: logbook, jump: jump, titlePlaced: titlePlaced)
+                .anchored(overview ? anchor(PageJump.Companion.shared.OVERVIEW) : nil)
+                .listRowInsets(EdgeInsets())
+        }
+    }
+
+    /// The other recordings and members, the combine banner, what an action reported and the notices, right after the panel; nothing
+    /// when there are none.
+    @ViewBuilder var manage: some View {
+        if texts.showsManageLines(page: page) {
+            Section { ActivityManageRows(page: page) }
+        }
     }
 
     /// The route and photos as one mosaic, with the map's lock under it.
@@ -433,13 +495,6 @@ private struct ActivitySections {
         }
     }
 
-    @ViewBuilder var hero: some View {
-        let figures = page.page.hero.elements(as: Figure.self)
-        if !figures.isEmpty {
-            Section { HeroFigures(figures: figures).padding(.vertical, 4) }
-        }
-    }
-
     /// Everything social about the activity in one section: its counts and likers, then its comments in brief. Another app's shared
     /// activity (feed/formy-activities) has none here: the section names the app it came from, with a link to its page there. On the
     /// owner's own it says the copy is read-only here and leads with Bring into the app, the link a text action under it
@@ -466,7 +521,7 @@ private struct ActivitySections {
 
     @ViewBuilder var group: some View {
         if page.showsGroup {
-            ActivityTogether(page: page)
+            ActivityTogether(page: page, anchor: anchor(PageJump.Companion.shared.GROUP))
         }
     }
 
@@ -600,101 +655,17 @@ private struct ActivitySections {
 
 }
 
-/// Who, when and what: the labels' notices, the author with the tier's badge, the start (with its lock), the title and type, the dive
-/// site, the description, the other recordings and members, the combine banner, and what an action reported.
-private struct ActivityHeader: View {
+/// What follows the logbook panel about this activity's place among others: the other recordings or the activity it records, a combined
+/// activity's members (with the owner's Edit) or the activity it is part of, the combine banner, what an action reported and the notices.
+private struct ActivityManageRows: View {
     let page: ActivityDetailPage
-    let card: ActivityCardContent
 
-    @Environment(\.clock) private var clock
-    @Environment(\.stats) private var stats
     /// The owner's combination sheet is open; a split that leaves nothing combined closes it.
     @State private var editing = false
 
     var body: some View {
         let texts = ActivityPageTexts.shared
-        let activity = page.activity
         VStack(alignment: .leading, spacing: 6) {
-            ForEach(Array(card.notices().enumerated()), id: \.offset) { _, notice in
-                NoticeChip(notice: notice)
-            }
-            HStack(spacing: 8) {
-                AppTextButton(texts.author(activity: activity)) {
-                    send(ActivityDetailEvent.OpenAuthor.shared)
-                }
-                .font(.subheadline.weight(.semibold))
-                MarkBadge(text: card.badge(), description: card.badgeDescription())
-            }
-            // The club event it was linked to (clubs/club-events): the club and the event, each opening its page.
-            if let linked = activity.clubEvent {
-                HStack(spacing: 4) {
-                    Button {
-                        send(ActivityDetailEvent.OpenClubOfEvent.shared)
-                    } label: {
-                        Text(verbatim: linked.clubName)
-                    }
-                    Text(verbatim: "·").accessibilityHidden(true)
-                    Button {
-                        send(ActivityDetailEvent.OpenClubEvent.shared)
-                    } label: {
-                        Text(verbatim: linked.name)
-                    }
-                }
-                .buttonStyle(.plain)
-                .lineLimit(1)
-                .font(.footnote.weight(.medium))
-                .foregroundStyle(.secondary)
-            }
-            if let start = page.page.start {
-                HStack(spacing: 8) {
-                    Text(verbatim: FigureValueText.string(start.value, units: stats.units, clock: clock)).font(.footnote).foregroundStyle(
-                        .secondary)
-                    MarkBadge(mark: start.mark)
-                }
-            }
-            Text(texts.heading(activity: activity)).font(.title2.weight(.semibold))
-            if let type = texts.typeLine(activity: activity) {
-                HStack(spacing: 6) {
-                    Label {
-                        Text(type)
-                    } icon: {
-                        SportIcon(card.type)
-                    }
-                    .foregroundStyle(.secondary)
-                    // The device gives way first, as the shared header's weighted device text does.
-                    .layoutPriority(1)
-                    if let device = texts.deviceLine(activity: activity) {
-                        Text(device).foregroundStyle(.secondary).lineLimit(1)
-                    }
-                }
-                .font(.subheadline)
-            } else if let device = texts.deviceLine(activity: activity) {
-                Text(device).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
-            }
-            if let site = texts.diveSite(activity: activity) {
-                if texts.opensDiveSite(activity: activity) {
-                    Button {
-                        send(ActivityDetailEvent.OpenDiveSite.shared)
-                    } label: {
-                        Label {
-                            Text(site)
-                        } icon: {
-                            Image(.location)
-                        }
-                    }
-                    .buttonStyle(.borderless)
-                    .font(.subheadline)
-                } else {
-                    Label {
-                        Text(site)
-                    } icon: {
-                        Image(.location)
-                    }.font(.subheadline).foregroundStyle(.secondary)
-                }
-            }
-            if let about = card.descriptionText() {
-                Text(verbatim: about).font(.body).padding(.top, 2)
-            }
             recordings
             members
             if let suggestion = page.combineSuggestion, !suggestion.asPrompt {
@@ -839,15 +810,18 @@ private struct ActivityLikes: View {
 /// on their copy of another's activity, Leave group.
 private struct ActivityTogether: View {
     let page: ActivityDetailPage
+    /// Marks the first partner's row, which the story's "with Bob" scrolls to.
+    let anchor: PageAnchor
 
     var body: some View {
         let texts = ActivityPageTexts.shared
         Section {
-            ForEach(Array(page.partners.elements(as: GroupPartner.self).enumerated()), id: \.offset) { _, partner in
+            ForEach(Array(page.partners.elements(as: GroupPartner.self).enumerated()), id: \.offset) { index, partner in
                 let name = AppPackage.getShownName(partner.author)
                 AppItemRow(Text(verbatim: name), opens: { send(ActivityDetailEvent.OpenActivity(uri: partner.uri)) }) {
                     Avatar(url: partner.author.avatar, name: name, size: 32)
                 }
+                .anchored(index == 0 ? anchor : nil)
             }
             if let own = page.ownGroup {
                 if own.left { Text(texts.groupLeft).font(.footnote).foregroundStyle(.secondary) }

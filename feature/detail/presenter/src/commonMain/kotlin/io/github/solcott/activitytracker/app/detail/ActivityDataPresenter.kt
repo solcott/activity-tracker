@@ -50,7 +50,7 @@ fun ActivityDataPresenter(
     val page = rememberPage(shown, shownCharts, narrower)
     val sources = remember(shown, shownCharts) { chartSources(shown, shown?.let { detailSections(it, shownCharts) }.orEmpty()) }
     val start = DataSection.named(screen.section)
-    val data = shown?.let { ActivityData.of(page, sources, start) }
+    val data = shown?.let { ActivityData.of(page, sources, start, ActivityPageTexts.heading(it)) }
 
     return ActivityDataState(content.mapContent { data }) { event ->
         when (event) {
