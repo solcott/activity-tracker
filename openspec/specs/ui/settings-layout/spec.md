@@ -255,7 +255,7 @@ On iOS the Activity defaults page SHALL be drawn with the system's own grouped l
 - **THEN** the page shows the shared failure text under the note
 
 ### Requirement: Segments & groups is native on iOS
-On iOS the Segments & groups page SHALL be drawn with the system's own grouped list, switches, disclosure group and navigation bar, with each switch's explanation in one line with More and grouping as a strip opening to its described choices, and SHALL offer each choice under the same conditions the shared page does, with the same notes, in the same words.
+On iOS the Segments & groups page SHALL be drawn with the system's own grouped list, switches, disclosure group and navigation bar, with each switch's explanation in one line, one More for the Segments section at its foot, and grouping as a strip opening to its described choices, and SHALL offer each choice under the same conditions the shared page does, with the same notes, in the same words.
 
 #### Scenario: Leaderboards follow matching
 - **WHEN** alice turns segment matching off
@@ -272,6 +272,10 @@ On iOS the Segments & groups page SHALL be drawn with the system's own grouped l
 #### Scenario: Saving a switch
 - **WHEN** alice turns on the bracket boards
 - **THEN** the segment switches can't be changed while it saves and the segments note reads "Saving…"
+
+#### Scenario: One More for the Segments section
+- **WHEN** alice, with segment matching on, reads the Segments section
+- **THEN** each switch has its one line and the section shows one More at its foot, which opens every switch's full text under its own line
 
 ### Requirement: A native page beside the iOS list shows its own title
 On a wide iOS window a settings page drawn natively SHALL show its title at the top of the detail pane, under the bar that spans both columns, with no back button when it is the first page beside the list, as a page the shared UI draws there does. A deeper native page there SHALL show a back button beside its title that returns to the page it was opened from. Alone a page SHALL show its title in the stack's own bar, with the stack's back button.
@@ -342,11 +346,11 @@ On iOS a screen opened from the Gear, Blocked accounts or Muted accounts page th
 - **THEN** the item takes the whole window, and back returns to Settings with Gear beside the list
 
 ### Requirement: The Account page is native on iOS
-On iOS the Account page SHALL be drawn with the system's own grouped list, alerts and navigation bar. It SHALL show what the shared page shows, in the same words: the account and its server, the sign-in's status, where the account is managed, the data export, Sign out and Leave Activity Tracker. Ending the session with work pending SHALL ask first in a system alert.
+On iOS the Account page SHALL be drawn with the system's own grouped list, alerts and navigation bar. It SHALL show what the shared page shows, in the same words: the account, its server and its folded Technical details, the sign-in's status, where the account is managed, the data export, Sign out and Leave Activity Tracker. Ending the session with work pending SHALL ask first in a system alert.
 
 #### Scenario: Copying the DID
-- **WHEN** alice taps Copy beside her DID
-- **THEN** the DID is on the clipboard and the button reads "DID copied"
+- **WHEN** alice opens Technical details and taps Copy beside her Account ID (DID)
+- **THEN** the DID is on the clipboard and the button reads "Account ID copied"
 
 #### Scenario: An outdated sign-in
 - **WHEN** alice signed in before the app asked for gear and leaving
@@ -448,22 +452,22 @@ On iOS a loaded collection's page SHALL offer Edit and Delete in its bar, as the
 - **THEN** the failure shows above the items, the items stay, and Edit and Delete are available again
 
 ### Requirement: Ignored devices is native on iOS
-On iOS the Ignored devices page SHALL be drawn with the system's own list and navigation bar, and SHALL show what the shared page shows, in the same words: each ignored device by its maker and model, with the end of its serial or that it may match other units, and Un-ignore; a failed un-ignore above the devices; and the empty page's explanation. Its loading SHALL follow `ui/content-loading`.
+On iOS the Ignored devices page SHALL be drawn with the system's own list and navigation bar, and SHALL show what the shared page shows, in the same words: each ignored device by its maker and model, with the end of its serial or that it may match other units, and Stop ignoring; a failed Stop ignoring above the devices; and the empty page's explanation. Its loading SHALL follow `ui/content-loading`.
 
 #### Scenario: Two ignored devices
 - **WHEN** alice has ignored a Garmin Edge 840 whose serial ends 2071 and a Polar H10 known only by its model
-- **THEN** the page lists "Garmin Edge 840" with "Serial …2071" and "Polar H10" with "Known only by its model, so it may match other units", each with Un-ignore
+- **THEN** the page lists "Garmin Edge 840" with "Serial …2071" and "Polar H10" with "Known only by its model, so it may match other units", each with Stop ignoring
 
 #### Scenario: Un-ignore read aloud
-- **WHEN** VoiceOver reads the Edge's Un-ignore
-- **THEN** it reads "Un-ignore Garmin Edge 840"
+- **WHEN** VoiceOver reads the Edge's Stop ignoring
+- **THEN** it reads "Stop ignoring Garmin Edge 840"
 
 #### Scenario: Nothing ignored
 - **WHEN** alice has ignored no device
 - **THEN** the page reads "No ignored devices. Devices you mark as not gear when importing are listed here."
 
 #### Scenario: A failed un-ignore
-- **WHEN** un-ignoring fails because the server can't be reached
+- **WHEN** Stop ignoring fails because the server can't be reached
 - **THEN** the failure shows above the devices and the devices stay
 
 ### Requirement: The iOS gear pages open full width
@@ -775,11 +779,11 @@ The Activity defaults page SHALL show who sees new activities as a strip, then o
 - **THEN** it lists Public, Followers, Mutuals and Only me, each with who that is, with her current choice marked
 
 ### Requirement: Segments & groups explains each choice in a line
-Each switch on Segments & groups SHALL say what it does in one line, with More opening its full explanation in place. Grouping SHALL be a strip summarising the current choice that opens to Off, People I follow and Anyone, each with a line saying what it means.
+Each switch on Segments & groups SHALL say what it does in one line. The Segments card SHALL show one More at its foot, opening each of its switches' full explanation in place under its line. Grouping SHALL be a strip summarising the current choice that opens to Off, People I follow and Anyone, each with a line saying what it means.
 
 #### Scenario: Reading what matching shares
-- **WHEN** alice taps More under Find segments on my activities
-- **THEN** the full explanation of what is shared and what turning it off deletes opens under the line
+- **WHEN** alice taps the Segments card's More
+- **THEN** the full explanation of what is shared and what turning it off deletes opens under its line, and each other switch's under its own
 
 ### Requirement: Privacy zones shows a map
 The Privacy zones page SHALL show a map of the athlete's zones, each drawn as a circle at its stored centre with its radius and labelled with its name, fitted to show every zone. The place the athlete chose SHALL NOT be shown, since it isn't kept. With no zones the map SHALL be left out. Previews and tests SHALL draw it without loading map tiles.
