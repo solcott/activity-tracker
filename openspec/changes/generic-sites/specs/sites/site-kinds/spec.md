@@ -1,0 +1,46 @@
+# Spec Delta
+
+## Purpose
+
+What a site's kind is and the settings each kind carries, so every kind of place (dive sites now, peaks, crags, spots and venues later) shares one record, one set of rules and one page.
+
+## ADDED Requirements
+
+### Requirement: Every site has one known kind
+A `feed.site` SHALL name exactly one kind, an open enum. The AppView SHALL index only sites of kinds it knows and SHALL drop others, re-indexing them when a later release learns their kind. `dive` SHALL be the only known kind until another change adds one.
+
+#### Scenario: Dive site
+- **WHEN** the AppView indexes a `feed.site` of kind `dive` that is otherwise valid
+- **THEN** it indexes it as a dive site
+
+#### Scenario: Kind not yet known
+- **WHEN** a `feed.site` of kind `summit` arrives before the AppView knows that kind
+- **THEN** the AppView doesn't index or serve it
+
+### Requirement: Each kind carries its settings
+Each kind SHALL have its own settings: radius bounds and default, duplicate distance, the number of distinct visiting athletes that makes a proposed site active, the days after which a proposed site is archived, the sports whose activities may visit it, its visit rule, and whether athletes may create sites of it. Rules that use these SHALL read the site's kind's settings.
+
+#### Scenario: Dive settings
+- **WHEN** the AppView checks a dive site
+- **THEN** it applies a radius of 25 m to 500 m (100 m by default), a 50 m duplicate distance, 3 athletes to become active, 180 days to archive, sport `dive` except pool and indoor sessions, the entry-position visit rule, and athlete creation allowed
+
+### Requirement: The record allows every kind's radius
+The `feed.site` schema SHALL accept a radius of 10 m to 5000 m, so any kind's bounds fit within it. The AppView SHALL enforce each kind's own bounds when indexing, and the apps SHALL offer only the kind's bounds when creating a site.
+
+#### Scenario: Within the schema, outside the kind
+- **WHEN** a `feed.site` of kind `dive` has a 1000 m radius
+- **THEN** the record is valid to its PDS but the AppView doesn't index it
+
+### Requirement: The site page and browse take their look from the kind
+The shared site page SHALL take its sign's look and kicker, its figures and which cards it shows from the site's kind. Browse SHALL list only sites of the kinds it was opened for. A dive site SHALL keep the dive sign, its Conditions card, its photos, its leader cards and its dives.
+
+#### Scenario: Dive site page
+- **WHEN** a viewer opens a site of kind `dive`
+- **THEN** the page shows the dive sign reading "Dive site", the Conditions card, the photos, the leader cards and the dives, as before sites had kinds
+
+### Requirement: The apps share the kinds' creation bounds
+The apps SHALL read each kind's radius bounds and default from shared code that agrees with the AppView's settings, and SHALL offer creation only for kinds athletes may create, from an activity of a sport the kind admits.
+
+#### Scenario: Creating from a dive
+- **WHEN** an athlete creates a site from their dive
+- **THEN** the form offers kind `dive`'s radius of 25 m to 500 m, starting at 100 m
