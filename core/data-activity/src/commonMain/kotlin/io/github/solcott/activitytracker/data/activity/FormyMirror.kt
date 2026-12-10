@@ -44,10 +44,10 @@ import kotlinx.serialization.json.jsonObject
  */
 @Serializable internal data class FormySyncPayload(val rkey: String, val combined: String? = null)
 
-/** A queued [FormyBulk]: write or delete every for-my record of ours as the stored setting says; [share] is what the athlete chose. */
 /** Another app's for-my record of an activity: [host] names the app by its client id's host, null when it names none. */
 data class OtherAppCopy(val host: String?)
 
+/** A queued [FormyBulk]: write or delete every for-my record of ours as the stored setting says; [share] is what the athlete chose. */
 @Serializable internal data class FormyBulkPayload(val share: Boolean)
 
 /**
