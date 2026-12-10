@@ -1,0 +1,28 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.feed.getSharedCoreDeletes",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "The requesting athlete's activities whose rkey lost another app's space.for-my.activity record (feed/formy-adoption): the record was deleted while an activity of theirs held its rkey. Each entry lasts until the activity goes, the record is written again, or 30 days pass. Clients confirm the record is gone from the athlete's PDS before acting on one. Only the athlete's own list. Requires auth.",
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["deletes"],
+          "properties": {
+            "deletes": { "type": "array", "items": { "type": "ref", "ref": "#sharedCoreDelete" } }
+          }
+        }
+      }
+    },
+    "sharedCoreDelete": {
+      "type": "object",
+      "required": ["rkey", "seenAt"],
+      "properties": {
+        "rkey": { "type": "string", "format": "record-key", "description": "The record key the deleted record and the athlete's activity shared." },
+        "seenAt": { "type": "string", "format": "datetime", "description": "When the AppView saw the delete." }
+      }
+    }
+  }
+}

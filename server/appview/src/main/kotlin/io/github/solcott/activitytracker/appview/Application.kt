@@ -299,6 +299,7 @@ private fun indexerOf(
         identityChanges = identityChanges,
         plcPausedUntil = outbound.plcPacing::pausedUntil,
         clubDomains = clubDomains,
+        formyForeignClient = config::isForeignClient,
     )
 
 /** What the background workers need. */
@@ -530,7 +531,7 @@ private fun Route.publicRoutes(
 ) {
     wellKnownRoutes(config, signingKey)
     val avatars = AvatarUrls(config.publicUrl)
-    val views = Views(db, avatars, MediaUrls(config.publicUrl, mediaTokens), formyClients)
+    val views = Views(db, avatars, MediaUrls(config.publicUrl, mediaTokens), formyClients, config::isForeignClient, clock)
     val streams = ActivityStreamsViews(db, streamSource)
     xrpcRoutes(
         views,

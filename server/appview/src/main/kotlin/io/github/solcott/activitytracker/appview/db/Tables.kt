@@ -72,6 +72,18 @@ object FormyActivities : Table("formy_activities") {
     override val primaryKey = PrimaryKey(uri)
 }
 
+/**
+ * An rkey whose shared record another app wrote was deleted while one of the athlete's activities held it (feed/formy-adoption): what
+ * `feed.getSharedCoreDeletes` lists for the athlete's client to confirm and follow. Dropped when the record returns, the activity goes, or
+ * after [io.github.solcott.activitytracker.appview.index.CORE_DELETE_TTL].
+ */
+object FormyCoreDeletes : Table("formy_core_deletes") {
+    val authorDid = varchar("author_did", 255)
+    val rkey = varchar("rkey", 512)
+    val seenAt = long("seen_at")
+    override val primaryKey = PrimaryKey(authorDid, rkey)
+}
+
 object Activities : Table("activities"), PlacedRow {
     val uri = varchar("uri", 512)
     val cid = varchar("cid", 255)

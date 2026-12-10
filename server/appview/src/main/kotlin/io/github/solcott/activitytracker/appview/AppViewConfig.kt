@@ -115,6 +115,12 @@ data class AppViewConfig(
      */
     val appleAppIds: List<String> = emptyList(),
     /**
+     * The OAuth client ids our apps name in the `createdWith` of the `space.for-my.activity` records they write (`APPVIEW_OWN_CLIENT_IDS`,
+     * comma-separated; feed/formy-adoption): by default our hosted client metadata, which native and web sessions both name. A record
+     * naming any other client is another app's ([isForeignClient]).
+     */
+    val ownClientIds: Set<String> = setOf(clientMetadataUrl(publicUrl)),
+    /**
      * Who may use the admin site and with which role (`APPVIEW_ADMINS`, comma-separated `did=viewer|operator`; admin/admin-site). Empty:
      * the site isn't mounted and every `/admin` path is `404`.
      */
@@ -221,6 +227,12 @@ data class AppViewConfig(
     val managingAppService: String
         get() = "$serviceDid#$MANAGING_APP_FRAGMENT"
 
+    /**
+     * Whether a `space.for-my.activity` record naming [clientId] in its `createdWith` is another app's (feed/formy-adoption): one that
+     * names a client, and not one of [ownClientIds]. A record naming none is never another app's, since none can be told apart from ours.
+     */
+    fun isForeignClient(clientId: String?): Boolean = clientId != null && clientId !in ownClientIds
+
     @Suppress("TooManyFunctions") // One reader per setting.
     companion object {
         /** Fragment of the `AtprotoSpaceService` entry in the DID document. */
@@ -254,6 +266,9 @@ data class AppViewConfig(
 
         /** Terrarium tiles' deepest zoom. */
         const val MAX_TERRAIN_ZOOM = TerrainTiles.MAX_ZOOM
+
+        /** Our hosted OAuth client metadata's URL, the client id native and web sessions name (`Routes`' `/oauth/client-metadata.json`). */
+        fun clientMetadataUrl(publicUrl: String): String = "$publicUrl/oauth/client-metadata.json"
 
         fun fromEnv(env: Map<String, String> = System.getenv()): AppViewConfig {
             val port = env["APPVIEW_PORT"]?.toInt() ?: 8081
@@ -295,6 +310,7 @@ data class AppViewConfig(
                 androidPackage = env["ANDROID_APP_PACKAGE"]?.trim()?.takeIf { it.isNotEmpty() } ?: DEFAULT_ANDROID_PACKAGE,
                 androidCertSha256 = list(env["ANDROID_CERT_SHA256"]),
                 appleAppIds = list(env["APPLE_APP_IDS"]),
+                ownClientIds = list(env["APPVIEW_OWN_CLIENT_IDS"]).toSet().ifEmpty { setOf(clientMetadataUrl(publicUrl.trimEnd('/'))) },
                 admins = AdminRole.parseAdmins(env["APPVIEW_ADMINS"]),
                 metricsPort = metricsPort(env),
                 metricsHost = metricsHost(env),

@@ -44,6 +44,7 @@ import io.github.solcott.activitytracker.appview.db.DiveSites
 import io.github.solcott.activitytracker.appview.db.FollowApprovals
 import io.github.solcott.activitytracker.appview.db.Follows
 import io.github.solcott.activitytracker.appview.db.FormyActivities
+import io.github.solcott.activitytracker.appview.db.FormyCoreDeletes
 import io.github.solcott.activitytracker.appview.db.GearItems
 import io.github.solcott.activitytracker.appview.db.GearMountRows
 import io.github.solcott.activitytracker.appview.db.IngestFailures
@@ -172,6 +173,11 @@ class Indexer(
     private val plcPausedUntil: () -> Instant? = { null },
     /** Which club handles are a domain of the club's own (clubs/trail-stewards): a steward's stewardship lapses while its handle isn't. */
     private val clubDomains: ClubDomains = ClubDomains.ANY,
+    /**
+     * Whether a shared record naming a client is another app's (`AppViewConfig.isForeignClient`; feed/formy-adoption): only another app's
+     * delete at an rkey holding the athlete's activity is followed. By default every named client is another app's.
+     */
+    private val formyForeignClient: (String?) -> Boolean = { it != null },
 ) {
     private val log = LoggerFactory.getLogger(Indexer::class.java)
 
@@ -686,6 +692,7 @@ class Indexer(
                     else -> ActivityZones.deleteWhere { ActivityZones.uri eq uri.value }
                 }
                 promoteShadow(collection, uri)
+                if (collection == Nsid.FEED_ACTIVITY) ownActivityGone(Did(uri.authority), uri)
                 if (collection == Nsid.FEED_POST) dropQuoteChain(uri)
             }
 
@@ -726,7 +733,9 @@ class Indexer(
             }
 
             Nsid.FORMY_ACTIVITY -> {
-                if (placement.origin == Origins.REPO) deleteFormyActivity(uri)
+                if (placement.origin == Origins.REPO) {
+                    deleteFormyActivity(uri, FormyDelete(clock.now().toEpochMilliseconds(), formyForeignClient))
+                }
             }
 
             Nsid.FEED_PATH -> {
@@ -899,6 +908,8 @@ class Indexer(
                 AccountRows(ActivityZones, ActivityZones.authorDid),
                 // Shared activities (feed/formy-activities), from the repo only, so with no origin to drop by.
                 AccountRows(FormyActivities, FormyActivities.authorDid),
+                // Other apps' deletes at rkeys holding the athlete's activities (feed/formy-adoption).
+                AccountRows(FormyCoreDeletes, FormyCoreDeletes.authorDid),
                 AccountRows(GearItems, GearItems.authorDid),
                 AccountRows(GearMountRows, GearMountRows.authorDid),
                 // Each athlete's day and month totals per club sport, and whether they're built (clubs/club-stats).

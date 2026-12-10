@@ -78,6 +78,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetSegmentEfforts
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentLeaderboard
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentLines
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentMayors
+import io.github.solcott.activitytracker.lexicon.app.GetSharedCoreDeletes
 import io.github.solcott.activitytracker.lexicon.app.GetSubject
 import io.github.solcott.activitytracker.lexicon.app.GetThread
 import io.github.solcott.activitytracker.lexicon.app.GetThreads
@@ -143,6 +144,8 @@ fun Route.xrpcRoutes(
     xrpcFeatureQuery(GetActivity.method, verifier) { params, viewer, features -> views.activity(viewer, params, features) }
     xrpcQuery(GetActivityStreams.method, verifier) { params, viewer -> streams.streams(viewer, params) }
     xrpcViewerQuery(GetActivityInvites.method, verifier) { params, viewer -> invites.invites(viewer, params) }
+    // feed/formy-adoption: only the athlete's own list.
+    xrpcViewerQuery(GetSharedCoreDeletes.method, verifier) { _, viewer -> views.sharedCoreDeletes(viewer) }
     xrpcViewerQuery(GetActivityInvite.method, verifier) { params, viewer -> invites.invite(viewer, params) }
     xrpcViewerQuery(GetActivityInvitees.method, verifier) { params, viewer -> invites.invitees(viewer, params) }
     xrpcQuery(GetLikes.method, verifier) { params, viewer -> views.likes(viewer, params) }
@@ -480,7 +483,7 @@ fun Route.wellKnownRoutes(config: AppViewConfig, signingKey: AppViewSigningKey? 
 
     get("/oauth/client-metadata.json") {
         val metadata = buildJsonObject {
-            put("client_id", "${config.publicUrl}/oauth/client-metadata.json")
+            put("client_id", AppViewConfig.clientMetadataUrl(config.publicUrl))
             put("client_name", "Activity Tracker")
             put("client_uri", config.publicUrl)
             put("application_type", "native")

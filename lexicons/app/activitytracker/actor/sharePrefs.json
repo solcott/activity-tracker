@@ -14,6 +14,10 @@
             "type": "boolean",
             "description": "Share Public activities as space.for-my.activity records. Absent counts as false."
           },
+          "followDeletes": {
+            "type": "boolean",
+            "description": "Delete an activity here when the athlete deletes, in another app, that app's space.for-my.activity record at the activity's rkey (feed/formy-adoption). Absent counts as true."
+          },
           "updatedAt": { "type": "string", "format": "datetime" }
         }
       }

@@ -7,8 +7,8 @@ plugins {
 
 application { mainClass.set("io.github.solcott.activitytracker.appview.ApplicationKt") }
 
-// Every test class starts its own H2 database and Flyway run, and the suite outgrew Gradle's default 512 MB test heap.
-tasks.test { maxHeapSize = "1g" }
+// Every test class starts its own H2 database and Flyway run, and the suite outgrew Gradle's default 512 MB test heap, then 1 GB.
+tasks.test { maxHeapSize = "2g" }
 
 // The read-path load harness (docs/perf/appview-read-path.md): seeds a throwaway PostgreSQL at scale and times the real routes against it.
 // Its own source set and task, so neither `test` nor `check` runs it. It reuses the test helpers (TestAccountKey) and sees main's

@@ -85,6 +85,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetSegmentEfforts
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentLeaderboard
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentLines
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentMayors
+import io.github.solcott.activitytracker.lexicon.app.GetSharedCoreDeletes
 import io.github.solcott.activitytracker.lexicon.app.GetSubject
 import io.github.solcott.activitytracker.lexicon.app.GetThread
 import io.github.solcott.activitytracker.lexicon.app.GetThreads
@@ -309,6 +310,7 @@ class GeneratedNsidTest {
                 Nsid.FEED_GET_LIKES to GetLikes.method.nsid,
                 Nsid.FEED_GET_COMMENTS to GetComments.method.nsid,
                 Nsid.FEED_GET_ACTIVITY_INVITES to GetActivityInvites.method.nsid,
+                Nsid.FEED_GET_SHARED_CORE_DELETES to GetSharedCoreDeletes.method.nsid,
                 Nsid.FEED_GET_ACTIVITY_INVITE to GetActivityInvite.method.nsid,
                 Nsid.FEED_GET_ACTIVITY_INVITEES to GetActivityInvitees.method.nsid,
                 Nsid.FEED_GET_TRAIL_REPORTS to GetTrailReports.method.nsid,
@@ -334,7 +336,7 @@ class GeneratedNsidTest {
                 Nsid.FEED_GET_DIVE_SITE_REGULARS to GetDiveSiteRegulars.method.nsid,
                 Nsid.FEED_GET_ACTIVITY_STREAMS to GetActivityStreams.method.nsid,
             )
-        assertEquals(36, queries.size)
+        assertEquals(37, queries.size)
         queries.forEach { (name, nsid) -> assertEquals(name, nsid) }
         queries.values.forEach { assertTrue(it.startsWith("${Nsid.NAMESPACE}.feed."), it) }
     }

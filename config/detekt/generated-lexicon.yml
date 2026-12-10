@@ -183,6 +183,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.GetSegmentLeaderboard
       - io.github.solcott.activitytracker.lexicon.app.GetSegmentLines
       - io.github.solcott.activitytracker.lexicon.app.GetSegmentMayors
+      - io.github.solcott.activitytracker.lexicon.app.GetSharedCoreDeletes
       - io.github.solcott.activitytracker.lexicon.app.GetSubject
       - io.github.solcott.activitytracker.lexicon.app.GetThread
       - io.github.solcott.activitytracker.lexicon.app.GetThreads
@@ -296,6 +297,8 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.SensorKey
       - io.github.solcott.activitytracker.lexicon.app.SensorType
       - io.github.solcott.activitytracker.lexicon.app.SharePrefsRecord
+      - io.github.solcott.activitytracker.lexicon.app.SharedCore
+      - io.github.solcott.activitytracker.lexicon.app.SharedCoreDelete
       - io.github.solcott.activitytracker.lexicon.app.SharedFrom
       - io.github.solcott.activitytracker.lexicon.app.SkiRun
       - io.github.solcott.activitytracker.lexicon.app.SourceFormat

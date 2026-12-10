@@ -170,7 +170,17 @@
     "viewerState": {
       "type": "object",
       "properties": {
-        "like": { "type": "string", "format": "at-uri", "description": "URI of the viewer's like record, if any. A like on a non-public activity is stored in the giver's interactions space, under the same repo-style URI." }
+        "like": { "type": "string", "format": "at-uri", "description": "URI of the viewer's like record, if any. A like on a non-public activity is stored in the giver's interactions space, under the same repo-style URI." },
+        "sharedCore": { "type": "ref", "ref": "#sharedCore", "description": "Only for the activity's author: another app's space.for-my.activity record at this activity's rkey (feed/formy-adoption), which stays as that app wrote it whatever visibility is chosen here. Absent when there is none, when our app wrote it, or when it names no app." }
+      }
+    },
+    "sharedCore": {
+      "type": "object",
+      "description": "Another app's shared record at an activity's rkey (feed/formy-adoption).",
+      "required": ["public"],
+      "properties": {
+        "name": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "The app's client_name; absent when its client metadata can't be fetched or fails a check: say \"Another app\" then." },
+        "public": { "type": "boolean", "description": "Whether the record is public: always true today, as space.for-my.activity records live in the public repo." }
       }
     },
     "commentView": {

@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.lexicon.Did
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
@@ -215,6 +216,26 @@ class AppViewConfigTest {
             AppViewConfig.TerrainTilesConfig("/tiles", 13),
             AppViewConfig.fromEnv(mapOf("TERRAIN_TILES_DIR" to "/tiles", "TERRAIN_TILES_ZOOM" to "13")).terrainTiles,
         )
+    }
+
+    @Test
+    fun ownClientIdsDefaultToTheHostedClientMetadata() {
+        val config = AppViewConfig.fromEnv(mapOf("APPVIEW_PUBLIC_URL" to "https://appview.example/"))
+        assertEquals(setOf("https://appview.example/oauth/client-metadata.json"), config.ownClientIds)
+        assertFalse(config.isForeignClient("https://appview.example/oauth/client-metadata.json"))
+        assertTrue(config.isForeignClient("https://kimbia.example/oauth/client-metadata.json"))
+    }
+
+    @Test
+    fun ownClientIdsComeFromTheEnvironment() {
+        val config = AppViewConfig.fromEnv(mapOf("APPVIEW_OWN_CLIENT_IDS" to " https://a.example/c.json, https://b.example/c.json ,"))
+        assertEquals(setOf("https://a.example/c.json", "https://b.example/c.json"), config.ownClientIds)
+        assertTrue(config.isForeignClient(AppViewConfig.clientMetadataUrl(config.publicUrl)))
+    }
+
+    @Test
+    fun aRecordNamingNoClientIsNeverAnotherApps() {
+        assertFalse(AppViewConfig.fromEnv(emptyMap()).isForeignClient(null))
     }
 
     @Test

@@ -88,6 +88,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetSegmentEfforts
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentLeaderboard
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentLines
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentMayors
+import io.github.solcott.activitytracker.lexicon.app.GetSharedCoreDeletes
 import io.github.solcott.activitytracker.lexicon.app.GetSubject
 import io.github.solcott.activitytracker.lexicon.app.GetThread
 import io.github.solcott.activitytracker.lexicon.app.GetThreads
@@ -241,6 +242,8 @@ object Nsid {
     const val FEED_ACTIVITY_INVITE_DECLINE = ActivityInviteDeclineRecord.TYPE
     /** Query: the caller's pending invites. */
     const val FEED_GET_ACTIVITY_INVITES = GetActivityInvites.NSID
+    /** Query: the caller's activities whose rkey lost another app's for-my record (feed/formy-adoption). */
+    const val FEED_GET_SHARED_CORE_DELETES = GetSharedCoreDeletes.NSID
     /** Query: one invite naming the caller, with what it lets them copy. */
     const val FEED_GET_ACTIVITY_INVITE = GetActivityInvite.NSID
     /** Query: the invitees of one of the caller's activities. */

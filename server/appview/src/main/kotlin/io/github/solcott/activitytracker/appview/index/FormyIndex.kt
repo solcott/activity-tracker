@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.ActivityMembers
 import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.FormyActivities
+import io.github.solcott.activitytracker.appview.db.FormyCoreDeletes
 import io.github.solcott.activitytracker.appview.segments.activityTiers
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -75,18 +76,44 @@ internal fun JdbcTransaction.upsertFormyActivity(json: JsonObject, author: Did, 
         it[clientId] = record.createdWith?.clientId
         it[indexedAt] = now
     }
+    // Written again: whatever deleted it, there's nothing for the athlete's client to follow (feed/formy-adoption).
+    FormyCoreDeletes.deleteWhere { (FormyCoreDeletes.authorDid eq author.value) and (FormyCoreDeletes.rkey eq rkey) }
     previous?.let { pairFormyNear(author, it[FormyActivities.startedAt]) }
     pairFormyNear(author, startedAt)
 }
 
-/** A deleted shared record, and the pairs around it recomputed. */
-internal fun JdbcTransaction.deleteFormyActivity(uri: AtUri) {
+/**
+ * A real delete of a shared record, from Jetstream or a reindex, never a record that stopped decoding or a profile that went: when it was
+ * seen, and which clients are another app's (`AppViewConfig.isForeignClient`). Only such a delete leaves a tombstone ([FormyCoreDeletes]).
+ */
+internal class FormyDelete(val now: Long, val isForeignClient: (String?) -> Boolean)
+
+/**
+ * A deleted shared record, and the pairs around it recomputed. With [followed], a real delete of another app's record at an rkey holding
+ * one of the athlete's activities leaves a tombstone, which `feed.getSharedCoreDeletes` lists for their client to confirm and follow
+ * (feed/formy-adoption).
+ */
+internal fun JdbcTransaction.deleteFormyActivity(uri: AtUri, followed: FormyDelete? = null) {
     val row =
-        FormyActivities.select(FormyActivities.authorDid, FormyActivities.startedAt)
+        FormyActivities.select(
+                FormyActivities.authorDid,
+                FormyActivities.startedAt,
+                FormyActivities.rkey,
+                FormyActivities.activityUri,
+                FormyActivities.clientId,
+            )
             .where { FormyActivities.uri eq uri.value }
             .firstOrNull() ?: return
     FormyActivities.deleteWhere { FormyActivities.uri eq uri.value }
-    pairFormyNear(Did(row[FormyActivities.authorDid]), row[FormyActivities.startedAt])
+    val author = Did(row[FormyActivities.authorDid])
+    if (
+        followed != null &&
+            followed.isForeignClient(row[FormyActivities.clientId]) &&
+            !Activities.select(Activities.uri).where { Activities.uri eq row[FormyActivities.activityUri] }.empty()
+    ) {
+        keepCoreDelete(author, row[FormyActivities.rkey], followed.now)
+    }
+    pairFormyNear(author, row[FormyActivities.startedAt])
 }
 
 /** Whether [author]'s `actor.profile` is indexed. */

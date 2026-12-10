@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.appview.db.Reposts
 import io.github.solcott.activitytracker.appview.db.eqIfGiven
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.MAX_DEVICE_LENGTH
+import io.github.solcott.activitytracker.appview.index.formyCoreDeletesOf
 import io.github.solcott.activitytracker.appview.net.FormyClients
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -45,15 +46,21 @@ import io.github.solcott.activitytracker.lexicon.app.GetLikes
 import io.github.solcott.activitytracker.lexicon.app.GetPost
 import io.github.solcott.activitytracker.lexicon.app.GetQuotes
 import io.github.solcott.activitytracker.lexicon.app.GetReposts
+import io.github.solcott.activitytracker.lexicon.app.GetSharedCoreDeletes
 import io.github.solcott.activitytracker.lexicon.app.GetTimeline
 import io.github.solcott.activitytracker.lexicon.app.Paging
 import io.github.solcott.activitytracker.lexicon.app.ProfileView
 import io.github.solcott.activitytracker.lexicon.app.RecordingView
 import io.github.solcott.activitytracker.lexicon.app.RepostedPostView
+import io.github.solcott.activitytracker.lexicon.app.SharedCore
+import io.github.solcott.activitytracker.lexicon.app.SharedCoreDelete
 import io.github.solcott.activitytracker.lexicon.app.clamp
 import io.github.solcott.activitytracker.lexicon.app.ofActivities
 import io.ktor.http.HttpStatusCode
+import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
@@ -81,6 +88,9 @@ class Views(
     private val mediaUrls: MediaUrls,
     /** The apps that wrote shared activities; with none, each is "Another app" (feed/formy-activities). */
     private val formyClients: FormyClients? = null,
+    /** Whether a shared record naming a client is another app's (`AppViewConfig.isForeignClient`; feed/formy-adoption). */
+    private val formyForeignClient: (String?) -> Boolean = { it != null },
+    private val clock: Clock = Clock.System,
 ) {
     /** [features] are the client's ([ClientFeatures]): shared activities join the timeline only for a client that names them. */
     suspend fun timeline(viewer: Did, params: GetTimeline.Params, features: Set<String> = emptySet()): GetTimeline.Output {
@@ -122,7 +132,7 @@ class Views(
                 viewer,
             )
         }
-        val named = formyClients.named(output.feed.filterIsInstance<ActivityView>()).associateBy { it.uri }
+        val named = named(output.feed.filterIsInstance<ActivityView>()).associateBy { it.uri }
         return if (named.isEmpty()) output
         else output.copy(feed = output.feed.map { (it as? ActivityView)?.let { v -> named[v.uri] } ?: it })
     }
@@ -239,7 +249,7 @@ class Views(
                 activityPage((Activities.authorDid eq did) and filter, params.limit, params.cursor, viewer, Activities.startedAt, shared)
             GetAuthorActivities.Output(views, cursor = cursor)
         }
-        return output.copy(activities = formyClients.named(output.activities))
+        return output.copy(activities = named(output.activities))
     }
 
     /**
@@ -356,13 +366,49 @@ class Views(
     suspend fun activity(viewer: Did?, params: GetActivity.Params, features: Set<String> = emptySet()): GetActivity.Output {
         if (params.uri.collection == Nsid.FORMY_ACTIVITY) return sharedActivity(viewer, params.uri, features)
         return db.tx {
-            // An activity the viewer may not see answers as if it didn't exist.
-            val row =
-                Activities.selectAll().where { (Activities.uri eq params.uri.value) and visibleTo(viewer) }.singleOrNull()
-                    ?: throw notFound()
-            GetActivity.Output(hydrate(listOf(row), viewer).single())
+                // An activity the viewer may not see answers as if it didn't exist.
+                val row =
+                    Activities.selectAll().where { (Activities.uri eq params.uri.value) and visibleTo(viewer) }.singleOrNull()
+                        ?: throw notFound()
+                GetActivity.Output(hydrate(listOf(row), viewer).single())
+            }
+            .let { GetActivity.Output(named(listOf(it.activity)).single(), comments = it.comments) }
+    }
+
+    /** [GetSharedCoreDeletes]: [viewer]'s own tombstones, the rkeys of their activities whose shared record another app deleted. */
+    suspend fun sharedCoreDeletes(viewer: Did): GetSharedCoreDeletes.Output = db.tx {
+        GetSharedCoreDeletes.Output(
+            formyCoreDeletesOf(viewer, clock.now().toEpochMilliseconds()).map {
+                SharedCoreDelete(rkey = it.rkey, seenAt = Instant.fromEpochMilliseconds(it.seenAt))
+            },
+        )
+    }
+
+    /**
+     * [views] named after their transaction: each shared activity's app ([FormyClients.named]), and the app behind each owner's
+     * [ActivityViewerState.sharedCore] (feed/formy-adoption), read again by activity URI and asked once per app.
+     */
+    private suspend fun named(views: List<ActivityView>): List<ActivityView> {
+        val shared = formyClients.named(views)
+        val cored = shared.filter { it.viewer?.sharedCore != null }.map { it.uri.value }
+        if (cored.isEmpty() || formyClients == null) return shared
+        val clientIds = db.tx { foreignCoresOf(cored) }
+        val apps = coroutineScope {
+            clientIds.values.distinct().map { id -> id to async { formyClients.app(id) } }.associate { it.first to it.second.await() }
+        }
+        return shared.map { view ->
+            val core = view.viewer?.sharedCore ?: return@map view
+            val name = clientIds[view.uri.value]?.let(apps::get)?.name
+            view.copy(viewer = view.viewer?.copy(sharedCore = core.copy(name = name)))
         }
     }
+
+    /** Of [activityUris], those another app's shared record shares an rkey with, and that app's client id. */
+    private fun JdbcTransaction.foreignCoresOf(activityUris: List<String>): Map<String, String> =
+        FormyActivities.select(FormyActivities.activityUri, FormyActivities.clientId)
+            .where { FormyActivities.activityUri inList activityUris }
+            .mapNotNull { row -> row[FormyActivities.clientId]?.takeIf(formyForeignClient)?.let { row[FormyActivities.activityUri] to it } }
+            .toMap()
 
     /** A shared activity, to a client that shows them, while none of the athlete's own stands for it (feed/formy-activities). */
     private suspend fun sharedActivity(viewer: Did?, uri: AtUri, features: Set<String>): GetActivity.Output {
@@ -375,7 +421,7 @@ class Views(
                         .singleOrNull()
                         ?.let { formyViews(listOf(it), avatars).singleOrNull() }
                 }
-        return GetActivity.Output(formyClients.named(listOf(view ?: throw notFound())).single())
+        return GetActivity.Output(named(listOf(view ?: throw notFound())).single())
     }
 
     /**
@@ -568,6 +614,11 @@ class Views(
         val partners = partnersOf(uris, viewer, avatars)
         val diveSites = diveSitesOf(uris, viewer)
         val clubEvents = viewer?.let { clubEventsOf(uris, it) }.orEmpty()
+        // Only the author learns that another app keeps a copy at their activity's rkey; named after the transaction ([named]).
+        val sharedCores =
+            viewer
+                ?.let { v -> foreignCoresOf(rows.filter { it[Activities.authorDid] == v.value }.map { it[Activities.uri] }).keys }
+                .orEmpty()
 
         return rows.mapNotNull { row ->
             val uri = row[Activities.uri]
@@ -582,7 +633,13 @@ class Views(
                     commentCount = comments[uri] ?: 0,
                     indexedAt = Instant.fromEpochMilliseconds(row[Activities.indexedAt]),
                     visibility = visibility,
-                    viewer = viewer?.let { ActivityViewerState(like = viewerLikes[uri]?.let(::AtUri)) },
+                    viewer =
+                        viewer?.let {
+                            ActivityViewerState(
+                                like = viewerLikes[uri]?.let(::AtUri),
+                                sharedCore = SharedCore(public = true).takeIf { uri in sharedCores },
+                            )
+                        },
                     recordings = recordings[uri],
                     members = members[uri],
                     combinedInto = combinedInto[uri]?.let(::AtUri),
