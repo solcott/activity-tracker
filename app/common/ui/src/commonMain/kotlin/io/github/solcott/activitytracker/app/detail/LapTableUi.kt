@@ -37,19 +37,30 @@ internal fun LapTable(
     cadence: StreamKind = StreamKind.Cadence,
     maxRows: Int = Int.MAX_VALUE,
 ) {
-    val table = LapTableTexts.of(laps, ski, LocalUnitSystem.current, cadence)
-    val firstWidth = if (ski) RUN_NAME_WIDTH else LAP_NUMBER_WIDTH
-    val wideColumn = if (table.wideFirst) 0 else -1
-    TableFrame(table.headers.size, firstWidth, wideColumn) {
-        TableCells(table.headers.map { it.string() }.toImmutableList(), header = true, firstWidth = firstWidth, wideColumn = wideColumn)
-        table.rows.take(maxRows).forEach { row ->
+    DetailTableRows(LapTableTexts.of(laps, ski, LocalUnitSystem.current, cadence), if (ski) RUN_NAME_WIDTH else LAP_NUMBER_WIDTH, maxRows)
+}
+
+/**
+ * A header row, then the first [maxRows] of [table]'s rows, each read by a screen reader as one sentence, in a [TableFrame] whose first
+ * column is [firstWidth] wide; its wide column (a name) gets [WIDE_SHARE] times the width. The laps', lengths', sets' and legs' tables.
+ */
+@Composable
+internal fun DetailTableRows(table: DetailTable, firstWidth: Dp, maxRows: Int = Int.MAX_VALUE) {
+    TableFrame(table.headers.size, firstWidth, table.wideColumn) {
+        TableCells(
+            table.headers.map { it.string() }.toImmutableList(),
+            header = true,
+            firstWidth = firstWidth,
+            wideColumn = table.wideColumn,
+        )
+        for (row in table.rows.take(maxRows)) {
             val spoken = row.spoken.string()
             TableCells(
                 row.cells.map { it.string() }.toImmutableList(),
                 header = false,
                 Modifier.clearAndSetSemantics { contentDescription = spoken },
-                firstWidth = firstWidth,
-                wideColumn = wideColumn,
+                firstWidth,
+                table.wideColumn,
             )
         }
     }
