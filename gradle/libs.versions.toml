@@ -49,7 +49,7 @@ javaKeyring = "1.0.4"
 material3Adaptive = "1.3.0"
 materialIcons = "1.7.3"
 kotlinxBrowser = "0.6.1"
-kermit = "2.2.0"
+kermit = "2.2.1"
 kotlinxCollectionsImmutable = "0.5.2"
 kotlinxDatetime = "0.8.0"
 # kotlinx-datetime's zone rules on web (npm). 2.22 is the last that accepts the @js-joda/core 3.x kotlinx-datetime pulls in.
@@ -154,6 +154,7 @@ kotlinx-io-core = { module = "org.jetbrains.kotlinx:kotlinx-io-core", version.re
 kotlinx-browser = { module = "org.jetbrains.kotlinx:kotlinx-browser", version.ref = "kotlinxBrowser" }
 
 kermit = { module = "co.touchlab:kermit", version.ref = "kermit" }
+kermit-coil = { module = "co.touchlab:kermit-coil", version.ref = "kermit" }
 kermit-ktor = { module = "co.touchlab:kermit-ktor", version.ref = "kermit" }
 kermit-test = { module = "co.touchlab:kermit-test", version.ref = "kermit" }
 

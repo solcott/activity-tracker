@@ -27,6 +27,7 @@ internal class RouteImageStore(private val directory: Path?, private val dispatc
     fun loader(context: PlatformContext): ImageLoader =
         loader
             ?: ImageLoader.Builder(context)
+                .logToKermit("RouteImages")
                 .memoryCache { MemoryCache.Builder().maxSizePercent(context, MEMORY_SHARE).build() }
                 .apply { diskCache?.let { cache -> diskCache { cache } } }
                 .components {

@@ -41,6 +41,7 @@ import io.github.solcott.activitytracker.app.settings.LeftElsewhereScreen
 import io.github.solcott.activitytracker.app.ui.HeldPhotoFetcher
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalIsNavRoot
+import io.github.solcott.activitytracker.app.ui.logToKermit
 import io.github.solcott.activitytracker.app.ui.onRouteImageSession
 import io.github.solcott.activitytracker.app.ui.theme.AppTheme
 import io.github.solcott.activitytracker.lexicon.Did
@@ -128,13 +129,14 @@ private fun ImportsActive(sessionGraph: SessionGraph, onImportsActive: (Boolean)
 /**
  * Makes the app's image loader one that also serves `heldphoto:` URLs from the signed-in session's uploads ([HeldPhotoFetcher]) and loads
  * network images with the platform's own client where it has one ([addPlatformNetworkFetcher]). The loader is app-wide and set once; every
- * composition that draws the app's screens calls this, since whichever draws first sets it.
+ * composition that draws the app's screens calls this, since whichever draws first sets it. Its warnings and failed loads go to Kermit.
  */
 @Composable
 @ReadOnlyComposable
 internal fun UseHeldPhotoImageLoader() {
     setSingletonImageLoaderFactory { context ->
         ImageLoader.Builder(context)
+            .logToKermit("Images")
             .components {
                 add(HeldPhotoFetcher.Factory())
                 addPlatformNetworkFetcher()
