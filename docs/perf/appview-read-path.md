@@ -358,6 +358,44 @@ and 64 ms counting comments, which D5 didn't fix without costing others; and the
 whose p95 moved between 301 and 413 ms across runs, so its tail is the machine's more than the query's. Every other page is under 275 ms
 p95. While seeding, the segment leaderboard reads took about 11 s a call at this size; that's outside this change.
 
+### Interaction counts (timeline-counts)
+
+A fresh seed of the same 100,000-athlete recipe from this branch (main as of `bfd4823a` plus timeline-p95), with the same viewers (the
+average 13 follows, the heavy 2,007, the sparse 233, the importer follower 10 importers). Each column is one timeline-only run of 100
+timed calls per read (`LOADTEST_RUNS=100`), one straight after the other at load average 6 to 10. Bodies are identical in both
+(`diff -r`). p50 / p95 ms:
+
+| Viewer, page | Baseline (pairs counted in Kotlin) | Givers counted in the statement (D2) |
+|---|---:|---:|
+| average, 1 | 201 / 223 | 188 / 207 |
+| average, 11 | 192 / 205 | 188 / 203 |
+| heavy, 1 | 241 / 261 | 241 / 263 |
+| heavy, 11 | 231 / 246 | 230 / 250 |
+| follower of popular, 1 | 218 / 236 | 211 / 231 |
+| sparse, 1 | 135 / 150 | 129 / 139 |
+| sparse, 2 | 107 / 118 | 107 / 117 |
+| sparse, 6 | 113 / 127 | 112 / 126 |
+| sparse, 11 | 112 / 124 | 110 / 124 |
+| importer follower, 1 | 158 / 175 | 158 / 177 |
+| importer follower, 2 | 177 / 192 | 172 / 185 |
+| importer follower, 6 | 156 / 171 | 156 / 175 |
+| importer follower, 11 | 137 / 168 | 137 / 159 |
+
+- **Every page is under 300 ms p95 at the baseline.** The follower of popular's first page is 236 ms and the average viewer's page 11
+  205 ms. timeline-p95's 353 and 315 ms were the 29th of 30 calls on a busier machine; with 100 calls the tails are steady.
+- **Where the counts' time goes (1.3).** The likes statement is still each page's slowest: 97 ms for the follower of popular (4,779 likes
+  on 30 activities) and 76 ms for the average viewer (3,667). Its plan reads each like through `likes_subject_idx` with the label and
+  account checks inline (about 65 ms), then three block anti-joins, one probe per like each (about 45 ms); sorting and returning the
+  pairs takes about 5 ms. The comments count (59 and 37 ms) reads 1,251 and 760 comments with the audience, label, mute and hide checks
+  per row; its grouping is under 6 ms. So the cost is the per-row checks, not the rows returned.
+- **Givers counted in the statement (D2) didn't land.** `COUNT(DISTINCT giver)` over a subquery mapping members to their combined
+  activity with a `CASE` gave the same counts (a parity test over the viewer matrix) and the same statement time (95 against 97 ms), as
+  the plan predicted. The heavy viewer's pages and the importer follower's pages 1 and 6 came out 2 to 4 ms slower at p95, so by the
+  change's rule (no viewer slower) it was reverted.
+- **No derived count (D3).** Its condition, a page over 300 ms with the checks as the cost, isn't met. If the timeline needs to go
+  faster, a stored count of viewer-independent admitted likes (and comments by audience tier) is still the lever: the counts are 40 to
+  60% of every page's SQL time.
+
 ## How to rerun it
 
 The harness lives in its own source set, `server/appview/src/loadTest`, and has its own task. `check` and `test` never run it.
@@ -375,7 +413,8 @@ The task fails unless `LOADTEST_JDBC_URL` names a `jdbc:postgresql:` database, a
 drops and recreates schema `public`, so the database must be a throwaway one. Seed sizes can be changed with `LOADTEST_ATHLETES`,
 `_ACTIVITIES`, `_LIKES`, `_COMMENTS`, `_SEGMENTS`, `_EFFORTS`, `_POSTS`, `_BLOCKS` and `_MUTES`. Run counts are set with `LOADTEST_RUNS`
 (default 30) and `LOADTEST_WARMUP` (default 5). `LOADTEST_ONLY` times only the reads whose name starts with it (such as
-`getTimeline`).
+`getTimeline`). A `LOADTEST_SKIP_SEED` run must repeat the seed's size variables: the harness picks its heavy and sparse viewers from
+`LOADTEST_ATHLETES`, so without it a 100,000-athlete database is timed with viewers of 38 and 7 follows.
 
 - **Seeder** (`Seeder.kt` and `resources/loadtest/*.sql`). It applies the real Flyway migrations (`DatabaseFactory.migrate`, including
   `db/vendor/postgresql`) and fills most tables with set-based SQL. Segments (with their cells, boxes and statuses) and posts (with their
