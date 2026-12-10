@@ -1,13 +1,9 @@
 package io.github.solcott.activitytracker.app.detail
 
-import androidx.compose.foundation.clickable
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import io.github.solcott.activitytracker.app.ui.DiveSite
-import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
-import io.github.solcott.activitytracker.app.ui.adaptive.highlight
-import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
+import io.github.solcott.activitytracker.app.ui.adaptive.quietLink
 import io.github.solcott.activitytracker.app.ui.string
 
 /**
@@ -20,10 +16,7 @@ internal fun DiveSiteLine(state: ActivityDetailPage, modifier: Modifier = Modifi
     if (ActivityPageTexts.opensDiveSite(state.activity)) {
         DiveSite(
             site,
-            modifier
-                .highlight(placement = HighlightPlacement.Bleed)
-                .clickable(role = Role.Button) { state.eventSink(ActivityDetailEvent.OpenDiveSite) }
-                .highlightInset(compact = true),
+            modifier.quietLink { state.eventSink(ActivityDetailEvent.OpenDiveSite) },
         )
     } else {
         DiveSite(site, modifier)

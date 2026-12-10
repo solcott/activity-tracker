@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.app.detail
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -9,11 +8,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
-import io.github.solcott.activitytracker.app.ui.adaptive.highlight
-import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
+import io.github.solcott.activitytracker.app.ui.adaptive.quietLink
 
 /**
  * The club event an activity is linked to (clubs/club-events, design "Activity page"): a muted line under the author, "Lone Peak Riders ·
@@ -28,9 +24,7 @@ internal fun ClubEventLine(state: ActivityDetailPage, modifier: Modifier = Modif
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
             linked.clubName,
-            Modifier.highlight(placement = HighlightPlacement.Bleed)
-                .clickable(role = Role.Button) { state.eventSink(ActivityDetailEvent.OpenClubOfEvent) }
-                .highlightInset(compact = true),
+            Modifier.quietLink { state.eventSink(ActivityDetailEvent.OpenClubOfEvent) },
             style = style,
             color = muted,
             maxLines = 1,
@@ -38,10 +32,7 @@ internal fun ClubEventLine(state: ActivityDetailPage, modifier: Modifier = Modif
         Text("·", Modifier.padding(horizontal = 2.dp), style = style, color = muted)
         Text(
             linked.name,
-            Modifier.weight(1f, fill = false)
-                .highlight(placement = HighlightPlacement.Bleed)
-                .clickable(role = Role.Button) { state.eventSink(ActivityDetailEvent.OpenClubEvent) }
-                .highlightInset(compact = true),
+            Modifier.weight(1f, fill = false).quietLink { state.eventSink(ActivityDetailEvent.OpenClubEvent) },
             style = style,
             color = muted,
             maxLines = 1,

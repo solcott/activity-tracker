@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.ui.adaptive
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -13,6 +14,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -127,6 +129,14 @@ fun Modifier.highlightInset(
         pointer.heightIn(min = LocalMinimumInteractiveComponentSize.current).padding(horizontal = horizontal, vertical = vertical)
     }
 }
+
+/**
+ * A quiet link: a line or row that opens something on [onClick], its highlight drawn past its edges ([HighlightPlacement.Bleed]) so its
+ * text stays in line with what's around it. [compact] (the default) keeps a line of running text on its line ([highlightInset]).
+ */
+@Composable
+fun Modifier.quietLink(compact: Boolean = true, onClick: () -> Unit): Modifier =
+    highlight(placement = HighlightPlacement.Bleed).clickable(role = Role.Button, onClick = onClick).highlightInset(compact = compact)
 
 /**
  * Widens an element by [by] on each side and draws it that far past the space its parent gives it, so its content stays where it would be
