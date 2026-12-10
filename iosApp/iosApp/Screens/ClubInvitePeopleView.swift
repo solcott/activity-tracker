@@ -27,6 +27,7 @@ struct ClubInvitePeopleView: View {
                 .listStyle(.insetGrouped)
             }
         }
+        .follows(query, state: state.query)
         .pageTitle(Text(ClubInvitePeopleTexts.shared.title(clubName: state.clubName)))
     }
 
