@@ -69,6 +69,8 @@ enum class AppIcon(
     Trim(MaterialIcons.ContentCut, "scissors"),
     Export(Icons.Filled.Share, "square.and.arrow.up"),
     Close(Icons.Filled.Close, "xmark"),
+    /** A row's handle for dragging it to a new place in a list, as iOS draws one in edit mode. */
+    DragHandle(MaterialIcons.DragHandle, "line.3.horizontal"),
     Location(Icons.Filled.Place, "location", Icons.Filled.Place, "location.fill"),
     /** A named place, such as a dive's site on its card: a pin on every platform, where [Location]'s iOS symbol is an arrow. */
     Place(Icons.Filled.Place, "mappin.and.ellipse"),

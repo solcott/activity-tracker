@@ -22,6 +22,12 @@ internal object MaterialIcons {
             )
         }
 
+    /** Two bars (Material's DragHandle), a row's handle for dragging it to a new place in a list. */
+    val DragHandle: ImageVector =
+        materialIcon("Filled.DragHandle") {
+            addPath(PathParser().parsePathString("M20,9H4v2h16V9zM4,15h16v-2H4V15z").toNodes(), fill = SolidColor(Color.Black))
+        }
+
     /** A push pin (Material's PushPin), leading a pinned club thread. */
     val PushPin: ImageVector =
         materialIcon("Filled.PushPin") {

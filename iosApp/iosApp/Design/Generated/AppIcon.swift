@@ -28,6 +28,7 @@ enum AppIcon: CaseIterable {
     case trim
     case export
     case close
+    case dragHandle
     case location
     case place
     case lock
@@ -97,6 +98,7 @@ enum AppIcon: CaseIterable {
         case .trim: "scissors"
         case .export: "square.and.arrow.up"
         case .close: "xmark"
+        case .dragHandle: "line.3.horizontal"
         case .location: "location"
         case .place: "mappin.and.ellipse"
         case .lock: "lock.fill"

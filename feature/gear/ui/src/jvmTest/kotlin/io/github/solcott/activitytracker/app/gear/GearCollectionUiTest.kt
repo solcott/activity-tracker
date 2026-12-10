@@ -1,6 +1,9 @@
 package io.github.solcott.activitytracker.app.gear
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -63,6 +66,18 @@ class GearCollectionUiTest {
     }
 
     @Test
+    fun aMemberMovesWithoutDraggingThroughItsAccessibilityActions() = runComposeUiTest {
+        val events = mutableListOf<EditGearCollectionEvent>()
+        val state = EditGearCollectionSamples.all.getValue(SampleKind.LOADED).copy(eventSink = { events += it })
+        setContent { AppPreview { EditGearCollectionUi(state) } }
+        fun actions(label: String) = onNode(hasCustomAction(label)).fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        runOnIdle { actions("Move Aero helmet up").single { it.label == "Move Aero helmet up" }.action() }
+        assertEquals(listOf<EditGearCollectionEvent>(EditGearCollectionEvent.Move(1, 0)), events)
+        assertEquals(listOf("Move Tarmac down"), actions("Move Tarmac down").map { it.label }, "the first row can't move up")
+        assertEquals(listOf("Move Race shoes up"), actions("Move Race shoes up").map { it.label }, "the last row can't move down")
+    }
+
+    @Test
     fun thePickerOffersCollectionsAndSaysWhatTheLimitLeftOut() = runComposeUiTest {
         val events = mutableListOf<GearEvent>()
         val field =
@@ -84,3 +99,8 @@ class GearCollectionUiTest {
         val TARMAC = AtUri("at://did:plc:alice/${Nsid.GEAR_ITEM}/3tarmac")
     }
 }
+
+private fun hasCustomAction(label: String) =
+    SemanticsMatcher("has the custom action \"$label\"") { node ->
+        node.config.getOrNull(SemanticsActions.CustomActions).orEmpty().any { it.label == label }
+    }
