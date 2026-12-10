@@ -8,36 +8,13 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-[[ -f .env ]] || {
-  echo "docker/.env missing: cp docker/.env.example docker/.env" >&2
-  exit 1
-}
-# shellcheck disable=SC1091
-source .env
+# shellcheck source=lib.sh
+source scripts/lib.sh
 
 name="lexicons"
 pds="http://localhost:2583"
 
-# POSTs JSON and prints the response body; on a non-2xx, prints the call and the PDS's error and exits.
-post() {
-  local method=$1 out status
-  shift
-  out=$(curl -sS -w '\n%{http_code}' -X POST -H 'Content-Type: application/json' "$@" "$pds/xrpc/$method")
-  status=${out##*$'\n'}
-  out=${out%$'\n'*}
-  if [[ $status != 2* ]]; then
-    echo "FAIL $method: HTTP $status ${out:0:300}" >&2
-    exit 1
-  fi
-  echo "$out"
-}
-
-login="{\"identifier\":\"$name.test\",\"password\":\"$TEST_ACCOUNT_PASSWORD\"}"
-if ! session=$(post com.atproto.server.createSession -d "$login" 2>/dev/null); then
-  session=$(post com.atproto.server.createAccount \
-    -d "{$(scripts/invite-code.sh)\"handle\":\"$name.test\",\"email\":\"$name@example.test\",\"password\":\"$TEST_ACCOUNT_PASSWORD\"}")
-  echo "created $name.test" >&2
-fi
+session=$(session_for "$name" "$pds")
 did=$(jq -r .did <<<"$session")
 auth=(-H "Authorization: Bearer $(jq -r .accessJwt <<<"$session")")
 
@@ -45,9 +22,8 @@ published=()
 while IFS= read -r file; do
   case $(jq -r '.defs.main.type' "$file") in space | permission-set) ;; *) continue ;; esac
   id=$(jq -r .id "$file")
-  record=$(jq -c '{"$type": "com.atproto.lexicon.schema"} + .' "$file")
-  post com.atproto.repo.putRecord "${auth[@]}" -d "{\"repo\":\"$did\",\"collection\":\"com.atproto.lexicon.schema\",
-    \"rkey\":\"$id\",\"validate\":false,\"record\":$record}" >/dev/null
+  post "$pds" com.atproto.repo.putRecord "${auth[@]}" -d "$(jq -c --arg did "$did" '{repo: $did,
+    collection: "com.atproto.lexicon.schema", rkey: .id, validate: false, record: ({"$type": "com.atproto.lexicon.schema"} + .)}' "$file")" >/dev/null
   echo "published $id" >&2
   published+=("$id")
 done < <(find ../lexicons -name '*.json' | sort)

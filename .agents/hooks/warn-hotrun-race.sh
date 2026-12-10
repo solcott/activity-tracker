@@ -3,12 +3,9 @@
 # No pipefail: grep -q exiting early would SIGPIPE the ps pipeline and hide a running hotRun.
 set -eu
 
-input=$(cat)
-claude=$(jq 'has("tool_input")' <<<"$input")
-allow() {
-  [[ $claude == true ]] || echo '{"decision": "allow"}'
-  exit 0
-}
+# shellcheck source=lib.bash
+source "$(dirname "$0")/lib.bash"
+
 cmd=$(jq -r '.toolCall.args.CommandLine // .tool_input.command // empty' <<<"$input")
 
 if ! grep -q 'gradlew' <<<"$cmd"; then

@@ -13,18 +13,16 @@ set -euo pipefail
 
 gpx_path="$(cd "$(dirname "${2:?usage: seed-effort.sh <name> <gpx> [options]}")" && pwd)/$(basename "$2")"
 cd "$(dirname "$0")/.."
-[[ -f .env ]] || {
-  echo "docker/.env missing: cp docker/.env.example docker/.env" >&2
-  exit 1
-}
-# shellcheck disable=SC1091
-source .env
+# shellcheck source=lib.sh
+source scripts/lib.sh
 
 name=$1
 shift 2
 TEST_ACCOUNT_PASSWORD="$TEST_ACCOUNT_PASSWORD" python3 -I - "$name" "$gpx_path" "$@" <<'PY'
-import argparse, json, math, os, random, sys, time, urllib.error, urllib.parse, urllib.request
-import xml.etree.ElementTree as ET
+import argparse, json, os, sys, time, urllib.request
+
+sys.path.insert(0, os.path.join(os.getcwd(), "scripts"))  # docker/scripts: the shell script runs from docker/
+from atproto_local import fail, gpx_points, meters, must, tid, xrpc
 
 parser = argparse.ArgumentParser(prog="seed-effort.sh")
 parser.add_argument("name")
@@ -42,54 +40,12 @@ args = parser.parse_args()
 NS = "app.activitytracker"
 SPACE_TYPE = f"{NS}.space.athlete"
 
-
-def fail(msg):
-    sys.exit(f"FAIL {msg}")
-
-
-def call(base, method, verb="GET", params=None, body=None, raw=None, token=None, content_type="application/json"):
-    url = f"{base}/xrpc/{method}" + ("?" + urllib.parse.urlencode(params) if params else "")
-    headers = {"Authorization": f"Bearer {token}"} if token else {}
-    data = json.dumps(body).encode() if body is not None else raw
-    if data is not None:
-        headers["Content-Type"] = content_type
-    try:
-        with urllib.request.urlopen(urllib.request.Request(url, data=data, headers=headers, method=verb), timeout=30) as resp:
-            return resp.status, json.loads(resp.read() or b"{}")
-    except urllib.error.HTTPError as e:
-        payload = e.read()
-        try:
-            return e.code, json.loads(payload)
-        except ValueError:
-            return e.code, {"raw": payload.decode(errors="replace")}
-
-
-def must(result, what):
-    status, payload = result
-    if not 200 <= status < 300:
-        fail(f"{what}: HTTP {status} {str(payload)[:300]}")
-    return payload
-
-
-def tid():
-    alphabet = "234567abcdefghijklmnopqrstuvwxyz"
-    value = (int(time.time() * 1_000_000) << 10) | random.randrange(1024)
-    return "".join(alphabet[(value >> (5 * i)) & 31] for i in reversed(range(13)))
-
-
-def meters(a, b):
-    lat1, lat2 = math.radians(a[0]), math.radians(b[0])
-    dlat, dlng = lat2 - lat1, math.radians(b[1] - a[1])
-    h = math.sin(dlat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlng / 2) ** 2
-    return 2 * 6_371_000 * math.asin(math.sqrt(h))
-
-
-points = [(float(p.get("lat")), float(p.get("lon"))) for p in ET.parse(args.gpx).iter() if p.tag.rsplit("}", 1)[-1] == "trkpt"]
+points = gpx_points(args.gpx)
 if len(points) < 2:
     fail(f"only {len(points)} track points")
 
 session = must(
-    call(args.pds, "com.atproto.server.createSession", "POST",
+    xrpc(args.pds, "com.atproto.server.createSession", "POST",
          body={"identifier": f"{args.name}.test", "password": os.environ["TEST_ACCOUNT_PASSWORD"]}),
     f"createSession as {args.name}.test",
 )
@@ -101,23 +57,23 @@ with urllib.request.urlopen(f"{args.appview}/.well-known/did.json", timeout=10) 
     appview_did = json.loads(resp.read())["id"]
 
 policy = {"$type": "com.atproto.managedspace.policy", "managingApp": f"{appview_did}#activitytracker_space"}
-status, payload = call(args.pds, "com.atproto.space.createSpace", "POST", token=token, body={
+status, payload, _ = xrpc(args.pds, "com.atproto.space.createSpace", "POST", token=token, body={
     "spaceType": SPACE_TYPE, "skey": "self", "policy": policy,
 })
-if payload.get("error") == "SpaceAlreadyExists":
+if isinstance(payload, dict) and payload.get("error") == "SpaceAlreadyExists":
     # A tunnel restart changes the AppView's DID: point an existing space at the current one, as the app does.
-    must(call(args.pds, "com.atproto.space.updateSpace", "POST", token=token,
+    must(xrpc(args.pds, "com.atproto.space.updateSpace", "POST", token=token,
               body={"space": self_space, "policy": policy}), "updateSpace")
 elif not 200 <= status < 300:
     fail(f"createSpace: HTTP {status} {payload}")
 
 notify = f"{NS}.space.notifySpace"
-service = must(call(args.pds, "com.atproto.server.getServiceAuth", params={"aud": appview_did, "lxm": notify}, token=token), "getServiceAuth")
-must(call(args.appview, notify, "POST", body={"space": self_space}, token=service["token"]), "notifySpace")
+service = must(xrpc(args.pds, "com.atproto.server.getServiceAuth", params={"aud": appview_did, "lxm": notify}, token=token), "getServiceAuth")
+must(xrpc(args.appview, notify, "POST", body={"space": self_space}, token=service["token"]), "notifySpace")
 
 
 def put_space(collection, rkey, record):
-    must(call(args.pds, "com.atproto.space.putRecord", "POST", token=token, body={
+    must(xrpc(args.pds, "com.atproto.space.putRecord", "POST", token=token, body={
         "space": self_space, "repo": did, "collection": collection, "rkey": rkey,
         "record": {"$type": collection, **record}, "validate": False,
     }), f"space putRecord {collection}")
@@ -142,7 +98,7 @@ activity = {
 }
 if args.sub_sport:
     activity["subSport"] = args.sub_sport
-must(call(args.pds, "com.atproto.repo.putRecord", "POST", token=token, body={
+must(xrpc(args.pds, "com.atproto.repo.putRecord", "POST", token=token, body={
     "repo": did, "collection": f"{NS}.feed.activity", "rkey": rkey, "record": activity, "validate": False,
 }), "putRecord feed.activity")
 
@@ -151,7 +107,7 @@ data = {"pieces": [{
     "lng": [round(lng * 1e7) for _, lng in points],
     "t": [round(d / args.speed) for d in distance],
 }]}
-blob = must(call(args.pds, "com.atproto.repo.uploadBlob", "POST", raw=json.dumps(data).encode(), token=token), "uploadBlob")["blob"]
+blob = must(xrpc(args.pds, "com.atproto.repo.uploadBlob", "POST", raw=json.dumps(data).encode(), content_type="application/json", token=token), "uploadBlob")["blob"]
 track = {"activity": activity_uri, "data": blob, "createdAt": now}
 if args.exclude:
     track["excludeFromLeaderboards"] = True
