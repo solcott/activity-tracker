@@ -145,15 +145,8 @@ object FormyProjection {
     private fun route(polyline: String?, gaps: List<Int>?, track: List<LocationSample>?): FormyRoute? {
         val points = polyline?.let(TrackMath::decodePolylineOrNull)?.takeIf { it.isNotEmpty() } ?: return null
         val samples = points.map { LocationSample(it.lat, it.lng, null, null, null, Instant.DISTANT_PAST) }
-        val breaks = gaps.orEmpty().filter { it in 0 until samples.lastIndex }.distinct().sorted()
-        val pieces = (listOf(-1) + breaks + samples.lastIndex).zipWithNext { a, b -> samples.subList(a + 1, b + 1) }
-        var tolerance = FIRST_TOLERANCE_M
-        var kept: List<LocationSample>
-        do {
-            kept = pieces.flatMap { TrackMath.simplify(it, tolerance) }
-            val stuck = pieces.all { it.size <= 2 }
-            tolerance *= 2
-        } while (kept.size > MAX_POINTS && !stuck)
+        val pieces = SegmentedPolyline.pieces(samples, gaps)
+        val kept = TrackMath.simplifyToFit(pieces, FIRST_TOLERANCE_M) { it.sumOf(List<LocationSample>::size) <= MAX_POINTS }.flatten()
         return if (kept.size > MAX_POINTS) null
         else FormyRoute(TrackMath.encodePolyline(kept), altitudes(kept, track)?.let(FormyValues::encodeAltitude))
     }

@@ -83,11 +83,21 @@ object TrackMath {
         toleranceMeters: Double,
         maxChars: Int,
         encode: (List<List<LocationSample>>) -> String,
+    ): List<List<LocationSample>> = simplifyToFit(pieces, toleranceMeters) { encode(it).length <= maxChars }
+
+    /**
+     * [pieces] each [simplify]d at one tolerance, starting at [toleranceMeters] and doubling until [fits] accepts the result. Stops at the
+     * pieces' ends when even they don't fit, so the caller checks [fits] again if it must.
+     */
+    fun simplifyToFit(
+        pieces: List<List<LocationSample>>,
+        toleranceMeters: Double,
+        fits: (List<List<LocationSample>>) -> Boolean,
     ): List<List<LocationSample>> {
         var tolerance = toleranceMeters
         while (true) {
             val simplified = pieces.map { simplify(it, tolerance) }
-            if (encode(simplified).length <= maxChars || simplified.all { it.size <= 2 }) return simplified
+            if (fits(simplified) || simplified.all { it.size <= 2 }) return simplified
             tolerance *= 2
         }
     }

@@ -160,6 +160,14 @@ class FormyProjectionTest {
     }
 
     @Test
+    fun aRouteBrokenIntoTooManyPiecesToFitIsLeftOutRatherThanSimplifiedForever() {
+        // Over 600 pieces of three points: each simplifies to its two ends, still over the limit, so no route fits.
+        val gaps = (2 until 2000 step 3).toList()
+        val r = publicForm(full.copy(polyline = TrackMath.encodePolyline(route.take(2000)), polylineGaps = gaps), track = route)
+        assertNull(r.polyline)
+    }
+
+    @Test
     fun aRouteWithoutATrackHasNoAltitude() {
         val r = publicForm()
         assertNotNull(r.polyline)
