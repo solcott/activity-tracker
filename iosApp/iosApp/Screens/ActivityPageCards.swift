@@ -321,37 +321,66 @@ struct LapTableView: View {
             grid(headers, spacing: 16, scrolls: false)
             grid(stacked, spacing: 16, scrolls: false)
             grid(stacked, spacing: 8, scrolls: false)
-            ScrollView(.horizontal, showsIndicators: false) {
-                grid(headers, spacing: 8, scrolls: true)
+            if table.wideColumn == 0 {
+                // A wide name first (a ski day's lifts) would leave the rest no room, so the whole table scrolls.
+                ScrollView(.horizontal, showsIndicators: false) {
+                    grid(headers, spacing: 8, scrolls: true)
+                }
+                .sidewaysEdgeFades()
+            } else {
+                // The first column (lap, leg, length or set) stays while the rest scroll beside it (feed/activity-page-layout "A wide
+                // table keeps its first column"). Every cell is one line, so the two grids' rows stay level.
+                HStack(alignment: .top, spacing: 8) {
+                    grid(headers, spacing: 8, scrolls: false, columns: .first)
+                        .accessibilityHidden(true)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        grid(headers, spacing: 8, scrolls: true, columns: .rest)
+                    }
+                    .sidewaysEdgeFades()
+                }
             }
-            .sidewaysEdgeFades()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 4)
     }
 
-    private func grid(_ headers: [any AppText], spacing: CGFloat, scrolls: Bool) -> some View {
+    /// Which of a table's columns a grid draws: all of them, only the first (kept in place), or the rest (scrolled beside it).
+    private enum Columns { case all, first, rest }
+
+    private func grid(_ headers: [any AppText], spacing: CGFloat, scrolls: Bool, columns: Columns = .all) -> some View {
         let rows = Array(table.rows.elements(as: TableRow.self).prefix(maxRows))
         let wide = Int(table.wideColumn)
+        let oneLine = columns != .all
+        func drawn(_ index: Int) -> Bool {
+            switch columns {
+            case .all: true
+            case .first: index == 0
+            case .rest: index > 0
+            }
+        }
         return Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: spacing, verticalSpacing: 6) {
             GridRow(alignment: .lastTextBaseline) {
-                ForEach(Array(headers.enumerated()), id: \.offset) { _, header in
-                    cell(Text(header).font(.caption2).foregroundStyle(.secondary), scrolls: scrolls)
+                ForEach(Array(headers.enumerated()).filter { drawn($0.offset) }, id: \.offset) { _, header in
+                    cell(Text(header).font(.caption2).foregroundStyle(.secondary), scrolls: scrolls, oneLine: oneLine)
                 }
             }
             .accessibilityHidden(true)
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                 GridRow {
-                    ForEach(Array(row.cells.elements(as: (any AppText).self).enumerated()), id: \.offset) { column, value in
+                    ForEach(
+                        Array(row.cells.elements(as: (any AppText).self).enumerated()).filter { drawn($0.offset) }, id: \.offset
+                    ) { column, value in
                         let text = Text(value).font(.footnote).monospacedDigit()
-                        if column == wide {
+                        if column == wide && oneLine {
+                            text.lineLimit(1).fixedSize().frame(minWidth: Self.minColumn, alignment: .leading)
+                        } else if column == wide {
                             // A name may wrap to a second line; a number stays whole on one.
                             text.lineLimit(2).fixedSize(horizontal: false, vertical: true)
                                 .frame(
                                     minWidth: Self.minColumn, idealWidth: Self.minColumn,
                                     maxWidth: scrolls ? 140 : Self.minColumn, alignment: .leading)
                         } else {
-                            cell(text, scrolls: scrolls)
+                            cell(text, scrolls: scrolls, oneLine: oneLine)
                         }
                     }
                 }
@@ -361,9 +390,10 @@ struct LapTableView: View {
         }
     }
 
-    /// A cell drawn whole at its own size, at least `minColumn` wide while the table scrolls.
-    private func cell(_ text: some View, scrolls: Bool) -> some View {
-        text.lineLimit(2).fixedSize().frame(minWidth: scrolls ? Self.minColumn : nil, alignment: .leading)
+    /// A cell drawn whole at its own size, at least `minColumn` wide while the table scrolls, and on one line (`oneLine`) when its
+    /// row is split between a kept and a scrolled grid, so the two stay level.
+    private func cell(_ text: some View, scrolls: Bool, oneLine: Bool = false) -> some View {
+        text.lineLimit(oneLine ? 1 : 2).fixedSize().frame(minWidth: scrolls ? Self.minColumn : nil, alignment: .leading)
     }
 }
 
