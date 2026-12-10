@@ -25,9 +25,9 @@ concurrency:
 
 jobs:
   deploy:
-    # An automatic run only after an image run that CI started (its own event is workflow_run, never push) and that published: the
-    # image job runs only for a successful CI push to this repository's main, and an image run whose job its guard skipped concludes
-    # `skipped`, not `success`. A manually started image run (workflow_dispatch) deploys nothing by itself.
+    # An automatic run only after an image run that CI started (its own event is workflow_run, never push) and that succeeded: the
+    # image job runs only for a successful CI push to this repository's main. The image step below checks the image was published
+    # rather than trusting the run's conclusion. A manually started image run (workflow_dispatch) deploys nothing by itself.
     if: >-
       vars.FLY_APP != '' &&
       (github.event_name == 'workflow_dispatch' ||
@@ -52,6 +52,19 @@ jobs:
           fi
           echo "sha=$SHA" >>"$GITHUB_OUTPUT"
 
+      # The image must be published before anything deploys: an image run whose publish job was skipped published nothing, whatever
+      # its conclusion, and a rollback's SHA may name a commit that never got one. The package is public, so no login is needed.
+      - id: image
+        env:
+          IMAGE: ghcr.io/${{ github.repository }}/appview:${{ steps.sha.outputs.sha }}
+        run: |
+          IMAGE=${IMAGE,,}
+          if ! docker manifest inspect "$IMAGE" >/dev/null; then
+            echo "::error::Not published: $IMAGE"
+            exit 1
+          fi
+          echo "image=$IMAGE" >>"$GITHUB_OUTPUT"
+
       - uses: actions/checkout@v7
         with:
           ref: ${{ steps.sha.outputs.sha }}
@@ -64,5 +77,5 @@ jobs:
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
           FLY_APP: ${{ vars.FLY_APP }}
-          IMAGE: ghcr.io/${{ github.repository }}/appview:${{ steps.sha.outputs.sha }}
-        run: flyctl deploy --config deploy/fly/appview.toml --app "$FLY_APP" --image "${IMAGE,,}" --wait-timeout 5m
+          IMAGE: ${{ steps.image.outputs.image }}
+        run: flyctl deploy --config deploy/fly/appview.toml --app "$FLY_APP" --image "$IMAGE" --wait-timeout 5m
