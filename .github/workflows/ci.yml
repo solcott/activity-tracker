@@ -58,33 +58,16 @@ jobs:
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost
           df -h /
 
-      - uses: actions/setup-java@v6
-        with:
-          distribution: corretto
-          java-version: "25"
-
-      # With the key, setup-gradle also saves and restores the configuration cache (it holds secrets' values, so it is only
-      # cached encrypted), and a run whose build scripts didn't change skips configuration. Without the secret, as in a
-      # fork's pull request, the step works as before.
-      - uses: gradle/actions/setup-gradle@v6
+      # gradle.properties sizes the heaps for a developer machine. With lint and the test JVMs on top they ran an 8 GB runner
+      # out of memory, so CI gets smaller heaps and fewer parallel workers. The Kotlin daemon got 5 GB when check linked the web
+      # app's development and production executables at once, which ran 3 GB out of heap on a cold build. check links only the
+      # development one now, so this may be more than it needs. Linux can't run the iOS tests, so CI doesn't cross-compile the
+      # iOS klibs either.
+      - uses: ./.github/actions/gradle-setup
         with:
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
-
-      # gradle.properties sizes the heaps for a developer machine. With lint and the test JVMs on top they ran an 8 GB runner
-      # out of memory, so CI gets smaller heaps and fewer parallel workers. User-home properties override the project's.
-      # The Kotlin daemon got 5 GB when check linked the web app's development and production executables at once, which
-      # ran 3 GB out of heap on a cold build. check links only the development one now, so this may be more than it needs.
-      # Linux can't run the iOS tests, so CI doesn't cross-compile the iOS klibs either.
-      - name: Size Gradle for the runner
-        run: |
-          mkdir -p ~/.gradle
-          cat >> ~/.gradle/gradle.properties <<'EOF'
-          org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8
-          kotlin.daemon.jvmargs=-Xmx5g
-          org.gradle.workers.max=2
-          kotlin.native.enableKlibsCrossCompilation=false
-          EOF
-          free -m
+          kotlin-daemon-heap: 5g
+          extra-properties: kotlin.native.enableKlibsCrossCompilation=false
 
       # On Linux, Kotlin/Native skips the Apple targets, so this runs the JVM, Android and server tests and every static
       # check. The screenshot suite is left out: its references are layoutlib renders from macOS, and Linux rasterises
@@ -109,26 +92,12 @@ jobs:
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode_27.1.app
 
-      - uses: actions/setup-java@v6
-        with:
-          distribution: corretto
-          java-version: "25"
-
-      - uses: gradle/actions/setup-gradle@v6
-        with:
-          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
-
       # As in `check`: gradle.properties sizes the heaps for a developer machine. Kotlin/Native compiles and links inside the Gradle
       # daemon, so the daemon keeps most of the runner's memory and the Kotlin daemon, which only the build logic uses here, little.
-      - name: Size Gradle for the runner
-        run: |
-          mkdir -p ~/.gradle
-          cat >> ~/.gradle/gradle.properties <<'EOF'
-          org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8
-          kotlin.daemon.jvmargs=-Xmx2g
-          org.gradle.workers.max=2
-          EOF
-          sysctl -n hw.memsize hw.ncpu
+      - uses: ./.github/actions/gradle-setup
+        with:
+          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+          kotlin-daemon-heap: 2g
 
       # swift-format and SwiftLint over the app's Swift. `check` skips them on Linux, where there is no Xcode.
       - name: Lint the iOS app's Swift

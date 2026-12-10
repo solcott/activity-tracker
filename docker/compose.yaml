@@ -23,9 +23,29 @@
 
 name: activity-tracker
 
+# Postgres 17 on Alpine, pinned by the digest docker/appview-backup.Dockerfile uses: bump them together.
+x-postgres-image: &postgres-image postgres:17-alpine@sha256:cc4e2396139bef278ab10859a6c70354cdf388d845381a01ca0aadce12f104c0
+
+# A one-shot that registers CRAWL_HOST (set by each service) with the relay through its admin API. Public requestCrawl never
+# accepts localhost hosts. Idempotent; runs on every `up`.
+x-relay-crawl: &relay-crawl
+  image: curlimages/curl:8.16.0
+  network_mode: "service:pds"
+  command:
+    - -fsS
+    - -u
+    - admin:${RELAY_ADMIN_PASSWORD:-local-dev-relay-admin}
+    - -H
+    - "Content-Type: application/json"
+    - --variable
+    - "%CRAWL_HOST"
+    - --expand-data
+    - '{"hostname":"{{CRAWL_HOST}}"}'
+    - http://localhost:2470/admin/pds/requestCrawl
+
 services:
   plc-db:
-    image: postgres:17-alpine
+    image: *postgres-image
     environment:
       POSTGRES_USER: plc
       POSTGRES_PASSWORD: plc
@@ -118,20 +138,11 @@ services:
       pds:
         condition: service_healthy
 
-  # Public requestCrawl never accepts localhost hosts, so register the PDS through the admin API.
-  # Idempotent; runs on every `up`.
+  # Registers the PDS with the relay.
   relay-crawl:
-    image: curlimages/curl:8.16.0
-    network_mode: "service:pds"
-    command:
-      - -fsS
-      - -u
-      - admin:${RELAY_ADMIN_PASSWORD:-local-dev-relay-admin}
-      - -H
-      - "Content-Type: application/json"
-      - -d
-      - '{"hostname":"${RELAY_CRAWL_HOST:-localhost:2583}"}'
-      - http://localhost:2470/admin/pds/requestCrawl
+    <<: *relay-crawl
+    environment:
+      CRAWL_HOST: ${RELAY_CRAWL_HOST:-localhost:2583}
     depends_on:
       relay:
         condition: service_healthy
@@ -243,17 +254,9 @@ services:
   # The relay crawls the group host too, so clubs' public repos (their org.atgrp.declaration) reach Jetstream. Same admin call as
   # relay-crawl; idempotent.
   group-host-crawl:
-    image: curlimages/curl:8.16.0
-    network_mode: "service:pds"
-    command:
-      - -fsS
-      - -u
-      - admin:${RELAY_ADMIN_PASSWORD:-local-dev-relay-admin}
-      - -H
-      - "Content-Type: application/json"
-      - -d
-      - '{"hostname":"localhost:2600"}'
-      - http://localhost:2470/admin/pds/requestCrawl
+    <<: *relay-crawl
+    environment:
+      CRAWL_HOST: localhost:2600
     depends_on:
       relay:
         condition: service_healthy
@@ -274,7 +277,7 @@ services:
     restart: unless-stopped
 
   appview-db:
-    image: postgres:17-alpine
+    image: *postgres-image
     environment:
       POSTGRES_USER: appview
       POSTGRES_PASSWORD: appview
@@ -283,6 +286,11 @@ services:
       - "5433:5432"
     volumes:
       - appview-db:/var/lib/postgresql/data
+    # scripts/dev.sh waits on it with `up --wait appview-db`.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U appview"]
+      interval: 2s
+      retries: 30
 
   # Normally run with `./gradlew :server-appview:run`; `--profile appview` runs it in Docker instead.
   appview:

@@ -1,0 +1,59 @@
+name: Gradle setup
+description: >-
+  Java (Corretto 25), setup-gradle with the configuration cache's encryption key, and Gradle sized for the runner. Runs after checkout.
+
+inputs:
+  cache-encryption-key:
+    description: >-
+      secrets.GRADLE_ENCRYPTION_KEY (a composite action can't read secrets itself). With it, setup-gradle also saves and restores the
+      configuration cache (it holds secrets' values, so it is only cached encrypted), and a run whose build scripts didn't change skips
+      configuration. Empty, as in a fork's pull request, the step works as before.
+    required: false
+    default: ""
+  gradle-heap:
+    description: The Gradle daemon's maximum heap (-Xmx)
+    required: false
+    default: 4g
+  kotlin-daemon-heap:
+    description: The Kotlin daemon's maximum heap (-Xmx)
+    required: true
+  extra-properties:
+    description: More gradle.properties lines, one per line
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v6
+      with:
+        distribution: corretto
+        java-version: "25"
+
+    - uses: gradle/actions/setup-gradle@v6
+      with:
+        cache-encryption-key: ${{ inputs.cache-encryption-key }}
+
+    # gradle.properties sizes the heaps for a developer machine, so CI gets smaller heaps and fewer parallel workers. User-home
+    # properties override the project's.
+    - name: Size Gradle for the runner
+      shell: bash
+      env:
+        GRADLE_HEAP: ${{ inputs.gradle-heap }}
+        KOTLIN_DAEMON_HEAP: ${{ inputs.kotlin-daemon-heap }}
+        EXTRA_PROPERTIES: ${{ inputs.extra-properties }}
+      run: |
+        mkdir -p ~/.gradle
+        cat >> ~/.gradle/gradle.properties <<EOF
+        org.gradle.jvmargs=-Xmx$GRADLE_HEAP -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8
+        kotlin.daemon.jvmargs=-Xmx$KOTLIN_DAEMON_HEAP
+        org.gradle.workers.max=2
+        EOF
+        if [[ -n $EXTRA_PROPERTIES ]]; then
+          printf '%s\n' "${EXTRA_PROPERTIES%$'\n'}" >> ~/.gradle/gradle.properties
+        fi
+        if [[ $RUNNER_OS == macOS ]]; then
+          sysctl -n hw.memsize hw.ncpu
+        else
+          free -m
+        fi

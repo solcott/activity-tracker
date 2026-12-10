@@ -1,3 +1,6 @@
+// Adapted from AndroidX's sample worker for Room's WebWorkerSQLiteDriver. Local changes: `close`
+// tests ids with `!= null` (ids start at 0, which the sample treated as missing; the driver sends
+// null for the id it isn't closing), and the lookups and error replies share helpers.
 import sqlite3InitModule from '@sqlite.org/sqlite-wasm';
 
 let sqlite3 = null;
@@ -10,28 +13,47 @@ const statements = new Map(); // stores statementId -> SQLiteStatementObject
 let nextDatabaseId = 0;
 let nextStatementId = 0;
 
-function openRequest(id, requestData) {
+function postError(id, message) {
+    postMessage({'id': id, error: message});
+}
+
+// Runs action, replying to request id with the message of anything it throws.
+function runOrPostError(id, action) {
     try {
+        action();
+    } catch (error) {
+        postError(id, error.message);
+    }
+}
+
+// The entry for key in map, or undefined after replying to request id that the key is invalid.
+function lookupOrPostError(id, map, key, kind) {
+    const value = map.get(key);
+    if (!value) {
+        postError(id, "Invalid " + kind + " ID: " + key);
+    }
+    return value;
+}
+
+function openRequest(id, requestData) {
+    runOrPostError(id, () => {
         const newDatabaseId = nextDatabaseId++;
         const newDatabase = new sqlite3.oo1.OpfsDb(requestData.fileName);
         databases.set(newDatabaseId, newDatabase);
         postMessage({'id': id, data: {'databaseId': newDatabaseId}});
-    } catch (error) {
-        postMessage({'id': id, error: error.message});
-    }
+    });
 }
 
 function prepareRequest(id, requestData) {
-    try {
+    runOrPostError(id, () => {
         const newStatementId = nextStatementId++;
         const resultData = {
             'statementId': newStatementId,
             'parameterCount': 0,
             'columnNames': []
         };
-        const database = databases.get(requestData.databaseId);
+        const database = lookupOrPostError(id, databases, requestData.databaseId, "database");
         if (!database) {
-            postMessage({'id': id, error: "Invalid database ID: " + requestData.databaseId});
             return;
         }
         const statement = database.prepare(requestData.sql);
@@ -41,18 +63,15 @@ function prepareRequest(id, requestData) {
             resultData.columnNames.push(sqlite3.capi.sqlite3_column_name(statement, i));
         }
         postMessage({'id': id, data: resultData});
-    } catch (error) {
-        postMessage({'id': id, error: error.message});
-    }
+    });
 }
 
 function stepRequest(id, requestData) {
-    const statement = statements.get(requestData.statementId);
+    const statement = lookupOrPostError(id, statements, requestData.statementId, "statement");
     if (!statement) {
-        postMessage({'id': id, error: "Invalid statement ID: " + requestData.statementId});
         return;
     }
-    try {
+    runOrPostError(id, () => {
         const resultData = {
             'rows': [],
             'columnTypes': []
@@ -71,38 +90,30 @@ function stepRequest(id, requestData) {
             resultData.rows.push(statement.get([]));
         }
         postMessage({'id': id, data: resultData});
-    } catch (error) {
-        postMessage({'id': id, error: error.message});
-    }
+    });
 }
 
 function closeRequest(id, requestData) {
-    if (requestData.statementId) {
-        const statement = statements.get(requestData.statementId);
+    if (requestData.statementId != null) {
+        const statement = lookupOrPostError(id, statements, requestData.statementId, "statement");
         if (!statement) {
-            postMessage({'id': id, error: "Invalid statement ID: " + requestData.statementId});
             return;
         }
-        try {
+        runOrPostError(id, () => {
             statement.finalize();
             statements.delete(requestData.statementId);
-        } catch (error) {
-            postMessage({'id': id, error: error.message});
-        }
+        });
     }
 
-    if (requestData.databaseId) {
-        const database = databases.get(requestData.databaseId);
+    if (requestData.databaseId != null) {
+        const database = lookupOrPostError(id, databases, requestData.databaseId, "database");
         if (!database) {
-            postMessage({'id': id, error: "Invalid database ID: " + requestData.databaseId});
             return;
         }
-        try {
+        runOrPostError(id, () => {
             database.close();
             databases.delete(requestData.databaseId);
-        } catch (error) {
-            postMessage({'id': id, error: error.message});
-        }
+        });
     }
 }
 
