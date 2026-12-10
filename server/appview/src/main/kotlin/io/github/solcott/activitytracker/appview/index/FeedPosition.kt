@@ -19,10 +19,16 @@ internal class FeedPosition(val postedAt: Long, val endedAt: Long) {
         /** How long after an activity ends it may still be posted to the top of the timeline. */
         val GRACE_MS: Long = 5.days.inWholeMilliseconds
 
-        fun of(record: ActivityRecord, now: Long): FeedPosition {
-            val startedAt = record.startedAt.toEpochMilliseconds()
-            val elapsedMs = record.elapsedTime.coerceAtLeast(0).coerceAtMost(MAX_ELAPSED_S) * MS_PER_S
-            return FeedPosition(postedAt = minOf(record.createdAt.toEpochMilliseconds(), now), endedAt = startedAt + elapsedMs)
+        fun of(record: ActivityRecord, now: Long): FeedPosition =
+            of(record.createdAt.toEpochMilliseconds(), record.startedAt.toEpochMilliseconds(), record.elapsedTime, now)
+
+        /**
+         * The position of a record created at [createdAtMs] that started at [startedAtMs] and lasted [durationS] (untrusted: clamped to
+         * zero and a year), as of [now]: an activity's, or another app's shared one (feed/formy-activities).
+         */
+        fun of(createdAtMs: Long, startedAtMs: Long, durationS: Long, now: Long): FeedPosition {
+            val durationMs = durationS.coerceIn(0L, MAX_ELAPSED_S) * MS_PER_S
+            return FeedPosition(postedAt = minOf(createdAtMs, now), endedAt = startedAtMs + durationMs)
         }
 
         /** [ActivityRecord.importBatch] when it is a TID, else null: an activity with a malformed one belongs to no batch. */

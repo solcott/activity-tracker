@@ -258,7 +258,7 @@ class RepoReindexerTest {
     }
 
     @Test
-    fun `a backfill that fails is queued again an hour later, and one that succeeds is not`() = runBlocking {
+    fun `a backfill that fails is queued again after a pause doubling each time, and one that succeeds is not`() = runBlocking {
         live(Nsid.ACTOR_PROFILE, "self", profile("Alice"), "3a2")
         refusal = "RepoNotFound"
         assertEquals(1, reindexer.queueFormyBackfills())
@@ -266,14 +266,44 @@ class RepoReindexerTest {
         assertEquals(ReindexState.UNAVAILABLE, reindexer.runs(alice).single().state)
         assertEquals(0, reindexer.queueFormyBackfills(), "not straight away")
 
+        clock.now += 61.minutes
+        assertEquals(1, reindexer.queueFormyBackfills(), "the failed one is due again an hour later")
+        reindexer.runDue(this)
+        assertEquals(ReindexState.UNAVAILABLE, reindexer.runs(alice).first().state)
+        clock.now += 61.minutes
+        assertEquals(0, reindexer.queueFormyBackfills(), "a second failure waits two hours")
+        clock.now += 60.minutes
+        assertEquals(1, reindexer.queueFormyBackfills(), "and is due after them")
+        reindexer.runDue(this)
+        clock.now += 3.hours
+        assertEquals(0, reindexer.queueFormyBackfills(), "a third waits four")
+        clock.now += 61.minutes
+        assertEquals(1, reindexer.queueFormyBackfills())
+        reindexer.runDue(this)
+        assertEquals(4, attempts(), "each queueing counts")
+
         refusal = null
         car = repo.repo(current, rev = "3b0")
-        clock.now += 61.minutes
-        assertEquals(1, reindexer.queueFormyBackfills(), "the failed one is due again")
+        clock.now += 2.days
+        assertEquals(1, reindexer.queueFormyBackfills(), "the pause stops growing at a day")
         reindexer.runDue(this)
         assertEquals(ReindexState.SUCCEEDED, reindexer.runs(alice).first().state)
-        clock.now += 2.hours
+        assertEquals(0, attempts(), "a success forgets the attempts")
+        clock.now += 2.days
         assertEquals(0, reindexer.queueFormyBackfills(), "a backfill that succeeded isn't queued again")
+    }
+
+    @Test
+    fun `the pause between failed backfills doubles from an hour up to a day`() {
+        assertEquals(
+            listOf(1.hours, 2.hours, 4.hours, 8.hours, 16.hours, 1.days, 1.days),
+            (1..7).map(RepoReindexer::formyBackfillPause),
+        )
+        assertEquals(1.days, RepoReindexer.formyBackfillPause(Int.MAX_VALUE))
+    }
+
+    private suspend fun attempts(): Int = db.tx {
+        Actors.select(Actors.formyBackfillAttempts).where { Actors.did eq alice.value }.single()[Actors.formyBackfillAttempts]
     }
 
     @Test

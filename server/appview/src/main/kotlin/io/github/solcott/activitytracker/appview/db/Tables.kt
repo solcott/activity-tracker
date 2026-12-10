@@ -44,6 +44,12 @@ object Actors : Table("actors") {
     val formyBackfillQueuedAt = long("formy_backfill_queued_at").nullable()
     /** When a run that read its shared activities and profile succeeded; null until then, and again once its profile goes (V106). */
     val formyBackfilledAt = long("formy_backfilled_at").nullable()
+    /**
+     * Shared activity backfills queued since its profile appeared without a run that succeeded (V107); 0 again on success or once it goes.
+     */
+    val formyBackfillAttempts = integer("formy_backfill_attempts").default(0)
+    /** When its shared activities are due to be queued again after a failed run, the pause doubling per attempt (V107); null means now. */
+    val formyBackfillRetryAt = long("formy_backfill_retry_at").nullable()
     override val primaryKey = PrimaryKey(did)
 }
 

@@ -19,6 +19,8 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.readByteArray
 import kotlinx.serialization.json.JsonObject
@@ -47,6 +49,11 @@ class FormyClients(private val http: HttpClient, clock: Clock = Clock.System) {
             val url = link?.toHttpUrlOrNull()?.takeIf { it.isHttps } ?: return null
             return link.takeIf { sameSite(url, clientId) || clientUri?.let { site -> sameSite(url, site) } == true }
         }
+    }
+
+    /** Each of [clientIds]' apps ([app]), each distinct one asked once, all at once. */
+    suspend fun apps(clientIds: Collection<String>): Map<String, App?> = coroutineScope {
+        clientIds.distinct().map { id -> id to async { app(id) } }.associate { (id, app) -> id to app.await() }
     }
 
     /**

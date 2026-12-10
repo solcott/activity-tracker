@@ -59,8 +59,6 @@ import io.github.solcott.activitytracker.lexicon.app.ofActivities
 import io.ktor.http.HttpStatusCode
 import kotlin.time.Clock
 import kotlin.time.Instant
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
@@ -98,26 +96,19 @@ class Views(
             // A subquery rather than a list of DIDs: an athlete may follow more accounts than a query takes parameters.
             val followed = effectivelyFollowedBy(viewer.value)
             val authors = ownOrFollowed(Activities.authorDid, viewer.value, followed)
-            val filter = feedFilter(params.type, params.since, params.until)
+            val filter = { columns: FeedColumns -> feedFilter(params.type, params.since, params.until, columns) }
             // A muted athlete's activities leave only the muter's timeline; their profile still lists them.
-            val shown = authors and filter and notMuted(viewer, Activities.authorDid)
+            val shown = authors and filter(ActivityColumns) and notMuted(viewer, Activities.authorDid)
             val shared =
-                if (!servesShared(features)) null
-                else
-                    ownOrFollowed(FormyActivities.authorDid, viewer.value, followed) and
-                        formyShownTo(viewer) and
-                        notMuted(viewer, FormyActivities.authorDid) and
-                        feedFilter(params.type, params.since, params.until, FormyColumns)
+                sharedRows(
+                    features,
+                    ownOrFollowed(FormyActivities.authorDid, viewer.value, followed) and formyListedTo(viewer),
+                    FormyActivities.sortAt,
+                    filter,
+                )
             if (params.type != null || params.since != null || params.until != null) {
                 // A filtered timeline lists matching activities on their own (feed/import-cards).
-                val (views, cursor) =
-                    activityPage(
-                        shown,
-                        params.limit,
-                        params.cursor,
-                        viewer,
-                        shared = shared?.let { SharedRows(it, FormyActivities.sortAt) },
-                    )
+                val (views, cursor) = activityPage(shown, params.limit, params.cursor, viewer, shared = shared)
                 return@tx GetTimeline.Output.ofActivities(views, cursor)
             }
             // Posts and reposts only unfiltered: they have no sport or start (feed/feed-filter).
@@ -164,7 +155,7 @@ class Views(
     private fun JdbcTransaction.cardedTimeline(
         rows: Op<Boolean>,
         posts: TimelinePosts,
-        shared: Op<Boolean>?,
+        shared: SharedRows?,
         limit: Int?,
         cursor: String?,
         viewer: Did,
@@ -176,29 +167,27 @@ class Views(
         val activityRows = batches.activityPage(pageSize, cursor)
         val postRows = postPage(posts.rows and notRepostedLater(viewer, posts.followed) and walk.named(Posts.authorDid), pageSize, cursor)
         val repostRows = timelineRepostPage(viewer, posts.followed, posts.authors, pageSize, cursor)
-        val sharedRows = shared?.let { sharedTimelinePage(it and walk.named(FormyActivities.authorDid), pageSize, cursor) }.orEmpty()
-        val order = compareByDescending<Triple<Long, String, Any>> { it.first }.thenByDescending { it.second }
+        val sharedEntries =
+            shared
+                ?.let { sharedEntries(SharedRows(it.filter and walk.named(FormyActivities.authorDid), it.sort), pageSize, cursor) }
+                .orEmpty()
         val others =
-            (activityRows.map { Triple(it[Activities.sortAt], it[Activities.uri], it) } +
-                    postRows.map { Triple(it[Posts.sortAt], it[Posts.uri], PostRow(it)) } +
-                    repostRows.map { Triple(it[Reposts.sortAt], it[Reposts.uri], RepostRow(it)) } +
-                    sharedRows.map { Triple(it[FormyActivities.sortAt], it[FormyActivities.uri], SharedRow(it)) })
-                .sortedWith(order)
+            (activityRows.map { PageEntry(it[Activities.sortAt], it[Activities.uri], it) } +
+                    postRows.map { PageEntry(it[Posts.sortAt], it[Posts.uri], PostRow(it)) } +
+                    repostRows.map { PageEntry(it[Reposts.sortAt], it[Reposts.uri], RepostRow(it)) } +
+                    sharedEntries)
+                .sortedWith(PageEntry.order)
         // Cards below the page's lowest other entry can't be on it, so only those at or above it are needed (timeline-at-scale D2).
-        val lowest = others.getOrNull(pageSize - 1)?.let { SortCursor(it.first, it.second) }
+        val lowest = others.getOrNull(pageSize - 1)?.let { SortCursor(it.sort, it.key) }
         val cards = batches.cardsBefore(after, lowest)
-        val entries = (others + cards.map { Triple(it.postedAt, it.key, it) }).sortedWith(order)
+        val entries = (others + cards.map { PageEntry(it.postedAt, it.key, it) }).sortedWith(PageEntry.order)
         val page = entries.take(pageSize)
-        val views =
-            (hydrate(page.mapNotNull { it.third as? ResultRow }, viewer) +
-                    formyViews(page.mapNotNull { (it.third as? SharedRow)?.row }, avatars))
-                .associateBy { it.uri.value }
-        val pageReposts = page.mapNotNull { (it.third as? RepostRow)?.row }
+        val views = activityViewsOf(page, viewer)
+        val pageReposts = page.mapNotNull { (it.row as? RepostRow)?.row }
         // A post comes once a page, as itself or through a repost, so one pass builds every post's view.
-        val postViews =
-            postViews(page.mapNotNull { (it.third as? PostRow)?.row } + pageReposts, viewer, avatars).associateBy { it.uri.value }
+        val postViews = postViews(page.mapNotNull { (it.row as? PostRow)?.row } + pageReposts, viewer, avatars).associateBy { it.uri.value }
         val reasons = repostReasons(pageReposts, viewer, posts.followed, basicProfiles(pageReposts.map { it[Reposts.authorDid] }, avatars))
-        val pageCards = page.mapNotNull { it.third as? CardBatch }
+        val pageCards = page.mapNotNull { it.row as? CardBatch }
         val authors = basicProfiles(pageCards.map { it.author }, avatars)
         val feed = page.mapNotNull { (_, key, entry) ->
             when (entry) {
@@ -212,18 +201,15 @@ class Views(
             }
         }
         val next =
-            page
-                .takeIf {
-                    entries.size > pageSize ||
-                        activityRows.size == pageSize ||
-                        postRows.size == pageSize ||
-                        repostRows.size == pageSize ||
-                        sharedRows.size == pageSize ||
-                        // Only cards may lie past a page of other entries; asked last, since it reads the whole history.
-                        (lowest != null && batches.anyBefore(lowest))
-                }
-                ?.last()
-                ?.let { cursorOf(it.first, it.second) }
+            mergedNextCursor(
+                entries,
+                pageSize,
+                reads = listOf(activityRows.size, postRows.size, repostRows.size, sharedEntries.size),
+                // Only cards may lie past a page of other entries; asked last, since it reads the whole history.
+                more = { lowest != null && batches.anyBefore(lowest) },
+            ) {
+                cursorOf(it.sort, it.key)
+            }
         return GetTimeline.Output(feed, cursor = next)
     }
 
@@ -235,18 +221,19 @@ class Views(
     ): GetAuthorActivities.Output {
         val output = db.tx {
             val did = requireShownActor(viewer, params.actor)
-            val filter = feedFilter(params.type, params.since, params.until)
+            val filter = { columns: FeedColumns -> feedFilter(params.type, params.since, params.until, columns) }
+            // Mutes don't apply to an athlete's own page.
             val shared =
-                if (!servesShared(features)) null
-                else
-                    SharedRows(
-                        (FormyActivities.authorDid eq did) and
-                            formyShownTo(viewer) and
-                            feedFilter(params.type, params.since, params.until, FormyColumns),
-                        FormyActivities.startedAt,
-                    )
+                sharedRows(features, (FormyActivities.authorDid eq did) and formyShownTo(viewer), FormyActivities.startedAt, filter)
             val (views, cursor) =
-                activityPage((Activities.authorDid eq did) and filter, params.limit, params.cursor, viewer, Activities.startedAt, shared)
+                activityPage(
+                    (Activities.authorDid eq did) and filter(ActivityColumns),
+                    params.limit,
+                    params.cursor,
+                    viewer,
+                    Activities.startedAt,
+                    shared,
+                )
             GetAuthorActivities.Output(views, cursor = cursor)
         }
         return output.copy(activities = named(output.activities))
@@ -393,9 +380,7 @@ class Views(
         val cored = shared.filter { it.viewer?.sharedCore != null }.map { it.uri.value }
         if (cored.isEmpty() || formyClients == null) return shared
         val clientIds = db.tx { foreignCoresOf(cored) }
-        val apps = coroutineScope {
-            clientIds.values.distinct().map { id -> id to async { formyClients.app(id) } }.associate { it.first to it.second.await() }
-        }
+        val apps = formyClients.apps(clientIds.values)
         return shared.map { view ->
             val core = view.viewer?.sharedCore ?: return@map view
             val name = clientIds[view.uri.value]?.let(apps::get)?.name
@@ -570,23 +555,35 @@ class Views(
             return hydrate(rows, viewer) to next
         }
         // Shared activities merge in on the same keyset: their URIs are in another collection, so the order stays total.
-        val sharedRows = FormyActivities.selectAll().keysetPage(shared.filter, shared.sort, FormyActivities.uri, cursor, pageSize).toList()
-        val entries =
-            (rows.map { Triple(it[sort], it[Activities.uri], it) } +
-                    sharedRows.map { Triple(it[shared.sort], it[FormyActivities.uri], SharedRow(it)) })
-                .sortedWith(compareByDescending<Triple<Long, String, Any>> { it.first }.thenByDescending { it.second })
+        val sharedEntries = sharedEntries(shared, pageSize, cursor)
+        val entries = (rows.map { PageEntry(it[sort], it[Activities.uri], it) } + sharedEntries).sortedWith(PageEntry.order)
         val page = entries.take(pageSize)
-        val views =
-            (hydrate(page.mapNotNull { it.third as? ResultRow }, viewer) +
-                    formyViews(page.mapNotNull { (it.third as? SharedRow)?.row }, avatars))
-                .associateBy { it.uri.value }
-        val next =
-            page
-                .takeIf { entries.size > pageSize || rows.size == pageSize || sharedRows.size == pageSize }
-                ?.last()
-                ?.let { cursorOf(it.first, it.second) }
-        return page.mapNotNull { views[it.second] } to next
+        val views = activityViewsOf(page, viewer)
+        val next = mergedNextCursor(entries, pageSize, listOf(rows.size, sharedEntries.size)) { cursorOf(it.sort, it.key) }
+        return page.mapNotNull { views[it.key] } to next
     }
+
+    /**
+     * Shared activities for a client sending [features] ([servesShared]), else null: those [rows] admits that [filter] passes on their
+     * columns ([FormyColumns]), ordered by [sort].
+     */
+    private fun sharedRows(
+        features: Set<String>,
+        rows: Op<Boolean>,
+        sort: Column<Long>,
+        filter: (FeedColumns) -> Op<Boolean>,
+    ): SharedRows? = if (!servesShared(features)) null else SharedRows(rows and filter(FormyColumns), sort)
+
+    /** A keyset page of the shared activities [shared] admits, as entries to merge into a page of activities (feed/formy-activities). */
+    private fun sharedEntries(shared: SharedRows, pageSize: Int, cursor: String?): List<PageEntry> =
+        FormyActivities.selectAll().keysetPage(shared.filter, shared.sort, FormyActivities.uri, cursor, pageSize).map {
+            PageEntry(it[shared.sort], it[FormyActivities.uri], SharedRow(it))
+        }
+
+    /** Views of [page]'s activities and shared activities, by URI; its other entries (posts, reposts, cards) have none here. */
+    private fun JdbcTransaction.activityViewsOf(page: List<PageEntry>, viewer: Did?): Map<String, ActivityView> =
+        (hydrate(page.mapNotNull { it.row as? ResultRow }, viewer) + formyViews(page.mapNotNull { (it.row as? SharedRow)?.row }, avatars))
+            .associateBy { it.uri.value }
 
     /** Views of activity [rows] as [viewer] sees them, photo links signed for [mediaViewer] (a moderator reading as the athlete). */
     internal fun JdbcTransaction.hydrate(rows: List<ResultRow>, viewer: Did?, mediaViewer: Did? = viewer): List<ActivityView> {
@@ -738,7 +735,7 @@ internal fun imageViews(images: List<ActivityMedia.Image>?, urlOf: (cid: String)
  * The optional filters `getTimeline` and `getAuthorActivities` share: any of [types] (a sport matches every sub-sport, `sport:subSport`
  * only that pair), started in [since, until). Untrusted input, so it is capped and validated before any query.
  */
-private fun feedFilter(types: List<String>?, since: Instant?, until: Instant?, columns: FeedColumns = ActivityColumns): Op<Boolean> {
+private fun feedFilter(types: List<String>?, since: Instant?, until: Instant?, columns: FeedColumns): Op<Boolean> {
     val tokens = types.orEmpty()
     if (tokens.size > FeedFilterParams.MAX_TYPES) invalidRequest("At most ${FeedFilterParams.MAX_TYPES} types")
     val typeOps = tokens.map { token ->
@@ -787,11 +784,18 @@ private fun notFound() = notFound("Activity not found")
 /** A post's row among the timeline's entries, told apart from an activity's [ResultRow]. */
 private class PostRow(val row: ResultRow)
 
-/** A shared activity's row among a page's entries (feed/formy-activities). */
-/** A timeline page of the shared activities [where] admits, on the timeline's keyset (feed/formy-activities). */
-private fun sharedTimelinePage(where: Op<Boolean>, pageSize: Int, cursor: String?): List<ResultRow> =
-    FormyActivities.selectAll().keysetPage(where, FormyActivities.sortAt, FormyActivities.uri, cursor, pageSize).toList()
+/**
+ * One entry of a page merged from several keyset reads on ([sort], [key]) descending: an activity's [ResultRow], a [SharedRow], a
+ * [PostRow], a [RepostRow] or a [CardBatch] as its [row].
+ */
+private data class PageEntry(val sort: Long, val key: String, val row: Any) {
+    companion object {
+        /** The merged page's order, the keyset's: [sort], then [key], descending. */
+        val order: Comparator<PageEntry> = compareByDescending<PageEntry> { it.sort }.thenByDescending { it.key }
+    }
+}
 
+/** A shared activity's row among a page's entries (feed/formy-activities). */
 private class SharedRow(val row: ResultRow)
 
 /** Shared activities to merge into a page: those [filter] admits, ordered by [sort] as the page's activities are by theirs. */

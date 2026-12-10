@@ -17,6 +17,7 @@ import io.github.solcott.activitytracker.appview.ipld.RepoFormatException
 import io.github.solcott.activitytracker.appview.ops.RoundGuard
 import io.github.solcott.activitytracker.appview.ops.WorkerHandle
 import io.github.solcott.activitytracker.appview.ops.attempt
+import io.github.solcott.activitytracker.appview.ops.doublingPause
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -32,6 +33,7 @@ import java.nio.file.Path
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
@@ -142,15 +144,15 @@ class RepoReindexer(
      * Queues a reindex limited to `space.for-my.activity` and `actor.profile` for athletes whose shared activities haven't been read from
      * their repo since their profile appeared (feed/formy-activities), at most [FORMY_BACKFILLS_PER_ROUND] a round. It names the athlete as
      * its requester, since no operator asked, and resyncs no spaces. The athlete is marked queued in the same transaction; only a run that
-     * succeeds marks them backfilled, so one that fails is queued again after [FORMY_BACKFILL_RETRY]. Reading the profile too settles
-     * whether they have one, which V104 assumed of every account.
+     * succeeds marks them backfilled, so one that fails is queued again after [formyBackfillPause], doubling with each attempt. Reading the
+     * profile too settles whether they have one, which V104 assumed of every account.
      */
     suspend fun queueFormyBackfills(): Int = requests.withLock {
         val now = clock.now().toEpochMilliseconds()
         val queued = db.tx {
-            formyBackfillsDue(FORMY_BACKFILLS_PER_ROUND, now, FORMY_BACKFILL_RETRY).onEach { did ->
+            formyBackfillsDue(FORMY_BACKFILLS_PER_ROUND, now).onEach { did ->
                 queue(did, requestedBy = did, resyncSpaces = false, collections = setOf(Nsid.FORMY_ACTIVITY, Nsid.ACTOR_PROFILE))
-                formyBackfillQueued(did, now)
+                formyBackfillQueued(did, now, ::formyBackfillPause)
             }
         }
         if (queued.isNotEmpty()) wakeups.trySend(Unit)
@@ -355,12 +357,12 @@ class RepoReindexer(
                 apply(id, did, RepoSnapshot.open(car, did, key), watch, collections)
             }
             // Only a run that read the blocks counts as their backfill.
-            if (collections == null || Nsid.BSKY_GRAPH_BLOCK in collections) {
+            if (covers(collections, Nsid.BSKY_GRAPH_BLOCK)) {
                 db.tx { Actors.update({ Actors.did eq did.value }) { it[bskyBlocksSyncedAt] = clock.now().toEpochMilliseconds() } }
             }
             // A run that read the shared activities and the profile settles them (feed/formy-activities): a profile the repo lacks was
             // deleted above, under the watch's ordering, dropping the shared activities V104 had kept for it; one it holds is backfilled.
-            if (collections == null || (Nsid.FORMY_ACTIVITY in collections && Nsid.ACTOR_PROFILE in collections)) {
+            if (covers(collections, Nsid.FORMY_ACTIVITY, Nsid.ACTOR_PROFILE)) {
                 db.tx { formyBackfilled(did, clock.now().toEpochMilliseconds()) }
             }
         } finally {
@@ -487,12 +489,29 @@ class RepoReindexer(
         /** Shared activity backfills queued per round of the loop (feed/formy-activities). */
         private const val FORMY_BACKFILLS_PER_ROUND = 20
 
-        /** How long after a shared activity backfill was queued it's queued again, unless a run of it succeeded. */
+        /** How long after a shared activity backfill was first queued it's queued again, unless a run of it succeeded; it then doubles. */
         private val FORMY_BACKFILL_RETRY = 1.hours
+
+        /** The longest pause between shared activity backfills of one athlete that keep failing. */
+        private val MAX_FORMY_BACKFILL_RETRY = 1.days
+
+        /** Doublings past which the pause is [MAX_FORMY_BACKFILL_RETRY] anyway; bounds the shift. */
+        private const val MAX_FORMY_DOUBLINGS = 20
+
+        /**
+         * The pause after a shared activity backfill's [attempt]th queueing before it's queued again: [FORMY_BACKFILL_RETRY], doubling each
+         * attempt, at most [MAX_FORMY_BACKFILL_RETRY].
+         */
+        internal fun formyBackfillPause(attempt: Int): Duration =
+            doublingPause(FORMY_BACKFILL_RETRY, attempt - 1, MAX_FORMY_DOUBLINGS, MAX_FORMY_BACKFILL_RETRY)
+
         private const val MAX_MESSAGE = 512
         private const val REV_LENGTH = 32
     }
 }
+
+/** Whether a run limited to [collections] (null: every indexed collection) reads every one of [nsids]. */
+private fun covers(collections: Set<String>?, vararg nsids: String): Boolean = collections == null || nsids.all { it in collections }
 
 /** The account's repo can't be had: refused by its PDS, or its identity doesn't resolve. Nothing is changed. */
 internal class RepoUnavailableException(val code: String, message: String) : Exception(message)

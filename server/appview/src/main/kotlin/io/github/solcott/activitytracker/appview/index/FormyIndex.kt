@@ -1,11 +1,14 @@
+@file:Suppress("TooManyFunctions") // Indexing, backfill bookkeeping and pairing of shared activities, in one place.
+
 package io.github.solcott.activitytracker.appview.index
 
+import io.github.solcott.activitytracker.appview.api.isMember
+import io.github.solcott.activitytracker.appview.api.notRecording
 import io.github.solcott.activitytracker.appview.db.Activities
-import io.github.solcott.activitytracker.appview.db.ActivityMembers
 import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.FormyActivities
 import io.github.solcott.activitytracker.appview.db.FormyCoreDeletes
-import io.github.solcott.activitytracker.appview.segments.activityTiers
+import io.github.solcott.activitytracker.appview.segments.exactRecord
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
@@ -27,7 +30,7 @@ import org.jetbrains.exposed.v1.core.between
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.less
-import org.jetbrains.exposed.v1.core.notExists
+import org.jetbrains.exposed.v1.core.not
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
@@ -60,8 +63,7 @@ internal fun JdbcTransaction.upsertFormyActivity(json: JsonObject, author: Did, 
     }
     val previous = FormyActivities.select(FormyActivities.startedAt).where { FormyActivities.uri eq uri.value }.firstOrNull()
     val startedAt = record.startedAt.toEpochMilliseconds()
-    val duration = (record.elapsedTime ?: record.movingTime ?: 0L).coerceIn(0L, MAX_DURATION_S) * MS_PER_S
-    val position = FeedPosition(postedAt = minOf(record.createdAt.toEpochMilliseconds(), now), endedAt = startedAt + duration)
+    val position = FeedPosition.of(record.createdAt.toEpochMilliseconds(), startedAt, record.elapsedTime ?: record.movingTime ?: 0L, now)
     val kind = FormySports.toOurs(record)
     FormyActivities.upsert {
         it[FormyActivities.uri] = uri.value
@@ -110,11 +112,7 @@ internal fun JdbcTransaction.deleteFormyActivity(uri: AtUri, followed: FormyDele
             .firstOrNull() ?: return
     FormyActivities.deleteWhere { FormyActivities.uri eq uri.value }
     val author = Did(row[FormyActivities.authorDid])
-    if (
-        followed != null &&
-            followed.isForeignClient(row[FormyActivities.clientId]) &&
-            !Activities.select(Activities.uri).where { Activities.uri eq row[FormyActivities.activityUri] }.empty()
-    ) {
+    if (followed != null && followed.isForeignClient(row[FormyActivities.clientId]) && activityIndexed(row[FormyActivities.activityUri])) {
         keepCoreDelete(author, row[FormyActivities.rkey], followed.now)
     }
     pairFormyNear(author, row[FormyActivities.startedAt])
@@ -125,30 +123,24 @@ internal fun JdbcTransaction.hasProfile(author: Did): Boolean =
     Actors.select(Actors.hasProfile).where { Actors.did eq author.value }.firstOrNull()?.get(Actors.hasProfile) == true
 
 /**
- * [author]'s profile was written ([present]) or deleted. A deleted profile takes the athlete's shared activities with it and makes them due
- * to be read again should it come back; a profile's first appearance leaves them due, which `RepoReindexer` queues ([formyBackfillsDue]).
+ * [author]'s profile was deleted: their shared activities go with it. `writeProfile` clears `has_profile` and the backfill columns in the
+ * same transaction, so they're due to be read again should it come back; a profile's first appearance leaves them due, which
+ * `RepoReindexer` queues ([formyBackfillsDue]).
  */
-internal fun JdbcTransaction.profileChanged(author: Did, present: Boolean) {
-    Actors.update({ Actors.did eq author.value }) {
-        it[hasProfile] = present
-        if (!present) {
-            it[formyBackfillQueuedAt] = null
-            it[formyBackfilledAt] = null
-        }
-    }
-    if (!present) FormyActivities.deleteWhere { authorDid eq author.value }
+internal fun JdbcTransaction.profileDeleted(author: Did) {
+    FormyActivities.deleteWhere { authorDid eq author.value }
 }
 
 /**
- * Up to [limit] athletes with a profile whose shared activities haven't been read from their repo, oldest first: never queued, or queued
- * more than [retry] before [now] without a run that succeeded ([formyBackfilled]).
+ * Up to [limit] athletes with a profile whose shared activities haven't been read from their repo, oldest first: never queued, or due again
+ * ([Actors.formyBackfillRetryAt] before [now]) after runs that didn't succeed ([formyBackfilled]).
  */
-internal fun JdbcTransaction.formyBackfillsDue(limit: Int, now: Long, retry: Duration): List<Did> =
+internal fun JdbcTransaction.formyBackfillsDue(limit: Int, now: Long): List<Did> =
     Actors.select(Actors.did)
         .where {
             (Actors.hasProfile eq true) and
                 Actors.formyBackfilledAt.isNull() and
-                (Actors.formyBackfillQueuedAt.isNull() or (Actors.formyBackfillQueuedAt less now - retry.inWholeMilliseconds)) and
+                (Actors.formyBackfillRetryAt.isNull() or (Actors.formyBackfillRetryAt less now)) and
                 Actors.status.isNull()
         }
         .orderBy(Actors.indexedAt)
@@ -156,16 +148,39 @@ internal fun JdbcTransaction.formyBackfillsDue(limit: Int, now: Long, retry: Dur
         .map { Did(it[Actors.did]) }
 
 /**
- * Marks [author]'s shared activities as read from their repo by a run that succeeded, so they aren't queued again; only while they have a
- * profile, since a profile that appears later must be backfilled afresh.
+ * Marks [author]'s shared activities as read from their repo by a run that succeeded, so they aren't queued again, and forgets the failed
+ * attempts before it; only while they have a profile, since a profile that appears later must be backfilled afresh.
  */
 internal fun JdbcTransaction.formyBackfilled(author: Did, now: Long) {
-    Actors.update({ (Actors.did eq author.value) and (Actors.hasProfile eq true) }) { it[formyBackfilledAt] = now }
+    Actors.update({ (Actors.did eq author.value) and (Actors.hasProfile eq true) }) {
+        it[formyBackfilledAt] = now
+        it[formyBackfillAttempts] = 0
+        it[formyBackfillRetryAt] = null
+    }
 }
 
-/** Marks [author]'s shared activities as queued to be read. */
-internal fun JdbcTransaction.formyBackfillQueued(author: Did, now: Long) {
-    Actors.update({ Actors.did eq author.value }) { it[formyBackfillQueuedAt] = now }
+/**
+ * Marks [author]'s shared activities as queued to be read at [now], one more attempt since the profile appeared, due again after the
+ * [pauseAfter] that attempt's number unless its run succeeds ([formyBackfilled]).
+ */
+internal fun JdbcTransaction.formyBackfillQueued(author: Did, now: Long, pauseAfter: (attempt: Int) -> Duration) {
+    val before = Actors.select(Actors.formyBackfillAttempts).where { Actors.did eq author.value }.firstOrNull()
+    val attempt = (before?.get(Actors.formyBackfillAttempts) ?: 0) + 1
+    Actors.update({ Actors.did eq author.value }) {
+        it[formyBackfillQueuedAt] = now
+        it[formyBackfillAttempts] = attempt
+        it[formyBackfillRetryAt] = now + pauseAfter(attempt).inWholeMilliseconds
+    }
+}
+
+/**
+ * Runs [change], a write or delete of a [collection] record at [uri] by [author], then pairs the shared records near the start of the
+ * activity it belongs to, before and after ([ownActivityChanged]), when it's an activity or its details.
+ */
+internal fun JdbcTransaction.pairingOwnActivity(collection: String, author: Did, uri: AtUri, change: () -> Unit) {
+    val startBefore = ownActivityStart(collection, author, uri)
+    change()
+    if (collection in FORMY_PAIRED) ownActivityChanged(author, listOfNotNull(startBefore, ownActivityStart(collection, author, uri)))
 }
 
 /** After one of [author]'s activities changed: the shared records near each of [startedAt] (its start before and after) pair again. */
@@ -176,7 +191,7 @@ internal fun JdbcTransaction.ownActivityChanged(author: Did, startedAt: List<Lon
 
 /** The indexed start of the activity a [collection] record at [uri] belongs to, for an activity or its details; else null. */
 internal fun JdbcTransaction.ownActivityStart(collection: String, author: Did, uri: AtUri): Long? {
-    val rkey = uri.rkey?.takeIf { collection == Nsid.FEED_ACTIVITY || collection == Nsid.FEED_ACTIVITY_DETAILS } ?: return null
+    val rkey = uri.rkey?.takeIf { collection in FORMY_PAIRED } ?: return null
     val activity = AtUri.of(author, Nsid.FEED_ACTIVITY, rkey)
     return Activities.select(Activities.startedAt).where { Activities.uri eq activity.value }.firstOrNull()?.get(Activities.startedAt)
 }
@@ -185,10 +200,11 @@ internal fun JdbcTransaction.ownActivityStart(collection: String, author: Did, u
  * Pairs [author]'s shared records near [at] with their own activities ([FormyMatch.pairs]). A time match counts only when unique both ways,
  * so a change at [at] can change the pair of any record competing with one there for an activity: every record within [RECORD_WINDOW_MS]
  * plus [COMPETITOR_MARGIN_MS] of [at] is written, each compared against every record that could compete with it (a margin further again),
- * and against every activity that could match one of those, so a match found unique here is unique. Recordings and members of a combined
- * activity are left out: they repeat a workout their primary or combined activity already stands for, and would make every match ambiguous.
- * Our side is compared at full precision, as for-my.space's rules say: its exact start and elapsed time from every tier ([activityTiers]),
- * which nothing here serves.
+ * and against every activity that could match one of those, so a match found unique here is unique. Our activities are those feeds show
+ * ([notRecording], not [isMember]): a recording of an indexed activity at its visibility and a validly claimed member of a combined
+ * activity repeat a workout their primary or combined activity already stands for, and would make every match ambiguous, while an orphaned
+ * recording or an invalid claim stands on its own. Our side is compared at full precision, as for-my.space's rules say: its exact start and
+ * elapsed time from every tier ([exactRecord]), which nothing here serves.
  */
 internal fun JdbcTransaction.pairFormyNear(author: Did, at: Long) {
     val compared =
@@ -212,12 +228,12 @@ internal fun JdbcTransaction.pairFormyNear(author: Did, at: Long) {
             .where {
                 (Activities.authorDid eq author.value) and
                     (Activities.startedAt.between(at - WORKOUT_REACH_MS, at + WORKOUT_REACH_MS)) and
-                    Activities.recordingOf.isNull() and
-                    notExists(ActivityMembers.select(ActivityMembers.memberUri).where { ActivityMembers.memberUri eq Activities.uri })
+                    notRecording() and
+                    not(isMember())
             }
             .mapNotNull { row ->
                 val rkey = AtUri(row[Activities.uri]).rkey ?: return@mapNotNull null
-                FormyWorkout(rkey, formyFormOf(activityTiers(row).exactRecord)) to row[Activities.uri]
+                FormyWorkout(rkey, formyFormOf(exactRecord(row))) to row[Activities.uri]
             }
     val activityByRkey = workouts.associate { (w, uri) -> w.rkey to uri }
     val pairs =
@@ -254,10 +270,8 @@ internal fun formyFormOf(record: ActivityRecord): FormyActivityRecord =
         distance = record.distance?.let { FormyValues.decimalString(it.toDouble()) },
     )
 
-private const val MS_PER_S = 1000L
-
-/** A year: bounds an untrusted duration so the sum can't overflow. */
-private val MAX_DURATION_S = 365.days.inWholeSeconds
+/** The collections whose writes move one of our activities' start, so the shared records near it pair again. */
+private val FORMY_PAIRED = setOf(Nsid.FEED_ACTIVITY, Nsid.FEED_ACTIVITY_DETAILS)
 
 /** Shared records this near a change are paired again. */
 private val RECORD_WINDOW_MS = 2.days.inWholeMilliseconds

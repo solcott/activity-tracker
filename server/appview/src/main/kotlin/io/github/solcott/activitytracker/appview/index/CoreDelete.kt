@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.appview.index
 
-import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.FormyCoreDeletes
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
@@ -33,7 +32,7 @@ internal fun JdbcTransaction.keepCoreDelete(author: Did, rkey: String, now: Long
 /** After a delete of [author]'s activity [uri]: once no copy of it is indexed, the tombstone at its rkey has nothing left to delete. */
 internal fun JdbcTransaction.ownActivityGone(author: Did, uri: AtUri) {
     val rkey = uri.rkey ?: return
-    if (!Activities.select(Activities.uri).where { Activities.uri eq uri.value }.empty()) return
+    if (activityIndexed(uri.value)) return
     FormyCoreDeletes.deleteWhere { (authorDid eq author.value) and (FormyCoreDeletes.rkey eq rkey) }
 }
 

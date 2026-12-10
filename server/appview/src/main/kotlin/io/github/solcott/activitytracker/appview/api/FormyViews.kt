@@ -15,8 +15,6 @@ import io.github.solcott.activitytracker.lexicon.formy.FormyActivities as FormyC
 import io.github.solcott.activitytracker.lexicon.formy.FormyActivityRecord
 import io.github.solcott.activitytracker.lexicon.formy.isDayPrecision
 import kotlin.time.Instant
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.and
@@ -33,13 +31,23 @@ import org.jetbrains.exposed.v1.jdbc.select
 internal fun servesShared(features: Set<String>): Boolean = ClientFeatures.SHARED_ACTIVITIES in features
 
 /**
- * The shared rows [viewer] may be shown: none the athlete's own activity stands for, by its rkey ([FormyActivities.activityUri], held at
- * any tier) or by a pair ([FormyActivities.pairedWith]), and only while [recordShownTo] admits the record (blocks, takedowns, `!hide`).
+ * The shared rows [viewer] may be shown: none the athlete's own activity stands for ([notStoodFor]), and only while [recordShownTo] admits
+ * the record (blocks, takedowns, `!hide`). An athlete's activities and `getActivity` show them; mutes don't apply there.
  */
 internal fun formyShownTo(viewer: Did?): Op<Boolean> =
+    notStoodFor() and recordShownTo(viewer, FormyActivities.authorDid, FormyActivities.uri, FormyActivities.cid)
+
+/** [formyShownTo], less the authors [viewer] mutes ([recordListedTo]): the shared rows their timeline lists. */
+internal fun formyListedTo(viewer: Did?): Op<Boolean> =
+    notStoodFor() and recordListedTo(viewer, FormyActivities.authorDid, FormyActivities.uri, FormyActivities.cid)
+
+/**
+ * No activity of the athlete's own stands for the shared row: none at its rkey ([FormyActivities.activityUri], held at any tier, so never
+ * through `visibleTo`) and none paired with it ([FormyActivities.pairedWith]).
+ */
+private fun notStoodFor(): Op<Boolean> =
     FormyActivities.pairedWith.isNull() and
-        notExists(Activities.select(Activities.uri).where { Activities.uri eq FormyActivities.activityUri }) and
-        recordShownTo(viewer, FormyActivities.authorDid, FormyActivities.uri, FormyActivities.cid)
+        notExists(Activities.select(Activities.uri).where { Activities.uri eq FormyActivities.activityUri })
 
 /**
  * Views of shared [rows]: only what each record holds ([FormyConversion.asActivity]), with no counts, viewer state, details, gear, group,
@@ -72,10 +80,8 @@ internal fun JdbcTransaction.formyViews(rows: List<ResultRow>, avatars: AvatarUr
  * field absent ("Another app") when it names no app or its metadata fails. Each distinct app is asked once, all at once.
  */
 internal suspend fun FormyClients?.named(views: List<ActivityView>): List<ActivityView> {
-    val shared = views.mapNotNull { it.sharedFrom?.clientId }.distinct()
-    val apps =
-        if (this == null || shared.isEmpty()) emptyMap()
-        else coroutineScope { shared.map { id -> id to async { app(id) } }.associate { (id, app) -> id to app.await() } }
+    val shared = views.mapNotNull { it.sharedFrom?.clientId }
+    val apps = if (this == null || shared.isEmpty()) emptyMap() else apps(shared)
     return views.map { view ->
         val from = view.sharedFrom ?: return@map view
         val app = from.clientId?.let(apps::get)

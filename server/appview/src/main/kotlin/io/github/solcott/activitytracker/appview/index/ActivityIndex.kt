@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions") // An activity's indexing and the small row checks the indexer shares.
+
 package io.github.solcott.activitytracker.appview.index
 
 import io.github.solcott.activitytracker.appview.ProfileDetailRules
@@ -177,7 +179,7 @@ private fun JdbcTransaction.upsertActivity(
             ?.takeIf { of -> of.authority != author.value && of.collection == Nsid.FEED_ACTIVITY && of.rkey != null }
             ?.value
             ?.takeIf { of -> of.length <= MAX_URI_LENGTH }
-    val firstIndexed = Activities.select(Activities.uri).where { Activities.uri eq uri.value }.empty()
+    val firstIndexed = !activityIndexed(uri.value)
     Activities.upsert {
         it[Activities.uri] = uri.value
         it[Activities.cid] = cid
@@ -329,3 +331,10 @@ private const val MAX_SENSOR_NAME_LENGTH = 128
 
 /** A feed card preview list (feed/feed-cards) from an untrusted record: at most the lexicon's length, nothing negative. */
 internal fun boundedPreview(values: List<Long>?): List<Long>? = values?.take(ActivityRecord.MAX_PREVIEW)?.map { it.coerceAtLeast(0) }
+
+/**
+ * Whether the activity at [uri] is indexed at any tier. Deliberately not filtered by
+ * [io.github.solcott.activitytracker.appview.api.visibleTo]: the indexer asks whether a copy exists, never what anyone may see.
+ */
+internal fun JdbcTransaction.activityIndexed(uri: String): Boolean =
+    !Activities.select(Activities.uri).where { Activities.uri eq uri }.limit(1).empty()

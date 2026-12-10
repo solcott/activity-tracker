@@ -495,11 +495,8 @@ class Indexer(
             val activity = effortActivity(collection, uri)
             val before = activity?.let { matchInputs(it) }
             val statDays = if (collection == Nsid.FEED_ACTIVITY) statDaysOf(uri.value) else null
-            val startBefore = ownActivityStart(collection, author, uri)
-            upsert(collection, author, uri, cid, record, placement)
+            pairingOwnActivity(collection, author, uri) { upsert(collection, author, uri, cid, record, placement) }
             if (activity != null) activityChanged(activity, before, segmentJobs, now)
-            if (collection in FORMY_PAIRED)
-                ownActivityChanged(author, listOfNotNull(startBefore, ownActivityStart(collection, author, uri)))
             if (statDays != null) recomputeStatTotals(author.value, statDays + statDaysOf(uri.value))
         }
         return firstSight
@@ -627,7 +624,6 @@ class Indexer(
             Nsid.ACTOR_PROFILE -> {
                 if (uri.rkey == ProfileRecord.RKEY) {
                     writeProfile(author, AtJson.decodeFromJsonElement(ProfileRecord.serializer(), json), now)
-                    profileChanged(author, present = true)
                 }
             }
         }
@@ -654,11 +650,7 @@ class Indexer(
         val activity = effortActivity(collection, uri)
         val before = activity?.let { matchInputs(it) }
         val statDays = if (collection == Nsid.FEED_ACTIVITY) statDaysOf(uri.value) else null
-        val startBefore = ownActivityStart(collection, Did(uri.authority), uri)
-        deleteRecord(collection, uri, placement)
-        if (collection in FORMY_PAIRED) {
-            ownActivityChanged(Did(uri.authority), listOfNotNull(startBefore, ownActivityStart(collection, Did(uri.authority), uri)))
-        }
+        pairingOwnActivity(collection, Did(uri.authority), uri) { deleteRecord(collection, uri, placement) }
         if (activity != null) activityChanged(activity, before, segmentJobs, clock.now().toEpochMilliseconds())
         // A promoted shadow may sit on another day; a combined activity's members count again once it's gone.
         if (statDays != null) recomputeStatTotals(uri.authority, statDays + statDaysOf(uri.value))
@@ -757,7 +749,7 @@ class Indexer(
             Nsid.ACTOR_PROFILE -> {
                 if (uri.rkey == ProfileRecord.RKEY) {
                     writeProfile(Did(uri.authority), null, clock.now().toEpochMilliseconds())
-                    profileChanged(Did(uri.authority), present = false)
+                    profileDeleted(Did(uri.authority))
                 }
             }
         }
@@ -983,9 +975,6 @@ class Indexer(
         /** Blocks (the app's and Bluesky's) and mutes, which all go through [upsertBlockOrMute] and [deleteBlockOrMute]. */
         private val BLOCKS_AND_MUTES = setOf(Nsid.GRAPH_BLOCK, Nsid.BSKY_GRAPH_BLOCK, Nsid.GRAPH_MUTE)
 
-        /** What changes an activity's start or times as the same-workout rules read them, so shared records near it pair again. */
-        private val FORMY_PAIRED = setOf(Nsid.FEED_ACTIVITY, Nsid.FEED_ACTIVITY_DETAILS)
-
         private val INTERACTION_COLLECTIONS =
             setOf(
                 Nsid.FEED_LIKE,
@@ -1135,7 +1124,11 @@ private fun JdbcTransaction.upsertApproval(record: FollowApprovalRecord, author:
  */
 private const val PROFILE_CREATED_AT_SKEW_MS = 10 * 60 * 1000L
 
-/** Writes every profile column of [author] from [record], or clears them all when it's deleted (null), so no column outlives it. */
+/**
+ * Writes every profile column of [author] from [record], or clears them all when it's deleted (null), so no column outlives it, and whether
+ * they have one (feed/formy-activities): a deleted profile also makes their shared activities due to be read again ([formyBackfillsDue])
+ * should it come back.
+ */
 private fun JdbcTransaction.writeProfile(author: Did, record: ProfileRecord?, now: Long) {
     val avatar = record?.let { ProfileDetailRules.avatarCid(it.avatar) }
     val details = record?.let { ProfileDetailRules.sanitize(it.details) }
@@ -1160,6 +1153,13 @@ private fun JdbcTransaction.writeProfile(author: Did, record: ProfileRecord?, no
         it[profileCreatedAt] =
             record?.createdAt?.toEpochMilliseconds()?.takeIf { at -> at <= now + PROFILE_CREATED_AT_SKEW_MS }?.coerceAtMost(now)
         it[indexedAt] = now
+        it[hasProfile] = record != null
+        if (record == null) {
+            it[formyBackfillQueuedAt] = null
+            it[formyBackfilledAt] = null
+            it[formyBackfillAttempts] = 0
+            it[formyBackfillRetryAt] = null
+        }
     }
 }
 

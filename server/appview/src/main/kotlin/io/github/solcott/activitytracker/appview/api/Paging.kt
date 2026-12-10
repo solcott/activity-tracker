@@ -165,6 +165,20 @@ internal inline fun <T> nextCursor(rows: List<T>, pageSize: Int, cursorFor: (T) 
     if (rows.size == pageSize) rows.lastOrNull()?.let(cursorFor) else null
 
 /**
+ * The cursor after the page of the first [pageSize] of [merged], entries merged in order from several keyset reads of [pageSize] rows each,
+ * whose sizes are [reads], from the page's last entry by [cursorFor]: more may follow while entries were left over or any read was full, or
+ * when [more] says so (asked last, for a source that wasn't read a page at a time); else null, the last page.
+ */
+internal inline fun <T> mergedNextCursor(
+    merged: List<T>,
+    pageSize: Int,
+    reads: List<Int>,
+    more: () -> Boolean = { false },
+    cursorFor: (T) -> String?,
+): String? =
+    if (merged.size > pageSize || reads.any { it == pageSize } || more()) merged.take(pageSize).lastOrNull()?.let(cursorFor) else null
+
+/**
  * A page of [rows] read with `limit + 1`, so a page knows whether another follows: its first [limit] items, and the cursor after the last
  * of them by [cursorFor] while more were read, null on the last page; [page] builds the caller's page type from the two.
  */

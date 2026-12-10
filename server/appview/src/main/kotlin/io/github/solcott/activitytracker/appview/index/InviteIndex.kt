@@ -108,7 +108,7 @@ internal fun JdbcTransaction.inviteLive(invite: ResultRow): Boolean {
     val invitee = invite[ActivityInvites.inviteeDid]
     val activity = invite[ActivityInvites.activityUri]
     if (!follows(invitee, inviter) || isBlocked(inviter, invitee)) return false
-    if (Activities.select(Activities.uri).where { Activities.uri eq activity }.empty()) return false
+    if (!activityIndexed(activity)) return false
     val createdAt = invite[ActivityInvites.createdAt]
     val earlier =
         ActivityInvites.select(ActivityInvites.rkey)
