@@ -114,9 +114,9 @@ import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The gear form (gear-redesign, DESIGN.md "Save bar"): About it, Its usage, Who sees it and, for a saved item, Its life, each a headed card
- * of strips folded to one line, with Save in [ChangesSaveBar] naming what changed: at the bottom, or at the top of the side pane from
- * Expanded. Back asks before dropping changes.
+ * The gear form (gear-redesign, DESIGN.md "Save bar"): Details, How you use it, Who sees it and, for a saved item, Retire or delete, each a
+ * headed card of strips folded to one line, with Save in [ChangesSaveBar] naming what changed: at the bottom, or at the top of the side
+ * pane from Expanded. Back asks before dropping changes.
  */
 @CircuitInject(EditGearScreen::class, SessionScope::class)
 @Composable
@@ -156,7 +156,7 @@ private fun ColumnScope.Cards(state: EditGearState) {
     state.error?.let { ErrorText(it) }
 }
 
-/** About it: Type (and kind), Name and notes, Brand, model and weight, and Photo. */
+/** Details: Type (and kind), Name and notes, Brand, model and weight, and Photo. */
 @Composable
 private fun AboutCard(state: EditGearState, open: String?, toggle: (String) -> Unit) {
     val enabled = state.enabled
@@ -278,7 +278,7 @@ private fun AboutCard(state: EditGearState, open: String?, toggle: (String) -> U
     }
 }
 
-/** Its usage: Sports and Use by default for, each opening its sheet, and Before tracking. */
+/** How you use it: Sports and Use by default for, each opening its sheet, and Before tracking. */
 @Composable
 private fun UsageCard(state: EditGearState, open: String?, toggle: (String) -> Unit) {
     val enabled = state.enabled
@@ -389,7 +389,9 @@ private fun AudienceCard(state: EditGearState, open: String?, toggle: (String) -
     }
 }
 
-/** Its life: what it's mounted on, when it was retired, Retire or Put back in use (waiting while anything is unsaved), and Delete. */
+/**
+ * Retire or delete: what it's mounted on, when it was retired, Retire or Put back in use (waiting while anything is unsaved), and Delete.
+ */
 @Composable
 private fun LifeCard(state: EditGearState) {
     val send = state.eventSink

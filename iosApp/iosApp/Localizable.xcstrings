@@ -17810,6 +17810,17 @@
         }
       }
     },
+    "gear_edit_about" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Details"
+          }
+        }
+      }
+    },
     "gear_edit_item" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17827,7 +17838,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Its life"
+            "value" : "Retire or delete"
           }
         }
       }
@@ -17849,7 +17860,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Its usage"
+            "value" : "How you use it"
           }
         }
       }
@@ -18014,7 +18025,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "When a file you import names one of these devices, it isn't offered as new gear or linked to any. Un-ignore one to be offered it again."
+            "value" : "When a file you import names one of these devices, it isn't offered as new gear or linked to any. Stop ignoring one to be offered it again."
           }
         }
       }
@@ -20291,7 +20302,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un-ignore"
+            "value" : "Stop ignoring"
           }
         }
       }
@@ -20302,7 +20313,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un-ignore %1$@"
+            "value" : "Stop ignoring %1$@"
           }
         }
       }
@@ -20874,7 +20885,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Imported by %1$@"
+            "value" : "%1$@'s imported activities"
           }
         }
       }
@@ -33150,7 +33161,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Puts a summary of each Public activity in your repo as a for-my.space record, so other fitness apps can show it."
+            "value" : "Adds a summary of each Public activity to your account, where other fitness apps can show it."
           }
         }
       }
@@ -33161,7 +33172,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "It holds what your Public activity already shows: the sport, start, distance, time, a simplified route and the figures you made public. Never your original files, followers-only details or anything private. Turning this off deletes every record this app shared; records other apps wrote stay theirs."
+            "value" : "It holds what your Public activity already shows: the sport, start, distance, time, a simplified route and the figures you made public. Never your original files, followers-only details or anything private. Turning this off deletes every summary this app shared; ones other apps wrote stay theirs."
           }
         }
       }

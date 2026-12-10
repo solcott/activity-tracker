@@ -27,7 +27,7 @@ import io.github.solcott.activitytracker.composeApp.resources.gear_unignore
 import io.github.solcott.activitytracker.data.di.SessionScope
 import org.jetbrains.compose.resources.stringResource
 
-/** The devices the athlete marked as not gear (gear-redesign): what that means, then a card of them, each with Un-ignore. */
+/** The devices the athlete marked as not gear (gear-redesign): what that means, then a card of them, each with Stop ignoring. */
 @CircuitInject(IgnoredSensorsScreen::class, SessionScope::class)
 @Composable
 fun IgnoredSensorsUi(state: IgnoredSensorsState, modifier: Modifier = Modifier) {
@@ -57,7 +57,7 @@ fun IgnoredSensorsUi(state: IgnoredSensorsState, modifier: Modifier = Modifier) 
     }
 }
 
-/** An ignored device: maker and model over its serial or how it's matched, and Un-ignore outlined, trailing. */
+/** An ignored device: maker and model over its serial or how it's matched, and Stop ignoring outlined, trailing. */
 @Composable
 private fun IgnoredRow(sensor: LinkedSensor, onUnignore: () -> Unit) {
     val description = LinkedSensorTexts.unignore(sensor).string()

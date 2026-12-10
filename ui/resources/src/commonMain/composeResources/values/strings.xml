@@ -895,8 +895,8 @@
     <string name="settings_groups_connected_line">With people you follow or who follow you</string>
     <string name="settings_groups_anyone_line">With anyone who also chose to be grouped</string>
     <!-- Explanations as one line, then More (DESIGN.md "Explanations"). -->
-    <string name="settings_sharing_line">Puts a summary of each Public activity in your repo as a for-my.space record, so other fitness apps can show it.</string>
-    <string name="settings_sharing_more">It holds what your Public activity already shows: the sport, start, distance, time, a simplified route and the figures you made public. Never your original files, followers-only details or anything private. Turning this off deletes every record this app shared; records other apps wrote stay theirs.</string>
+    <string name="settings_sharing_line">Adds a summary of each Public activity to your account, where other fitness apps can show it.</string>
+    <string name="settings_sharing_more">It holds what your Public activity already shows: the sport, start, distance, time, a simplified route and the figures you made public. Never your original files, followers-only details or anything private. Turning this off deletes every summary this app shared; ones other apps wrote stay theirs.</string>
     <string name="visibility_kept_public">%1$s keeps this workout public, whatever you choose here.</string>
     <string name="visibility_kept_public_more">%1$s shared it to your account as a public record, and that copy stays as %1$s wrote it: who you choose here only decides who sees this app's copy and its details. To hide the other copy too, delete or change it in %1$s.</string>
     <string name="visibility_kept_public_another_app">Another app</string>
@@ -1953,7 +1953,7 @@
     <string name="import_card_range">%1$s – %2$s</string>
     <string name="import_card_sport">%1$s %2$d</string>
     <string name="import_card_open">Show the imported activities</string>
-    <string name="import_batch_title">Imported by %1$s</string>
+    <string name="import_batch_title">%1$s's imported activities</string>
     <string name="import_batch_empty">None of this import's activities are shown to you.</string>
     <string name="import_batch_narrowed_self">Private in the export, so saved as Only me</string>
     <string name="import_batch_narrowed_followers">Followers only in the export, so saved as Followers</string>
@@ -3968,8 +3968,9 @@
     <string name="gear_change_maker">Brand, model and weight</string>
     <string name="gear_change_defaults">Use by default for</string>
     <string name="gear_change_starting">Before tracking</string>
-    <string name="gear_edit_usage">Its usage</string>
-    <string name="gear_edit_life">Its life</string>
+    <string name="gear_edit_about">Details</string>
+    <string name="gear_edit_usage">How you use it</string>
+    <string name="gear_edit_life">Retire or delete</string>
     <string name="gear_edit_item">Gear item</string>
     <string name="gear_collections_private">Only you see your collections.</string>
     <string name="error_save_gear">Couldn't save your gear</string>
@@ -4059,9 +4060,9 @@
     <string name="gear_ignored_sensors">Ignored devices</string>
     <string name="gear_ignored_empty">No ignored devices. Devices you mark as not gear when importing are listed here.</string>
     <string name="gear_ignored_line">Imports won't offer these as gear.</string>
-    <string name="gear_ignored_more">When a file you import names one of these devices, it isn't offered as new gear or linked to any. Un-ignore one to be offered it again.</string>
-    <string name="gear_unignore">Un-ignore</string>
-    <string name="gear_unignore_named">Un-ignore %1$s</string>
+    <string name="gear_ignored_more">When a file you import names one of these devices, it isn't offered as new gear or linked to any. Stop ignoring one to be offered it again.</string>
+    <string name="gear_unignore">Stop ignoring</string>
+    <string name="gear_unignore_named">Stop ignoring %1$s</string>
     <string name="gear_more">More</string>
     <string name="error_save_new_gear">Couldn't save the new gear</string>
     <string name="error_load_ignored_sensors">Couldn't load your ignored devices</string>

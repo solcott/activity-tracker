@@ -286,7 +286,7 @@ Native but sturdy. Each platform's own control, tinted with the brand. Every Com
 - **Text** (`AppTextButton`): a violet label only, for tertiary actions and dialog actions. On iOS it's `.borderless`.
 - **Destructive** (`AppDestructiveButton`: Block, Leave, Discard): an outlined pill with its label and 1px outline in the error colour, never filled; disabled, its outline fades to 12%. On iOS it's `AppDestructiveButton`, `.bordered` with the destructive role. It never takes the region's one filled action: beside it, the way out (Done) is outlined.
 - **Icon** (`AppIconButton`): an icon at the minimum touch size, always with a content description, which VoiceOver and TalkBack read.
-- **A row's own action** (Unblock, Remove, Add, Invite, Revoke, Un-ignore, Forget) is an outlined pill at the row's trailing edge. A text button is a row's action only in a dense status row (an upload's Cancel and Send again).
+- **A row's own action** (Unblock, Remove, Add, Invite, Revoke, Stop ignoring, Forget) is an outlined pill at the row's trailing edge. A text button is a row's action only in a dense status row (an upload's Cancel and Send again).
 - **A section's action** (Invite people, Post to several) is a text button in the section heading's trailing slot (`AppSectionHeader(trailing:)`, iOS `SectionHeader(trailing:)`).
 - **Disabled:** dimmed, and does nothing when tapped.
 

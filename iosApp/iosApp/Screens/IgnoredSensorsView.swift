@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The devices the athlete marked as not gear (ui/settings-layout), drawn from the states `IgnoredSensorsPresenter` publishes: each by
-/// its maker and model, with the end of its serial or that it may match other units, and Un-ignore. The words are Kotlin's
+/// its maker and model, with the end of its serial or that it may match other units, and Stop ignoring. The words are Kotlin's
 /// (`LinkedSensorTexts`), shared with the Compose page and the gear page's linked devices. It opens full width over Settings.
 struct IgnoredSensorsView: View {
     let state: IgnoredSensorsState
@@ -45,7 +45,7 @@ struct IgnoredSensorsView: View {
 }
 
 /// A device as a row: its maker and model, with the end of its serial or that it may match other units, and one action at its trailing
-/// end (Unlink on a gear page, Un-ignore among the ignored devices), which VoiceOver names with the device (`actionLabel`).
+/// end (Unlink on a gear page, Stop ignoring among the ignored devices), which VoiceOver names with the device (`actionLabel`).
 struct LinkedSensorRow: View {
     let sensor: LinkedSensor
     let action: LocalizedStringResource

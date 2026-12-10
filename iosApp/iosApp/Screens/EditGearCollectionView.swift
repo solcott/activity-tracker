@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The collection form (ui/settings-layout, gear-redesign), drawn from the states `EditGearCollectionPresenter` publishes, as the
-/// Compose form's cards: About it (a Name and notes strip, open for a new collection or when the name is missing) and Items, in order,
+/// Compose form's cards: Details (a Name and notes strip, open for a new collection or when the name is missing) and Items, in order,
 /// dragged to reorder and removed in place, then Add items. The form keeps the system's edit mode on, so each item has its handle and
 /// its delete control; VoiceOver also has Move up, Move down and Remove in the shared form's words. What it says and offers is Kotlin's
 /// (`EditGearCollectionState`'s getters, `EditGearTexts`, `EditGearLimits`, `GearListTexts`), shared with the Compose form. Save sits in

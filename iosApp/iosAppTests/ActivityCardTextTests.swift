@@ -114,7 +114,7 @@ struct ActivityCardTextTests {
 
     @Test func theBatchPagesTitleAndMonths() throws {
         let state = try #require(Samples.importBatchVariants["threeMonths"])
-        #expect(read(ImportBatchTexts.shared.title(state: state)) == "Imported by Bob")
+        #expect(read(ImportBatchTexts.shared.title(state: state)) == "Bob's imported activities")
         let activities = state.activities.items.compactMap { $0 as? ActivityView }
         let months = ImportBatchTexts.shared.months(activities: activities, zone: clock.kotlinZone)
         #expect(months.map { read($0.heading) } == ["May 2025", "Apr 2025", "Mar 2025"])
