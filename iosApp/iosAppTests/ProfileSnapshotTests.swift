@@ -12,7 +12,8 @@ struct ProfileSnapshotTests {
         "loading", "failed", "empty", "loaded", "refreshing", "refreshFailed", "self", "ownEmpty", "posts", "noPosts", "postsFailed",
     ]
     nonisolated private static let variants = [
-        "following", "requested", "followPending", "muted", "blocked", "blockedOnBluesky", "ownApproving", "details", "followsYou",
+        "following", "requested", "followPending", "muted", "blocked", "blockedOnBluesky", "ownApproving", "ownShared", "details",
+        "followsYou",
         "ownDetails", "labeled", "warned", "hidden", "actionFailed",
     ]
 

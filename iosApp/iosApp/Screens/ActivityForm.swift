@@ -218,6 +218,7 @@ struct ActivityFormVisibilityStrip: View {
             let label = String(localized: .activityVisibilityHeading)
             rows.activityPicker(Text(verbatim: label), name: label).disabled(!(enabled && fields.canChoose))
             rows.categoryPickers.disabled(!enabled)
+            KeptPublicNote(fields: fields)
             Text(VisibilityTexts.shared.activityNote(fields: fields)).font(.footnote).foregroundStyle(.secondary)
             // Offered only to an athlete in a club (clubs/club-feed); it changes no one's view of the activity, so it's never locked.
             ClubsShownToggle(fields: fields, enabled: enabled)

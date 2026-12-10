@@ -51,6 +51,7 @@ struct ActivityPrivacySection<More: View>: View {
                 if detailsExpanded {
                     Text(.detailVisibilityHelp)
                 }
+                KeptPublicNote(fields: fields)
                 Text(VisibilityTexts.shared.activityNote(fields: fields))
             }
         }
@@ -136,6 +137,18 @@ struct VisibilityRows {
             optionLabel: { AppStrings.string(LabelText.shared.visibility(visibility: $0)) }
         ) {
             label
+        }
+    }
+}
+
+/// The ink line under an activity's audience choices when another app keeps a public copy of the workout (feed/formy-adoption), with
+/// More: never the error colour, no action. Nothing when there's no such copy.
+struct KeptPublicNote: View {
+    let fields: VisibilityFields
+
+    var body: some View {
+        if let text = VisibilityTexts.shared.keptPublic(fields: fields) {
+            Explanation(text, style: .primary)
         }
     }
 }

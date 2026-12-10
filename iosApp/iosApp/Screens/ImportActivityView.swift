@@ -148,6 +148,14 @@ struct ImportPickSections: View {
     let pick: () -> Void
 
     var body: some View {
+        if let shared = state.shared {
+            SharedImportSection(state: state, shared: shared)
+        } else {
+            pickSections
+        }
+    }
+
+    @ViewBuilder private var pickSections: some View {
         let texts = ImportActivityTexts.shared
         let picked = state.picked
         Section {
@@ -206,6 +214,38 @@ struct ImportPickSections: View {
     }
 }
 
+/// Another app's shared workout being brought in, in place of picking files (feed/formy-adoption): the app it came from, what bringing
+/// it in does, why it holds only its summary when it does, and reading it or why it couldn't be read, with Retry.
+struct SharedImportSection: View {
+    let state: ImportActivityState
+    let shared: SharedImport
+
+    var body: some View {
+        let texts = ImportActivityTexts.shared
+        Section {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(texts.sharedFrom(shared: shared)).font(.headline)
+                Text(texts.sharedExplained).font(.subheadline)
+            }
+            if let note = shared.note {
+                Text(texts.sharedNote(note: note)).font(.footnote).foregroundStyle(.secondary)
+            }
+            if shared.loading {
+                ProgressLine(Text(texts.sharedReading).font(.subheadline).foregroundStyle(.secondary), small: true)
+            }
+            // Once it's read, errors are saving's, shown with the form.
+            if state.preview == nil, let error = state.error {
+                ErrorMessage(error, layout: .row)
+                Button {
+                    state.eventSink(ImportActivityEvent.RetryShared.shared)
+                } label: {
+                    Text(texts.retry)
+                }
+            }
+        }
+    }
+}
+
 /// One activity read from a file: its name and time zone, the duplicate search and what to do with a duplicate, the activity a recording
 /// is added to, then what its page will show.
 struct ImportPreviewSections: View {
@@ -220,7 +260,7 @@ struct ImportPreviewSections: View {
         let enabled = !state.saving
         // Where it comes from: the file, its device and its start (ui/card-pages, Importing a file).
         Section {
-            StripLabel(Text(texts.fromTitle), summary: Text(texts.fromLine(preview: preview)))
+            StripLabel(Text(texts.fromTitle), summary: Text(texts.fromLine(preview: preview, shared: state.shared)))
             if let start = state.page?.start {
                 Text(verbatim: FigureValueText.string(start.value, units: stats.units, clock: clock)).font(.footnote)
                     .foregroundStyle(.secondary)

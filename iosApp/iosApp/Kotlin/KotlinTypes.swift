@@ -953,6 +953,9 @@ typealias ImportClock = RecordPackage.ImportClock
 typealias TimeZoneOption = RecordPackage.TimeZoneOption
 typealias FileClock = RecordPackage.FileClock
 typealias ExistingActivityPreview = RecordPackage.ExistingActivityPreview
+// Bringing in another app's shared workout (feed/formy-adoption).
+typealias SharedImport = RecordPackage.SharedImport
+typealias SharedImportNote = RecordPackage.SharedImportNote
 // Compare (feed/duplicate-compare): a duplicate beside what it repeats, and what it says.
 typealias DuplicateCompare = RecordPackage.DuplicateCompare
 typealias DuplicateCompareTexts = RecordPackage.DuplicateCompareTexts

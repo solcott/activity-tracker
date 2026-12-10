@@ -137,6 +137,7 @@ private struct EditActivityForm: View {
             SectionHeader(Text(texts.audienceTitle))
         } footer: {
             VStack(alignment: .leading, spacing: 4) {
+                KeptPublicNote(fields: fields)
                 Text(VisibilityTexts.shared.activityNote(fields: fields))
                 // A change saved earlier returns at once; until it's sent, say so.
                 if state.visibilityWaiting {

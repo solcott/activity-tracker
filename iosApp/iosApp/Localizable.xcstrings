@@ -13586,6 +13586,17 @@
         }
       }
     },
+    "error_already_brought_in" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This workout is already in the app."
+          }
+        }
+      }
+    },
     "error_answer_activity_invite" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14132,6 +14143,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't like comment"
+          }
+        }
+      }
+    },
+    "error_list_shared_workouts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't list the workouts other apps shared to your account."
           }
         }
       }
@@ -14862,6 +14884,17 @@
         }
       }
     },
+    "error_no_shared_workouts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every workout other apps shared is already in the app."
+          }
+        }
+      }
+    },
     "error_open_subject" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14990,6 +15023,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't read that file"
+          }
+        }
+      }
+    },
+    "error_read_shared_activity" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't read this workout from your account."
           }
         }
       }
@@ -21352,6 +21396,17 @@
         }
       }
     },
+    "import_from_another_app" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another app"
+          }
+        }
+      }
+    },
     "import_from_title" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21678,6 +21733,61 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Select all"
+          }
+        }
+      }
+    },
+    "import_shared_explained" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bringing it in saves it here as your own activity, to choose who sees it, add gear and match segments. The other app keeps its copy."
+          }
+        }
+      }
+    },
+    "import_shared_file_too_large" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its file is too large to read here, so only its summary comes in."
+          }
+        }
+      }
+    },
+    "import_shared_file_unreadable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its file couldn't be read, so only its summary comes in."
+          }
+        }
+      }
+    },
+    "import_shared_no_file" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No file came with this workout, so it has no charts or laps and won't match segments."
+          }
+        }
+      }
+    },
+    "import_shared_reading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading the workout…"
           }
         }
       }
@@ -31901,6 +32011,28 @@
         }
       }
     },
+    "settings_bring_in_all" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bring in workouts from other apps"
+          }
+        }
+      }
+    },
+    "settings_bring_in_all_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose who sees them, add gear and match segments. Workouts already here are flagged."
+          }
+        }
+      }
+    },
     "settings_clubs" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -32161,6 +32293,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Where you record, enter or import an activity, you can change these for that activity."
+          }
+        }
+      }
+    },
+    "settings_follow_deletes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete here when deleted in another app"
+          }
+        }
+      }
+    },
+    "settings_follow_deletes_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When you delete a workout in the app that shared it, the copy you brought in here goes too."
+          }
+        }
+      }
+    },
+    "settings_follow_deletes_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This app checks your account each time you open it. It deletes an activity here only once the other app's record at the same place is really gone from your account, never because a server said so, and with it go its likes, comments and segment efforts. Turn this off to keep what you brought in whatever happens in other apps."
           }
         }
       }
@@ -32975,6 +33140,72 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Training zones"
+          }
+        }
+      }
+    },
+    "shared_bring_in" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bring into the app"
+          }
+        }
+      }
+    },
+    "shared_bring_in_all_action" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bring in"
+          }
+        }
+      }
+    },
+    "shared_bring_in_all_banner" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ workout from another app isn't in the app yet."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ workouts from other apps aren't in the app yet."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "shared_bring_in_explained" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It's read-only here. Bring it in to choose who sees it, add gear and match segments."
           }
         }
       }
@@ -42725,6 +42956,39 @@
         }
       }
     },
+    "uploads_source_shared" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ workout from another app"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ workouts from other apps"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "uploads_state_refused" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -42952,6 +43216,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Anyone who follows you can see what you share with Followers. Turn on Approve followers in your profile to choose who."
+          }
+        }
+      }
+    },
+    "visibility_kept_public" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ keeps this workout public, whatever you choose here."
+          }
+        }
+      }
+    },
+    "visibility_kept_public_another_app" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another app"
+          }
+        }
+      }
+    },
+    "visibility_kept_public_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ shared it to your account as a public record, and that copy stays as %1$@ wrote it: who you choose here only decides who sees this app's copy and its details. To hide the other copy too, delete or change it in %1$@."
           }
         }
       }

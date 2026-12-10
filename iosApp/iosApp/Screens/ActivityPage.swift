@@ -441,11 +441,17 @@ private struct ActivitySections {
     }
 
     /// Everything social about the activity in one section: its counts and likers, then its comments in brief. Another app's shared
-    /// activity (feed/formy-activities) has none here: the section names the app it came from, with a link to its page there.
+    /// activity (feed/formy-activities) has none here: the section names the app it came from, with a link to its page there. On the
+    /// owner's own it says the copy is read-only here and leads with Bring into the app, the link a text action under it
+    /// (feed/formy-adoption).
     @ViewBuilder var social: some View {
         if let from = page.sharedFrom {
             Section {
                 Text(from)
+                if page.canBringIn {
+                    Text(ActivityPageTexts.shared.bringInExplained).font(.footnote).foregroundStyle(.secondary)
+                    AppButton(ActivityPageTexts.shared.bringIn, wide: true) { send(ActivityDetailEvent.BringIn.shared) }
+                }
                 if let link = page.sharedLink.flatMap(URL.init(string:)), let label = page.openShared {
                     Link(destination: link) { Text(label) }
                 }

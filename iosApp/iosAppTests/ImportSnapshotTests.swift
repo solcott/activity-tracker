@@ -16,7 +16,8 @@ struct ImportSnapshotTests {
     ]
     nonisolated private static let variants = [
         "page", "diveZone", "duplicate", "duplicateUploading", "duplicateChecking", "addsRecording", "tooFar", "saving", "saveFailed",
-        "loadFailed", "batchPreview", "batchChecking", "savedSuggestions", "pastApplying",
+        "loadFailed", "batchPreview", "batchChecking", "savedSuggestions", "pastApplying", "shared", "sharedSummaryOnly", "sharedReading",
+        "sharedReadFailed",
     ]
 
     /// The tallest a 3x image can be (8,192 pixels); taller draws blank.

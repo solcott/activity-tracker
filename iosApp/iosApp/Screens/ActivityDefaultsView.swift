@@ -34,6 +34,19 @@ struct ActivityDefaultsView: View {
                 title: Text(.settingsSharing), isOn: state.shareWithOtherApps == true, enabled: state.canChangeSharing,
                 explanation: texts.sharingExplanation, note: texts.sharingStatus(state: state)
             ) { state.eventSink(ActivityDefaultsEvent.SharingChanged(on: $0)) }
+            // Deletes made in another app follow here (feed/formy-adoption); on unless turned off.
+            SettingSwitchRow(
+                title: Text(texts.followDeletes), isOn: state.followDeletes != false, enabled: state.canChangeFollowDeletes,
+                explanation: texts.followDeletesExplanation, note: texts.followDeletesStatus(state: state)
+            ) { state.eventSink(ActivityDefaultsEvent.FollowDeletesChanged(on: $0)) }
+            // Offered only once the athlete's repo holds a workout another app shared that isn't here yet (feed/formy-adoption).
+            if state.offersBringInAll {
+                AppListRow(
+                    Text(texts.bringInAll), summary: Text(texts.bringInAllLine),
+                    opens: {
+                        state.eventSink(ActivityDefaultsEvent.BringInAll.shared)
+                    })
+            }
         } header: {
             SectionHeader(Text(.settingsSharingHeading))
         }

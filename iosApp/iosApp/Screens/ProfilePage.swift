@@ -185,6 +185,17 @@ struct ProfilePage: View {
             }
         } else if state.showsActivities {
             RefreshStatusView(state: state.activities, errorKind: .LoadActivities, retry: retry).listStatusRow()
+            // Workouts other apps shared lead the athlete's own list with one way to bring them all in (feed/formy-adoption).
+            if state.sharedToBringIn > 0 {
+                Section {
+                    HStack(spacing: 12) {
+                        Text(ProfileTexts.shared.bringInAll(count: state.sharedToBringIn))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        AppTextButton(ProfileTexts.shared.bringInAllAction) { send(ProfileEvent.BringInAll.shared) }
+                            .fixedSize()
+                    }
+                }
+            }
             ForEach(state.activityList.elements(as: ActivityView.self), id: \.uri.value) { activity in
                 Section { card(activity) }
             }
