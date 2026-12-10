@@ -96,7 +96,12 @@ Area rules in `.agents/rules/` (mirrored in `.claude/rules/`) load when you work
 | Rule | Covers |
 |---|---|
 | `lexicons.md` | Lexicon ↔ Kotlin mirror conventions, `Nsid`, open enums, optional fields |
-| `appview.md` | Indexer idempotency, untrusted input, Flyway migrations, H2-portable SQL, routes |
+| `appview.md` | Any AppView file: the privacy inventory, blocks, effective follows, guarded client and identity caches, indexer idempotency, untrusted input, Flyway migrations, H2-portable SQL, routes, workers and roles |
+| `appview-visibility.md` | AppView `api/`, `index/`, `db/`: tier filtering, likes, comments, posts, gear, details, streams, `checkAccess`, recordings, combined activities, photos, timeline order |
+| `appview-segments.md` | Segments, efforts, leaderboards, Mayors, candidates, names, trail detail suggestions, data quality, pins |
+| `appview-trails.md` | Trail reports, official trail status, stewards, path media and membership |
+| `appview-sync.md` | Space syncer, repo reindex, clubs' spaces |
+| `appview-admin.md` | The admin site |
 | `compose-screens.md` | Circuit screen anatomy, scopes, Metro graphs, presenter tests |
 | `data-and-auth.md` | Room 3, outbox, XRPC client, OAuth flow and native client config |
 | `build-logic.md` | Convention plugins, quality tooling, toolchain, TestKit |
