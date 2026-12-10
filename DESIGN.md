@@ -326,6 +326,7 @@ Every background that changes on hover, press or selection, other than buttons, 
 ### Lists
 - **Style** (`AppListSection`, `AppListRow`): a titled group of rows under a section heading (below). A row has a title, an optional summary of its value, and a chevron when it opens something or a trailing control. On iOS, form rows keep the picker or toggle on one line at the trailing edge while the label wraps.
 - **One row, every time:** a row that opens a page ("All data", "History") and a row with a switch ("Approve followers", "Update automatically") are `AppListRow` with a chevron or trailing control, inside a card or a list. Never a hand-built `Row`.
+- **Reordering:** a list the athlete puts in order (a collection's items) drags by a handle at each row's trailing end on every platform: Compose's `AppIcon.DragHandle` with `ReorderableColumn` (the Reorderable library), iOS the system's handles in edit mode. Each row also offers Move up and Move down, none past either end, so the order changes without dragging: as accessibility actions, and on Compose in the row's "…" menu (with Remove), which a keyboard reaches.
 
 ### Section headings
 - **Placement:** a heading that names a group (a card of rows like About or Details, a list's section, a run of cards like Segments) sits outside, above what it names, as iOS's grouped lists put a section's header. A title that names a card itself (a metric card with its figures, a strip that opens, a prompt with its own buttons) stays inside that card as its first line.

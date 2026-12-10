@@ -3999,6 +3999,10 @@
     <string name="gear_collection_move_up">Move %1$s up</string>
     <string name="gear_collection_move_down">Move %1$s down</string>
     <string name="gear_collection_remove">Remove %1$s</string>
+    <string name="gear_collection_item_menu">Options for %1$s</string>
+    <string name="gear_collection_menu_move_up">Move up</string>
+    <string name="gear_collection_menu_move_down">Move down</string>
+    <string name="gear_collection_menu_remove">Remove</string>
     <string name="gear_collection_save">Save</string>
     <string name="gear_collection_edit">Edit collection</string>
     <string name="gear_collection_delete">Delete collection</string>

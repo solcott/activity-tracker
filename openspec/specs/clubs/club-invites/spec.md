@@ -73,3 +73,14 @@ An owner, admin or moderator SHALL be able to see the club's pending invites and
 #### Scenario: Revoked before accepting
 - **WHEN** Alice revokes Bob's invite and Bob then opens his Inbox
 - **THEN** the invite isn't there, and the invite-only club offers him no way to join
+
+### Requirement: Invite people searches like the app's other searches
+Invite people's search for athletes SHALL be the app's search field, as Add people, Find athletes and Settings use: on Android, desktop and web a field with a search icon, its placeholder and a clear button while it holds text; on iOS the system search field in the navigation bar.
+
+#### Scenario: Clearing a search
+- **WHEN** an organizer types "ali" in Invite people on Android and taps the clear button
+- **THEN** the field empties and the list goes back to the athletes the organizer follows
+
+#### Scenario: Searching on iOS
+- **WHEN** an organizer opens Invite people on iOS
+- **THEN** the search field shows in the navigation bar with its prompt, as on Add people

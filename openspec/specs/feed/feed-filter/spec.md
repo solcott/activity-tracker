@@ -211,11 +211,15 @@ On iOS the feed SHALL be drawn with the system's list and navigation bar under a
 - **THEN** the system's spinner shows until the refresh ends, and a failed refresh shows why with Retry over the list
 
 ### Requirement: The native feed picks its scope from a chip and its title
-The native feed SHALL offer the scopes from a chip leading the filter bar, since a large title shows no menu, and from the title's menu once the title collapses inline.
+The native feed SHALL offer the scopes only from a chip leading the filter bar, since a large title shows no menu. Its title SHALL name the chosen scope and SHALL offer no menu, inline or large, so the scope is never offered in two places at once.
 
 #### Scenario: Switching scope
 - **WHEN** the athlete opens the native feed's scope chip on iOS and chooses Mine
 - **THEN** the title and the chip read "Mine" and the list shows only their own activities
+
+#### Scenario: Scrolled down
+- **WHEN** the athlete scrolls the native feed until its title collapses inline
+- **THEN** the title reads the scope with no menu, and the scope chip is back at the top of the list
 
 ### Requirement: The native feed lists the whole timeline
 The native feed SHALL list the upload rows, each opening the upload queue, the segments and grouping prompts, and the timeline's activities, import cards, posts and reposts as native cards in the timeline's order, or the empty message, with Clear filters when the filters left nothing.

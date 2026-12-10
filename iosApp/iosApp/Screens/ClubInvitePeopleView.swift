@@ -1,9 +1,9 @@
 import SwiftUI
 
 /// Invite people (clubs/club-invites, redesign-club-management D6), drawn from the states `ClubInvitePeoplePresenter` publishes: the
-/// search and an optional message, then the people the athlete follows, or the search's matches, in relationship sections, each with an
-/// outlined Invite that turns to Invited, or why they can't be invited in its place (Member, No inbox). Without a session as the club,
-/// the page says where it can invite instead. What it says is Kotlin's.
+/// search (the system's, in the bar) and an optional message, then the people the athlete follows, or the search's matches, in
+/// relationship sections, each with an outlined Invite that turns to Invited, or why they can't be invited in its place (Member, No
+/// inbox). Without a session as the club, the page says where it can invite instead. What it says is Kotlin's.
 struct ClubInvitePeopleView: View {
     let state: ClubInvitePeopleState
     @State private var query: TextFieldModel
@@ -18,7 +18,8 @@ struct ClubInvitePeopleView: View {
     var body: some View {
         Group {
             if state.canInvite {
-                list
+                list.searchable(
+                    text: query.binding, placement: .navigationBarDrawer(displayMode: .always), prompt: Text(.clubInviteSearchHint))
             } else {
                 List {
                     ClubSignInRows(signingIn: state.signingIn) { send(ClubInvitePeopleEvent.SignInAsClub.shared) }
@@ -36,7 +37,6 @@ struct ClubInvitePeopleView: View {
             loadMore: { send(ClubInvitePeopleEvent.LoadMore.shared) }
         ) {
             Section {
-                AppTextField(label: .clubInviteSearchHint, model: query, state: state.query, layout: .row)
                 AppTextField(label: .clubInviteMessage, model: message, state: state.message, layout: .multiline)
             }
             if let error = state.error {

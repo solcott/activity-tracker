@@ -64,6 +64,8 @@ normalize = "1.4.0"
 kmpZlib = "2.1.0"
 maplibreCompose = "0.21.0"
 filekit = "0.17.1"
+# Drag to reorder in Compose lists and columns (Edit collection), on every Compose target.
+reorderable = "3.1.0"
 # ZoomImage: pinch, double-tap, wheel and keyboard zoom for Coil images on every client target (the media gallery).
 zoomimage = "1.7.0"
 # Garmin FIT SDK: the Java artifact (Maven) and the JS package (npm) share this version.
@@ -214,6 +216,7 @@ maplibre-compose = { module = "org.maplibre.compose:maplibre-compose", version.r
 maplibre-compose-runtime-vulkan-android = { module = "org.maplibre.compose:maplibre-compose-runtime-vulkan-android", version.ref = "maplibreCompose" }
 filekit-core = { module = "io.github.vinceglb:filekit-core", version.ref = "filekit" }
 filekit-dialogs-compose = { module = "io.github.vinceglb:filekit-dialogs-compose", version.ref = "filekit" }
+reorderable = { module = "sh.calvin.reorderable:reorderable", version.ref = "reorderable" }
 zoomimage-compose-coil3 = { module = "io.github.panpf.zoomimage:zoomimage-compose-coil3", version.ref = "zoomimage" }
 garmin-fit = { module = "com.garmin:fit", version.ref = "garminFit" }
 kmp-zip = { module = "no.synth:kmp-zip", version.ref = "kmpZip" }
