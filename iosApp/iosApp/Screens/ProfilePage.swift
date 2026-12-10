@@ -186,7 +186,7 @@ struct ProfilePage: View {
         } else if state.showsActivities {
             RefreshStatusView(state: state.activities, errorKind: .LoadActivities, retry: retry).listStatusRow()
             // Workouts other apps shared lead the athlete's own list with one way to bring them all in (feed/formy-adoption).
-            if state.sharedToBringIn > 0 {
+            if state.offersBringInAll {
                 Section {
                     HStack(spacing: 12) {
                         Text(ProfileTexts.shared.bringInAll(count: state.sharedToBringIn))

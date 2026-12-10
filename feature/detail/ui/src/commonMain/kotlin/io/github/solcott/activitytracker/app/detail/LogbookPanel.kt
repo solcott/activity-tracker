@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.app.detail
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -30,7 +29,6 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -45,12 +43,9 @@ import io.github.solcott.activitytracker.app.ui.ModerationNotice
 import io.github.solcott.activitytracker.app.ui.VisibilityBadge
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.highlight
-import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
+import io.github.solcott.activitytracker.app.ui.adaptive.quietLink
 import io.github.solcott.activitytracker.app.ui.string
-import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
 import io.github.solcott.activitytracker.data.moderation.ModerationDecision
 import io.github.solcott.activitytracker.lexicon.app.activityType
 import kotlinx.collections.immutable.ImmutableList
@@ -116,13 +111,7 @@ private fun Kicker(state: ActivityDetailPage, logbook: ActivityLogbook) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     // Drawn in small caps, read as written: "Ride · Yesterday at 7:12 AM, Followers".
     val kicker = logbook.kicker.string()
-    val read =
-        listOfNotNull(
-                kicker,
-                ActivityPageTexts.markDescription(logbook.startMark)?.string(),
-                VisibilityTexts.badgeDescription(logbook.visibility)?.string(),
-            )
-            .joinToString(", ")
+    val read = LogbookTexts.kickerSpoken(logbook).string()
     Row(
         Modifier.testTag(LogbookTags.KICKER).clearAndSetSemantics { contentDescription = read },
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -152,11 +141,9 @@ private fun AuthorLine(state: ActivityDetailPage, logbook: ActivityLogbook) {
     val name = logbook.author.string()
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(
-            Modifier.testTag(LogbookTags.AUTHOR)
-                .minimumInteractiveComponentSize()
-                .highlight(placement = HighlightPlacement.Bleed)
-                .clickable(role = Role.Button) { state.eventSink(ActivityDetailEvent.OpenAuthor) }
-                .highlightInset(compact = true),
+            Modifier.testTag(LogbookTags.AUTHOR).minimumInteractiveComponentSize().quietLink {
+                state.eventSink(ActivityDetailEvent.OpenAuthor)
+            },
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -250,10 +237,7 @@ private fun Story(story: ImmutableList<LogbookStory>, onJump: (String) -> Unit) 
                         LogbookStoryKind.With -> AppIcon.People
                     }
                 Row(
-                    Modifier.minimumInteractiveComponentSize()
-                        .highlight(placement = HighlightPlacement.Bleed)
-                        .clickable(role = Role.Button) { onJump(item.jump) }
-                        .highlightInset(compact = true),
+                    Modifier.minimumInteractiveComponentSize().quietLink { onJump(item.jump) },
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

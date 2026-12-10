@@ -235,12 +235,7 @@ struct SharedImportSection: View {
             }
             // Once it's read, errors are saving's, shown with the form.
             if state.preview == nil, let error = state.error {
-                ErrorMessage(error, layout: .row)
-                Button {
-                    state.eventSink(ImportActivityEvent.RetryShared.shared)
-                } label: {
-                    Text(texts.retry)
-                }
+                ErrorMessage(error, layout: .row) { state.eventSink(ImportActivityEvent.RetryShared.shared) }
             }
         }
     }

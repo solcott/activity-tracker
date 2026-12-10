@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.activityfile.ExportKind
 import io.github.solcott.activitytracker.activityfile.SkipReason
 import io.github.solcott.activitytracker.app.RouteMap
+import io.github.solcott.activitytracker.app.activitylist.ActivityCardContent
 import io.github.solcott.activitytracker.app.detail.ActivityPageContent
 import io.github.solcott.activitytracker.app.detail.FigureTexts
 import io.github.solcott.activitytracker.app.detail.FigureValue
@@ -79,8 +80,7 @@ object ImportActivityTexts {
     val originalTooLarge: AppText = AppText.named("import_original_too_large")
 
     /** The From card's title over a shared activity being brought in: the app it came from, or "another app" when unnamed. */
-    fun sharedFrom(shared: SharedImport): AppText =
-        shared.appName?.let { AppText.named("shared_from_app", AppText.written(it)) } ?: AppText.named("shared_from_another_app")
+    fun sharedFrom(shared: SharedImport): AppText = ActivityCardContent.sharedFromApp(shared.appName)
 
     /** What bringing a shared activity in does: the other app keeps its copy. */
     val sharedExplained: AppText = AppText.named("import_shared_explained")

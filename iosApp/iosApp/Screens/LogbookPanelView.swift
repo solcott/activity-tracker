@@ -71,11 +71,7 @@ private struct LogbookKicker: View {
 
     var body: some View {
         let visibility = VisibilityTexts.shared
-        let spoken = [
-            clock.string(logbook.kicker),
-            ActivityPageTexts.shared.markDescription(mark: logbook.startMark).map(AppStrings.string),
-            visibility.badgeDescription(visibility: logbook.visibility).map(AppStrings.string),
-        ].compactMap { $0 }.joined(separator: ", ")
+        let spoken = clock.string(LogbookTexts.shared.kickerSpoken(logbook: logbook))
         HStack(spacing: 8) {
             HStack(spacing: 6) {
                 SportIcon(type, size: 16).foregroundStyle(.secondary)
@@ -185,8 +181,8 @@ private struct LogbookFigures: View {
     @State private var narrow = false
 
     var body: some View {
-        let fitting = Int(FigureTexts.shared.heroColumns(count: Int32(figures.count), narrow: narrow))
-        let columns = typeSize.isAccessibilitySize ? min(fitting, 2) : fitting
+        let columns = Int(
+            FigureTexts.shared.heroColumns(count: Int32(figures.count), narrow: narrow, accessible: typeSize.isAccessibilitySize))
         Group {
             if figures.count <= 3 && columns == figures.count {
                 ViewThatFits(in: .horizontal) {

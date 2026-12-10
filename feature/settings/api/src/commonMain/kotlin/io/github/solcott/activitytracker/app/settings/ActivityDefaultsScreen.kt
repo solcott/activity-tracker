@@ -49,6 +49,14 @@ data class ActivityDefaultsState(
     val canChangeSharing: Boolean
         get() = canUseSharing && shareWithOtherApps != null && !savingSharing
 
+    /** Whether the sharing switch shows on: off until the setting is read. */
+    val sharingShownOn: Boolean
+        get() = shareWithOtherApps == true
+
+    /** Whether the following-deletes switch shows on: on until it's read, as it is when never set. */
+    val followDeletesShownOn: Boolean
+        get() = followDeletes != false
+
     /** Whether following other apps' deletes can be turned on or off now, by the same rule as sharing. */
     val canChangeFollowDeletes: Boolean
         get() = canUseSharing && followDeletes != null && !savingFollowDeletes

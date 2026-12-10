@@ -236,7 +236,7 @@ private fun LazyListScope.activitiesSection(state: ProfileState, retry: () -> Un
     } else if (state.showsActivities) {
         item(key = ACTIVITIES_STATUS_KEY) { RefreshStatus(state.activities, UiError.Kind.LoadActivities, retry) }
         // Workouts other apps shared lead the athlete's own list with one way to bring them all in (feed/formy-adoption).
-        if (state.sharedToBringIn > 0) {
+        if (state.offersBringInAll) {
             item(key = BRING_IN_ALL_KEY) {
                 AppBanner(
                     AppBannerTone.Info,

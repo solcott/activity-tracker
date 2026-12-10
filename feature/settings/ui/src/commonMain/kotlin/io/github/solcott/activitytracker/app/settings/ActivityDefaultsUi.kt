@@ -114,7 +114,7 @@ private fun Sharing(state: ActivityDefaultsState, modifier: Modifier = Modifier)
     SettingsCard(stringResource(Res.string.settings_sharing_heading), modifier) {
         SettingSwitch(
             stringResource(Res.string.settings_sharing),
-            state.shareWithOtherApps == true,
+            state.sharingShownOn,
             state.canChangeSharing,
             { state.eventSink(ActivityDefaultsEvent.SharingChanged(it)) },
             SettingsTexts.sharingExplanation,
@@ -123,7 +123,7 @@ private fun Sharing(state: ActivityDefaultsState, modifier: Modifier = Modifier)
         // Deletes made in another app follow here (feed/formy-adoption); on unless turned off.
         SettingSwitch(
             SettingsTexts.followDeletes.string(),
-            state.followDeletes != false,
+            state.followDeletesShownOn,
             state.canChangeFollowDeletes,
             { state.eventSink(ActivityDefaultsEvent.FollowDeletesChanged(it)) },
             SettingsTexts.followDeletesExplanation,

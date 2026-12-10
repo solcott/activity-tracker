@@ -152,6 +152,10 @@ data class ProfileState(
     val sharedToBringIn: Int
         get() = if (isSelf && !activitiesHidden) activities.data.count { it.uri.isSharedActivity } else 0
 
+    /** Whether the Bring in all banner leads the list: while [sharedToBringIn] counts any. */
+    val offersBringInAll: Boolean
+        get() = sharedToBringIn > 0
+
     /** The athlete has no activities the viewer may see, once they have loaded. */
     val activitiesEmpty: Boolean
         get() = activities.hasLoaded && activities.data.isEmpty()

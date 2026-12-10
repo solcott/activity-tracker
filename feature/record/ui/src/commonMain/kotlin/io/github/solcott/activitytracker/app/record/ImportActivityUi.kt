@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.detail.ITEM_GAP
+import io.github.solcott.activitytracker.app.ui.ErrorRetryRow
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.PublishBar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
@@ -232,8 +233,7 @@ private fun SharedImportCard(state: ImportActivityState, shared: SharedImport, m
             // Once it's read, errors are saving's, shown by Save.
             val error = state.error
             if (state.preview == null && error != null) {
-                ErrorText(error)
-                AppTextButton(onClick = { state.eventSink(ImportActivityEvent.RetryShared) }) { Text(ImportActivityTexts.retry.string()) }
+                ErrorRetryRow(error, onRetry = { state.eventSink(ImportActivityEvent.RetryShared) })
             }
         }
     }

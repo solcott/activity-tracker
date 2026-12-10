@@ -268,10 +268,14 @@ class ActivityCardContent(val activity: ActivityView, val isOwn: Boolean) {
         fun of(activity: ActivityView, viewerDid: String): ActivityCardContent =
             ActivityCardContent(activity, isOwn = activity.author.did.value == viewerDid)
 
+        /** "From Treeline", the app named [name] a shared activity came from, or "From another app" when it gives none. */
+        fun sharedFromApp(name: String?): AppText =
+            name?.let { AppText.named("shared_from_app", AppText.written(it)) } ?: AppText.named("shared_from_another_app")
+
         /** The app shared [activity] came from ([sharedFrom]); the activity page asks it too. */
         fun sharedFromText(activity: ActivityView): AppText? {
             val from = activity.sharedFrom ?: return null
-            return from.name?.let { AppText.named("shared_from_app", AppText.written(it)) } ?: AppText.named("shared_from_another_app")
+            return sharedFromApp(from.name)
         }
 
         /** Whom an activity was done with: "with Bob", "with Bob and Carol", or "with Bob and 2 others"; null for no one. */

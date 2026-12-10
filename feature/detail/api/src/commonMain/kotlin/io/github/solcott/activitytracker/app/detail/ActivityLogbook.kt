@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.StartText
+import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.activityType
 import io.github.solcott.activitytracker.lexicon.app.visibilityOrPublic
@@ -59,6 +60,19 @@ class ActivityLogbook(
 
 /** The logbook panel's lines, chosen from the page. */
 object LogbookTexts {
+    /**
+     * The kicker as a screen reader says it, read as written rather than in small caps, with the start's narrower visibility and the
+     * activity's: "Ride · Yesterday at 7:12 AM, Followers".
+     */
+    fun kickerSpoken(logbook: ActivityLogbook): AppText =
+        AppText.joined(
+            listOfNotNull(
+                logbook.kicker,
+                ActivityPageTexts.markDescription(logbook.startMark),
+                VisibilityTexts.badgeDescription(logbook.visibility),
+            ),
+        ) ?: logbook.kicker
+
     /** [page]'s panel, its start read beside [now] in [zone]. */
     fun of(page: ActivityDetailPage, now: Instant, zone: TimeZone): ActivityLogbook {
         val activity = page.activity
