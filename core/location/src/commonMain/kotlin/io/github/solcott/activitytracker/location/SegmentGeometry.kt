@@ -201,16 +201,37 @@ object SegmentGeometry {
      * [DUPLICATE_LENGTH_RATIO] times the shorter, and following both from start to end never takes them more than [distance] apart (their
      * discrete Fréchet distance, on points every [REFERENCE_SPACING_M]). The cheap length and endpoint tests run first.
      */
+    fun duplicates(a: List<GeoPoint>, b: List<GeoPoint>, distance: Double = DUPLICATE_DISTANCE_M): Boolean =
+        duplicates(DuplicateLine(a), DuplicateLine(b), distance)
+
+    /**
+     * [duplicates] for lines prepared once ([DuplicateLine]), so a line compared with many is measured and resampled once rather than for
+     * every pair: what the segment importer's dedup does around a busy trailhead. The same answer as the plain lines give.
+     */
     @Suppress("ReturnCount") // Each cheap test that rules a pair out before the costly one.
-    fun duplicates(a: List<GeoPoint>, b: List<GeoPoint>, distance: Double = DUPLICATE_DISTANCE_M): Boolean {
-        if (a.size < 2 || b.size < 2) return false
-        val (shorter, longer) = listOf(lengthMeters(a), lengthMeters(b)).sorted()
+    fun duplicates(a: DuplicateLine, b: DuplicateLine, distance: Double = DUPLICATE_DISTANCE_M): Boolean {
+        if (a.points.size < 2 || b.points.size < 2) return false
+        val shorter = minOf(a.lengthMeters, b.lengthMeters)
+        val longer = maxOf(a.lengthMeters, b.lengthMeters)
         if (shorter <= 0.0 || longer > shorter * DUPLICATE_LENGTH_RATIO) return false
-        if (distanceMeters(a.first(), b.first()) > distance || distanceMeters(a.last(), b.last()) > distance) return false
-        val origin = a.first()
-        val pa = resample(a).map { local(it, origin) }
-        val pb = resample(b).map { local(it, origin) }
+        val (pointsA, pointsB) = a.points to b.points
+        if (distanceMeters(pointsA.first(), pointsB.first()) > distance || distanceMeters(pointsA.last(), pointsB.last()) > distance) {
+            return false
+        }
+        val origin = pointsA.first()
+        val pa = a.reference.map { local(it, origin) }
+        val pb = b.reference.map { local(it, origin) }
         return frechetWithin(pa, pb, distance)
+    }
+
+    /**
+     * A line as [duplicates] compares it: its [points], its [lengthMeters] ([SegmentGeometry.lengthMeters]), and its points every
+     * [REFERENCE_SPACING_M] ([resample]), worked out the first time a comparison gets that far.
+     */
+    class DuplicateLine(val points: List<GeoPoint>) {
+        val lengthMeters: Double = SegmentGeometry.lengthMeters(points)
+
+        internal val reference: List<GeoPoint> by lazy(LazyThreadSafetyMode.PUBLICATION) { resample(points) }
     }
 
     /**
