@@ -244,16 +244,6 @@ object ActivityDetailSamples {
             cards =
                 persistentListOf(
                     MetricCard(
-                        DetailSection.HeartRate,
-                        headline =
-                            persistentListOf(
-                                figure(FigureKey.Avg, FigureValue.Quantity(142, FigureUnit.Bpm)),
-                                figure(FigureKey.Max, FigureValue.Quantity(176, FigureUnit.Bpm)),
-                            ),
-                        series = persistentListOf(heartRate),
-                        zones = rideCharts.heartRateZones,
-                    ),
-                    MetricCard(
                         DetailSection.Power,
                         headline =
                             persistentListOf(
@@ -265,6 +255,16 @@ object ActivityDetailSamples {
                         series = persistentListOf(power),
                         zones = rideCharts.powerZones,
                         mark = Visibility.FOLLOWERS,
+                    ),
+                    MetricCard(
+                        DetailSection.HeartRate,
+                        headline =
+                            persistentListOf(
+                                figure(FigureKey.Avg, FigureValue.Quantity(142, FigureUnit.Bpm)),
+                                figure(FigureKey.Max, FigureValue.Quantity(176, FigureUnit.Bpm)),
+                            ),
+                        series = persistentListOf(heartRate),
+                        zones = rideCharts.heartRateZones,
                     ),
                     MetricCard(
                         DetailSection.Speed,
@@ -325,7 +325,7 @@ object ActivityDetailSamples {
 
     /** The ride's heart rate card. */
     val rideHeartRate: MetricCard
-        get() = ridePage.cards.first()
+        get() = ridePage.cards.first { it.section == DetailSection.HeartRate }
 
     /** The ride's laps card. */
     val rideLaps: MetricCard
@@ -520,7 +520,7 @@ object ActivityDetailSamples {
                 viewerDid = Fixed.ALICE,
                 isOwn = true,
                 manage = ownManage.copy(members = 2, canCombine = false),
-                page = ridePage.copy(cards = persistentListOf(ridePage.cards.first())),
+                page = ridePage.copy(cards = persistentListOf(rideHeartRate)),
                 chartSources = persistentListOf(ChartSource(DetailSection.HeartRate, persistentListOf(edge, phone))),
                 dataSources =
                     DataSources(
@@ -575,7 +575,7 @@ object ActivityDetailSamples {
                 "missingZones" to
                     state(
                         own.copy(
-                            page = ridePage.copy(cards = persistentListOf(ridePage.cards.first().copy(zones = null))),
+                            page = ridePage.copy(cards = persistentListOf(rideHeartRate.copy(zones = null))),
                             chartsMissingZones = true,
                             manage = ownManage,
                         ),

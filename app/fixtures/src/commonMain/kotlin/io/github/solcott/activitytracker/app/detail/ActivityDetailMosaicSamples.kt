@@ -18,7 +18,6 @@ object ActivityDetailMosaicSamples {
     /** The ride's cards in a ride's order, power leading (feed/activity-page-layout), and thirteen 5 km laps. */
     private val orderedRidePage: ActivityPageContent
         get() {
-            val rank = listOf(DetailSection.Power, DetailSection.HeartRate)
             val laps =
                 (1..13)
                     .map { n ->
@@ -36,12 +35,7 @@ object ActivityDetailMosaicSamples {
                         )
                     }
                     .toImmutableList()
-            val cards =
-                ActivityDetailSamples.ridePage.cards
-                    .sortedBy { rank.indexOf(it.section).let { i -> if (i < 0) rank.size else i } }
-                    .toImmutableList()
             return ActivityDetailSamples.ridePage.copy(
-                cards = cards,
                 charts = (ActivityDetailSamples.ridePage.charts ?: ActivityDetailSamples.rideCharts).copy(laps = laps),
             )
         }
