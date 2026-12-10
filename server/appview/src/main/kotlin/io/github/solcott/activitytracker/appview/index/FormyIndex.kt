@@ -181,26 +181,36 @@ internal fun JdbcTransaction.ownActivityStart(collection: String, author: Did, u
 }
 
 /**
- * Pairs [author]'s shared records starting within [RECORD_WINDOW] of [at] with their own activities ([FormyMatch.pairs]), comparing against
- * every activity starting within [WORKOUT_WINDOW]: wide enough that no activity outside it could match one of those records, so a match
- * found unique here is unique. Recordings and members of a combined activity are left out: they repeat a workout their primary or combined
- * activity already stands for, and would make every match ambiguous. Our side is compared at full precision, as for-my.space's rules say:
- * its exact start and elapsed time from every tier ([activityTiers]), which nothing here serves.
+ * Pairs [author]'s shared records near [at] with their own activities ([FormyMatch.pairs]). A time match counts only when unique both ways,
+ * so a change at [at] can change the pair of any record competing with one there for an activity: every record within [RECORD_WINDOW_MS]
+ * plus [COMPETITOR_MARGIN_MS] of [at] is written, each compared against every record that could compete with it (a margin further again),
+ * and against every activity that could match one of those, so a match found unique here is unique. Recordings and members of a combined
+ * activity are left out: they repeat a workout their primary or combined activity already stands for, and would make every match ambiguous.
+ * Our side is compared at full precision, as for-my.space's rules say: its exact start and elapsed time from every tier ([activityTiers]),
+ * which nothing here serves.
  */
 internal fun JdbcTransaction.pairFormyNear(author: Did, at: Long) {
-    val records =
-        FormyActivities.select(FormyActivities.uri, FormyActivities.rkey, FormyActivities.record, FormyActivities.pairedWith)
+    val compared =
+        FormyActivities.select(
+                FormyActivities.uri,
+                FormyActivities.rkey,
+                FormyActivities.record,
+                FormyActivities.pairedWith,
+                FormyActivities.startedAt,
+            )
             .where {
-                (FormyActivities.authorDid eq author.value) and
-                    (FormyActivities.startedAt.between(at - RECORD_WINDOW_MS, at + RECORD_WINDOW_MS))
+                val reach = RECORD_WINDOW_MS + 2 * COMPETITOR_MARGIN_MS
+                (FormyActivities.authorDid eq author.value) and (FormyActivities.startedAt.between(at - reach, at + reach))
             }
             .toList()
+    val written = RECORD_WINDOW_MS + COMPETITOR_MARGIN_MS
+    val records = compared.filter { it[FormyActivities.startedAt] in (at - written)..(at + written) }
     if (records.isEmpty()) return
     val workouts =
         Activities.selectAll()
             .where {
                 (Activities.authorDid eq author.value) and
-                    (Activities.startedAt.between(at - WORKOUT_WINDOW_MS, at + WORKOUT_WINDOW_MS)) and
+                    (Activities.startedAt.between(at - WORKOUT_REACH_MS, at + WORKOUT_REACH_MS)) and
                     Activities.recordingOf.isNull() and
                     notExists(ActivityMembers.select(ActivityMembers.memberUri).where { ActivityMembers.memberUri eq Activities.uri })
             }
@@ -211,7 +221,7 @@ internal fun JdbcTransaction.pairFormyNear(author: Did, at: Long) {
     val activityByRkey = workouts.associate { (w, uri) -> w.rkey to uri }
     val pairs =
         FormyMatch.pairs(
-            records.map {
+            compared.map {
                 FormyWorkout(
                     it[FormyActivities.rkey],
                     AtJson.decodeFromString(FormyActivityRecord.serializer(), it[FormyActivities.record]),
@@ -251,5 +261,11 @@ private val MAX_DURATION_S = 365.days.inWholeSeconds
 /** Shared records this near a change are paired again. */
 private val RECORD_WINDOW_MS = 2.days.inWholeMilliseconds
 
-/** Activities this near the change are compared: a record's match starts on its local day, within a day of its UTC start. */
+/** Activities this near a record are compared: a record's match starts on its local day, within a day of its UTC start. */
 private val WORKOUT_WINDOW_MS = 4.days.inWholeMilliseconds
+
+/** How far apart two records matching the same activity by time can start: each within a day of it, and a day of slack. */
+private val COMPETITOR_MARGIN_MS = 2.days.inWholeMilliseconds
+
+/** The activities compared: every one that could match a record compared, competitors included. */
+private val WORKOUT_REACH_MS = WORKOUT_WINDOW_MS + 2 * COMPETITOR_MARGIN_MS

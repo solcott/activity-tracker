@@ -173,6 +173,28 @@ class FormyActivitiesTest {
     }
 
     @Test
+    fun aChangeNearOneOfTwoCompetingRecordsLeavesBothUnpaired() = testApplication {
+        app()
+        profile(alice)
+        // A four-day activity that two other apps' records both match by time, so neither is its unique match.
+        val fourDays = """"elapsedTime":345600,"createdWith":{"clientId":"$clientId"}"""
+        commit(
+            alice,
+            Nsid.FEED_ACTIVITY,
+            "3kown",
+            """{"sport":"run","startedAt":"2026-10-10T00:00:00Z","elapsedTime":345600,"createdAt":"2026-10-14T01:00:00Z"}""",
+        )
+        shared(alice, "3kwhole", start = "2026-10-10T00:00:00Z", extra = fourDays)
+        shared(alice, "3klater", start = "2026-10-11T22:00:00Z", extra = """"elapsedTime":180000,"createdWith":{"clientId":"$clientId"}""")
+        val both = setOf(sharedUri(alice, "3kwhole"), sharedUri(alice, "3klater"))
+        assertEquals(both, client.uris(alice).filter { Nsid.FORMY_ACTIVITY in it }.toSet())
+
+        // A record near the first but more than two days from the second pairs again around it: the second still competes.
+        shared(alice, "3kearlier", start = "2026-10-08T12:00:00Z", extra = """"elapsedTime":1800,"createdWith":{"clientId":"$clientId"}""")
+        assertEquals(both + sharedUri(alice, "3kearlier"), client.uris(alice).filter { Nsid.FORMY_ACTIVITY in it }.toSet())
+    }
+
+    @Test
     fun indexesNothingFromAnAccountWithoutAProfile() = testApplication {
         app()
         shared(bob, "3kshare")
