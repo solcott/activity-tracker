@@ -67,8 +67,7 @@ object ClubEventTexts {
     /** "6:30 AM – 8:30 AM": [event]'s start and end on its own clock. */
     fun timeSpan(event: ClubEventView): AppText {
         val zone = zone(event)
-        return AppText.named(
-            "club_event_time_span",
+        return AppText.range(
             AppText.Time(event.startsAt.epochSeconds, offsetMinutes(zone, event.startsAt)),
             AppText.Time(event.endsAt.epochSeconds, offsetMinutes(zone, event.endsAt)),
         )
@@ -80,7 +79,7 @@ object ClubEventTexts {
      */
     fun ownTime(event: ClubEventView, viewerZone: TimeZone): AppText? {
         if (viewerZone.offsetAt(event.startsAt) == zone(event).offsetAt(event.startsAt)) return null
-        val span = AppText.named("club_event_time_span", AppText.Time(event.startsAt.epochSeconds), AppText.Time(event.endsAt.epochSeconds))
+        val span = AppText.range(AppText.Time(event.startsAt.epochSeconds), AppText.Time(event.endsAt.epochSeconds))
         return AppText.named("club_event_own_time", span)
     }
 

@@ -50,8 +50,7 @@ object FeedFilterTexts {
             is DateRange.LastDays -> AppText.count("feed_filter_last_days", range.days)
             DateRange.ThisYear -> AppText.named("feed_filter_this_year")
             is DateRange.Custom ->
-                AppText.named(
-                    "feed_filter_custom_range",
+                AppText.range(
                     DateText.of(range.start),
                     DateText.of(range.endInclusive),
                 )

@@ -218,12 +218,10 @@ object UploadImportTexts {
     fun cancelRest(group: UploadImport): AppText = AppText.named("uploads_cancel_rest_named", source(group.source))
 
     /** "A, B and C": every name but the last joined by commas, then "and" the last. */
-    private fun list(names: List<String>): AppText =
-        names
-            .dropLast(1)
-            .map(AppText::written)
-            .reduce { joined, next -> AppText.named("uploads_list_pair", joined, next) }
-            .let { head -> AppText.named("uploads_list_last", head, AppText.written(names.last())) }
+    private fun list(names: List<String>): AppText {
+        val head = AppText.joined(names.dropLast(1).map(AppText::written)) ?: return AppText.written(names.last())
+        return AppText.named("uploads_list_last", head, AppText.written(names.last()))
+    }
 }
 
 /** One month of an import (data/upload-queue): its first day, how many of its activities there are, and how many are uploaded so far. */

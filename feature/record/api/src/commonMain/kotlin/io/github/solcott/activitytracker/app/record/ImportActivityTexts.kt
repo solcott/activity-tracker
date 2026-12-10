@@ -105,14 +105,14 @@ object ImportActivityTexts {
     val batchVisibilityHeading: AppText = AppText.named("import_batch_visibility_heading")
     val bulkHeading: AppText = AppText.named("import_bulk_duplicates")
     val itemTitle: AppText = AppText.named("import_item_title")
-    val itemDone: AppText = AppText.named("import_item_done")
+    val itemDone: AppText = AppText.named("action_done")
     val itemTitleLabel: AppText = AppText.named("import_item_title_label")
     val compareThis: AppText = AppText.named("import_compare_this")
     val batchSavedTitle: AppText = AppText.named("import_batch_saved_title")
     val suggestionsTitle: AppText = AppText.named("import_saved_suggestions_title")
     val suggestionsExplained: AppText = AppText.named("import_saved_suggestions_explained")
     val suggestionCombine: AppText = AppText.named("combine_suggestion_combine")
-    val savedDone: AppText = AppText.named("import_saved_suggestions_done")
+    val savedDone: AppText = AppText.named("action_done")
     val timeZone: AppText = AppText.named("import_time_zone")
 
     /** Import activity, or Add a recording when it adds one to an activity. */
@@ -458,7 +458,7 @@ object ImportActivityTexts {
 
     val afterTitle: AppText = AppText.named("after_import_title")
     val afterLinksNotSaved: AppText = AppText.named("after_import_links_not_saved")
-    val afterDone: AppText = AppText.named("after_import_done")
+    val afterDone: AppText = AppText.named("action_done")
     val pastApply: AppText = AppText.named("past_imports_apply")
     val pastSkip: AppText = AppText.named("past_imports_skip")
 

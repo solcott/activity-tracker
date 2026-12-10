@@ -26,7 +26,7 @@ struct GearItemView: View {
             .cardSpacing()
             .pageTitle(Text(verbatim: state.title)) {
                 if state.showsEdit {
-                    AppTextButton(.gearPageEdit) { send(GearEvent.Edit.shared) }
+                    AppTextButton(.actionEdit) { send(GearEvent.Edit.shared) }
                 }
             }
             .sheet(

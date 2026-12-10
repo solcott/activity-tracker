@@ -115,7 +115,7 @@ object MonthGrid {
         val end =
             if (range.end.month == range.start.month && range.end.year == range.start.year) AppText.written(range.end.day.toString())
             else DateText.monthDay(range.end.month.number, range.end.day)
-        return AppText.named("month_grid_range", start, end)
+        return AppText.range(start, end)
     }
 
     /** How many of the list show under the range: "4 of 14 shown". */

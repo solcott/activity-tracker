@@ -249,7 +249,7 @@ object ActivityPageTexts {
     fun ownerMenu(page: ActivityDetailPage): List<ActivityMenuItem> {
         val manage = page.manage ?: return emptyList()
         return buildList {
-            add(ActivityMenuItem(AppText.named("detail_edit"), ActivityMenuAction.Edit))
+            add(ActivityMenuItem(AppText.named("action_edit"), ActivityMenuAction.Edit))
             if (manage.canCombine) {
                 add(ActivityMenuItem(AppText.named("detail_combine"), ActivityMenuAction.Combine))
                 add(

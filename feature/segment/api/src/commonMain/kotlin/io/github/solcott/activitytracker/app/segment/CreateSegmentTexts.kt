@@ -44,8 +44,7 @@ object CreateSegmentTexts {
 
     /** The Stretch strip's trailing value: the chosen range along the route ("0.40 km – 1.36 km"), which the slider sets. */
     fun stretchValue(state: CreateSegmentState, units: UnitSystem): AppText =
-        AppText.named(
-            "segment_create_range_value",
+        AppText.range(
             StatText.distance(state.start.toDouble(), units),
             StatText.distance(state.end.toDouble(), units),
         )

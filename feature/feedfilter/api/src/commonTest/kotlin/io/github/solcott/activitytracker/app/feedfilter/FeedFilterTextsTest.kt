@@ -67,7 +67,7 @@ class FeedFilterTextsTest {
         )
         assertEquals(AppText.named("feed_filter_this_year"), FeedFilterTexts.range(DateRange.ThisYear))
         assertEquals(
-            AppText.named("feed_filter_custom_range", DateText.date(2026, 3, 1), DateText.date(2026, 3, 15)),
+            AppText.range(DateText.date(2026, 3, 1), DateText.date(2026, 3, 15)),
             FeedFilterTexts.range(DateRange.Custom(LocalDate(2026, 3, 1), LocalDate(2026, 3, 15))),
         )
     }

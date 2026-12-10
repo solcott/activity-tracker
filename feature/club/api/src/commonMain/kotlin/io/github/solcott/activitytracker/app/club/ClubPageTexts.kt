@@ -108,7 +108,7 @@ object ClubPageTexts {
     fun identitySpoken(state: ClubState): AppText? =
         state.view?.basic?.displayName?.let { name ->
             val parts = listOfNotNull(compactLine(state), state.domain?.let(DomainText::description), state.stewardBadge)
-            parts.fold<AppText, AppText>(AppText.written(name)) { spoken, part -> AppText.named("club_identity_spoken", spoken, part) }
+            AppText.joined(listOf(AppText.written(name)) + parts)
         }
 
     /** What the feed says with nothing in it. */
@@ -199,15 +199,16 @@ object ClubPageTexts {
      * route, unread, Carol, 3 replies, 5 minutes ago".
      */
     fun threadSpoken(thread: ClubThreadView, unread: Boolean, now: Instant, zone: TimeZone): AppText =
-        listOfNotNull(
+        AppText.joined(
+            listOfNotNull(
                 AppText.written(thread.title),
                 unreadMark.takeIf { unread },
                 ClubDiscussionTexts.badge(thread),
                 LabelText.shownName(thread.author),
                 ClubDiscussionTexts.replies(thread),
                 ClubDiscussionTexts.lastActivity(thread, now, zone),
-            )
-            .reduce { line, next -> AppText.named("club_spoken_pair", line, next) }
+            ),
+        ) ?: AppText.written(thread.title)
 
     /** What a screen reader says of an unread thread's row. */
     val unreadMark: AppText = AppText.named("club_thread_unread")

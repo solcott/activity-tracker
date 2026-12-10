@@ -95,7 +95,7 @@ class GearPageTextsTest {
             GearPageTexts.componentLine(past, metric),
         )
         assertEquals(
-            AppText.named("gear_component_between", DateText.date(2025, 3, 1), DateText.date(2026, 7, 1)),
+            AppText.range(DateText.date(2025, 3, 1), DateText.date(2026, 7, 1)),
             GearPageTexts.componentDates(past, TimeZone.UTC),
         )
         // The day the viewer's zone puts it on: midnight UTC is still the evening before in New York.

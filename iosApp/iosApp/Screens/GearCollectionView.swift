@@ -64,7 +64,7 @@ struct GearCollectionView: View {
     /// at the end of the list.
     @ViewBuilder private var actions: some View {
         if state.showsActions {
-            AppBarAction(.gearPageEdit, enabled: state.actionsEnabled) { send(GearCollectionEvent.Edit.shared) }
+            AppBarAction(.actionEdit, enabled: state.actionsEnabled) { send(GearCollectionEvent.Edit.shared) }
         }
     }
 

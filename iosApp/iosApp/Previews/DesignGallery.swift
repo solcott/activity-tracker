@@ -189,7 +189,7 @@
                 ForEach(1..<6) { AppListRow(Text(verbatim: "Row \($0)")) }
             }
             .pageTitle(Text(verbatim: "Edit gear")) {
-                AppBarAction(.gearSave) {}
+                AppBarAction(.actionSave) {}
                 AppBarAction(.segmentCreatePublish, enabled: false) {}
                 AppBarAction(.createDiveSitePublish, busy: true) {}
             }

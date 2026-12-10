@@ -75,6 +75,7 @@ import io.github.solcott.activitytracker.app.ui.toPickerMillis
 import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_cancel
+import io.github.solcott.activitytracker.composeApp.resources.action_done
 import io.github.solcott.activitytracker.composeApp.resources.gear_acquired
 import io.github.solcott.activitytracker.composeApp.resources.gear_acquired_choose
 import io.github.solcott.activitytracker.composeApp.resources.gear_acquired_clear
@@ -100,7 +101,6 @@ import io.github.solcott.activitytracker.composeApp.resources.gear_photo_remove
 import io.github.solcott.activitytracker.composeApp.resources.gear_retire
 import io.github.solcott.activitytracker.composeApp.resources.gear_sports
 import io.github.solcott.activitytracker.composeApp.resources.gear_sports_choose
-import io.github.solcott.activitytracker.composeApp.resources.gear_sports_done
 import io.github.solcott.activitytracker.composeApp.resources.gear_starting_help
 import io.github.solcott.activitytracker.composeApp.resources.gear_starting_time
 import io.github.solcott.activitytracker.composeApp.resources.gear_type
@@ -493,7 +493,7 @@ private fun SportsField(state: EditGearState, enabled: Boolean, onToggle: (Strin
         onToggle = { if (enabled) choosing = true },
     )
     if (choosing) {
-        val done = stringResource(Res.string.gear_sports_done)
+        val done = stringResource(Res.string.action_done)
         AppBottomSheet(onDismiss = { choosing = false }, sheetState = rememberAppSheetState()) {
             AppSheetHeader(
                 title = stringResource(Res.string.gear_sports_choose),
@@ -542,7 +542,7 @@ private fun DefaultForField(state: EditGearState, enabled: Boolean, onToggle: (A
                 title = stringResource(Res.string.gear_default_for),
                 cancelLabel = stringResource(Res.string.action_cancel),
                 onCancel = { choosing = false },
-                confirmLabel = stringResource(Res.string.gear_sports_done),
+                confirmLabel = stringResource(Res.string.action_done),
                 onConfirm = { choosing = false },
             )
             Text(

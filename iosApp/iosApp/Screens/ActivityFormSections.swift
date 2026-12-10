@@ -168,7 +168,7 @@ struct GearFieldSheet: View {
             .navigationTitle(Text(.gearFieldChoose))
             .navigationBarTitleDisplayMode(.inline)
             .appToolbar {
-                ToolbarItem(placement: .confirmationAction) { Button(.gearFieldDone) { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button(.actionDone) { dismiss() } }
                 if !options.isEmpty {
                     ToolbarItemGroup(placement: .bottomBar) {
                         collectionMenu

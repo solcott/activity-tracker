@@ -22,12 +22,12 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.errorItem
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
+import io.github.solcott.activitytracker.composeApp.resources.action_edit
 import io.github.solcott.activitytracker.composeApp.resources.gear_collection_delete
 import io.github.solcott.activitytracker.composeApp.resources.gear_collection_delete_message
 import io.github.solcott.activitytracker.composeApp.resources.gear_collection_delete_title
 import io.github.solcott.activitytracker.composeApp.resources.gear_collection_empty
 import io.github.solcott.activitytracker.composeApp.resources.gear_collection_items
-import io.github.solcott.activitytracker.composeApp.resources.gear_page_edit
 import io.github.solcott.activitytracker.data.di.SessionScope
 import org.jetbrains.compose.resources.stringResource
 
@@ -50,7 +50,7 @@ fun GearCollectionUi(state: GearCollectionState, modifier: Modifier = Modifier) 
         actions = {
             if (state.showsActions) {
                 AppTextButton(onClick = { state.eventSink(GearCollectionEvent.Edit) }, enabled = enabled) {
-                    Text(stringResource(Res.string.gear_page_edit))
+                    Text(stringResource(Res.string.action_edit))
                 }
             }
         },
