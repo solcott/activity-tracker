@@ -38,21 +38,27 @@ sealed interface UploadSource {
     /** Files with no export recognized: the [first] one's name, of [count]. */
     data class Files(val first: String, val count: Int) : UploadSource
 
+    /** Workouts other apps shared, brought in together (feed/formy-adoption): [count] of them. */
+    data class Shared(val count: Int) : UploadSource
+
     /** How it's stored ([UploadBatchEntity.source]). */
     fun encode(): String =
         when (this) {
             is Export -> "$EXPORT${kinds.joinToString(",")}"
             is Files -> "$FILES$count:$first"
+            is Shared -> "$SHARED$count"
         }
 
     companion object {
         private const val EXPORT = "export:"
         private const val FILES = "files:"
+        private const val SHARED = "shared:"
 
         /** [encode]'s value read back; anything else reads as one file of that name. */
         fun decode(value: String): UploadSource =
             when {
                 value.startsWith(EXPORT) -> Export(value.removePrefix(EXPORT).split(',').filter { it.isNotEmpty() })
+                value.startsWith(SHARED) -> Shared(value.removePrefix(SHARED).toIntOrNull() ?: 1)
                 value.startsWith(FILES) -> {
                     val rest = value.removePrefix(FILES)
                     val count = rest.substringBefore(':').toIntOrNull()

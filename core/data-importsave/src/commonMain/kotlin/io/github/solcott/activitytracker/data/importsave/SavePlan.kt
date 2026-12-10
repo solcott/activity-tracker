@@ -34,6 +34,8 @@ class PlannedActivity(
     val into: PlannedInto? = null,
     /** The combined activity's record key, for a group of the batch's own copies. */
     val combinedRkey: String? = null,
+    /** Another app's shared workout it brings in (feed/formy-adoption), read again from the athlete's PDS; null for a file's. */
+    val shared: PlannedShared? = null,
 ) {
     val visibilityChoice: VisibilityChoice
         get() = VisibilityChoice(visibility, details)
@@ -47,6 +49,15 @@ class PlannedActivity(
         fun decode(json: String): PlannedActivity = AtJson.decodeFromString(serializer(), json)
     }
 }
+
+/**
+ * Another app's `space.for-my.activity` record a save brings in, by its [uri] and the [cid] it had when planned. Its item has no file
+ * ([SHARED_SOURCE]): the runner reads the record, and its attached file, again when it reaches it.
+ */
+@Serializable class PlannedShared(val uri: AtUri, val cid: Cid)
+
+/** The `import_save_item.sourceIdx` of an item that brings in a shared workout ([PlannedActivity.shared]): it names no picked file. */
+const val SHARED_SOURCE = -1
 
 /** An [OwnActivity] as a save stores it. */
 @Serializable

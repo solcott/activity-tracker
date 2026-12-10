@@ -172,6 +172,16 @@ class FormyMirror(private val db: AppDatabase, private val clients: SessionClien
                 .getOrNull()
         } == true
 
+    /**
+     * Refuses bringing another app's record in at [rkey] when one of our activities is already there, in the repo or any tier space
+     * (feed/formy-adoption design 10): another device or a stale page brought it in first. Unlike [stillFree] it never passes a read it
+     * couldn't make: a failure throws, so nothing is written over an activity it couldn't see.
+     */
+    suspend fun requireFree(rkey: String) {
+        val tiers = if (clients.canUseSpaces) (Visibility.all - Visibility.PUBLIC).map(clients::placeOf) else emptyList()
+        if ((listOf(null) + tiers).any { activityAt(rkey, it) != null }) throw AlreadyBroughtInException(rkey)
+    }
+
     /** [block]'s result, or null once [LOOKUP_TIMEOUT] of real time passes: the clock a save waits by, whatever dispatcher it runs on. */
     @Suppress("InjectDispatcher") // Taken for its real clock alone: the lookup's work is a network call on any dispatcher.
     private suspend fun <T> timed(block: suspend () -> T?): T? =
@@ -365,3 +375,6 @@ internal fun SessionClients.isOurFormy(record: FormyActivityRecord?): Boolean =
 
 private fun encode(record: FormyActivityRecord): JsonObject =
     AtJson.encodeToJsonElement(FormyActivityRecord.serializer(), record).jsonObject
+
+/** One of our activities is already at [rkey], where another app's shared record was being brought in (feed/formy-adoption). */
+class AlreadyBroughtInException(val rkey: String) : IllegalStateException("An activity is already at $rkey")

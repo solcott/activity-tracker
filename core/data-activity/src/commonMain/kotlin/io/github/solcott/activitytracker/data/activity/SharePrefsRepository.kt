@@ -44,11 +44,33 @@ class SharePrefsRepository(
             record?.formy == true
         }
 
+    // Following other apps' deletes (feed/formy-adoption): another field of the same record, on when absent. Each save queues only the
+    // field it changes, so the two never overwrite each other.
+    private val follow =
+        SelfSetting(
+            clients,
+            saves,
+            Nsid.ACTOR_SHARE_PREFS,
+            SharePrefsRecord.serializer(),
+            canUse = { canUse },
+            notFound = true,
+            shown = { followDeletes.value = it },
+        ) { record ->
+            record?.followDeletes != false
+        }
+
     /** Whether a change is waiting to upload. */
     val waiting: Flow<Boolean> = saves.waiting(Nsid.ACTOR_SHARE_PREFS)
 
     /** The setting as last read or saved this session; null until it has been read. */
     val current: StateFlow<Boolean?>
+        field = MutableStateFlow<Boolean?>(null)
+
+    /**
+     * Whether an activity here is deleted when the athlete deletes, in another app, that app's record at its rkey (feed/formy-adoption), as
+     * last read or saved this session; null until read. On when never set.
+     */
+    val followDeletes: StateFlow<Boolean?>
         field = MutableStateFlow<Boolean?>(null)
 
     /** Whether this session's grant lets it write the setting. */
@@ -60,6 +82,25 @@ class SharePrefsRepository(
 
     /** The setting read again, as Settings shows it on opening. */
     suspend fun refresh(): Boolean? = setting.refresh()
+
+    /** Following deletes, read once per session; null when it can't be read now. */
+    suspend fun loadFollowDeletes(): Boolean? = follow.load()
+
+    /** Following deletes read again, as Settings shows it on opening. */
+    suspend fun refreshFollowDeletes(): Boolean? = follow.refresh()
+
+    /** Saves following deletes ([on]) and returns it, queued and shown at once. Refuses a session that can't write the record. */
+    suspend fun saveFollowDeletes(on: Boolean): Boolean = follow.save {
+        val before = known()
+        val now = clock.now()
+        queue(
+            SharePrefsRecord(updatedAt = now, followDeletes = before.takeUnless { it }),
+            SharePrefsRecord(updatedAt = now, followDeletes = on),
+            RejectedChange.SettingsPage.ActivityDefaults,
+        )
+        show(on)
+        on
+    }
 
     /**
      * Saves [share] and returns it: queued, then the backfill (on) or withdrawal (off) of the athlete's for-my records queued after it,

@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.app.sessionModeOf
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSession
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
+import io.github.solcott.activitytracker.data.activity.FormyDeleteSweep
 import io.github.solcott.activitytracker.data.activity.LegacyGroupMigration
 import io.github.solcott.activitytracker.data.activity.OutboxPacer
 import io.github.solcott.activitytracker.data.activity.SharePrefsRepository
@@ -127,6 +128,7 @@ class RepositorySessionSteps(
     private val legacyGroupMigration: LegacyGroupMigration,
     private val profileSetup: ProfileSetup,
     private val sharePrefs: SharePrefsRepository,
+    private val formyDeletes: FormyDeleteSweep,
 ) : SessionSteps {
     override val leaving: Flow<Boolean>
         get() = accountMarks.observeLeaving(session.did).map { it != null }
@@ -165,5 +167,7 @@ class RepositorySessionSteps(
         launch { profileSetup.ensureProfile() }
         // Whether the athlete shares with other apps, so a session that knows it's off queues nothing for them (feed/formy-mirror).
         launch { runSuspendCatching { sharePrefs.load() } }
+        // Once per session: an activity whose other app's copy was deleted there goes too, once the PDS confirms it (feed/formy-adoption).
+        launch { formyDeletes.runOncePerSession() }
     }
 }

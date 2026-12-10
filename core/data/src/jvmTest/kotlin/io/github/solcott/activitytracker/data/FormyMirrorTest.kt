@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.activityfile.ImportedFile
 import io.github.solcott.activitytracker.activityfile.SourceFile
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.activity.ActivityEdit
+import io.github.solcott.activitytracker.data.activity.AlreadyBroughtInException
 import io.github.solcott.activitytracker.data.activity.DraftSource
 import io.github.solcott.activitytracker.data.activity.FormySync
 import io.github.solcott.activitytracker.data.activity.VisibilityChoice
@@ -24,6 +25,8 @@ import io.github.solcott.activitytracker.lexicon.formy.FormyActivityRecord
 import java.security.MessageDigest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
@@ -32,6 +35,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -236,6 +240,56 @@ class FormyMirrorTest {
     }
 
     @Test
+    fun bringingInIsRefusedOnceAnotherDeviceBroughtItIn() = runTest {
+        putOtherAppsWorkout(OTHER_RKEY)
+        val other = pds.session()
+        other.activities.requireFreeRkey(OTHER_RKEY)
+
+        // Another device brings it in first, as Followers.
+        other.activities.publish(draft(choice = VisibilityChoice(Visibility.FOLLOWERS)).copy(rkey = OTHER_RKEY))
+        other.outbox.drain()
+
+        val s = pds.session()
+        val refused = assertFailsWith<AlreadyBroughtInException> { s.activities.requireFreeRkey(OTHER_RKEY) }
+        assertEquals(OTHER_RKEY, refused.rkey)
+        s.activities.requireFreeRkey("3kstillfree")
+    }
+
+    @Test
+    fun aBroughtInRunIsListedOnceAndTheOtherAppsRecordIsLeftAsItIs() = runTest {
+        putOtherAppsWorkout(OTHER_RKEY)
+        val s = pds.session()
+        s.share()
+        val shared = AtUri("at://${did.value}/${Nsid.FORMY_ACTIVITY}/$OTHER_RKEY")
+        val before = pds.writes.size
+
+        val uri = s.activities.bringIn(shared, draft().copy(rkey = OTHER_RKEY))
+        s.outbox.drain()
+        val sharedView = view(uri).copy(uri = shared)
+        // The AppView has indexed ours but still serves the shared view: the list holds the run once.
+        pds.authorActivities = listOf(view(uri), sharedView)
+        s.feed.refreshAuthor(did.value)
+
+        assertEquals(listOf(uri), s.feed.authorActivities(did.value).first().map { it.uri })
+        assertEquals(
+            emptyList(),
+            pds.writes.drop(before).filter { Nsid.FORMY_ACTIVITY in it },
+            "nothing written to or deleted from space.for-my.activity",
+        )
+        assertEquals("From elsewhere", formy(OTHER_RKEY)?.title)
+        assertEquals(otherApp, formy(OTHER_RKEY)?.createdWith?.clientId)
+    }
+
+    @Test
+    fun bringingInIsRefusedWhenTheRkeyCantBeRead() = runTest {
+        putOtherAppsWorkout(OTHER_RKEY)
+        val s = pds.session()
+        pds.offline = true
+
+        assertFails { s.activities.requireFreeRkey(OTHER_RKEY) }
+    }
+
+    @Test
     fun aLookupThatFailsGivesAFreshRkey() = runTest {
         val s = pds.session()
         s.share()
@@ -377,6 +431,23 @@ class FormyMirrorTest {
         val stored = pds.stored.getValue(Visibility.SELF).getValue("${Nsid.ACTOR_SHARE_PREFS}/self")
         assertEquals("true", stored.getValue("formy").jsonPrimitive.content)
         assertEquals(true, s.sharePrefs.current.value)
+    }
+
+    /** feed/formy-adoption: following other apps' deletes is on when never set, and turning it off keeps sharing as it was. */
+    @Test
+    fun followingDeletesIsOnWhenMissingAndSavedBesideSharing() = runTest {
+        val s = pds.session()
+        assertEquals(true, s.sharePrefs.loadFollowDeletes())
+        s.share()
+
+        s.sharePrefs.saveFollowDeletes(false)
+        s.outbox.drain()
+
+        val stored = pds.stored.getValue(Visibility.SELF).getValue("${Nsid.ACTOR_SHARE_PREFS}/self")
+        assertEquals("false", stored.getValue("followDeletes").jsonPrimitive.content)
+        assertEquals("true", stored.getValue("formy").jsonPrimitive.content, "sharing kept")
+        assertEquals(false, s.sharePrefs.followDeletes.value)
+        assertEquals(false, pds.session().sharePrefs.loadFollowDeletes(), "a new session reads it off")
     }
 
     @Test

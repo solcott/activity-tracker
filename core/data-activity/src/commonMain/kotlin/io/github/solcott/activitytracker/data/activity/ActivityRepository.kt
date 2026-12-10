@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.data.activity
 
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import io.github.solcott.activitytracker.activityfile.ActivityFileReader
 import io.github.solcott.activitytracker.atproto.commentHideRkey
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.db.AppDatabase
@@ -55,6 +56,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.datetime.TimeZone
 
 /**
  * Writes the signed-in athlete's records. Everything goes through the outbox so writes survive offline periods and app restarts; the
@@ -126,6 +128,44 @@ class ActivityRepository(
      * Gives fresh rkeys (null) when the athlete's for-my records can't be read quickly.
      */
     suspend fun reusedRkeys(drafts: List<ActivityDraft>): List<String?> = formy.reusedRkeys(drafts)
+
+    /** The athlete's shared workouts from other apps not brought in yet, newest first ([notBroughtIn]), for Bring in all. */
+    suspend fun sharedNotBroughtIn(): List<SharedWorkout> = clients.notBroughtIn()
+
+    /** Whether any shared workout from another app waits to be brought in, from one page of them ([hasAnySharedToBringIn]). */
+    suspend fun hasSharedToBringIn(): Boolean = clients.hasAnySharedToBringIn()
+
+    /** The athlete's own shared activity at [uri], read with [reader] to bring it in ([readShared]). */
+    suspend fun readShared(uri: AtUri, reader: ActivityFileReader, zone: TimeZone): SharedActivity = clients.readShared(uri, reader, zone)
+
+    /**
+     * Brings another app's shared activity [shared] in as [draft], whose rkey is the shared record's ([FormyDraft.overlay]): refused when
+     * an activity is already there ([requireFreeRkey]), then published like any other, the shared view hidden from cached lists until the
+     * AppView indexes ours, which then hides it itself (feed/formy-adoption). The other app's record is left as it is: the mirror never
+     * edits another app's record ([FormySync]).
+     */
+    suspend fun bringIn(shared: AtUri, draft: ActivityDraft): AtUri {
+        val rkey = requireNotNull(draft.rkey) { "A brought-in draft keeps its shared record's rkey" }
+        require(rkey == shared.rkey) { "A brought-in draft keeps its shared record's rkey" }
+        requireFreeRkey(rkey)
+        val uri = publish(draft)
+        broughtIn(shared)
+        return uri
+    }
+
+    /**
+     * Hides the shared copy at [shared] from cached lists once it's brought in, until the AppView indexes ours at its rkey and stops
+     * serving it; the other app's record itself is never touched.
+     */
+    fun broughtIn(shared: AtUri) {
+        feed.deletes.delete(shared)
+    }
+
+    /**
+     * Refuses a draft brought in from another app's shared record at [rkey] when an activity is already there ([FormyMirror.requireFree],
+     * [AlreadyBroughtInException]); called just before queueing it.
+     */
+    suspend fun requireFreeRkey(rkey: String) = formy.requireFree(rkey)
 
     private suspend fun withReusedRkeys(drafts: List<ActivityDraft>): List<ActivityDraft> =
         drafts.zip(reusedRkeys(drafts)) { draft, rkey -> if (rkey != null) draft.copy(rkey = rkey) else draft }
