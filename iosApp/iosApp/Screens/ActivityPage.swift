@@ -73,15 +73,19 @@ private struct ActivityPageBody: View {
                 .padding(24)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             } else {
+                // Made once for whichever layout draws it.
+                let logbook = LogbookTexts.shared.of(page: page, now: clock.now, zone: clock.kotlinZone)
                 SidePaneReader { wide in
                     if wide {
                         if page.panesCards {
                             ActivityPanes(
-                                page: page, openings: openings, memo: memo, content: content, titleGone: $titleGone, retry: retry)
+                                page: page, openings: openings, memo: memo, logbook: logbook, content: content, titleGone: $titleGone,
+                                retry: retry)
                         } else {
                             // Nothing will fill a cards pane, so the summary is the page: one column at a readable width.
                             ActivityColumn(
-                                page: page, openings: openings, memo: memo, content: content, titleGone: $titleGone, retry: retry
+                                page: page, openings: openings, memo: memo, logbook: logbook, content: content, titleGone: $titleGone,
+                                retry: retry
                             )
                             .frame(maxWidth: 720)
                             .frame(maxWidth: .infinity)
@@ -90,7 +94,8 @@ private struct ActivityPageBody: View {
                         }
                     } else {
                         ActivityColumn(
-                            page: page, openings: openings, memo: memo, content: content, titleGone: $titleGone, retry: retry)
+                            page: page, openings: openings, memo: memo, logbook: logbook, content: content, titleGone: $titleGone,
+                            retry: retry)
                     }
                 }
             }
@@ -147,27 +152,24 @@ private struct ActivityColumn: View {
     let page: ActivityDetailPage
     let openings: CardOpenings
     let memo: PageMemo
+    let logbook: ActivityLogbook
     let content: KotlinContentState
     @Binding var titleGone: Bool
     let retry: () -> Void
 
-    @Environment(\.clock) private var clock
     /// Where the panel's title ends in the list, which titles the bar once it has scrolled away.
     @State private var headline = ListHeadline()
-    @State private var visible: Set<String> = []
-    /// The section a chip asked for, until the list has scrolled it on screen.
+    /// Which section the bar names: the first on screen, or the one last jumped to until the reader scrolls themselves.
+    @State private var follow = SectionFollow()
+    /// The section a story item or the bar asked for, until the list has scrolled it on screen.
     @State private var pending: String?
-    /// The section a chip last scrolled to, its chip selected until the reader scrolls themselves: the sections above it may still
-    /// be on screen under the bar.
-    @State private var jumped: String?
 
     var body: some View {
-        let logbook = LogbookTexts.shared.of(page: page, now: clock.now, zone: clock.kotlinZone)
         let sections = ActivitySections(
             page: page, openings: openings, memo: memo, logbook: logbook, jump: { jump(key: $0) },
             titlePlaced: headline.placed(maxY:)
         ) { key, seen in
-            if seen { visible.insert(key) } else { visible.remove(key) }
+            follow.seen(key, seen)
         }
         let jumps = self.jumps
         // The section bar shows once the panel's title has gone under the bar.
@@ -188,25 +190,15 @@ private struct ActivityColumn: View {
             .listStyle(.insetGrouped)
             .cardSpacing()
             .stripMotion(PageCard.openKey(page, openings: openings))
-            // Tried again while an opening card moves the rows, since a list scrolls only to a row it has placed.
-            .task(id: pending) {
-                guard let key = pending else { return }
-                for _ in 0..<40 {
-                    withAnimation { proxy.scrollTo(key, anchor: .top) }
-                    try? await Task.sleep(for: .milliseconds(100))
-                    if visible.contains(key) { break }
-                }
-                pending = nil
-            }
+            .pendingScroll($pending, proxy: proxy) { follow.shows($0) }
             .onScrollPhaseChange { _, phase in
-                if phase == .interacting { jumped = nil }
+                follow.scrollPhase(phase)
             }
             .listHeadlineTitle($titleGone, headline)
             .safeAreaInset(edge: .top, spacing: 0) {
                 if pinned && jumps.count > 1 {
-                    let selected = jumps.firstIndex { $0.key == jumped } ?? jumps.firstIndex { visible.contains($0.key) }
-                    SectionBar(labels: jumps.map(\.label), selected: selected) { index in
-                        jump(jumps[index])
+                    SectionBar(labels: jumps.map(\.label), selected: follow.selected(in: jumps.map(\.key))) { index in
+                        jump(key: jumps[index].key)
                     }
                     .transition(.move(edge: .top).combined(with: .opacity))
                 }
@@ -217,26 +209,12 @@ private struct ActivityColumn: View {
 
     private var jumps: [PageJump] { ActivityPageTexts.shared.jumps(page: page) }
 
-    /// Scrolls to the section a story item names: its jump when the section bar has one (opening a strip), else its row.
+    /// Scrolls to the section a story item or the bar names, first opening the strip its jump names: `pending` until its row is on
+    /// screen, and named by the bar until the reader scrolls.
     private func jump(key: String) {
-        if let target = jumps.first(where: { $0.key == key }) {
-            jump(target)
-        } else {
-            pending = key
-            jumped = key
-        }
-    }
-
-    /// Scrolls to `jump`'s section, first opening the strip it names: `pending` until its row is on screen.
-    private func jump(_ jump: PageJump) {
-        if let section = jump.card,
-            let card = page.page.cards.elements(as: MetricCard.self).first(where: { $0.section == section }),
-            !openings.isOpen(card, on: page)
-        {
-            openings.toggle(card, on: page)
-        }
-        pending = jump.key
-        jumped = jump.key
+        openings.open(jumpingTo: key, on: page)
+        pending = key
+        follow.choose(key)
     }
 }
 
@@ -247,26 +225,40 @@ private struct ActivityPanes: View {
     let page: ActivityDetailPage
     let openings: CardOpenings
     let memo: PageMemo
+    let logbook: ActivityLogbook
     let content: KotlinContentState
     @Binding var titleGone: Bool
     let retry: () -> Void
 
-    @Environment(\.clock) private var clock
     @State private var cardsWidth: CGFloat = 0
     /// Where the panel's title ends in the pane's list, which titles the bar once it has scrolled away.
     @State private var headline = ListHeadline()
+    /// Which sections have a row on screen, so a jump stops trying once its row shows.
+    @State private var follow = SectionFollow()
+    /// The section a story item asked for, until its list has scrolled it on screen.
+    @State private var pending: String?
 
     /// The cards' pane's width from which its strips go two to a row: the shared page's `TWO_CARD_COLUMNS`.
     private static let twoColumns: CGFloat = 640
 
     var body: some View {
-        let logbook = LogbookTexts.shared.of(page: page, now: clock.now, zone: clock.kotlinZone)
         ScrollViewReader { proxy in
             let sections = ActivitySections(
-                page: page, openings: openings, memo: memo, logbook: logbook,
-                jump: { key in withAnimation { proxy.scrollTo(key, anchor: .top) } }, titlePlaced: headline.placed(maxY:))
+                page: page, openings: openings, memo: memo, logbook: logbook, jump: { jump(key: $0) },
+                titlePlaced: headline.placed(maxY:)
+            ) { key, seen in
+                follow.seen(key, seen)
+            }
             panes(sections)
+                .pendingScroll($pending, proxy: proxy) { follow.shows($0) }
         }
+    }
+
+    /// Scrolls to the section a story item names, first opening the strip its jump names, as the one-column page does: `pending` until
+    /// its row is on screen.
+    private func jump(key: String) {
+        openings.open(jumpingTo: key, on: page)
+        pending = key
     }
 
     private func panes(_ sections: ActivitySections) -> some View {
@@ -320,6 +312,36 @@ private struct ActivityPanes: View {
         // All data in the pane hides the panel, so the bar names the page while it shows.
         .onChange(of: page.allData != nil, initial: true) { _, open in
             if open { titleGone = true }
+        }
+    }
+}
+
+extension CardOpenings {
+    /// Opens the strip the page's jump at `key` names (`ActivityPageTexts.jumps`), if it is shut, before the page scrolls to it; nothing
+    /// for a key no jump has, or a jump to no card.
+    fileprivate func open(jumpingTo key: String, on page: ActivityDetailPage) {
+        guard let section = ActivityPageTexts.shared.jumps(page: page).first(where: { $0.key == key })?.card,
+            let card = page.page.cards.elements(as: MetricCard.self).first(where: { $0.section == section }),
+            !isOpen(card, on: page)
+        else { return }
+        toggle(card, on: page)
+    }
+}
+
+extension View {
+    /// Scrolls to the row `pending` names, tried again while an opening card moves the rows, since a list scrolls only to a row it has
+    /// placed, until `reached` says it is on screen or four seconds pass; then clears `pending`.
+    fileprivate func pendingScroll(
+        _ pending: Binding<String?>, proxy: ScrollViewProxy, reached: @escaping (String) -> Bool
+    ) -> some View {
+        task(id: pending.wrappedValue) {
+            guard let key = pending.wrappedValue else { return }
+            for _ in 0..<40 {
+                withAnimation { proxy.scrollTo(key, anchor: .top) }
+                try? await Task.sleep(for: .milliseconds(100))
+                if reached(key) { break }
+            }
+            pending.wrappedValue = nil
         }
     }
 }

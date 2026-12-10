@@ -369,7 +369,7 @@ struct ClubTakeDownSheet: View {
                     Section {
                         // The question heads the sheet's body rather than its bar, where it wouldn't fit beside Cancel and Take down.
                         VStack(alignment: .leading, spacing: 6) {
-                            title.font(.headline).accessibilityAddTraits(.isHeader)
+                            CardTitleRow(title)
                             Text(texts.confirmMessage(confirm: confirm, rule: chosen?.title))
                         }
                         .fixedSize(horizontal: false, vertical: true)

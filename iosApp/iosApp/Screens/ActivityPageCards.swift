@@ -112,7 +112,7 @@ struct HeroFigures: View {
     @State private var narrow = false
 
     var body: some View {
-        let columns = Int(FigureTexts.shared.heroColumns(count: Int32(figures.count), narrow: narrow))
+        let columns = Int(FigureTexts.shared.heroColumns(count: Int32(figures.count), narrow: narrow, accessible: false))
         if figures.count <= 3 {
             ViewThatFits(in: .horizontal) {
                 EqualColumns(spacing: 12) {
@@ -503,18 +503,5 @@ enum CardChartsCache {
         let value = make()
         store[ObjectIdentifier(card)] = Entry(card: card, charts: charts, units: unit, value: value)
         return value
-    }
-}
-
-/// A card's title as its first row, a heading in the list, for a section the page's section bar already names (All data's).
-struct CardTitleRow: View {
-    let title: Text
-
-    init(_ title: Text) {
-        self.title = title
-    }
-
-    var body: some View {
-        title.font(.headline).accessibilityAddTraits(.isHeader)
     }
 }

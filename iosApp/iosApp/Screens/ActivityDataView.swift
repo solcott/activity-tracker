@@ -30,10 +30,8 @@ struct ActivityDataList<Before: View, Header: View>: View {
     @ViewBuilder let header: () -> Header
 
     @Environment(\.stats) private var stats
-    /// The sections with a row on screen, by key, so the bar names the first of them.
-    @State private var visible: Set<String> = []
-    /// The section last chosen from the bar, named until the reader scrolls themselves: a section near the end can't scroll to the top.
-    @State private var chosen: Int?
+    /// Which section the bar names: the first on screen, or the one last chosen from it until the reader scrolls themselves.
+    @State private var follow = SectionFollow()
     /// Whether rows have scrolled under the bar, which then shows its hairline.
     @State private var scrolled = false
     /// Whether it has scrolled to `data.start` yet.
@@ -51,7 +49,7 @@ struct ActivityDataList<Before: View, Header: View>: View {
 
     var body: some View {
         let options = data.sections.elements(as: DataSectionOption.self)
-        let selected = chosen ?? options.firstIndex { visible.contains(Self.key($0.section)) }
+        let selected = follow.selected(in: options.map(\.key))
         ScrollViewReader { proxy in
             List {
                 before()
@@ -62,7 +60,7 @@ struct ActivityDataList<Before: View, Header: View>: View {
             }
             .listStyle(.insetGrouped)
             .onScrollPhaseChange { _, phase in
-                if phase == .interacting { chosen = nil }
+                follow.scrollPhase(phase)
             }
             .onScrollGeometryChange(for: Bool.self) { geometry in
                 geometry.contentOffset.y + geometry.contentInsets.top > 0
@@ -73,7 +71,7 @@ struct ActivityDataList<Before: View, Header: View>: View {
                 VStack(spacing: 0) {
                     header()
                     SectionBar(labels: options.map(\.label), selected: selected, scrolledUnder: scrolled) { index in
-                        chosen = index
+                        follow.choose(options[index].key)
                         withAnimation { proxy.scrollTo(Self.key(options[index].section), anchor: .top) }
                     }
                 }
@@ -88,7 +86,7 @@ struct ActivityDataList<Before: View, Header: View>: View {
                     try? await Task.sleep(for: .milliseconds(50))
                 }
             }
-            .onChange(of: visible) { _, seen in
+            .onChange(of: follow.visible) { _, seen in
                 if let start = data.start, seen.contains(Self.key(start)) { started = true }
             }
         }
@@ -101,9 +99,7 @@ struct ActivityDataList<Before: View, Header: View>: View {
 
     private func anchor(_ section: DataSection) -> PageAnchor {
         let key = Self.key(section)
-        return PageAnchor(key: key) { seen in
-            if seen { visible.insert(key) } else { visible.remove(key) }
-        }
+        return PageAnchor(key: key) { follow.seen(key, $0) }
     }
 
     @ViewBuilder private func section(_ option: DataSectionOption) -> some View {
@@ -159,57 +155,6 @@ extension View {
                 .onDisappear { anchor.seen(false) }
         } else {
             self
-        }
-    }
-}
-
-/// A page's section bar (DESIGN.md "Section bar"), pinned under the bar: where the section in view is ("Section 2 of 9") over its name,
-/// and Sections, opening a menu of every section with the one in view checked; choosing one runs `select` with its index. A hairline
-/// parts it from content scrolled under it. It replaces a row of chips, which scrolled off the edge and read as filters. Its words are
-/// Kotlin's (`LogbookTexts.place`, `LogbookTexts.sections`), as the shared bar's are.
-struct SectionBar: View {
-    let labels: [any AppText]
-    let selected: Int?
-    var scrolledUnder = true
-    let select: (Int) -> Void
-
-    var body: some View {
-        if !labels.isEmpty {
-            let shown = min(max(selected ?? 0, 0), labels.count - 1)
-            VStack(spacing: 0) {
-                HStack(spacing: 8) {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(LogbookTexts.shared.place(index: Int32(shown), count: Int32(labels.count)))
-                            .font(.caption).foregroundStyle(.secondary)
-                        Text(labels[shown]).font(.headline).lineLimit(1)
-                    }
-                    .accessibilityElement(children: .combine)
-                    Spacer(minLength: 0)
-                    Menu {
-                        // An inline picker, so the section in view carries the system's checkmark.
-                        Picker(selection: Binding(get: { shown }, set: { select($0) })) {
-                            ForEach(labels.indices, id: \.self) { index in
-                                Text(labels[index]).tag(index)
-                            }
-                        } label: {
-                            Text(LogbookTexts.shared.sections)
-                        }
-                        .pickerStyle(.inline)
-                    } label: {
-                        HStack(spacing: 4) {
-                            Text(LogbookTexts.shared.sections)
-                            Image(.chevronDown).imageScale(.small)
-                        }
-                        .font(.subheadline.weight(.semibold))
-                    }
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
-                if scrolledUnder {
-                    Divider()
-                }
-            }
-            .background(.bar)
         }
     }
 }

@@ -16,7 +16,7 @@ struct MonthGridView: View {
         let grid = MonthGrid.shared
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(title).font(.headline).accessibilityAddTraits(.isHeader)
+                CardTitleRow(Text(title))
                 Spacer()
                 Button {
                     previous?()

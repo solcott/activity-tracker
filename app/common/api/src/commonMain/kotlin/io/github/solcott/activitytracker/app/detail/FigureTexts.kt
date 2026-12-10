@@ -111,14 +111,18 @@ object FigureTexts {
     /**
      * How many columns the hero lays [count] figures out in (feed/activity-page-layout): three or fewer on one row, so a short page reads
      * as a short post; four two by two, so none sits alone on a row; more three to a row, or two when the column is [narrow] (under
-     * [HERO_THREE_COLUMNS_WIDTH] wide).
+     * [HERO_THREE_COLUMNS_WIDTH] wide). With the text [accessible] (set at an accessibility size), never more than two, so a label wraps
+     * rather than a value.
      */
-    fun heroColumns(count: Int, narrow: Boolean): Int =
-        when {
-            count <= FEW_HERO_FIGURES -> count.coerceAtLeast(1)
-            count == FOUR_HERO_FIGURES || narrow -> 2
-            else -> THREE_COLUMNS
-        }
+    fun heroColumns(count: Int, narrow: Boolean, accessible: Boolean = false): Int {
+        val columns =
+            when {
+                count <= FEW_HERO_FIGURES -> count.coerceAtLeast(1)
+                count == FOUR_HERO_FIGURES || narrow -> 2
+                else -> THREE_COLUMNS
+            }
+        return if (accessible) columns.coerceAtMost(2) else columns
+    }
 
     /** The narrowest hero, in dp or points, that lays five or more figures out three to a row. */
     const val HERO_THREE_COLUMNS_WIDTH = 340

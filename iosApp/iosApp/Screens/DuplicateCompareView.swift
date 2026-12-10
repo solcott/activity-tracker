@@ -26,7 +26,7 @@ struct DuplicateComparePane: View {
         let texts = DuplicateCompareTexts.shared
         VStack(spacing: 0) {
             HStack {
-                Text(texts.title).font(.headline).accessibilityAddTraits(.isHeader)
+                CardTitleRow(Text(texts.title))
                 Spacer()
                 AppIconButton(.close, label: texts.close) { send(ImportActivityEvent.CloseCompare.shared) }
             }
