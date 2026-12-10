@@ -18,17 +18,8 @@
             "minLength": 1,
             "maxLength": 10,
             "items": {
-              "type": "string",
-              "maxLength": 64,
-              "knownValues": [
-                "ride",
-                "run",
-                "hike",
-                "ski",
-                "alpine",
-                "nordic",
-                "paddle"
-              ]
+              "type": "ref",
+              "ref": "app.activitytracker.feed.defs#segmentSport"
             },
             "description": "Segment sport groups, an open enum. A reader ignores values it doesn't know."
           },

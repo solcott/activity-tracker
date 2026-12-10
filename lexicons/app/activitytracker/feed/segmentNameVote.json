@@ -11,7 +11,7 @@
         "required": ["subject", "direction", "createdAt"],
         "properties": {
           "subject": { "type": "ref", "ref": "com.atproto.repo.strongRef", "description": "The proposal, at the version voted on." },
-          "direction": { "type": "string", "maxLength": 16, "knownValues": ["up", "down"], "description": "Any other value is ignored." },
+          "direction": { "type": "ref", "ref": "app.activitytracker.feed.defs#segmentNameVoteDirection", "description": "Any other value is ignored." },
           "createdAt": { "type": "string", "format": "datetime" }
         }
       }

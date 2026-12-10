@@ -171,10 +171,6 @@
         "sports": {
           "default": true,
           "reason": "Read as an empty list when absent, so callers never test for null."
-        },
-        "followPolicy": {
-          "constants": "FollowPolicy",
-          "reason": "The policy's known values, named for what they are."
         }
       }
     },
@@ -507,14 +503,6 @@
       "kotlin": "ClubTrailUpdateRecord",
       "reason": "Named for the club it belongs to, as the club types are.",
       "fields": {
-        "status": {
-          "constants": "OfficialTrailState",
-          "reason": "Open and closed, as the official status's state."
-        },
-        "conditions[]": {
-          "constants": "TrailCondition",
-          "reason": "The condition tags a report and its summary name."
-        },
         "conditions": {
           "default": true,
           "reason": "Read as an empty list when absent, so callers never test for null."
@@ -1016,14 +1004,6 @@
         }
       }
     },
-    "app.activitytracker.feed.checkSegment": {
-      "fields": {
-        "input.sport": {
-          "constants": "SegmentSportGroup",
-          "reason": "Its known values, shared by every field that takes them."
-        }
-      }
-    },
     "app.activitytracker.feed.comment#replyRef": {
       "kotlin": "ReplyRef",
       "reason": "Named for what it is; comments are the only thing replied to."
@@ -1041,10 +1021,6 @@
         "media[]": {
           "union": "ActivityMediaView",
           "reason": "The view of an activity's media, beside the record's ActivityMedia."
-        },
-        "visibility": {
-          "constants": "Visibility",
-          "reason": "Its known values, shared by every field that takes them."
         }
       }
     },
@@ -1053,18 +1029,6 @@
         "likeCount": {
           "long": true,
           "reason": "A count the AppView totals in SQL, whose counts are Long."
-        },
-        "audience": {
-          "constants": "Visibility",
-          "reason": "Its known values, shared by every field that takes them."
-        }
-      }
-    },
-    "app.activitytracker.feed.defs#detailsView": {
-      "fields": {
-        "visibility": {
-          "constants": "Visibility",
-          "reason": "Its known values, shared by every field that takes them."
         }
       }
     },
@@ -1114,10 +1078,6 @@
     },
     "app.activitytracker.feed.defs#diveSiteView": {
       "fields": {
-        "status": {
-          "constants": "SegmentStatus",
-          "reason": "Its known values, shared by every field that takes them."
-        },
         "nameHistory": {
           "default": true,
           "reason": "Read as an empty list when absent, so callers never test for null."
@@ -1125,14 +1085,6 @@
         "nameProposals": {
           "default": true,
           "reason": "Read as an empty list when absent, so callers never test for null."
-        }
-      }
-    },
-    "app.activitytracker.feed.defs#diveSiteViewBasic": {
-      "fields": {
-        "status": {
-          "constants": "SegmentStatus",
-          "reason": "Its known values, shared by every field that takes them."
         }
       }
     },
@@ -1193,14 +1145,6 @@
         "elapsedTime": {
           "long": true,
           "reason": "A duration, held as Long like the mirror's other durations, so totals summed from it can't overflow."
-        }
-      }
-    },
-    "app.activitytracker.feed.defs#officialStatus": {
-      "fields": {
-        "state": {
-          "constants": "OfficialTrailState",
-          "reason": "Its known values, under the name the code reads."
         }
       }
     },
@@ -1307,6 +1251,14 @@
         }
       }
     },
+    "app.activitytracker.feed.defs#segmentClimb": {
+      "constants": "SegmentClimbs",
+      "reason": "A segment's climbs, under the name the code reads."
+    },
+    "app.activitytracker.feed.defs#segmentSport": {
+      "constants": "SegmentSportGroup",
+      "reason": "The sport groups a segment can be in, with their rules beside them, under the name the code reads."
+    },
     "app.activitytracker.feed.defs#segmentView": {
       "fields": {
         "distanceMeters": {
@@ -1320,10 +1272,6 @@
         "elevationLoss": {
           "long": true,
           "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
-        },
-        "status": {
-          "constants": "SegmentStatus",
-          "reason": "Its known values, shared by every field that takes them."
         },
         "elevationSource": {
           "constants": "SegmentElevationSource",
@@ -1356,10 +1304,6 @@
         "distanceMeters": {
           "long": true,
           "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
-        },
-        "status": {
-          "constants": "SegmentStatus",
-          "reason": "Its known values, shared by every field that takes them."
         }
       }
     },
@@ -1400,14 +1344,6 @@
         "count": {
           "long": true,
           "reason": "A count the AppView totals in SQL, whose counts are Long."
-        }
-      }
-    },
-    "app.activitytracker.feed.defs#stewardStatus": {
-      "fields": {
-        "state": {
-          "constants": "OfficialTrailState",
-          "reason": "Open and closed, as the official status's state."
         }
       }
     },
@@ -1503,90 +1439,6 @@
         }
       }
     },
-    "app.activitytracker.feed.defs#trailSources": {
-      "fields": {
-        "surface": {
-          "constants": "TrailSource",
-          "reason": "Its known values, shared by every field that takes them."
-        },
-        "smoothness": {
-          "constants": "TrailSource",
-          "reason": "Its known values, shared by every field that takes them."
-        },
-        "sacScale": {
-          "constants": "TrailSource",
-          "reason": "Its known values, shared by every field that takes them."
-        },
-        "mtbScale": {
-          "constants": "TrailSource",
-          "reason": "Its known values, shared by every field that takes them."
-        },
-        "mtbScaleImba": {
-          "constants": "TrailSource",
-          "reason": "Its known values, shared by every field that takes them."
-        },
-        "mtbScaleUphill": {
-          "constants": "TrailSource",
-          "reason": "Its known values, shared by every field that takes them."
-        },
-        "pisteDifficulty": {
-          "constants": "TrailSource",
-          "reason": "Its known values, shared by every field that takes them."
-        },
-        "pisteGrooming": {
-          "constants": "TrailSource",
-          "reason": "Its known values, shared by every field that takes them."
-        },
-        "trailClass": {
-          "constants": "TrailSource",
-          "reason": "Its known values, shared by every field that takes them."
-        },
-        "difficulty": {
-          "constants": "TrailSource",
-          "reason": "Its known values, shared by every field that takes them."
-        },
-        "visibility": {
-          "constants": "TrailSource",
-          "reason": "Its known values, shared by every field that takes them."
-        },
-        "width": {
-          "constants": "TrailSource",
-          "reason": "Its known values, shared by every field that takes them."
-        },
-        "grade": {
-          "constants": "TrailSource",
-          "reason": "Its known values, shared by every field that takes them."
-        },
-        "lit": {
-          "constants": "TrailSource",
-          "reason": "Its known values, shared by every field that takes them."
-        },
-        "dog": {
-          "constants": "TrailSource",
-          "reason": "Its known values, shared by every field that takes them."
-        },
-        "horse": {
-          "constants": "TrailSource",
-          "reason": "Its known values, shared by every field that takes them."
-        },
-        "wheelchair": {
-          "constants": "TrailSource",
-          "reason": "Its known values, shared by every field that takes them."
-        },
-        "season": {
-          "constants": "TrailSource",
-          "reason": "Its known values, shared by every field that takes them."
-        },
-        "operator": {
-          "constants": "TrailSource",
-          "reason": "Its known values, shared by every field that takes them."
-        },
-        "website": {
-          "constants": "TrailSource",
-          "reason": "Its known values, shared by every field that takes them."
-        }
-      }
-    },
     "app.activitytracker.feed.defs#trailStewardship": {
       "fields": {
         "tags": {
@@ -1607,14 +1459,6 @@
       "kotlin": "ActivityViewerState",
       "reason": "The viewer state of an activity; the convention would name it for no subject."
     },
-    "app.activitytracker.feed.diveSite": {
-      "fields": {
-        "source": {
-          "constants": "SegmentSource",
-          "reason": "Where a place came from, shared by segments, paths and dive sites."
-        }
-      }
-    },
     "app.activitytracker.feed.getActivity": {
       "fields": {
         "output.comments": {
@@ -1623,23 +1467,9 @@
         }
       }
     },
-    "app.activitytracker.feed.getActivityStreams": {
-      "fields": {
-        "output.visibility": {
-          "constants": "Visibility",
-          "reason": "Its known values, shared by every field that takes them."
-        }
-      }
-    },
     "app.activitytracker.feed.getActivityStreams#part": {
       "kotlin": "GetActivityStreams.StreamsPart",
-      "reason": "One streams record served; the convention's Part says nothing of what it is part of.",
-      "fields": {
-        "visibility": {
-          "constants": "Visibility",
-          "reason": "Its known values, shared by every field that takes them."
-        }
-      }
+      "reason": "One streams record served; the convention's Part says nothing of what it is part of."
     },
     "app.activitytracker.feed.getDiveSiteRegulars": {
       "fields": {
@@ -1722,16 +1552,6 @@
       }
     },
     "app.activitytracker.feed.getSegment#groupMember": {
-      "fields": {
-        "sport": {
-          "constants": "SegmentSportGroup",
-          "reason": "Its known values, shared by every field that takes them."
-        },
-        "kind": {
-          "constants": "SegmentKind",
-          "reason": "Its known values, shared by every field that takes them."
-        }
-      },
       "kotlin": "GetSegment.GroupMember",
       "reason": "Nested in the query it belongs to, as the hand-written mirror had it."
     },
@@ -1855,22 +1675,6 @@
         }
       }
     },
-    "app.activitytracker.feed.path": {
-      "fields": {
-        "sports[]": {
-          "constants": "SegmentSportGroup",
-          "reason": "The sport groups, shared with segments."
-        },
-        "source": {
-          "constants": "SegmentSource",
-          "reason": "Where a place came from, shared by segments, paths and dive sites."
-        },
-        "kind": {
-          "constants": "PathKind",
-          "reason": "A path's kinds."
-        }
-      }
-    },
     "app.activitytracker.feed.path#officialPhoto": {
       "kotlin": "OfficialPhoto",
       "reason": "Named for what it holds, shared by paths and their sections."
@@ -1939,34 +1743,6 @@
         }
       }
     },
-    "app.activitytracker.feed.segment": {
-      "fields": {
-        "sport": {
-          "constants": "SegmentSportGroup",
-          "reason": "The sport groups a segment can be in, with their rules beside them."
-        },
-        "kind": {
-          "constants": "SegmentKind",
-          "reason": "A segment's kinds, with the ranking rule beside them."
-        },
-        "climb": {
-          "constants": "SegmentClimbs",
-          "reason": "A segment's climbs."
-        },
-        "source": {
-          "constants": "SegmentSource",
-          "reason": "Where a place came from, shared by segments, paths and dive sites."
-        }
-      }
-    },
-    "app.activitytracker.feed.segmentNameVote": {
-      "fields": {
-        "direction": {
-          "constants": "SegmentNameVoteDirection",
-          "reason": "A name vote's directions."
-        }
-      }
-    },
     "app.activitytracker.feed.segmentTrack": {
       "fields": {
         "data": {
@@ -1993,20 +1769,8 @@
       "kotlin": "SegmentTrackData",
       "reason": "Named for the record it belongs to."
     },
-    "app.activitytracker.feed.trailDetailVote": {
-      "fields": {
-        "direction": {
-          "constants": "TrailDetailVoteDirection",
-          "reason": "A trail detail vote's directions."
-        }
-      }
-    },
     "app.activitytracker.feed.trailReport": {
       "fields": {
-        "conditions[]": {
-          "constants": "TrailCondition",
-          "reason": "The condition tags a report and its summary name."
-        },
         "conditions": {
           "default": true,
           "reason": "Empty rather than null when a report names none."

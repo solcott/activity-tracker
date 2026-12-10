@@ -18,9 +18,8 @@
             "description": "The app.activitytracker.feed.path and app.activitytracker.feed.segment records it is about."
           },
           "status": {
-            "type": "string",
-            "maxLength": 16,
-            "knownValues": ["open", "closed"],
+            "type": "ref",
+            "ref": "app.activitytracker.feed.defs#officialTrailState",
             "description": "Whether the subjects are open or closed. Absent leaves their status as the club last set it. An unknown value is ignored."
           },
           "reopensAt": { "type": "string", "format": "datetime", "description": "When a closed subject is expected to reopen. Ignored unless status is closed." },
@@ -35,9 +34,8 @@
             "type": "array",
             "maxLength": 10,
             "items": {
-              "type": "string",
-              "maxLength": 32,
-              "knownValues": ["dry", "tacky", "wet", "muddy", "snow", "ice", "downedTree", "overgrown", "washedOut", "closed"]
+              "type": "ref",
+              "ref": "app.activitytracker.feed.defs#trailCondition"
             },
             "description": "Condition tags, as feed.trailReport#conditions. They lead the subjects' conditions for 14 days from when the AppView indexed the update. Unknown values are ignored."
           },

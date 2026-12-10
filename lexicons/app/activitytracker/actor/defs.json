@@ -60,8 +60,8 @@
         },
         "units": { "type": "string", "knownValues": ["metric", "imperial"] },
         "followPolicy": {
-          "type": "string",
-          "knownValues": ["open", "approve"],
+          "type": "ref",
+          "ref": "#followPolicy",
           "description": "Whether follows count at once (open) or only once the athlete approves them (approve)."
         },
         "sports": {
@@ -253,6 +253,7 @@
       "type": "string",
       "knownValues": ["public", "followers", "mutuals", "self"],
       "description": "Who may see a detail: anyone, the athlete's effective followers (approved ones, when their followPolicy is approve), accounts the athlete follows that also follow the athlete, or only the athlete. Listed widest first: each admits everyone a narrower one does."
-    }
+    },
+    "followPolicy": { "type": "string", "knownValues": ["open", "approve"], "description": "Whether follows count at once (open, the default when absent) or only once the athlete publishes a graph.followApproval for the follower (approve)." }
   }
 }

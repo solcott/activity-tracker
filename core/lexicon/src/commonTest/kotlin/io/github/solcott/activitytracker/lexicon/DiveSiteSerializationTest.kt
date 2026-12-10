@@ -13,12 +13,12 @@ import io.github.solcott.activitytracker.lexicon.app.DiveSiteViewerState
 import io.github.solcott.activitytracker.lexicon.app.GetDiveSiteConditions
 import io.github.solcott.activitytracker.lexicon.app.GetDiveSiteDives
 import io.github.solcott.activitytracker.lexicon.app.GetDiveSiteRegulars
+import io.github.solcott.activitytracker.lexicon.app.Paging
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.RegularsPeriod
 import io.github.solcott.activitytracker.lexicon.app.SegmentCandidateCheck
 import io.github.solcott.activitytracker.lexicon.app.SegmentSource
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
-import io.github.solcott.activitytracker.lexicon.app.clamp
 import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import kotlin.test.Test
@@ -133,8 +133,10 @@ class DiveSiteSerializationTest {
             basic,
             AtJson.decodeFromString(DiveSiteViewBasic.serializer(), AtJson.encodeToString(DiveSiteViewBasic.serializer(), basic)),
         )
-        assertEquals(GetDiveSiteDives.MAX_LIMIT, GetDiveSiteDives.clamp(500))
-        assertEquals(1, GetDiveSiteDives.clamp(0))
+        val clamp = { limit: Int? -> Paging.clamp(limit, max = GetDiveSiteDives.MAX_LIMIT, default = Paging.DEFAULT_LIMIT) }
+        assertEquals(GetDiveSiteDives.MAX_LIMIT, clamp(500))
+        assertEquals(1, clamp(0))
+        assertEquals(Paging.DEFAULT_LIMIT, clamp(null))
         assertEquals(listOf("allTime", "thisYear", "lastYear"), RegularsPeriod.all)
     }
 }

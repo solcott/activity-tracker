@@ -19,8 +19,8 @@
           "required": ["visibility"],
           "properties": {
             "visibility": {
-              "type": "string",
-              "knownValues": ["public", "followers", "mutuals", "self"],
+              "type": "ref",
+              "ref": "app.activitytracker.actor.defs#visibility",
               "description": "Who may see the subject: an activity's tier, or the narrower of a comment's audience and its activity's."
             },
             "activity": { "type": "ref", "ref": "app.activitytracker.feed.defs#activityView", "description": "The subject, when it's an activity." },

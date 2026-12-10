@@ -111,9 +111,6 @@ object SegmentCandidates {
 val CheckDiveSite.DUPLICATE_METERS: Int
     get() = 50
 
-/** [limit] within 1 to [GetDiveSiteDives.MAX_LIMIT], [Paging.DEFAULT_LIMIT] when absent. */
-fun GetDiveSiteDives.clamp(limit: Int?): Int = Paging.clamp(limit).coerceAtMost(GetDiveSiteDives.MAX_LIMIT)
-
 /** At most this many of the newest visible visits are aggregated. */
 val GetDiveSiteConditions.MAX_DIVES: Int
     get() = 2_000
