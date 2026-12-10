@@ -82,16 +82,19 @@ data class PlaceSign(
         /** The most figures a sign holds. */
         const val MAX_FIGURES = 4
 
-        /** A segment's or dive site's [status] as its badge: Active, Proposed, Duplicate or Archived; Active when it has none. */
-        fun statusMark(status: String?): StatusMark =
-            StatusMark(
-                PlaceTexts.statusLabel(status),
+        /**
+         * A segment's or dive site's [status] as its badge: Proposed, Duplicate or Archived; null for an active place or one with no
+         * status, whose status says nothing to the athlete (ui/card-pages).
+         */
+        fun statusMark(status: String?): StatusMark? {
+            val label = PlaceTexts.status(status) ?: return null
+            val kind =
                 when (SegmentStatus.of(status)) {
                     SegmentStatus.PROPOSED -> StatusKind.Proposed
                     SegmentStatus.DUPLICATE -> StatusKind.Duplicate
-                    SegmentStatus.ARCHIVED -> StatusKind.Archived
-                    else -> StatusKind.Active
-                },
-            )
+                    else -> StatusKind.Archived
+                }
+            return StatusMark(label, kind)
+        }
     }
 }

@@ -67,8 +67,8 @@ fun StarredSegmentsUi(state: StarredSegmentsState, modifier: Modifier = Modifier
 }
 
 /**
- * A star as a place row: the segment's swatch, current name and what it is ("Ride · Active"), its length trailing, then the filled star
- * that unstars it. A gone segment says so, with no mark and no length, and doesn't open.
+ * A star as a place row: the segment's swatch, current name and what it is ("Ride", "Ride · Archived"), its length trailing, then the
+ * filled star that unstars it. A gone segment says so, with no mark and no length, and doesn't open.
  */
 @Composable
 private fun StarredRow(starred: StarredSegment, canOpen: Boolean, removing: Boolean, onOpen: () -> Unit, onUnstar: () -> Unit) {

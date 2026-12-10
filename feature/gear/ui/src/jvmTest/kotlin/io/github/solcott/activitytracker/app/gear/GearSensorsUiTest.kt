@@ -34,7 +34,7 @@ class GearSensorsUiTest {
         val state = IgnoredSensorsSamples.all.getValue(SampleKind.LOADED).copy(eventSink = { events += it })
         setContent { AppPreview { IgnoredSensorsUi(state) } }
         onNodeWithText("Garmin Edge 840").assertExists()
-        onNodeWithContentDescription("Un-ignore Garmin Edge 840").performClick()
+        onNodeWithContentDescription("Stop ignoring Garmin Edge 840").performClick()
         assertEquals(listOf<IgnoredSensorsEvent>(IgnoredSensorsEvent.Unignore("edge")), events)
     }
 

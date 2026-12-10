@@ -1,7 +1,11 @@
 package io.github.solcott.activitytracker.app.segment
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.boards.RankBoardTexts
@@ -17,9 +21,9 @@ import io.github.solcott.activitytracker.lexicon.app.MayorEntry
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * A segment's Mayors board: the period, scope, e-bike board for a ride segment and the brackets above the entries, each with its rank,
- * athlete, count and the date it was reached; the viewer's own place below them when it isn't among those loaded. Tapping an entry opens
- * the athlete's profile. What it offers and says is `SegmentBoardTexts`' and the state's.
+ * A segment's Mayors board: the period, scope, e-bike board for a ride segment and the brackets above the entries, then who is Mayor, then
+ * each entry with its rank, athlete, count and the date it was reached; the viewer's own place below them when it isn't among those loaded.
+ * Tapping an entry opens the athlete's profile. What it offers and says is `SegmentBoardTexts`' and the state's.
  */
 @CircuitInject(SegmentMayorsScreen::class, SessionScope::class)
 @Composable
@@ -46,6 +50,17 @@ fun SegmentMayorsUi(state: SegmentMayorsState, modifier: Modifier = Modifier) {
             },
         modifier = modifier,
         header = { SegmentBoardChipRow(state.filters) },
+        // Who is Mayor, over the entries whether or not there are any (segments/segment-mayors).
+        top = {
+            item(key = "explained") {
+                Text(
+                    SegmentBoardTexts.mayorsExplained.string(),
+                    Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
     ) { entry ->
         MayorRow(state, entry, onClick = { state.eventSink(SegmentMayorsEvent.OpenAthlete(entry.athlete.did)) })
     }

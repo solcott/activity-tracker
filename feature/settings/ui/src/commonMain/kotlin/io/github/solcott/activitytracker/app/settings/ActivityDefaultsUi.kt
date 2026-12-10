@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.app.text.ExplanationText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.Explanation
+import io.github.solcott.activitytracker.app.ui.adaptive.AppExplanationGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
@@ -112,23 +113,26 @@ private fun Defaults(state: ActivityDefaultsState, defaults: VisibilityFields, m
 @Composable
 private fun Sharing(state: ActivityDefaultsState, modifier: Modifier = Modifier) {
     SettingsCard(stringResource(Res.string.settings_sharing_heading), modifier) {
-        SettingSwitch(
-            stringResource(Res.string.settings_sharing),
-            state.sharingShownOn,
-            state.canChangeSharing,
-            { state.eventSink(ActivityDefaultsEvent.SharingChanged(it)) },
-            SettingsTexts.sharingExplanation,
-            SettingsTexts.sharingStatus(state),
-        )
-        // Deletes made in another app follow here (feed/formy-adoption); on unless turned off.
-        SettingSwitch(
-            SettingsTexts.followDeletes.string(),
-            state.followDeletesShownOn,
-            state.canChangeFollowDeletes,
-            { state.eventSink(ActivityDefaultsEvent.FollowDeletesChanged(it)) },
-            SettingsTexts.followDeletesExplanation,
-            SettingsTexts.followDeletesStatus(state),
-        )
+        // One More for both switches (ui/card-pages), before Bring in all.
+        AppExplanationGroup {
+            SettingSwitch(
+                stringResource(Res.string.settings_sharing),
+                state.sharingShownOn,
+                state.canChangeSharing,
+                { state.eventSink(ActivityDefaultsEvent.SharingChanged(it)) },
+                SettingsTexts.sharingExplanation,
+                SettingsTexts.sharingStatus(state),
+            )
+            // Deletes made in another app follow here (feed/formy-adoption); on unless turned off.
+            SettingSwitch(
+                SettingsTexts.followDeletes.string(),
+                state.followDeletesShownOn,
+                state.canChangeFollowDeletes,
+                { state.eventSink(ActivityDefaultsEvent.FollowDeletesChanged(it)) },
+                SettingsTexts.followDeletesExplanation,
+                SettingsTexts.followDeletesStatus(state),
+            )
+        }
         // Offered only once the athlete's repo holds a workout another app shared that isn't here yet (feed/formy-adoption).
         if (state.offersBringInAll) {
             PageRow(

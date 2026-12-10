@@ -58,7 +58,7 @@ extension StatusKind {
         case .Cancelled: .close
         case .Full: .people
         case .Retired, .Duplicate, .Archived: .archive
-        case .Open, .Active: .check
+        case .Open: .check
         case .Banned: .block
         case .Closed: .closed
         }

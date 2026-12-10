@@ -10,7 +10,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.ErrorText
+import io.github.solcott.activitytracker.app.ui.adaptive.AppExplanationGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
@@ -64,39 +66,44 @@ fun SegmentsAndGroupsUi(state: SegmentsAndGroupsState, modifier: Modifier = Modi
 @Composable
 private fun SegmentMatching(state: SegmentsAndGroupsState, modifier: Modifier = Modifier) {
     val note = SettingsTexts.segmentsStatus(state)
-    SettingsCard(stringResource(Res.string.settings_segments_heading), modifier) {
+    // One More for the card's switches (ui/card-pages).
+    SettingsCard(stringResource(Res.string.settings_segments_heading), modifier) { AppExplanationGroup { SegmentSwitches(state, note) } }
+}
+
+/** The Segments card's switches: matching, and while it's on the leaderboard and bracket-board choices it offers. */
+@Composable
+private fun SegmentSwitches(state: SegmentsAndGroupsState, note: AppText?) {
+    SettingSwitch(
+        stringResource(Res.string.settings_segments_matching),
+        state.segmentMatching == true,
+        state.canChangeMatching,
+        { state.eventSink(SegmentsAndGroupsEvent.SegmentMatchingChanged(it)) },
+        SettingsTexts.matchingExplanation,
+        note,
+    )
+    val shown = state.showOnLeaderboards
+    if (state.offersLeaderboards && shown != null) {
+        AppStripDivider()
         SettingSwitch(
-            stringResource(Res.string.settings_segments_matching),
-            state.segmentMatching == true,
-            state.canChangeMatching,
-            { state.eventSink(SegmentsAndGroupsEvent.SegmentMatchingChanged(it)) },
-            SettingsTexts.matchingExplanation,
-            note,
+            stringResource(Res.string.settings_segments_leaderboards),
+            shown,
+            state.canChangeLeaderboards,
+            { state.eventSink(SegmentsAndGroupsEvent.LeaderboardsChanged(it)) },
+            SettingsTexts.leaderboardsExplanation,
+            note = null,
         )
-        val shown = state.showOnLeaderboards
-        if (state.offersLeaderboards && shown != null) {
-            AppStripDivider()
-            SettingSwitch(
-                stringResource(Res.string.settings_segments_leaderboards),
-                shown,
-                state.canChangeLeaderboards,
-                { state.eventSink(SegmentsAndGroupsEvent.LeaderboardsChanged(it)) },
-                SettingsTexts.leaderboardsExplanation,
-                note = null,
-            )
-        }
-        val brackets = state.bracketBoards
-        if (state.offersBracketBoards && brackets != null) {
-            AppStripDivider()
-            SettingSwitch(
-                stringResource(Res.string.settings_segments_brackets),
-                brackets,
-                state.canChangeBracketBoards,
-                { state.eventSink(SegmentsAndGroupsEvent.BracketBoardsChanged(it)) },
-                SettingsTexts.bracketsExplanation,
-                note = null,
-            )
-        }
+    }
+    val brackets = state.bracketBoards
+    if (state.offersBracketBoards && brackets != null) {
+        AppStripDivider()
+        SettingSwitch(
+            stringResource(Res.string.settings_segments_brackets),
+            brackets,
+            state.canChangeBracketBoards,
+            { state.eventSink(SegmentsAndGroupsEvent.BracketBoardsChanged(it)) },
+            SettingsTexts.bracketsExplanation,
+            note = null,
+        )
     }
 }
 

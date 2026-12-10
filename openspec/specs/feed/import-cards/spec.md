@@ -111,7 +111,7 @@ On iOS the batch screen SHALL be drawn with the system's list and navigation bar
 
 #### Scenario: Two months
 - **WHEN** the viewer opens Bob's batch holding a ride from November 2025 and a run from October 2025
-- **THEN** the native page is titled "Imported by Bob" and lists "Nov 2025" over the ride's card and "Oct 2025" over the run's
+- **THEN** the native page is titled "Bob's imported activities" and lists "Nov 2025" over the ride's card and "Oct 2025" over the run's
 
 #### Scenario: Opening an activity
 - **WHEN** the viewer taps a card on the native batch page
@@ -126,7 +126,7 @@ On iOS the feed's import card SHALL be a native card saying what the shared one 
 
 #### Scenario: Bob's import
 - **WHEN** the native feed lists Bob's import of 312 activities
-- **THEN** its card reads "Imported 312 activities" with his sports' counts and distance, and a tap opens "Imported by Bob"
+- **THEN** its card reads "Imported 312 activities" with his sports' counts and distance, and a tap opens "Bob's imported activities"
 
 ### Requirement: The batch screen shows a month grid
 The batch screen SHALL show the same month grid as the batch form, read-only, with a mark on each day holding one of the batch's activities the viewer may see. Tapping two days SHALL show only the activities between them, and clearing the range SHALL show them all again. The grid SHALL mark only days of activities already loaded, and loading more SHALL add their marks.

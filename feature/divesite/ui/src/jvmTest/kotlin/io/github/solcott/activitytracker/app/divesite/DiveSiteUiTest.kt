@@ -44,7 +44,7 @@ class DiveSiteUiTest {
         val events = mutableListOf<DiveSiteEvent>()
         setContent { AppPreview { DiveSiteUi(DiveSiteSamples.loaded.copy(eventSink = { events += it })) } }
         onNode(hasText("Dive site") and hasAnyAncestor(hasTestTag(TestTags.PLACE_SIGN)), useUnmergedTree = true).assertExists()
-        onNode(hasText("Active") and hasAnyAncestor(hasTestTag(TestTags.PLACE_SIGN)), useUnmergedTree = true).assertExists()
+        onNode(hasText("Active") and hasAnyAncestor(hasTestTag(TestTags.PLACE_SIGN)), useUnmergedTree = true).assertDoesNotExist()
         expandSheet()
         onNodeWithText("42").assertExists()
         onNodeWithText("31 m").assertExists()

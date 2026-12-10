@@ -4,7 +4,7 @@ import io.github.solcott.activitytracker.app.text.AppText
 
 /**
  * What a linked or ignored device reads as, chosen here for the shared and the native UI (dev/shared-display-text): its name, the line
- * under it, and the spoken labels of its Un-ignore and Unlink.
+ * under it, and the spoken labels of its Stop ignoring and Unlink.
  */
 object LinkedSensorTexts {
     /** Its maker and model ([deviceName]): "Garmin Edge 840", or "Shearwater Perdix AI" for a model that names its maker. */
@@ -19,7 +19,7 @@ object LinkedSensorTexts {
         sensor.serialTail?.let { AppText.named("new_device_serial", AppText.written(it)) }
             ?: AppText.named("new_device_weak").takeIf { sensor.weak }
 
-    /** Un-ignore read aloud: "Un-ignore Garmin Edge 840". */
+    /** Stop ignoring read aloud: "Stop ignoring Garmin Edge 840". */
     fun unignore(sensor: LinkedSensor): AppText = AppText.named("gear_unignore_named", name(sensor))
 
     /** Unlink read aloud: "Unlink SRAM 1052". */

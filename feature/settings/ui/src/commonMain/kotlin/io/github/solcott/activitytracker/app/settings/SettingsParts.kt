@@ -20,6 +20,7 @@ import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.ChoiceOptions
 import io.github.solcott.activitytracker.app.ui.Explanation
 import io.github.solcott.activitytracker.app.ui.SaveWaitingNote
+import io.github.solcott.activitytracker.app.ui.adaptive.AppExplanationGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
@@ -30,6 +31,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.inExplanationGroup
 import io.github.solcott.activitytracker.app.ui.handleLabel
 import io.github.solcott.activitytracker.app.ui.string
 import kotlinx.collections.immutable.ImmutableList
@@ -168,11 +170,13 @@ internal fun SegmentedSetting(
 
 /**
  * Under a setting: [note] while one applies (saving, sign in again), else its [explanation]; nothing when neither. In a card of rows it
- * leaves the row's 12dp bottom inset, less the 8dp a More link's own touch inset already adds below it ([inCard]).
+ * leaves the row's 12dp bottom inset, less the 8dp a More link's own touch inset already adds below it ([inCard]); in an
+ * [AppExplanationGroup] the group's More follows the card instead, so the line keeps the whole inset.
  */
 @Composable
 internal fun SettingNote(explanation: ExplanationText?, note: AppText?, modifier: Modifier = Modifier, inCard: Boolean = true) {
-    val bottom = if (!inCard) 0.dp else if (note == null && explanation?.more != null) 4.dp else 12.dp
+    val ownMore = note == null && explanation?.more != null && !inExplanationGroup
+    val bottom = if (!inCard) 0.dp else if (ownMore) 4.dp else 12.dp
     when {
         note != null ->
             Text(

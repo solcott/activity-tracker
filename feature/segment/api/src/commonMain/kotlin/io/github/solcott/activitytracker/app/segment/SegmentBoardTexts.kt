@@ -26,6 +26,9 @@ import kotlin.math.roundToInt
  * segments/leaderboard-brackets, dev/shared-display-text): each choice's options and labels, and an entry's day and count.
  */
 object SegmentBoardTexts {
+    /** Who is Mayor, in one line under the Mayors board's choices (segments/segment-mayors), on an empty board too. */
+    val mayorsExplained: AppText = AppText.named("mayors_explained")
+
     /**
      * The date range of either board, a [BoardPeriod] value [chosen], among every range (today first, all time last), marked while it isn't
      * the board's own [default].
@@ -143,7 +146,10 @@ object LeaderboardBracketTexts {
 
 /** What the starred segments list says (segments/segment-favorites, dev/shared-display-text). */
 object StarredSegmentsTexts {
-    /** A starred segment's place row line: what it is and its status ("Ride · Active"), its length trailing ([lengthParts]). */
+    /**
+     * A starred segment's place row line: what it is and, unless active, its status ("Ride", "Ride · Archived"), its length trailing
+     * ([lengthParts]).
+     */
     fun line(segment: SegmentView): AppText = SegmentPageTexts.heading(segment)
 
     /** A starred segment's swatch: its trail rating, or none when unrated. */

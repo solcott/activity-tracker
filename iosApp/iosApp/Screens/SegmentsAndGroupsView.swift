@@ -6,6 +6,8 @@ import SwiftUI
 struct SegmentsAndGroupsView: View {
     let state: SegmentsAndGroupsState
     @State private var groupsOpen = false
+    /// The Segments section's one More (ui/card-pages).
+    @State private var segmentsMore = ExplanationGroup()
 
     var body: some View {
         let texts = SettingsTexts.shared
@@ -29,9 +31,17 @@ struct SegmentsAndGroupsView: View {
                         explanation: texts.bracketsExplanation, note: nil
                     ) { state.eventSink(SegmentsAndGroupsEvent.BracketBoardsChanged(on: $0)) }
                 }
+                ExplanationGroupMore(
+                    group: segmentsMore,
+                    shown: [
+                        note == nil ? texts.matchingExplanation : nil,
+                        state.offersLeaderboards ? texts.leaderboardsExplanation : nil,
+                        state.offersBracketBoards ? texts.bracketsExplanation : nil,
+                    ])
             } header: {
                 SectionHeader(Text(.settingsSegmentsHeading))
             }
+            .environment(\.explanationGroup, segmentsMore)
             Section {
                 groups
                 SettingNote(explanation: texts.groupsExplanation, note: texts.groupsStatus(state: state))

@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.settings
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -48,11 +49,14 @@ class SegmentsAndGroupsUiTest {
     }
 
     @Test
-    fun moreOpensWhatMatchingSharesUnderItsLine() = runComposeUiTest {
+    fun theSegmentsCardsOneMoreOpensEachSwitchsRest() = runComposeUiTest {
         setContent { AppPreview { SegmentsAndGroupsUi(SegmentsAndGroupsSamples.default) } }
         onNodeWithText("Turning this off deletes those copies.", substring = true).assertDoesNotExist()
+        // One More for the Segments card and one for grouping's card (ui/card-pages).
+        onAllNodesWithText("More").assertCountEquals(2)
         onAllNodesWithText("More")[0].performClick()
         onNodeWithText("Turning this off deletes those copies.", substring = true).assertExists()
+        onNodeWithText("Never your birth date or weight", substring = true).assertExists()
     }
 
     @Test

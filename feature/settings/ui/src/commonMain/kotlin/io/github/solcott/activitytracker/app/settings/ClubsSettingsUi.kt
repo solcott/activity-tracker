@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.app.ui.ClubAvatar
 import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
+import io.github.solcott.activitytracker.app.ui.adaptive.AppExplanationGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
@@ -47,24 +48,27 @@ fun ClubsSettingsUi(state: ClubsSettingsState, modifier: Modifier = Modifier) {
         if (state.saveWaiting) item(key = "saveWaiting") { SaveWaitingNote(Modifier.padding(bottom = 12.dp)) }
         errorItem(state.error)
         item(key = "default") {
+            // One More for both switches (ui/card-pages).
             SettingsCard(null, Modifier.padding(bottom = 12.dp)) {
-                SettingSwitch(
-                    ClubsSettingsTexts.defaultTitle.string(),
-                    state.defaultSwitchOn,
-                    state.canChangeDefault,
-                    { state.eventSink(ClubsSettingsEvent.ShowByDefaultChanged(it)) },
-                    ClubsSettingsTexts.defaultExplanation,
-                    ClubsSettingsTexts.status(state),
-                )
-                AppStripDivider()
-                SettingSwitch(
-                    ClubsSettingsTexts.statsTitle.string(),
-                    state.listedInStats != false,
-                    state.canChangeStatsDefault,
-                    { state.eventSink(ClubsSettingsEvent.ListedInStatsChanged(it)) },
-                    ClubsSettingsTexts.statsExplanation,
-                    null,
-                )
+                AppExplanationGroup {
+                    SettingSwitch(
+                        ClubsSettingsTexts.defaultTitle.string(),
+                        state.defaultSwitchOn,
+                        state.canChangeDefault,
+                        { state.eventSink(ClubsSettingsEvent.ShowByDefaultChanged(it)) },
+                        ClubsSettingsTexts.defaultExplanation,
+                        ClubsSettingsTexts.status(state),
+                    )
+                    AppStripDivider()
+                    SettingSwitch(
+                        ClubsSettingsTexts.statsTitle.string(),
+                        state.listedInStats != false,
+                        state.canChangeStatsDefault,
+                        { state.eventSink(ClubsSettingsEvent.ListedInStatsChanged(it)) },
+                        ClubsSettingsTexts.statsExplanation,
+                        null,
+                    )
+                }
             }
         }
         if (clubs.isEmpty()) {

@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.lexicon.app.TrailSurfaces
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.collections.immutable.persistentListOf
 
@@ -76,10 +77,12 @@ class PlaceSignTest {
     }
 
     @Test
-    fun aPlaceWithNoStatusIsActive() {
-        assertEquals(StatusKind.Active, PlaceSign.statusMark(null).kind)
-        assertEquals(StatusKind.Proposed, PlaceSign.statusMark(SegmentStatus.PROPOSED).kind)
-        assertEquals(StatusKind.Archived, PlaceSign.statusMark(SegmentStatus.ARCHIVED).kind)
+    fun anActivePlaceHasNoBadge() {
+        assertNull(PlaceSign.statusMark(null))
+        assertNull(PlaceSign.statusMark(SegmentStatus.ACTIVE))
+        assertEquals(StatusKind.Proposed, PlaceSign.statusMark(SegmentStatus.PROPOSED)?.kind)
+        assertEquals(StatusKind.Duplicate, PlaceSign.statusMark(SegmentStatus.DUPLICATE)?.kind)
+        assertEquals(StatusKind.Archived, PlaceSign.statusMark(SegmentStatus.ARCHIVED)?.kind)
         assertEquals(StatusKind.Closed, StatusMark.trail(closed = true).kind)
     }
 }

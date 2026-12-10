@@ -178,11 +178,15 @@ The About strip SHALL summarise who made the site and its data licence, or OpenS
 - **THEN** it reads "By @alice.test · Data licence: CC0-1.0", and opened, "Within 100 m of its centre"
 
 ### Requirement: The dive sign names the site
-The dive sign SHALL read "Dive site" in its kicker, then the site's current name with its status as a status badge, and Stat Blocks of its Deepest, Dives and Water temperature, each left out when unknown.
+The dive sign SHALL read "Dive site" in its kicker, then the site's current name with its status as a status badge unless it is active, and Stat Blocks of its Deepest, Dives and Water temperature, each left out when unknown.
 
 #### Scenario: Blue Hole's sign
 - **WHEN** a viewer opens Blue Hole, with conditions from 42 dives, deepest 31 m and water at 26 °C
-- **THEN** the sign reads "Dive site" over Blue Hole with an Active badge, 31 m Deepest, 42 Dives and 26° Water
+- **THEN** the sign reads "Dive site" over Blue Hole with no status badge, 31 m Deepest, 42 Dives and 26° Water
+
+#### Scenario: A proposed site's sign
+- **WHEN** a viewer opens a proposed dive site
+- **THEN** the sign shows a Proposed status badge
 
 ### Requirement: The site page shows photos from its dives
 Under its Conditions card the site page SHALL show a strip of the newest photos from the dives at the site the viewer may see, from the dives it has loaded, up to eight, with how many more there are among those, each opening the photos full screen at that photo. With no such photos the strip SHALL be left out.

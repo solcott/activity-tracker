@@ -33,6 +33,7 @@ class SegmentBoardTextNamesTest {
                 LeaderboardBracketTexts.gender(null)
         val texts =
             choices.flatMap { choice -> choice.options.map { it.label } } +
+                SegmentBoardTexts.mayorsExplained +
                 SegmentBoardTexts.reached(fakeMayorEntry(rank = 1)) +
                 SegmentBoardTexts.reached(fakeMayorEntry(rank = 2)) +
                 SegmentBoardTexts.efforts(fakeMayorEntry()) +

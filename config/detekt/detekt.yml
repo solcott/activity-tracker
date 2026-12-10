@@ -50,7 +50,9 @@ Compose:
     # LocalClubDiscoverFrame hands the Discover sub-screen its host page's padding, leading rows and focus request, which a SubCircuit's
     # UI has no parameter for (the Clubs tab and the search page draw it differently). LocalMapSheetLead (private to MapSheetLayout) tells
     # the card a page marks with mapSheetLead() where to report its place, which the page's sheet body sizes the middle detent by.
-    allowedCompositionLocals: LocalUnitSystem,LocalClock,LocalTimeZone,LocalHourClock,LocalUiPlatform,LocalIsNavRoot,LocalIsPaneRoot,LocalSettingsPane,LocalDarkTheme,LocalAutoFocus,LocalClubDiscoverFrame,LocalMapSheetLead
+    # LocalExplanationGroup (private to AppExplanation) tells a card's explanations to share the one More its AppExplanationGroup shows,
+    # however deep in the card's rows they sit.
+    allowedCompositionLocals: LocalUnitSystem,LocalClock,LocalTimeZone,LocalHourClock,LocalUiPlatform,LocalIsNavRoot,LocalIsPaneRoot,LocalSettingsPane,LocalDarkTheme,LocalAutoFocus,LocalClubDiscoverFrame,LocalMapSheetLead,LocalExplanationGroup
   # Composable params take ImmutableList, not List; composeStabilityCheck catches the rest from the compiler reports.
   UnstableCollections:
     active: true

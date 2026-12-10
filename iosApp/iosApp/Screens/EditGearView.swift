@@ -2,9 +2,9 @@ import PhotosUI
 import SwiftUI
 
 /// The gear form (ui/settings-layout, gear-redesign), drawn from the states `EditGearPresenter` publishes, in four headed sections of
-/// strips folded to one line: About it (Type with its icon, Name and notes, Brand, model and weight, Photo), Its usage (Sports and Use by
+/// strips folded to one line: Details (Type with its icon, Name and notes, Brand, model and weight, Photo), How you use it (Sports and Use by
 /// default for, each opening its sheet, and Before tracking), Who sees it (the item's audience and its collections) and, for a saved
-/// item, Its life (what it is mounted on, Retire, waiting while anything is unsaved, and Delete). Save sits in `SaveBar`, naming what
+/// item, Retire or delete (what it is mounted on, Retire, waiting while anything is unsaved, and Delete). Save sits in `SaveBar`, naming what
 /// changed, at the bottom; Cancel leads the bar, since leaving asks first when something changed (the stack's own back would leave
 /// without asking). What it says, limits and offers is Kotlin's (`EditGearState`'s getters, `EditGearTexts`, `EditGearLimits`,
 /// `SportTypeGroups`), shared with the Compose form. It opens full width over Settings.
@@ -91,7 +91,7 @@ struct EditGearView: View {
         .disabled(!state.enabled)
     }
 
-    /// About it: Type (and kind), Name and notes, Brand, model and weight, and Photo.
+    /// Details: Type (and kind), Name and notes, Brand, model and weight, and Photo.
     private var about: some View {
         Section {
             DisclosureGroup(isExpanded: .strip(Self.typeStrip, of: $open)) {
@@ -150,7 +150,7 @@ struct EditGearView: View {
         }
     }
 
-    /// Its usage: Sports and Use by default for, each opening its sheet, and Before tracking.
+    /// How you use it: Sports and Use by default for, each opening its sheet, and Before tracking.
     private var usage: some View {
         Section {
             AppListRow(Text(.gearSports), summary: Text(state.sportsLabel), opens: { choosing = .sports })
@@ -239,7 +239,7 @@ struct EditGearView: View {
         }
     }
 
-    /// Its life: what it is mounted on, when it was retired, Retire or Put back in use (waiting while anything is unsaved) and Delete.
+    /// Retire or delete: what it is mounted on, when it was retired, Retire or Put back in use (waiting while anything is unsaved) and Delete.
     private var life: some View {
         Section {
             if let mounted = state.mountedOnLabel {

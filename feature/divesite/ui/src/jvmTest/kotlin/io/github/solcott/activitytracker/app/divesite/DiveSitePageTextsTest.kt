@@ -23,10 +23,7 @@ class DiveSitePageTextsTest {
 
     @Test
     fun anActiveSiteSignsItsDeepestDivesAndWater() {
-        assertEquals(
-            AppText.dotted(AppText.named("dive_site_kind"), AppText.named("segment_status_active")),
-            DiveSitePageTexts.eyebrow(site),
-        )
+        assertEquals(AppText.named("dive_site_kind"), DiveSitePageTexts.eyebrow(site))
         val figures = DiveSitePageTexts.signFigures(conditions, metric)
         assertEquals(
             listOf("dive_site_figure_deepest", "dive_site_figure_dives", "dive_site_figure_water").map(AppText::named),
@@ -106,7 +103,7 @@ class DiveSitePageTextsTest {
         val sign = assertNotNull(DiveSiteSamples.loaded.sign(metric))
         assertEquals(PlaceSignLook.Dive, sign.look)
         assertEquals(AppText.named("dive_site_kind"), sign.kicker)
-        assertEquals(StatusKind.Active, sign.status?.kind)
+        assertNull(sign.status)
         assertEquals(StatusKind.Proposed, assertNotNull(DiveSiteSamples.proposed.sign(metric)).status?.kind)
     }
 

@@ -28,7 +28,7 @@ class ImportCardsUiTest {
     fun theBatchListsItsActivitiesUnderTheirMonths() = runComposeUiTest {
         val events = mutableListOf<ImportBatchEvent>()
         setContent { AppPreview { ImportBatchUi(ImportBatchSamples.loaded.copy(eventSink = { events += it })) } }
-        onNodeWithText("Imported by Bob").assertExists()
+        onNodeWithText("Bob's imported activities").assertExists()
         onNodeWithText("Evening Ride", substring = true).performClick()
         val open = assertIs<ImportBatchEvent.Activity>(events.last { it is ImportBatchEvent.Activity })
         assertIs<ActivityListEvent.Open>(open.event)

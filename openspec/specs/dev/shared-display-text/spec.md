@@ -143,7 +143,7 @@ The shared places' counts, the lines for what this device would lose, a running 
 - **THEN** both UIs read "Carrying on at 19:05."
 
 ### Requirement: Devices read the same in both UIs
-A device's name from its maker and model, the line under it (the end of its serial, or that it may match other units), and the spoken labels of its Un-ignore and Unlink actions SHALL be chosen by shared code, and both UIs SHALL show that choice wherever a device is listed.
+A device's name from its maker and model, the line under it (the end of its serial, or that it may match other units), and the spoken labels of its Stop ignoring and Unlink actions SHALL be chosen by shared code, and both UIs SHALL show that choice wherever a device is listed.
 
 #### Scenario: A model that names its maker
 - **WHEN** a device's maker is "Shearwater" and its model "Shearwater Perdix AI"

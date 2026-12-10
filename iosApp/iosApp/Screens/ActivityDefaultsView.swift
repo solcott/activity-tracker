@@ -11,6 +11,8 @@ struct ActivityDefaultsView: View {
     let state: ActivityDefaultsState
     /// The open strip: "activity", a category's token, or none.
     @State private var open: String?
+    /// The Other apps section's one More (ui/card-pages).
+    @State private var sharingMore = ExplanationGroup()
 
     var body: some View {
         Form {
@@ -26,7 +28,7 @@ struct ActivityDefaultsView: View {
         .pageTitle(Text(.settingsActivityDefaults))
     }
 
-    /// Whether Public activities are shared with other apps as for-my.space records (feed/formy-mirror).
+    /// Whether Public activities are shared with other apps as for-my.space records (feed/formy-mirror), with one More for both switches.
     private var sharing: some View {
         let texts = SettingsTexts.shared
         return Section {
@@ -39,6 +41,12 @@ struct ActivityDefaultsView: View {
                 title: Text(texts.followDeletes), isOn: state.followDeletesShownOn, enabled: state.canChangeFollowDeletes,
                 explanation: texts.followDeletesExplanation, note: texts.followDeletesStatus(state: state)
             ) { state.eventSink(ActivityDefaultsEvent.FollowDeletesChanged(on: $0)) }
+            ExplanationGroupMore(
+                group: sharingMore,
+                shown: [
+                    texts.sharingStatus(state: state) == nil ? texts.sharingExplanation : nil,
+                    texts.followDeletesStatus(state: state) == nil ? texts.followDeletesExplanation : nil,
+                ])
             // Offered only once the athlete's repo holds a workout another app shared that isn't here yet (feed/formy-adoption).
             if state.offersBringInAll {
                 AppListRow(
@@ -50,6 +58,7 @@ struct ActivityDefaultsView: View {
         } header: {
             SectionHeader(Text(.settingsSharingHeading))
         }
+        .environment(\.explanationGroup, sharingMore)
     }
 
     @ViewBuilder private func content(_ defaults: VisibilityFields) -> some View {

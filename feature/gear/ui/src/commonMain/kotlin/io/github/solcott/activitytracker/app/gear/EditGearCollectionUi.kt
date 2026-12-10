@@ -80,7 +80,7 @@ import org.jetbrains.compose.resources.stringResource
 import sh.calvin.reorderable.ReorderableColumn
 
 /**
- * The collection form (gear-redesign): About it (Name and notes, one strip, open on a new collection), then Items, a card of its members
+ * The collection form (gear-redesign): Details (Name and notes, one strip, open on a new collection), then Items, a card of its members
  * moved or removed in place with Add items at its end, and Save in [ChangesSaveBar] naming what changed: at the bottom, or at the top of
  * the side pane from Expanded. Back asks before dropping changes.
  */

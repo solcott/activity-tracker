@@ -286,7 +286,7 @@ Native but sturdy. Each platform's own control, tinted with the brand. Every Com
 - **Text** (`AppTextButton`): a violet label only, for tertiary actions and dialog actions. On iOS it's `.borderless`.
 - **Destructive** (`AppDestructiveButton`: Block, Leave, Discard): an outlined pill with its label and 1px outline in the error colour, never filled; disabled, its outline fades to 12%. On iOS it's `AppDestructiveButton`, `.bordered` with the destructive role. It never takes the region's one filled action: beside it, the way out (Done) is outlined.
 - **Icon** (`AppIconButton`): an icon at the minimum touch size, always with a content description, which VoiceOver and TalkBack read.
-- **A row's own action** (Unblock, Remove, Add, Invite, Revoke, Un-ignore, Forget) is an outlined pill at the row's trailing edge. A text button is a row's action only in a dense status row (an upload's Cancel and Send again).
+- **A row's own action** (Unblock, Remove, Add, Invite, Revoke, Stop ignoring, Forget) is an outlined pill at the row's trailing edge. A text button is a row's action only in a dense status row (an upload's Cancel and Send again).
 - **A section's action** (Invite people, Post to several) is a text button in the section heading's trailing slot (`AppSectionHeader(trailing:)`, iOS `SectionHeader(trailing:)`).
 - **Disabled:** dimmed, and does nothing when tapped.
 
@@ -353,6 +353,8 @@ The redesigns' main move: a card shows what it holds on one line and opens in pl
 
 ### Explanations
 A setting or consent says what it does in one line under its title (`AppExplanation` over Kotlin's `ExplanationText`; iOS `Explanation`). The full explanation (what's shared, with whom, what turning it off deletes) is folded under **More**, a violet text action that opens it in place with the strip motion and turns into Less. The one line is never cut from the full text mid-sentence: it is its own sentence, and More adds to it. While a note applies (Saving…, sign in again), it stands in for the line. A page's intro is a footer-style note under a heading, not a paragraph above the cards. The line is small and muted by default; inside a notice or a numbered row it reads at body size (`style`), and a notice keeps it in ink.
+
+**One More per card.** A card holding several settings whose explanations have more shows More once, at its foot after the settings (`AppExplanationGroup`; iOS `ExplanationGroup` with `ExplanationGroupMore` as the section's row): each setting keeps its one line, and More opens every rest in place, each under its own line, then turns into Less. A row that isn't a setting (Bring in all) stays after it. A card with one explanation keeps More under its line, and two cards never share one: More is never a page footer, which would put a consent's full text away from its switch. While a note stands in for every line, the card shows no More.
 
 **The Unfolded Consequences Rule.** What a destructive action deletes and keeps (Leave Activity Tracker, a device's work when the account left elsewhere) is listed in full and never folded under More.
 

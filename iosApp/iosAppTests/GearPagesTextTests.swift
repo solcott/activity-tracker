@@ -77,8 +77,8 @@ struct GearPagesTextTests {
             ])
         #expect(sensors.map(\.serialTail) == ["2071", nil])
         #expect(sensors.map(\.weak) == [false, true])
-        #expect(String(localized: .gearUnignore) == "Un-ignore")
-        #expect(read(LinkedSensorTexts.shared.unignore(sensor: sensors[0])) == "Un-ignore Garmin Edge 840")
+        #expect(String(localized: .gearUnignore) == "Stop ignoring")
+        #expect(read(LinkedSensorTexts.shared.unignore(sensor: sensors[0])) == "Stop ignoring Garmin Edge 840")
     }
 
     @Test func aModelNamingItsMakerAndUnlinkingReadAloud() {

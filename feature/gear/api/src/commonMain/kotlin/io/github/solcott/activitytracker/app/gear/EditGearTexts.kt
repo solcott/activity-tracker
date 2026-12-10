@@ -131,7 +131,7 @@ object EditGearTexts {
     val saveFirst: AppText = AppText.named("edit_save_first")
 
     /** The form's headed cards. */
-    val aboutTitle: AppText = AppText.named("edit_about_it")
+    val aboutTitle: AppText = AppText.named("gear_edit_about")
     val usageTitle: AppText = AppText.named("gear_edit_usage")
     val audienceTitle: AppText = AppText.named("edit_change_visibility")
     val lifeTitle: AppText = AppText.named("gear_edit_life")
