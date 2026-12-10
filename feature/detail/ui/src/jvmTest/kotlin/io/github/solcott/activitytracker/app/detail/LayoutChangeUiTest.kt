@@ -35,12 +35,12 @@ class LayoutChangeUiTest {
     @Test
     fun theColumnsTopItemOpensTheListItBelongsIn() {
         val page = ActivityDetailSamples.variants.getValue("ownRide").content.data as ActivityDetailPage
-        val columnKeys = listOf(PageJump.OVERVIEW, PANEL_KEY, "social", "trainingLoad", CARDS_KEY, PageJump.SEGMENTS)
+        val columnKeys = listOf(PageJump.OVERVIEW, PANEL_KEY, SOCIAL_KEY, TRAINING_LOAD_KEY, CARDS_KEY, PageJump.SEGMENTS)
         val carry = PageScrollCarry()
         carry.column(LazyListState(2, 40), columnKeys)
         val paneKeys = paneKeys(page.copy(segments = ActivityDetailSamples.nestedSegments), offersData = false)
         val cardsKeys = listOf(CARDS_KEY, PageJump.SEGMENTS)
-        assertEquals(paneKeys.indexOf("social"), carry.intoPane(paneKeys, cardsKeys).firstVisibleItemIndex, "social is the pane's")
+        assertEquals(paneKeys.indexOf(SOCIAL_KEY), carry.intoPane(paneKeys, cardsKeys).firstVisibleItemIndex, "social is the pane's")
         assertEquals(40, carry.intoPane(paneKeys, cardsKeys).firstVisibleItemScrollOffset)
         assertEquals(0, carry.intoCards(cardsKeys).firstVisibleItemIndex, "the cards stay at their top")
 
@@ -52,8 +52,8 @@ class LayoutChangeUiTest {
     @Test
     fun theCardsPositionWinsGoingBackToTheColumn() {
         // The medium column: the panel sits beside the mosaic in the overview's item.
-        val columnKeys = listOf(PageJump.OVERVIEW, "social", "trainingLoad", CARDS_KEY, PageJump.SEGMENTS)
-        val paneKeys = listOf(REFRESH_KEY, MEDIA_KEY, PANEL_KEY, "social", "trainingLoad")
+        val columnKeys = listOf(PageJump.OVERVIEW, SOCIAL_KEY, TRAINING_LOAD_KEY, CARDS_KEY, PageJump.SEGMENTS)
+        val paneKeys = listOf(REFRESH_KEY, MEDIA_KEY, PANEL_KEY, SOCIAL_KEY, TRAINING_LOAD_KEY)
         val cardsKeys = listOf(CARDS_KEY, PageJump.SEGMENTS)
         val carry = PageScrollCarry()
         carry.paned(LazyListState(3, 0), paneKeys, LazyListState(1, 25), cardsKeys)

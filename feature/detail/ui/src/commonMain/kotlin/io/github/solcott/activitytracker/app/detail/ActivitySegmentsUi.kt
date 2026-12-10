@@ -62,8 +62,10 @@ internal fun SegmentEfforts(state: ActivityDetailPage) {
 /** The ski lifts the activity rode, in a card after its segments, each opening its lift; nothing when it rode none the viewer may see. */
 internal fun LazyListScope.lifts(state: ActivityDetailPage) {
     if (state.lifts.isEmpty()) return
-    item(key = "lifts") { LiftRides(state) }
+    item(key = LIFTS_KEY) { LiftRides(state) }
 }
+
+internal const val LIFTS_KEY = "lifts"
 
 /** [lifts]' card, for a list or grid that places it itself. */
 @Composable

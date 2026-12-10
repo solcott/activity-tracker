@@ -71,10 +71,7 @@ internal fun paneKeys(state: ActivityDetailPage, offersData: Boolean): List<Stri
     add(REFRESH_KEY)
     add(MEDIA_KEY)
     add(PANEL_KEY)
-    if (ActivityPageTexts.showsManageLines(state)) add(MANAGE_KEY)
-    add("social")
-    if (state.showsGroup) add(PageJump.GROUP)
-    add("trainingLoad")
+    addAll(afterPanelKeys(state))
     if (offersData) add(PageJump.ALL_DATA)
 }
 
@@ -82,5 +79,5 @@ internal fun paneKeys(state: ActivityDetailPage, offersData: Boolean): List<Stri
 internal fun cardsKeys(state: ActivityDetailPage): List<String> = buildList {
     add(CARDS_KEY)
     if (state.segments.isNotEmpty()) add(PageJump.SEGMENTS)
-    if (state.lifts.isNotEmpty()) add("lifts")
+    if (state.lifts.isNotEmpty()) add(LIFTS_KEY)
 }

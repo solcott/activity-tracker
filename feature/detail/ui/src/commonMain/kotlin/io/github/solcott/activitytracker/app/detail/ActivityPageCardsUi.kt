@@ -292,13 +292,10 @@ internal const val CARDS_KEY = "cards"
 internal fun pageKeys(state: ActivityDetailPage, rows: List<CardRow>, medium: Boolean, offersData: Boolean): List<String> = buildList {
     add(PageJump.OVERVIEW)
     if (!medium) add(PANEL_KEY)
-    if (ActivityPageTexts.showsManageLines(state)) add(MANAGE_KEY)
-    add("social")
-    if (state.showsGroup) add(PageJump.GROUP)
-    add("trainingLoad")
+    addAll(afterPanelKeys(state))
     if (rows.isNotEmpty()) add(CARDS_KEY)
     if (state.segments.isNotEmpty()) add(PageJump.SEGMENTS)
-    if (state.lifts.isNotEmpty()) add("lifts")
+    if (state.lifts.isNotEmpty()) add(LIFTS_KEY)
     if (offersData) add(PageJump.ALL_DATA)
 }
 

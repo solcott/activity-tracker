@@ -208,7 +208,6 @@ private fun ColumnPage(
     headline: PageHeadline,
     editMembers: (() -> Unit)?,
 ) {
-    val page = state.page
     val medium = width == WindowWidth.Medium
     val rows = cardRows(state, if (medium) 2 else 1)
     val offersData = ActivityDataTexts.offered(state.data)
@@ -262,10 +261,7 @@ private fun ColumnPage(
                     }
                     item(key = PANEL_KEY) { LogbookPanel(state, logbook, onJump, title.item, onTitleLayout = title::placed) }
                 }
-                if (ActivityPageTexts.showsManageLines(state)) item(key = MANAGE_KEY) { ManageLines(state, editMembers) }
-                item(key = "social") { SocialOrShared(state) }
-                if (state.showsGroup) item(key = PageJump.GROUP) { TogetherWith(state) }
-                item(key = "trainingLoad") { TrainingLoadCard(page.trainingLoad) }
+                afterPanel(state, editMembers)
                 if (rows.isNotEmpty()) item(key = CARDS_KEY) { CardGrid(state, rows, inPane = false, tops) }
                 segments(state)
                 lifts(state)
@@ -304,7 +300,6 @@ private fun PanedPage(
     headline: PageHeadline,
     editMembers: (() -> Unit)?,
 ) {
-    val page = state.page
     val offersData = ActivityDataTexts.offered(state.data)
     val paneKeys = paneKeys(state, offersData)
     val cardsKeys = cardsKeys(state)
@@ -358,10 +353,7 @@ private fun PanedPage(
                     }
                     item(key = MEDIA_KEY) { PageMedia(state) }
                     item(key = PANEL_KEY) { LogbookPanel(state, logbook, onJump, title.item, onTitleLayout = title::placed) }
-                    if (ActivityPageTexts.showsManageLines(state)) item(key = MANAGE_KEY) { ManageLines(state, editMembers) }
-                    item(key = "social") { SocialOrShared(state) }
-                    if (state.showsGroup) item(key = PageJump.GROUP) { TogetherWith(state) }
-                    item(key = "trainingLoad") { TrainingLoadCard(page.trainingLoad) }
+                    afterPanel(state, editMembers)
                     if (offersData) item(key = PageJump.ALL_DATA) { AllDataRow(state, inPane = true) }
                 }
                 AppVerticalScrollbar(paneState, Modifier.align(Alignment.CenterEnd).padding(contentPadding).fillMaxHeight())
@@ -395,7 +387,7 @@ private val MEDIUM_MOSAIC_HEIGHT = 240.dp
  * the combined activity it's in, the combine suggestion, and what an action reported.
  */
 @Composable
-private fun ManageLines(state: ActivityDetailPage, editMembers: (() -> Unit)?, modifier: Modifier = Modifier) {
+internal fun ManageLines(state: ActivityDetailPage, editMembers: (() -> Unit)?, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Recordings(state.activity, onOpen = { state.eventSink(ActivityDetailEvent.OpenActivity(it)) })
         Members(state.activity, onOpen = { state.eventSink(ActivityDetailEvent.OpenActivity(it)) }, onEdit = editMembers)
@@ -458,7 +450,7 @@ private fun PageMedia(state: ActivityDetailPage, modifier: Modifier = Modifier, 
  * (feed/formy-activities, feed/formy-adoption).
  */
 @Composable
-private fun SocialOrShared(state: ActivityDetailPage) {
+internal fun SocialOrShared(state: ActivityDetailPage) {
     if (state.sharedFrom != null) SharedFrom(state, onBringIn = { state.eventSink(ActivityDetailEvent.BringIn) }) else Social(state)
 }
 
