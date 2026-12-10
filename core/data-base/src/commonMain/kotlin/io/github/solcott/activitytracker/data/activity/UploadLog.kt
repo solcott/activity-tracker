@@ -82,9 +82,12 @@ object UploadLog {
             )
     }
 
-    /** Removes [rkey]'s live item: the activity was deleted, and its delete counts with other changes. */
+    /**
+     * The activity at [rkey] was deleted: its live item goes, and its delete counts with other changes. A finished item stays listed but
+     * forgets its record, so the duplicate check (feed/import-duplicates) no longer finds the deleted activity.
+     */
     suspend fun removed(db: AppDatabase, did: String, rkey: String) {
-        db.uploads().deleteLive(did, rkey)
+        db.uploads().removed(did, rkey)
     }
 
     /** Drops items finished more than [RETENTION] before [now], and imports left with none. */

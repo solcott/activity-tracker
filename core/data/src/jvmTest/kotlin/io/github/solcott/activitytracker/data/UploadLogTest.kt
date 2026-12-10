@@ -2,11 +2,13 @@ package io.github.solcott.activitytracker.data
 
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.activity.ActivityEdit
+import io.github.solcott.activitytracker.data.activity.MatchSpan
 import io.github.solcott.activitytracker.data.activity.UploadItem
 import io.github.solcott.activitytracker.data.activity.UploadQueue
 import io.github.solcott.activitytracker.data.activity.UploadQueueView
 import io.github.solcott.activitytracker.data.activity.UploadSource
 import io.github.solcott.activitytracker.data.activity.UploadState
+import io.github.solcott.activitytracker.data.feed.ownActivitiesAround
 import io.github.solcott.activitytracker.data.importsave.testImportSaves
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -178,6 +180,24 @@ class UploadLogTest {
 
         assertTrue(uploads.view().all().isEmpty())
         assertEquals(1, uploads.summary.first().other, "its delete counts with other changes")
+    }
+
+    @Test
+    fun aDeletedUploadedActivityLeavesTheDuplicateCheck() = runTest {
+        val s = pds.session()
+        val uploads = s.uploads()
+        val uri = s.activities.publish(draft())
+        assertEquals(UploadState.Uploaded, uploads.view().all().single().state)
+        assertEquals(listOf(uri), s.feed.localOwnActivitiesInRange(start, start + 1.days).map { it.uri }, "logged, before the delete")
+
+        s.manager.delete(view(uri), withRecordings = false)
+
+        assertEquals(UploadState.Uploaded, uploads.view().all().single().state, "the queue still lists it as uploaded")
+        assertEquals(emptyList(), s.feed.localOwnActivitiesInRange(start, start + 1.days), "no longer in the log")
+        pds.appViewOffline = true
+        val search = s.feed.ownActivitiesAround(listOf(MatchSpan(start, 60.minutes, zoneless = false)))
+        assertTrue(search.localOnly)
+        assertEquals(emptyList(), search.activities, "an import overlapping it isn't a duplicate")
     }
 
     @Test

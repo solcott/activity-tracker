@@ -54,7 +54,7 @@ data class UploadItemEntity(
     val skipped: Boolean = false,
     /**
      * The activity record as queued, so an import is checked against it with the PDS unreachable (feed/import-duplicates). Never read by
-     * the queue's observed queries.
+     * the queue's observed queries. Cleared when the activity is deleted ([UploadDao.removed]).
      */
     val recordJson: String? = null,
 ) {
@@ -166,6 +166,17 @@ interface UploadDao {
 
     @Query("DELETE FROM upload_item WHERE did = :did AND rkey = :rkey AND finishedAt IS NULL")
     suspend fun deleteLive(did: String, rkey: String)
+
+    /** Forgets the records [rkey]'s finished items logged, so the duplicate check no longer finds them; the queue still lists them. */
+    @Query("UPDATE upload_item SET recordJson = NULL WHERE did = :did AND rkey = :rkey AND finishedAt IS NOT NULL")
+    suspend fun forgetRecords(did: String, rkey: String)
+
+    /** [rkey]'s activity was deleted: its live item goes, and its finished ones stay listed without their records. */
+    @Transaction
+    suspend fun removed(did: String, rkey: String) {
+        deleteLive(did, rkey)
+        forgetRecords(did, rkey)
+    }
 
     @Query("DELETE FROM outbox WHERE did = :did AND holdKey = :holdKey") suspend fun deleteWrites(did: String, holdKey: String)
 
