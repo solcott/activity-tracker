@@ -721,9 +721,10 @@
     <string name="account_title">Account</string>
     <string name="account_section_identity">Signed in as</string>
     <string name="account_handle">Handle</string>
-    <string name="account_did">DID</string>
+    <string name="account_did">Account ID (DID)</string>
+    <string name="account_technical_details">Technical details</string>
     <string name="account_did_copy">Copy</string>
-    <string name="account_did_copied">DID copied</string>
+    <string name="account_did_copied">Account ID copied</string>
     <string name="account_server">Server</string>
     <string name="account_section_sign_in">Sign-in</string>
     <string name="account_sign_in_current">Your sign-in is up to date.</string>

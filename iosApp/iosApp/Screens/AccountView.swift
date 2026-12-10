@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 /// The Account page (auth/account-page, ui/settings-layout), drawn from the states `AccountPresenter` publishes: who is signed in and
-/// where, whether the sign-in is up to date, where the account itself is managed, the data export (auth/data-export), Sign out, and
+/// where (the DID folded under Technical details), whether the sign-in is up to date, where the account itself is managed, the data export (auth/data-export), Sign out, and
 /// Leave Activity Tracker. What it says that follows a rule, and when it offers Sign in again, is Kotlin's (`AccountTexts`,
 /// `offersSignInAgain`), shared with the Compose page. Ending the session with work pending asks first in an alert, as does deleting the
 /// app's copy of an export after the share sheet.
@@ -12,6 +12,8 @@ struct AccountView: View {
     let state: AccountState
     /// Set once Copy is tapped, until the page goes, as the shared page's button does.
     @State private var copied = false
+    /// Whether Technical details is open; closed when the page opens.
+    @State private var technicalOpen = false
     @State private var share = ArchiveShare()
 
     var body: some View {
@@ -20,13 +22,18 @@ struct AccountView: View {
                 AccountHeader(avatar: state.avatar, name: state.accountName, handle: state.handle)
                     .accessibilityElement(children: .combine)
                 AppListRow(Text(.accountHandle), summary: Text(verbatim: state.handle))
-                AppListRow(Text(.accountDid), summary: Text(verbatim: state.did)) {
-                    AppSecondaryButton(AccountTexts.shared.didCopy(copied: copied), small: true) {
-                        UIPasteboard.general.string = state.did
-                        copied = true
-                    }
-                }
                 AppListRow(Text(.accountServer), summary: Text(verbatim: state.pdsHost))
+                // The DID, which few athletes need, folded away as the account's ID (auth/account-page).
+                DisclosureGroup(isExpanded: $technicalOpen) {
+                    AppListRow(Text(.accountDid), summary: Text(verbatim: state.did)) {
+                        AppSecondaryButton(AccountTexts.shared.didCopy(copied: copied), small: true) {
+                            UIPasteboard.general.string = state.did
+                            copied = true
+                        }
+                    }
+                } label: {
+                    Text(.accountTechnicalDetails)
+                }
             } header: {
                 SectionHeader(Text(.accountSectionIdentity))
             }

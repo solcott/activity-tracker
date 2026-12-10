@@ -18,8 +18,10 @@ class AccountUiTest {
         setContent { AppPreview { AccountUi(AccountSamples.default) } }
         onNodeWithText("Alice Rivera").assertExists()
         onNodeWithText("alice.test").assertExists()
-        onNodeWithText("did:plc:4z5n2d7xkqvu3hy6wbjmlcfe").assertExists()
+        // The DID waits, folded, under Technical details (auth/account-page).
+        onNodeWithText("did:plc:4z5n2d7xkqvu3hy6wbjmlcfe").assertDoesNotExist()
         onNodeWithText("pds.example.com").assertExists()
+        onNodeWithText("Technical details").assertExists()
         onNodeWithText("Your sign-in is up to date.").assertExists()
         onNodeWithText("Sign in again").assertDoesNotExist()
         onNodeWithText("Your password and security are managed by pds.example.com.").performScrollTo().assertExists()
@@ -31,8 +33,12 @@ class AccountUiTest {
     @Test
     fun copyingTheDidConfirmsIt() = runComposeUiTest {
         setContent { AppPreview { AccountUi(AccountSamples.default) } }
+        onNodeWithText("Copy").assertDoesNotExist()
+        onNodeWithText("Technical details").performClick()
+        onNodeWithText("Account ID (DID)").assertExists()
+        onNodeWithText("did:plc:4z5n2d7xkqvu3hy6wbjmlcfe").assertExists()
         onNodeWithText("Copy").performClick()
-        onNodeWithText("DID copied").assertExists()
+        onNodeWithText("Account ID copied").assertExists()
     }
 
     @Test

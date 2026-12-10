@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +30,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
@@ -49,6 +51,7 @@ import io.github.solcott.activitytracker.composeApp.resources.account_section_le
 import io.github.solcott.activitytracker.composeApp.resources.account_section_managed
 import io.github.solcott.activitytracker.composeApp.resources.account_section_sign_in
 import io.github.solcott.activitytracker.composeApp.resources.account_server
+import io.github.solcott.activitytracker.composeApp.resources.account_technical_details
 import io.github.solcott.activitytracker.composeApp.resources.account_title
 import io.github.solcott.activitytracker.composeApp.resources.action_sign_in_again
 import io.github.solcott.activitytracker.composeApp.resources.export_data_keep_open
@@ -59,8 +62,9 @@ import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The Account page (auth/account-page): the account and the server hosting it, whether the sign-in is up to date, where the password and
- * deleting the account live, and sign out, which asks first when work is still pending on this device.
+ * The Account page (auth/account-page): the account and the server hosting it, its DID folded under Technical details, whether the sign-in
+ * is up to date, where the password and deleting the account live, and sign out, which asks first when work is still pending on this
+ * device.
  */
 @CircuitInject(AccountScreen::class, SessionScope::class)
 @Composable
@@ -156,28 +160,32 @@ private fun Identity(state: AccountState) {
     // Compose's newer clipboard API has no common way to build a plain-text entry yet; this one still works on every target.
     @Suppress("DEPRECATION") val clipboard = LocalClipboardManager.current
     var copied by remember { mutableStateOf(false) }
+    var technicalOpen by rememberSaveable { mutableStateOf(false) }
     SettingsCard(stringResource(Res.string.account_section_identity)) {
         AccountHeader(state.avatar, state.accountName, state.handle, Modifier.fillMaxWidth().padding(vertical = 12.dp))
         AppStripDivider()
         AppListRow(stringResource(Res.string.account_handle), summary = state.handle, placement = HighlightPlacement.Fill)
         AppStripDivider()
-        AppListRow(
-            stringResource(Res.string.account_did),
-            summary = state.did,
-            placement = HighlightPlacement.Fill,
-            trailing = {
-                AppSecondaryButton(
-                    onClick = {
-                        clipboard.setText(AnnotatedString(state.did))
-                        copied = true
-                    },
-                ) {
-                    Text(AccountTexts.didCopy(copied).string())
-                }
-            },
-        )
-        AppStripDivider()
         AppListRow(stringResource(Res.string.account_server), summary = state.pdsHost, placement = HighlightPlacement.Fill)
+        AppStripDivider()
+        // The DID, which few athletes need, folded away as the account's ID (auth/account-page).
+        AppSummaryStrip(stringResource(Res.string.account_technical_details), null, technicalOpen, { technicalOpen = !technicalOpen }) {
+            AppListRow(
+                stringResource(Res.string.account_did),
+                summary = state.did,
+                placement = HighlightPlacement.Fill,
+                trailing = {
+                    AppSecondaryButton(
+                        onClick = {
+                            clipboard.setText(AnnotatedString(state.did))
+                            copied = true
+                        },
+                    ) {
+                        Text(AccountTexts.didCopy(copied).string())
+                    }
+                },
+            )
+        }
     }
 }
 

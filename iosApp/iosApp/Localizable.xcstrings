@@ -150,7 +150,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DID"
+            "value" : "Account ID (DID)"
           }
         }
       }
@@ -161,7 +161,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DID copied"
+            "value" : "Account ID copied"
           }
         }
       }
@@ -514,6 +514,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The server hosting your account can't keep private data, so everything you post is public. Signing in again won't change that."
+          }
+        }
+      }
+    },
+    "account_technical_details" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Technical details"
           }
         }
       }
