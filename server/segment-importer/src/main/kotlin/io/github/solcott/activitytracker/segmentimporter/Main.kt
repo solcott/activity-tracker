@@ -72,7 +72,10 @@ Commands:
 stage, publish, publish-sites, publish-paths, handoff and refine act as the importer's service account: set SEGMENT_IMPORTER_IDENTIFIER, SEGMENT_IMPORTER_PASSWORD (an app password)
 and SEGMENT_IMPORTER_PDS_URL, and APPVIEW_URL and APPVIEW_DID unless the AppView is the local one (Gradle's run task gives the local
 one its DID, device mode included). Their repo writes go out in commits of up to 100 records, at most 2,400 commits an hour (under a
-relay's limits for a PDS it doesn't trust) unless SEGMENT_IMPORTER_COMMITS_PER_HOUR says otherwise."""
+relay's limits for a PDS it doesn't trust) unless SEGMENT_IMPORTER_COMMITS_PER_HOUR says otherwise.
+
+Long steps log their progress to stderr: each step's start and how long it took, and every 30 s how many of its items are done and about
+how long is left. SEGMENT_IMPORTER_LOG=debug logs every 5 s with per-step detail; SEGMENT_IMPORTER_LOG=warn turns progress off."""
 
 private val REGION_ID = Regex("[a-z0-9-]{1,64}")
 

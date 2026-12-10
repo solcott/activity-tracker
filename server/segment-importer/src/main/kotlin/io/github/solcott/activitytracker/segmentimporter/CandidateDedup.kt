@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.segmentimporter
 
+import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentSource
 import io.github.solcott.activitytracker.location.SegmentGeometry
 import org.locationtech.jts.geom.Envelope
@@ -14,14 +15,15 @@ import org.locationtech.jts.index.quadtree.Quadtree
  * line is prepared for the test once ([SegmentGeometry.DuplicateLine]), not again for every kept candidate near it.
  */
 internal object CandidateDedup {
-    fun dedup(candidates: List<Candidate>, precedence: DatasetPrecedence = DatasetPrecedence.NONE): List<Candidate> =
-        candidates
+    fun dedup(candidates: List<Candidate>, precedence: DatasetPrecedence = DatasetPrecedence.NONE): List<Candidate> {
+        val progress = ImportProgress.counter("Deduplicating candidates", candidates.size)
+        return candidates
             .groupBy { it.group to it.segmentKind }
-            .values
-            .flatMap { group ->
+            .flatMap { (key, group) ->
                 val kept = mutableListOf<Candidate>()
                 val byStart = Quadtree()
                 for (candidate in group.sortedWith(order(precedence))) {
+                    progress.advance()
                     val start = candidate.points.first()
                     val line = SegmentGeometry.DuplicateLine(candidate.points)
                     val near = byStart.query(NearBox.around(start, SegmentGeometry.DUPLICATE_DISTANCE_M))
@@ -29,8 +31,14 @@ internal object CandidateDedup {
                     kept += candidate
                     byStart.insert(Envelope(start.lng, start.lng, start.lat, start.lat), line)
                 }
+                ImportProgress.detail {
+                    val kind = key.second.takeIf { it != SegmentKind.RUN }?.let { " $it" }.orEmpty()
+                    "Kept ${kept.size} of ${group.size} ${key.first}$kind candidates"
+                }
                 kept
             }
+            .also { progress.finish() }
+    }
 
     /** The order candidates are kept in, the one that wins a pair of duplicates first. */
     fun order(precedence: DatasetPrecedence): Comparator<Candidate> =
