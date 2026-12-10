@@ -1,7 +1,6 @@
 package io.github.solcott.activitytracker.app.club
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,8 +13,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -29,11 +26,9 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
-import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppItemRow
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
+import io.github.solcott.activitytracker.app.ui.adaptive.AppMoreMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
@@ -185,24 +180,17 @@ internal fun LazyListScope.members(state: ClubSettingsState) {
 @Composable
 private fun MemberRow(state: ClubSettingsState, member: ClubMemberView) {
     val changes = state.roleChanges(member)
-    var open by rememberSaveable { mutableStateOf(false) }
     PersonRow(member.actor, onClick = null, badge = ClubSettingsTexts.memberBadge(member, state.viewer)) {
         if (changes.isNotEmpty()) {
-            Box {
-                AppIconButton(AppIcon.More, ClubSettingsTexts.memberActions(member).string(), onClick = { open = true })
-                AppMenu(
-                    expanded = open,
-                    onDismiss = { open = false },
-                    items =
-                        changes
-                            .map { change ->
-                                AppMenuItem(ClubSettingsTexts.roleChange(change).string(), destructive = change == ClubRoleChange.Remove) {
-                                    state.eventSink(ClubSettingsEvent.ChangeRole(member.actor.did.value, change))
-                                }
-                            }
-                            .toImmutableList(),
-                )
-            }
+            val items =
+                changes
+                    .map { change ->
+                        AppMenuItem(ClubSettingsTexts.roleChange(change).string(), destructive = change == ClubRoleChange.Remove) {
+                            state.eventSink(ClubSettingsEvent.ChangeRole(member.actor.did.value, change))
+                        }
+                    }
+                    .toImmutableList()
+            AppMoreMenu(ClubSettingsTexts.memberActions(member).string(), items)
         }
     }
 }
@@ -234,23 +222,16 @@ internal fun ColumnScope.RuleRows(state: ClubSettingsState) {
 
 @Composable
 private fun RuleMenu(state: ClubSettingsState, uri: String, first: Boolean, last: Boolean) {
-    var open by rememberSaveable { mutableStateOf(false) }
     val up = stringResource(Res.string.club_settings_move_up)
     val down = stringResource(Res.string.club_settings_move_down)
     val delete = stringResource(Res.string.club_settings_delete_rule)
-    Box {
-        AppIconButton(AppIcon.More, null, onClick = { open = true }, enabled = state.canAct && !state.saving)
-        AppMenu(
-            expanded = open,
-            onDismiss = { open = false },
-            items = buildList {
-                    if (!first) add(AppMenuItem(up) { state.eventSink(ClubSettingsEvent.MoveRule(uri, up = true)) })
-                    if (!last) add(AppMenuItem(down) { state.eventSink(ClubSettingsEvent.MoveRule(uri, up = false)) })
-                    add(AppMenuItem(delete, destructive = true) { state.eventSink(ClubSettingsEvent.DeleteRule(uri)) })
-                }
-                    .toImmutableList(),
-        )
+    val items = buildList {
+        if (!first) add(AppMenuItem(up) { state.eventSink(ClubSettingsEvent.MoveRule(uri, up = true)) })
+        if (!last) add(AppMenuItem(down) { state.eventSink(ClubSettingsEvent.MoveRule(uri, up = false)) })
+        add(AppMenuItem(delete, destructive = true) { state.eventSink(ClubSettingsEvent.DeleteRule(uri)) })
     }
+        .toImmutableList()
+    AppMoreMenu(null, items, enabled = state.canAct && !state.saving)
 }
 
 /** The rule sheet: a rule's title and text, with Cancel and Save in its header (design D3). */

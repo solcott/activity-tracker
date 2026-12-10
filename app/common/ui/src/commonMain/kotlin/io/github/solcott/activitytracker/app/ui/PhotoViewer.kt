@@ -20,7 +20,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -45,8 +44,8 @@ import com.github.panpf.zoomimage.CoilZoomAsyncImage
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
+import io.github.solcott.activitytracker.app.ui.adaptive.AppMoreMenu
 import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.detail_more
@@ -119,11 +118,7 @@ fun <T> PhotoViewer(
 /** The "…" menu of what can be done with the photo showing. */
 @Composable
 private fun PhotoMenu(items: ImmutableList<AppMenuItem>) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        AppIconButton(AppIcon.More, stringResource(Res.string.detail_more), onClick = { open = true }, tint = Color.White)
-        AppMenu(expanded = open, onDismiss = { open = false }, items = items)
-    }
+    AppMoreMenu(stringResource(Res.string.detail_more), items, tint = Color.White)
 }
 
 @Composable

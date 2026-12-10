@@ -16,8 +16,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,9 +49,8 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDestructiveButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppHighlight
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
+import io.github.solcott.activitytracker.app.ui.adaptive.AppMoreMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppNotice
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
@@ -348,7 +345,6 @@ private fun Subject(subject: ReviewSubject) {
 private fun AnswerBar(state: ClubReviewState, endInset: Dp) {
     val send = state.eventSink
     val enabled = state.canAnswer
-    var menuOpen by remember { mutableStateOf(false) }
     // Under the review's column only: a wide window's side pane keeps its own ground.
     Row(
         Modifier.fillMaxWidth()
@@ -395,10 +391,7 @@ private fun AnswerBar(state: ClubReviewState, endInset: Dp) {
                         }
                     }
                     .toImmutableList()
-            Box {
-                AppIconButton(AppIcon.More, ClubModerationTexts.more.string(), onClick = { menuOpen = true }, enabled = enabled)
-                AppMenu(expanded = menuOpen, onDismiss = { menuOpen = false }, items = items)
-            }
+            AppMoreMenu(ClubModerationTexts.more.string(), items, enabled = enabled)
         }
     }
 }

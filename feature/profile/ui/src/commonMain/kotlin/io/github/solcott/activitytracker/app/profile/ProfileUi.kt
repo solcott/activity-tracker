@@ -58,8 +58,8 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
+import io.github.solcott.activitytracker.app.ui.adaptive.AppMoreMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
@@ -409,7 +409,6 @@ private fun BlockMuteMenu(
     /** Opens the report sheet; null when Report isn't offered. */
     onReport: (() -> Unit)? = null,
 ) {
-    var open by remember { mutableStateOf(false) }
     var confirming by remember { mutableStateOf(false) }
     val mute = ProfileTexts.mute(muting).string()
     val block = ProfileTexts.block(blocking).string()
@@ -422,10 +421,7 @@ private fun BlockMuteMenu(
             val reportItem = onReport?.let { AppMenuItem(report) { it() } }
             listOfNotNull(muteItem, blockItem.takeIf { offersBlock }, reportItem).toImmutableList()
         }
-    Box(modifier) {
-        AppIconButton(AppIcon.More, ProfileTexts.more.string(), onClick = { open = true })
-        AppMenu(expanded = open, onDismiss = { open = false }, items = items)
-    }
+    AppMoreMenu(ProfileTexts.more.string(), items, modifier)
     if (confirming) {
         BlockConfirmDialog(
             title = ProfileTexts.blockConfirmTitle(AppText.written(name)),

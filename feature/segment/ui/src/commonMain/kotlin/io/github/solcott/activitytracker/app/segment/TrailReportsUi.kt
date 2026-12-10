@@ -31,9 +31,8 @@ import io.github.solcott.activitytracker.app.ui.ClubAvatar
 import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
+import io.github.solcott.activitytracker.app.ui.adaptive.AppMoreMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.errorItem
@@ -130,7 +129,6 @@ private fun ReportPhotos(photos: ImmutableList<PhotoThumb>, onOpen: (Int) -> Uni
 /** The "…" menu: Delete on the viewer's own report, Report (when a labeler is set up) and Block on anyone else's. */
 @Composable
 private fun RowMenu(row: TrailReportRow, state: TrailReportsState) {
-    var open by remember { mutableStateOf(false) }
     var confirmingBlock by remember { mutableStateOf(false) }
     val send = state.eventSink
     val delete = stringResource(Res.string.trail_report_delete)
@@ -148,10 +146,7 @@ private fun RowMenu(row: TrailReportRow, state: TrailReportsState) {
             }
                 .toImmutableList()
         }
-    Box {
-        AppIconButton(AppIcon.More, stringResource(Res.string.detail_more), onClick = { open = true })
-        AppMenu(expanded = open, onDismiss = { open = false }, items = items)
-    }
+    AppMoreMenu(stringResource(Res.string.detail_more), items)
     if (confirmingBlock) {
         BlockConfirmDialog(
             row.blockTitle,

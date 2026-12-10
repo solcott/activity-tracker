@@ -66,9 +66,8 @@ import io.github.solcott.activitytracker.app.ui.MediaMosaicUi
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
+import io.github.solcott.activitytracker.app.ui.adaptive.AppMoreMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppVerticalScrollbar
@@ -127,17 +126,13 @@ fun ActivityDetailUi(state: ActivityDetailState, modifier: Modifier = Modifier) 
 /** The "…" menu on someone else's activity, beside where the owner's [ManageMenu] sits: Report. */
 @Composable
 private fun OthersActivityMenu(state: ActivityDetailPage) {
-    var open by remember { mutableStateOf(false) }
     val report = ActivityPageTexts.report.string()
     val name = shownNameLabel(state.activity.author)
     val items =
         remember(report, state, name) {
             persistentListOf(AppMenuItem(report) { ActivityPageTexts.reportEvent(state, name)?.let(state.reporting.eventSink) })
         }
-    Box {
-        AppIconButton(AppIcon.More, ActivityPageTexts.more.string(), onClick = { open = true })
-        AppMenu(expanded = open, onDismiss = { open = false }, items = items)
-    }
+    AppMoreMenu(ActivityPageTexts.more.string(), items)
 }
 
 @Composable

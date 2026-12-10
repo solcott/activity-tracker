@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.app.detail
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -12,9 +11,8 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
+import io.github.solcott.activitytracker.app.ui.adaptive.AppMoreMenu
 import io.github.solcott.activitytracker.app.ui.string
 import kotlinx.collections.immutable.toImmutableList
 
@@ -27,7 +25,6 @@ internal fun ManageMenu(page: ActivityDetailPage, modifier: Modifier = Modifier)
     val manage = page.manage ?: return
     val export = page.export
     val eventSink = page.eventSink
-    var open by remember { mutableStateOf(false) }
     var confirming by remember { mutableStateOf(false) }
     var exporting by remember { mutableStateOf(false) }
     var splitting by remember { mutableStateOf(false) }
@@ -49,15 +46,7 @@ internal fun ManageMenu(page: ActivityDetailPage, modifier: Modifier = Modifier)
                 }
             }
             .toImmutableList()
-    Box(modifier) {
-        AppIconButton(
-            AppIcon.More,
-            ActivityPageTexts.more.string(),
-            onClick = { open = true },
-            enabled = ActivityPageTexts.menuEnabled(manage),
-        )
-        AppMenu(expanded = open, onDismiss = { open = false }, items = items)
-    }
+    AppMoreMenu(ActivityPageTexts.more.string(), items, modifier, enabled = ActivityPageTexts.menuEnabled(manage))
     // A combined activity's members can go with it or stay, like a main activity's recordings.
     if (confirming) ConfirmDelete(manage, eventSink, onDismiss = { confirming = false })
     if (splitting) {

@@ -1,7 +1,6 @@
 package io.github.solcott.activitytracker.app.gear
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,10 +28,8 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppAddRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCheckbox
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDatePickerDialog
-import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
+import io.github.solcott.activitytracker.app.ui.adaptive.AppMoreMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
@@ -247,33 +244,12 @@ private fun ComponentRow(
 /** Unmount and Replace for a component mounted now. */
 @Composable
 private fun ComponentMenu(component: GearComponent, enabled: Boolean, send: (GearEvent) -> Unit) {
-    var open by remember { mutableStateOf(false) }
     val uri = component.gear.uri.value
     val unmount = stringResource(Res.string.gear_component_unmount)
     val replace = stringResource(Res.string.gear_component_replace)
-    Box {
-        AppIconButton(
-            AppIcon.More,
-            GearPageTexts.componentActions(component).string(),
-            { open = true },
-            enabled = enabled,
-        )
-        AppMenu(
-            expanded = open,
-            onDismiss = { open = false },
-            items =
-                persistentListOf(
-                    AppMenuItem(replace) {
-                        open = false
-                        send(GearEvent.Replace(uri))
-                    },
-                    AppMenuItem(unmount) {
-                        open = false
-                        send(GearEvent.Unmount(uri))
-                    },
-                ),
-        )
-    }
+    val items =
+        persistentListOf(AppMenuItem(replace) { send(GearEvent.Replace(uri)) }, AppMenuItem(unmount) { send(GearEvent.Unmount(uri)) })
+    AppMoreMenu(GearPageTexts.componentActions(component).string(), items, enabled = enabled)
 }
 
 /** The owner's items that can be mounted here, to tap one; New item adds one first. */

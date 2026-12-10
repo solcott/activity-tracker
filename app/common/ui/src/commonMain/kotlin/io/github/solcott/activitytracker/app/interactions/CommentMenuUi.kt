@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.app.interactions
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -10,9 +9,8 @@ import androidx.compose.ui.Modifier
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
+import io.github.solcott.activitytracker.app.ui.adaptive.AppMoreMenu
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.lexicon.AtUri
 import kotlinx.collections.immutable.ImmutableSet
@@ -28,7 +26,6 @@ fun CommentMenu(
     modifier: Modifier = Modifier,
     onReport: () -> Unit = {},
 ) {
-    var open by remember { mutableStateOf(false) }
     var confirming by remember { mutableStateOf<CommentAction?>(null) }
     val delete = CommentsTexts.label(CommentAction.Delete).string()
     val hide = CommentsTexts.label(CommentAction.Hide).string()
@@ -53,10 +50,7 @@ fun CommentMenu(
                 }
                 .toImmutableList()
         }
-    Box(modifier) {
-        AppIconButton(AppIcon.More, CommentsTexts.more.string(), onClick = { open = true })
-        AppMenu(expanded = open, onDismiss = { open = false }, items = items)
-    }
+    AppMoreMenu(CommentsTexts.more.string(), items, modifier)
     val asking = confirming
     val confirmation = asking?.let { CommentsTexts.confirmation(it, AppText.written(author)) }
     if (asking != null && confirmation != null) {

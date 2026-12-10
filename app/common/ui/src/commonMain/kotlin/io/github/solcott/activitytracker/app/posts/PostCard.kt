@@ -18,7 +18,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -43,9 +42,8 @@ import io.github.solcott.activitytracker.app.ui.VisibilityBadge
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCardColors
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
+import io.github.solcott.activitytracker.app.ui.adaptive.AppMoreMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
@@ -210,22 +208,8 @@ private fun Actions(
 /** The post's ⋯: Report on someone else's post, Delete on the viewer's own quote. */
 @Composable
 private fun PostMenu(content: PostCardContent, onEvent: (PostEvent) -> Unit) {
-    Box {
-        var open by remember { mutableStateOf(false) }
-        AppIconButton(AppIcon.More, PostCardContent.more().string(), onClick = { open = true })
-        val label = content.menuItem().string()
-        AppMenu(
-            expanded = open,
-            onDismiss = { open = false },
-            items =
-                persistentListOf(
-                    AppMenuItem(label) {
-                        open = false
-                        onEvent(content.menuEvent())
-                    },
-                ),
-        )
-    }
+    val label = content.menuItem().string()
+    AppMoreMenu(PostCardContent.more().string(), persistentListOf(AppMenuItem(label) { onEvent(content.menuEvent()) }))
 }
 
 /**

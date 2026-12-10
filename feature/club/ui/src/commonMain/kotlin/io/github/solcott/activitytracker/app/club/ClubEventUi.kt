@@ -21,8 +21,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,11 +51,10 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppItemRow
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
+import io.github.solcott.activitytracker.app.ui.adaptive.AppMoreMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
@@ -364,7 +361,6 @@ private fun AddToCalendar(state: ClubEventState, modifier: Modifier = Modifier) 
 @Composable
 private fun EventMenu(state: ClubEventState) {
     if (!state.offersEdit) return
-    var open by remember { mutableStateOf(false) }
     val send = state.eventSink
     val edit = stringResource(Res.string.club_event_edit)
     val cancel = stringResource(Res.string.club_event_cancel)
@@ -376,10 +372,7 @@ private fun EventMenu(state: ClubEventState) {
                 AppMenuItem(delete, destructive = true) { send(ClubEventEvent.Ask(ClubEventConfirm.Delete)) },
             )
             .toImmutableList()
-    Box {
-        AppIconButton(AppIcon.More, stringResource(Res.string.club_event_menu), onClick = { open = true }, enabled = !state.acting)
-        AppMenu(expanded = open, onDismiss = { open = false }, items = items)
-    }
+    AppMoreMenu(stringResource(Res.string.club_event_menu), items, enabled = !state.acting)
 }
 
 /**

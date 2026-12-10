@@ -16,8 +16,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,9 +46,8 @@ import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
+import io.github.solcott.activitytracker.app.ui.adaptive.AppMoreMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
@@ -133,13 +130,9 @@ fun ClubThreadUi(state: ClubThreadState, modifier: Modifier = Modifier) {
 private fun ThreadMenu(page: ClubThreadPage, send: (ClubThreadEvent) -> Unit) {
     val menu = page.menuOptions
     if (menu.isEmpty()) return
-    var open by remember { mutableStateOf(false) }
     val items =
         menu.map { option -> AppMenuItem(option.label.string(), destructive = option.destructive) { send(option.event) } }.toImmutableList()
-    Box {
-        AppIconButton(AppIcon.More, stringResource(Res.string.club_thread_menu), onClick = { open = true }, enabled = !page.acting)
-        AppMenu(expanded = open, onDismiss = { open = false }, items = items)
-    }
+    AppMoreMenu(stringResource(Res.string.club_thread_menu), items, enabled = !page.acting)
 }
 
 /**
