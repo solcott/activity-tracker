@@ -41,6 +41,7 @@ import io.github.solcott.activitytracker.app.ui.errorItem
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_cancel
+import io.github.solcott.activitytracker.composeApp.resources.action_save
 import io.github.solcott.activitytracker.composeApp.resources.club_app_access_off
 import io.github.solcott.activitytracker.composeApp.resources.club_app_access_off_body
 import io.github.solcott.activitytracker.composeApp.resources.club_app_access_off_title
@@ -57,7 +58,6 @@ import io.github.solcott.activitytracker.composeApp.resources.club_settings_move
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_move_up
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_rule_text
 import io.github.solcott.activitytracker.composeApp.resources.club_settings_rule_title
-import io.github.solcott.activitytracker.composeApp.resources.club_settings_save
 import io.github.solcott.activitytracker.data.clubs.ClubJoinRequest
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberView
 import kotlinx.collections.immutable.persistentListOf
@@ -242,7 +242,7 @@ private fun RuleSheet(state: ClubSettingsState) {
             title = ClubSettingsTexts.ruleSheetTitle(editing = state.editingRule != null).string(),
             cancelLabel = stringResource(Res.string.action_cancel),
             onCancel = { state.eventSink(ClubSettingsEvent.CancelRuleEdit) },
-            confirmLabel = stringResource(Res.string.club_settings_save),
+            confirmLabel = stringResource(Res.string.action_save),
             onConfirm = { state.eventSink(ClubSettingsEvent.SaveRule) },
             confirmEnabled = state.canAct && state.canSaveRule,
         )

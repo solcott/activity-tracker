@@ -20,6 +20,6 @@ plugins {
     id("activitytracker.lint")
 }
 
-tasks.named(LifecycleBasePlugin.CHECK_TASK_NAME) { dependsOn(gradle.includedBuild("build-logic").task(":convention:ktfmtCheck")) }
+addToCheck(gradle.includedBuild("build-logic").task(":convention:ktfmtCheck"))
 
 tasks.named(FORMAT_TASK_NAME) { dependsOn(gradle.includedBuild("build-logic").task(":convention:ktfmtFormat")) }

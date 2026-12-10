@@ -69,12 +69,12 @@ import io.github.solcott.activitytracker.app.ui.pagedRefreshStatus
 import io.github.solcott.activitytracker.app.ui.rememberFileHandOff
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
+import io.github.solcott.activitytracker.composeApp.resources.action_edit
 import io.github.solcott.activitytracker.composeApp.resources.allDrawableResources
 import io.github.solcott.activitytracker.composeApp.resources.club_event_cancel
 import io.github.solcott.activitytracker.composeApp.resources.club_event_choose_group
 import io.github.solcott.activitytracker.composeApp.resources.club_event_delete
 import io.github.solcott.activitytracker.composeApp.resources.club_event_directions
-import io.github.solcott.activitytracker.composeApp.resources.club_event_edit
 import io.github.solcott.activitytracker.composeApp.resources.club_event_keep
 import io.github.solcott.activitytracker.composeApp.resources.club_event_menu
 import io.github.solcott.activitytracker.composeApp.resources.club_event_pace_groups
@@ -362,7 +362,7 @@ private fun AddToCalendar(state: ClubEventState, modifier: Modifier = Modifier) 
 private fun EventMenu(state: ClubEventState) {
     if (!state.offersEdit) return
     val send = state.eventSink
-    val edit = stringResource(Res.string.club_event_edit)
+    val edit = stringResource(Res.string.action_edit)
     val cancel = stringResource(Res.string.club_event_cancel)
     val delete = stringResource(Res.string.club_event_delete)
     val items =

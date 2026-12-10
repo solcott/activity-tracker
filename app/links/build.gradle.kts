@@ -11,30 +11,9 @@ kotlin {
             api(libs.circuit.runtime)
 
             implementation(projects.appCommonApi)
-            implementation(projects.featureClubApi)
-            implementation(projects.featureCommentsApi)
-            implementation(projects.featureDetailApi)
-            implementation(projects.featureDivesiteApi)
-            implementation(projects.featureEditApi)
-            implementation(projects.featureFeedApi)
-            implementation(projects.featureGearApi)
-            implementation(projects.featureInboxApi)
-            implementation(projects.featureInvitesApi)
-            implementation(projects.featureLoginApi)
-            implementation(projects.featureMapApi)
-            implementation(projects.featureMediaApi)
-            implementation(projects.featureModerationApi)
-            implementation(projects.featurePostApi)
-            implementation(projects.featureProfileApi)
-            implementation(projects.featureRecordApi)
-            implementation(projects.featureSearchApi)
-            implementation(projects.featureSegmentApi)
-            implementation(projects.featureSensorsApi)
-            implementation(projects.featureSettingsApi)
-            implementation(projects.featureTrimApi)
-            implementation(projects.featureUploadsApi)
+            // Every feature's contracts but the two with no screen a link opens: the feed filter bar and the report sheet are sub-screens.
+            featureModules(FeatureModuleKind.API, except = setOf("feedfilter", "report")).forEach { implementation(project(it)) }
             implementation(libs.ktor.http)
         }
-        jvmTest.dependencies { implementation(libs.kotlinx.coroutines.test) }
     }
 }

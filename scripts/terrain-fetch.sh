@@ -7,7 +7,7 @@
 #
 #   scripts/terrain-fetch.sh <region | west,south,east,north> [--zoom N] [--out DIR]
 #
-# A region is a preset in scripts/segment-regions/<region>.conf. The default output folder is build/terrain. Needs curl.
+# A region is a preset in scripts/segment-regions/<region>.conf. The default output folder is build/terrain. Needs curl 7.83 or later.
 set -euo pipefail
 
 usage() {
@@ -73,15 +73,31 @@ read -r x0 x1 y0 y1 <<<"$tiles"
 count=$(((x1 - x0 + 1) * (y1 - y0 + 1)))
 echo "Fetching $count tiles at zoom $zoom into $out"
 
-fetched=0
+# One curl fetches the missing tiles, 8 at a time, each to a .part file beside its target, moved into place below once complete.
+config=$(mktemp)
+trap 'rm -f "$config"' EXIT
+quote() {
+  local s=${1//\\/\\\\}
+  printf '"%s"' "${s//\"/\\\"}"
+}
+parts=()
 for ((x = x0; x <= x1; x++)); do
   mkdir -p "$out/$zoom/$x"
   for ((y = y0; y <= y1; y++)); do
     tile="$out/$zoom/$x/$y.png"
     [[ -s "$tile" ]] && continue
-    curl -fsS --retry 3 -o "$tile.part" "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/$zoom/$x/$y.png"
-    mv "$tile.part" "$tile"
-    fetched=$((fetched + 1))
+    printf 'url = %s\noutput = %s\n' "$(quote "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/$zoom/$x/$y.png")" \
+      "$(quote "$tile.part")" >>"$config"
+    parts+=("$tile.part")
   done
 done
+status=0
+((${#parts[@]} == 0)) || curl -fsS --retry 3 --parallel --parallel-max 8 --remove-on-error -K "$config" || status=$?
+fetched=0
+for part in ${parts[@]+"${parts[@]}"}; do
+  [[ -s "$part" ]] || continue
+  mv "$part" "${part%.part}"
+  fetched=$((fetched + 1))
+done
 echo "Fetched $fetched new tiles; $out holds $(find "$out/$zoom" -name '*.png' | wc -l | tr -d ' ') at zoom $zoom"
+exit "$status"

@@ -11,7 +11,6 @@ import org.gradle.api.tasks.testing.Test
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.withType
-import org.gradle.language.base.plugins.LifecycleBasePlugin
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
 
 /**
@@ -77,7 +76,7 @@ class QualityConventionPlugin : Plugin<Project> {
                     )
                 }
             // Detekt only wires the plain task into check; the type-resolution ones find what it can't (`!!`, unused properties).
-            plugins.withType<LifecycleBasePlugin> { tasks.named(LifecycleBasePlugin.CHECK_TASK_NAME) { dependsOn(detektAll) } }
+            addToCheck(detektAll)
 
             // CI keeps only the console: without the message, a Turbine timeout and a wrong value both read "AssertionError at Test.kt:N".
             tasks.withType<AbstractTestTask>().configureEach { testLogging.exceptionFormat = TestExceptionFormat.FULL }

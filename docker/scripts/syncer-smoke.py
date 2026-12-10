@@ -1,7 +1,8 @@
 """Spike: can a service with its own did:web act as an atproto Spaces syncer on the local PDS?
 
 Run through syncer-smoke.sh, which starts the quick tunnel the stub's did:web and notification endpoint are served through.
-Standard library plus the openssl CLI only. As <name>.test it creates a member-list space and admits the stub DID as a reader;
+Standard library (with atproto_local.py, beside it) plus the openssl CLI only.
+As <name>.test it creates a member-list space and admits the stub DID as a reader;
 then, as the stub, it mints a delegation token and exchanges it with authorizeSpaceSync for a space credential whose request also
 registers the stub for notifications (the Nov 12 alpha): the PDS confirms the registration by calling confirmRegistration on the
 stub, then sends notifySpaceUpdate, both carrying the stub's token and no service auth. It waits for the repoWrite a new record
@@ -26,9 +27,10 @@ import sys
 import tempfile
 import threading
 import time
-import urllib.error
-import urllib.parse
 import urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # run with python3 -I, which leaves this folder off sys.path
+from atproto_local import fail, must, xrpc  # noqa: E402
 
 P256_N = 0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551
 P256_P = 0xFFFFFFFF00000001000000000000000000000000FFFFFFFFFFFFFFFFFFFFFFFF
@@ -47,11 +49,6 @@ COLLECTION = "app.activitytracker.smoke.note"
 
 def log(msg):
     print(msg, flush=True)
-
-
-def fail(msg):
-    print(f"FAIL {msg}", file=sys.stderr, flush=True)
-    sys.exit(1)
 
 
 def b64url(data):
@@ -141,38 +138,6 @@ class P256Key:
         if s > P256_N // 2:
             s = P256_N - s
         return r.to_bytes(32, "big") + s.to_bytes(32, "big")
-
-
-def xrpc(pds, method, verb="GET", params=None, body=None, headers=None, raw=None, content_type=None):
-    """One XRPC call; returns (status, parsed JSON or raw bytes, response headers). Never raises on an HTTP error status."""
-    url = f"{pds}/xrpc/{method}"
-    if params:
-        url += "?" + urllib.parse.urlencode(params)
-    data = None
-    hdrs = dict(headers or {})
-    if body is not None:
-        data = json.dumps(body).encode()
-        hdrs["Content-Type"] = "application/json"
-    elif raw is not None:
-        data = raw
-        hdrs["Content-Type"] = content_type or "application/octet-stream"
-    req = urllib.request.Request(url, data=data, headers=hdrs, method=verb)
-    try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            status, payload, rh = resp.status, resp.read(), dict(resp.headers)
-    except urllib.error.HTTPError as e:
-        status, payload, rh = e.code, e.read(), dict(e.headers)
-    try:
-        return status, json.loads(payload), rh
-    except ValueError:
-        return status, payload, rh
-
-
-def must(result, what):
-    status, payload, _ = result
-    if not 200 <= status < 300:
-        fail(f"{what}: HTTP {status} {str(payload)[:400]}")
-    return payload
 
 
 def http_signature(key, authorization, audience):

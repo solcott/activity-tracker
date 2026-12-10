@@ -80,8 +80,7 @@ object GearPageTexts {
         kind?.let { GearTexts.kind(GearType.known(type), it) } ?: GearTexts.type(type)
 
     private fun dates(from: Instant, to: Instant?, zone: TimeZone): AppText =
-        if (to == null) AppText.named("gear_component_since", day(from, zone))
-        else AppText.named("gear_component_between", day(from, zone), day(to, zone))
+        if (to == null) AppText.named("gear_component_since", day(from, zone)) else AppText.range(day(from, zone), day(to, zone))
 
     private fun day(instant: Instant, zone: TimeZone): AppText = DateText.of(instant.toLocalDateTime(zone).date)
 }

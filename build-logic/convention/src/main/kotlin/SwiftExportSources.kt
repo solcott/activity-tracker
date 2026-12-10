@@ -16,7 +16,6 @@ import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import org.gradle.kotlin.dsl.register
-import org.gradle.language.base.plugins.LifecycleBasePlugin
 
 const val CHECK_SWIFT_EXPORT_SOURCES_TASK_NAME = "checkSwiftExportSources"
 
@@ -75,7 +74,7 @@ class SwiftExportContractConventionPlugin : Plugin<Project> {
                     sourceRoot.set(layout.projectDirectory.asFile.absolutePath)
                     marker.set(layout.buildDirectory.file("swiftExport/sources.txt"))
                 }
-            plugins.withType(LifecycleBasePlugin::class.java) { tasks.named(LifecycleBasePlugin.CHECK_TASK_NAME) { dependsOn(check) } }
+            addToCheck(check)
         }
     }
 }

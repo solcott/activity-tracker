@@ -68,7 +68,7 @@ val checkGeneratedLexiconTypes by
         marker.set(layout.buildDirectory.file("checkGeneratedLexiconTypes/ok"))
     }
 
-tasks.named("check") { dependsOn(checkGeneratedLexiconTypes) }
+addToCheck(checkGeneratedLexiconTypes)
 
 kotlin {
     sourceSets {

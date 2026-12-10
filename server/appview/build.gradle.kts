@@ -52,20 +52,13 @@ fun localStackEnvironment(
     publicUrl: Provider<String>,
     deviceMode: Provider<Boolean>,
     rootDir: File,
+    dockerEnv: DockerEnv,
 ): (Map<String, String>) -> Map<String, String> = { current ->
     val added = linkedMapOf<String, String>()
     fun default(key: String, value: () -> String?) {
         if (key !in current && key !in added) value()?.let { added[key] = it }
     }
-    val dockerEnv = rootDir.resolve("docker/.env")
-    fun fromDockerEnv(key: String): String? =
-        dockerEnv
-            .takeIf { it.isFile }
-            ?.readLines()
-            ?.map(String::trim)
-            ?.firstOrNull { it.startsWith("$key=") }
-            ?.substringAfter('=')
-            ?.takeIf(String::isNotBlank)
+    fun fromDockerEnv(key: String): String? = dockerEnv[key]
 
     default("APPVIEW_PORT") { "8081" }
     default("APPVIEW_PUBLIC_URL") { publicUrl.orNull }
@@ -111,7 +104,7 @@ fun localStackEnvironment(
 }
 
 tasks.named<JavaExec>(ApplicationPlugin.TASK_RUN_NAME) {
-    val localStack = localStackEnvironment(nativeOAuth.effectiveAppviewPublicUrl, nativeOAuth.deviceMode, rootDir)
+    val localStack = localStackEnvironment(nativeOAuth.effectiveAppviewPublicUrl, nativeOAuth.deviceMode, rootDir, nativeOAuth.dockerEnv)
     workingDir = rootDir
     doFirst { with(this as JavaExec) { environment(localStack(environment.mapValues { it.value.toString() })) } }
 }
@@ -120,7 +113,7 @@ tasks.named<JavaExec>(ApplicationPlugin.TASK_RUN_NAME) {
 // daemon stays busy for as long as the AppView runs. JAVA_HOME is the toolchain's, the JDK `run` would use.
 tasks.register("localStackEnv") {
     description = "Writes the AppView's local-stack environment to build/local-stack/appview.env."
-    val localStack = localStackEnvironment(nativeOAuth.effectiveAppviewPublicUrl, nativeOAuth.deviceMode, rootDir)
+    val localStack = localStackEnvironment(nativeOAuth.effectiveAppviewPublicUrl, nativeOAuth.deviceMode, rootDir, nativeOAuth.dockerEnv)
     val javaHome = javaToolchains.launcherFor(java.toolchain).map { it.metadata.installationPath.asFile.path }
     val envFile = layout.buildDirectory.file("local-stack/appview.env")
     doNotTrackState("Reads the caller's environment and docker/.env")
@@ -178,10 +171,8 @@ dependencies {
     implementation(libs.micrometer.registry.prometheus)
     implementation(libs.postgresql)
 
-    testImplementation(kotlin("test"))
     testImplementation(libs.garmin.fit)
     testImplementation(libs.h2)
-    testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.ktor.client.mock)
     testImplementation(libs.ktor.server.test.host)
 }

@@ -15,9 +15,8 @@
           "lng": { "type": "integer", "minimum": -1800000000, "maximum": 1800000000, "description": "The centre's longitude in 1e-7 degrees." },
           "radius": { "type": "integer", "minimum": 25, "maximum": 500, "description": "Meters: a dive whose entry lies within it may visit the site." },
           "source": {
-            "type": "string",
-            "maxLength": 64,
-            "knownValues": ["athlete", "osm", "agency"],
+            "type": "ref",
+            "ref": "app.activitytracker.feed.defs#segmentSource",
             "description": "Where the site came from: an athlete's dive, OpenStreetMap or a public agency's dataset. A site whose source the AppView doesn't know isn't indexed."
           },
           "license": { "type": "string", "maxLength": 64, "description": "The licence of the site's data, as an SPDX identifier such as CC0-1.0 or ODbL-1.0." },

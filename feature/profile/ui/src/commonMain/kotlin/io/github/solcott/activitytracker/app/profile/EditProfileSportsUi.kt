@@ -29,7 +29,7 @@ import io.github.solcott.activitytracker.app.ui.sportTypeList
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_cancel
-import io.github.solcott.activitytracker.composeApp.resources.gear_sports_done
+import io.github.solcott.activitytracker.composeApp.resources.action_done
 import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.stringResource
 
@@ -82,7 +82,7 @@ internal fun SportsField(state: EditProfileState, modifier: Modifier = Modifier)
                     opened?.let { state.eventSink(EditProfileEvent.SetSports(it)) }
                     opened = null
                 },
-                confirmLabel = stringResource(Res.string.gear_sports_done),
+                confirmLabel = stringResource(Res.string.action_done),
                 onConfirm = { opened = null },
             )
             // The limit, in the error colour once it's reached: a tick past it does nothing, so it says why.

@@ -6,8 +6,11 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+# shellcheck source=../../scripts/lib/env-file.sh
+source ../scripts/lib/env-file.sh
 # The console's public address in device mode (GROUP_HOST_CONSOLE_URL in .env), where members' PDSes fetch its client metadata.
-GROUP_HOST_CONSOLE_URL="$(sed -n 's/^GROUP_HOST_CONSOLE_URL=//p' .env 2>/dev/null | tail -1)"
+GROUP_HOST_CONSOLE_URL=""
+[[ -f .env ]] && GROUP_HOST_CONSOLE_URL="$(env_file_get .env GROUP_HOST_CONSOLE_URL)"
 dir="$(mktemp -d)"
 trap 'rm -rf "$dir"' EXIT
 docker compose cp group-host:/app/. "$dir/"

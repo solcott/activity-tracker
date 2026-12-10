@@ -13,7 +13,6 @@ import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.TaskAction
 import org.gradle.kotlin.dsl.register
-import org.gradle.language.base.plugins.LifecycleBasePlugin
 
 // The iOS app draws every screen natively and ships no Compose UI (ui/ios-native-shell). Presenters still run on the Compose runtime,
 // which stays; what may not reach an iOS build is below.
@@ -128,7 +127,7 @@ internal fun Project.registerIosDependencyCheck() {
                 }
             marker.set(layout.buildDirectory.file("iosDependencies/check.txt"))
         }
-    plugins.withType(LifecycleBasePlugin::class.java) { tasks.named(LifecycleBasePlugin.CHECK_TASK_NAME) { dependsOn(check) } }
+    addToCheck(check)
 }
 
 /** Fails on each entry of [forbidden]: a component kept out of iOS that an iOS configuration resolves, with the path that brought it. */

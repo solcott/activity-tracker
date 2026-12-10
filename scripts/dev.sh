@@ -26,6 +26,10 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
+# shellcheck source=lib/env-file.sh
+source scripts/lib/env-file.sh
+# shellcheck source=lib/keys.sh
+source scripts/lib/keys.sh
 
 STATE_DIR="$ROOT/.dev"
 COMPOSE=(docker compose -f docker/compose.yaml)
@@ -61,14 +65,11 @@ die() {
 
 http_code() { curl -s -o /dev/null -m "${2:-5}" -w '%{http_code}' "$1" 2>/dev/null || true; }
 
-# Polls until `http_code URL` is 2xx. Args: url, timeout seconds, label.
+# Retries a GET every 2 s until it answers 2xx. Args: url, timeout seconds, label.
 wait_http() {
-  local url=$1 timeout=$2 label=$3 waited=0
-  until [[ $(http_code "$url") == 2* ]]; do
-    ((waited >= timeout)) && return 1
-    sleep 2
-    waited=$((waited + 2))
-  done
+  local url=$1 timeout=$2 label=$3
+  curl -fs -o /dev/null -m 5 --retry $((timeout / 2)) --retry-delay 2 --retry-all-errors --retry-max-time "$timeout" "$url" ||
+    return 1
   ok "$label"
 }
 
@@ -91,16 +92,10 @@ device_host_source() {
 }
 sibling() { echo "$1-$2"; }
 
-env_value() { sed -nE "s/^$1=(.*)$/\1/p" docker/.env | tail -1; }
+env_value() { env_file_get docker/.env "$1"; }
 
 # Sets KEY=VALUE in docker/.env, replacing an existing line.
-set_env() {
-  if grep -q "^$1=" docker/.env; then
-    sed -i.bak "s|^$1=.*|$1=$2|" docker/.env && rm docker/.env.bak
-  else
-    printf '\n%s=%s\n' "$1" "$2" >>docker/.env
-  fi
-}
+set_env() { env_file_set docker/.env "$1" "$2"; }
 
 # The PDS hostname the shared stack runs under (empty for localhost). Every checkout drives the same compose project, so
 # the PDS container says which hostname its volumes were made under; this checkout's docker/.env may be a stale copy, and
@@ -193,12 +188,9 @@ ensure_docker() {
   wait_http "http://localhost:2470/xrpc/_health" 180 "relay :2470" || die "relay not healthy; see: ${COMPOSE[*]} logs relay"
   wait_http "http://localhost:2600/xrpc/_health" 120 "group host :2600" ||
     die "group host not healthy; see: ${COMPOSE[*]} logs group-host"
-  local waited=0
-  until "${COMPOSE[@]}" exec -T appview-db pg_isready -U appview >/dev/null 2>&1; do
-    ((waited >= 60)) && die "AppView Postgres not ready; see: ${COMPOSE[*]} logs appview-db"
-    sleep 2
-    waited=$((waited + 2))
-  done
+  # Already up: this only waits for its pg_isready healthcheck. Named alone, as it has no dependencies or one-shot dependents.
+  "${COMPOSE[@]}" up -d --wait --wait-timeout 60 appview-db >/dev/null 2>&1 ||
+    die "AppView Postgres not ready; see: ${COMPOSE[*]} logs appview-db"
   ok "AppView Postgres :5433"
 }
 
@@ -211,13 +203,9 @@ ensure_lexicons() {
   step "Lexicon authority"
   local did current
   did=$(docker/scripts/publish-lexicons.sh 2> >(sed 's/^/    /' >&2)) || die "publishing lexicons failed"
-  current=$(sed -nE 's/^PDS_LEXICON_AUTHORITY_DID=(.*)$/\1/p' docker/.env)
+  current=$(env_value PDS_LEXICON_AUTHORITY_DID)
   if [[ $current != "$did" ]]; then
-    if grep -q '^PDS_LEXICON_AUTHORITY_DID=' docker/.env; then
-      sed -i.bak "s|^PDS_LEXICON_AUTHORITY_DID=.*|PDS_LEXICON_AUTHORITY_DID=$did|" docker/.env && rm docker/.env.bak
-    else
-      printf '\nPDS_LEXICON_AUTHORITY_DID=%s\n' "$did" >>docker/.env
-    fi
+    set_env PDS_LEXICON_AUTHORITY_DID "$did"
     # Not `up -d pds`: the relay and Jetstream share the PDS's network namespace, and only a full `up`
     # recreates them along with it.
     "${COMPOSE[@]}" up -d --remove-orphans
@@ -238,7 +226,7 @@ ensure_lexicons() {
 ensure_labeler() {
   step "Labeler (Ozone)"
   local did previous
-  previous=$(sed -nE 's/^OZONE_SERVER_DID=(.*)$/\1/p' docker/.env)
+  previous=$(env_value OZONE_SERVER_DID)
   did=$(docker/scripts/setup-labeler.sh 2> >(grep -v '^ Container ' | sed 's/^/    /' >&2)) || die "labeler setup failed"
   [[ $did != "$previous" ]] && RESTART_APPVIEW=1
   ok "moderation.test ($did), Ozone http://localhost:3010"
@@ -284,18 +272,8 @@ ensure_signing_key() {
     return
   fi
   local key
-  # The private scalar from openssl's text dump: hex pairs after "priv:", left-padded to 32 bytes.
-  key=$(openssl ecparam -name prime256v1 -genkey -noout | openssl ec -text -noout 2>/dev/null |
-    sed -n '/^priv:/,/^pub:/p' | grep -v -e '^priv:' -e '^pub:' | tr -d ' :\n')
-  # Padded before trimming: openssl prints 31 bytes for a scalar whose top byte is 0, and `${key: -64}` of a shorter string is empty.
-  key=$(printf '%064s' "$key" | tr ' ' 0)
-  key=${key: -64}
-  [[ $key =~ ^[0-9a-f]{64}$ && $key =~ [1-9a-f] ]] || die "couldn't generate a P-256 key with openssl"
-  if grep -q '^APPVIEW_SIGNING_KEY=' docker/.env; then
-    sed -i.bak "s|^APPVIEW_SIGNING_KEY=.*|APPVIEW_SIGNING_KEY=$key|" docker/.env && rm docker/.env.bak
-  else
-    printf '\nAPPVIEW_SIGNING_KEY=%s\n' "$key" >>docker/.env
-  fi
+  key=$(ec_private_hex prime256v1) || die "couldn't generate a P-256 key with openssl"
+  set_env APPVIEW_SIGNING_KEY "$key"
   RESTART_APPVIEW=1
   ok "generated APPVIEW_SIGNING_KEY into docker/.env (the AppView restarts to pick it up)"
 }
@@ -350,7 +328,7 @@ ensure_app_links() {
 running_tunnel_host() {
   local port host
   for port in "${METRICS_PORTS[@]}"; do
-    host=$(curl -s -m 2 "http://127.0.0.1:$port/quicktunnel" 2>/dev/null | sed -nE 's/.*"hostname":"([^"]+)".*/\1/p')
+    host=$(curl -s -m 2 "http://127.0.0.1:$port/quicktunnel" 2>/dev/null | jq -r '.hostname // empty' 2>/dev/null || true)
     if [[ -n $host ]]; then
       echo "$host"
       return
@@ -649,8 +627,7 @@ gradle_client_pids() { pgrep -f "$ROOT/gradle/wrapper/gradle-wrapper.jar :server
 
 # The client_id the running AppView advertises, which is derived from the URL it started with.
 served_client_id() {
-  curl -s -m 3 "http://localhost:$APPVIEW_PORT/oauth/client-metadata.json" 2>/dev/null |
-    sed -nE 's/.*"client_id":"([^"]+)".*/\1/p'
+  curl -s -m 3 "http://localhost:$APPVIEW_PORT/oauth/client-metadata.json" 2>/dev/null | jq -r '.client_id // empty' 2>/dev/null || true
 }
 
 stop_appview() {

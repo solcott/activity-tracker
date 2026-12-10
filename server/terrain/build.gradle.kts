@@ -6,6 +6,4 @@ dependencies {
     // Polyline sampling, smoothing and gain and loss, shared with clients.
     api(projects.coreLocation)
     implementation(libs.caffeine)
-
-    testImplementation(kotlin("test"))
 }

@@ -9,8 +9,8 @@ plugins {
 // the tabs). Compose runtime and no UI, like a presenter module, and it sees features only through their API modules: it gets
 // presenters from the app's graph, never from a module it depends on (dev/module-boundaries).
 kotlin {
-    // SubCircuit is experimental, opted in module-wide as in the feature conventions: the host runs sub-screens' presenters.
-    compilerOptions { optIn.add("com.slack.circuit.subcircuit.ExperimentalSubCircuitApi") }
+    // The host runs sub-screens' presenters.
+    optInSubCircuit()
     sourceSets {
         commonMain.dependencies {
             api(projects.appCommonApi)

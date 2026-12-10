@@ -160,11 +160,7 @@ object ClubModerationTexts {
     /** One earlier answer: "1 report kept · Nov 30". */
     fun historyLine(entry: ReviewHistoryEntry, zone: TimeZone): AppText {
         val date = entry.at.toLocalDateTime(zone).date
-        return AppText.named(
-            "club_review_history_line",
-            AppText.count(outcomeName(entry.outcome), entry.reports),
-            DateText.monthDay(date.month.number, date.day),
-        )
+        return AppText.dotted(AppText.count(outcomeName(entry.outcome), entry.reports), DateText.monthDay(date.month.number, date.day))
     }
 
     private fun outcomeName(outcome: ReviewOutcome): String =
@@ -268,12 +264,7 @@ object ClubModerationTexts {
     /** Under All reviewed: "3 answered · 1 skipped", or "3 answered". */
     fun doneSummary(answered: Int, skipped: Int): AppText =
         if (skipped == 0) AppText.count("club_review_answered", answered)
-        else
-            AppText.named(
-                "club_review_answered_skipped",
-                AppText.count("club_review_answered", answered),
-                AppText.count("club_review_skipped", skipped),
-            )
+        else AppText.dotted(AppText.count("club_review_answered", answered), AppText.count("club_review_skipped", skipped))
 
     /** The confirmation's Confirm button, named for its answer. */
     fun confirmButton(answer: ReviewAnswer): AppText = answer(answer)

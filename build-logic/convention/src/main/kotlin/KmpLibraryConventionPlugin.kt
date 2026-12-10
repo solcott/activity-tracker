@@ -61,7 +61,7 @@ internal fun Project.applyKmpLibrary(ios: Boolean) {
             namespace = derivedNamespace
             compileSdk { fromCatalog(this@applyKmpLibrary) }
             minSdk = libs.version("android-minSdk").toInt()
-            compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+            compilerOptions { jvmTarget.set(JvmTarget.fromTarget("$ANDROID_BYTECODE_LEVEL")) }
             // Host tests only where there is Android-only code for them to run against. Elsewhere they would repeat the
             // JVM run of commonTest over the same code, at the cost of a compilation, its lint analysis and a detekt pass.
             if (hasSourceSetDir("androidMain") || hasSourceSetDir("androidHostTest")) withHostTest {}
@@ -137,12 +137,9 @@ internal fun Project.applyKmpLibrary(ios: Boolean) {
             implementation(libs.findLibrary("kotlinx-coroutines-test").get())
         }
 
-        compilerOptions {
-            freeCompilerArgs.addAll(
-                "-Xexpect-actual-classes",
-                OPT_IN_EXPERIMENTAL_TIME,
-                "-opt-in=kotlin.uuid.ExperimentalUuidApi",
-            )
-        }
+        compilerOptions { freeCompilerArgs.addAll(KMP_COMPILER_ARGS) }
     }
 }
+
+/** Every KMP module's compiler arguments: expect/actual classes and the repo-wide opt-ins. */
+internal val KMP_COMPILER_ARGS = listOf("-Xexpect-actual-classes", OPT_IN_EXPERIMENTAL_TIME, "-opt-in=kotlin.uuid.ExperimentalUuidApi")

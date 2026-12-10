@@ -29,6 +29,28 @@ SELECT to_char(to_timestamp(ms / 1000.0) AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:
 CREATE FUNCTION pg_temp.space(i int, skey text) RETURNS text LANGUAGE sql IMMUTABLE AS $$
 SELECT 'at:space/' || pg_temp.did(i) || '/app.activitytracker.space.athlete/' || skey $$;
 
+-- Athlete i's record at collection/rkey.
+CREATE FUNCTION pg_temp.uri(i int, collection text, rkey text) RETURNS text LANGUAGE sql IMMUTABLE AS $$
+SELECT 'at://' || pg_temp.did(i) || '/' || collection || '/' || rkey $$;
+
+-- Where athlete i's row of this tier is stored: the repo when it's public, else their space skey (by default the tier's own).
+CREATE FUNCTION pg_temp.origin(i int, tier text, skey text DEFAULT NULL) RETURNS text LANGUAGE sql IMMUTABLE AS $$
+SELECT CASE WHEN tier = 'public' THEN 'repo' ELSE pg_temp.space(i, coalesce(skey, tier)) END $$;
+
+-- An activity's sport and tier from a uniform random r: 45/35/7/8/5% run, ride, swim, hike, walk; 70/15/10/5% public, followers,
+-- mutuals, Only me.
+CREATE FUNCTION pg_temp.sport(r double precision) RETURNS text LANGUAGE sql IMMUTABLE AS $$
+SELECT CASE WHEN r < 0.45 THEN 'run' WHEN r < 0.80 THEN 'ride' WHEN r < 0.87 THEN 'swim' WHEN r < 0.95 THEN 'hike' ELSE 'walk' END $$;
+
+CREATE FUNCTION pg_temp.tier(r double precision) RETURNS text LANGUAGE sql IMMUTABLE AS $$
+SELECT CASE WHEN r < 0.70 THEN 'public' WHEN r < 0.85 THEN 'followers' WHEN r < 0.95 THEN 'mutuals' ELSE 'self' END $$;
+
+-- An activity's distance in metres at a random plausible speed for its sport. Volatile, and plain SQL so it's inlined: random() runs
+-- once per row, in the branch that matches, as it did written out.
+CREATE FUNCTION pg_temp.distance(sport text, elapsed bigint) RETURNS bigint LANGUAGE sql VOLATILE AS $$
+SELECT (elapsed * 0.9 * CASE sport WHEN 'run' THEN 2.6 + random() * 1.2 WHEN 'ride' THEN 6 + random() * 3
+                               WHEN 'swim' THEN 0.6 + random() * 0.3 ELSE 1.1 + random() * 0.4 END)::bigint $$;
+
 -- step: actors
 -- Popular athletes are the lowest numbers; 2% of the rest approve followers.
 INSERT INTO actors (did, handle, display_name, description, indexed_at, follow_policy, handle_check_due_at, profile_created_at,
@@ -76,7 +98,7 @@ RESET enable_hashagg;
 DROP TABLE lt_follow;
 ANALYZE lt_f;
 INSERT INTO follows (uri, author_did, subject_did, created_at, indexed_at)
-SELECT 'at://' || pg_temp.did(author) || '/app.activitytracker.graph.follow/' || pg_temp.tid(subject::bigint * 1024 + 7),
+SELECT pg_temp.uri(author, 'app.activitytracker.graph.follow', pg_temp.tid(subject::bigint * 1024 + 7)),
        pg_temp.did(author), pg_temp.did(subject), c, c + 2000
 FROM (SELECT author, subject, {{NOW}} - (random() * 700 * 86400000)::bigint AS c FROM lt_f) f;
 -- An approving athlete has approved 80% of their followers; the rest are pending.
@@ -89,8 +111,8 @@ WHERE a.follow_policy = 'approve' AND random() < 0.8;
 -- Half in the repo (app.bsky.graph.block), half in the blocker's interactions space (graph.block, rkey = subject); popular athletes are
 -- blocked more often. The first 300 athletes block no one and the last 1,000 are left out, so viewers can be picked clear of blocks.
 INSERT INTO blocks (uri, origin, author_did, subject_did, created_at, indexed_at)
-SELECT CASE WHEN repo THEN 'at://' || pg_temp.did(a) || '/app.bsky.graph.block/' || pg_temp.tid(b::bigint * 1024 + 3)
-            ELSE 'at://' || pg_temp.did(a) || '/app.activitytracker.graph.block/' || pg_temp.did(b) END,
+SELECT CASE WHEN repo THEN pg_temp.uri(a, 'app.bsky.graph.block', pg_temp.tid(b::bigint * 1024 + 3))
+            ELSE pg_temp.uri(a, 'app.activitytracker.graph.block', pg_temp.did(b)) END,
        CASE WHEN repo THEN 'repo' ELSE pg_temp.space(a, 'interactions') END,
        pg_temp.did(a), pg_temp.did(b), {{NOW}}, {{NOW}}
 FROM (SELECT DISTINCT 301 + floor(random() * ({{ATHLETES}} - 1300))::int AS a,
@@ -100,7 +122,7 @@ FROM (SELECT DISTINCT 301 + floor(random() * ({{ATHLETES}} - 1300))::int AS a,
 WHERE a <> b
 ON CONFLICT DO NOTHING;
 INSERT INTO mutes (uri, origin, author_did, subject_did, created_at, indexed_at)
-SELECT 'at://' || pg_temp.did(a) || '/app.activitytracker.graph.mute/' || pg_temp.did(b), pg_temp.space(a, 'interactions'),
+SELECT pg_temp.uri(a, 'app.activitytracker.graph.mute', pg_temp.did(b)), pg_temp.space(a, 'interactions'),
        pg_temp.did(a), pg_temp.did(b), {{NOW}}, {{NOW}}
 FROM (SELECT DISTINCT 301 + floor(random() * ({{ATHLETES}} - 1300))::int AS a, 1 + floor(random() * {{ATHLETES}})::int AS b
       FROM generate_series(1, {{MUTES}})) x
@@ -112,17 +134,15 @@ ON CONFLICT DO NOTHING;
 -- followers, mutuals, Only me. `batch` is the import batch of the imported history added below.
 CREATE UNLOGGED TABLE lt_act AS
 SELECT k, author, sport, tier, started, elapsed, created, gain,
-       (elapsed * 0.9 * CASE sport WHEN 'run' THEN 2.6 + random() * 1.2 WHEN 'ride' THEN 6 + random() * 3
-                                   WHEN 'swim' THEN 0.6 + random() * 0.3 ELSE 1.1 + random() * 0.4 END)::bigint AS distance,
-       'at://' || pg_temp.did(author) || '/app.activitytracker.feed.activity/' || pg_temp.tid(created * 1024000 + k) AS uri,
+       pg_temp.distance(sport, elapsed) AS distance,
+       pg_temp.uri(author, 'app.activitytracker.feed.activity', pg_temp.tid(created * 1024000 + k)) AS uri,
        'bafyreiloadtestact' || k AS cid, NULL::text AS batch
 FROM (SELECT k, author, sport, tier, started, elapsed, started + elapsed * 1000 + floor(random() * 7200000)::bigint AS created,
              floor(random() * 1200)::bigint AS gain
       FROM (SELECT k,
                    1 + floor({{ATHLETES}} * power(random(), 1.5))::int AS author,
-                   CASE WHEN r1 < 0.45 THEN 'run' WHEN r1 < 0.80 THEN 'ride' WHEN r1 < 0.87 THEN 'swim' WHEN r1 < 0.95 THEN 'hike'
-                        ELSE 'walk' END AS sport,
-                   CASE WHEN r2 < 0.70 THEN 'public' WHEN r2 < 0.85 THEN 'followers' WHEN r2 < 0.95 THEN 'mutuals' ELSE 'self' END AS tier,
+                   pg_temp.sport(r1) AS sport,
+                   pg_temp.tier(r2) AS tier,
                    {{NOW}} - floor(random() * 730 * 86400000)::bigint AS started,
                    (1200 + floor(random() * 9000))::bigint AS elapsed
             FROM (SELECT k, random() AS r1, random() AS r2 FROM generate_series(1, {{ACTIVITIES}}) k) r) s) t;
@@ -137,14 +157,12 @@ FROM (SELECT i AS author FROM generate_series(1, {{ATHLETES}}) i
               FROM generate_series(1, 1 + floor(random() * 3)::int + a.author * 0)) n;
 INSERT INTO lt_act (k, author, sport, tier, started, elapsed, created, gain, distance, uri, cid, batch)
 SELECT k, author, sport, tier, started, elapsed, created, gain,
-       (elapsed * 0.9 * CASE sport WHEN 'run' THEN 2.6 + random() * 1.2 WHEN 'ride' THEN 6 + random() * 3
-                                   WHEN 'swim' THEN 0.6 + random() * 0.3 ELSE 1.1 + random() * 0.4 END)::bigint,
-       'at://' || pg_temp.did(author) || '/app.activitytracker.feed.activity/' || pg_temp.tid(created * 1024000 + k),
+       pg_temp.distance(sport, elapsed),
+       pg_temp.uri(author, 'app.activitytracker.feed.activity', pg_temp.tid(created * 1024000 + k)),
        'bafyreiloadtestact' || k, pg_temp.tid(imported * 1024 + b)
 FROM (SELECT {{ACTIVITIES}} + (row_number() OVER ())::int AS k, b, author, imported, imported + g * 200 AS created,
-             CASE WHEN r1 < 0.45 THEN 'run' WHEN r1 < 0.80 THEN 'ride' WHEN r1 < 0.87 THEN 'swim' WHEN r1 < 0.95 THEN 'hike'
-                  ELSE 'walk' END AS sport,
-             CASE WHEN r2 < 0.70 THEN 'public' WHEN r2 < 0.85 THEN 'followers' WHEN r2 < 0.95 THEN 'mutuals' ELSE 'self' END AS tier,
+             pg_temp.sport(r1) AS sport,
+             pg_temp.tier(r2) AS tier,
              imported - (6 + floor(random() * 3650)) * 86400000::bigint AS started,
              (1200 + floor(random() * 9000))::bigint AS elapsed, floor(random() * 1200)::bigint AS gain
       FROM (SELECT x.*, g, random() AS r1, random() AS r2 FROM lt_batch x, LATERAL generate_series(1, x.size) g) y) z;
@@ -162,7 +180,7 @@ SELECT uri, cid, pg_temp.did(author),
                           'polyline', repeat('_p~iF~ps|U_ulLnnqC_mqNvxq`@', 20), 'createdAt', pg_temp.iso(created))
            || CASE WHEN batch IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('importBatch', batch) END)::text,
        sport, started, LEAST(created, started + elapsed * 1000 + 5 * 86400000::bigint), created + 3000, tier,
-       CASE WHEN tier = 'public' THEN 'repo' ELSE pg_temp.space(author, tier) END,
+       pg_temp.origin(author, tier),
        elapsed, (elapsed * 0.9)::bigint, distance, gain, gain, floor(started / 86400000.0)::bigint,
        extract(year FROM to_timestamp(started / 1000.0) AT TIME ZONE 'UTC')::int, created, started + elapsed * 1000, false,
        CASE sport WHEN 'walk' THEN 'hike' ELSE sport END, batch
@@ -179,7 +197,7 @@ SELECT replace(uri, 'feed.activity/', 'feed.activityDetails/'), pg_temp.space(au
 FROM (SELECT *, CASE WHEN tier IN ('public', 'followers') AND random() < 0.5 THEN 'followers' ELSE 'self' END AS d_tier
       FROM lt_act WHERE random() < 0.3) a;
 INSERT INTO activity_streams (uri, origin, cid, author_did, activity_uri, visibility, channels, blob_cid, record, indexed_at)
-SELECT replace(uri, 'feed.activity/', 'feed.activityStreams/'), CASE WHEN tier = 'public' THEN 'repo' ELSE pg_temp.space(author, tier) END,
+SELECT replace(uri, 'feed.activity/', 'feed.activityStreams/'), pg_temp.origin(author, tier),
        'bafyreiloadteststr' || k, pg_temp.did(author), uri, tier, '["heartRate","altitude","speed"]', 'bafkreiloadtestblob' || k, NULL,
        created + 3000
 FROM lt_act WHERE random() < 0.6;
@@ -197,9 +215,9 @@ CREATE UNLOGGED TABLE lt_share AS
 SELECT {{LIKES}}::float / sum(fc.cnt) AS like_share, {{COMMENTS}} * 0.75 / sum(fc.cnt) AS comment_share
 FROM lt_act a JOIN lt_fc fc ON fc.subject = a.author WHERE a.tier <> 'self';
 INSERT INTO likes (uri, author_did, subject_uri, subject_cid, created_at, indexed_at, origin)
-SELECT 'at://' || pg_temp.did(fr.author) || '/app.activitytracker.feed.like/' || pg_temp.tid((a.created + g * 60000) * 1024 + a.k % 1024),
+SELECT pg_temp.uri(fr.author, 'app.activitytracker.feed.like', pg_temp.tid((a.created + g * 60000) * 1024 + a.k % 1024)),
        pg_temp.did(fr.author), a.uri, a.cid, a.created + g * 60000, a.created + g * 60000 + 2000,
-       CASE WHEN a.tier = 'public' THEN 'repo' ELSE pg_temp.space(fr.author, 'interactions') END
+       pg_temp.origin(fr.author, a.tier, 'interactions')
 FROM (SELECT a.*, fc.cnt, LEAST(fc.cnt, floor(fc.cnt * s.like_share * 2 * random())::int) AS n, floor(random() * fc.cnt)::int AS st
       FROM lt_act a JOIN lt_fc fc ON fc.subject = a.author CROSS JOIN lt_share s WHERE a.tier <> 'self') a
 CROSS JOIN LATERAL generate_series(0, a.n - 1) g
@@ -212,10 +230,9 @@ ON CONFLICT DO NOTHING;
 INSERT INTO comments (uri, cid, author_did, subject_uri, text, created_at, indexed_at, origin, audience, thread_uri, thread_cid,
                       parent_uri, parent_cid)
 SELECT c.uri, 'bafyreiloadtestcom' || c.k || '_' || c.g, pg_temp.did(c.commenter), c.subject, 'Great effort! Comment ' || c.g, c.at,
-       c.at + 2000, CASE WHEN c.tier = 'public' THEN 'repo' ELSE pg_temp.space(c.commenter, 'interactions') END, c.tier, c.uri, NULL,
+       c.at + 2000, pg_temp.origin(c.commenter, c.tier, 'interactions'), c.tier, c.uri, NULL,
        NULL, NULL
-FROM (SELECT 'at://' || pg_temp.did(fr.author) || '/app.activitytracker.feed.comment/' ||
-             pg_temp.tid((a.created + g * 90000) * 1024 + a.k % 1024) AS uri,
+FROM (SELECT pg_temp.uri(fr.author, 'app.activitytracker.feed.comment', pg_temp.tid((a.created + g * 90000) * 1024 + a.k % 1024)) AS uri,
              a.k, g, fr.author AS commenter, a.uri AS subject, a.created + g * 90000 AS at, a.tier
       FROM (SELECT a.*, fc.cnt, LEAST(fc.cnt, floor(fc.cnt * s.comment_share * 2 * random())::int) AS n,
                    floor(random() * fc.cnt)::int AS st
@@ -232,9 +249,9 @@ ANALYZE lt_roots;
 ANALYZE comments;
 INSERT INTO comments (uri, cid, author_did, subject_uri, text, created_at, indexed_at, origin, audience, thread_uri, thread_cid,
                       parent_uri, parent_cid)
-SELECT 'at://' || pg_temp.did(fr.author) || '/app.activitytracker.feed.comment/' || pg_temp.tid((r.created_at + 600000 + g) * 1024 + 513),
+SELECT pg_temp.uri(fr.author, 'app.activitytracker.feed.comment', pg_temp.tid((r.created_at + 600000 + g) * 1024 + 513)),
        'bafyreiloadtestrep' || g, pg_temp.did(fr.author), r.subject_uri, 'Thanks! Reply ' || g, r.created_at + 600000 + g,
-       r.created_at + 602000 + g, CASE WHEN r.audience = 'public' THEN 'repo' ELSE pg_temp.space(fr.author, 'interactions') END,
+       r.created_at + 602000 + g, pg_temp.origin(fr.author, r.audience, 'interactions'),
        r.audience, r.uri, r.cid, r.uri, r.cid
 FROM (SELECT g, 1 + floor(random() * (SELECT count(*) FROM lt_roots))::int AS pick, random() AS r
       FROM generate_series(1, ({{COMMENTS}} * 0.25)::int) g) p
@@ -244,7 +261,7 @@ JOIN lt_fr fr ON fr.subject = r.author AND fr.rn = 1 + floor(p.r * fc.cnt)::int
 ON CONFLICT DO NOTHING;
 -- 1% hidden by the activity's athlete.
 INSERT INTO comment_hides (uri, origin, author_did, comment_uri, created_at, indexed_at)
-SELECT 'at://' || pg_temp.did(r.author) || '/app.activitytracker.feed.commentHide/' || md5(r.uri), 'repo', pg_temp.did(r.author), r.uri,
+SELECT pg_temp.uri(r.author, 'app.activitytracker.feed.commentHide', md5(r.uri)), 'repo', pg_temp.did(r.author), r.uri,
        {{NOW}}, {{NOW}}
 FROM lt_roots r WHERE random() < 0.01
 ON CONFLICT DO NOTHING;
@@ -252,7 +269,7 @@ ON CONFLICT DO NOTHING;
 -- step: gear
 -- 60% of athletes have a bike and shoes (public); 30% of their rides and runs list one.
 INSERT INTO gear_items (uri, origin, cid, author_did, visibility, item_name, item_type, record, indexed_at)
-SELECT 'at://' || pg_temp.did(i) || '/app.activitytracker.gear.item/' || t.kind || i, 'repo', 'bafyreiloadtestgear' || t.kind || i,
+SELECT pg_temp.uri(i, 'app.activitytracker.gear.item', t.kind || i), 'repo', 'bafyreiloadtestgear' || t.kind || i,
        pg_temp.did(i), 'public', initcap(t.kind) || ' ' || i, t.kind,
        jsonb_build_object('$type', 'app.activitytracker.gear.item', 'name', initcap(t.kind) || ' ' || i, 'type', t.kind,
                           'createdAt', pg_temp.iso({{NOW}} - 700 * 86400000::bigint))::text,
@@ -260,7 +277,7 @@ SELECT 'at://' || pg_temp.did(i) || '/app.activitytracker.gear.item/' || t.kind 
 FROM generate_series(1, {{ATHLETES}}) i CROSS JOIN (VALUES ('bike'), ('shoes')) t(kind)
 WHERE (i * 2654435761::bigint) % 10 < 6;
 INSERT INTO activity_gear (activity_uri, origin, listed_in, gear_uri, sort_index, author_did, visibility)
-SELECT a.uri, CASE WHEN a.tier = 'public' THEN 'repo' ELSE pg_temp.space(a.author, a.tier) END, 'record', g.uri, 0, g.author_did, a.tier
+SELECT a.uri, pg_temp.origin(a.author, a.tier), 'record', g.uri, 0, g.author_did, a.tier
 FROM lt_act a
 JOIN gear_items g ON g.author_did = pg_temp.did(a.author) AND g.item_type = CASE a.sport WHEN 'ride' THEN 'bike' ELSE 'shoes' END
 WHERE a.sport IN ('run', 'ride') AND random() < 0.3;

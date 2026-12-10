@@ -13,30 +13,8 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(projects.coreLexicon)
-            api(projects.featureClubApi)
-            api(projects.featureCommentsApi)
-            api(projects.featureDetailApi)
-            api(projects.featureDivesiteApi)
-            api(projects.featureEditApi)
-            api(projects.featureFeedApi)
-            api(projects.featureFeedfilterApi)
-            api(projects.featureGearApi)
-            api(projects.featureInboxApi)
-            api(projects.featureInvitesApi)
-            api(projects.featureLoginApi)
-            api(projects.featureMapApi)
-            api(projects.featureMediaApi)
-            api(projects.featureModerationApi)
-            api(projects.featurePostApi)
-            api(projects.featureProfileApi)
-            api(projects.featureRecordApi)
-            api(projects.featureReportApi)
-            api(projects.featureSearchApi)
-            api(projects.featureSegmentApi)
-            api(projects.featureSensorsApi)
-            api(projects.featureSettingsApi)
-            api(projects.featureTrimApi)
-            api(projects.featureUploadsApi)
+            // Every feature's contracts, whose screens the samples are states of.
+            featureModules(FeatureModuleKind.API).forEach { api(project(it)) }
             api(libs.dataresult.uistate)
 
             implementation(libs.compose.runtime)

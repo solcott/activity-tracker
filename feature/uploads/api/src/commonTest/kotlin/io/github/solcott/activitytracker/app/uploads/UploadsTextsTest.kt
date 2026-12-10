@@ -173,7 +173,7 @@ class UploadsTextsTest {
                 "uploads_source_exports",
                 AppText.named(
                     "uploads_list_last",
-                    AppText.named("uploads_list_pair", written("Strava"), written("Garmin")),
+                    AppText.named("text_list_pair", written("Strava"), written("Garmin")),
                     written("Wahoo"),
                 ),
             ),

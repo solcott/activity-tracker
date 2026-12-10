@@ -13,14 +13,13 @@ application { mainClass.set("io.github.solcott.activitytracker.segmentimporter.M
 // local AppView with no APPVIEW_DID set, the importer takes the DID that AppView's own run task gives it: its public URL's host (the device
 // host's AppView sibling in device mode), so service-auth tokens carry the audience it checks.
 tasks.named<JavaExec>(ApplicationPlugin.TASK_RUN_NAME) {
-    val dockerEnv = rootDir.resolve("docker/.env")
+    val dockerEnv = nativeOAuth.dockerEnv
     val appViewPublicUrl = nativeOAuth.effectiveAppviewPublicUrl
     workingDir = rootDir
     doFirst {
         with(this as JavaExec) {
             // The JVM's default heap is a quarter of the machine's memory; a large region may need more (README, Memory).
             System.getenv("SEGMENT_IMPORTER_HEAP")?.takeIf(String::isNotBlank)?.let { maxHeapSize = it }
-            val lines = dockerEnv.takeIf { it.isFile }?.readLines()?.map(String::trim).orEmpty()
             for (key in
                 listOf(
                     "SEGMENT_IMPORTER_IDENTIFIER",
@@ -31,7 +30,7 @@ tasks.named<JavaExec>(ApplicationPlugin.TASK_RUN_NAME) {
                     "APPVIEW_DID",
                 )) {
                 if (key in environment) continue
-                lines.firstOrNull { it.startsWith("$key=") }?.substringAfter('=')?.takeIf(String::isNotBlank)?.let { environment(key, it) }
+                dockerEnv[key]?.let { environment(key, it) }
             }
             if ("APPVIEW_URL" !in environment && "APPVIEW_DID" !in environment) {
                 appViewPublicUrl.orNull?.let { url ->
@@ -69,7 +68,5 @@ dependencies {
     // Ktor's and core-atproto's logs go through SLF4J; warnings only, so a command prints just its own summary.
     runtimeOnly(libs.logback)
 
-    testImplementation(kotlin("test"))
-    testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.ktor.client.mock)
 }

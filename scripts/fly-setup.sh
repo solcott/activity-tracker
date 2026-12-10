@@ -28,6 +28,8 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
+# shellcheck source=lib/keys.sh
+source scripts/lib/keys.sh
 CONFIG="deploy/fly/appview.toml"
 REGION="iad"
 PG_VERSION=17
@@ -115,15 +117,10 @@ confirm() {
   [[ $answer =~ ^[Yy]$ ]] || die "stopped; nothing more was created"
 }
 
-# The same P-256 private scalar as scripts/dev.sh's ensure_signing_key: hex pairs after "priv:", left-padded to 32 bytes.
+# The same P-256 private scalar as scripts/dev.sh's ensure_signing_key (scripts/lib/keys.sh).
 signing_key() {
   local key
-  key=$(openssl ecparam -name prime256v1 -genkey -noout | openssl ec -text -noout 2>/dev/null |
-    sed -n '/^priv:/,/^pub:/p' | grep -v -e '^priv:' -e '^pub:' | tr -d ' :\n')
-  # Padded before trimming: openssl prints 31 bytes for a scalar whose top byte is 0, and `${key: -64}` of a shorter string is empty.
-  key=$(printf '%064s' "$key" | tr ' ' 0)
-  key=${key: -64}
-  [[ $key =~ ^[0-9a-f]{64}$ && $key =~ [1-9a-f] ]] || die "couldn't generate a P-256 key with openssl"
+  key=$(ec_private_hex prime256v1) || die "couldn't generate a P-256 key with openssl"
   printf '%s' "$key"
 }
 

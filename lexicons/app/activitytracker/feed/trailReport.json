@@ -15,9 +15,8 @@
             "type": "array",
             "maxLength": 10,
             "items": {
-              "type": "string",
-              "maxLength": 32,
-              "knownValues": ["dry", "tacky", "wet", "muddy", "snow", "ice", "downedTree", "overgrown", "washedOut", "closed"]
+              "type": "ref",
+              "ref": "app.activitytracker.feed.defs#trailCondition"
             },
             "description": "Condition tags: dry to ice describe the surface, the rest what is on the trail. Unknown values are ignored."
           },

@@ -154,7 +154,7 @@ object ImportCardTexts {
 
     /** "Nov 2019 – Oct 2026": the months of its first and last start, in the viewer's [zone]. */
     fun range(card: ImportCardView, zone: TimeZone): AppText =
-        AppText.named("import_card_range", month(card.earliestStartedAt, zone), month(card.latestStartedAt, zone))
+        AppText.range(month(card.earliestStartedAt, zone), month(card.latestStartedAt, zone))
 
     /** "Ride 201 · Run 98 · Swim 13 · 14,380 km": each sport's count, most first, then the distance in [units] where one is known. */
     fun summary(card: ImportCardView, units: UnitSystem): AppText {

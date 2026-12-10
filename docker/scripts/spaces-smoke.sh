@@ -5,101 +5,73 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-[[ -f .env ]] || {
-  echo "docker/.env missing: cp docker/.env.example docker/.env" >&2
-  exit 1
-}
-# shellcheck disable=SC1091
-source .env
+# shellcheck source=lib.sh
+source scripts/lib.sh
 
 name="${1:?usage: spaces-smoke.sh <name> [pds-url]}"
 pds="${2:-http://localhost:2583}"
 space_type="app.activitytracker.smoke"
 collection="app.activitytracker.smoke.note"
 
-# Runs one XRPC call and prints its body. On a non-2xx it names the call and exits, unless the error is in $allow (space-separated).
-# Usage: xrpc <method> <GET|POST> [curl args...]
-allow=""
-xrpc() {
-  local method=$1 verb=$2 out status
-  shift 2
-  out=$(curl -sS -w '\n%{http_code}' -X "$verb" "$@" "$pds/xrpc/$method") || {
-    echo "FAIL $method: no response from $pds" >&2
-    exit 1
-  }
-  status=${out##*$'\n'}
-  out=${out%$'\n'*}
-  if [[ $status != 2* ]]; then
-    local error
-    error=$(sed -nE 's/.*"error":"([^"]+)".*/\1/p' <<<"$out")
-    if [[ -n $error && " $allow " == *" $error "* ]]; then
-      echo "$out"
-      return
-    fi
-    echo "FAIL $method: HTTP $status ${out:0:300}" >&2
-    exit 1
-  fi
-  echo "$out"
-}
-json_field() { sed -nE "s/.*\"$1\":\"([^\"]+)\".*/\1/p"; }
-urlencode() { python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=""))' "$1"; }
+urlencode() { jq -rn --arg u "$1" '$u|@uri'; }
+# shellcheck disable=SC2016 # JSON's "$type", not a shell expansion
+policy='{"$type": "com.atproto.memberspace.policy"}'
 
-session=$(xrpc com.atproto.server.createSession POST -H 'Content-Type: application/json' \
-  -d "{\"identifier\":\"$name.test\",\"password\":\"$TEST_ACCOUNT_PASSWORD\"}")
-did=$(json_field did <<<"$session")
-auth=(-H "Authorization: Bearer $(json_field accessJwt <<<"$session")")
+session=$(post "$pds" com.atproto.server.createSession \
+  -d "$(jq -n --arg id "$name.test" --arg pw "$TEST_ACCOUNT_PASSWORD" '{identifier: $id, password: $pw}')")
+did=$(jq -r .did <<<"$session")
+auth=(-H "Authorization: Bearer $(jq -r .accessJwt <<<"$session")")
 space="at:space/$did/$space_type/smoke"
 echo "ok   signed in as $name.test ($did)"
 
-allow="SpaceAlreadyExists"
-created=$(xrpc com.atproto.space.createSpace POST "${auth[@]}" -H 'Content-Type: application/json' -d "{
-  \"spaceType\":\"$space_type\",\"skey\":\"smoke\",
-  \"policy\":{\"\$type\":\"com.atproto.memberspace.policy\"}}")
-allow=""
-[[ $created == *SpaceAlreadyExists* ]] && echo "ok   createSpace: already exists" || echo "ok   createSpace: $(json_field space <<<"$created")"
+XRPC_ALLOW="SpaceAlreadyExists"
+created=$(post "$pds" com.atproto.space.createSpace "${auth[@]}" \
+  -d "$(jq -n --arg type "$space_type" --argjson policy "$policy" '{spaceType: $type, skey: "smoke", policy: $policy}')")
+XRPC_ALLOW=""
+[[ $created == *SpaceAlreadyExists* ]] && echo "ok   createSpace: already exists" || echo "ok   createSpace: $(jq -r '.space // empty' <<<"$created")"
 
-xrpc com.atproto.space.getSpace GET "${auth[@]}" -G --data "space=$(urlencode "$space")" >/dev/null
+xrpc "$pds" com.atproto.space.getSpace GET "${auth[@]}" -G --data "space=$(urlencode "$space")" >/dev/null
 echo "ok   getSpace"
 
 marker="smoke-$(date +%s)"
-xrpc com.atproto.space.putRecord POST "${auth[@]}" -H 'Content-Type: application/json' -d "{
-  \"space\":\"$space\",\"repo\":\"$did\",\"collection\":\"$collection\",\"rkey\":\"self\",
-  \"record\":{\"\$type\":\"$collection\",\"text\":\"$marker\"}}" >/dev/null
+post "$pds" com.atproto.space.putRecord "${auth[@]}" -d "$(jq -n --arg space "$space" --arg did "$did" --arg collection "$collection" \
+  --arg marker "$marker" '{space: $space, repo: $did, collection: $collection, rkey: "self", record: {"$type": $collection, text: $marker}}')" \
+  >/dev/null
 echo "ok   putRecord"
 
 query=(-G --data "space=$(urlencode "$space")" --data "repo=$did" --data "collection=$collection" --data "rkey=self")
-record=$(xrpc com.atproto.space.getRecord GET "${auth[@]}" "${query[@]}")
+record=$(xrpc "$pds" com.atproto.space.getRecord GET "${auth[@]}" "${query[@]}")
 [[ $record == *"\"text\":\"$marker\""* ]] || {
   echo "FAIL com.atproto.space.getRecord: value didn't round-trip: ${record:0:300}" >&2
   exit 1
 }
 echo "ok   getRecord as owner"
 
-allow="AuthMissing AuthRequired"
-anonymous=$(xrpc com.atproto.space.getRecord GET "${query[@]}")
-allow=""
+XRPC_ALLOW="AuthMissing AuthRequired"
+anonymous=$(xrpc "$pds" com.atproto.space.getRecord GET "${query[@]}")
+XRPC_ALLOW=""
 [[ $anonymous == *'"error"'* ]] || {
   echo "FAIL com.atproto.space.getRecord: anonymous read wasn't refused" >&2
   exit 1
 }
 echo "ok   getRecord refused without credentials"
 
-xrpc com.atproto.space.deleteRecord POST "${auth[@]}" -H 'Content-Type: application/json' \
-  -d "{\"space\":\"$space\",\"repo\":\"$did\",\"collection\":\"$collection\",\"rkey\":\"self\"}" >/dev/null
+post "$pds" com.atproto.space.deleteRecord "${auth[@]}" -d "$(jq -n --arg space "$space" --arg did "$did" --arg collection "$collection" \
+  '{space: $space, repo: $did, collection: $collection, rkey: "self"}')" >/dev/null
 echo "ok   deleteRecord"
 
 # Space deletion (leave-activity-tracker): a throwaway space per run, so the space above stays for the other checks.
 gone="at:space/$did/$space_type/gone-$(date +%s)"
-xrpc com.atproto.space.createSpace POST "${auth[@]}" -H 'Content-Type: application/json' -d "{
-  \"spaceType\":\"$space_type\",\"skey\":\"${gone##*/}\",
-  \"policy\":{\"\$type\":\"com.atproto.memberspace.policy\"}}" >/dev/null
-xrpc com.atproto.space.deleteSpace POST "${auth[@]}" -H 'Content-Type: application/json' -d "{\"space\":\"$gone\"}" >/dev/null
+post "$pds" com.atproto.space.createSpace "${auth[@]}" \
+  -d "$(jq -n --arg type "$space_type" --arg skey "${gone##*/}" --argjson policy "$policy" '{spaceType: $type, skey: $skey, policy: $policy}')" \
+  >/dev/null
+post "$pds" com.atproto.space.deleteSpace "${auth[@]}" -d "$(jq -n --arg space "$gone" '{space: $space}')" >/dev/null
 echo "ok   deleteSpace"
-xrpc com.atproto.space.deleteSpace POST "${auth[@]}" -H 'Content-Type: application/json' -d "{\"space\":\"$gone\"}" >/dev/null
+post "$pds" com.atproto.space.deleteSpace "${auth[@]}" -d "$(jq -n --arg space "$gone" '{space: $space}')" >/dev/null
 echo "ok   deleteSpace again is a no-op"
-allow="SpaceNotFound"
-after=$(xrpc com.atproto.space.getSpace GET "${auth[@]}" -G --data "space=$(urlencode "$gone")")
-allow=""
+XRPC_ALLOW="SpaceNotFound"
+after=$(xrpc "$pds" com.atproto.space.getSpace GET "${auth[@]}" -G --data "space=$(urlencode "$gone")")
+XRPC_ALLOW=""
 [[ $after == *SpaceNotFound* || $after == *deleted* ]] || {
   echo "FAIL com.atproto.space.getSpace: deleted space still served: ${after:0:300}" >&2
   exit 1

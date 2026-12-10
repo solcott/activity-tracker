@@ -54,7 +54,6 @@ import io.github.solcott.activitytracker.lexicon.app.RecordingView
 import io.github.solcott.activitytracker.lexicon.app.RepostedPostView
 import io.github.solcott.activitytracker.lexicon.app.SharedCore
 import io.github.solcott.activitytracker.lexicon.app.SharedCoreDelete
-import io.github.solcott.activitytracker.lexicon.app.clamp
 import io.github.solcott.activitytracker.lexicon.app.ofActivities
 import io.ktor.http.HttpStatusCode
 import kotlin.time.Clock
@@ -347,7 +346,7 @@ class Views(
     /** A dive site's visits [viewer] may see, newest first, as their dives (dive-sites/site-visits). `NotFound` for a site not served. */
     suspend fun diveSiteDives(viewer: Did?, params: GetDiveSiteDives.Params): GetDiveSiteDives.Output = db.tx {
         requireServedPlace(DiveSitePlace, viewer, params.site.value)
-        val pageSize = GetDiveSiteDives.clamp(params.limit)
+        val pageSize = Paging.clamp(params.limit, max = GetDiveSiteDives.MAX_LIMIT, default = Paging.DEFAULT_LIMIT)
         val rows = diveSiteDiveRows(viewer, params.site.value, pageSize, params.cursor)
         val next = nextCursor(rows, pageSize) { cursorOf(it[Activities.startedAt], it[Activities.uri]) }
         GetDiveSiteDives.Output(hydrate(rows, viewer), cursor = next)

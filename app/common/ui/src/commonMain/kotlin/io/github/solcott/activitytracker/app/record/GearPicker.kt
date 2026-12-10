@@ -35,10 +35,10 @@ import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_cancel
+import io.github.solcott.activitytracker.composeApp.resources.action_done
 import io.github.solcott.activitytracker.composeApp.resources.gear_field_add_collection
 import io.github.solcott.activitytracker.composeApp.resources.gear_field_choose
 import io.github.solcott.activitytracker.composeApp.resources.gear_field_clear
-import io.github.solcott.activitytracker.composeApp.resources.gear_field_done
 import io.github.solcott.activitytracker.composeApp.resources.gear_field_empty
 import io.github.solcott.activitytracker.composeApp.resources.gear_field_title
 import kotlinx.collections.immutable.toImmutableList
@@ -68,7 +68,7 @@ internal fun GearSheet(field: GearField, onDismiss: () -> Unit) {
             title = stringResource(Res.string.gear_field_choose),
             cancelLabel = stringResource(Res.string.action_cancel),
             onCancel = onDismiss,
-            confirmLabel = stringResource(Res.string.gear_field_done),
+            confirmLabel = stringResource(Res.string.action_done),
             onConfirm = onDismiss,
         )
         if (field.options.isEmpty()) {

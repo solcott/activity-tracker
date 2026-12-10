@@ -19,7 +19,7 @@
           "required": ["uri", "visibility", "channels", "data"],
           "properties": {
             "uri": { "type": "string", "format": "at-uri", "description": "The activity's URI." },
-            "visibility": { "type": "string", "knownValues": ["public", "followers", "mutuals", "self"], "description": "The widest tier among parts." },
+            "visibility": { "type": "ref", "ref": "app.activitytracker.actor.defs#visibility", "description": "The widest tier among parts." },
             "parts": {
               "type": "array",
               "items": { "type": "ref", "ref": "#part" },
@@ -39,7 +39,7 @@
       "type": "object",
       "required": ["visibility", "channels"],
       "properties": {
-        "visibility": { "type": "string", "knownValues": ["public", "followers", "mutuals", "self"], "description": "The tier the streams record is stored in." },
+        "visibility": { "type": "ref", "ref": "app.activitytracker.actor.defs#visibility", "description": "The tier the streams record is stored in." },
         "channels": { "type": "array", "items": { "type": "string" } }
       }
     }

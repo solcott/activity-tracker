@@ -130,8 +130,7 @@ class BatchCalendarTest {
     @Test
     fun theRangeChipNamesItsDays() {
         assertEquals(
-            AppText.named(
-                "month_grid_range",
+            AppText.range(
                 AppText.named("zones_history_date_short", AppText.named("month_short_9"), AppText.written("17")),
                 AppText.written("21"),
             ),

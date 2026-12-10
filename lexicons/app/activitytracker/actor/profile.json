@@ -24,8 +24,8 @@
           },
           "units": { "type": "string", "knownValues": ["metric", "imperial"] },
           "followPolicy": {
-            "type": "string",
-            "knownValues": ["open", "approve"],
+            "type": "ref",
+            "ref": "app.activitytracker.actor.defs#followPolicy",
             "description": "Whether follows count at once (open, the default when absent) or only once the athlete publishes a graph.followApproval for the follower (approve)."
           },
           "sports": {

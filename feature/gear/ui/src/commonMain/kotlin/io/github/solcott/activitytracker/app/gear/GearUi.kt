@@ -59,11 +59,11 @@ import io.github.solcott.activitytracker.app.ui.pagedFooter
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
 import io.github.solcott.activitytracker.composeApp.resources.Res
+import io.github.solcott.activitytracker.composeApp.resources.action_edit
 import io.github.solcott.activitytracker.composeApp.resources.gear_ledger_by_sport
 import io.github.solcott.activitytracker.composeApp.resources.gear_not_found
 import io.github.solcott.activitytracker.composeApp.resources.gear_page_activities
 import io.github.solcott.activitytracker.composeApp.resources.gear_page_by_year
-import io.github.solcott.activitytracker.composeApp.resources.gear_page_edit
 import io.github.solcott.activitytracker.composeApp.resources.gear_page_no_activities
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
@@ -95,7 +95,7 @@ fun GearUi(state: GearState, modifier: Modifier = Modifier) {
             verticalPadding = 12.dp,
             actions = {
                 if (state.showsEdit) {
-                    AppTextButton(onClick = { state.eventSink(GearEvent.Edit) }) { Text(stringResource(Res.string.gear_page_edit)) }
+                    AppTextButton(onClick = { state.eventSink(GearEvent.Edit) }) { Text(stringResource(Res.string.action_edit)) }
                 }
             },
             notFound = if (state.notFound) stringResource(Res.string.gear_not_found) else null,

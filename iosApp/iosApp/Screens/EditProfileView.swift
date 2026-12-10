@@ -350,7 +350,7 @@ struct ProfileSportsSheet: View {
             .navigationTitle(Text(EditProfileTexts.shared.sportsChoose))
             .navigationBarTitleDisplayMode(.inline)
             .appToolbar {
-                ToolbarItem(placement: .confirmationAction) { Button(.gearSportsDone) { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button(.actionDone) { dismiss() } }
             }
         }
     }

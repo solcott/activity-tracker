@@ -4,7 +4,6 @@ plugins { id("activitytracker.kotlin.jvm") }
 dependencies {
     compileOnly(libs.detekt.api)
 
-    testImplementation(kotlin("test"))
     testImplementation(libs.detekt.api)
     testImplementation(libs.detekt.test)
 }

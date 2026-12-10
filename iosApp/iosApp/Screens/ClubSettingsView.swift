@@ -448,7 +448,7 @@ struct ClubSettingsView: View {
                     Button {
                         send(ClubSettingsEvent.SaveRule.shared)
                     } label: {
-                        Text(.clubSettingsSave)
+                        Text(.actionSave)
                     }
                     .disabled(!state.canSaveRule)
                 }

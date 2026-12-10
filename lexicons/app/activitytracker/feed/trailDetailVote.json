@@ -14,7 +14,7 @@
           "segment": { "type": "string", "format": "at-uri", "description": "For a confirmation: the segment." },
           "detail": { "type": "string", "maxLength": 32, "description": "For a confirmation: the detail, as feed.trailDetailSuggestion#detail." },
           "value": { "type": "ref", "ref": "app.activitytracker.feed.defs#trailAttributes", "description": "For a confirmation: the detail's value in effect, holding only its fields." },
-          "direction": { "type": "string", "maxLength": 16, "knownValues": ["up", "down", "still", "changed"], "description": "up or down on a suggestion; still (still right) or changed on a value in effect. Any other value is ignored." },
+          "direction": { "type": "ref", "ref": "app.activitytracker.feed.defs#trailDetailVoteDirection", "description": "up or down on a suggestion; still (still right) or changed on a value in effect. Any other value is ignored." },
           "createdAt": { "type": "string", "format": "datetime" }
         }
       }

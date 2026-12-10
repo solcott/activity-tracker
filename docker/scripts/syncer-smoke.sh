@@ -7,12 +7,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-[[ -f .env ]] || {
-  echo "docker/.env missing: cp docker/.env.example docker/.env" >&2
-  exit 1
-}
-# shellcheck disable=SC1091
-source .env
+# shellcheck source=lib.sh
+source scripts/lib.sh
 
 name="${1:?usage: syncer-smoke.sh <name> [--blob] [pds-url]}"
 shift
@@ -34,25 +30,23 @@ cloudflared tunnel --url "http://localhost:$stub_port" --metrics "127.0.0.1:$met
 tunnel_pid=$!
 trap 'kill $tunnel_pid 2>/dev/null || true' EXIT
 
+# The quick tunnel's hostname, from cloudflared's metrics; sets $host.
+tunnel_host() {
+  host=$(curl -s -m 2 "http://127.0.0.1:$metrics_port/quicktunnel" 2>/dev/null | jq -r '.hostname // empty' 2>/dev/null || true)
+  [[ -n $host ]]
+}
+# Whether cloudflared holds at least one edge connection.
+tunnel_connected() { grep -qE '^cloudflared_tunnel_ha_connections [1-9]' <<<"$(curl -s -m 2 "http://127.0.0.1:$metrics_port/metrics" 2>/dev/null)"; }
+# Whether the hostname resolves publicly, so no resolver (the PDS's included) caches an NXDOMAIN by looking it up too early.
+host_resolves() { [[ -n $(dig +short +time=2 +tries=1 A "$host" @1.1.1.1 2>/dev/null | grep -E '^[0-9.]+$' || true) ]]; }
+
 host=""
-for _ in $(seq 30); do
-  host=$(curl -s -m 2 "http://127.0.0.1:$metrics_port/quicktunnel" 2>/dev/null | sed -nE 's/.*"hostname":"([^"]+)".*/\1/p' || true)
-  [[ -n $host ]] && break
-  sleep 1
-done
-[[ -n $host ]] || {
+retry 30 1 tunnel_host || {
   echo "FAIL cloudflared didn't report a hostname; see $log" >&2
   exit 1
 }
-for _ in $(seq 30); do
-  grep -qE '^cloudflared_tunnel_ha_connections [1-9]' <<<"$(curl -s -m 2 "http://127.0.0.1:$metrics_port/metrics" 2>/dev/null)" && break
-  sleep 1
-done
-# Wait for the hostname to resolve publicly before anything (the PDS included) looks it up, so no resolver caches an NXDOMAIN.
-for _ in $(seq 30); do
-  [[ -n $(dig +short +time=2 +tries=1 A "$host" @1.1.1.1 2>/dev/null | grep -E '^[0-9.]+$' || true) ]] && break
-  sleep 2
-done
+retry 30 1 tunnel_connected || true
+retry 30 2 host_resolves || true
 echo "ok   stub tunnel https://$host"
 
 python3 -I "$(pwd)/scripts/syncer-smoke.py" "$name" "$pds" "$host" "$stub_port" "$TEST_ACCOUNT_PASSWORD" $blob

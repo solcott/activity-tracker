@@ -4,7 +4,9 @@
 FROM eclipse-temurin:25-jdk@sha256:eb239215d8ac266fa3bee3a79b24274dcfb53ce7e762d24d2147685435b1aaec AS build
 WORKDIR /src
 COPY . .
-RUN ./gradlew :server-appview:installDist --no-daemon -q
+# The Gradle user home (wrapper distribution, dependencies, build cache) is a BuildKit cache mount, kept by the builder between
+# builds and never part of the image.
+RUN --mount=type=cache,target=/root/.gradle ./gradlew :server-appview:installDist --no-daemon -q
 
 FROM eclipse-temurin:25-jre@sha256:9d77fb5aea608a432ba5d27f56955e785b8f7f2f646672f702d1c662d4de556c
 # A system user, so a compromise of the process isn't root in the container. Nothing under /app is writable: the AppView keeps its

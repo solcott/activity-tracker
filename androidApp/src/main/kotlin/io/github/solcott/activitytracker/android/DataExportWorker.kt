@@ -10,8 +10,12 @@ import androidx.work.Constraints
 import androidx.work.NetworkType
 import androidx.work.WorkerParameters
 import io.github.solcott.activitytracker.app.background.runDataExport
+import io.github.solcott.activitytracker.composeApp.resources.Res
+import io.github.solcott.activitytracker.composeApp.resources.export_data_ready_notification_text
+import io.github.solcott.activitytracker.composeApp.resources.export_data_ready_notification_title
 import io.github.solcott.activitytracker.data.db.DataExportEntity
 import io.github.solcott.activitytracker.data.export.DataExportProgress
+import org.jetbrains.compose.resources.getString
 
 /**
  * Runs the athlete's data export with the app in the background or killed (auth/data-export): a `dataSync` foreground job showing how far
@@ -43,7 +47,7 @@ internal class DataExportWorker(
                 .setProgress(progress.activitiesTotal, progress.activitiesDone, false)
     }
 
-    override fun finished(last: DataExportProgress?) {
+    override suspend fun finished(last: DataExportProgress?) {
         if (last?.state == DataExportEntity.STATE_READY) notifyReady(applicationContext)
     }
 
@@ -64,7 +68,7 @@ internal class DataExportWorker(
 
         /** Says the export is ready, opening the Account page when tapped; nothing when the athlete hasn't allowed notifications. */
         @Suppress("MissingPermission") // Checked: areNotificationsEnabled is false without POST_NOTIFICATIONS.
-        internal fun notifyReady(context: Context) {
+        internal suspend fun notifyReady(context: Context) {
             val notifications = NotificationManagerCompat.from(context)
             if (!notifications.areNotificationsEnabled()) return
             notifications.createNotificationChannel(
@@ -82,8 +86,9 @@ internal class DataExportWorker(
             val notification =
                 NotificationCompat.Builder(context, CHANNEL_ID)
                     .setSmallIcon(android.R.drawable.stat_sys_download_done)
-                    .setContentTitle(context.getString(R.string.export_ready_title))
-                    .setContentText(context.getString(R.string.export_ready_text))
+                    // The shared strings, which the iOS app's notification reads too.
+                    .setContentTitle(getString(Res.string.export_data_ready_notification_title))
+                    .setContentText(getString(Res.string.export_data_ready_notification_text))
                     .setContentIntent(open)
                     .setAutoCancel(true)
                     .build()

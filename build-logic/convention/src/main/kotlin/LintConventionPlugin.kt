@@ -220,7 +220,7 @@ class LintConventionPlugin : Plugin<Project> {
                 description = "Checks the Swift, shell scripts, workflows, Dockerfiles, TOML files and lexicons."
                 dependsOn(all)
             }
-            pluginManager.withPlugin("base") { tasks.named(LifecycleBasePlugin.CHECK_TASK_NAME) { dependsOn(all) } }
+            addToCheck(all)
             tasks.matching { it.name == FORMAT_TASK_NAME }.configureEach { dependsOn(formatSwift, formatShell, formatToml) }
             // A formatter run in the same build rewrites what its check would read, so the check goes after it.
             listOf(lintSwiftFormat, lintSwiftLint).forEach { it.configure { mustRunAfter(formatSwift) } }

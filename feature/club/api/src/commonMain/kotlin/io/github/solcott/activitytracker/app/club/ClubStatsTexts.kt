@@ -51,7 +51,7 @@ object ClubStatsTexts {
     fun span(period: String, today: LocalDate): AppText {
         val label = RankBoardTexts.periodLabel(period)
         val range = rangeOf(period, today) ?: return label
-        return AppText.named("club_stats_span", label, range)
+        return AppText.dotted(label, range)
     }
 
     /** [span] on the day [now] falls on in [zone], as the UIs read their clock. */
@@ -69,8 +69,7 @@ object ClubStatsTexts {
     }
 
     private fun days(from: LocalDate, to: LocalDate): AppText =
-        AppText.named(
-            "club_stats_range",
+        AppText.range(
             DateText.monthDay(from.month.number, from.day),
             DateText.monthDay(to.month.number, to.day),
         )

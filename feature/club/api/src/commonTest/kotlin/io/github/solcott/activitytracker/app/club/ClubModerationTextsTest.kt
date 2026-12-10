@@ -89,10 +89,10 @@ class ClubModerationTextsTest {
         val zone = TimeZone.UTC
         val kept = ReviewHistoryEntry(ReviewOutcome.Kept, reports = 1, at = Instant.parse("2026-11-30T12:00:00Z"))
         val hidden = ReviewHistoryEntry(ReviewOutcome.Hidden, reports = 2, at = Instant.parse("2026-11-20T12:00:00Z"))
-        val keptLine = AppText.named("club_review_history_line", AppText.count("club_review_outcome_kept", 1), DateText.monthDay(11, 30))
+        val keptLine = AppText.dotted(AppText.count("club_review_outcome_kept", 1), DateText.monthDay(11, 30))
         assertEquals(keptLine, ClubModerationTexts.historyLine(kept, zone))
         assertEquals(
-            AppText.named("club_review_history_line", AppText.count("club_review_outcome_hidden", 2), DateText.monthDay(11, 20)),
+            AppText.dotted(AppText.count("club_review_outcome_hidden", 2), DateText.monthDay(11, 20)),
             ClubModerationTexts.historyLine(hidden, zone),
         )
         assertEquals(AppText.named("club_review_earlier", keptLine), ClubModerationTexts.historySummary(listOf(kept, hidden), zone))
@@ -107,7 +107,7 @@ class ClubModerationTextsTest {
             )
         outcomes.forEach { (outcome, name) ->
             val line = ClubModerationTexts.historyLine(kept.copy(outcome = outcome), zone)
-            assertEquals(AppText.named("club_review_history_line", AppText.count(name, 1), DateText.monthDay(11, 30)), line)
+            assertEquals(AppText.dotted(AppText.count(name, 1), DateText.monthDay(11, 30)), line)
         }
     }
 
@@ -116,7 +116,7 @@ class ClubModerationTextsTest {
         val lateEvening = ReviewHistoryEntry(ReviewOutcome.Kept, 1, Instant.parse("2026-12-01T03:00:00Z"))
         val line = ClubModerationTexts.historyLine(lateEvening, TimeZone.of("America/Denver"))
         assertEquals(
-            AppText.named("club_review_history_line", AppText.count("club_review_outcome_kept", 1), DateText.monthDay(11, 30)),
+            AppText.dotted(AppText.count("club_review_outcome_kept", 1), DateText.monthDay(11, 30)),
             line,
         )
     }
@@ -168,11 +168,7 @@ class ClubModerationTextsTest {
     fun theDoneSummaryLeavesOutSkippedWhenNoneWere() {
         assertEquals(AppText.count("club_review_answered", 3), ClubModerationTexts.doneSummary(3, 0))
         assertEquals(
-            AppText.named(
-                "club_review_answered_skipped",
-                AppText.count("club_review_answered", 3),
-                AppText.count("club_review_skipped", 1),
-            ),
+            AppText.dotted(AppText.count("club_review_answered", 3), AppText.count("club_review_skipped", 1)),
             ClubModerationTexts.doneSummary(3, 1),
         )
     }

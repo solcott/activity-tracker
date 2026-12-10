@@ -3,14 +3,10 @@
 # After touching one layer of a lexicon, name the layers that must change with it.
 set -euo pipefail
 
-input=$(cat)
-root="${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
-file=$(jq -r '.toolCall.args.TargetFile // .tool_input.file_path // empty' <<<"$input")
-[[ -z $file ]] && {
-  echo "{}"
-  exit 0
-}
-rel="${file#"$root"/}"
+# shellcheck source=lib.bash
+source "$(dirname "$0")/lib.bash"
+
+rel=$(edited_file)
 L=core/lexicon/src/commonMain/kotlin/io/github/solcott/activitytracker/lexicon
 A=server/appview/src/main/kotlin/io/github/solcott/activitytracker/appview
 

@@ -10,12 +10,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-[[ -f .env ]] || {
-  echo "docker/.env missing: cp docker/.env.example docker/.env" >&2
-  exit 1
-}
-# shellcheck disable=SC1091
-source .env
+# shellcheck source=lib.sh
+source scripts/lib.sh
 
 pds="http://localhost:2583"
 appview="http://localhost:8081"
@@ -31,35 +27,16 @@ fail() {
   exit 1
 }
 
-# Calls an XRPC method and prints the body; fails on a non-2xx. Args: base, method, GET|POST, curl args...
-xrpc() {
-  local base=$1 method=$2 verb=$3 out status
-  shift 3
-  out=$(curl -sS -w '\n%{http_code}' -X "$verb" "$@" "$base/xrpc/$method") || fail "$method: no response from $base"
-  status=${out##*$'\n'}
-  out=${out%$'\n'*}
-  [[ $status == 2* ]] || fail "$method: HTTP $status ${out:0:300}"
-  echo "$out"
-}
-
 # HTTP status of a GET. Args: url, curl args...
 status() { curl -s -o /dev/null -w '%{http_code}' "${@:2}" "$1"; }
 
 # Waits up to 60 s for a command to succeed. Args: what, command...
-wait_for() {
-  local what=$1
-  shift
-  for _ in $(seq 30); do
-    "$@" && return 0
-    sleep 2
-  done
-  fail "timed out waiting for $what"
-}
+wait_for() { retry 30 2 "${@:2}" || fail "timed out waiting for $1"; }
 
 # did_<name> and jwt_<name> (bash 3 on macOS has no associative arrays); read with did <name> and jwt <name>.
 for name in alice bob mod; do
-  session=$(xrpc "$pds" com.atproto.server.createSession POST -H 'Content-Type: application/json' \
-    -d "{\"identifier\":\"$name.test\",\"password\":\"$TEST_ACCOUNT_PASSWORD\"}")
+  session=$(post "$pds" com.atproto.server.createSession \
+    -d "$(jq -n --arg id "$name.test" --arg pw "$TEST_ACCOUNT_PASSWORD" '{identifier: $id, password: $pw}')")
   eval "did_$name=$(jq -r .did <<<"$session")"
   eval "jwt_$name=$(jq -r .accessJwt <<<"$session")"
 done

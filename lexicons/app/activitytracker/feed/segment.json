@@ -12,15 +12,13 @@
         "properties": {
           "name": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "Not empty once trimmed." },
           "sport": {
-            "type": "string",
-            "maxLength": 64,
-            "knownValues": ["ride", "run", "hike", "ski", "alpine", "nordic", "paddle"],
+            "type": "ref",
+            "ref": "app.activitytracker.feed.defs#segmentSport",
             "description": "The sport group whose activities can match it: ski is backcountry skiing and splitboarding, touring off the lifts; alpine is lift-served skiing and snowboarding, its downhill runs and the lifts between them; nordic is cross-country skiing on groomed or tracked loops. A segment whose group the AppView doesn't know isn't indexed."
           },
           "kind": {
-            "type": "string",
-            "maxLength": 16,
-            "knownValues": ["run", "lift"],
+            "type": "ref",
+            "ref": "app.activitytracker.feed.defs#segmentKind",
             "description": "Run (the default when absent): a stretch athletes travel under their own power or by gravity. Lift: a ski lift, its line from the bottom station to the top, only in the alpine group and only from the segment importer; it is matched like a run but never ranked, named or counted for Mayors. A segment whose kind the AppView doesn't know isn't indexed."
           },
           "line": {
@@ -29,15 +27,14 @@
             "description": "The segment from start to end as an encoded polyline at precision 6 (1e-6 degrees), at least two positions."
           },
           "source": {
-            "type": "string",
-            "maxLength": 64,
-            "knownValues": ["athlete", "osm", "agency"],
+            "type": "ref",
+            "ref": "app.activitytracker.feed.defs#segmentSource",
             "description": "Where the line came from: an athlete's activity, OpenStreetMap or a public agency's dataset."
           },
           "license": { "type": "string", "maxLength": 64, "description": "The licence of the line's data, as an SPDX identifier such as CC0-1.0 or ODbL-1.0." },
           "attribution": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "Who to credit for the line's data, such as a public agency (\"USDA Forest Service\"). Shown only for agency segments; the AppView drops a blank or over-long one." },
           "oneWay": { "type": "boolean", "description": "Its sport group may travel the line only in the direction it is drawn, by the rules of the data it came from (segments/segment-direction), such as an OpenStreetMap oneway:bicycle tag. Absent means false. Only the segment importer's are honoured: the AppView serves segmentView.oneWay for no other account's segment." },
-          "climb": { "type": "string", "maxLength": 16, "knownValues": ["uphill", "downhill"], "description": "Whether the line, travelled in the direction it is drawn, climbs or descends as its trail does (segments/segment-direction): its own clear climb, else its trail's, judged from terrain. Absent says nothing; the apps judge from elevation then. Only the segment importer's are honoured: the AppView serves segmentView.climb for no other account's segment." },
+          "climb": { "type": "ref", "ref": "app.activitytracker.feed.defs#segmentClimb", "description": "Whether the line, travelled in the direction it is drawn, climbs or descends as its trail does (segments/segment-direction): its own clear climb, else its trail's, judged from terrain. Absent says nothing; the apps judge from elevation then. Only the segment importer's are honoured: the AppView serves segmentView.climb for no other account's segment." },
           "trail": { "type": "ref", "ref": "app.activitytracker.feed.defs#trailAttributes", "description": "What the line's source data says about its trail, such as its surface and difficulty (segments/trail-attributes). Only the segment importer's are honoured: the AppView serves segmentView.trail for no other account's segment." },
           "derivedFrom": { "type": "ref", "ref": "com.atproto.repo.strongRef", "description": "The activity the line was traced from, if any." },
           "features": { "type": "array", "maxLength": 64, "items": { "type": "string", "maxLength": 128 }, "description": "The mapped datasets' features the line lies along, as <dataset id>:<key> such as us-ut-draper:TC_7 (segments/official-trail-status). Honoured only for the segment importer's records; the AppView reads each feature's live status from its dataset." },

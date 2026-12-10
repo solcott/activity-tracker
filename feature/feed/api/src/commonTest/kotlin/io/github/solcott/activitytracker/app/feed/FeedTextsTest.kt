@@ -138,8 +138,7 @@ class FeedTextsTest {
     fun anImportCardReadsItsCountMonthsSportsAndDistance() {
         assertEquals(plural("import_card_title", 1312), ImportCardTexts.title(card))
         assertEquals(
-            AppText.named(
-                "import_card_range",
+            AppText.range(
                 AppText.named("month_year", AppText.named("month_short_11"), AppText.written("2019")),
                 AppText.named("month_year", AppText.named("month_short_10"), AppText.written("2026")),
             ),

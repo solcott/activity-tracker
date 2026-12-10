@@ -23,8 +23,7 @@ val generateNetworkConfig =
 // Compose apps (:composeApp, :desktopApp, :webApp) add their Circuits to it. iOS code holds the iOS app's graph and host, which bind no UI
 // factory: nothing here or below it draws (ui/ios-native-shell).
 kotlin {
-    // SubCircuit is experimental. Opted in module-wide so Metro's generated sub-factories compile too.
-    compilerOptions { optIn.add("com.slack.circuit.subcircuit.ExperimentalSubCircuitApi") }
+    optInSubCircuit()
     sourceSets {
         commonMain { kotlin.srcDir(generateNetworkConfig) }
         commonMain.dependencies {
@@ -43,31 +42,8 @@ kotlin {
             // GearChoices, which the record, import and edit presenters inject.
             implementation(projects.appCommonPresenter)
             implementation(projects.coreLocation)
-            implementation(projects.featureClubPresenter)
-            implementation(projects.featureCommentsPresenter)
             // Every feature's presenters, so the iOS graph aggregates their factories. No UI module: the iOS graph binds none.
-            implementation(projects.featureDetailPresenter)
-            implementation(projects.featureDivesitePresenter)
-            implementation(projects.featureEditPresenter)
-            implementation(projects.featureFeedPresenter)
-            implementation(projects.featureFeedfilterPresenter)
-            implementation(projects.featureGearPresenter)
-            implementation(projects.featureInboxPresenter)
-            implementation(projects.featureInvitesPresenter)
-            implementation(projects.featureLoginPresenter)
-            implementation(projects.featureMapPresenter)
-            implementation(projects.featureMediaPresenter)
-            implementation(projects.featureModerationPresenter)
-            implementation(projects.featurePostPresenter)
-            implementation(projects.featureProfilePresenter)
-            implementation(projects.featureRecordPresenter)
-            implementation(projects.featureReportPresenter)
-            implementation(projects.featureSearchPresenter)
-            implementation(projects.featureSegmentPresenter)
-            implementation(projects.featureSensorsPresenter)
-            implementation(projects.featureSettingsPresenter)
-            implementation(projects.featureTrimPresenter)
-            implementation(projects.featureUploadsPresenter)
+            featureModules(FeatureModuleKind.PRESENTER).forEach { implementation(project(it)) }
         }
     }
 }

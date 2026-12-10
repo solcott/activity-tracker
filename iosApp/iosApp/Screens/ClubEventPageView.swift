@@ -296,7 +296,7 @@ struct ClubEventPageView: View {
             Button {
                 send(ClubEventEvent.Edit.shared)
             } label: {
-                Text(.clubEventEdit)
+                Text(.actionEdit)
             }
             if state.offersCancel {
                 Button(role: .destructive) {

@@ -79,6 +79,9 @@ sealed interface AppText {
         /** [first] and each of [next] on one line, joined by `text_dot_pair` ("Ride · 12 km"). */
         fun dotted(first: AppText, vararg next: AppText): AppText = next.fold(first) { line, text -> named(DOT_PAIR, line, text) }
 
+        /** From [start] to [end], joined by `text_range_pair` ("Mar 1 – 15", "9:00 AM – 11:00 AM"): a range of dates, months or times. */
+        fun range(start: AppText, end: AppText): AppText = named("text_range_pair", start, end)
+
         /** [texts] as sentences of one paragraph, each next one joined on by `text_sentence_pair` (a space); null for none. */
         fun sentences(texts: List<AppText>): AppText? = texts.reduceOrNull { first, next -> named("text_sentence_pair", first, next) }
 

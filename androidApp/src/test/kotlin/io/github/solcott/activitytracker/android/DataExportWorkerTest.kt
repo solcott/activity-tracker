@@ -17,6 +17,8 @@ import androidx.work.testing.SynchronousExecutor
 import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.testing.WorkManagerTestInitHelper
 import com.google.common.util.concurrent.ListenableFuture
+import io.github.solcott.activitytracker.composeApp.resources.Res
+import io.github.solcott.activitytracker.composeApp.resources.export_data_ready_notification_title
 import io.github.solcott.activitytracker.data.db.DataExportEntity
 import io.github.solcott.activitytracker.data.export.DataExportProgress
 import java.util.UUID
@@ -27,6 +29,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
+import org.jetbrains.compose.resources.getString
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -81,10 +84,12 @@ class DataExportWorkerTest {
             finishedAt = null,
         )
 
-    private fun readyShown() =
-        shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications.any {
-            it.extras.getString("android.title") == context.getString(R.string.export_ready_title)
+    private suspend fun readyShown(): Boolean {
+        val title = getString(Res.string.export_data_ready_notification_title)
+        return shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications.any {
+            it.extras.getString("android.title") == title
         }
+    }
 
     @Test fun aRunStillRunningAsksToRunAgain() = runTest { assertEquals(ListenableWorker.Result.retry(), worker { true }.doWork()) }
 

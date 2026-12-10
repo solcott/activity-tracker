@@ -41,7 +41,7 @@ internal abstract class AccountJobWorker<P : Any>(
     protected abstract fun describe(builder: NotificationCompat.Builder, progress: P)
 
     /** Called once a run returns or throws (not when stopped), with the last progress it told. */
-    protected open fun finished(last: P?) = Unit
+    protected open suspend fun finished(last: P?) = Unit
 
     override suspend fun doWork(): Result {
         foreground(null)

@@ -1,3 +1,5 @@
+import java.io.File
+import java.io.Serializable
 import java.io.StringReader
 import java.util.Properties
 import org.gradle.api.DefaultTask
@@ -37,6 +39,7 @@ class NativeOAuthConventionPlugin : Plugin<Project> {
             property(LABELER_PROPERTY),
             property(DEVICE_HOST_PROPERTY),
             property(GROUP_HOST_PROPERTY),
+            DockerEnv(target.isolated.rootProject.projectDirectory.file("docker/.env").asFile),
         )
     }
 
@@ -60,6 +63,8 @@ open class NativeOAuthExtension(
     configuredLabelerDid: Provider<String>,
     configuredDeviceHost: Provider<String>,
     configuredGroupHostUrl: Provider<String>,
+    /** The local stack's `docker/.env`, which `scripts/dev.sh` writes: the servers' run tasks fill unset variables from it. */
+    val dockerEnv: DockerEnv,
 ) {
     /** The group host clubs are created on: as configured, else the local stack's. */
     val groupHostUrl: Provider<String> = configuredGroupHostUrl.orElse(LOCAL_GROUP_HOST_URL)
@@ -108,6 +113,26 @@ open class NativeOAuthExtension(
     private companion object {
         const val LOCAL_APPVIEW_URL = "http://localhost:8081"
         const val LOCAL_GROUP_HOST_URL = "http://localhost:2600"
+    }
+}
+
+/**
+ * The local stack's `docker/.env` (`KEY=value` lines). Read only when asked, so a task reads it at execution and the configuration cache
+ * never holds its values (they include signing keys): capture this object in a task action, never what it returns at configuration.
+ */
+class DockerEnv(private val file: File) : Serializable {
+    /** The first value [key] is given, trimmed; null when the file, the key or a value is missing. */
+    operator fun get(key: String): String? =
+        file
+            .takeIf { it.isFile }
+            ?.readLines()
+            ?.map(String::trim)
+            ?.firstOrNull { it.startsWith("$key=") }
+            ?.substringAfter('=')
+            ?.takeIf(String::isNotBlank)
+
+    private companion object {
+        private const val serialVersionUID = 1L
     }
 }
 

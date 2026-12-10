@@ -38,7 +38,7 @@
       "required": ["uri", "sport", "line"],
       "properties": {
         "uri": { "type": "string", "format": "at-uri" },
-        "sport": { "type": "string", "maxLength": 64, "knownValues": ["ride", "run", "hike", "ski", "alpine", "nordic", "paddle"], "description": "The segment's sport group, as feed.segment#sport." },
+        "sport": { "type": "ref", "ref": "app.activitytracker.feed.defs#segmentSport", "description": "The segment's sport group, as feed.segment#sport." },
         "line": { "type": "string", "maxLength": 100000, "description": "As feed.segment#line." }
       }
     }

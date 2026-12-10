@@ -1,20 +1,14 @@
-plugins {
-    id("activitytracker.kmp.library")
-    alias(libs.plugins.kotlin.serialization)
-    alias(libs.plugins.metro)
-}
+plugins { id("activitytracker.data") }
 
 kotlin {
     sourceSets {
         commonMain.dependencies {
             api(projects.coreActivityfile)
             api(projects.coreAtproto)
-            // The database, the outbox and the session's clients, which every repository here builds on.
             // The activity domain: recording, publishing, editing, trimming, combining and the upload queue.
             api(projects.coreDataActivity)
             // Sign-in, the stored session and its cipher, and the account runner.
             api(projects.coreDataAuth)
-            api(projects.coreDataBase)
             // Clubs: members, feeds, stats, discussions, events and moderation.
             api(projects.coreDataClubs)
             // Dive sites.
@@ -55,7 +49,6 @@ kotlin {
             api(libs.room.runtime)
 
             implementation(libs.kermit)
-            implementation(libs.kotlinx.datetime)
             implementation(libs.kotlinx.io.core)
         }
         commonTest { kotlin.srcDir("../data-activity/src/sharedTestFixtures/kotlin") }

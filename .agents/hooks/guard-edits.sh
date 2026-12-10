@@ -3,21 +3,11 @@
 # Guards files that must not be hand-edited, and keeps Ozone out of client code.
 set -euo pipefail
 
-input=$(cat)
-root="${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
+# shellcheck source=lib.bash
+source "$(dirname "$0")/lib.bash"
 
-# Support Antigravity (TargetFile) and Claude (file_path)
-file=$(jq -r '.toolCall.args.TargetFile // .tool_input.file_path // empty' <<<"$input")
-# Claude Code rejects a top-level "decision" other than approve/block, so only Antigravity gets one.
-claude=$(jq 'has("tool_input")' <<<"$input")
-allow() {
-  [[ $claude == true ]] || echo '{"decision": "allow"}'
-  exit 0
-}
-[[ -z $file ]] && allow
-
-# Normalize relative path
-rel="${file#"$root"/}"
+rel=$(edited_file)
+[[ -z $rel ]] && allow
 
 # Text being written
 text=$(jq -r '[

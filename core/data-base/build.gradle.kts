@@ -1,9 +1,7 @@
 plugins {
-    id("activitytracker.kmp.library")
-    alias(libs.plugins.kotlin.serialization)
+    id("activitytracker.data")
     alias(libs.plugins.ksp)
     alias(libs.plugins.room)
-    alias(libs.plugins.metro)
 }
 
 // The data layer's shared plumbing (dev/module-boundaries): the Room database, the outbox to the PDS, the signed-in session's clients, and
@@ -23,7 +21,6 @@ kotlin {
 
             implementation(libs.compose.runtime.annotation)
             implementation(libs.kotlin.retry)
-            implementation(libs.kotlinx.datetime)
             implementation(libs.kotlinx.io.core)
             implementation(libs.kotlinx.serialization.json.io)
         }
