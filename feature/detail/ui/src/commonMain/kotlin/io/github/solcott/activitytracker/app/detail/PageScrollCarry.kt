@@ -6,7 +6,7 @@ import androidx.compose.runtime.Stable
 /**
  * Carries the reading position between the one column and the paned page when the window crosses 840dp (feed/activity-page-layout), by the
  * item at the top: each layout notes its lists here as it composes, and the layout that replaces it starts its own lists where the leaving
- * one's top item is. The column's overview (the mosaic) is the pane's media; an item the other layout lacks (the medium column has no hero
+ * one's top item is. The column's overview (the mosaic) is the pane's media; an item the other layout lacks (the medium column has no panel
  * of its own) gives way to the next one it has.
  */
 @Stable
@@ -70,10 +70,10 @@ internal const val REFRESH_KEY = "refresh"
 internal fun paneKeys(state: ActivityDetailPage, offersData: Boolean): List<String> = buildList {
     add(REFRESH_KEY)
     add(MEDIA_KEY)
-    add("header")
-    add("hero")
+    add(PANEL_KEY)
+    if (ActivityPageTexts.showsManageLines(state)) add(MANAGE_KEY)
     add("social")
-    if (state.showsGroup) add("group")
+    if (state.showsGroup) add(PageJump.GROUP)
     add("trainingLoad")
     if (offersData) add(PageJump.ALL_DATA)
 }

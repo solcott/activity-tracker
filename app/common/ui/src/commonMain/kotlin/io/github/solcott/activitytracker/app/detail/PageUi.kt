@@ -21,6 +21,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.VisibilityBadge
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
@@ -36,14 +37,8 @@ fun HeroRow(figures: ImmutableList<Figure>, modifier: Modifier = Modifier) {
     if (figures.isEmpty()) return
     BoxWithConstraints(modifier.fillMaxWidth()) {
         // Three figures or fewer fit one row, set larger: a short page reads as a short post (feed/activity-page-layout).
-        val few = figures.size <= FEW_FIGURES
         val columns = FigureTexts.heroColumns(figures.size, narrow = maxWidth < FigureTexts.HERO_THREE_COLUMNS_WIDTH.dp)
-        val large = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold)
-        val values = figures.map { valueText(it.value, large) }
-        val measurer = rememberTextMeasurer()
-        val column = with(LocalDensity.current) { ((maxWidth - ROW_GAP * (columns - 1)) / columns).roundToPx() }
-        val fits = few && values.all { measurer.measure(it, large, softWrap = false, maxLines = 1).size.width <= column }
-        val style = if (fits) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall
+        val style = heroFigureStyle(figures, (maxWidth - ROW_GAP * (columns - 1)) / columns)
         Column(verticalArrangement = Arrangement.spacedBy(ROW_GAP)) {
             figures.chunked(columns).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(ROW_GAP)) {
@@ -55,9 +50,23 @@ fun HeroRow(figures: ImmutableList<Figure>, modifier: Modifier = Modifier) {
     }
 }
 
+/**
+ * The size hero figures take in columns [column] wide: three or fewer set larger while every value fits its column on one line, else the
+ * usual size, so a unit never wraps under a line sized for the larger figures. The logbook panel's grid asks it too.
+ */
+@Composable
+fun heroFigureStyle(figures: ImmutableList<Figure>, column: Dp): TextStyle {
+    val large = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold)
+    val measurer = rememberTextMeasurer()
+    val width = with(LocalDensity.current) { column.roundToPx() }
+    val values = figures.map { valueText(it.value, large) }
+    val fits = figures.size <= FEW_FIGURES && values.all { measurer.measure(it, large, softWrap = false, maxLines = 1).size.width <= width }
+    return if (fits) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall
+}
+
 /** A value over its label ([AppStat], DESIGN.md "Stat Block"), the value in [style] with its unit smaller. */
 @Composable
-internal fun FigureBlock(figure: Figure, style: TextStyle, modifier: Modifier = Modifier) {
+fun FigureBlock(figure: Figure, style: TextStyle, modifier: Modifier = Modifier) {
     AppStat(valueText(figure.value, style), figureLabel(figure), modifier, valueStyle = style)
 }
 

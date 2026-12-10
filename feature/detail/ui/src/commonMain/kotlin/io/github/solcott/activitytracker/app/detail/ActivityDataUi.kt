@@ -1,10 +1,8 @@
 package io.github.solcott.activitytracker.app.detail
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,10 +12,8 @@ import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -37,7 +33,6 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
-import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
@@ -45,7 +40,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.data.di.SessionScope
-import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 
@@ -83,8 +77,8 @@ fun ActivityDataUi(state: ActivityDataState, modifier: Modifier = Modifier) {
 }
 
 /**
- * All data as one list under its section chips, which stay above it: the stats list, the avg/max table, each table in full and the sources,
- * opening at [ActivityData.start]. The All data page and a wide activity page's side pane both draw it.
+ * All data as one list under its section bar, which stays above it from the top: the stats list, the avg/max table, each table in full and
+ * the sources, opening at [ActivityData.start]. The All data page and a wide activity page's side pane both draw it.
  */
 @Composable
 internal fun ActivityDataList(
@@ -114,14 +108,17 @@ internal fun ActivityDataList(
             start = contentPadding.calculateStartPadding(LayoutDirection.Ltr),
             end = contentPadding.calculateEndPadding(LayoutDirection.Ltr),
         )
-    // The chips stay above the list rather than in it, so they show wherever it opened.
+    val chosen = rememberChosenSection(listState)
+    val scrolled by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0 } }
+    // The bar stays above the list rather than in it, so it shows wherever it opened.
     Column(modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxWidth().padding(top = top).padding(sides).padding(vertical = 8.dp)) {
+        Column(Modifier.fillMaxWidth().padding(top = top).padding(sides)) {
             before?.invoke()
-            SectionChips(
+            SectionBar(
                 sections.map { it.label }.toImmutableList(),
-                selected = sections.indexOfFirst { it.section == current },
-                onSelect = { i -> scope.launch { listState.animateScrollToItem(i) } },
+                current = chosen.index ?: sections.indexOfFirst { it.section == current }.coerceAtLeast(0),
+                onChoose = { i -> scope.launch { chosen.jump(i) { listState.animateScrollToItem(i) } } },
+                scrolledUnder = scrolled,
             )
         }
         LazyColumn(
@@ -173,18 +170,5 @@ private fun Section(heading: AppText, content: @Composable () -> Unit) {
     Column {
         AppSectionHeader(heading.string())
         content()
-    }
-}
-
-/** A row of chips naming a page's sections, [selected] marked, scrolling sideways when they don't fit. */
-@Composable
-internal fun SectionChips(labels: ImmutableList<AppText>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        labels.forEachIndexed { i, label ->
-            AppFilterChip(selected = i == selected, onClick = { onSelect(i) }, label = { Text(label.string()) })
-        }
     }
 }

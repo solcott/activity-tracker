@@ -67,7 +67,19 @@ object ActivityDetailSamples {
                             ),
                     ),
                 route = activity.record.polyline?.let { ShownRoute(it, gaps = null, ends = null) },
-                segments = groupEfforts(listOf(fakeEffort(activity = activity.uri))),
+                // A PR on one of two segments and a partner, so the logbook panel tells the ride's story.
+                segments =
+                    groupEfforts(
+                        listOf(
+                            fakeEffort(activity = activity.uri, best = true),
+                            fakeEffort(
+                                fakeSegmentBasic(fakeSegment("3ksegment2", record = fakeSegmentRecord(name = "Lower Ridge"))),
+                                activity.uri,
+                                elapsed = 132,
+                                startOffset = 1500,
+                            ),
+                        ),
+                    ),
                 partners = persistentListOf(fakeGroupPartner()),
             )
         }

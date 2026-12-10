@@ -1,0 +1,106 @@
+package io.github.solcott.activitytracker.app.detail
+
+import androidx.compose.runtime.Immutable
+import io.github.solcott.activitytracker.app.activitylist.ActivityCardContent
+import io.github.solcott.activitytracker.app.icon.SportIconNames
+import io.github.solcott.activitytracker.app.shownName
+import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.LabelText
+import io.github.solcott.activitytracker.app.text.StartText
+import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.app.activityType
+import io.github.solcott.activitytracker.lexicon.app.visibilityOrPublic
+import kotlin.time.Instant
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.datetime.TimeZone
+
+/** What a [LogbookStory] item names: the segment PRs, the segments ridden, or who it was done with. */
+enum class LogbookStoryKind {
+    Prs,
+    Segments,
+    With,
+}
+
+/**
+ * An item of the logbook panel's story line (feed/activity-page-layout): its [kind], its [text] ("2 PRs") and the [jump] key of the page's
+ * item it scrolls to ([PageJump.SEGMENTS], [PageJump.GROUP]). A class so Swift can read a list of them.
+ */
+@Immutable class LogbookStory(val kind: LogbookStoryKind, val text: AppText, val jump: String)
+
+/**
+ * The activity page's logbook panel (feed/activity-page-layout, DESIGN.md "Logbook panel"), chosen once for both UIs: the kicker naming the
+ * sport and start, the visibility (a `Visibility` token) at its end, the title (the page's heading), the author and the device, the hero
+ * figures and the story.
+ *
+ * @property sportIcon the sport's icon, by its image's name ([SportIconNames]).
+ * @property kicker "Ride · Yesterday at 7:12 AM", or the sport alone with no start the viewer may see.
+ * @property startMark the start's visibility on the owner's page when its category is narrower than the activity; null otherwise.
+ * @property device what recorded it, after the author ("· Garmin Edge 840"); null when the record names none.
+ */
+@Immutable
+@Suppress("LongParameterList") // One value per line of the panel, which both UIs read by name.
+class ActivityLogbook(
+    val sportIcon: String,
+    val kicker: AppText,
+    val startMark: String?,
+    val visibility: String,
+    val title: AppText,
+    val author: AppText,
+    val authorDid: Did,
+    val device: AppText?,
+    val figures: ImmutableList<Figure>,
+    val story: ImmutableList<LogbookStory>,
+) {
+    /** Whether the panel has a story line. */
+    val hasStory: Boolean
+        get() = story.isNotEmpty()
+}
+
+/** The logbook panel's lines, chosen from the page. */
+object LogbookTexts {
+    /** [page]'s panel, its start read beside [now] in [zone]. */
+    fun of(page: ActivityDetailPage, now: Instant, zone: TimeZone): ActivityLogbook {
+        val activity = page.activity
+        val record = activity.record
+        val type = LabelText.activityType(record.activityType)
+        val start = page.page.start
+        val startText = (start?.value as? FigureValue.StartTime)?.let { StartText.of(it, now, zone) }
+        return ActivityLogbook(
+            sportIcon = SportIconNames.of(record.activityType),
+            kicker = startText?.let { AppText.dotted(type, it) } ?: type,
+            startMark = start?.mark,
+            visibility = activity.visibilityOrPublic,
+            title = ActivityPageTexts.heading(activity),
+            author = AppText.written(activity.author.shownName),
+            authorDid = activity.author.did,
+            device = record.device?.let { AppText.named("detail_device_after_type", AppText.written(it)) },
+            figures = page.page.hero,
+            story = story(page),
+        )
+    }
+
+    /**
+     * The story line: the segment PRs it holds ("2 PRs"), the segments it has efforts on ("4 segments"), and who it was with as the feed
+     * card says ("with Bob", "with Bob and 2 others"), each left out with nothing to name.
+     */
+    fun story(page: ActivityDetailPage): ImmutableList<LogbookStory> {
+        val efforts = page.segments.flatMap { group -> group.rows.map { it.effort } }
+        val prs = efforts.count { it.best == true }
+        val segments = efforts.map { it.segment.uri }.distinct().size
+        return buildList {
+            if (prs > 0) add(LogbookStory(LogbookStoryKind.Prs, AppText.count("logbook_prs", prs), PageJump.SEGMENTS))
+            if (segments > 0) {
+                add(LogbookStory(LogbookStoryKind.Segments, AppText.count("logbook_segments", segments), PageJump.SEGMENTS))
+            }
+            ActivityCardContent.togetherWith(page.partners)?.let { add(LogbookStory(LogbookStoryKind.With, it, PageJump.GROUP)) }
+        }
+            .toImmutableList()
+    }
+
+    /** The section bar's place of the [index]th of [count] sections: "Section 2 of 9". */
+    fun place(index: Int, count: Int): AppText = AppText.named("section_place", AppText.whole(index + 1), AppText.whole(count))
+
+    /** The section bar's button, opening the menu of the page's sections. */
+    val sections: AppText = AppText.named("section_menu")
+}

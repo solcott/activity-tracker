@@ -2909,6 +2909,18 @@
     <string name="data_close">Close All data</string>
     <string name="data_section_sources">Sources</string>
     <string name="detail_jump_overview">Overview</string>
+    <!-- The activity page's logbook panel (feed/activity-page-layout): its story line, each item opening its section. -->
+    <plurals name="logbook_prs">
+        <item quantity="one">%1$d PR</item>
+        <item quantity="other">%1$d PRs</item>
+    </plurals>
+    <plurals name="logbook_segments">
+        <item quantity="one">%1$d segment</item>
+        <item quantity="other">%1$d segments</item>
+    </plurals>
+    <!-- The section bar over a page's sections: where the one in view is, and the button listing them all. -->
+    <string name="section_place">Section %1$s of %2$s</string>
+    <string name="section_menu">Sections</string>
     <string name="detail_more_charts">More charts</string>
     <string name="detail_open_card">Show chart</string>
     <string name="detail_close_card">Hide chart</string>

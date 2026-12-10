@@ -9,7 +9,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
@@ -47,5 +50,28 @@ class ActivityDataUiTest {
         data = full
         waitForIdle()
         assertEquals(full.sections.indexOfFirst { it.section == DataSection.Laps }, listState.firstVisibleItemIndex)
+        // Opened at the laps, its section bar names them and where they are.
+        onNodeWithTag(SectionBarTags.NAME).assertTextEquals("Laps")
+        val place = full.sections.indexOfFirst { it.section == DataSection.Laps } + 1
+        onNodeWithText("Section $place of ${full.sections.size}").assertExists()
+    }
+
+    @Test
+    fun theSectionBarsMenuScrollsToTheChosenSection() = runComposeUiTest {
+        val data = ActivityDataSamples.data
+        lateinit var listState: LazyListState
+        setContent {
+            AppPreview {
+                listState = rememberLazyListState()
+                ActivityDataList(data, listState, PaddingValues(), onOpenGear = {}, modifier = Modifier.height(400.dp))
+            }
+        }
+        // No row of chips: the sections are a menu.
+        onNodeWithTag(SectionBarTags.NAME).assertTextEquals("All stats")
+        onNodeWithTag(SectionBarTags.BUTTON).performClick()
+        onNodeWithText("Laps").performClick()
+        waitForIdle()
+        assertEquals(data.sections.indexOfFirst { it.section == DataSection.Laps }, listState.firstVisibleItemIndex)
+        onNodeWithTag(SectionBarTags.NAME).assertTextEquals("Laps")
     }
 }

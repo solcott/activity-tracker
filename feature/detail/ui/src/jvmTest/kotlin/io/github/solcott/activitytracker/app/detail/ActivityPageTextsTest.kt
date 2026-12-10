@@ -62,19 +62,19 @@ class ActivityPageTextsTest {
     }
 
     @Test
-    fun aRichRidesChipsNameEachCardInOrderThenSegmentsAndAllData() {
+    fun aRichRidesSectionsNameEachCardInOrderThenSegmentsAndAllData() {
         val ride = checkNotNull(ActivityDetailMosaicSamples.variants.getValue("photos").content.data)
         val keys = ActivityPageTexts.jumps(ride).map { it.key }
         val cards = ride.page.cards.map { PageJump.card(it.section) }
         assertEquals(listOf(PageJump.OVERVIEW) + cards + listOf(PageJump.SEGMENTS, PageJump.ALL_DATA), keys)
-        // The lead first, as the page lays its cards out, and a card's chip opens the strip it names.
+        // The lead first, as the page lays its cards out, and a card's section opens the strip it names.
         assertEquals(DetailSection.Power, ActivityPageTexts.jumps(ride)[1].card)
         assertTrue(cards.contains(PageJump.card(DetailSection.Laps)))
         assertAllExist(ActivityPageTexts.jumps(ride).map { it.label })
     }
 
     @Test
-    fun aManualWalkHasOnlyItsOverviewChip() {
+    fun aManualWalkHasOnlyItsOverviewSection() {
         val walk = checkNotNull(ActivityDetailMosaicSamples.variants.getValue("minimal").content.data)
         assertEquals(listOf(PageJump.OVERVIEW), ActivityPageTexts.jumps(walk).map { it.key })
     }

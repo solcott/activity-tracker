@@ -35,7 +35,7 @@ class LayoutChangeUiTest {
     @Test
     fun theColumnsTopItemOpensTheListItBelongsIn() {
         val page = ActivityDetailSamples.variants.getValue("ownRide").content.data as ActivityDetailPage
-        val columnKeys = listOf(PageJump.OVERVIEW, "header", "social", "trainingLoad", CARDS_KEY, PageJump.SEGMENTS)
+        val columnKeys = listOf(PageJump.OVERVIEW, PANEL_KEY, "social", "trainingLoad", CARDS_KEY, PageJump.SEGMENTS)
         val carry = PageScrollCarry()
         carry.column(LazyListState(2, 40), columnKeys)
         val paneKeys = paneKeys(page.copy(segments = ActivityDetailSamples.nestedSegments), offersData = false)
@@ -51,18 +51,19 @@ class LayoutChangeUiTest {
 
     @Test
     fun theCardsPositionWinsGoingBackToTheColumn() {
-        val columnKeys = listOf(PageJump.OVERVIEW, "header", "social", "trainingLoad", CARDS_KEY, PageJump.SEGMENTS)
-        val paneKeys = listOf(REFRESH_KEY, MEDIA_KEY, "header", "hero", "social", "trainingLoad")
+        // The medium column: the panel sits beside the mosaic in the overview's item.
+        val columnKeys = listOf(PageJump.OVERVIEW, "social", "trainingLoad", CARDS_KEY, PageJump.SEGMENTS)
+        val paneKeys = listOf(REFRESH_KEY, MEDIA_KEY, PANEL_KEY, "social", "trainingLoad")
         val cardsKeys = listOf(CARDS_KEY, PageJump.SEGMENTS)
         val carry = PageScrollCarry()
         carry.paned(LazyListState(3, 0), paneKeys, LazyListState(1, 25), cardsKeys)
         val column = carry.intoColumn(columnKeys)
-        assertEquals(5, column.firstVisibleItemIndex)
+        assertEquals(4, column.firstVisibleItemIndex)
         assertEquals(25, column.firstVisibleItemScrollOffset)
 
-        // The cards at their top: the pane's hero, which the medium column lacks, gives way to social.
-        carry.paned(LazyListState(3, 12), paneKeys, LazyListState(), cardsKeys)
-        assertEquals(2, carry.intoColumn(columnKeys).firstVisibleItemIndex)
+        // The cards at their top: the pane's panel, which the medium column has no item of its own for, gives way to social.
+        carry.paned(LazyListState(2, 12), paneKeys, LazyListState(), cardsKeys)
+        assertEquals(1, carry.intoColumn(columnKeys).firstVisibleItemIndex)
         assertEquals(0, carry.intoColumn(columnKeys).firstVisibleItemScrollOffset)
     }
 }
