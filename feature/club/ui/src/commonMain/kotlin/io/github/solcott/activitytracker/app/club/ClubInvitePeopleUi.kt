@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.PersonRow
+import io.github.solcott.activitytracker.app.ui.SearchField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.errorItem
@@ -47,7 +48,7 @@ fun ClubInvitePeopleUi(state: ClubInvitePeopleState, modifier: Modifier = Modifi
         }
         item(key = "fields") {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                AppTextField(state.query, Modifier.fillMaxWidth(), placeholder = stringResource(Res.string.club_invite_search_hint))
+                SearchField(state.query, stringResource(Res.string.club_invite_search_hint), Modifier.fillMaxWidth())
                 AppTextField(state.message, Modifier.fillMaxWidth(), label = stringResource(Res.string.club_invite_message))
             }
         }
