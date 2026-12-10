@@ -8,6 +8,8 @@ struct ClubsSettingsView: View {
     let state: ClubsSettingsState
     /// The club whose strip is open, by DID.
     @State private var open: String?
+    /// The defaults section's one More (ui/card-pages).
+    @State private var defaultsMore = ExplanationGroup()
 
     var body: some View {
         // The clubs are read from `rows`, never from the content's erased value, which an empty list can't be read through.
@@ -32,7 +34,11 @@ struct ClubsSettingsView: View {
                     title: Text(texts.statsTitle), isOn: state.listedInStats != false, enabled: state.canChangeStatsDefault,
                     explanation: texts.statsExplanation, note: nil
                 ) { send(ClubsSettingsEvent.ListedInStatsChanged(listed: $0)) }
+                ExplanationGroupMore(
+                    group: defaultsMore,
+                    shown: [texts.status(state: state) == nil ? texts.defaultExplanation : nil, texts.statsExplanation])
             }
+            .environment(\.explanationGroup, defaultsMore)
             if clubs.isEmpty {
                 EmptyMessage(texts.noClubs).listStatusRow()
             } else {

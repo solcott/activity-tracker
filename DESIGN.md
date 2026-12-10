@@ -353,6 +353,8 @@ The redesigns' main move: a card shows what it holds on one line and opens in pl
 ### Explanations
 A setting or consent says what it does in one line under its title (`AppExplanation` over Kotlin's `ExplanationText`; iOS `Explanation`). The full explanation (what's shared, with whom, what turning it off deletes) is folded under **More**, a violet text action that opens it in place with the strip motion and turns into Less. The one line is never cut from the full text mid-sentence: it is its own sentence, and More adds to it. While a note applies (Saving…, sign in again), it stands in for the line. A page's intro is a footer-style note under a heading, not a paragraph above the cards. The line is small and muted by default; inside a notice or a numbered row it reads at body size (`style`), and a notice keeps it in ink.
 
+**One More per card.** A card holding several settings whose explanations have more shows More once, at its foot after the settings (`AppExplanationGroup`; iOS `ExplanationGroup` with `ExplanationGroupMore` as the section's row): each setting keeps its one line, and More opens every rest in place, each under its own line, then turns into Less. A row that isn't a setting (Bring in all) stays after it. A card with one explanation keeps More under its line, and two cards never share one: More is never a page footer, which would put a consent's full text away from its switch. While a note stands in for every line, the card shows no More.
+
 **The Unfolded Consequences Rule.** What a destructive action deletes and keeps (Leave Activity Tracker, a device's work when the account left elsewhere) is listed in full and never folded under More.
 
 ### Settings search

@@ -15951,6 +15951,17 @@
         }
       }
     },
+    "explanation_more_all_label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show each setting's whole explanation"
+          }
+        }
+      }
+    },
     "explanation_more_label" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -1412,6 +1412,7 @@
     <string name="explanation_more">More</string>
     <string name="explanation_less">Less</string>
     <string name="explanation_more_label">Show the whole explanation</string>
+    <string name="explanation_more_all_label">Show each setting's whole explanation</string>
     <string name="path_description_more">More</string>
     <string name="path_description_less">Less</string>
     <string name="path_description_more_label">Show the whole description</string>
