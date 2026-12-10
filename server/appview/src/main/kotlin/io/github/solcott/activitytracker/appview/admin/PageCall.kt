@@ -69,13 +69,9 @@ private fun HTML.document(
     head {
         meta(charset = "utf-8")
         meta(name = "viewport", content = "width=device-width, initial-scale=1")
-        // htmx would otherwise add a <style> the content security policy refuses, and never needs eval or inline scripts here.
-        meta(
-            name = "htmx-config",
-            content =
-                """{"includeIndicatorStyles":false,"allowEval":false,"allowScriptTags":false,""" +
-                    """"responseHandling":[{"code":"204","swap":false},{"code":".*","swap":true}]}""",
-        )
+        // htmx would otherwise add a <style> the content security policy refuses. Its defaults already swap every answer but 204 and 304,
+        // refusals included, as the site's actions expect.
+        meta(name = "htmx-config", content = """{"includeIndicatorCSS":false}""")
         refreshTo?.let {
             meta {
                 attributes["http-equiv"] = "refresh"
@@ -98,7 +94,7 @@ private fun HTML.document(
  * waits on any summary; without them the list drawn here stays.
  */
 private fun HTML.layout(title: String, admin: Admin, pages: List<AdminPage>, current: AdminPage?, content: FlowContent.() -> Unit) =
-    document(title, bodyAttributes = mapOf("hx-headers" to """{"${AdminSite.CSRF_HEADER}":"${admin.csrfToken}"}""")) {
+    document(title, bodyAttributes = mapOf("hx-headers:inherited" to """{"${AdminSite.CSRF_HEADER}":"${admin.csrfToken}"}""")) {
         div("shell") {
             aside("sidebar") {
                 a(href = "/admin", classes = "brand") {

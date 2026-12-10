@@ -255,7 +255,7 @@ class AdminSite(
 
     companion object {
         /** The htmx WebJar's version in `gradle/libs.versions.toml`; a test fails when they differ. */
-        const val HTMX_VERSION = "2.0.11"
+        const val HTMX_VERSION = "4.0.2"
 
         /** Bump with `admin/admin.css`, so browsers fetch the new one. */
         const val CSS_VERSION = "4"

@@ -114,8 +114,8 @@ caffeine = "3.3.1"
 ipaddress = "5.6.2"
 jackson = "2.23.0"
 h2 = "2.5.252"
-# The AppView's admin site (admin/admin-site): partial page updates without a client build. 2.x: 4.0 changes the attribute API.
-htmx = "2.0.11"
+# The AppView's admin site (admin/admin-site): partial page updates without a client build.
+htmx = "4.0.2"
 # The AppView's club calendar feeds (clubs/club-events): iCalendar writing with its escaping and line folding.
 ical4j = "4.5.0"
 # OSM-Binary: the PBF parser osmosis uses, for the segment importer (LGPL-3.0, used unmodified as a library).
