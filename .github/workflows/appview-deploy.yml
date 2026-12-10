@@ -25,12 +25,14 @@ concurrency:
 
 jobs:
   deploy:
-    # The same guard as the image workflow: an automatic run only for a successful push to this repository's main.
+    # An automatic run only after an image run that CI started (its own event is workflow_run, never push) and that published: the
+    # image job runs only for a successful CI push to this repository's main, and an image run whose job its guard skipped concludes
+    # `skipped`, not `success`. A manually started image run (workflow_dispatch) deploys nothing by itself.
     if: >-
       vars.FLY_APP != '' &&
       (github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.event == 'workflow_run' &&
       github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-26.04
     timeout-minutes: 20
