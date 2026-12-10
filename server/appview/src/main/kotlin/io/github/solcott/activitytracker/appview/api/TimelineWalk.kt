@@ -2,7 +2,6 @@ package io.github.solcott.activitytracker.appview.api
 
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.Follows
-import io.github.solcott.activitytracker.lexicon.app.Visibility
 import kotlin.math.ceil
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.Op
@@ -142,7 +141,7 @@ internal class TimelineWalk(private val viewer: String, private val firstPage: B
      * author, however many follow records name them, since [perAuthor]'s floor counts entries as authors.
      */
     private fun cutoffs(before: Op<Boolean>, n: Int): List<Long> {
-        val shareable = Activities.visibility inList SHAREABLE_TIERS
+        val shareable = Activities.visibility inList SHARED_TIERS
         val cutoff = wrapAsExpression<Number>(cutoffOf(before and shareable and (Activities.authorDid eq Follows.subjectDid), n))
         val followed =
             Follows.select(Follows.subjectDid, cutoff)
@@ -162,9 +161,6 @@ internal class TimelineWalk(private val viewer: String, private val firstPage: B
         query.keysetPage(where, Activities.sortAt, Activities.uri, cursor = null, pageSize = limit)
 
     internal companion object {
-        /** The tiers a followed athlete's row may be shown at: anything else is theirs alone. */
-        private val SHAREABLE_TIERS = listOf(Visibility.PUBLIC, Visibility.FOLLOWERS, Visibility.MUTUALS)
-
         /** The most floors [perAuthor] tries before reading without one. */
         private const val FLOOR_TRIES = 3
 

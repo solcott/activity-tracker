@@ -126,6 +126,12 @@ private fun tierAdmits(
     (tiers.public or (author eq viewer) or (tiers.followers and follower) or (tiers.mutuals and follower and followedBack)) and unblocked
 
 /**
+ * The tiers that admit anyone but the athlete: every known tier but Only me, the three [TierTests] reads. A row at any other tier, known or
+ * not, is the athlete's alone. Club stats count only these, posts live only at these, and the timeline's per-author floor reads only these.
+ */
+internal val SHARED_TIERS = listOf(Visibility.PUBLIC, Visibility.FOLLOWERS, Visibility.MUTUALS)
+
+/**
  * Whether a row is at the [public], [followers] or [mutuals] tier, as predicates over its columns; a row at none of them is the athlete's
  * alone. [of] reads a [Visibility] column, where an unknown value is at none.
  */

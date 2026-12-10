@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.appview.index
 
+import io.github.solcott.activitytracker.appview.api.SHARED_TIERS
 import io.github.solcott.activitytracker.appview.db.PostQuoteChains
 import io.github.solcott.activitytracker.appview.db.Posts
 import io.github.solcott.activitytracker.appview.db.likeStartsWith
@@ -10,7 +11,6 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.PostEmbed
 import io.github.solcott.activitytracker.lexicon.app.PostRecord
-import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.graphemeCount
 import kotlinx.serialization.json.JsonObject
 import org.jetbrains.exposed.v1.core.and
@@ -34,7 +34,8 @@ import org.jetbrains.exposed.v1.jdbc.upsert
  */
 @Suppress("LongParameterList") // The record, and where it's from.
 internal fun JdbcTransaction.upsertPost(author: Did, uri: AtUri, cid: String, json: JsonObject, placement: Placement, now: Long) {
-    require(placement.visibility in POST_TIERS) { "a post at ${placement.visibility}" }
+    // Posts have no Only me tier: a post in `self` would be seen by no one but its author.
+    require(placement.visibility in SHARED_TIERS) { "a post at ${placement.visibility}" }
     val record = AtJson.decodeFromJsonElement(PostRecord.serializer(), json)
     val text = record.text?.trim()?.takeIf { it.isNotEmpty() }
     require(
@@ -136,8 +137,5 @@ internal fun JdbcTransaction.dropQuoteChainsBy(author: Did) {
     // Escaped: a DID may hold LIKE metacharacters, such as the `%` of a did:web's encoded port.
     PostQuoteChains.deleteWhere { postUri like likeStartsWith("at://${author.value}/${Nsid.FEED_POST}/") }
 }
-
-/** Posts have no Only me tier: a post in `self` would be seen by no one but its author. */
-private val POST_TIERS = setOf(Visibility.PUBLIC, Visibility.FOLLOWERS, Visibility.MUTUALS)
 
 private const val MAX_CID_LENGTH = 255

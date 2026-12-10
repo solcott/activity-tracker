@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.appview.index
 
+import io.github.solcott.activitytracker.appview.api.SHARED_TIERS
 import io.github.solcott.activitytracker.appview.api.isMember
 import io.github.solcott.activitytracker.appview.api.notRecording
 import io.github.solcott.activitytracker.appview.db.Activities
@@ -11,7 +12,6 @@ import io.github.solcott.activitytracker.appview.db.AthleteStatTotalsBuilt
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.ops.drainBatches
 import io.github.solcott.activitytracker.lexicon.app.ClubStatSport
-import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.maxSpeedMmPerS
 import io.github.solcott.activitytracker.lexicon.app.of
 import java.time.LocalDate
@@ -41,9 +41,6 @@ import org.jetbrains.exposed.v1.jdbc.update
 // recomputing the days an activity change touched from `activities`, so a replayed or reordered op can't drift them. Membership, the stats
 // choices, account takedowns and record takedowns all apply when stats are read (`api/ClubStatsViews.kt`), so nothing here follows them.
 
-/** The tiers whose activities count in club stats: every one but Only me. */
-internal val STAT_TIERS = listOf(Visibility.PUBLIC, Visibility.FOLLOWERS, Visibility.MUTUALS)
-
 /** What a row read under [countsInStats] always has. */
 internal const val STAT_SPORT_REQUIRED = "countsInStats admits only rows with a stat sport"
 private const val STARTED_ON_REQUIRED = "countsInStats admits only rows with a start day"
@@ -54,7 +51,7 @@ private const val STARTED_ON_REQUIRED = "countsInStats admits only rows with a s
  * average speed within its sport's cap.
  */
 internal fun countsInStats(): Op<Boolean> =
-    (Activities.visibility inList STAT_TIERS) and
+    (Activities.visibility inList SHARED_TIERS) and
         notRecording() and
         Activities.statSport.isNotNull() and
         Activities.startedOn.isNotNull() and
