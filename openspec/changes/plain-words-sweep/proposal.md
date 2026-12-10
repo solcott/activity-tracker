@@ -19,13 +19,13 @@ Separately, the Explanations pattern's **More** link repeats so often that it be
 **A copy pass over every screen's strings** (`:ui-resources` `strings.xml`, then `generateIosResources`):
 - Each internal term is replaced or explained in place.
 - Each candidate fix is listed in design.md with its screen, so the pass is reviewable.
-- **The DID:** moves behind a "Technical details" fold, or a ruling in planning keeps it.
+- **The DID:** moves behind a "Technical details" fold (decided in planning).
 - **"Active":** a segment's status shows only when it says something to the athlete ("Proposed: needs more riders"), never "Active".
 - **"Mayors":** gets its one-line explanation on the board.
 
 **Explanations:** a rule added to DESIGN.md's Explanations section.
 - A page with several settings in one card shows More once per card, or once per page as a footer that opens every explanation, rather than once per setting.
-- Planning picks the form and checks it against the Unfolded Consequences rule, which stays.
+- Planning picked once per card; the Unfolded Consequences rule stays.
 
 **Check before changing:** every new string keeps to what the specs guarantee (the Sign-in rule's "states only what the specs guarantee").
 
@@ -35,9 +35,16 @@ Separately, the Explanations pattern's **More** link repeats so often that it be
 - None expected.
 
 ### Modified Capabilities
-- `ui/card-pages`: the Explanations rule for More.
-- `segments/segment-page`: when a segment's status shows.
-- `segments/segment-mayors`: the board's explanation.
+- `ui/card-pages`: the Explanations rule for More (once per card); a status badge only when it says something; Stop ignoring among row actions.
+- `segments/segment-page`: an active segment's sign shows no status badge.
+- `segments/segment-favorites`: a starred row's line names the status only when it isn't active.
+- `segments/segment-mayors`: the board's one-line explanation of who is Mayor.
+- `dive-sites/site-records`: an active site's sign shows no status badge.
+- `auth/account-page`: the DID moves under a folded Technical details strip, as "Account ID (DID)".
+- `ui/settings-layout`: the iOS Account, Segments & groups and Ignored devices pages follow the above.
+- `feed/import-cards`: the batch page is titled "Bob's imported activities".
+- `gear/gear-items`: Edit gear's headings read Details, How you use it and Retire or delete.
+- `dev/shared-display-text`: a device's spoken Stop ignoring.
 
 ## Impact
 
