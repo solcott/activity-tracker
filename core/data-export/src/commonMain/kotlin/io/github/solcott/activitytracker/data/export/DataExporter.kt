@@ -93,7 +93,7 @@ class DataExporter(
                 id = Tid.next(clock),
                 did = clients.did.value,
                 handle = clients.handle.value,
-                pdsHost = clients.pdsUrl.substringAfter("://").substringBefore('/').substringBefore(':').ifEmpty { clients.pdsUrl },
+                pdsHost = clients.pdsHost,
                 createdAt = clock.now().toEpochMilliseconds(),
                 unsentChanges = db.outbox().pending(clients.did.value).size,
                 spacesIncluded = clients.canUseSpaces,

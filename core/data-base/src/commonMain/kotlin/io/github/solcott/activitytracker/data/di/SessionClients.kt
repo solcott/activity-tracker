@@ -32,6 +32,7 @@ import io.ktor.client.HttpClient
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.parseQueryString
+import io.ktor.http.parseUrl
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -78,6 +79,10 @@ class SessionClients(
     /** The account's PDS base URL. Follows the live session so a PDS migration picked up on refresh is respected. */
     val pdsUrl: String
         get() = sessionManager.session.value?.pdsUrl ?: session.pdsUrl
+
+    /** The PDS's host name, without scheme or port, for showing the athlete where their data is; the whole URL when it has none. */
+    val pdsHost: String
+        get() = parseUrl(pdsUrl)?.host?.ifEmpty { null } ?: pdsUrl
 
     val pds: XrpcClient =
         XrpcClient(

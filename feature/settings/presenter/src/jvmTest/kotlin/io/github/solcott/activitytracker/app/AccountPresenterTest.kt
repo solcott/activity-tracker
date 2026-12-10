@@ -8,7 +8,6 @@ import io.github.solcott.activitytracker.app.settings.AccountState
 import io.github.solcott.activitytracker.app.settings.DataExportStatus
 import io.github.solcott.activitytracker.app.settings.EndingSession
 import io.github.solcott.activitytracker.app.settings.LeaveScreen
-import io.github.solcott.activitytracker.app.settings.hostOf
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.activity.UploadSource
 import io.github.solcott.activitytracker.data.auth.EndedSession
@@ -67,7 +66,7 @@ class AccountPresenterTest {
             val state = awaitItem()
             assertEquals("alice.test", state.handle)
             assertEquals(repos.clients.did.value, state.did)
-            assertEquals(hostOf(repos.clients.pdsUrl), state.pdsHost)
+            assertEquals("pds.test", state.pdsHost, "the PDS by its host alone")
             assertEquals(GrantStatus.Current, state.grant)
             cancelAndIgnoreRemainingEvents()
         }
@@ -236,11 +235,5 @@ class AccountPresenterTest {
             assertEquals(LeaveScreen(), navigator.awaitNextScreen())
             cancelAndIgnoreRemainingEvents()
         }
-    }
-
-    @Test
-    fun hostOfDropsSchemePortAndPath() {
-        assertEquals("pds.example.com", hostOf("https://pds.example.com:443/"))
-        assertEquals("localhost", hostOf("http://localhost:2583"))
     }
 }

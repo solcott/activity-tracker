@@ -12,6 +12,7 @@ import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.record.ImportActivityScreen
+import io.github.solcott.activitytracker.app.rememberRetainedExtra
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityDefaults
@@ -41,8 +42,7 @@ fun ActivityDefaultsPresenter(
         runSuspendCatching { sharePrefs.refreshFollowDeletes() }
     }
     // One page of the athlete's shared workouts decides whether Bring in all is offered; a failed read just leaves it out.
-    var offersBringInAll by remember { mutableStateOf(false) }
-    LaunchedEffect(activities) { offersBringInAll = runSuspendCatching { activities.hasSharedToBringIn() }.getOrDefault(false) }
+    val offersBringInAll = rememberRetainedExtra(activities) { runSuspendCatching { activities.hasSharedToBringIn() }.getOrNull() } ?: false
     return ActivityDefaultsState(
         settings.fields,
         settings.saving,

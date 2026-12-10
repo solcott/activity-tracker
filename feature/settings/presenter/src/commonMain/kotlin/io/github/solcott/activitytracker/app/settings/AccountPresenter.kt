@@ -80,7 +80,7 @@ fun AccountPresenter(
     return AccountState(
         handle = clients.handle.value,
         did = clients.did.value,
-        pdsHost = hostOf(clients.pdsUrl),
+        pdsHost = clients.pdsHost,
         grant = grant,
         confirming = confirming,
         ending = flights.isRunning(EndSession),
@@ -135,6 +135,3 @@ internal fun statusOf(progress: DataExportProgress?, archive: ExportArchive?): D
                 activitiesTotal = progress.activitiesTotal,
             )
     }
-
-/** The host of [url], `pds.example.com` for `https://pds.example.com:443/`: what the athlete knows their server by. */
-internal fun hostOf(url: String): String = url.substringAfter("://").substringBefore('/').substringBefore(':').ifEmpty { url }
