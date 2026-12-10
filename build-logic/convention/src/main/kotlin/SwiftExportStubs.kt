@@ -16,7 +16,6 @@ import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import org.gradle.kotlin.dsl.register
-import org.gradle.language.base.plugins.LifecycleBasePlugin
 
 const val CHECK_SWIFT_EXPORT_STUBS_TASK_NAME = "checkSwiftExportStubs"
 
@@ -175,10 +174,13 @@ fun swiftModuleName(projectPath: String): String =
 
 /**
  * The modules of a build with [projectPaths] that are exported to Swift whole: the text field state, the shared contracts and every
- * feature's API module. From the build's own module list, so a new feature is exported and checked with no step of its own.
+ * feature's API module ([featureModulePaths]). From the build's own module list, so a new feature is exported and checked with no step of
+ * its own.
  */
 fun swiftContractModules(projectPaths: Iterable<String>): List<SwiftExportedModule> =
-    projectPaths.filter { it == CORE_TEXTFIELD || it.endsWith(API_SUFFIX) }.sorted().map { SwiftExportedModule(it, swiftModuleName(it)) }
+    (projectPaths.filter { it == CORE_TEXTFIELD || it == APP_COMMON_API } + featureModulePaths(projectPaths, FeatureModuleKind.API))
+        .sorted()
+        .map { SwiftExportedModule(it, swiftModuleName(it)) }
 
 internal const val CORE_TEXTFIELD = ":core-textfield"
 
@@ -252,9 +254,7 @@ class SwiftExportConventionPlugin : Plugin<Project> {
                     sourceRoot.set(root.asFile.absolutePath)
                     marker.set(layout.buildDirectory.file("iosScreenRegistry/check.txt"))
                 }
-            plugins.withType(LifecycleBasePlugin::class.java) {
-                tasks.named(LifecycleBasePlugin.CHECK_TASK_NAME) { dependsOn(iosResources, screenRegistry) }
-            }
+            addToCheck(iosResources, screenRegistry)
         }
     }
 }

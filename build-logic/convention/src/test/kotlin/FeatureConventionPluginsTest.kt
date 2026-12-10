@@ -52,6 +52,7 @@ class FeatureConventionPluginsTest {
             feature("api")
             feature("presenter")
             feature("ui")
+            listOf("presenter", "ui").forEach { kind -> module("app-common-$kind", "activitytracker.module.$kind") }
         }
 
     @AfterTest
@@ -102,13 +103,27 @@ class FeatureConventionPluginsTest {
         assertContains(result.output, "org.jetbrains.compose.ui:ui-test")
     }
 
+    @Test
+    fun `the shared modules take the module kind's setup and none of a feature's`() {
+        val result = runner(":app-common-presenter:printFeatureSetup", ":app-common-ui:printFeatureSetup").build()
+
+        // :app-common-presenter gets Circuit's presenter side and its tests' fakes, but no sibling -api, itself or the data layer.
+        assertContains(result.output, "commonMainApi=[] \n")
+        assertContains(result.output, "com.slack.circuit:circuit-runtime-presenter")
+        assertContains(result.output, "commonMainImplementation=[] ")
+        assertContains(result.output, "jvmTestImplementation=[:app-fixtures]")
+    }
+
     /** `feature-x-<kind>` applying `activitytracker.feature.<kind>`, with a task printing the project dependencies it was given. */
-    private fun File.feature(kind: String) {
-        resolve("feature-x-$kind").mkdirs()
-        resolve("feature-x-$kind/build.gradle.kts")
+    private fun File.feature(kind: String) = module("feature-x-$kind", "activitytracker.feature.$kind")
+
+    /** [dir] applying [plugin], with a task printing the project dependencies it was given. */
+    private fun File.module(dir: String, plugin: String) {
+        resolve(dir).mkdirs()
+        resolve("$dir/build.gradle.kts")
             .writeText(
                 """
-                plugins { id("activitytracker.feature.$kind") }
+                plugins { id("$plugin") }
 
                 tasks.register("printFeatureSetup") {
                     val lines =

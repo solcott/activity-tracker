@@ -7,6 +7,4 @@ plugins {
 // which checks mapping files, and the AppView, which polls the status they name, so both accept and refuse the same files.
 dependencies {
     implementation(libs.kotlinx.serialization.json)
-
-    testImplementation(kotlin("test"))
 }

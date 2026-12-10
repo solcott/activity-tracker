@@ -9,6 +9,4 @@ dependencies {
     implementation(kotlin("reflect"))
     implementation(libs.kotlinpoet)
     implementation(libs.kotlinx.serialization.json)
-
-    testImplementation(kotlin("test"))
 }

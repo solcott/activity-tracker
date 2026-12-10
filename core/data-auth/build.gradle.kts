@@ -1,8 +1,4 @@
-plugins {
-    id("activitytracker.kmp.library")
-    alias(libs.plugins.kotlin.serialization)
-    alias(libs.plugins.metro)
-}
+plugins { id("activitytracker.data") }
 
 // Signing in and out, the stored OAuth session and the secret cipher that protects it, and the account's own runner
 // (dev/module-boundaries): a
@@ -11,11 +7,9 @@ plugins {
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            api(projects.coreDataBase)
             api(projects.coreLocation)
 
             implementation(libs.compose.runtime.annotation)
-            implementation(libs.kotlinx.datetime)
         }
         nonWebMain.dependencies { implementation(libs.cryptography.core) }
         // The desktop app's secret key lives in the OS credential store (DesktopSecretCipher).

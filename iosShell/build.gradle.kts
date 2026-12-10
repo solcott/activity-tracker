@@ -1,6 +1,5 @@
 plugins {
-    kotlin("multiplatform")
-    id("activitytracker.quality")
+    id("activitytracker.kmp.ios")
     // Exported to Swift whole: checkSwiftExportSources keeps its sources to what the export can carry.
     id("activitytracker.swift.contract")
 }
@@ -9,9 +8,6 @@ plugins {
 // plain values. :iosExport exports this module to Swift; :app-graph, which does the work behind it, is not exported, because a Metro graph
 // or a Compose runtime type in an exported API breaks the iOS build (dev/ios-swift-interop).
 kotlin {
-    iosArm64()
-    iosSimulatorArm64()
-
     sourceSets {
         iosMain.dependencies {
             // api, so Swift sees the presenter host's types, which IosApp's signatures name.

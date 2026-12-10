@@ -4,8 +4,7 @@ import org.jetbrains.kotlin.gradle.plugin.mpp.export.SwiftExportVisibility
 import org.jetbrains.kotlin.gradle.swiftexport.ExperimentalSwiftExportDsl
 
 plugins {
-    kotlin("multiplatform")
-    id("activitytracker.quality")
+    id("activitytracker.kmp.ios")
     // checkSwiftExportStubs, checkIosDependencies (no Compose UI on iOS), and the list of contract modules this build exports.
     id("activitytracker.swift.export")
 }
@@ -23,9 +22,6 @@ val presenterHostSwiftModule = "PresenterHost"
 // The one Kotlin binary iosApp links, exported to Swift with Swift export (dev/ios-swift-interop). It has no code: what it exports is its
 // api dependencies. Xcode's build phase runs :iosExport:embedSwiftExportForXcode, then :iosExport:checkSwiftExportStubs.
 kotlin {
-    iosArm64()
-    iosSimulatorArm64()
-
     // A module named here is exported whole; one it reaches (:core-data, :core-activityfile, kotlinx-datetime) comes through only as far
     // as the named modules' signatures name its types, which keeps the generated Swift small and is why :iosShell is a separate module.
     //

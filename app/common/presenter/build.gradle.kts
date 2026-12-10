@@ -1,8 +1,4 @@
-plugins {
-    id("activitytracker.kmp.library")
-    alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.metro)
-}
+plugins { id("activitytracker.module.presenter") }
 
 // Presenter helpers several features share: rememberSingleFlight, content-state seeds, an activity's route for making a place from it
 // and its check-then-publish flight, the details form, the gear picker's choices,
@@ -10,8 +6,6 @@ plugins {
 // presenter. Compose runtime and no UI,
 // like every presenter module.
 kotlin {
-    // SubCircuit is experimental, opted in module-wide as in the feature conventions.
-    compilerOptions { optIn.add("com.slack.circuit.subcircuit.ExperimentalSubCircuitApi") }
     sourceSets {
         commonMain.dependencies {
             api(projects.appCommonApi)
@@ -31,20 +25,9 @@ kotlin {
             // The post sink opens the segment or dive site a shared proposal names (feed/posts).
             api(projects.featureSegmentApi)
 
-            implementation(libs.circuit.codegen.annotations)
-            implementation(libs.circuit.retained)
-            implementation(libs.circuit.runtime)
             implementation(libs.circuitx.subcircuit)
-            implementation(libs.compose.runtime)
-            implementation(libs.compose.runtime.saveable)
-            implementation(libs.dataresult.uistate.circuit)
         }
         commonTest.dependencies { implementation(libs.circuit.test) }
-        jvmTest.dependencies {
-            implementation(libs.circuitx.subcircuit.test)
-            implementation(libs.kermit)
-            implementation(libs.kotlinx.coroutines.test)
-            implementation(libs.ktor.client.mock)
-        }
+        jvmTest.dependencies { implementation(libs.kermit) }
     }
 }

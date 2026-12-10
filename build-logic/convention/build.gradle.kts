@@ -59,6 +59,10 @@ gradlePlugin {
             id = "activitytracker.kmp.library"
             implementationClass = "KmpLibraryConventionPlugin"
         }
+        register("kmpIos") {
+            id = "activitytracker.kmp.ios"
+            implementationClass = "KmpIosConventionPlugin"
+        }
         register("kmpWeb") {
             id = "activitytracker.kmp.web"
             implementationClass = "KmpWebConventionPlugin"
@@ -86,6 +90,22 @@ gradlePlugin {
         register("quality") {
             id = "activitytracker.quality"
             implementationClass = "QualityConventionPlugin"
+        }
+        register("data") {
+            id = "activitytracker.data"
+            implementationClass = "DataConventionPlugin"
+        }
+        register("moduleApi") {
+            id = "activitytracker.module.api"
+            implementationClass = "ContractModuleConventionPlugin"
+        }
+        register("modulePresenter") {
+            id = "activitytracker.module.presenter"
+            implementationClass = "PresenterModuleConventionPlugin"
+        }
+        register("moduleUi") {
+            id = "activitytracker.module.ui"
+            implementationClass = "UiModuleConventionPlugin"
         }
         register("featureApi") {
             id = "activitytracker.feature.api"

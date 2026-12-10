@@ -17,7 +17,6 @@ import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.create
 import org.gradle.kotlin.dsl.register
 import org.gradle.kotlin.dsl.withType
-import org.gradle.language.base.plugins.LifecycleBasePlugin
 import org.jetbrains.kotlin.compose.compiler.gradle.ComposeCompilerGradlePluginExtension
 import org.jetbrains.kotlin.gradle.plugin.CompilerPluginConfig
 import org.jetbrains.kotlin.gradle.plugin.FilesSubpluginOption
@@ -86,7 +85,7 @@ internal fun Project.configureComposeStability() {
             strictClasses.set(extension.strictClasses)
             marker.set(layout.buildDirectory.file("compose/stabilityCheck.txt"))
         }
-    tasks.named(LifecycleBasePlugin.CHECK_TASK_NAME) { dependsOn(stabilityCheck) }
+    addToCheck(stabilityCheck)
 }
 
 @CacheableTask

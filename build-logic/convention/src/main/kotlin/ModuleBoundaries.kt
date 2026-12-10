@@ -12,7 +12,6 @@ import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.TaskAction
 import org.gradle.kotlin.dsl.register
-import org.gradle.language.base.plugins.LifecycleBasePlugin
 
 const val CHECK_MODULE_BOUNDARIES_TASK_NAME = "checkModuleBoundaries"
 
@@ -179,7 +178,7 @@ internal fun Project.configureModuleBoundaries() {
             libraryCoordinates.set(libraries)
             marker.set(layout.buildDirectory.file("moduleBoundaries/check.txt"))
         }
-    plugins.withType(LifecycleBasePlugin::class.java) { tasks.named(LifecycleBasePlugin.CHECK_TASK_NAME) { dependsOn(check) } }
+    addToCheck(check)
 }
 
 /**

@@ -10,6 +10,9 @@ plugins {
     id("activitytracker.native.oauth")
 }
 
+// Every feature's UI, for the screenshot tests: their suite's dependency block takes dependencies, not projects.
+val featureUis = featureModules(FeatureModuleKind.UI).map { dependencies.project(mapOf("path" to it)) }
+
 android {
     namespace = "io.github.solcott.activitytracker.android"
 
@@ -33,30 +36,7 @@ android {
             dependencies {
                 implementation(projects.appCommonUi)
                 implementation(projects.appFixtures)
-                implementation(projects.featureClubUi)
-                implementation(projects.featureCommentsUi)
-                implementation(projects.featureDetailUi)
-                implementation(projects.featureDivesiteUi)
-                implementation(projects.featureEditUi)
-                implementation(projects.featureFeedUi)
-                implementation(projects.featureFeedfilterUi)
-                implementation(projects.featureGearUi)
-                implementation(projects.featureInboxUi)
-                implementation(projects.featureInvitesUi)
-                implementation(projects.featureLoginUi)
-                implementation(projects.featureMapUi)
-                implementation(projects.featureMediaUi)
-                implementation(projects.featureModerationUi)
-                implementation(projects.featurePostUi)
-                implementation(projects.featureProfileUi)
-                implementation(projects.featureRecordUi)
-                implementation(projects.featureReportUi)
-                implementation(projects.featureSearchUi)
-                implementation(projects.featureSegmentUi)
-                implementation(projects.featureSensorsUi)
-                implementation(projects.featureSettingsUi)
-                implementation(projects.featureTrimUi)
-                implementation(projects.featureUploadsUi)
+                featureUis.forEach { implementation(it) }
                 implementation(projects.uiDesignsystem)
                 implementation(libs.compose.material3)
                 implementation(libs.compose.ui.tooling)
@@ -87,18 +67,19 @@ dependencies {
     implementation(projects.composeApp)
     implementation(projects.coreData)
     implementation(projects.coreLocation)
+    // The shared strings, which the notifications read too (export_data_ready_notification_*).
+    implementation(projects.uiResources)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core)
     implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.work.runtime)
+    implementation(libs.compose.components.resources)
     // Composables and the state writes behind each recomposition in system traces (scripts/compose-trace.sh). Debug only: its
     // receiver is exported without a permission, and it brings tracing-wire, Wire and okio.
     debugImplementation(libs.compose.runtime.tracing)
-    testImplementation(kotlin("test"))
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.work.testing)
     testImplementation(libs.junit)
-    testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
 }
 
@@ -133,14 +114,15 @@ tasks
     .configureEach { jvmArgs("--add-opens=java.base/java.io=ALL-UNNAMED", "--add-exports=java.base/jdk.internal.access=ALL-UNNAMED") }
 
 // AGP doesn't add the suite to check.
-tasks.named("check") { dependsOn("testDebugScreenshotTestDefaultTestSuite") }
+addToCheck("testDebugScreenshotTestDefaultTestSuite")
 
 // The ktfmt plugin formats AGP's classic source sets, not a test suite's.
 val screenshotTestSources = fileTree("src/screenshotTest/kotlin")
 val ktfmtCheckScreenshotTest = tasks.register<KtfmtCheckTask>("ktfmtCheckScreenshotTest") { source = screenshotTestSources }
 
-tasks.register<KtfmtFormatTask>("ktfmtFormatScreenshotTest") { source = screenshotTestSources }
+val ktfmtFormatScreenshotTest = tasks.register<KtfmtFormatTask>("ktfmtFormatScreenshotTest") { source = screenshotTestSources }
 
+// check already runs ktfmtCheck, and format ktfmtFormat.
 tasks.named("ktfmtCheck") { dependsOn(ktfmtCheckScreenshotTest) }
 
-tasks.named("check") { dependsOn(ktfmtCheckScreenshotTest) }
+tasks.named("ktfmtFormat") { dependsOn(ktfmtFormatScreenshotTest) }
