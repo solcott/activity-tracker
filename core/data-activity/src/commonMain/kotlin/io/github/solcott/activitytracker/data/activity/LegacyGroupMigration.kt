@@ -4,6 +4,7 @@ import co.touchlab.kermit.Logger
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.data.SessionOnce
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.KeyValueEntity
 import io.github.solcott.activitytracker.data.di.SessionClients
@@ -17,8 +18,6 @@ import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivities
 import io.github.solcott.activitytracker.lexicon.app.Paging
 import io.github.solcott.activitytracker.lexicon.app.visibilityOrPublic
 import io.github.solcott.uistate.pageOf
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 /**
  * Turns each of the signed-in athlete's legacy groups (a primary and its `recordingOf` recordings) into a combined activity, once per
@@ -40,20 +39,13 @@ class LegacyGroupMigration(
     logger: Logger,
 ) {
     private val log = logger.withTag("LegacyGroupMigration")
-    private val mutex = Mutex()
-    private var startedThisSession = false
+    private val once = SessionOnce()
 
     private val did: String
         get() = clients.did.value
 
     /** Runs [run] the first time it's called in the session; later calls (a recomposed session) do nothing. */
-    suspend fun runOncePerSession() {
-        mutex.withLock {
-            if (startedThisSession) return
-            startedThisSession = true
-        }
-        run()
-    }
+    suspend fun runOncePerSession() = once.run { run() }
 
     /** Migrates every group not migrated yet; true when the account has none left. Never throws but for cancellation. */
     suspend fun run(): Boolean {

@@ -5,6 +5,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
+import io.github.solcott.activitytracker.data.SessionOnce
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feedstate.FeedState
@@ -15,8 +16,6 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.AppViewErrors
 import io.github.solcott.activitytracker.lexicon.app.GetActivity
 import io.github.solcott.activitytracker.lexicon.app.GetSharedCoreDeletes
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 /**
  * Follows other apps' deletes (feed/formy-adoption), once per session while the athlete's setting is on
@@ -35,17 +34,10 @@ class FormyDeleteSweep(
     logger: Logger,
 ) {
     private val log = logger.withTag("FormyDeleteSweep")
-    private val mutex = Mutex()
-    private var startedThisSession = false
+    private val once = SessionOnce()
 
     /** Runs [run] the first time it's called in the session; later calls (a recomposed session) do nothing. */
-    suspend fun runOncePerSession() {
-        mutex.withLock {
-            if (startedThisSession) return
-            startedThisSession = true
-        }
-        run()
-    }
+    suspend fun runOncePerSession() = once.run { run() }
 
     /** The activities deleted, by rkey. Never throws but for cancellation. */
     suspend fun run(): List<String> {
