@@ -18,7 +18,6 @@ import io.github.solcott.activitytracker.location.TrackMath
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
-import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
@@ -114,11 +113,8 @@ object FormyProjection {
     fun workout(rkey: String, record: FormyActivityRecord): FormyWorkout = FormyWorkout(rkey, record)
 
     /** Noon UTC on the local date of [localMidnight] (a hidden start's `startedAt`, the local day's start by [utcOffset]). */
-    private fun noonOfLocalDay(localMidnight: Instant, utcOffset: Int?): Instant {
-        val local = localMidnight + (utcOffset ?: 0).minutes
-        val day = 1.days.inWholeSeconds
-        return Instant.fromEpochSeconds(local.epochSeconds.floorDiv(day) * day) + 12.hours
-    }
+    private fun noonOfLocalDay(localMidnight: Instant, utcOffset: Int?): Instant =
+        DetailCategory.localMidnight(localMidnight + (utcOffset ?: 0).minutes, null) + 12.hours
 
     private fun metrics(record: ActivityRecord): Metrics? =
         Metrics(

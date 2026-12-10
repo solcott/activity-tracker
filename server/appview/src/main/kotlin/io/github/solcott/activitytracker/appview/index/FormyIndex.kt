@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.lexicon.formy.FormyRecords
 import io.github.solcott.activitytracker.lexicon.formy.FormySports
 import io.github.solcott.activitytracker.lexicon.formy.FormyValues
 import io.github.solcott.activitytracker.lexicon.formy.FormyWorkout
+import io.github.solcott.activitytracker.lexicon.formy.isDayPrecision
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlinx.serialization.json.JsonObject
@@ -72,7 +73,7 @@ internal fun JdbcTransaction.upsertFormyActivity(json: JsonObject, author: Did, 
         it[sport] = kind.sport
         it[subSport] = kind.subSport
         it[FormyActivities.startedAt] = startedAt
-        it[dayPrecision] = record.startedAtPrecision == FormyMatch.DAY
+        it[dayPrecision] = record.isDayPrecision
         it[postedAt] = position.postedAt
         it[endedAt] = position.endedAt
         it[sortAt] = position.sortAt

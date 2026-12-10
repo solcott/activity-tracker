@@ -66,7 +66,7 @@ object FormyMatch {
     }
 
     private fun sameTime(x: FormyActivityRecord, w: FormyActivityRecord): Boolean =
-        if (x.dayPrecision || w.dayPrecision) sameDay(x, w) else sameInterval(x, w)
+        if (x.isDayPrecision || w.isDayPrecision) sameDay(x, w) else sameInterval(x, w)
 
     @Suppress("ReturnCount") // Each case of the rule returns as soon as it decides.
     private fun sameInterval(x: FormyActivityRecord, w: FormyActivityRecord): Boolean {
@@ -109,9 +109,6 @@ object FormyMatch {
 
     private fun within(a: Double, b: Double, tolerance: Double): Boolean = abs(a - b) <= tolerance * max(a, b)
 
-    private val FormyActivityRecord.dayPrecision: Boolean
-        get() = startedAtPrecision == DAY
-
     /** Seconds: elapsed time, else moving time, as the rule falls back. */
     private val FormyActivityRecord.duration: Double?
         get() = (elapsedTime ?: movingTime)?.toDouble()
@@ -119,7 +116,7 @@ object FormyMatch {
     /** The athlete's calendar day, as days since 1970: of a day-precision start, else the start at its offset, or in UTC with none. */
     private val FormyActivityRecord.localDay: Long
         get() {
-            val offset = if (dayPrecision) 0L else utcOffsetMinutes?.takeIf { it in MIN_OFFSET..MAX_OFFSET } ?: 0L
+            val offset = if (isDayPrecision) 0L else utcOffsetMinutes?.takeIf { it in FormyRecords.UTC_OFFSETS } ?: 0L
             return (startedAt.epochSeconds + offset * SECONDS_PER_MINUTE).floorDiv(SECONDS_PER_DAY)
         }
 
@@ -134,6 +131,4 @@ object FormyMatch {
     private const val MS_PER_SECOND = 1000.0
     private const val SECONDS_PER_MINUTE = 60L
     private const val SECONDS_PER_DAY = 86_400L
-    private const val MIN_OFFSET = -720L
-    private const val MAX_OFFSET = 840L
 }

@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.lexicon.formy.FormyActivities
 import io.github.solcott.activitytracker.lexicon.formy.FormyActivityRecord
 import io.github.solcott.activitytracker.lexicon.formy.FormySports
 import io.github.solcott.activitytracker.lexicon.formy.Source
+import io.github.solcott.activitytracker.lexicon.formy.isDayPrecision
 import io.github.solcott.activitytracker.location.LocationSample
 import io.github.solcott.activitytracker.location.TrackMath
 import kotlin.time.Duration.Companion.seconds
@@ -95,8 +96,7 @@ object FormyDraft {
             record.polyline?.let(TrackMath::decodePolylineOrNull).orEmpty().map {
                 LocationSample(it.lat, it.lng, altitude = null, speed = null, accuracy = null, time = draft.startedAt)
             }
-        val categories =
-            if (FormyActivities.dateOnly(record)) draft.categories + (DetailCategory.START_TIME to Visibility.SELF) else draft.categories
+        val categories = if (record.isDayPrecision) draft.categories + (DetailCategory.START_TIME to Visibility.SELF) else draft.categories
         return draft.copy(route = route, categories = categories, rkey = rkey)
     }
 
@@ -141,7 +141,7 @@ object FormyDraft {
      */
     fun summary(record: FormyActivityRecord, zone: TimeZone = TimeZones.device()): ImportedActivity {
         val figures = FormyActivities.asActivity(record, typeOf(record))
-        val day = FormyActivities.dateOnly(record)
+        val day = record.isDayPrecision
         val offset = record.utcOffsetMinutes?.toInt()
         val startedAt = if (day) localMidnight(record.startedAt, offset, zone) else record.startedAt
         val power =

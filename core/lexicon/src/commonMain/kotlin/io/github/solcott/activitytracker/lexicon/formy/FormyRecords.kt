@@ -7,11 +7,15 @@ import io.github.solcott.activitytracker.lexicon.graphemeCount
  * [sanitize] drops a record that lacks what it requires and drops each other field that breaks its bounds, keeping the rest, as the
  * lexicon's open fields tell readers to.
  */
+/** Whether this record gives only its start's day (`startedAtPrecision` `day`), with no time or offset. */
+val FormyActivityRecord.isDayPrecision: Boolean
+    get() = startedAtPrecision == FormyMatch.DAY
+
 object FormyRecords {
     /** [record] with every field that breaks the lexicon dropped, or null when its required fields don't hold. */
     fun sanitize(record: FormyActivityRecord): FormyActivityRecord? {
         if (!record.sport.fits(MIN_TOKEN, FormyActivityRecord.MAX_SPORT_LENGTH)) return null
-        val day = record.startedAtPrecision == FormyMatch.DAY
+        val day = record.isDayPrecision
         val polyline = record.polyline?.takeIf { it.length <= FormyActivityRecord.MAX_POLYLINE_LENGTH }
         val points = FormyValues.polylinePoints(polyline)
         return record.copy(
@@ -20,8 +24,7 @@ object FormyRecords {
             startedAtPrecision =
                 record.startedAtPrecision?.takeIf { it.fits(MIN_TOKEN, FormyActivityRecord.MAX_STARTED_AT_PRECISION_LENGTH) },
             // Must be omitted for a day-precision start.
-            utcOffsetMinutes =
-                record.utcOffsetMinutes?.takeIf { !day && it in MIN_UTC_OFFSET..FormyActivityRecord.MAX_UTC_OFFSET_MINUTES.toLong() },
+            utcOffsetMinutes = record.utcOffsetMinutes?.takeIf { !day && it in UTC_OFFSETS },
             createdWith = record.createdWith?.takeIf { validClientId(it.clientId) },
             title = record.title?.text(FormyActivityRecord.MAX_TITLE_LENGTH, FormyActivityRecord.MAX_TITLE_GRAPHEMES),
             description =
@@ -107,8 +110,11 @@ object FormyRecords {
     /** A count or duration the lexicon gives a minimum of 0. */
     private fun Long?.count(): Long? = this?.takeIf { it >= 0 }
 
+    /** The UTC offsets, in minutes, the lexicon allows: -12:00 to +14:00. */
+    val UTC_OFFSETS: LongRange = MIN_UTC_OFFSET_MINUTES..FormyActivityRecord.MAX_UTC_OFFSET_MINUTES.toLong()
+
     private const val MIN_TOKEN = 1
-    private const val MIN_UTC_OFFSET = -720L
+    private const val MIN_UTC_OFFSET_MINUTES = -720L
     private const val HTTPS = "https://"
     private val SHA256 = Regex("[0-9a-f]{64}")
 }

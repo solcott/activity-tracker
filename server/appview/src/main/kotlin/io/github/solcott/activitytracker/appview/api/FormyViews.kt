@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.SharedFrom
 import io.github.solcott.activitytracker.lexicon.formy.FormyActivities as FormyConversion
 import io.github.solcott.activitytracker.lexicon.formy.FormyActivityRecord
+import io.github.solcott.activitytracker.lexicon.formy.isDayPrecision
 import kotlin.time.Instant
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -61,7 +62,7 @@ internal fun JdbcTransaction.formyViews(rows: List<ResultRow>, avatars: AvatarUr
             commentCount = 0,
             indexedAt = Instant.fromEpochMilliseconds(row[FormyActivities.indexedAt]),
             labels = labels[uri],
-            sharedFrom = SharedFrom(clientId = row[FormyActivities.clientId], dateOnly = FormyConversion.dateOnly(record).takeIf { it }),
+            sharedFrom = SharedFrom(clientId = row[FormyActivities.clientId], dateOnly = record.isDayPrecision.takeIf { it }),
         )
     }
 }

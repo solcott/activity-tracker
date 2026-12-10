@@ -4,11 +4,10 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
+import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.publishedDescription
 import io.github.solcott.activitytracker.lexicon.app.publishedTitle
 import kotlin.math.roundToLong
-import kotlin.time.Duration.Companion.days
-import kotlin.time.Instant
 
 /**
  * Whether this names another app's shared activity (feed/formy-activities): it has no streams, segments, likes or comments here, so nothing
@@ -25,11 +24,11 @@ object FormyActivities {
      * long. Laps, sources, altitude and labels aren't shown.
      */
     fun asActivity(record: FormyActivityRecord, kind: ActivityType): ActivityRecord {
-        val day = record.startedAtPrecision == FormyMatch.DAY
+        val day = record.isDayPrecision
         val metrics = record.metrics
         return ActivityRecord(
             sport = kind.sport,
-            startedAt = if (day) startOfDay(record.startedAt) else record.startedAt,
+            startedAt = if (day) DetailCategory.localMidnight(record.startedAt, null) else record.startedAt,
             elapsedTime = record.elapsedTime ?: record.movingTime ?: 0L,
             createdAt = record.createdAt,
             subSport = kind.subSport,
@@ -57,14 +56,6 @@ object FormyActivities {
                     ?.let { listOfNotNull(it.manufacturer, it.model).joinToString(" ").trim().take(ActivityRecord.MAX_DEVICE_LENGTH) }
                     ?.ifEmpty { null },
         )
-    }
-
-    /** Whether [record] gives only its day. */
-    fun dateOnly(record: FormyActivityRecord): Boolean = record.startedAtPrecision == FormyMatch.DAY
-
-    private fun startOfDay(at: Instant): Instant {
-        val dayMs = 1.days.inWholeMilliseconds
-        return Instant.fromEpochMilliseconds(at.toEpochMilliseconds().floorDiv(dayMs) * dayMs)
     }
 
     private fun metres(value: String?): Long? = FormyValues.decimal(value)?.roundToLong()
