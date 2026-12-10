@@ -4,7 +4,6 @@ import io.github.solcott.activitytracker.app.fixtures.ContentStates
 import io.github.solcott.activitytracker.app.fixtures.fakeSegment
 import io.github.solcott.activitytracker.app.fixtures.fakeSegmentRecord
 import io.github.solcott.activitytracker.app.text.AppText
-import io.github.solcott.activitytracker.app.ui.StatusKind
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.allPluralStringResources
 import io.github.solcott.activitytracker.composeApp.resources.allStringResources
@@ -15,6 +14,7 @@ import io.github.solcott.activitytracker.lexicon.app.currentName
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** The signs heading the Segment and Trail pages (segments/segment-page, segments/path-page, ui/card-pages). */
@@ -22,11 +22,11 @@ class PlaceSignsTest {
     private val units = UnitSystem.Metric
 
     @Test
-    fun anActiveSegmentSignsItsKindNameStatusAndFigures() {
+    fun anActiveSegmentSignsItsKindNameAndFiguresWithNoBadge() {
         val sign = assertNotNull(SegmentSamples.loaded.sign(units))
         val segment = assertNotNull(SegmentSamples.loaded.segment)
         assertEquals(segment.currentName, sign.name)
-        assertEquals(StatusKind.Active, sign.status?.kind)
+        assertNull(sign.status)
         assertEquals(SegmentSamples.loaded.figures(units).map { it.label }, sign.figures.map { it.label })
         assertTrue(sign.figures.size <= PlaceSign.MAX_FIGURES)
     }

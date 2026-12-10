@@ -3143,7 +3143,6 @@
     <string name="segment_sport_paddle">Paddle</string>
     <string name="segment_status_proposed">Proposed</string>
     <string name="segment_status_duplicate">Duplicate</string>
-    <string name="segment_status_active">Active</string>
     <string name="segment_status_archived">Archived</string>
     <string name="segment_status_proposed_help">Proposed segments become active once enough athletes have done them.</string>
     <string name="segment_status_archived_help">Archived: too few athletes did this segment, so it no longer gets new efforts.</string>

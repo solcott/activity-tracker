@@ -56,17 +56,18 @@ class SegmentPageTextsTest {
     }
 
     @Test
-    fun theHeadingSaysWhatItIsAndItsStatus() {
-        assertEquals(
-            AppText.dotted(SegmentTexts.type(SegmentSportGroup.RIDE, null), AppText.named("segment_status_active")),
-            SegmentPageTexts.heading(fakeSegment()),
-        )
+    fun theHeadingSaysWhatItIsAndItsStatusUnlessActive() {
+        assertEquals(SegmentTexts.type(SegmentSportGroup.RIDE, null), SegmentPageTexts.heading(fakeSegment()))
         assertEquals(
             AppText.dotted(SegmentTexts.type(SegmentSportGroup.RIDE, null), AppText.named("segment_status_proposed")),
             SegmentPageTexts.heading(fakeSegment(status = SegmentStatus.PROPOSED)),
         )
+        assertEquals(
+            AppText.dotted(SegmentTexts.type(SegmentSportGroup.RIDE, null), AppText.named("segment_status_archived")),
+            SegmentPageTexts.heading(fakeSegment(status = SegmentStatus.ARCHIVED)),
+        )
         val lift = fakeSegment(record = fakeSegmentRecord(sport = SegmentSportGroup.ALPINE, kind = SegmentKind.LIFT))
-        assertEquals(AppText.named("segment_kind_ski_lift"), (SegmentPageTexts.heading(lift) as AppText.Named).args.first())
+        assertEquals(AppText.named("segment_kind_ski_lift"), SegmentPageTexts.heading(lift))
     }
 
     @Test

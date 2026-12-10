@@ -19,7 +19,7 @@ struct SegmentTextTests {
         #expect(read(state.figures(units: .Imperial)[1].value) == "276 ft")
         let profile = try #require(state.profile)
         #expect(read(texts.extremes(profile: profile, units: .Metric)) == "1,504 m high · 1,420 m low")
-        #expect(read(texts.heading(segment: segment)) == "Ride · Active")
+        #expect(read(texts.heading(segment: segment)) == "Ride")
         #expect(state.chart(units: .Metric) != nil)
         #expect(state.routeMap != nil)
         #expect(state.offersLeaderboard)

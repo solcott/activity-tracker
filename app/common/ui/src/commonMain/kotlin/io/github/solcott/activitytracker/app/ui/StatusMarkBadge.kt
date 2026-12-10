@@ -30,8 +30,7 @@ fun StatusKind.icon(): AppIcon =
         StatusKind.Retired,
         StatusKind.Duplicate,
         StatusKind.Archived -> AppIcon.Archive
-        StatusKind.Open,
-        StatusKind.Active -> AppIcon.Check
+        StatusKind.Open -> AppIcon.Check
         StatusKind.Banned -> AppIcon.Block
         StatusKind.Closed -> AppIcon.Closed
     }

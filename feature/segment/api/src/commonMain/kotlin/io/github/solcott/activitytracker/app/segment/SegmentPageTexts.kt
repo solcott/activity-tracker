@@ -22,12 +22,14 @@ object SegmentPageTexts {
     fun extremes(profile: SegmentProfile, units: UnitSystem): AppText =
         AppText.named("segment_elevation_range", StatText.elevation(profile.highM, units), StatText.elevation(profile.lowM, units))
 
-    /** The heading's first line (segments/segment-page): what it is and its status ("Ride · Active", "Ski lift · Proposed"). */
-    fun heading(segment: SegmentView): AppText =
-        AppText.dotted(
-            SegmentTexts.type(segment.record.sport, segment.record.kind),
-            PlaceTexts.statusLabel(segment.status),
-        )
+    /**
+     * The heading's first line (segments/segment-page, segments/segment-favorites): what it is, then its status unless it is active
+     * ("Ride", "Ski lift · Proposed").
+     */
+    fun heading(segment: SegmentView): AppText {
+        val type = SegmentTexts.type(segment.record.sport, segment.record.kind)
+        return PlaceTexts.status(segment.status)?.let { AppText.dotted(type, it) } ?: type
+    }
 
     /**
      * The sign's kicker (segments/segment-page): what it is and its rating's level, "Ride · Intermediate", or what it is alone when nothing

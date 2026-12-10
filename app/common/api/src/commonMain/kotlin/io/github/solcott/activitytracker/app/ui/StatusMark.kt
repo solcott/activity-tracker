@@ -29,9 +29,6 @@ enum class StatusKind {
     /** Someone the club banned, on their join request. A no-entry sign. */
     Banned,
 
-    /** A place (a segment, a dive site) in use. A check. */
-    Active,
-
     /** A place waiting for enough athletes to use it. A clock. */
     Proposed,
 

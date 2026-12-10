@@ -31549,17 +31549,6 @@
         }
       }
     },
-    "segment_status_active" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Active"
-          }
-        }
-      }
-    },
     "segment_status_archived" : {
       "extractionState" : "manual",
       "localizations" : {
