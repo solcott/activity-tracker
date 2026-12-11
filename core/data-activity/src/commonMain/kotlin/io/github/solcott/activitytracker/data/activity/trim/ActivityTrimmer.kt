@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.data.activity.trim
 
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
+import io.github.solcott.activitytracker.data.activity.BestEfforts
 import io.github.solcott.activitytracker.data.activity.CardPreviewData
 import io.github.solcott.activitytracker.data.units.UnitFactors.MM_PER_M
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
@@ -98,6 +99,7 @@ object ActivityTrimmer {
             cycles = record.cycles?.scaled(),
             // The feed card's previews (feed/feed-cards) of what's kept; none without streams to build them from.
             lapSpeeds = CardPreviewData.lapSpeeds(trimmed),
+            bestEfforts = BestEfforts.of(trimmed),
             depthProfile = CardPreviewData.depthProfile(trimmed, elapsed),
             skiRuns = CardPreviewData.skiRuns(record.sport, record.subSport, trimmed),
         )

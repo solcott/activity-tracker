@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.data.activity.trim
 
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
+import io.github.solcott.activitytracker.data.activity.BestEfforts
 import io.github.solcott.activitytracker.data.activity.trim.TrimFixtures.DEVICE_DISTANCE
 import io.github.solcott.activitytracker.data.activity.trim.TrimFixtures.DEVICE_MOVING
 import io.github.solcott.activitytracker.data.activity.trim.TrimFixtures.DRIVE_START
@@ -41,6 +42,15 @@ class ActivityTrimmerTest {
         assertEquals(150.0, trimmed.avgHeartRate!!.toDouble(), 1.0)
         assertEquals(8000L, trimmed.maxSpeed)
         assertEquals(100L, trimmed.elevationGain)
+    }
+
+    @Test
+    fun bestEffortsAreWorkedOutAgainFromWhatsKept() {
+        val cut = ActivityTrimmer.record(record, input, KeptSpan(STANDING_START, RIDE_END))
+        val wholeBest = assertNotNull(BestEfforts.of(TrimFixtures.streams)).associate { it.distance to it.seconds }
+        val cutBest = assertNotNull(cut.bestEfforts).associate { it.distance to it.seconds }
+        // The drive's fast kilometer is gone with it, so the kept ride's best is slower.
+        assertTrue(cutBest.getValue(1_000) > wholeBest.getValue(1_000), "$cutBest vs $wholeBest")
     }
 
     @Test

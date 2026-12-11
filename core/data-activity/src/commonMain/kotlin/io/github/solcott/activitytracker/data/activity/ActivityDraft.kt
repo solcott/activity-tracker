@@ -222,6 +222,7 @@ data class ActivityDraft(
             importBatch = importBatch,
             copyOf = copyOf,
             lapSpeeds = CardPreviewData.lapSpeeds(streams),
+            bestEfforts = BestEfforts.of(streams),
             depthProfile = CardPreviewData.depthProfile(streams, elapsed.inWholeSeconds),
             skiRuns = CardPreviewData.skiRuns(type.sport, type.subSport, streams),
             cardPreview = cardPreview,

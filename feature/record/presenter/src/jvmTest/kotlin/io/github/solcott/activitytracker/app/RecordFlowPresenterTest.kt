@@ -37,7 +37,9 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.bytestring.ByteString
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /** record/record-screen-layout: Ready waits for a fix, Finish asks in the sheet, the Save step, laps, photos and figure tiles. */
@@ -226,6 +228,8 @@ class RecordFlowPresenterTest {
         assertEquals("Dusty climbs, then a tailwind home.", record.getValue("description").jsonPrimitive.content)
         assertEquals(2, record.getValue("media").jsonArray.size, "the photo taken on the way and the one added")
         assertEquals(2, record.getValue("lapSpeeds").jsonArray.size, "both laps")
+        // Over 400 m recorded, so its best over 400 m is saved with it, for distance time goals (goals/goal-marks).
+        assertEquals(400, record.getValue("bestEfforts").jsonArray.first().jsonObject.getValue("distance").jsonPrimitive.int)
     }
 
     @Test
