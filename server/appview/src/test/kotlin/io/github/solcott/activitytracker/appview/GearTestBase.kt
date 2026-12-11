@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import java.util.UUID
+import kotlin.time.Clock
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.jsonObject
 import org.h2.jdbcx.JdbcDataSource
@@ -37,7 +38,11 @@ open class GearTestBase {
             DatabaseFactory.migrate(this)
             Database.connect(this)
         }
-    protected val indexer = Indexer(db, HandleLookup { did -> did.value.substringAfterLast(':') + ".test" })
+    /** The indexer's clock: a test whose indexing depends on the date (goal met marks) fixes it. */
+    protected open val indexerClock: Clock = Clock.System
+    protected val indexer by lazy {
+        Indexer(db, HandleLookup { did -> did.value.substringAfterLast(':') + ".test" }, clock = indexerClock)
+    }
     protected val config = AppViewConfig.fromEnv(emptyMap())
     protected val verifier = ServiceAuthVerifier(service, keys = { keys[it.value]?.multibase })
 

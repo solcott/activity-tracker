@@ -47,6 +47,7 @@ import io.github.solcott.activitytracker.appview.db.FormyActivities
 import io.github.solcott.activitytracker.appview.db.FormyCoreDeletes
 import io.github.solcott.activitytracker.appview.db.GearItems
 import io.github.solcott.activitytracker.appview.db.GearMountRows
+import io.github.solcott.activitytracker.appview.db.GoalMetMarks
 import io.github.solcott.activitytracker.appview.db.GoalPauseNotes
 import io.github.solcott.activitytracker.appview.db.Goals
 import io.github.solcott.activitytracker.appview.db.IngestFailures
@@ -448,6 +449,8 @@ class Indexer(
             dropSegmentTracks(space.authority)
             dropInvitesOf(space.authority)
         }
+        // Held goals and activities went with the space's origin above, past the deletes' own rederives.
+        rederiveGoalMarks(space.authority.value, clock)
     }
 
     @Suppress("LongParameterList") // The record, where it's from, and what may hold it back.
@@ -507,6 +510,8 @@ class Indexer(
             pairingOwnActivity(collection, author, uri) { upsert(collection, author, uri, cid, record, placement) }
             if (activity != null) activityChanged(activity, before, segmentJobs, now)
             if (statDays != null) recomputeStatTotals(author.value, statDays + statDaysOf(uri.value))
+            // An activity or goal decides which activity a met goal marks (goals/goal-met-marks).
+            if (collection in GOAL_MARK_INPUTS) rederiveGoalMarks(author.value, clock)
         }
         return firstSight
     }
@@ -667,6 +672,7 @@ class Indexer(
         if (activity != null) activityChanged(activity, before, segmentJobs, clock.now().toEpochMilliseconds())
         // A promoted shadow may sit on another day; a combined activity's members count again once it's gone.
         if (statDays != null) recomputeStatTotals(uri.authority, statDays + statDaysOf(uri.value))
+        if (collection in GOAL_MARK_INPUTS) rederiveGoalMarks(uri.authority, clock)
     }
 
     @Suppress("LongMethod", "CyclomaticComplexMethod") // A branch per indexed collection.
@@ -890,6 +896,9 @@ class Indexer(
          * came from ([dropSpace]). Those naming a [HeldRows.collection] are also deleted by URI (and origin) when their record is
          * ([deleteRecord]). A new table of this shape joins this list, so no delete path misses it.
          */
+        /** The collections whose writes and deletes rederive their athlete's goal met marks (goals/goal-met-marks). */
+        private val GOAL_MARK_INPUTS = setOf(Nsid.FEED_ACTIVITY, Nsid.GOAL_GOAL)
+
         internal val HELD_ROWS =
             listOf(
                 HeldRows(Likes, Likes.authorDid, Likes.origin, Nsid.FEED_LIKE, Likes.uri),
@@ -929,6 +938,8 @@ class Indexer(
                 AccountRows(FormyCoreDeletes, FormyCoreDeletes.authorDid),
                 AccountRows(GearItems, GearItems.authorDid),
                 AccountRows(GearMountRows, GearMountRows.authorDid),
+                // The activities that met goals whose athletes chose to say so, derived from their own (goals/goal-met-marks).
+                AccountRows(GoalMetMarks, GoalMetMarks.authorDid),
                 // Each athlete's day and month totals per club sport, and whether they're built (clubs/club-stats).
                 AccountRows(AthleteDayTotals, AthleteDayTotals.did),
                 AccountRows(AthleteMonthTotals, AthleteMonthTotals.did),

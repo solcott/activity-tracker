@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.LabelCursors
 import io.github.solcott.activitytracker.appview.db.Labels
 import io.github.solcott.activitytracker.appview.db.tx
+import io.github.solcott.activitytracker.appview.index.rederiveGoalMarksLabelled
 import io.github.solcott.activitytracker.appview.segments.recomputeNamesLabelled
 import io.github.solcott.activitytracker.appview.segments.recomputeTrailsLabelled
 import io.github.solcott.activitytracker.appview.segments.refreshBoardEffortsLabelled
@@ -55,6 +56,8 @@ class LabelStore(
             recomputeTrailsLabelled(subjects)
             // And on an athlete or an activity, their board efforts (segments/BoardEfforts.kt).
             refreshBoardEffortsLabelled(subjects)
+            // And on an activity, which activity its athlete's met goals mark (goals/goal-met-marks).
+            rederiveGoalMarksLabelled(subjects, clock)
             LabelCursors.upsert {
                 it[src] = source
                 it[LabelCursors.seq] = seq

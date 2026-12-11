@@ -614,6 +614,8 @@ class Views(
         val partners = partnersOf(uris, viewer, avatars)
         val diveSites = diveSitesOf(uris, viewer)
         val clubEvents = viewer?.let { clubEventsOf(uris, it) }.orEmpty()
+        // Served wherever its activity is, whatever its goal's tier: these rows are already ones the viewer may see.
+        val goalsMet = goalMetMarksOf(uris)
         // Only the author learns that another app keeps a copy at their activity's rkey; named after the transaction ([named]).
         val sharedCores =
             viewer
@@ -649,6 +651,7 @@ class Views(
                     group = partners[uri],
                     diveSite = diveSites[uri],
                     clubEvent = clubEvents[uri],
+                    goalsMet = goalsMet[uri],
                 )
                 .withGearOnly(gear[uri])
         }

@@ -47,3 +47,21 @@ object GoalPauseNotes : Table("goal_pause_notes") {
     val indexedAt = long("indexed_at")
     override val primaryKey = PrimaryKey(uri)
 }
+
+/**
+ * The activity that met each period of a goal with sayWhenMet (goals/goal-met-marks), derived from the athlete's own progress and replaced
+ * whole for an athlete whenever what decides it changes. Served with the activity as [kind], [measure] and [every] only.
+ */
+object GoalMetMarks : Table("goal_met_marks") {
+    /** The goal's canonical URI: never served. */
+    val goalUri = varchar("goal_uri", 512)
+    /** The met period's first date (`YYYY-MM-DD`); an event's date. */
+    val periodStart = varchar("period_start", 10)
+    val authorDid = varchar("author_did", 255)
+    /** The activity it shows on: a combined activity's own URI, never a member's. */
+    val activityUri = varchar("activity_uri", 512)
+    val kind = varchar("goal_kind", 32)
+    val measure = varchar("goal_measure", 32).nullable()
+    val every = varchar("goal_every", 16).nullable()
+    override val primaryKey = PrimaryKey(goalUri, periodStart)
+}
