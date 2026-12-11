@@ -30,6 +30,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubTrailsSpaceType
 import io.github.solcott.activitytracker.lexicon.app.CommentHideRecord
 import io.github.solcott.activitytracker.lexicon.app.CommentRecord
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteRecord
+import io.github.solcott.activitytracker.lexicon.app.FinishBoundaries
 import io.github.solcott.activitytracker.lexicon.app.FinishSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.FollowApprovalRecord
 import io.github.solcott.activitytracker.lexicon.app.FollowDeclineRecord
@@ -106,12 +107,14 @@ import io.github.solcott.activitytracker.lexicon.app.LikeRecord
 import io.github.solcott.activitytracker.lexicon.app.MuteRecord
 import io.github.solcott.activitytracker.lexicon.app.NotifyClub
 import io.github.solcott.activitytracker.lexicon.app.NotifySpace
+import io.github.solcott.activitytracker.lexicon.app.OrganizationRecord
 import io.github.solcott.activitytracker.lexicon.app.PathRecord
 import io.github.solcott.activitytracker.lexicon.app.PauseNoteRecord
 import io.github.solcott.activitytracker.lexicon.app.PostRecord
 import io.github.solcott.activitytracker.lexicon.app.PrivacyZonesRecord
 import io.github.solcott.activitytracker.lexicon.app.PrivateDetailsRecord
 import io.github.solcott.activitytracker.lexicon.app.ProfileRecord
+import io.github.solcott.activitytracker.lexicon.app.PutBoundaries
 import io.github.solcott.activitytracker.lexicon.app.PutSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.RepostRecord
 import io.github.solcott.activitytracker.lexicon.app.ResetCalendarFeed
@@ -186,6 +189,11 @@ object Nsid {
      * `space.for-my.activity` records. Never indexed.
      */
     const val ACTOR_SHARE_PREFS = SharePrefsRecord.TYPE
+    /**
+     * An account's public declaration that it is an organization (clubs/organization-accounts), indexed from the repo: its kind and the
+     * club that acts for it, a link that counts only while that club's profile names the account back.
+     */
+    const val ACTOR_ORGANIZATION = OrganizationRecord.TYPE
     const val ACTOR_GET_PROFILE = GetProfile.NSID
     const val ACTOR_SEARCH_ACTORS = SearchActors.NSID
 
@@ -326,6 +334,12 @@ object Nsid {
     const val IMPORTER_PUT_SEGMENT_CANDIDATES = PutSegmentCandidates.NSID
     /** Procedure: the segment importer ends an import run, removing the region's candidates it didn't stage. */
     const val IMPORTER_FINISH_SEGMENT_CANDIDATES = FinishSegmentCandidates.NSID
+
+    /** The importer's staging of a boundary dataset's boundaries, for the land-manager boundary picker (clubs/organization-accounts). */
+    const val IMPORTER_PUT_BOUNDARIES = PutBoundaries.NSID
+
+    /** Ends a boundary dataset's import run, removing its boundaries of other runs. */
+    const val IMPORTER_FINISH_BOUNDARIES = FinishBoundaries.NSID
     /** Query: the segment importer lists a region's ridden candidates. */
     const val IMPORTER_GET_RIDDEN_SEGMENT_CANDIDATES = GetRiddenSegmentCandidates.NSID
     /** Procedure: the segment importer checks staged candidates for duplicates of live segments, writing nothing. */
@@ -571,6 +585,7 @@ object Nsid {
     val indexedCollections =
         listOf(
             ACTOR_PROFILE,
+            ACTOR_ORGANIZATION,
             FEED_ACTIVITY,
             FEED_ACTIVITY_DETAILS,
             FEED_ACTIVITY_STREAMS,

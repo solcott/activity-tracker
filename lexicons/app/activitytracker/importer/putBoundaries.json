@@ -1,0 +1,39 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.importer.putBoundaries",
+  "defs": {
+    "main": {
+      "type": "procedure",
+      "description": "Stages a batch of a boundary dataset's boundaries for one import run (clubs/organization-accounts), storing or replacing each by its key, for the admin site's land-manager boundary picker. Boundaries that aren't a valid polygon are returned, and the rest stored. No view serves them. Only the AppView's configured segment importer may call it, with service auth.",
+      "input": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["dataset", "revision", "title", "license", "boundaries"],
+          "properties": {
+            "dataset": { "type": "string", "minLength": 1, "maxLength": 64, "description": "The dataset's id, of lowercase letters, digits and hyphens, such as us-ut-counties." },
+            "revision": { "type": "string", "minLength": 1, "maxLength": 64, "description": "The import run's id; finishBoundaries removes the dataset's boundaries of other runs." },
+            "title": { "type": "string", "minLength": 1, "maxLength": 1000, "maxGraphemes": 100, "description": "The dataset's title, recorded as a picked boundary's source." },
+            "license": { "type": "string", "minLength": 1, "maxLength": 64, "description": "The licence of the dataset, as an SPDX identifier such as CC-BY-4.0, or public-domain." },
+            "attribution": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "Who to credit for the dataset. Blank is taken as none." },
+            "boundaries": { "type": "array", "maxLength": 100, "items": { "type": "ref", "ref": "app.activitytracker.importer.defs#boundary" } }
+          }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["rejected"],
+          "properties": {
+            "rejected": { "type": "array", "items": { "type": "ref", "ref": "app.activitytracker.importer.defs#rejection" }, "description": "The boundaries refused, each by its key." }
+          }
+        }
+      },
+      "errors": [
+        { "name": "InvalidRequest", "description": "More than 100 boundaries, or a malformed dataset, revision, title or licence." },
+        { "name": "NotImporter", "description": "The caller isn't the configured segment importer, or none is configured." }
+      ]
+    }
+  }
+}

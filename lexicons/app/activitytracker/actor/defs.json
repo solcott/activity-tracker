@@ -44,6 +44,46 @@
         }
       }
     },
+    "organizationView": {
+      "type": "object",
+      "description": "An organization as other views name it (clubs/organization-accounts): an account or club that declared itself one, with its verification.",
+      "required": ["did", "handle", "kind"],
+      "properties": {
+        "did": { "type": "string", "format": "did" },
+        "handle": { "type": "string", "format": "handle", "description": "handle.invalid when it doesn't resolve back to the DID." },
+        "displayName": { "type": "string", "maxLength": 640, "maxGraphemes": 64 },
+        "avatar": { "type": "string", "format": "uri" },
+        "kind": { "type": "string", "knownValues": ["trailOrganization", "landManager"], "description": "A client reads an unknown value as trailOrganization." },
+        "domain": { "type": "string", "format": "handle", "description": "Its handle when it is a domain of its own that resolves back to it, shown with a domain badge. Absent otherwise." },
+        "class": { "type": "string", "knownValues": ["government", "education"], "description": "Its class while its domain verifies: from a .gov, .mil or .edu domain, or set by an operator. Absent otherwise; a client shows an unknown value as none." },
+        "classSource": { "type": "string", "knownValues": ["auto", "operator"], "description": "Where class comes from. Present with class." }
+      }
+    },
+    "organizationProfile": {
+      "type": "object",
+      "description": "An account's organization side on its profile (clubs/organization-accounts), from its actor.organization.",
+      "required": ["kind"],
+      "properties": {
+        "kind": { "type": "string", "knownValues": ["trailOrganization", "landManager"] },
+        "about": { "type": "string", "maxLength": 10000, "maxGraphemes": 1000 },
+        "contact": { "type": "string", "maxLength": 2000, "maxGraphemes": 200 },
+        "domain": { "type": "string", "format": "handle", "description": "As organizationView's." },
+        "class": { "type": "string", "knownValues": ["government", "education"], "description": "As organizationView's." },
+        "classSource": { "type": "string", "knownValues": ["auto", "operator"] },
+        "club": { "type": "ref", "ref": "app.activitytracker.feed.defs#trailClubView", "description": "Its linked club, while the link counts both ways. Absent otherwise." },
+        "clubClaimed": { "type": "string", "format": "did", "description": "To the account itself only: the club its record names while that club doesn't name it back." },
+        "grant": { "type": "ref", "ref": "#organizationGrant", "description": "Its stewardship or land-manager grant while it counts. Absent otherwise." }
+      }
+    },
+    "organizationGrant": {
+      "type": "object",
+      "required": ["role", "trailCount"],
+      "properties": {
+        "role": { "type": "string", "knownValues": ["steward", "landManager"] },
+        "trailCount": { "type": "integer", "minimum": 0, "description": "How many trails and segments it covers." },
+        "boundaryName": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "A land manager's jurisdiction, such as Salt Lake County." }
+      }
+    },
     "profileView": {
       "type": "object",
       "required": ["did", "handle"],
@@ -75,7 +115,8 @@
         "followersCount": { "type": "integer" },
         "followsCount": { "type": "integer" },
         "viewer": { "type": "ref", "ref": "#viewerState" },
-        "labels": { "type": "array", "items": { "type": "ref", "ref": "app.activitytracker.moderation.defs#label" }, "description": "Labels on the athlete's account (their DID) and on their profile record. Absent when there are none." }
+        "labels": { "type": "array", "items": { "type": "ref", "ref": "app.activitytracker.moderation.defs#label" }, "description": "Labels on the athlete's account (their DID) and on their profile record. Absent when there are none." },
+        "organization": { "type": "ref", "ref": "#organizationProfile", "description": "Set when the account declared itself an organization (actor.organization): shown as one. Absent otherwise." }
       }
     },
     "viewerState": {

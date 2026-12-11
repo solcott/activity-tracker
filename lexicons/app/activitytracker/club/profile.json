@@ -45,9 +45,15 @@
             "maxLength": 64,
             "knownValues": [
               "club",
-              "organization"
+              "organization",
+              "landManager"
             ],
-            "description": "organization is a trail organization or other local group. Absent or unknown reads as club."
+            "description": "organization is a trail organization or other local group; landManager is a land manager (clubs/organization-accounts). Absent or unknown reads as club."
+          },
+          "org": {
+            "type": "string",
+            "format": "did",
+            "description": "The organization account the club is staff for (clubs/organization-accounts). The link counts only while that account's actor.organization names this club back."
           },
           "membersShown": {
             "type": "boolean",

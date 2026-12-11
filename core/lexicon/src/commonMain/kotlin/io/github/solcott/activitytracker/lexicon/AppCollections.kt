@@ -16,6 +16,7 @@ object AppCollections {
                 Nsid.ACTOR_CLUB_PREFS,
                 Nsid.ACTOR_GROUP_PREFS,
                 Nsid.ACTOR_LEADERBOARD_BRACKETS,
+                Nsid.ACTOR_ORGANIZATION,
                 Nsid.ACTOR_PRIVACY_ZONES,
                 Nsid.ACTOR_PRIVATE_DETAILS,
                 Nsid.ACTOR_PROFILE,

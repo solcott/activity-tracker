@@ -65,6 +65,48 @@
         }
       }
     },
+    "app.activitytracker.actor.defs#organizationGrant": {
+      "fields": {
+        "role": {
+          "constants": "GrantRole",
+          "reason": "What an organization's grant is, shared by applications and views."
+        }
+      }
+    },
+    "app.activitytracker.actor.defs#organizationProfile": {
+      "fields": {
+        "kind": {
+          "constants": "OrganizationKind",
+          "reason": "The kinds of organization, shared by the record and its views."
+        },
+        "class": {
+          "constants": "OrganizationClass",
+          "property": "organizationClass",
+          "reason": "class is a Kotlin keyword; the classes are shared by every view that carries one."
+        },
+        "classSource": {
+          "constants": "OrganizationClassSource",
+          "reason": "Where a class comes from, shared by every view that carries one."
+        }
+      }
+    },
+    "app.activitytracker.actor.defs#organizationView": {
+      "fields": {
+        "kind": {
+          "constants": "OrganizationKind",
+          "reason": "The kinds of organization, shared by the record and its views."
+        },
+        "class": {
+          "constants": "OrganizationClass",
+          "property": "organizationClass",
+          "reason": "class is a Kotlin keyword; the classes are shared by every view that carries one."
+        },
+        "classSource": {
+          "constants": "OrganizationClassSource",
+          "reason": "Where a class comes from, shared by every view that carries one."
+        }
+      }
+    },
     "app.activitytracker.actor.defs#profileView": {
       "fields": {
         "activitiesCount": {
@@ -163,6 +205,14 @@
         }
       }
     },
+    "app.activitytracker.actor.organization": {
+      "fields": {
+        "kind": {
+          "constants": "OrganizationKind",
+          "reason": "The kinds of organization, shared by the record and its views."
+        }
+      }
+    },
     "app.activitytracker.actor.privacyZones#zone": {
       "kotlin": "PrivacyZone",
       "reason": "Named for what it is; the convention's Zone is too general for the app package."
@@ -214,6 +264,15 @@
         "joinPolicy": {
           "constants": "io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy",
           "reason": "The join policies of org.atgrp.config, which the view repeats."
+        },
+        "class": {
+          "constants": "OrganizationClass",
+          "property": "organizationClass",
+          "reason": "class is a Kotlin keyword; the classes are shared by every view that carries one."
+        },
+        "classSource": {
+          "constants": "OrganizationClassSource",
+          "reason": "Where a class comes from, shared by every view that carries one."
         }
       }
     },
@@ -318,6 +377,10 @@
         "state": {
           "constants": "ClubStewardshipState",
           "reason": "Named for the club it belongs to."
+        },
+        "role": {
+          "constants": "GrantRole",
+          "reason": "What an organization's grant is, shared by applications and views."
         }
       }
     },
@@ -475,6 +538,10 @@
         "subjects": {
           "default": true,
           "reason": "Read as an empty list when absent, so callers never test for null."
+        },
+        "role": {
+          "constants": "GrantRole",
+          "reason": "What an organization's grant is, shared by applications and views."
         }
       }
     },
@@ -1396,6 +1463,15 @@
         }
       }
     },
+    "app.activitytracker.feed.defs#trailClubView": {
+      "fields": {
+        "class": {
+          "constants": "OrganizationClass",
+          "property": "organizationClass",
+          "reason": "class is a Kotlin keyword; the classes are shared by every view that carries one."
+        }
+      }
+    },
     "app.activitytracker.feed.defs#trailConditions": {
       "fields": {
         "lastReportTags": {
@@ -1445,6 +1521,10 @@
         "tags": {
           "default": true,
           "reason": "Read as an empty list when absent, so callers never test for null."
+        },
+        "role": {
+          "constants": "GrantRole",
+          "reason": "What an organization's grant is, shared by applications and views."
         }
       }
     },

@@ -35,7 +35,8 @@
         "name": { "type": "string", "description": "The segment's current name." },
         "conditions": { "type": "ref", "ref": "app.activitytracker.feed.defs#trailConditions", "description": "Empty (no riders) for a segment listed only because it is officially closed or its steward says something of it." },
         "officialStatus": { "type": "ref", "ref": "app.activitytracker.feed.defs#officialStatus" },
-        "stewardship": { "type": "ref", "ref": "app.activitytracker.feed.defs#trailStewardship", "description": "The segment's trail steward and what it says there now (segments/trail-updates), for \"Closed per Draper Trail Alliance\" on its row." }
+        "stewardship": { "type": "ref", "ref": "app.activitytracker.feed.defs#trailStewardship", "description": "The segment's trail steward and what it says there now (segments/trail-updates), for \"Closed per Draper Trail Alliance\" on its row." },
+        "landManager": { "type": "ref", "ref": "app.activitytracker.feed.defs#trailStewardship", "description": "The land manager whose jurisdiction holds the segment and what it says there now (segments/trail-updates), ranking above its steward." }
       }
     }
   }

@@ -12,7 +12,7 @@ import kotlin.time.Instant
  */
 
 /** [kind] as a reader treats it: absent or unknown reads as [ClubKind.CLUB]. */
-fun ClubKind.of(kind: String?): String = if (kind == ORGANIZATION) ORGANIZATION else CLUB
+fun ClubKind.of(kind: String?): String = kind?.takeIf { it in all } ?: CLUB
 
 /** The role keys clubs made here start with (design D2). Other apps' clubs may name others. */
 object ClubRole {
@@ -41,16 +41,23 @@ object ClubRole {
     val MANAGERS: Set<String> = setOf(OWNER, ADMIN, MODERATOR)
 }
 
-/** Whether this club is an organization (clubs/trail-stewards), its absent or unknown kind read as a club. */
+/**
+ * Whether this club is an organization (clubs/trail-stewards, clubs/organization-accounts): a trail organization or a land manager, its
+ * absent or unknown kind read as a club.
+ */
 val ClubViewBasic.isOrganization: Boolean
-    get() = ClubKind.of(kind) == ClubKind.ORGANIZATION
+    get() = ClubKind.of(kind) != ClubKind.CLUB
+
+/** Whether this club acts for an organization: one itself, or staff linked to an organization account (clubs/organization-accounts). */
+val ClubViewBasic.actsForOrganization: Boolean
+    get() = isOrganization || staffOf != null
 
 /**
  * Whether the viewer may post this organization's trail updates as it: a confirmed member, not banned, holding a [ClubRole.TRAIL_POSTERS]
  * role.
  */
 val ClubViewBasic.canPostTrailUpdates: Boolean
-    get() = isOrganization && viewer?.let { it.member && it.banned != true && it.roles.any(ClubRole.TRAIL_POSTERS::contains) } == true
+    get() = actsForOrganization && viewer?.let { it.member && it.banned != true && it.roles.any(ClubRole.TRAIL_POSTERS::contains) } == true
 
 /** Whether the viewer owns or administers this club, the roles that write its profile and stewardship application. */
 val ClubViewBasic.viewerOwnsOrAdmins: Boolean
@@ -78,6 +85,14 @@ fun ClubLabelReason.Companion.of(reasonType: String?, rule: String?): ClubLabelR
  * Whether a stewardship application's texts are each filled in and within their lexicon limits (graphemes and bytes): what the form offers
  * Submit on and what the repository writes.
  */
+/** Whether a land manager's [jurisdiction] ("Salt Lake County") is filled in and fits its limit. */
+fun ClubStewardshipApplicationRecord.Companion.jurisdictionFits(jurisdiction: String): Boolean =
+    jurisdiction.isNotBlank() && ActivityRecord.textFits(jurisdiction.trim(), ClubStewardshipApplicationRecord.MAX_JURISDICTION_GRAPHEMES)
+
+/** Whether this club acts for a land manager (clubs/organization-accounts): one itself, or staff of a land-manager account. */
+val ClubViewBasic.actsForLandManager: Boolean
+    get() = ClubKind.of(kind) == ClubKind.LAND_MANAGER || staffOf?.kind == OrganizationKind.LAND_MANAGER
+
 fun ClubStewardshipApplicationRecord.Companion.textsFit(about: String, relationship: String, contact: String): Boolean {
     fun fits(text: String, max: Int) = text.isNotBlank() && ActivityRecord.textFits(text.trim(), max)
     return fits(about, ClubStewardshipApplicationRecord.MAX_ABOUT_GRAPHEMES) &&

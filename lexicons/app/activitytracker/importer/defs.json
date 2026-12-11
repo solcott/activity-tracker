@@ -22,6 +22,17 @@
         "dataset": { "type": "string", "minLength": 1, "maxLength": 64, "description": "The dataset the line came from (segments/trail-data-quality): osm, usfs, nps, blm or a mapped dataset's id, of lowercase letters, digits and hyphens. Absent from older importers. An absent or invalid value records nothing, and a dataset recorded for the id earlier is kept." }
       }
     },
+    "boundary": {
+      "type": "object",
+      "description": "A public jurisdiction's boundary from a boundary dataset (clubs/organization-accounts), for operators to pick as a land manager's: a county, a city or town, a national forest.",
+      "required": ["key", "name", "kind", "geometry"],
+      "properties": {
+        "key": { "type": "string", "minLength": 1, "maxLength": 64, "description": "The dataset's stable id for the boundary, of letters, digits and hyphens." },
+        "name": { "type": "string", "minLength": 1, "maxLength": 1000, "maxGraphemes": 100, "description": "Its name as the picker lists it, such as Salt Lake County." },
+        "kind": { "type": "string", "maxLength": 32, "knownValues": ["county", "city", "nationalForest", "state", "other"], "description": "What sort of jurisdiction it is." },
+        "geometry": { "type": "string", "maxLength": 2000000, "description": "The boundary as a GeoJSON Polygon or MultiPolygon in WGS 84 degrees, simplified by the importer." }
+      }
+    },
     "rejection": {
       "type": "object",
       "description": "A staged candidate the AppView refused, and why.",

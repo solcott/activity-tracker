@@ -20,6 +20,8 @@
           "about": { "type": "string", "maxLength": 10000, "maxGraphemes": 1000, "description": "Who the organization is." },
           "relationship": { "type": "string", "maxLength": 10000, "maxGraphemes": 1000, "description": "Its relationship to the trails' land manager, such as an agreement with Draper City." },
           "contact": { "type": "string", "maxLength": 2000, "maxGraphemes": 200, "description": "How an operator reaches the organization: an address or a page of its own, never a person's private one, since this is as readable as the club's page." },
+          "role": { "type": "string", "maxLength": 64, "knownValues": ["steward", "landManager"], "description": "What it applies to be: a steward of trails, or the land manager of a jurisdiction (landManager, only for an organization of that kind). Absent or unknown reads as steward." },
+          "jurisdiction": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "For a land manager, the jurisdiction it asks for by name, such as Salt Lake County; an operator picks its boundary." },
           "createdAt": { "type": "string", "format": "datetime" }
         }
       }

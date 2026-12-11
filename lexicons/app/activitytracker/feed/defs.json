@@ -414,7 +414,8 @@
         "state": { "type": "ref", "ref": "#officialTrailState" },
         "since": { "type": "string", "format": "datetime", "description": "When a poll first saw this state. Absent when it was so before the first poll." },
         "checkedAt": { "type": "string", "format": "datetime", "description": "When the land manager's layer was last read successfully." },
-        "source": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "Who sets it, such as Draper City." }
+        "source": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "Who sets it, such as Draper City." },
+        "org": { "type": "ref", "ref": "app.activitytracker.actor.defs#organizationView", "description": "The organization the dataset's mapping names, while it is a verified organization. Absent otherwise: source stays plain text." }
       }
     },
     "officialTextView": {
@@ -458,6 +459,7 @@
         "trail": { "type": "ref", "ref": "#trailAttributes", "description": "As feed.path#trail, with any value outside its vocabulary or range dropped. Absent when nothing is known." },
         "officialStatus": { "type": "ref", "ref": "#officialStatus", "description": "What its land manager says right now (segments/official-trail-status), derived by the AppView from the segment importer's record's features. Absent when none of them says, when any says neither open nor closed, or when the land manager's feed has gone quiet." },
         "stewardship": { "type": "ref", "ref": "#trailStewardship", "description": "The trail organization that looks after it and what it says now (segments/trail-updates), the same for every viewer. Absent when no approved stewardship covers it." },
+        "landManager": { "type": "ref", "ref": "#trailStewardship", "description": "The land manager whose jurisdiction holds it and what it says now (segments/trail-updates), ranking with officialStatus above stewardship. The same for every viewer. Absent when no land-manager grant covers it." },
         "nextWorkday": { "type": "ref", "ref": "#trailWorkdayView", "description": "The next club work day naming it, as the viewer may see the event (segments/trail-updates). Absent when there is none." },
         "description": { "type": "ref", "ref": "#officialTextView", "description": "As feed.path#description (segments/path-media). Absent when it has none." },
         "photo": { "type": "ref", "ref": "#officialPhotoView", "description": "As feed.path#photo (segments/path-media), linked through the AppView's media redirect. Absent when it has none." }
@@ -515,6 +517,7 @@
         "viewer": { "type": "ref", "ref": "#segmentViewerState" },
         "officialStatus": { "type": "ref", "ref": "#officialStatus", "description": "What its land manager says right now (segments/official-trail-status), derived by the AppView from the segment importer's record's features. Absent when none of them says, when any says neither open nor closed, or when the land manager's feed has gone quiet." },
         "stewardship": { "type": "ref", "ref": "#trailStewardship", "description": "The trail organization that looks after it and what it says now (segments/trail-updates), the same for every viewer. Absent when no approved stewardship covers it." },
+        "landManager": { "type": "ref", "ref": "#trailStewardship", "description": "The land manager whose jurisdiction holds it and what it says now (segments/trail-updates), ranking with officialStatus above stewardship. The same for every viewer. Absent when no land-manager grant covers it." },
         "nextWorkday": { "type": "ref", "ref": "#trailWorkdayView", "description": "The next club work day naming it, as the viewer may see the event (segments/trail-updates). Absent when there is none." }
       }
     },
@@ -581,7 +584,9 @@
         "handle": { "type": "string", "format": "handle", "description": "handle.invalid when it doesn't resolve back to the club's DID." },
         "displayName": { "type": "string", "maxLength": 640, "maxGraphemes": 64 },
         "avatar": { "type": "string", "format": "uri" },
-        "domain": { "type": "string", "format": "handle", "description": "The club's handle when it is a domain of its own that resolves back to the club (clubs/trail-stewards), shown with a domain badge. Absent otherwise." }
+        "domain": { "type": "string", "format": "handle", "description": "The club's handle when it is a domain of its own that resolves back to the club (clubs/trail-stewards), shown with a domain badge. Absent otherwise." },
+        "class": { "type": "string", "knownValues": ["government", "education"], "description": "The club's class while its domain verifies (clubs/organization-accounts)." },
+        "org": { "type": "ref", "ref": "app.activitytracker.actor.defs#organizationView", "description": "The organization the club acts for, while the link counts both ways: what it posts is shown as the organization's, the club named only on the detail. Absent otherwise." }
       }
     },
     "trailStewardship": {
@@ -590,6 +595,7 @@
       "required": ["club"],
       "properties": {
         "club": { "type": "ref", "ref": "#trailClubView" },
+        "role": { "type": "string", "knownValues": ["steward", "landManager"], "description": "The grant it speaks under. Absent reads as steward." },
         "status": { "type": "ref", "ref": "#stewardStatus", "description": "Absent when the steward has set none." },
         "notice": { "type": "ref", "ref": "#trailNoticeView", "description": "Absent when it has none that hasn't expired." },
         "tags": { "type": "array", "maxLength": 10, "items": { "type": "string", "maxLength": 32 }, "description": "The known condition tags of its newest update with tags, in the order of feed.trailReport#conditions, for 14 days from when it was indexed. Absent or empty when none." },
