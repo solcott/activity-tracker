@@ -71,6 +71,8 @@ services:
     depends_on:
       plc-db:
         condition: service_healthy
+        # The server exits when its database connection drops, so a recreated plc-db (a new image pin) restarts it too.
+        restart: true
 
   pds:
     build:
