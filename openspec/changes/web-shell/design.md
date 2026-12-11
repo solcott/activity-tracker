@@ -21,7 +21,7 @@ The Compose shell (`AppShell`) chose a bottom bar, rail or sidebar by width; the
 - **The page tells the header its title.** Each `SkyTopBar` registers a `WebPage` (title, title menu, bar state) with the chrome in a `DisposableEffect`, clearing it only if still registered, so the outgoing page of a transition can't clear the incoming one. The header shows the title past 70% collapsed and fades it in over the rest.
 - **Ranges at a fixed scale.** The two ranges are point lists over a 1440dp span (`y` a fraction of the band's height), drawn as straight slopes with each corner rounded over 16% of the slopes beside it (the approved "eased" peaks), centred and repeated across wider windows. A fraction-of-width mapping squeezed them into spikes on phones.
 - **Footer as the last item.** `ListScreen` and `ReadableScrollColumn` end with `WebChromeFooter` when the chrome is set; the footer widens itself past the column's side padding with a layout modifier so it spans the window. Its links come from the shell through `WebChrome.footer`, keeping the design system free of app types.
-- **Settings' panes opt out.** The list-detail decoration provides `LocalWebChrome provides null` to both panes until `web-settings-sky`.
+- **Settings' panes opt out.** The list-detail decoration provides `LocalWebChrome provides null` to both panes until `settings-split-heading`.
 
 ## Risks / Trade-offs
 

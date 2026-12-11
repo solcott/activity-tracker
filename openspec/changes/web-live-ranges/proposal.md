@@ -31,8 +31,8 @@ This change needs a design, so it goes through an Impeccable decision round (`im
 ## Impact
 
 - **UI:** `RidgeRanges` takes day values and maps them to peaks; a hover and focus layer over it; `WebPage` carrying the page's range data.
-- **Presenter:** the feed and own profile expose this week's and last week's daily figures (from the goals or activity repositories, already on the device).
-- **Depends on** `web-shell`.
+- **Presenter:** the feed and own profile read this week's and last week's daily figures from `athlete-week-summary`.
+- **Depends on** `web-shell` and `athlete-week-summary`.
 - **Open questions:**
   1. Time or distance for a day's height, or the athlete's goal metric when they have one?
   2. Should the summary line ("This week: 5 activities, 6 h 20 min") be visible text in the heading or only for screen readers?

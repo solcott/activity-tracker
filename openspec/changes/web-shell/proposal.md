@@ -10,7 +10,7 @@ Signed in, the web app wore the desktop app's scaffold: a sidebar of tabs and a 
 - **Each page's heading in the sky.** A page's top bar becomes its heading in the violet under the header (back, title or title menu, subtitle, actions), over two layered mountain ranges with eased peaks, ending on a strip of the page's own colour. The feed's Add moves to the header.
 - **The sky scrolls away.** As the page scrolls, the heading and ranges move up unsquashed under the header; once they have gone the header shows the page's title (with its menu) after a divider, and casts a shadow on the content passing under it.
 - **A site footer.** Every page that is a list or a scrolling column ends with the ranges again, seen from the other side, rising into a dusk band with what the app is, Explore (Feed, Search, Clubs) and You (Profile, Settings, Export your data).
-- **Settings' split keeps plain bars** under the header for now: one sky over half a window would read as the whole page's (see `web-settings-sky`).
+- **Settings' split keeps plain bars** under the header for now: one sky over half a window would read as the whole page's (see `settings-split-heading`).
 
 ## Capabilities
 
@@ -27,4 +27,4 @@ Signed in, the web app wore the desktop app's scaffold: a sidebar of tabs and a 
 - **Shared UI**: `ListScreen` ends with the footer; `FeedUi` drops its Add while the header has one.
 - **Strings**: `nav_menu`, `web_footer_tagline`, `web_footer_explore`; the iOS catalog and `AppIcon.swift` regenerate (the iOS app draws none of this).
 - **Design record**: the surface brief `.impeccable/surfaces/lcott-activitytracker-app-nav-appshell-kt-dc85e572.md`, the approved sketches in `.impeccable/mocks/decision/sky*.html`, DESIGN.md's "Web shell".
-- **Follow-ups**: `web-feed-side-column`, `web-settings-sky`, `web-live-ranges`, `web-footer-everywhere`, `web-signed-out-site`.
+- **Follow-ups**: `feed-side-column`, `settings-split-heading`, `web-live-ranges`, `web-footer-everywhere`, `web-signed-out-site`.
