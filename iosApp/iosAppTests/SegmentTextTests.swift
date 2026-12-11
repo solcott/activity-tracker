@@ -128,7 +128,9 @@ struct SegmentTextTests {
 
     @Test func aStretchFromAnotherSourceIsCreditedAfterThePathsOwn() throws {
         let state = try #require(Samples.path["agencyStretch"])
-        let lines = state.credits.map { SegmentCreditTexts.shared.lines(credit: $0).map { AppStrings.string($0.text) }.joined(separator: " ") }
+        let lines = state.credits.map { credit in
+            SegmentCreditTexts.shared.lines(credit: credit).map { AppStrings.string($0.text) }.joined(separator: " ")
+        }
         #expect(lines.count == 2)
         #expect(lines.first?.contains("OpenStreetMap") == true)
         #expect(lines.last?.contains("Draper City GIS Division") == true)
