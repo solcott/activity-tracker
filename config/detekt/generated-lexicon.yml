@@ -164,6 +164,9 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.GetFollows
       - io.github.solcott.activitytracker.lexicon.app.GetGear
       - io.github.solcott.activitytracker.lexicon.app.GetGearActivities
+      - io.github.solcott.activitytracker.lexicon.app.GetGoal
+      - io.github.solcott.activitytracker.lexicon.app.GetGoalHistoryPreview
+      - io.github.solcott.activitytracker.lexicon.app.GetGoals
       - io.github.solcott.activitytracker.lexicon.app.GetHandoffs
       - io.github.solcott.activitytracker.lexicon.app.GetImportBatch
       - io.github.solcott.activitytracker.lexicon.app.GetLikes
@@ -191,6 +194,19 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.GetTrailPhotos
       - io.github.solcott.activitytracker.lexicon.app.GetTrailReports
       - io.github.solcott.activitytracker.lexicon.app.GetUpcomingEvents
+      - io.github.solcott.activitytracker.lexicon.app.GoalDayValue
+      - io.github.solcott.activitytracker.lexicon.app.GoalEvent
+      - io.github.solcott.activitytracker.lexicon.app.GoalEvery
+      - io.github.solcott.activitytracker.lexicon.app.GoalHistorySummary
+      - io.github.solcott.activitytracker.lexicon.app.GoalKind
+      - io.github.solcott.activitytracker.lexicon.app.GoalMeasure
+      - io.github.solcott.activitytracker.lexicon.app.GoalOutcome
+      - io.github.solcott.activitytracker.lexicon.app.GoalPause
+      - io.github.solcott.activitytracker.lexicon.app.GoalPeriodView
+      - io.github.solcott.activitytracker.lexicon.app.GoalRecord
+      - io.github.solcott.activitytracker.lexicon.app.GoalState
+      - io.github.solcott.activitytracker.lexicon.app.GoalTarget
+      - io.github.solcott.activitytracker.lexicon.app.GoalView
       - io.github.solcott.activitytracker.lexicon.app.GroupMode
       - io.github.solcott.activitytracker.lexicon.app.GroupPartner
       - io.github.solcott.activitytracker.lexicon.app.GroupPrefsRecord
@@ -234,6 +250,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.PathRecord
       - io.github.solcott.activitytracker.lexicon.app.PathSection
       - io.github.solcott.activitytracker.lexicon.app.PathView
+      - io.github.solcott.activitytracker.lexicon.app.PauseNoteRecord
       - io.github.solcott.activitytracker.lexicon.app.PlaceView
       - io.github.solcott.activitytracker.lexicon.app.PostEmbed
       - io.github.solcott.activitytracker.lexicon.app.PostEmbedView

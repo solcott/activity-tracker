@@ -69,6 +69,9 @@ import io.github.solcott.activitytracker.lexicon.app.GetFollowers
 import io.github.solcott.activitytracker.lexicon.app.GetFollows
 import io.github.solcott.activitytracker.lexicon.app.GetGear
 import io.github.solcott.activitytracker.lexicon.app.GetGearActivities
+import io.github.solcott.activitytracker.lexicon.app.GetGoal
+import io.github.solcott.activitytracker.lexicon.app.GetGoalHistoryPreview
+import io.github.solcott.activitytracker.lexicon.app.GetGoals
 import io.github.solcott.activitytracker.lexicon.app.GetHandoffs
 import io.github.solcott.activitytracker.lexicon.app.GetImportBatch
 import io.github.solcott.activitytracker.lexicon.app.GetLikes
@@ -96,6 +99,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetTimeline
 import io.github.solcott.activitytracker.lexicon.app.GetTrailPhotos
 import io.github.solcott.activitytracker.lexicon.app.GetTrailReports
 import io.github.solcott.activitytracker.lexicon.app.GetUpcomingEvents
+import io.github.solcott.activitytracker.lexicon.app.GoalRecord
 import io.github.solcott.activitytracker.lexicon.app.GroupPrefsRecord
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardBracketsRecord
 import io.github.solcott.activitytracker.lexicon.app.LikeRecord
@@ -103,6 +107,7 @@ import io.github.solcott.activitytracker.lexicon.app.MuteRecord
 import io.github.solcott.activitytracker.lexicon.app.NotifyClub
 import io.github.solcott.activitytracker.lexicon.app.NotifySpace
 import io.github.solcott.activitytracker.lexicon.app.PathRecord
+import io.github.solcott.activitytracker.lexicon.app.PauseNoteRecord
 import io.github.solcott.activitytracker.lexicon.app.PostRecord
 import io.github.solcott.activitytracker.lexicon.app.PrivacyZonesRecord
 import io.github.solcott.activitytracker.lexicon.app.PrivateDetailsRecord
@@ -345,6 +350,20 @@ object Nsid {
     /** A named group of the athlete's gear items, kept only in their `self` tier space ([SPACE_ATHLETE]); never indexed. */
     const val GEAR_COLLECTION = GearCollectionRecord.TYPE
 
+    /** One of an athlete's goals: in their repo when Public, else in their tier space for its visibility ([SPACE_ATHLETE]). */
+    const val GOAL_GOAL = GoalRecord.TYPE
+    /**
+     * The athlete's private note on a goal's latest pause, kept only in their `self` tier space ([SPACE_ATHLETE]) and indexed only from
+     * there, so it isn't in [indexedCollections].
+     */
+    const val GOAL_PAUSE_NOTE = PauseNoteRecord.TYPE
+    /** Query: an athlete's goals the viewer may see, each with its current period counted for the viewer. */
+    const val GOAL_GET_GOALS = GetGoals.NSID
+    /** Query: one goal with its history counted for the viewer. */
+    const val GOAL_GET_GOAL = GetGoal.NSID
+    /** Query: what a goal of the viewer's own would have counted in their last periods. */
+    const val GOAL_GET_GOAL_HISTORY_PREVIEW = GetGoalHistoryPreview.NSID
+
     // The generated namespaces' names (graph, gear, importer, moderation, place; dev/lexicon-mirror) come from the lexicon ids, through
     // the generated types.
     const val GRAPH_FOLLOW = FollowRecord.TYPE
@@ -568,6 +587,7 @@ object Nsid {
             FEED_DIVE_SITE,
             FEED_PATH,
             GEAR_ITEM,
+            GOAL_GOAL,
             GRAPH_FOLLOW,
             GRAPH_FOLLOW_APPROVAL,
             BSKY_GRAPH_BLOCK,

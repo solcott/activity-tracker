@@ -28,6 +28,7 @@
     "app.activitytracker.club",
     "app.activitytracker.feed",
     "app.activitytracker.gear",
+    "app.activitytracker.goal",
     "app.activitytracker.graph",
     "app.activitytracker.importer",
     "app.activitytracker.moderation",
@@ -1874,6 +1875,60 @@
     "app.activitytracker.gear.item#mount": {
       "kotlin": "GearMount",
       "reason": "Named for the gear it holds, as every gear type is."
+    },
+    "app.activitytracker.goal.defs#dayValue": {
+      "kotlin": "GoalDayValue",
+      "reason": "Named for the goal it belongs to; DayValue alone says nothing in the shared package."
+    },
+    "app.activitytracker.goal.defs#goalView": {
+      "fields": {
+        "state": {
+          "constants": "GoalState",
+          "reason": "A goal's states, named for what they are."
+        }
+      }
+    },
+    "app.activitytracker.goal.defs#historySummary": {
+      "kotlin": "GoalHistorySummary",
+      "reason": "Named for the goal it belongs to."
+    },
+    "app.activitytracker.goal.defs#periodView": {
+      "kotlin": "GoalPeriodView",
+      "reason": "Named for the goal it belongs to.",
+      "fields": {
+        "outcome": {
+          "constants": "GoalOutcome",
+          "reason": "A period's outcomes, named for what they are."
+        }
+      }
+    },
+    "app.activitytracker.goal.goal": {
+      "fields": {
+        "kind": {
+          "constants": "GoalKind",
+          "reason": "The goal kinds, named for what they are."
+        },
+        "measure": {
+          "constants": "GoalMeasure",
+          "reason": "What a volume goal totals, named for what it is."
+        },
+        "every": {
+          "constants": "GoalEvery",
+          "reason": "How often a goal repeats, named for what it is."
+        }
+      }
+    },
+    "app.activitytracker.goal.goal#event": {
+      "kotlin": "GoalEvent",
+      "reason": "Named for the goal it belongs to; Event alone clashes with other namespaces' events."
+    },
+    "app.activitytracker.goal.goal#pause": {
+      "kotlin": "GoalPause",
+      "reason": "Named for the goal it belongs to."
+    },
+    "app.activitytracker.goal.goal#target": {
+      "kotlin": "GoalTarget",
+      "reason": "Named for the goal it belongs to."
     },
     "app.activitytracker.graph.getBlocks#blockView": {
       "fields": {

@@ -1,0 +1,377 @@
+@file:Suppress("TooManyFunctions") // A goal's calendar rules, and the progress the AppView derives from them.
+
+package io.github.solcott.activitytracker.lexicon.app
+
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.daysUntil
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
+
+/*
+ * A goal's calendar (goals/goal-records, goals/goal-progress, goals/goal-pauses): its periods, the target each counts against, and which
+ * days a pause or skip takes out. Clients write skips as the periods' first dates and the AppView derives outcomes from the same rules, so
+ * both read them here. Dates are local calendar dates; weeks start on Monday.
+ */
+
+/** Most periods a goal's history derives, so a malformed start can't make the AppView walk centuries of weeks. */
+const val GOAL_MAX_PERIODS: Int = 1_000
+
+/** A goal date (`YYYY-MM-DD`), or null when it isn't one. */
+fun goalDate(text: String?): LocalDate? = text?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+
+/** Whether the goal repeats every week, month or year. */
+val GoalRecord.repeats: Boolean
+    get() = every in GoalEvery.all
+
+/** Whether a client understands the goal: a known kind with what that kind needs. A goal from a newer version is listed, not counted. */
+val GoalRecord.known: Boolean
+    get() =
+        when (kind) {
+            GoalKind.VOLUME -> measure in GoalMeasure.all && !targets.isNullOrEmpty() && hasPeriods
+            GoalKind.SESSIONS -> !targets.isNullOrEmpty() && hasPeriods
+            GoalKind.EVENT -> goalDate(event?.date) != null
+            else -> false
+        }
+
+private val GoalRecord.hasPeriods: Boolean
+    get() =
+        if (every != null) {
+            every in GoalEvery.all
+        } else {
+            val start = goalDate(start)
+            val end = goalDate(end)
+            start != null && end != null && start <= end
+        }
+
+/** The first date of the [every] period (week from Monday, month, year) holding [day]. */
+fun goalPeriodStart(every: String, day: LocalDate): LocalDate =
+    when (every) {
+        GoalEvery.MONTH -> LocalDate(day.year, day.month, 1)
+        GoalEvery.YEAR -> LocalDate(day.year, 1, 1)
+        else -> day.minus(DatePeriod(days = day.dayOfWeek.ordinal - DayOfWeek.MONDAY.ordinal))
+    }
+
+/** The last date of the [every] period starting on [start]. */
+fun goalPeriodEnd(every: String, start: LocalDate): LocalDate = goalNextPeriod(every, start).minus(DatePeriod(days = 1))
+
+/** The first date of the [every] period after the one starting on [start]. */
+fun goalNextPeriod(every: String, start: LocalDate): LocalDate =
+    when (every) {
+        GoalEvery.MONTH -> start.plus(DatePeriod(months = 1))
+        GoalEvery.YEAR -> start.plus(DatePeriod(years = 1))
+        else -> start.plus(DatePeriod(days = 7))
+    }
+
+/** The first date the goal counts: its start, else the day it was made (in UTC, which is all the record says). */
+val GoalRecord.firstDay: LocalDate
+    get() = goalDate(start) ?: createdAt.toLocalDateTime(TimeZone.UTC).date
+
+/** The day the athlete ended the goal (in UTC), if they did. */
+val GoalRecord.endedOn: LocalDate?
+    get() = endedAt?.toLocalDateTime(TimeZone.UTC)?.date
+
+/** The target a period starting on [periodStart] counts against: the latest whose `from` is on or before it, else the first. */
+fun GoalRecord.targetFor(periodStart: LocalDate): Int? {
+    val all = targets.orEmpty()
+    return all.lastOrNull { goalDate(it.from)?.let { from -> from <= periodStart } == true }?.value ?: all.firstOrNull()?.value
+}
+
+/** Whether [day] falls in one of the goal's pauses: from its first date until (not including) its `until`, or on while it has none. */
+fun GoalRecord.pausedOn(day: LocalDate): Boolean =
+    kind != GoalKind.EVENT &&
+        pauses.orEmpty().any { pause ->
+            val from = goalDate(pause.from) ?: return@any false
+            val until = goalDate(pause.until)
+            day >= from && (until == null || day < until)
+        }
+
+/** The pause holding [day], if any. */
+fun GoalRecord.pauseOn(day: LocalDate): GoalPause? =
+    if (kind == GoalKind.EVENT) {
+        null
+    } else {
+        pauses.orEmpty().lastOrNull { pause ->
+            val from = goalDate(pause.from) ?: return@lastOrNull false
+            val until = goalDate(pause.until)
+            day >= from && (until == null || day < until)
+        }
+    }
+
+/** Whether the athlete skipped the period starting on [periodStart]. */
+fun GoalRecord.skipped(periodStart: LocalDate): Boolean = skips.orEmpty().any { goalDate(it) == periodStart }
+
+/** What one day counted toward a goal: [value] (meters, seconds or activities, by kind and measure) from [activities] activities. */
+data class GoalDay(val value: Long, val activities: Int)
+
+/** An activity on an event's date that may meet it: its meters and elapsed seconds. */
+data class GoalEventTry(val distance: Long?, val elapsed: Long?)
+
+/**
+ * A goal's progress for one viewer (goals/goal-progress), derived from [days], the totals of the activities that count for that viewer by
+ * local start date (paused days included: they're taken out here), and for an event [tries], the activities of its sport on its date.
+ * [today] is the viewer's date.
+ */
+class GoalProgress(
+    private val goal: GoalRecord,
+    val today: LocalDate,
+    private val days: Map<LocalDate, GoalDay>,
+    private val tries: List<GoalEventTry> = emptyList(),
+) {
+    /** Whether the goal counts today: upcoming before its start, paused on a paused date, ended once ended or past its end. */
+    val state: String
+        get() {
+            // Ending takes effect when chosen: endedAt's UTC date can be the viewer's tomorrow in the evening west of UTC.
+            return when {
+                goal.endedAt != null -> GoalState.ENDED
+                lastDay?.let { it < today } == true -> GoalState.ENDED
+                // Upcoming only by a start it names: createdAt's UTC date can be the viewer's tomorrow, the evening it was made.
+                goal.kind != GoalKind.EVENT && goal.start != null && goal.firstDay > today -> GoalState.UPCOMING
+                goal.pausedOn(today) -> GoalState.PAUSED
+                else -> GoalState.ACTIVE
+            }
+        }
+
+    /** While paused, the date it counts again; null when not paused or paused until resumed. */
+    val pausedUntil: String?
+        get() = goal.pauseOn(today)?.until
+
+    /** The goal's last date: a one-span goal's end, an event's date, else none. */
+    private val lastDay: LocalDate?
+        get() =
+            when {
+                goal.kind == GoalKind.EVENT -> goalDate(goal.event?.date)
+                goal.repeats -> null
+                else -> goalDate(goal.end)
+            }
+
+    /** Every period up to the current one, oldest first, the current last (none for a goal of a kind this version doesn't count). */
+    val periods: List<GoalPeriodView> by lazy { if (goal.known) derive() else emptyList() }
+
+    /** The current period: the one holding today, else (ended, or past a one-span goal's end) the last, else (upcoming) the first. */
+    val current: GoalPeriodView?
+        get() = periods.lastOrNull()
+
+    /** Past periods, newest first, not counting the current one. */
+    val past: List<GoalPeriodView>
+        get() = periods.dropLast(1).asReversed().filter { it.outcome != GoalOutcome.UPCOMING }
+
+    /**
+     * How many periods in a row a repeating goal was met, ending with the latest that has an outcome; skipped and paused ones neither add
+     * nor break it, and the current one adds once met. Null for a goal that doesn't repeat.
+     */
+    val run: Int?
+        get() {
+            if (!goal.repeats) return null
+            var run = 0
+            for (period in periods.asReversed()) {
+                when (period.outcome) {
+                    GoalOutcome.MET -> run++
+                    GoalOutcome.MISSED -> return run
+                }
+            }
+            return run
+        }
+
+    /** A repeating goal's history summary over its past periods, or null for one that doesn't repeat. */
+    val summary: GoalHistorySummary?
+        get() {
+            if (!goal.repeats) return null
+            val past = past
+            val counted = past.filter { it.outcome == GoalOutcome.MET || it.outcome == GoalOutcome.MISSED }
+            val best = past.maxByOrNull { it.value }
+            return GoalHistorySummary(
+                counted = counted.size,
+                met = counted.count { it.outcome == GoalOutcome.MET },
+                skipped = past.count { it.outcome == GoalOutcome.SKIPPED },
+                paused = past.count { it.outcome == GoalOutcome.PAUSED },
+                average = if (counted.isEmpty()) 0 else (counted.sumOf { it.value.toLong() } / counted.size.toDouble()).roundToIntSafe(),
+                best = best?.value ?: 0,
+                bestStart = best?.takeIf { it.value > 0 }?.start,
+            )
+        }
+
+    /** A one-span goal of a week or more: its running total by day from its start to today (or its end), else null. */
+    val series: List<GoalDayValue>?
+        get() {
+            if (goal.repeats || goal.kind == GoalKind.EVENT || !goal.known) return null
+            val start = goalDate(goal.start) ?: return null
+            val end = goalDate(goal.end) ?: return null
+            if (start.daysUntil(end) < WEEK_DAYS) return null
+            val last = minOf(end, today, goal.endedOn ?: end)
+            var total = 0L
+            return generateSequence(start) { it.plus(DatePeriod(days = 1)) }
+                .takeWhile { it <= last }
+                .map { day ->
+                    total += counted(day)?.value ?: 0
+                    GoalDayValue(day = day.toString(), value = total.clampToInt())
+                }
+                .toList()
+        }
+
+    /** The value [day] counts: none on a paused day. */
+    private fun counted(day: LocalDate): GoalDay? = if (goal.pausedOn(day)) null else days[day]
+
+    private fun derive(): List<GoalPeriodView> =
+        when {
+            goal.kind == GoalKind.EVENT -> listOf(eventPeriod())
+            goal.repeats -> repeatingPeriods()
+            else -> listOf(spanPeriod())
+        }
+
+    @Suppress("ReturnCount")
+    private fun repeatingPeriods(): List<GoalPeriodView> {
+        val every = requireNotNull(goal.every)
+        val ended = goal.endedOn
+        val last = minOf(today, ended ?: today)
+        val first = goalPeriodStart(every, goal.firstDay)
+        if (first > today) return listOf(period(first, goalPeriodEnd(every, first), every))
+        val out = ArrayList<GoalPeriodView>()
+        var start = first
+        while (start <= last && out.size < GOAL_MAX_PERIODS) {
+            val end = goalPeriodEnd(every, start)
+            val view = period(start, end, every)
+            // A goal ended within a period that hadn't run its course keeps that period only once it was met.
+            val cutShort = ended != null && ended < end && ended <= today
+            if (!cutShort || view.outcome == GoalOutcome.MET) out += view
+            start = goalNextPeriod(every, start)
+        }
+        if (out.size == GOAL_MAX_PERIODS) return out.takeLast(GOAL_MAX_PERIODS)
+        return out
+    }
+
+    private fun spanPeriod(): GoalPeriodView {
+        val start = requireNotNull(goalDate(goal.start))
+        val end = requireNotNull(goalDate(goal.end))
+        return period(start, end, every = null)
+    }
+
+    /** One period's view: its total of the days that count, and its outcome against its target. */
+    private fun period(start: LocalDate, end: LocalDate, every: String?): GoalPeriodView {
+        val target = goal.targetFor(start) ?: 0
+        val dates = generateSequence(start) { it.plus(DatePeriod(days = 1)) }.takeWhile { it <= end }.toList()
+        val countedDays = dates.filter { counted(it) != null && it <= today }
+        val value = countedDays.sumOf { counted(it)?.value ?: 0 }.clampToInt()
+        val isCurrent = today in start..end
+        val wholePaused = dates.all { goal.pausedOn(it) }
+        val outcome =
+            when {
+                start > today -> GoalOutcome.UPCOMING
+                every != null && goal.skipped(start) -> GoalOutcome.SKIPPED
+                wholePaused -> GoalOutcome.PAUSED
+                value >= target -> GoalOutcome.MET
+                isCurrent && goal.endedOn.let { it == null || it >= today } -> GoalOutcome.IN_PROGRESS
+                else -> GoalOutcome.MISSED
+            }
+        return GoalPeriodView(
+            start = start.toString(),
+            end = end.toString(),
+            target = target,
+            value = value,
+            outcome = outcome,
+            elapsed = if (isCurrent) ((start.daysUntil(today) + 1) * PER_MILLE / (start.daysUntil(end) + 1)) else null,
+            countedDays = countedDays.filter { (days[it]?.activities ?: 0) > 0 }.map { it.toString() },
+        )
+    }
+
+    private fun eventPeriod(): GoalPeriodView {
+        val event = requireNotNull(goal.event)
+        val date = requireNotNull(goalDate(event.date))
+        val distance = event.distance ?: 0
+        val meeting = tries.filter {
+            (it.distance ?: 0) >= distance && (event.time == null || (it.elapsed != null && it.elapsed <= event.time))
+        }
+        val met = date <= today && meeting.isNotEmpty()
+        return GoalPeriodView(
+            start = date.toString(),
+            end = date.toString(),
+            target = distance,
+            value = (if (met) meeting.maxOf { it.distance ?: 0 } else tries.maxOfOrNull { it.distance ?: 0 } ?: 0).clampToInt(),
+            outcome =
+                when {
+                    met -> GoalOutcome.MET
+                    date > today -> GoalOutcome.UPCOMING
+                    date == today -> GoalOutcome.IN_PROGRESS
+                    else -> GoalOutcome.MISSED
+                },
+            eventTime = if (met) meeting.mapNotNull { it.elapsed }.minOrNull()?.clampToInt() else null,
+        )
+    }
+
+    companion object {
+        private const val PER_MILLE = 1000
+        private const val WEEK_DAYS = 6
+
+        /**
+         * What a repeating goal of the viewer's own would have counted in each of the [count] periods before the one holding [today],
+         * oldest first (`getGoalHistoryPreview`): no pauses, skips or targets, just the totals.
+         */
+        fun history(every: String, today: LocalDate, count: Int, days: Map<LocalDate, GoalDay>): List<Int> {
+            val current = goalPeriodStart(every, today)
+            val starts =
+                generateSequence(current) { previous -> goalPeriodStart(every, previous.minus(DatePeriod(days = 1))) }.drop(1).take(count)
+            return starts
+                .map { start ->
+                    val end = goalPeriodEnd(every, start)
+                    days.filterKeys { it in start..end }.values.sumOf { it.value }.clampToInt()
+                }
+                .toList()
+                .asReversed()
+        }
+    }
+}
+
+private fun Long.clampToInt(): Int = coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+
+private fun Double.roundToIntSafe(): Int = kotlin.math.round(this).toLong().clampToInt()
+
+/*
+ * The edits an athlete makes to a goal (goals/goal-pauses, goals/goal-records), as pure functions of the record, so a client can lay a
+ * queued edit over what it read and the outbox can apply it again to what's stored when it sends it.
+ */
+
+/** The record with the period starting on [periodStart] skipped, keeping the newest [GoalRecord.MAX_SKIPS] skips. */
+fun GoalRecord.skipping(periodStart: LocalDate): GoalRecord =
+    if (skipped(periodStart)) this else copy(skips = (skips.orEmpty() + periodStart.toString()).takeLast(GoalRecord.MAX_SKIPS))
+
+/** The record with the skip of the period starting on [periodStart] undone. */
+fun GoalRecord.unskipping(periodStart: LocalDate): GoalRecord =
+    if (!skipped(periodStart)) this else copy(skips = skips.orEmpty().filterNot { goalDate(it) == periodStart }.ifEmpty { null })
+
+/**
+ * The record paused from [from] until [until] (none: until resumed). A pause already in effect on [from] ends there instead, and pauses
+ * starting within the new one are replaced by it, so pauses never overlap. An event never pauses: it's returned unchanged.
+ */
+fun GoalRecord.pausing(from: LocalDate, until: LocalDate? = null): GoalRecord {
+    if (kind == GoalKind.EVENT || (until != null && until <= from)) return this
+    val kept =
+        pauses.orEmpty().mapNotNull { pause ->
+            val start = goalDate(pause.from) ?: return@mapNotNull null
+            val end = goalDate(pause.until)
+            when {
+                start >= from && (until == null || start < until) -> null
+                start < from && (end == null || end > from) -> pause.copy(until = from.toString())
+                else -> pause
+            }
+        }
+    val added = GoalPause(from = from.toString(), until = until?.toString())
+    return copy(pauses = (kept + added).sortedBy { it.from }.takeLast(GoalRecord.MAX_PAUSES))
+}
+
+/** The record counting again from [on]: the pause in effect then ends on [on], and pauses set to start on or after it are dropped. */
+fun GoalRecord.resuming(on: LocalDate): GoalRecord {
+    val kept =
+        pauses.orEmpty().mapNotNull { pause ->
+            val start = goalDate(pause.from) ?: return@mapNotNull null
+            val end = goalDate(pause.until)
+            when {
+                start >= on -> null
+                end == null || end > on -> pause.copy(until = on.toString())
+                else -> pause
+            }
+        }
+    return copy(pauses = kept.ifEmpty { null })
+}

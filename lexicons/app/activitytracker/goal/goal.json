@@ -1,0 +1,90 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.goal.goal",
+  "defs": {
+    "main": {
+      "type": "record",
+      "description": "One of an athlete's goals (goals/goal-records). Stored in exactly one place by its visibility: the athlete's repo when Public, else their app.activitytracker.space.athlete tier space for that visibility (followers, mutuals or self, where new goals start). It keeps its rkey when it moves, so its canonical URI is at://{did}/app.activitytracker.goal.goal/{rkey} wherever it's stored. The AppView indexes it from the repo and tier spaces and serves it, with progress counted for the viewer, to viewers its tier admits (app.activitytracker.goal.getGoals, getGoal). Dates are local calendar dates, YYYY-MM-DD.",
+      "key": "tid",
+      "record": {
+        "type": "object",
+        "required": ["kind", "createdAt"],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "maxLength": 32,
+            "knownValues": ["volume", "sessions", "event"],
+            "description": "What the goal counts: a total of measure (volume), a number of activities (sessions), or a dated event. Readers list a kind they don't know as a goal from a newer version, with no progress, and keep it when they rewrite the record."
+          },
+          "name": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "The event's name, such as Salt Lake Marathon. Optional for other kinds, whose name readers build from their fields." },
+          "sports": {
+            "type": "array",
+            "maxLength": 16,
+            "description": "The club sports it counts (app.activitytracker.club.getClubStats#sport values: ride, eBike, run, swim, hike, paddle, nordic, alpine, other). Empty or absent: every sport. An event counts its first.",
+            "items": { "type": "string", "maxLength": 16 }
+          },
+          "measure": {
+            "type": "string",
+            "maxLength": 32,
+            "knownValues": ["distance", "movingTime", "elevationGain"],
+            "description": "What a volume goal totals: meters of distance, seconds of moving time, or meters of elevation gain."
+          },
+          "every": {
+            "type": "string",
+            "maxLength": 16,
+            "knownValues": ["week", "month", "year"],
+            "description": "How often a volume or sessions goal repeats: calendar weeks from Monday, months or years. Absent: it covers one span, from start to end."
+          },
+          "start": { "type": "string", "maxLength": 10, "description": "The first date it counts. For a repeating goal, the period holding it is its first." },
+          "end": { "type": "string", "maxLength": 10, "description": "The last date a one-span goal counts. Absent on a repeating goal." },
+          "targets": {
+            "type": "array",
+            "maxLength": 100,
+            "description": "The target and the changes to it, oldest first. A period counts against the latest target whose from is on or before the period's first date (else the first target), so a changed target applies from its period on. Meters, seconds or activities, by kind and measure.",
+            "items": { "type": "ref", "ref": "#target" }
+          },
+          "event": { "type": "ref", "ref": "#event", "description": "An event goal's date, distance and target time." },
+          "pauses": {
+            "type": "array",
+            "maxLength": 100,
+            "description": "When the goal was paused, oldest first. Activities started on a paused date don't count. An event goal is never paused.",
+            "items": { "type": "ref", "ref": "#pause" }
+          },
+          "skips": {
+            "type": "array",
+            "maxLength": 100,
+            "description": "The first dates of the repeating goal's periods the athlete skipped: counted as neither met nor missed.",
+            "items": { "type": "string", "maxLength": 10 }
+          },
+          "endedAt": { "type": "string", "format": "datetime", "description": "When the athlete ended it. Absent: it is current." },
+          "createdAt": { "type": "string", "format": "datetime" }
+        }
+      }
+    },
+    "target": {
+      "type": "object",
+      "required": ["from", "value"],
+      "properties": {
+        "from": { "type": "string", "maxLength": 10, "description": "The date it applies from." },
+        "value": { "type": "integer", "minimum": 1, "description": "Meters, seconds or activities." }
+      }
+    },
+    "event": {
+      "type": "object",
+      "required": ["date"],
+      "properties": {
+        "date": { "type": "string", "maxLength": 10, "description": "The event's date." },
+        "distance": { "type": "integer", "minimum": 1, "description": "Meters an activity on the date must cover." },
+        "time": { "type": "integer", "minimum": 1, "description": "Seconds of elapsed time to finish within." }
+      }
+    },
+    "pause": {
+      "type": "object",
+      "required": ["from"],
+      "properties": {
+        "from": { "type": "string", "maxLength": 10, "description": "The first paused date." },
+        "until": { "type": "string", "maxLength": 10, "description": "The date it counts again. Absent: paused until the athlete resumes it, which sets until." }
+      }
+    }
+  }
+}
