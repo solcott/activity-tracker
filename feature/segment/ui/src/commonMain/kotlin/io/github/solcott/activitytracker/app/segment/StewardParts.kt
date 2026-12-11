@@ -48,7 +48,7 @@ internal fun StewardLineRow(line: StewardLine, onOpen: (String) -> Unit, modifie
     ) {
         ClubAvatar(line.club, line.name, line.avatar, size = 24.dp)
         Text(text, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyMedium)
-        line.domain?.let { DomainBadge(it) }
+        line.domain?.let { DomainBadge(it, organizationClass = line.organizationClass) }
     }
 }
 

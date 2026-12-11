@@ -11,6 +11,7 @@ import com.slack.circuit.retained.LocalRetainedStateRegistry
 import com.slack.circuit.retained.RetainedStateRegistry
 import com.slack.circuit.test.FakeNavigator
 import io.github.solcott.activitytracker.app.activitylist.ActivityListEvent
+import io.github.solcott.activitytracker.app.club.ClubScreen
 import io.github.solcott.activitytracker.app.comments.CommentsScreen
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.inbox.InboxScreen
@@ -23,6 +24,8 @@ import io.github.solcott.activitytracker.app.profile.ProfileState
 import io.github.solcott.activitytracker.app.record.ImportActivityScreen
 import io.github.solcott.activitytracker.app.report.ReportOuterEvent
 import io.github.solcott.activitytracker.app.report.ReportingEvent
+import io.github.solcott.activitytracker.app.segment.PathScreen
+import io.github.solcott.activitytracker.app.segment.SegmentScreen
 import io.github.solcott.activitytracker.app.segment.StarredSegmentsScreen
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.atproto.crypto.DpopKey
@@ -34,6 +37,9 @@ import io.github.solcott.activitytracker.data.activity.testFormy
 import io.github.solcott.activitytracker.data.clubs.testClubModerationRepository
 import io.github.solcott.activitytracker.data.clubs.testClubRepository
 import io.github.solcott.activitytracker.data.clubs.testClubSessions
+import io.github.solcott.activitytracker.data.clubs.testClubTrailRepository
+import io.github.solcott.activitytracker.data.db.AppDatabase
+import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feed.QuotePosts
@@ -120,6 +126,10 @@ class ProfilePresenterTest {
 
     /** Completes on the first `com.atproto.space.putRecord`. */
     private val spacePut = CompletableDeferred<Unit>()
+
+    /** Our trails of [CLUB] as `getClubTrails` serves them, and the clubs each request named (clubs/organization-accounts). */
+    private var clubTrails = """{"trails":[]}"""
+    private val clubTrailRequests = mutableListOf<String?>()
 
     /** Whether a club has left one live invite in Alice's inbox. */
     private var clubInvite = false
@@ -217,6 +227,11 @@ class ProfilePresenterTest {
                         respond("""{"credential":"${credential()}"}""", headers = json)
                     }
 
+                    "/xrpc/${Nsid.CLUB_GET_CLUB_TRAILS}" -> {
+                        clubTrailRequests += request.url.parameters["club"]
+                        respond(clubTrails, headers = json)
+                    }
+
                     "/xrpc/${Nsid.CLUB_GET_CLUB_VIEWS}" -> {
                         respond(
                             """{"clubs":[{"did":"$CLUB","handle":"lonepeak.clubs.test","displayName":"Lone Peak Riders","sports":[],""" +
@@ -282,29 +297,7 @@ class ProfilePresenterTest {
         val localLikes = LocalLikes()
         val feed = FeedRepository(db, clients, localLikes, Logger)
         val zones = TestZones(db, clients)
-        val privacy = PrivacyZones(clients, Clock.System, Logger)
-        activities =
-            ActivityRepository(
-                db,
-                clients,
-                zones.outbox,
-                zones.writer,
-                zones.streams,
-                zones.tracks,
-                zones.sources,
-                zones.devices,
-                zones.store,
-                ActivityPlaces(clients, Clock.System, Logger),
-                privacy,
-                zones.routes(privacy, feed),
-                feed.state,
-                localLikes,
-                RecentActivityTypes(db, clients, feed),
-                Clock.System,
-                testSegments(db, clients, zones.writer, zones.outbox, privacy, zones.tracks).tracks,
-                testSegments(db, clients, zones.writer, zones.outbox, privacy, zones.tracks).sweeper,
-                testFormy(db, clients),
-            )
+        activities = activityRepository(db, clients, zones, feed, localLikes)
         val profiles = zones.profiles()
         val requests = FollowRequestsRepository(clients, zones.writer, Clock.System)
         val blocks = BlockRepository(clients, zones.writer, zones.outbox, feed.state, Clock.System)
@@ -315,6 +308,7 @@ class ProfilePresenterTest {
         val clubSessions = testClubSessions(db)
         val clubs = testClubRepository(session, http, sessions = clubSessions)
         val clubModeration = testClubModerationRepository(session, http, sessions = clubSessions, clubs = clubs)
+        val trails = testClubTrailRepository(session, http, sessions = clubSessions)
         if (moderatesAClub) clubSessions.save(alice, lonePeak, clubSession())
         return {
             ProfilePresenter(
@@ -333,8 +327,42 @@ class ProfilePresenterTest {
                 clubModeration,
                 goals = GoalRepository(clients, Clock.System, zones.goalSaves),
                 unitsRepository = UnitsRepository(profiles, Logger, UnitSystem.Metric),
+                clubTrails = trails,
+                clock = Clock.System,
             )
         }
+    }
+
+    /** Alice's activities, over the shared test zones. */
+    private fun activityRepository(
+        db: AppDatabase,
+        clients: SessionClients,
+        zones: TestZones,
+        feed: FeedRepository,
+        localLikes: LocalLikes,
+    ): ActivityRepository {
+        val privacy = PrivacyZones(clients, Clock.System, Logger)
+        return ActivityRepository(
+            db,
+            clients,
+            zones.outbox,
+            zones.writer,
+            zones.streams,
+            zones.tracks,
+            zones.sources,
+            zones.devices,
+            zones.store,
+            ActivityPlaces(clients, Clock.System, Logger),
+            privacy,
+            zones.routes(privacy, feed),
+            feed.state,
+            localLikes,
+            RecentActivityTypes(db, clients, feed),
+            Clock.System,
+            testSegments(db, clients, zones.writer, zones.outbox, privacy, zones.tracks).tracks,
+            testSegments(db, clients, zones.writer, zones.outbox, privacy, zones.tracks).sweeper,
+            testFormy(db, clients),
+        )
     }
 
     /** A post by [author] at [visibility] (feed/posts): a quote of Bob's post when [quote], else sharing his proposal. */
@@ -471,6 +499,44 @@ class ProfilePresenterTest {
         presenterTestOf(presenter()) {
             awaitUntil { it.profile != null && !it.isSelf }.eventSink(ProfileEvent.OpenStarredSegments)
             navigator.expectNoGoToEvents()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun anOrganizationListsItsClubsLatestUpdatesNewestFirstAndOpensThem() = runTest {
+        bob =
+            """{"did":"did:plc:bob","handle":"slco.gov","displayName":"Salt Lake County Parks","organization":{"kind":"landManager",""" +
+                """"domain":"slco.gov","club":{"did":"$CLUB","handle":"slcoparks.test","displayName":"SLCo Parks Trails"}}}"""
+        val path = "at://did:plc:importer/${Nsid.FEED_PATH}/3kpath"
+        val segment = "at://did:plc:importer/${Nsid.FEED_SEGMENT}/3kseg"
+        clubTrails =
+            """{"trails":[""" +
+                """{"uri":"at://did:plc:importer/${Nsid.FEED_PATH}/3kquiet","kind":"path","name":"Quiet Trail"},""" +
+                """{"uri":"$path","kind":"path","name":"Clark's Trail","updatedAt":"2026-12-01T10:00:00Z"},""" +
+                """{"uri":"$segment","kind":"segment","name":"Rush","updatedAt":"2026-12-05T10:00:00Z"}]}"""
+        presenterTestOf(presenter()) {
+            val state = awaitUntil { it.organizationUpdates.isNotEmpty() }
+            assertEquals(listOf("Rush", "Clark's Trail"), state.organizationUpdates.map { it.name })
+            assertEquals(listOf<String?>(CLUB), clubTrailRequests.distinct())
+            state.eventSink(ProfileEvent.OpenTrail(state.organizationUpdates.first()))
+            assertEquals(SegmentScreen(segment), navigator.awaitNextScreen())
+            state.eventSink(ProfileEvent.OpenTrail(state.organizationUpdates.last()))
+            assertEquals(PathScreen(path), navigator.awaitNextScreen())
+            state.eventSink(ProfileEvent.OpenClub(CLUB))
+            assertEquals(ClubScreen(CLUB), navigator.awaitNextScreen())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun anAthleteAsksForNoClubTrails() = runTest {
+        presenterTestOf(presenter()) {
+            val state = awaitUntil { it.profile != null }
+            testScheduler.runCurrent()
+            assertTrue(state.organizationUpdates.isEmpty())
+            assertNull(state.organization)
+            assertTrue(clubTrailRequests.isEmpty())
             cancelAndIgnoreRemainingEvents()
         }
     }

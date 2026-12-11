@@ -298,7 +298,14 @@ object TrailReportTexts {
         val conditions = segment?.conditions
         val viewer = segment?.viewer
         val mayReport = canWrite && viewer?.canReportConditions == true
-        val steward = TrailStewardTexts.card(segment?.officialStatus, segment?.stewardship, segment?.nextWorkday, now, zone)
+        val steward =
+            TrailStewardTexts.card(
+                segment?.officialStatus,
+                TrailStewardTexts.leading(segment?.landManager, segment?.stewardship, now),
+                segment?.nextWorkday,
+                now,
+                zone,
+            )
         val official =
             segment?.officialStatus?.takeUnless { steward?.replacesOfficialBand == true }?.let { OfficialStatusTexts.band(it, now, zone) }
         val noStatus = official == null && steward == null

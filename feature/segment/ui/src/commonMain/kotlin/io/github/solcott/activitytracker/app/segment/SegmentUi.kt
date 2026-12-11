@@ -173,6 +173,7 @@ private fun SheetList(state: SegmentState, segment: SegmentView, onRetry: () -> 
     ) {
         item { RefreshStatus(state.content, UiError.Kind.LoadSegment, onRetry, showProgress = state.showsRefreshProgress) }
         // Who looks after it (segments/trail-updates), under the sign.
+        state.landManager?.let { line -> item { StewardLineRow(line, onOpen = { state.eventSink(SegmentEvent.OpenClub(it)) }) } }
         state.steward?.let { line -> item { StewardLineRow(line, onOpen = { state.eventSink(SegmentEvent.OpenClub(it)) }) } }
         state.group?.takeIf { it.offered }?.let { group -> item { GroupChoices(group, state.eventSink) } }
         // The middle sheet shows the sign and the boards, or the first effort without them (ui/card-pages).

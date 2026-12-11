@@ -6,6 +6,7 @@ import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.ActivityListEvent
+import io.github.solcott.activitytracker.app.club.ClubTrailRow
 import io.github.solcott.activitytracker.app.goals.GoalGlance
 import io.github.solcott.activitytracker.app.moderation.ModerationTexts
 import io.github.solcott.activitytracker.app.moderation.NoticeText
@@ -14,6 +15,9 @@ import io.github.solcott.activitytracker.app.posts.PostEvent
 import io.github.solcott.activitytracker.app.posts.QuoteFields
 import io.github.solcott.activitytracker.app.report.Reporting
 import io.github.solcott.activitytracker.app.report.ReportingEvent
+import io.github.solcott.activitytracker.app.shownName
+import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.OrganizationTexts
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.moderation.BlurReason
 import io.github.solcott.activitytracker.data.moderation.ModerationDecision
@@ -22,6 +26,7 @@ import io.github.solcott.activitytracker.data.profile.DetailsVisibility
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.FollowPolicy
+import io.github.solcott.activitytracker.lexicon.app.OrganizationProfile
 import io.github.solcott.activitytracker.lexicon.app.PostView
 import io.github.solcott.activitytracker.lexicon.app.ProfileView
 import io.github.solcott.activitytracker.lexicon.formy.isSharedActivity
@@ -78,6 +83,11 @@ data class ProfileState(
     val tab: ProfileTab = ProfileTab.Activities,
     /** The athlete's posts the viewer may see, newest first, loaded once Posts is chosen (ui/content-loading). */
     val posts: PagedState<PostView, Unit> = pagedStateOf(),
+    /**
+     * An organization's latest trail updates, from the club it posts through (clubs/organization-accounts), newest first; empty for an
+     * athlete, an organization with no linked club, and until they load.
+     */
+    val organizationUpdates: ImmutableList<ClubTrailRow> = persistentListOf(),
     /** The quote sheet and the delete confirmation for posts on the Posts tab (feed/quote-posts). */
     val quote: QuoteFields = QuoteFields(),
     /** The athlete's goals in progress this viewer may see, as the Goals card under the counts (goals/goals-page). */
@@ -207,6 +217,14 @@ data class ProfileState(
     val offersAddDetails: Boolean
         get() = isSelf && profile?.let { !ProfileTexts.hasAboutDetails(it.details) } == true
 
+    /** The heading over [organizationUpdates]: "Latest updates". */
+    val organizationUpdatesTitle: AppText
+        get() = OrganizationTexts.latestUpdates
+
+    /** The organization section under the bio, for an account that declares itself one (clubs/organization-accounts); null otherwise. */
+    val organization: ProfileOrganization?
+        get() = profile?.let { p -> p.organization?.let { ProfileOrganization.of(it, p.shownName) } }
+
     /** The counts under the header. */
     val counts: List<ProfileCount>
         get() = profile?.let(ProfileTexts::counts).orEmpty()
@@ -214,6 +232,41 @@ data class ProfileState(
     /** The labels' notices over the header: a warning, the athlete's own note that their media is blurred, or a takedown. */
     fun notices(): List<NoticeText> =
         profile?.let { ModerationTexts.notices(ModerationDecision.of(it.labels, null, isSelf), isSelf) }.orEmpty()
+}
+
+/**
+ * An organization account's section on its profile (clubs/organization-accounts): its [kind] ("Land manager"), its verified [domain] with
+ * its [organizationClass], what it's [about] and its [contact], its [grant] ("Land manager for Salt Lake County · 212 trails"), and the
+ * club that posts its trail updates ([club], its DID, named in [clubLine]); or, with none linked, [clubLine] says it's waiting for the club
+ * it named.
+ */
+@Immutable
+data class ProfileOrganization(
+    val kind: AppText,
+    val domain: String?,
+    val organizationClass: String?,
+    val about: String?,
+    val contact: String?,
+    val grant: AppText?,
+    val club: String?,
+    val clubLine: AppText?,
+) {
+    companion object {
+        /** [org]'s section, its grant line naming the organization as [name] when its jurisdiction has none. */
+        fun of(org: OrganizationProfile, name: String): ProfileOrganization =
+            ProfileOrganization(
+                kind = OrganizationTexts.kind(org.kind),
+                domain = org.domain?.value,
+                organizationClass = org.organizationClass,
+                about = org.about,
+                contact = org.contact,
+                grant = org.grant?.let { OrganizationTexts.grant(it, name) },
+                club = org.club?.did?.value,
+                clubLine =
+                    org.club?.let { OrganizationTexts.postsThrough(it.displayName) }
+                        ?: org.clubClaimed?.let { OrganizationTexts.waitingForClub },
+            )
+    }
 }
 
 /** The lists a profile switches between below its header. */
@@ -234,6 +287,12 @@ sealed interface ProfileEvent {
     data class OpenGoal(val uri: String) : ProfileEvent
 
     data class SelectTab(val tab: ProfileTab) : ProfileEvent
+
+    /** Opens the club [did] that posts an organization's trail updates (clubs/organization-accounts). */
+    data class OpenClub(val did: String) : ProfileEvent
+
+    /** Opens the trail or segment of one of an organization's latest updates. */
+    data class OpenTrail(val row: ClubTrailRow) : ProfileEvent
 
     /** Opens the batch import of every shared workout from other apps not in the app yet (Bring in all; feed/formy-adoption). */
     data object BringInAll : ProfileEvent

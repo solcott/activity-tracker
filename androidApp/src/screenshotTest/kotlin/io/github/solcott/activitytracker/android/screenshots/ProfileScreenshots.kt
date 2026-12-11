@@ -45,3 +45,17 @@ class ProfileDetailVariants :
 private fun ProfileOwnShared() {
     ScreenPreview { ProfileUi(ProfileSamples.variants.getValue("ownShared")) }
 }
+
+/**
+ * An organization account (clubs/organization-accounts): a linked land manager with its latest updates, and its own page while its club
+ * doesn't name it back; a tall phone to reach the updates.
+ */
+@PreviewTest
+@Preview(name = "tallPhone", widthDp = 400, heightDp = 1_600, device = SCREENSHOT_DEVICE)
+@Composable
+private fun ProfileOrganizations(@PreviewParameter(ProfileOrganizationVariants::class) state: ProfileState) {
+    ScreenPreview { ProfileUi(state) }
+}
+
+class ProfileOrganizationVariants :
+    OtherSamples<ProfileState>(ProfileSamples.variants.filterKeys { it in setOf("organization", "organizationWaiting") })

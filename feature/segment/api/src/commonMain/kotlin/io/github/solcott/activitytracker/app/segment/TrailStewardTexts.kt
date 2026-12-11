@@ -25,8 +25,10 @@ import kotlinx.datetime.offsetAt
 @Immutable data class TrailStatusLine(val title: AppText, val source: AppText?, val closed: Boolean)
 
 /**
- * "Looked after by Draper Trail Alliance" under a trail's or segment's name, with the club's [avatar] (its [name]'s initial without one)
- * and, while its handle verifies, the [domain] badge; tapping it opens the club ([club], its DID).
+ * "Looked after by Draper Trail Alliance" (or a land manager's "Managed by Salt Lake County") under a trail's or segment's name, with the
+ * organization's [avatar] (its [name]'s initial without one) and, while its handle verifies, the [domain] badge with its
+ * [organizationClass]; tapping it opens the club that posts for it ([club], its DID). A club linked to an organization account shows the
+ * organization (clubs/organization-accounts).
  */
 @Immutable
 data class StewardLine(
@@ -36,10 +38,11 @@ data class StewardLine(
     val domain: String?,
     val text: AppText,
     val spoken: AppText,
+    val organizationClass: String? = null,
 ) {
     /** The domain badge's text, or null without a verified domain. */
     val badge: AppText?
-        get() = domain?.let(DomainText::badge)
+        get() = domain?.let { DomainText.badge(it, organizationClass) }
 }
 
 /** A steward's notice in the Conditions card: its [text], its photos and who posted it when ("Draper Trail Alliance · 2 days ago"). */
@@ -89,21 +92,58 @@ data class StewardCard(
 @Suppress("TooManyFunctions") // One function per piece of steward text both UIs draw.
 object TrailStewardTexts {
     /** "Looked after by Draper Trail Alliance". */
-    fun stewardLine(club: TrailClubView): AppText = AppText.named("steward_looked_after", AppText.written(club.displayName))
+    fun stewardLine(club: TrailClubView): AppText = AppText.named("steward_looked_after", AppText.written(nameOf(club)))
 
     /** "Looked after by Draper Trail Alliance, verified domain drapertrails.org", or without the domain while it doesn't verify. */
     fun stewardLineDescription(club: TrailClubView): AppText =
-        club.domain?.let { AppText.named("steward_looked_after_verified", AppText.written(club.displayName), AppText.written(it.value)) }
+        domainOf(club)?.let { AppText.named("steward_looked_after_verified", AppText.written(nameOf(club)), AppText.written(it)) }
             ?: stewardLine(club)
+
+    /** "Managed by Salt Lake County": a land manager's line. */
+    fun landManagerLine(club: TrailClubView): AppText = AppText.named("steward_managed_by", AppText.written(nameOf(club)))
+
+    /** "Managed by Salt Lake County, verified domain slco.gov", or without the domain while it doesn't verify. */
+    fun landManagerLineDescription(club: TrailClubView): AppText =
+        domainOf(club)?.let { AppText.named("steward_managed_by_verified", AppText.written(nameOf(club)), AppText.written(it)) }
+            ?: landManagerLine(club)
+
+    /**
+     * The name a steward's word goes under (clubs/organization-accounts): the organization [club] acts for when it's linked to one, else
+     * the club's own.
+     */
+    fun nameOf(club: TrailClubView): String = club.org?.let { it.displayName ?: it.handle.value } ?: club.displayName
+
+    /** The verified domain the badge shows: the linked organization's, else the club's. */
+    fun domainOf(club: TrailClubView): String? = club.org?.let { it.domain?.value } ?: club.domain?.value
 
     /** How long a steward's condition tags lead a trail's conditions. */
     val TAGS_LEAD = 14.days
 
-    /** The steward line under a page's name, for [stewardship]'s club. */
+    /**
+     * Whose word leads a trail's Conditions card (segments/trail-updates): the [landManager]'s while it says anything (a status, a live
+     * notice or tags), since a land manager's word ranks above a steward's, else the [steward]'s.
+     */
+    fun leading(landManager: TrailStewardship?, steward: TrailStewardship?, now: Instant): TrailStewardship? =
+        landManager?.takeIf { it.status != null || it.notice?.let { n -> n.expiresAt > now } == true || it.tags.isNotEmpty() } ?: steward
+
+    /** The steward line under a page's name, for [stewardship]'s club, under the organization it acts for when linked. */
     fun line(stewardship: TrailStewardship): StewardLine =
-        stewardship.club.let { club ->
-            StewardLine(club.did.value, club.displayName, club.avatar, club.domain?.value, stewardLine(club), stewardLineDescription(club))
-        }
+        lineOf(stewardship.club, stewardLine(stewardship.club), stewardLineDescription(stewardship.club))
+
+    /** The land manager's line under a page's name ("Managed by Salt Lake County"), for [landManager]'s club. */
+    fun landManagerLine(landManager: TrailStewardship): StewardLine =
+        lineOf(landManager.club, landManagerLine(landManager.club), landManagerLineDescription(landManager.club))
+
+    private fun lineOf(club: TrailClubView, text: AppText, spoken: AppText): StewardLine =
+        StewardLine(
+            club = club.did.value,
+            name = nameOf(club),
+            avatar = club.org?.avatar ?: club.avatar,
+            domain = domainOf(club),
+            text = text,
+            spoken = spoken,
+            organizationClass = club.org?.organizationClass ?: club.organizationClass,
+        )
 
     /**
      * What [stewardship] and the next [workday] add to a Conditions card at [now] in [zone], beside the land manager's [official] status;
@@ -124,14 +164,14 @@ object TrailStewardTexts {
                     StewardNotice(
                         text = notice.text,
                         photos = notice.images.map { PhotoThumb(it.fullsize, it.alt) }.toImmutableList(),
-                        byline = AppText.dotted(AppText.written(stewardship.club.displayName), ago(notice.postedAt, now)),
+                        byline = byline(stewardship.club, notice.postedAt, now),
                     )
                 }
         val tags =
             stewardship
                 ?.takeIf { s -> s.tags.isNotEmpty() && s.tagsAt?.let { now - it < TAGS_LEAD } == true }
                 ?.let { s ->
-                    TrailReportTexts.tags(s.tags)?.let { AppText.named("steward_tags_per", it, AppText.written(s.club.displayName)) }
+                    TrailReportTexts.tags(s.tags)?.let { AppText.named("steward_tags_per", it, AppText.written(nameOf(s.club))) }
                 }
         val card =
             StewardCard(
@@ -161,7 +201,16 @@ object TrailStewardTexts {
 
     /** "Per Draper Trail Alliance · 2 days ago". */
     fun statusSource(club: TrailClubView, setAt: Instant, now: Instant): AppText =
-        AppText.dotted(AppText.named("steward_per", AppText.written(club.displayName)), ago(setAt, now))
+        AppText.dotted(AppText.named("steward_per", AppText.written(nameOf(club))), ago(setAt, now))
+
+    /**
+     * Who posted a notice when: "Draper Trail Alliance · 2 days ago", or for a club linked to an organization, "Salt Lake County · 2 days
+     * ago · posted by SLCo Parks Trails" (clubs/organization-accounts).
+     */
+    fun byline(club: TrailClubView, at: Instant, now: Instant): AppText {
+        val line = AppText.dotted(AppText.written(nameOf(club)), ago(at, now))
+        return if (club.org == null) line else AppText.dotted(line, AppText.named("steward_posted_by", AppText.written(club.displayName)))
+    }
 
     /** "2 days ago". */
     fun ago(at: Instant, now: Instant): AppText = PeopleTexts.ago(now - at)
@@ -186,7 +235,7 @@ object TrailStewardTexts {
             official.closed == stewardClosed -> emptyList()
             else -> {
                 val land = TrailStatusLine(perLine(official.closed, official.source), source = null, closed = official.closed)
-                val steward = TrailStatusLine(perLine(stewardClosed, stewardship.club.displayName), source = null, closed = stewardClosed)
+                val steward = TrailStatusLine(perLine(stewardClosed, nameOf(stewardship.club)), source = null, closed = stewardClosed)
                 if (official.closed) listOf(land, steward) else listOf(steward, land)
             }
         }
@@ -200,7 +249,7 @@ object TrailStewardTexts {
     fun segmentRow(stewardship: TrailStewardship?): AppText? =
         stewardship
             ?.takeIf { it.status?.state == OfficialTrailState.CLOSED }
-            ?.let { AppText.named("steward_row_closed", AppText.written(it.club.displayName)) }
+            ?.let { AppText.named("steward_row_closed", AppText.written(nameOf(it.club))) }
 
     /**
      * The work day strip's title, "Work day · Sat, Apr 26 at 8:00 AM", on the work day's own clock (as an event's), its zone named ("8:00

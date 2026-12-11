@@ -10,8 +10,12 @@ import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.activitytracker.lexicon.app.ClubViewerState
 import io.github.solcott.activitytracker.lexicon.app.OfficialStatus
 import io.github.solcott.activitytracker.lexicon.app.OfficialTrailState
+import io.github.solcott.activitytracker.lexicon.app.OrganizationClass
+import io.github.solcott.activitytracker.lexicon.app.OrganizationKind
+import io.github.solcott.activitytracker.lexicon.app.OrganizationView
 import io.github.solcott.activitytracker.lexicon.app.StewardStatus
 import io.github.solcott.activitytracker.lexicon.app.TrailClubView
+import io.github.solcott.activitytracker.lexicon.app.TrailNoticeView
 import io.github.solcott.activitytracker.lexicon.app.TrailStewardship
 import io.github.solcott.activitytracker.lexicon.app.TrailWorkdayView
 import kotlin.test.Test
@@ -136,5 +140,79 @@ class TrailStewardTextsTest {
                 ),
             )
         assertEquals(listOf("Draper Alliance", "Wasatch Trails"), choices.map { it.name }, "organizations, by name, with a posting role")
+    }
+
+    /** SLCo Parks Trails, linked to the Salt Lake County Parks account (clubs/organization-accounts), which verifies as Government. */
+    private val linked =
+        TrailClubView(
+            Did("did:plc:slcoparks"),
+            handle = Handle("slcoparks.example.com"),
+            displayName = "SLCo Parks Trails",
+            org =
+                OrganizationView(
+                    Did("did:plc:slco"),
+                    handle = Handle("slco.gov"),
+                    kind = OrganizationKind.LAND_MANAGER,
+                    displayName = "Salt Lake County",
+                    avatar = "https://example.test/slco.jpg",
+                    domain = Handle("slco.gov"),
+                    organizationClass = OrganizationClass.GOVERNMENT,
+                ),
+        )
+
+    private fun landManager(state: String?, notice: String? = null) =
+        TrailStewardship(
+            linked,
+            status =
+                state?.let {
+                    StewardStatus(
+                        it,
+                        setAt = now - 2.days,
+                        update = AtUri("at://did:plc:slcoparks/app.activitytracker.club.trailUpdate/3k"),
+                    )
+                },
+            notice =
+                notice?.let {
+                    TrailNoticeView(
+                        AtUri("at://did:plc:slcoparks/app.activitytracker.club.trailUpdate/3n"),
+                        text = it,
+                        postedAt = now - 1.days,
+                        expiresAt = now + 5.days,
+                    )
+                },
+        )
+
+    @Test
+    fun aLinkedClubsWordGoesUnderItsOrganization() {
+        val line = TrailStewardTexts.landManagerLine(landManager(OfficialTrailState.CLOSED))
+        assertEquals("Salt Lake County", line.name)
+        assertEquals("slco.gov", line.domain)
+        assertEquals(OrganizationClass.GOVERNMENT, line.organizationClass)
+        assertEquals("https://example.test/slco.jpg", line.avatar)
+        // Tapping it still opens the club that posts for the organization.
+        assertEquals("did:plc:slcoparks", line.club)
+        assertEquals("steward_managed_by", name(line.text))
+        assertEquals(AppText.written("Salt Lake County"), (line.text as AppText.Named).args.single())
+        val source = TrailStewardTexts.statusSource(linked, now - 2.days, now)
+        assertTrue(source.toString().contains("Salt Lake County") && !source.toString().contains("SLCo Parks Trails"))
+    }
+
+    @Test
+    fun aLinkedClubsNoticeNamesTheClubOnlyAsItsPoster() {
+        val linkedByline = TrailStewardTexts.byline(linked, now - 1.days, now).toString()
+        assertTrue("Salt Lake County" in linkedByline && "steward_posted_by" in linkedByline && "SLCo Parks Trails" in linkedByline)
+        val ownByline = TrailStewardTexts.byline(club, now - 1.days, now).toString()
+        assertTrue("Draper Trail Alliance" in ownByline && "steward_posted_by" !in ownByline)
+    }
+
+    @Test
+    fun aLandManagerLeadsWhileItSaysAnythingElseTheSteward() {
+        val steward = stewardship(OfficialTrailState.OPEN)
+        val speaking = landManager(OfficialTrailState.CLOSED)
+        assertEquals(speaking, TrailStewardTexts.leading(speaking, steward, now))
+        val noticeOnly = landManager(null, notice = "Bridge out")
+        assertEquals(noticeOnly, TrailStewardTexts.leading(noticeOnly, steward, now))
+        assertEquals(steward, TrailStewardTexts.leading(landManager(null), steward, now))
+        assertNull(TrailStewardTexts.leading(null, null, now))
     }
 }

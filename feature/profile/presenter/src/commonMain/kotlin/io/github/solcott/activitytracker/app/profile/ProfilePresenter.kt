@@ -12,9 +12,12 @@ import androidx.compose.runtime.snapshotFlow
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
+import io.github.solcott.activitytracker.activityfile.TimeZones
 import io.github.solcott.activitytracker.app.SingleFlight
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.rememberActivityListEventSink
+import io.github.solcott.activitytracker.app.club.ClubScreen
+import io.github.solcott.activitytracker.app.club.ClubStewardTexts
 import io.github.solcott.activitytracker.app.goals.GoalDetailScreen
 import io.github.solcott.activitytracker.app.goals.GoalGlance
 import io.github.solcott.activitytracker.app.goals.GoalsScreen
@@ -29,12 +32,15 @@ import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberRetainedExtra
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.report.rememberReporting
+import io.github.solcott.activitytracker.app.segment.PathScreen
+import io.github.solcott.activitytracker.app.segment.SegmentScreen
 import io.github.solcott.activitytracker.app.segment.StarredSegmentsScreen
 import io.github.solcott.activitytracker.app.settings.SettingsScreen
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.clubs.ClubModerationRepository
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
+import io.github.solcott.activitytracker.data.clubs.ClubTrailRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feed.QuotePosts
@@ -52,6 +58,7 @@ import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.ClubTrailKind
 import io.github.solcott.activitytracker.lexicon.app.FollowPolicy
 import io.github.solcott.activitytracker.lexicon.app.GoalView
 import io.github.solcott.activitytracker.lexicon.app.PostView
@@ -60,6 +67,7 @@ import io.github.solcott.dataresult.mapData
 import io.github.solcott.uistate.circuit.produceRetainedContentState
 import io.github.solcott.uistate.circuit.rememberRetainedPaging
 import io.github.solcott.uistate.updated
+import kotlin.time.Clock
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -87,6 +95,8 @@ fun ProfilePresenter(
     clubModeration: ClubModerationRepository,
     goals: GoalRepository,
     unitsRepository: UnitsRepository,
+    clubTrails: ClubTrailRepository,
+    clock: Clock,
 ): ProfileState {
     val reload = rememberReload()
     // The header drives the page. Retained, so coming back from an activity shows it at once; a retry reloads under it.
@@ -194,6 +204,17 @@ fun ProfilePresenter(
         }
     val glance = GoalGlance(shownGoals.toImmutableList(), isOwn = isSelf, today = goals.today(), units = units)
 
+    // An organization's latest trail updates, from the club it posts through (clubs/organization-accounts). A failed read (the club not
+    // yet an approved steward, say) shows none rather than an error: the page is the organization's either way.
+    val linkedClub = profile?.organization?.club?.did
+    val organizationUpdates =
+        rememberRetainedExtra(linkedClub, reload.key, enabled = linkedClub != null, clearOnFailure = true) {
+            linkedClub?.let { club ->
+                runSuspendCatching { clubTrails.latestUpdates(club, LATEST_UPDATES) }
+                    .getOrNull()
+                    ?.let { trails -> trails.map { ClubStewardTexts.row(it, clock.now(), TimeZones.device()) } }
+            }
+        }
     return ProfileState(
         content = header.mapContent { profile },
         activities = items,
@@ -216,6 +237,7 @@ fun ProfilePresenter(
         posts = shownPosts,
         quote = quoting.fields,
         goals = glance,
+        organizationUpdates = organizationUpdates.orEmpty().toImmutableList(),
     ) { event ->
         when (event) {
             ProfileEvent.Back -> {
@@ -281,6 +303,14 @@ fun ProfilePresenter(
                 navigator.goTo(SettingsScreen)
             }
 
+            is ProfileEvent.OpenClub -> {
+                navigator.goTo(ClubScreen(event.did))
+            }
+
+            is ProfileEvent.OpenTrail -> {
+                navigator.goTo(if (event.row.kind == ClubTrailKind.PATH) PathScreen(event.row.uri) else SegmentScreen(event.row.uri))
+            }
+
             ProfileEvent.OpenStarredSegments -> {
                 if (isSelf) navigator.goTo(StarredSegmentsScreen)
             }
@@ -327,3 +357,6 @@ private fun ProfileView?.blockedOnBluesky(isSelf: Boolean): Boolean =
 
 /** Whether the viewer mutes this athlete; never on their own profile. */
 private fun ProfileView?.mutedBy(isSelf: Boolean): Boolean = !isSelf && this?.viewer?.muting != null
+
+/** How many of an organization's latest trail updates its page shows. */
+private const val LATEST_UPDATES = 5

@@ -4,6 +4,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             // Screens the profile opens: the Inbox, starred segments and settings.
+            implementation(projects.featureClubApi)
             implementation(projects.featureInboxApi)
             // Bring in all opens the batch import of other apps' workouts (feed/formy-adoption).
             implementation(projects.featureRecordApi)

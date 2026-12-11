@@ -88,6 +88,10 @@ data class SegmentState(
     val steward: StewardLine?
         get() = segment?.stewardship?.let(TrailStewardTexts::line)
 
+    /** "Managed by Salt Lake County" under the name, for a trail within a land manager's jurisdiction (clubs/organization-accounts). */
+    val landManager: StewardLine?
+        get() = segment?.landManager?.let(TrailStewardTexts::landManagerLine)
+
     /**
      * Whether a refresh shows its progress row: not while another segment of the segment group chosen on the page loads over the last one
      * (segments/segment-groups), so the page keeps its place.

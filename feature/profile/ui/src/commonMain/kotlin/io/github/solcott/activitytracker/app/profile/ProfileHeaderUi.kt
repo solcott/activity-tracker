@@ -31,6 +31,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -40,20 +43,26 @@ import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.ui.ActivityTypeIcon
 import io.github.solcott.activitytracker.app.ui.AudienceMark
 import io.github.solcott.activitytracker.app.ui.Avatar
+import io.github.solcott.activitytracker.app.ui.DomainBadge
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.MarkBadge
 import io.github.solcott.activitytracker.app.ui.ModerationNotice
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
+import io.github.solcott.activitytracker.app.ui.StatusBadge
 import io.github.solcott.activitytracker.app.ui.adaptive.AppAddRow
+import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
+import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
@@ -67,7 +76,7 @@ import kotlinx.collections.immutable.toImmutableList
 
 /**
  * The profile's header: who the athlete is (avatar, name, handle and what's between you), the labels' notices, their bio and sports, the
- * counts, one row of actions, and the details this viewer may see in the About card.
+ * counts, one row of actions, an organization's latest trail updates, and the details this viewer may see in the About card.
  */
 @Composable
 internal fun ProfileHeader(state: ProfileState, retry: () -> Unit, modifier: Modifier = Modifier) {
@@ -79,6 +88,7 @@ internal fun ProfileHeader(state: ProfileState, retry: () -> Unit, modifier: Mod
         Identity(state, profile)
         ModerationNotice(ModerationDecision.of(profile.labels, null, state.isSelf), state.isSelf)
         state.bio?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+        state.organization?.let { org -> OrganizationSection(org, onOpenClub = { state.eventSink(ProfileEvent.OpenClub(it)) }) }
         Sports(state.sports.toImmutableList(), onAdd = { state.eventSink(ProfileEvent.EditProfile) }.takeIf { state.offersAddSports })
         Counts(state.counts.toImmutableList(), state.eventSink)
         if (state.goals.showsAny) {
@@ -89,7 +99,68 @@ internal fun ProfileHeader(state: ProfileState, retry: () -> Unit, modifier: Mod
             )
         }
         ProfileActionsRow(state)
+        if (state.organizationUpdates.isNotEmpty()) OrganizationUpdates(state)
         About(state)
+    }
+}
+
+/**
+ * An organization account's section (clubs/organization-accounts): its kind with its verified domain and class, its grant ("Land manager
+ * for Salt Lake County · 212 trails"), what it's about, its contact, and the club that posts its trail updates, which opens the club.
+ */
+@Composable
+private fun OrganizationSection(org: ProfileOrganization, onOpenClub: (String) -> Unit) {
+    AppCard {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlexBox(
+                config = {
+                    wrap(FlexWrap.Wrap)
+                    gap(6.dp)
+                },
+            ) {
+                Text(org.kind.string(), style = MaterialTheme.typography.titleSmall)
+                org.domain?.let { DomainBadge(it, organizationClass = org.organizationClass) }
+            }
+            org.grant?.let { Text(it.string(), style = MaterialTheme.typography.bodyMedium) }
+            org.about?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            org.contact?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            org.clubLine?.let { line ->
+                val club = org.club
+                if (club != null) {
+                    AppTextButton(onClick = { onOpenClub(club) }) { Text(line.string()) }
+                } else {
+                    Text(line.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * An organization's latest trail updates (clubs/organization-accounts): each trail's name over what changed and when, with its status
+ * badge, opening the trail. One stop for a screen reader per row, its sentence.
+ */
+@Composable
+private fun OrganizationUpdates(state: ProfileState) {
+    Column {
+        AppSectionHeader(state.organizationUpdatesTitle.string())
+        AppStripCard(state.organizationUpdates) { _, row ->
+            val description = row.spoken.string()
+            AppListRow(
+                title = row.name,
+                summary = row.line.string(),
+                onClick = { state.eventSink(ProfileEvent.OpenTrail(row)) },
+                placement = HighlightPlacement.Fill,
+                modifier =
+                    Modifier.clearAndSetSemantics {
+                        contentDescription = description
+                        onClick { state.eventSink(ProfileEvent.OpenTrail(row)).let { true } }
+                    },
+                trailing = { StatusBadge(row.statusMark) },
+            )
+        }
     }
 }
 

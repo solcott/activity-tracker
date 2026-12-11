@@ -171,6 +171,10 @@ data class PathState(
     val steward: StewardLine?
         get() = path?.stewardship?.let(TrailStewardTexts::line)
 
+    /** "Managed by Salt Lake County" under the name, for a trail within a land manager's jurisdiction (clubs/organization-accounts). */
+    val landManager: StewardLine?
+        get() = path?.landManager?.let(TrailStewardTexts::landManagerLine)
+
     /** The path's terrain profile, once loaded; null when it has none (segments/path-profile). */
     val profile: PathProfile?
         get() = content.data.profile
