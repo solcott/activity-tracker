@@ -9,9 +9,11 @@ import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.MapViewport
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.rememberRetainedExtra
 import io.github.solcott.activitytracker.app.rememberSearchPaging
 import io.github.solcott.activitytracker.app.rememberShownName
 import io.github.solcott.activitytracker.app.rememberSingleFlight
+import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.clubs.ClubSignIn
 import io.github.solcott.activitytracker.data.clubs.ClubTrailsScopeMissingException
@@ -23,7 +25,9 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.ClubArea
 import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipApplicationRecord
 import io.github.solcott.activitytracker.lexicon.app.SearchPathNames
+import io.github.solcott.activitytracker.lexicon.app.actsForLandManager
 import io.github.solcott.activitytracker.lexicon.app.currentName
+import io.github.solcott.activitytracker.lexicon.app.jurisdictionFits
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import io.github.solcott.uistate.LoadStatus
 import kotlinx.collections.immutable.toImmutableList
@@ -49,12 +53,19 @@ fun StewardshipApplicationPresenter(
     val about = rememberTextFieldState()
     val relationship = rememberTextFieldState()
     val contact = rememberTextFieldState()
+    val jurisdiction = rememberTextFieldState()
     var picked by rememberRetained { mutableStateOf<List<ApplicationTrail>>(emptyList()) }
     var area by rememberRetained { mutableStateOf<ClubArea?>(null) }
     var viewport by rememberRetained { mutableStateOf<MapViewport?>(null) }
     var needsClubSignIn by rememberRetained { mutableStateOf(false) }
     var error by rememberRetained { mutableStateOf<UiError?>(null) }
     val clubName = rememberShownName(null, club) { clubs.club(screen.club).basic.displayName }
+    // A club acting for a land manager applies for its jurisdiction (clubs/organization-accounts); unread, it applies as a steward.
+    val landManager =
+        rememberRetainedExtra(clearOnFailure = true) {
+            runSuspendCatching { clubs.club(screen.club).basic.actsForLandManager }.getOrNull()
+        } == true
+    val jurisdictionText = jurisdiction.text.toString()
 
     // The search follows typing, a moment after it stops; too little typed shows no results.
     val typed = search.text.toString().trim()
@@ -72,8 +83,9 @@ fun StewardshipApplicationPresenter(
                 about = about.text.toString().trim(),
                 relationship = relationship.text.toString().trim(),
                 contact = contact.text.toString().trim(),
-                area = area,
-                subjects = picked.map { AtUri(it.uri) },
+                area = area.takeUnless { landManager },
+                subjects = if (landManager) emptyList() else picked.map { AtUri(it.uri) },
+                jurisdiction = jurisdictionText.trim().takeIf { landManager },
             )
         if (!draft.isValid) return
         error = null
@@ -114,6 +126,9 @@ fun StewardshipApplicationPresenter(
         relationship = relationship,
         contact = contact,
         textsFit = StewardshipApplicationState.textsFit(about.text.toString(), relationship.text.toString(), contact.text.toString()),
+        landManager = landManager,
+        jurisdiction = jurisdiction,
+        jurisdictionFits = ClubStewardshipApplicationRecord.jurisdictionFits(jurisdictionText),
         submitting = flights.isRunning(StewardshipApplicationEvent.Submit),
         needsClubSignIn = needsClubSignIn,
         signingIn = signInFlow.signingIn,

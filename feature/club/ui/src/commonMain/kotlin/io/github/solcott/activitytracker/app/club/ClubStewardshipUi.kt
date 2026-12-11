@@ -61,6 +61,12 @@ internal fun LazyListScope.stewardship(state: ClubSettingsState) {
                     },
                 )
                 AppStripDivider()
+                AppListRow(
+                    section.organizationTitle.string(),
+                    summary = section.organizationLine.string(),
+                    placement = HighlightPlacement.Fill,
+                )
+                AppStripDivider()
                 TrailsStrip(section, onApply = { send(ClubSettingsEvent.ApplyToSteward) })
                 AppStripDivider()
                 AppListRow(

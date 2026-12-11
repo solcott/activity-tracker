@@ -359,6 +359,8 @@ object ClubStewardTexts {
             state == ClubStewardshipState.LAPSED -> AppText.named("steward_lapsed")
             state == ClubStewardshipState.REJECTED -> AppText.named("steward_rejected")
             state == ClubStewardshipState.SUSPENDED -> AppText.named("steward_suspended")
+            state == ClubStewardshipState.UNLINKED -> AppText.named("steward_unlinked")
+            state == ClubStewardshipState.WAITING_FOR_CLUB -> AppText.named("steward_waiting_for_club")
             else ->
                 AppText.dotted(
                     stewardship.appliedAt?.let { AppText.named("steward_applied_on", day(it)) } ?: AppText.named("steward_applied"),

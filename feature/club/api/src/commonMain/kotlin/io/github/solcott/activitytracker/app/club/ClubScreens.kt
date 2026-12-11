@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.app.boards.BoardChoice
 import io.github.solcott.activitytracker.app.calendar.WeekDay
 import io.github.solcott.activitytracker.app.moderation.Revealed
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.OrganizationTexts
 import io.github.solcott.activitytracker.data.clubs.ClubInvite
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
@@ -370,6 +371,22 @@ data class ClubState(
     /** The club's verified domain, shown as its badge beside its handle; null without one. */
     val domain: String?
         get() = content.data?.basic?.domain?.value
+
+    /** The club's class beside its domain ("Government"), while its domain verifies (clubs/organization-accounts); null for none. */
+    val organizationClass: String?
+        get() = content.data?.basic?.organizationClass
+
+    /** "Staff of Salt Lake County", for a club linked to an organization account (clubs/organization-accounts); null otherwise. */
+    val staffOf: AppText?
+        get() = content.data?.basic?.staffOf?.let(OrganizationTexts::staffOf)
+
+    /** The domain of the organization the club is staff for, shown as its badge beside [staffOf]; null without one. */
+    val staffOfDomain: String?
+        get() = content.data?.basic?.staffOf?.domain?.value
+
+    /** The class of the organization the club is staff for, beside [staffOfDomain]. */
+    val staffOfClass: String?
+        get() = content.data?.basic?.staffOf?.organizationClass
 
     /** The domain badge a member's compact identity row shows: only beside an approved steward's badge, unlike the full header. */
     val compactDomain: String?

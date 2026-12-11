@@ -2,12 +2,15 @@ package io.github.solcott.activitytracker.app.club
 
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipState
 import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipView
 import io.github.solcott.activitytracker.lexicon.app.ClubTrailKind
 import io.github.solcott.activitytracker.lexicon.app.ClubTrailView
 import io.github.solcott.activitytracker.lexicon.app.OfficialStatus
 import io.github.solcott.activitytracker.lexicon.app.OfficialTrailState
+import io.github.solcott.activitytracker.lexicon.app.OrganizationView
 import io.github.solcott.activitytracker.lexicon.app.StewardStatus
 import io.github.solcott.activitytracker.lexicon.app.TrailCondition
 import io.github.solcott.activitytracker.lexicon.app.TrailNoticeView
@@ -89,6 +92,24 @@ class ClubStewardTextsTest {
     }
 
     @Test
+    fun aStaffClubOfAVerifiedOrganizationMayApplyWithoutADomainOfItsOwn() {
+        fun org(domain: String?) =
+            OrganizationView(
+                Did("did:plc:draperparks"),
+                handle = Handle("draperparks.org"),
+                kind = "landManager",
+                domain = domain?.let(::Handle),
+            )
+        assertFalse(StewardshipSection(handle = "draper-crew.clubs.test").canApply)
+        assertTrue(StewardshipSection(handle = "draper-crew.clubs.test", staffOf = org("draperparks.org")).canApply)
+        assertFalse(
+            StewardshipSection(handle = "draper-crew.clubs.test", staffOf = org(null)).canApply,
+            "the organization's domain must verify",
+        )
+        assertEquals("steward_none_yet", name(StewardshipSection(handle = "x", staffOf = org("draperparks.org")).trailsLine(zone)))
+    }
+
+    @Test
     fun stewardshipLines() {
         assertEquals("steward_apply_needs_domain", name(ClubStewardTexts.trailsLine(null, verified = false, zone)))
         assertEquals("steward_none_yet", name(ClubStewardTexts.trailsLine(null, verified = true, zone)))
@@ -98,6 +119,13 @@ class ClubStewardTextsTest {
         assertEquals("steward_lapsed", name(ClubStewardTexts.trailsLine(lapsed, verified = false, zone)))
         assertEquals(AppText.count("steward_of_trails", 14), ClubStewardTexts.badge(approved))
         assertNull(ClubStewardTexts.badge(lapsed))
+        // An organization's grant without its club (clubs/organization-accounts): lapsed at once, or waiting on a new club.
+        val unlinked = ClubStewardshipView(ClubStewardshipState.UNLINKED)
+        assertEquals("steward_unlinked", name(ClubStewardTexts.trailsLine(unlinked, verified = true, zone)))
+        assertNull(ClubStewardTexts.badge(unlinked))
+        val waiting = ClubStewardshipView(ClubStewardshipState.WAITING_FOR_CLUB)
+        assertEquals("steward_waiting_for_club", name(ClubStewardTexts.trailsLine(waiting, verified = true, zone)))
+        assertNull(ClubStewardTexts.badge(waiting))
     }
 
     @Test

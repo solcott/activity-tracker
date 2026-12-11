@@ -63,8 +63,19 @@ fun StewardshipApplicationUi(state: StewardshipApplicationState, modifier: Modif
     ) {
         if (state.needsClubSignIn) ClubSignInNote(state.signingIn, { send(StewardshipApplicationEvent.SignInAsClub) })
         state.error?.let { ErrorText(it) }
-        TrailsPart(state)
-        AreaPart(state)
+        if (state.landManager) {
+            // A land manager names its jurisdiction in place of trails; operators set its boundary (clubs/organization-accounts).
+            AppTextField(
+                state = state.jurisdiction,
+                label = state.jurisdictionLabel.string(),
+                supportingText = state.jurisdictionHelp.string(),
+                lineLimits = TextFieldLineLimits.SingleLine,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        } else {
+            TrailsPart(state)
+            AreaPart(state)
+        }
         AppTextField(
             state = state.about,
             label = stringResource(Res.string.steward_apply_about),

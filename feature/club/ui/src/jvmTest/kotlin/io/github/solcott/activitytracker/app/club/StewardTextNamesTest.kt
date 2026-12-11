@@ -194,6 +194,13 @@ class StewardTextNamesTest {
                 "steward_apply_relationship",
                 "steward_apply_contact",
                 "steward_apply_submit",
+                "steward_apply_jurisdiction",
+                "steward_apply_jurisdiction_help",
+                "steward_publish_needs_jurisdiction",
+                "steward_apply_as_land_manager",
+                "steward_org_unlinked",
+                "org_settings_title",
+                "org_staff_of",
             )
     }
 }

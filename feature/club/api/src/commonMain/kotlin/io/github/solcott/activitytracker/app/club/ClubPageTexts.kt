@@ -107,7 +107,13 @@ object ClubPageTexts {
      */
     fun identitySpoken(state: ClubState): AppText? =
         state.view?.basic?.displayName?.let { name ->
-            val parts = listOfNotNull(compactLine(state), state.domain?.let(DomainText::description), state.stewardBadge)
+            val parts =
+                listOfNotNull(
+                    compactLine(state),
+                    state.domain?.let { DomainText.description(it, state.organizationClass) },
+                    state.stewardBadge,
+                    state.staffOf,
+                )
             AppText.joined(listOf(AppText.written(name)) + parts)
         }
 

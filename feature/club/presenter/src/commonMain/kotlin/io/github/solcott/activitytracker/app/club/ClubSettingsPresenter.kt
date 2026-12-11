@@ -37,7 +37,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.ClubRuleView
 import io.github.solcott.activitytracker.lexicon.app.ClubView
 import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
-import io.github.solcott.activitytracker.lexicon.app.isOrganization
+import io.github.solcott.activitytracker.lexicon.app.actsForOrganization
 import io.github.solcott.activitytracker.lexicon.app.viewerOwnsOrAdmins
 import io.github.solcott.activitytracker.lexicon.atgrp.RuleRecord
 import io.github.solcott.activitytracker.textfield.clearText
@@ -230,9 +230,10 @@ fun ClubSettingsPresenter(
 
     val memberQuery = memberFilter.text.toString()
 
-    // Manage club's Stewardship section, for an organization's owners and admins.
+    // Manage club's Stewardship section, for the owners and admins of an organization, or of a club with a stewardship to report (one that
+    // was an organization's staff reads "Lapsed: no linked club" after the organization unlinks it; clubs/trail-stewards).
     val typedDomain = domainField.text.toString().trim().lowercase()
-    val managesOrganization = club?.basic?.let { it.isOrganization && it.viewerOwnsOrAdmins } == true
+    val managesOrganization = club?.let { it.basic.viewerOwnsOrAdmins && (it.basic.actsForOrganization || it.stewardship != null) } == true
     val stewardship =
         club
             ?.takeIf { managesOrganization }
@@ -241,6 +242,7 @@ fun ClubSettingsPresenter(
                     domain = loaded.basic.domain?.value,
                     handle = loaded.basic.handle.value,
                     stewardship = loaded.stewardship,
+                    staffOf = loaded.basic.staffOf,
                     setup =
                         if (domainSetupOpen) {
                             DomainSetup(

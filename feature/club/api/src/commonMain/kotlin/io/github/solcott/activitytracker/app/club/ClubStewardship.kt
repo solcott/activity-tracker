@@ -9,11 +9,13 @@ import io.github.solcott.activitytracker.app.PublishesNew
 import io.github.solcott.activitytracker.app.SegmentsMap
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.OrganizationTexts
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.ClubArea
 import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipApplicationRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipState
 import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipView
+import io.github.solcott.activitytracker.lexicon.app.OrganizationView
 import io.github.solcott.activitytracker.lexicon.app.textsFit
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
@@ -36,9 +38,23 @@ data class StewardshipSection(
     val stewardship: ClubStewardshipView? = null,
     /** The domain setup sheet, while it's open. */
     val setup: DomainSetup? = null,
+    /** The organization account this club is staff of, once both name each other (clubs/organization-accounts); null otherwise. */
+    val staffOf: OrganizationView? = null,
 ) {
+    /** The Organization strip's title and line: "Staff of SLCo Parks Trails", or how to link one. */
+    val organizationTitle: AppText
+        get() = AppText.named("org_settings_title")
+
+    val organizationLine: AppText
+        get() = staffOf?.let(OrganizationTexts::staffOf) ?: AppText.named("steward_org_unlinked")
+
+    /**
+     * Whether the club may apply: its own domain verifies, or it is staff of an organization whose domain does
+     * (clubs/organization-accounts: for a linked pair the organization's domain is the one that counts, and the club needs none of its
+     * own).
+     */
     val verified: Boolean
-        get() = domain != null
+        get() = domain != null || staffOf?.domain != null
 
     /** The Your domain strip's line: "Use your own domain", or "drapertrails.org · verified". */
     val domainLine: AppText
@@ -51,12 +67,16 @@ data class StewardshipSection(
     val canApply: Boolean
         get() = ClubStewardTexts.canApply(stewardship, verified)
 
-    /** Whether the trails line reads as a warning: lapsing or lapsed. */
+    /** Whether the trails line reads as a warning: lapsing, lapsed (for its domain or its organization's link) or suspended. */
     val warns: Boolean
         get() =
-            stewardship?.state.let {
-                it == ClubStewardshipState.LAPSING || it == ClubStewardshipState.LAPSED || it == ClubStewardshipState.SUSPENDED
-            }
+            stewardship?.state in
+                setOf(
+                    ClubStewardshipState.LAPSING,
+                    ClubStewardshipState.LAPSED,
+                    ClubStewardshipState.UNLINKED,
+                    ClubStewardshipState.SUSPENDED,
+                )
 }
 
 /**
@@ -139,6 +159,14 @@ data class StewardshipApplicationState(
     val contact: TextFieldState = textFieldStateOf(""),
     /** Whether every text is filled in and fits, read in the presenter's composition so typing publishes it. */
     val textsFit: Boolean = false,
+    /**
+     * Whether the club applies as a land manager (clubs/organization-accounts): one itself, or staff of a land-manager account. It names
+     * its [jurisdiction] in place of trails or an area.
+     */
+    val landManager: Boolean = false,
+    val jurisdiction: TextFieldState = textFieldStateOf(""),
+    /** Whether the jurisdiction is filled in and fits, read in the presenter's composition. */
+    val jurisdictionFits: Boolean = false,
     val submitting: Boolean = false,
     /** Whether Submit waits for the admin to sign in as the club again: their session predates stewards, or there's none here. */
     val needsClubSignIn: Boolean = false,
@@ -151,12 +179,11 @@ data class StewardshipApplicationState(
      * nothing being sent.
      */
     val canSubmit: Boolean
-        get() =
-            !submitting &&
-                !needsClubSignIn &&
-                (picked.isNotEmpty() || area != null) &&
-                textsFit &&
-                picked.size <= ClubStewardshipApplicationRecord.MAX_SUBJECTS
+        get() = !submitting && !needsClubSignIn && hasSubject && textsFit && picked.size <= ClubStewardshipApplicationRecord.MAX_SUBJECTS
+
+    /** What the application asks for: a land manager's jurisdiction, else trails or an area. */
+    private val hasSubject: Boolean
+        get() = if (landManager) jurisdictionFits else picked.isNotEmpty() || area != null
 
     /** The publish bar's title (DESIGN.md "Save bar"): "Sends your application". */
     override val publishTitle: AppText
@@ -169,7 +196,9 @@ data class StewardshipApplicationState(
     override val publishLine: AppText?
         get() =
             when {
-                picked.isEmpty() && area == null -> AppText.named("steward_publish_needs_subject")
+                landManager && !jurisdictionFits -> AppText.named("steward_publish_needs_jurisdiction")
+                landManager && textsFit && !needsClubSignIn -> AppText.named("steward_apply_as_land_manager")
+                picked.isEmpty() && area == null && !landManager -> AppText.named("steward_publish_needs_subject")
                 picked.size > ClubStewardshipApplicationRecord.MAX_SUBJECTS ->
                     AppText.count("steward_publish_too_many", ClubStewardshipApplicationRecord.MAX_SUBJECTS)
                 !textsFit -> AppText.named("steward_publish_needs_answers")
@@ -205,6 +234,13 @@ data class StewardshipApplicationState(
     /** "Area set" or "No area: trails only". */
     val areaLine: AppText
         get() = AppText.named(if (area != null) "steward_area_set" else "steward_area_none")
+
+    /** The jurisdiction field's label and what it asks for. */
+    val jurisdictionLabel: AppText
+        get() = AppText.named("steward_apply_jurisdiction")
+
+    val jurisdictionHelp: AppText
+        get() = AppText.named("steward_apply_jurisdiction_help")
 
     /** The line under the form: the application is as readable as the club's page. */
     val visibleNote: AppText

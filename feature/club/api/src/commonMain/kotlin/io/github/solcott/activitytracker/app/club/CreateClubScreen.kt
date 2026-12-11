@@ -307,7 +307,7 @@ object CreateClubTexts {
     fun kindHelp(kind: String): AppText = AppText.named("create_club_kind_${ClubKind.of(kind)}_help")
 
     /** The kinds, in order. */
-    val kinds: ImmutableList<String> = persistentListOf(ClubKind.CLUB, ClubKind.ORGANIZATION)
+    val kinds: ImmutableList<String> = persistentListOf(ClubKind.CLUB, ClubKind.ORGANIZATION, ClubKind.LAND_MANAGER)
 
     /** Each kind with what it is, keyed by a [ClubKind] value. */
     val kindOptions: ImmutableList<ChoiceOption> = kinds.map { ChoiceOption(it, kind(it), kindHelp(it)) }.toImmutableList()

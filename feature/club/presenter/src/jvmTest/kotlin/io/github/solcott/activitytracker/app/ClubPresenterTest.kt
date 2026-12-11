@@ -167,6 +167,8 @@ import io.github.solcott.activitytracker.lexicon.app.GetThread
 import io.github.solcott.activitytracker.lexicon.app.GetThreads
 import io.github.solcott.activitytracker.lexicon.app.GetUpcomingEvents
 import io.github.solcott.activitytracker.lexicon.app.LabelView
+import io.github.solcott.activitytracker.lexicon.app.OrganizationKind
+import io.github.solcott.activitytracker.lexicon.app.OrganizationView
 import io.github.solcott.activitytracker.lexicon.app.PaceGroupView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SearchActors
@@ -3625,6 +3627,46 @@ class ClubPresenterTest {
             awaitUntil { it.stewardship?.setup?.canUse == true }.eventSink(ClubSettingsEvent.UseDomain)
             awaitUntil { it.stewardship?.setup == null }
             assertTrue("updateGroupHandle" in hostCalls)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aClubThatIsStaffOfAnOrganizationShowsTheLinkAndItsSection() = runTest {
+        val org =
+            OrganizationView(
+                did = Did("did:plc:slco"),
+                handle = Handle("slco.gov"),
+                kind = OrganizationKind.LAND_MANAGER,
+                displayName = "SLCo",
+            )
+        club = fakeClubView(roles = listOf("owner", "member")).let { it.copy(basic = it.basic.copy(staffOf = org)) }
+        val repository = clubs()
+        val screen = ClubSettingsScreen("did:plc:lonepeak")
+        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), repository, discussions, moderation, signIn) }) {
+            val section = assertNotNull(awaitUntil { it.view != null }.stewardship, "a plain club acting for an organization")
+            assertEquals(org, section.staffOf)
+            assertEquals(AppText.named("org_staff_of", AppText.written("SLCo")), section.organizationLine)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aLandManagerAppliesForItsJurisdictionInPlaceOfTrails() = runTest {
+        club = fakeClubView(roles = listOf("owner", "member")).let { it.copy(basic = it.basic.copy(kind = ClubKind.LAND_MANAGER)) }
+        val repository = clubs()
+        val screen = StewardshipApplicationScreen("did:plc:lonepeak")
+        presenterTestOf({ StewardshipApplicationPresenter(screen, FakeNavigator(screen), repository, segmentsRepo, signIn) }) {
+            val blank = awaitUntil { it.landManager }
+            blank.about.setTextAndPlaceCursorAtEnd("Salt Lake County Parks & Recreation's trail crew.")
+            blank.relationship.setTextAndPlaceCursorAtEnd("The county manages these trails.")
+            blank.contact.setTextAndPlaceCursorAtEnd("trails@slco.gov")
+            val answered = awaitUntil { it.textsFit }
+            assertFalse(answered.canSubmit, "a land manager needs its jurisdiction, not trails")
+            assertEquals(AppText.named("steward_publish_needs_jurisdiction"), answered.publishLine)
+            answered.jurisdiction.setTextAndPlaceCursorAtEnd("Salt Lake County")
+            awaitUntil { it.canSubmit }.eventSink(StewardshipApplicationEvent.Submit)
+            awaitUntil { it.needsClubSignIn }
             cancelAndIgnoreRemainingEvents()
         }
     }

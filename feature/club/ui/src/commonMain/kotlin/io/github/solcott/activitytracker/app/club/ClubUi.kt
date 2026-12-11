@@ -4,6 +4,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -35,11 +36,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.ClubAvatar
 import io.github.solcott.activitytracker.app.ui.ClubBadges
 import io.github.solcott.activitytracker.app.ui.ClubHeaderMosaic
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
+import io.github.solcott.activitytracker.app.ui.DomainBadge
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.ListNote
 import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
@@ -199,7 +200,7 @@ fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
 /** The header, the main action and what the page says of a club the AppView reads only in part. */
 private fun LazyListScope.identity(state: ClubState, club: ClubView, retry: () -> Unit, leave: () -> Unit) =
     identityItems(state, retry, leave, showsAction = true) {
-        Header(club, state.mosaic, ClubPageTexts.headerLine(state), state.stewardBadge, state.domain)
+        Header(club, state)
     }
 
 /**
@@ -372,7 +373,9 @@ private fun Muted(text: String) {
  * approved steward's badge and its verified domain's. It sits on the page's ground, as the activity page's title block does.
  */
 @Composable
-private fun Header(club: ClubView, mosaic: ClubMosaic?, line: AppText?, steward: AppText?, domain: String?) {
+private fun Header(club: ClubView, state: ClubState) {
+    val mosaic = state.mosaic
+    val line = ClubPageTexts.headerLine(state)
     val basic = club.basic
     val ground = MaterialTheme.colorScheme.background
     Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -394,8 +397,21 @@ private fun Header(club: ClubView, mosaic: ClubMosaic?, line: AppText?, steward:
             line?.let {
                 Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            // The visibility badge, an approved steward's "Steward of 14 trails" and its verified domain (clubs/trail-stewards).
-            ClubBadges(ClubTexts.visibility(basic)?.string(), steward?.string(), domain)
+            // The visibility badge, an approved steward's "Steward of 14 trails" and its verified domain with its class
+            // (clubs/trail-stewards, clubs/organization-accounts).
+            ClubBadges(
+                ClubTexts.visibility(basic)?.string(),
+                state.stewardBadge?.string(),
+                state.domain,
+                organizationClass = state.organizationClass,
+            )
+            // "Staff of Salt Lake County ✓ slco.gov" for a club linked to an organization account.
+            state.staffOf?.let { staff ->
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(staff.string(), style = MaterialTheme.typography.bodyMedium)
+                    state.staffOfDomain?.let { DomainBadge(it, organizationClass = state.staffOfClass) }
+                }
+            }
         }
     }
 }
