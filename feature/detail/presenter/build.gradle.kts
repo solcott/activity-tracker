@@ -9,7 +9,6 @@ kotlin {
             // and training zones.
             implementation(projects.featureClubApi)
             implementation(projects.featureCommentsApi)
-            implementation(projects.featureDivesiteApi)
             implementation(projects.featureEditApi)
             implementation(projects.featureGearApi)
             implementation(projects.featureInvitesApi)
@@ -19,6 +18,7 @@ kotlin {
             implementation(projects.featureRecordApi)
             implementation(projects.featureSegmentApi)
             implementation(projects.featureSettingsApi)
+            implementation(projects.featureSiteApi)
             implementation(projects.featureTrimApi)
         }
     }

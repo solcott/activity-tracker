@@ -24,7 +24,6 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.Tid
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
-import io.github.solcott.activitytracker.lexicon.app.DiveSiteView
 import io.github.solcott.activitytracker.lexicon.app.PostEmbed
 import io.github.solcott.activitytracker.lexicon.app.PostEmbedView
 import io.github.solcott.activitytracker.lexicon.app.PostProposalStatus
@@ -37,6 +36,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentNameViewerVote
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameVoteDirection
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameVoteRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
+import io.github.solcott.activitytracker.lexicon.app.SiteView
 import io.github.solcott.activitytracker.lexicon.app.TimelineItem
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.mapPost
@@ -219,7 +219,7 @@ class SegmentNames(
     @Suppress("ReturnCount") // Each way a post has nothing of this session's to lay over it.
     fun applyTo(post: PostView): PostView {
         val embed = post.embed as? PostEmbedView.Proposal ?: return post
-        val place = (embed.segment?.uri ?: embed.diveSite?.uri)?.value ?: return post
+        val place = (embed.segment?.uri ?: embed.site?.uri ?: embed.diveSite?.uri)?.value ?: return post
         val change = changes.value[place]?.proposals?.get(embed.proposal.uri.value) ?: return post
         val renamed =
             if (change.name != null && change.name != embed.name) embed.copy(name = change.name, up = 0, down = 0, viewerVote = null)
@@ -250,7 +250,7 @@ class SegmentNames(
      */
     suspend fun vote(post: PostView, direction: String?) {
         val embed = requireNotNull(post.embed as? PostEmbedView.Proposal) { "Not a proposal post" }
-        val place = requireNotNull(embed.segment?.uri ?: embed.diveSite?.uri)
+        val place = requireNotNull(embed.segment?.uri ?: embed.site?.uri ?: embed.diveSite?.uri)
         val listed =
             SegmentNameProposalView(
                 uri = embed.proposal.uri,
@@ -266,7 +266,7 @@ class SegmentNames(
     }
 
     /** A dive site [view] with this session's [changes] to its names laid over it, as for a segment (dive-sites/site-names). */
-    fun applyTo(view: DiveSiteView): DiveSiteView =
+    fun applyTo(view: SiteView): SiteView =
         changes.value[view.uri.value]?.let { changed ->
             val (proposals, canPropose) = applyNameChanges(view.nameProposals, view.viewer?.canProposeName, changed, clients.did.value)
             view.copy(nameProposals = proposals, viewer = view.viewer?.let { it.copy(canProposeName = canPropose ?: it.canProposeName) })
@@ -343,7 +343,7 @@ class SegmentNames(
                     up = up,
                     down = down,
                     segment = place?.segment,
-                    diveSite = place?.diveSite,
+                    site = place?.site,
                 ),
             createdAt = requireNotNull(share.createdAt),
             indexedAt = requireNotNull(share.createdAt),

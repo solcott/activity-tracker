@@ -144,7 +144,7 @@ class ModuleBoundariesTest {
         val top =
             listOf(
                 ":core-data-clubs",
-                ":core-data-divesites",
+                ":core-data-sites",
                 ":core-data-export",
                 ":core-data-gear",
                 ":core-data-importsave",

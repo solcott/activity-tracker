@@ -4,9 +4,9 @@ import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
-import io.github.solcott.activitytracker.app.divesite.DiveSiteSamples
 import io.github.solcott.activitytracker.app.segment.PathSamples
 import io.github.solcott.activitytracker.app.segment.SegmentSamples
+import io.github.solcott.activitytracker.app.site.SiteSamples
 import io.github.solcott.activitytracker.app.ui.PlaceSignView
 import io.github.solcott.activitytracker.data.units.UnitSystem
 
@@ -24,6 +24,6 @@ private fun PlaceSigns() {
     ComponentPreview {
         SegmentSamples.loaded.sign(UnitSystem.Metric)?.let { PlaceSignView(it) }
         PathSamples.pavedLongName.sign(UnitSystem.Metric)?.let { PlaceSignView(it) }
-        DiveSiteSamples.loaded.sign(UnitSystem.Metric)?.let { PlaceSignView(it) }
+        SiteSamples.loaded.sign(UnitSystem.Metric)?.let { PlaceSignView(it) }
     }
 }

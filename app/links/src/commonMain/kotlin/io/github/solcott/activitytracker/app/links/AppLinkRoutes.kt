@@ -18,10 +18,6 @@ import io.github.solcott.activitytracker.app.detail.ActivityDataScreen
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.detail.CombinePickerScreen
 import io.github.solcott.activitytracker.app.detail.DataSection
-import io.github.solcott.activitytracker.app.divesite.CreateDiveSiteScreen
-import io.github.solcott.activitytracker.app.divesite.DiveSiteBrowseScreen
-import io.github.solcott.activitytracker.app.divesite.DiveSiteRegularsScreen
-import io.github.solcott.activitytracker.app.divesite.DiveSiteScreen
 import io.github.solcott.activitytracker.app.edit.EditActivityScreen
 import io.github.solcott.activitytracker.app.feed.FeedScreen
 import io.github.solcott.activitytracker.app.feed.ImportBatchScreen
@@ -78,6 +74,10 @@ import io.github.solcott.activitytracker.app.settings.SportZonesScreen
 import io.github.solcott.activitytracker.app.settings.ThresholdHistoryScreen
 import io.github.solcott.activitytracker.app.settings.TrainingZonesScreen
 import io.github.solcott.activitytracker.app.settings.ZonesScreen
+import io.github.solcott.activitytracker.app.site.CreateSiteScreen
+import io.github.solcott.activitytracker.app.site.SiteBrowseScreen
+import io.github.solcott.activitytracker.app.site.SiteRegularsScreen
+import io.github.solcott.activitytracker.app.site.SiteScreen
 import io.github.solcott.activitytracker.app.trim.TrimScreen
 import io.github.solcott.activitytracker.app.uploads.UploadsScreen
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -100,6 +100,7 @@ object AppLinkRoutes {
             PROFILE,
             SEGMENT,
             TRAIL,
+            SITE,
             DIVE_SITE,
             SEARCH,
             CLUBS,
@@ -125,7 +126,7 @@ object AppLinkRoutes {
             LeaveScreen::class,
             LeftElsewhereScreen::class,
             SegmentBrowseScreen::class,
-            DiveSiteBrowseScreen::class,
+            SiteBrowseScreen::class,
             // An editor over an unsaved draft (feed/activity-trim) or opened from the activity's menu, never a page to land on.
             TrimScreen::class,
             // An organiser's form, opened from the Events tab or the event's menu (clubs/club-events).
@@ -149,7 +150,9 @@ object AppLinkRoutes {
             PROFILE -> profile(rest, viewer, resolve)
             SEGMENT -> place(rest, Nsid.FEED_SEGMENT, resolve) { uri, tail -> segment(uri, tail, query) }
             TRAIL -> place(rest, Nsid.FEED_PATH, resolve) { uri, tail -> trail(uri, tail, query) }
-            DIVE_SITE -> place(rest, Nsid.FEED_DIVE_SITE, resolve) { uri, tail -> diveSite(uri, tail) }
+            SITE -> place(rest, Nsid.FEED_SITE, resolve) { uri, tail -> site(uri, tail) }
+            // The old dive site path names a feed.diveSite, which the AppView follows to the site it moved to (sites/site-moves).
+            DIVE_SITE -> place(rest, Nsid.FEED_DIVE_SITE, resolve) { uri, tail -> site(uri, tail) }
             STARRED_SEGMENTS -> you(StarredSegmentsScreen).takeIf { rest.isEmpty() }
             // The Inbox's own path, and the old Follow requests one, which it replaced (graph/people-inbox).
             YOU ->
@@ -257,7 +260,7 @@ object AppLinkRoutes {
             is AddPeopleScreen -> activity(screen.activity, PEOPLE)
             is CombinePickerScreen -> activity(screen.uri, COMBINE)
             is CreateSegmentScreen -> activity(screen.activityUri, NEW_SEGMENT)
-            is CreateDiveSiteScreen -> activity(screen.diveUri, NEW_DIVE_SITE)
+            is CreateSiteScreen -> activity(screen.diveUri, NEW_DIVE_SITE)
             is PostPageScreen -> owned(screen.uri, Nsid.FEED_POST, POST)
             is PostQuotesScreen -> owned(screen.uri, Nsid.FEED_POST, POST, QUOTES)
             // Under its subject's link; how it was reached (its field focused) isn't part of it.
@@ -278,8 +281,8 @@ object AppLinkRoutes {
             is PathScreen -> placed(screen.uri, Nsid.FEED_PATH, TRAIL, query = mapOf(SPORT to screen.sport))
             is TrailReportsScreen -> placed(screen.segment, Nsid.FEED_SEGMENT, SEGMENT, REPORTS)
             is TrailPhotosScreen -> trailPhotosLink(screen)
-            is DiveSiteScreen -> placed(screen.uri, Nsid.FEED_DIVE_SITE, DIVE_SITE)
-            is DiveSiteRegularsScreen -> placed(screen.uri, Nsid.FEED_DIVE_SITE, DIVE_SITE, REGULARS)
+            is SiteScreen -> sitePlaced(screen.uri)
+            is SiteRegularsScreen -> sitePlaced(screen.uri, REGULARS)
             StarredSegmentsScreen -> AppLink.of(STARRED_SEGMENTS)
             InboxScreen -> AppLink.of(YOU, INBOX)
             is AcceptInviteScreen -> placed(screen.invite, Nsid.FEED_ACTIVITY_INVITE, INVITES)
@@ -372,7 +375,7 @@ object AppLinkRoutes {
                 listOf(DATA) -> ActivityDataScreen(uri)
                 listOf(COMMENTS) -> CommentsScreen(uri)
                 listOf(NEW_SEGMENT) -> CreateSegmentScreen(uri)
-                listOf(NEW_DIVE_SITE) -> CreateDiveSiteScreen(uri)
+                listOf(NEW_DIVE_SITE) -> CreateSiteScreen(uri)
                 // The owner's forms: anyone else gets the activity itself.
                 listOf(EDIT) -> EditActivityScreen(uri).takeIf { own }
                 listOf(PEOPLE) -> AddPeopleScreen(uri).takeIf { own }
@@ -454,10 +457,10 @@ object AppLinkRoutes {
                 else placed(path, Nsid.FEED_PATH, TRAIL, PHOTOS, screen.start.toString())
             }
 
-    private fun diveSite(uri: String, tail: List<String>): List<Screen>? =
+    private fun site(uri: String, tail: List<String>): List<Screen>? =
         when (tail) {
-            emptyList<String>() -> listOf(DiveSiteScreen(uri))
-            listOf(REGULARS) -> listOf(DiveSiteScreen(uri), DiveSiteRegularsScreen(uri))
+            emptyList<String>() -> listOf(SiteScreen(uri))
+            listOf(REGULARS) -> listOf(SiteScreen(uri), SiteRegularsScreen(uri))
             else -> null
         }
 
@@ -554,6 +557,10 @@ object AppLinkRoutes {
         return AppLink.of(first, at.authority, rkey, *tail, query = query)
     }
 
+    /** A site's link: `/site/...` for a `feed.site`, and `/dive-site/...` for a dive site not moved yet (ui/deep-links). */
+    private fun sitePlaced(uri: String, vararg tail: String): AppLink? =
+        placed(uri, Nsid.FEED_SITE, SITE, *tail) ?: placed(uri, Nsid.FEED_DIVE_SITE, DIVE_SITE, *tail)
+
     private val FollowListKind.segment: String
         get() =
             when (this) {
@@ -571,6 +578,7 @@ object AppLinkRoutes {
     private const val PROFILE = "profile"
     private const val SEGMENT = "segment"
     private const val TRAIL = "trail"
+    private const val SITE = "site"
     private const val DIVE_SITE = "dive-site"
     private const val SEARCH = "search"
     private const val CLUBS = "clubs"

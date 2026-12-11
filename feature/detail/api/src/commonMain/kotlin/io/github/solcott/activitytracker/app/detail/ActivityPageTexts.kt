@@ -133,13 +133,13 @@ object ActivityPageTexts {
      * ([opensDiveSite]); or the logbook's own site text when it visits none the viewer may see; null for neither.
      */
     fun diveSite(activity: ActivityView): AppText? {
-        val visited = activity.diveSite
+        val visited = activity.site
         if (visited != null) return PlaceTexts.withStatus(AppText.written(visited.name), visited.status)
         return activity.record.dive?.site?.let(AppText::written)
     }
 
     /** The dive site line opens the site's page: the dive visits one the viewer may see. */
-    fun opensDiveSite(activity: ActivityView): Boolean = activity.diveSite != null
+    fun opensDiveSite(activity: ActivityView): Boolean = activity.site != null
 
     /** The page's title line: the activity's title, or its type when untitled. */
     fun heading(activity: ActivityView): AppText =

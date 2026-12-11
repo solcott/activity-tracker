@@ -23,13 +23,13 @@ import io.github.solcott.activitytracker.data.activity.PrivacyZones
 import io.github.solcott.activitytracker.data.activity.RouteTrimmer
 import io.github.solcott.activitytracker.data.activity.testFormy
 import io.github.solcott.activitytracker.data.di.signedInTestSession
-import io.github.solcott.activitytracker.data.divesites.DiveSiteRepository
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feedstate.LocalLikes
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
 import io.github.solcott.activitytracker.data.profile.BlockRepository
 import io.github.solcott.activitytracker.data.segments.OwnGroups
 import io.github.solcott.activitytracker.data.segments.SegmentRepository
+import io.github.solcott.activitytracker.data.sites.SiteRepository
 import io.github.solcott.activitytracker.data.sport.RecentActivityTypes
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.UnitsRepository
@@ -225,7 +225,7 @@ class ActivityDetailManageTest {
                 BlockRepository(clients, writer, outbox, feed.state, Clock.System),
                 ReportRepository(clients),
                 SegmentRepository(clients),
-                DiveSiteRepository(clients),
+                SiteRepository(clients),
                 segmentsOf(clients).let { OwnGroups(it.groups, it.store) },
             )
         }

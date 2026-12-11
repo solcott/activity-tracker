@@ -26,9 +26,9 @@ import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.screen.PopResult
 import com.slack.circuit.runtime.screen.Screen
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.divesite.DiveSiteBrowseScreen
 import io.github.solcott.activitytracker.app.people.PeopleTexts
 import io.github.solcott.activitytracker.app.segment.SegmentBrowseScreen
+import io.github.solcott.activitytracker.app.site.SiteBrowseScreen
 import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
 import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
@@ -87,7 +87,7 @@ fun AthleteSearchUi(state: AthleteSearchState, modifier: Modifier = Modifier) {
                     return@AppScaffold
                 }
                 SearchMode.DiveSites -> {
-                    BrowseMode(state, DiveSiteBrowseScreen, Modifier.fillMaxSize())
+                    BrowseMode(state, SiteBrowseScreen, Modifier.fillMaxSize())
                     return@AppScaffold
                 }
             }

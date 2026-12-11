@@ -427,7 +427,7 @@ sealed interface ActivityDetailEvent {
     /** The owner trims the activity's start or end ([ActivityDetailPage.canTrim]). */
     data object Trim : ActivityDetailEvent
 
-    /** Opens the dive site the dive visits (`activityView.diveSite`). */
+    /** Opens the dive site the dive visits (`activityView.site`). */
     data object OpenDiveSite : ActivityDetailEvent
 
     /** Opens the club event the activity is linked to (clubs/club-events). */

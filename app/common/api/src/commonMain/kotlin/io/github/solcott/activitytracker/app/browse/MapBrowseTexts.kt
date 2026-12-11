@@ -9,7 +9,7 @@ import io.github.solcott.activitytracker.data.units.formatDecimal
 
 /**
  * What every map browse screen says alike (segments/segment-browse, dive-sites/site-browse, dev/shared-display-text), for the shared and
- * the native UI. What each lists and its messages are the feature's own (`SegmentBrowseTexts`, `DiveSiteBrowseTexts`).
+ * the native UI. What each lists and its messages are the feature's own (`SegmentBrowseTexts`, `SiteBrowseTexts`).
  */
 object MapBrowseTexts {
     /** Where a name search looks: "This area" or "Everywhere". */

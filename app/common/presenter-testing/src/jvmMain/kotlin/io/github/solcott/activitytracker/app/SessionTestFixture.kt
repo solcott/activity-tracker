@@ -747,7 +747,7 @@ class SessionTestFixture {
                     }
 
                     "/xrpc/${Nsid.FEED_GET_SEGMENT}",
-                    "/xrpc/${Nsid.FEED_GET_DIVE_SITE}" -> {
+                    "/xrpc/${Nsid.FEED_GET_SITE}" -> {
                         val uri = request.url.parameters["uri"].orEmpty()
                         val rkey = uri.substringAfterLast('/')
                         val segment = request.url.encodedPath.endsWith("getSegment")
@@ -766,7 +766,8 @@ class SessionTestFixture {
                             else ->
                                 respond(
                                     """{"site":{"uri":"$uri","cid":"bafysite","creator":$creator,"status":"$status",""" +
-                                        """"record":{"name":"Blue Hole","lat":0,"lng":0,"radius":100,"source":"athlete",""" +
+                                        """"kind":"dive",""" +
+                                        """"record":{"kind":"dive","name":"Blue Hole","lat":0,"lng":0,"radius":100,"source":"athlete",""" +
                                         """"license":"CC0-1.0",$created}}}""",
                                     headers = json,
                                 )

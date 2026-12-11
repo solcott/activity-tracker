@@ -1,0 +1,108 @@
+package io.github.solcott.activitytracker.app.site
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.slack.circuit.codegen.annotations.CircuitInject
+import com.slack.circuit.retained.rememberRetained
+import com.slack.circuit.runtime.Navigator
+import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
+import io.github.solcott.activitytracker.app.media.MediaGalleryScreen
+import io.github.solcott.activitytracker.app.moderation.rememberRevealed
+import io.github.solcott.activitytracker.app.names.rememberPlaceNames
+import io.github.solcott.activitytracker.app.names.sharedPlaceOf
+import io.github.solcott.activitytracker.app.rememberBoardSummary
+import io.github.solcott.activitytracker.app.rememberReload
+import io.github.solcott.activitytracker.app.rememberRetainedExtra
+import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.segments.SegmentNames
+import io.github.solcott.activitytracker.data.sites.SiteRepository
+import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.LeaderboardScope
+import io.github.solcott.activitytracker.lexicon.app.RegularsPeriod
+import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
+import io.github.solcott.activitytracker.lexicon.app.SiteView
+import io.github.solcott.activitytracker.lexicon.app.currentName
+import io.github.solcott.activitytracker.lexicon.app.of
+import io.github.solcott.activitytracker.location.siteOutline
+import io.github.solcott.dataresult.dataOrNull
+import io.github.solcott.dataresult.mapData
+import io.github.solcott.uistate.circuit.produceRetainedContentState
+import io.github.solcott.uistate.circuit.rememberRetainedPaging
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
+
+@CircuitInject(SiteScreen::class, SessionScope::class)
+@Composable
+@Suppress("LongMethod") // An event per action on the site and its dives.
+fun SitePresenter(screen: SiteScreen, navigator: Navigator, sites: SiteRepository, names: SegmentNames): SiteState {
+    val uri = AtUri(screen.uri)
+    val reload = rememberReload()
+
+    // Retained, so coming back from a dive shows the site at once; the viewer's own name changes show over each read.
+    val content =
+        produceRetainedContentState<SiteView?>(null, reload.key) {
+            combine(sites.siteOutcome(uri), names.changes) { outcome, _ -> outcome.mapData(names::applyTo) }
+        }
+    val site = content.data
+    val outline = remember(site?.record) { site?.record?.let { siteOutline(it.lat, it.lng, it.radius) } }
+    val dives =
+        rememberRetainedPaging(uri, idOf = { dive: ActivityView -> dive.uri }) { cursor -> flow { emit(sites.divesPage(uri, cursor)) } }
+    val active = site?.let { SegmentStatus.of(it.status) == SegmentStatus.ACTIVE } == true
+
+    // Conditions and the top Regular are extra: a failed read leaves the last shown, or none, and never an error.
+    val conditions = rememberRetainedExtra(reload.key) { sites.conditions(uri).dataOrNull() }
+    val regulars =
+        rememberBoardSummary(reload.key, enabled = active, viewerOf = { it.viewer }, summary = ::RegularsSummary) {
+            sites.regularsPage(uri, RegularsPeriod.ALL_TIME, LeaderboardScope.EVERYONE, limit = 1)
+        }
+
+    val placeNames =
+        rememberPlaceNames(
+            place = uri,
+            currentName = site?.currentName.orEmpty(),
+            proposals = remember(site?.nameProposals) { site?.nameProposals.orEmpty().toImmutableList() },
+            canPropose = site?.viewer?.canProposeName == true,
+            canVote = site?.viewer?.canVoteOnNames == true,
+            sharedPlace = site?.let(::sharedPlaceOf),
+            names = names,
+        )
+
+    // Retained but not saved: a return from a dive keeps what was open, and a new visit starts with every strip closed.
+    var openStrip by rememberRetained { mutableStateOf<SiteStrip?>(null) }
+    // A failed vote or proposal opens Names, where the failure shows.
+    @Suppress("UnnecessaryLaunchedEffect") // Once per new failure: a SideEffect would reopen Names on every state after it.
+    LaunchedEffect(placeNames.error) { if (placeNames.error != null) openStrip = SiteStrip.Names }
+
+    return SiteState(
+        content = content,
+        outline = outline,
+        conditions = conditions,
+        regulars = regulars,
+        dives = dives.state,
+        names = placeNames,
+        viewerDid = names.self.value,
+        revealed = rememberRevealed(),
+        openStrip = openStrip,
+    ) { event ->
+        when (event) {
+            SiteEvent.Back -> navigator.pop()
+            SiteEvent.Retry -> {
+                reload.retry()
+                dives.retry()
+            }
+            is SiteEvent.OpenDive -> navigator.goTo(ActivityDetailScreen(event.uri.value))
+            SiteEvent.LoadMoreDives -> dives.loadMore()
+            SiteEvent.RetryDives -> dives.retry()
+            SiteEvent.OpenOriginal -> site?.duplicateOf?.let { navigator.goTo(SiteScreen(it.value)) }
+            SiteEvent.OpenRegulars -> site?.takeIf { active }?.let { navigator.goTo(SiteRegularsScreen(it.uri.value, it.currentName)) }
+            is SiteEvent.OpenPhoto -> navigator.goTo(MediaGalleryScreen(event.photo.dive.value, event.photo.index))
+            is SiteEvent.ToggleStrip -> openStrip = event.strip.takeIf { it != openStrip }
+        }
+    }
+}

@@ -108,7 +108,6 @@ import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.KeyValueEntity
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.signedInTestSession
-import io.github.solcott.activitytracker.data.divesites.DiveSiteRepository
 import io.github.solcott.activitytracker.data.export.testDataExports
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feedstate.LocalLikes
@@ -119,6 +118,7 @@ import io.github.solcott.activitytracker.data.profile.BlockRepository
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.segments.SegmentRepository
 import io.github.solcott.activitytracker.data.segments.SegmentStars
+import io.github.solcott.activitytracker.data.sites.SiteRepository
 import io.github.solcott.activitytracker.data.sport.RecentActivityTypes
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -151,7 +151,6 @@ import io.github.solcott.activitytracker.lexicon.app.ClubView
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.activitytracker.lexicon.app.ClubViewerState
 import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
-import io.github.solcott.activitytracker.lexicon.app.DiveSiteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivities
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivitiesByStart
 import io.github.solcott.activitytracker.lexicon.app.GetClub
@@ -174,6 +173,8 @@ import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SearchActors
 import io.github.solcott.activitytracker.lexicon.app.SearchClubs
 import io.github.solcott.activitytracker.lexicon.app.SearchPlaces
+import io.github.solcott.activitytracker.lexicon.app.SiteKind
+import io.github.solcott.activitytracker.lexicon.app.SiteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.UpcomingClubEvent
 import io.github.solcott.activitytracker.lexicon.app.rkey
@@ -384,12 +385,14 @@ class ClubPresenterTest {
                             )
                         } ?: respond("""{"error":"NotFound"}""", HttpStatusCode.BadRequest, json)
                     }
-                    path.endsWith(Nsid.FEED_GET_DIVE_SITE) -> {
+                    path.endsWith(Nsid.FEED_GET_SITE) -> {
                         val rkey = AtUri(request.url.parameters["uri"]!!).rkey!!
                         sites[rkey]?.let { name ->
                             respond(
                                 """{"site":{"uri":"${siteUri(rkey)}","cid":"bafy$rkey",$carolJson,""" +
-                                    """"record":{"name":"$name","lat":274920000,"lng":343850000,"radius":50,"source":"athlete",""" +
+                                    """"kind":"dive",""" +
+                                    """"record":{"kind":"dive","name":"$name","lat":274920000,"lng":343850000,"radius":50,""" +
+                                    """"source":"athlete",""" +
                                     """"license":"CC0-1.0","createdAt":"2026-10-01T00:00:00Z"}}}""",
                                 HttpStatusCode.OK,
                                 json,
@@ -847,7 +850,7 @@ class ClubPresenterTest {
         trailsRepo = ClubTrailRepository(clients, sessions, Clock.System)
         segmentsRepo = SegmentRepository(clients)
         val stars = SegmentStars(clients, zones.writer, zones.outbox, Clock.System)
-        embedSources = ClubThreadEmbedSources(feed, stars, SegmentRepository(clients), DiveSiteRepository(clients))
+        embedSources = ClubThreadEmbedSources(feed, stars, SegmentRepository(clients), SiteRepository(clients))
     }
 
     @Suppress("LongMethod") // One fake AppView and host answering every call the club page, discussions and listing make.
@@ -2654,7 +2657,7 @@ class ClubPresenterTest {
             likeCount = 0,
             commentCount = 0,
             indexedAt = Clock.System.now() - 2.hours,
-            diveSite = site?.let { DiveSiteViewBasic(siteUri(it), name = sites.getValue(it)) },
+            site = site?.let { SiteViewBasic(siteUri(it), kind = SiteKind.DIVE, name = sites.getValue(it)) },
         )
 
     /** The `club.thread` record of [put], a `space.putRecord` body. */
@@ -2712,7 +2715,7 @@ class ClubPresenterTest {
             cancelAndIgnoreRemainingEvents()
         }
         assertEquals(
-            ClubThreadEmbed.DiveSite(StrongRef(siteUri("3kbluehole"), Cid("bafy3kbluehole"))),
+            ClubThreadEmbed.Site(StrongRef(siteUri("3kbluehole"), Cid("bafy3kbluehole"))),
             threadRecord(threadPuts.single()).embed,
         )
     }

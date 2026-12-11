@@ -5,10 +5,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.android.tools.screenshot.PreviewTest
 import io.github.solcott.activitytracker.app.browse.BrowseMark
-import io.github.solcott.activitytracker.app.divesite.DiveSiteBrowseSamples
-import io.github.solcott.activitytracker.app.divesite.DiveSiteBrowseTexts
 import io.github.solcott.activitytracker.app.segment.SegmentBrowseSamples
 import io.github.solcott.activitytracker.app.segment.SegmentBrowseTexts
+import io.github.solcott.activitytracker.app.site.SiteBrowseSamples
+import io.github.solcott.activitytracker.app.site.SiteBrowseTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.BrowseSelectionCard
 import io.github.solcott.activitytracker.app.ui.PlaceRow
@@ -42,15 +42,15 @@ private fun PlaceRows() {
                     value = SegmentBrowseTexts.awayParts(run.metersAway, units),
                 )
             }
-            val site = DiveSiteBrowseSamples.sites.first()
+            val site = SiteBrowseSamples.sites.first()
             PlaceRow(
                 AppText.written(site.site.currentName),
-                DiveSiteBrowseTexts.line(site.site, units),
+                SiteBrowseTexts.line(site.site, units),
                 Modifier.lazyCardRow(first = false, last = true)
                     .highlight(selected = false, placement = HighlightPlacement.Fill)
                     .highlightInset(placement = HighlightPlacement.Fill),
                 mark = BrowseMark.Site,
-                value = DiveSiteBrowseTexts.awayParts(site.metersAway, units),
+                value = SiteBrowseTexts.awayParts(site.metersAway, units),
             )
         }
     }

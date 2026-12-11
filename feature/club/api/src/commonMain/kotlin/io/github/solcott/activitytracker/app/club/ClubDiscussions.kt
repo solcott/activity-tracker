@@ -23,8 +23,8 @@ import io.github.solcott.activitytracker.lexicon.app.ClubPinKind
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadEmbedView
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadView
-import io.github.solcott.activitytracker.lexicon.app.DiveSiteView
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
+import io.github.solcott.activitytracker.lexicon.app.SiteView
 import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
@@ -111,6 +111,7 @@ object ClubDiscussionTexts {
         when (embed) {
             is ClubThreadEmbedView.Activity -> activityName(embed.activity)
             is ClubThreadEmbedView.Segment -> AppText.written(embed.segment.name)
+            is ClubThreadEmbedView.Site -> AppText.written(embed.site.name)
             is ClubThreadEmbedView.DiveSite -> AppText.written(embed.diveSite.name)
             is ClubThreadEmbedView.Unavailable,
             is ClubThreadEmbedView.Unknown -> unavailable
@@ -121,6 +122,7 @@ object ClubDiscussionTexts {
         when (embed) {
             is ClubThreadEmbedView.Activity -> AppText.named("club_thread_embed_activity")
             is ClubThreadEmbedView.Segment -> AppText.named("club_thread_embed_segment")
+            is ClubThreadEmbedView.Site,
             is ClubThreadEmbedView.DiveSite -> AppText.named("club_thread_embed_dive_site")
             is ClubThreadEmbedView.Unavailable,
             is ClubThreadEmbedView.Unknown -> null
@@ -255,7 +257,7 @@ sealed interface ClubThreadEmbedChoice {
     }
 
     @Immutable
-    data class DiveSite(val site: DiveSiteView) : ClubThreadEmbedChoice {
+    data class DiveSite(val site: SiteView) : ClubThreadEmbedChoice {
         override val key: String
             get() = site.uri.value
     }

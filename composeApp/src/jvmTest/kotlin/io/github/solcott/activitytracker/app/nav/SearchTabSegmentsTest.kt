@@ -16,13 +16,13 @@ import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.presenter.presenterOf
-import io.github.solcott.activitytracker.app.divesite.DiveSiteBrowseScreen
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.search.AthleteSearchPresenter
 import io.github.solcott.activitytracker.app.search.AthleteSearchScreen
 import io.github.solcott.activitytracker.app.search.AthleteSearchState
 import io.github.solcott.activitytracker.app.search.AthleteSearchUi
 import io.github.solcott.activitytracker.app.segment.SegmentBrowseScreen
+import io.github.solcott.activitytracker.app.site.SiteBrowseScreen
 import io.github.solcott.activitytracker.app.testProfiles
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import io.github.solcott.activitytracker.data.di.signedInTestSession
@@ -75,13 +75,13 @@ class SearchTabSegmentsTest {
                 .addUi<SegmentBrowseScreen, BrowseStub> { state, modifier ->
                     Text("browse ${state.created}", modifier.clickable { state.open() })
                 }
-                .addPresenter<DiveSiteBrowseScreen, BrowseStub> { _, navigator, _ ->
+                .addPresenter<SiteBrowseScreen, BrowseStub> { _, navigator, _ ->
                     presenterOf {
                         val id = rememberRetained { ++created }
                         BrowseStub(id) { navigator.goTo(ProfileScreen("did:plc:carol")) }
                     }
                 }
-                .addUi<DiveSiteBrowseScreen, BrowseStub> { state, modifier ->
+                .addUi<SiteBrowseScreen, BrowseStub> { state, modifier ->
                     Text("sites ${state.created}", modifier.clickable { state.open() })
                 }
                 .addPresenter<ProfileScreen, ProfileStub> { _, _, _ -> presenterOf { ProfileStub } }

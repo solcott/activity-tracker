@@ -18,8 +18,8 @@ import io.github.solcott.activitytracker.lexicon.AppCollections
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
-import io.github.solcott.activitytracker.lexicon.app.GetDiveSite
 import io.github.solcott.activitytracker.lexicon.app.GetSegment
+import io.github.solcott.activitytracker.lexicon.app.GetSite
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import io.github.solcott.activitytracker.lexicon.atproto.ApplyWrites
 import io.github.solcott.activitytracker.lexicon.atproto.DescribeRepo
@@ -174,8 +174,8 @@ class LeaveJob(
         }
 
     /**
-     * The athlete's own segments and dive sites, counted by whether they're active (auth/leaving): listed from their repo and looked up in
-     * the AppView one by one. One the AppView doesn't serve counts as not active.
+     * The athlete's own segments and sites, counted by whether they're active (auth/leaving): listed from their repo and looked up in the
+     * AppView one by one. One the AppView doesn't serve counts as not active.
      */
     suspend fun sharedPlaces(): SharedPlaces = coroutineScope {
         suspend fun uris(collection: String): List<AtUri> {
@@ -186,7 +186,11 @@ class LeaveJob(
         suspend fun statuses(uris: List<AtUri>, status: suspend (AtUri) -> String?) =
             uris.map { uri -> async { lookups.withPermit { runSuspendCatching { status(uri) }.getOrNull() } } }.awaitAll()
         val segments = statuses(uris(Nsid.FEED_SEGMENT)) { clients.appView.query(GetSegment.method, GetSegment.Params(it)).segment.status }
-        val sites = statuses(uris(Nsid.FEED_DIVE_SITE)) { clients.appView.query(GetDiveSite.method, GetDiveSite.Params(it)).site.status }
+        // A dive site not yet moved (sites/site-moves) is still a site of theirs.
+        val sites =
+            statuses(uris(Nsid.FEED_SITE) + uris(Nsid.FEED_DIVE_SITE)) {
+                clients.appView.query(GetSite.method, GetSite.Params(it)).site.status
+            }
         SharedPlaces(
             activeSegments = segments.count { it == SegmentStatus.ACTIVE },
             otherSegments = segments.count { it != SegmentStatus.ACTIVE },

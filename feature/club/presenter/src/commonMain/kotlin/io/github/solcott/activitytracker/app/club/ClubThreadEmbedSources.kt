@@ -2,10 +2,10 @@ package io.github.solcott.activitytracker.app.club
 
 import dev.zacsweers.metro.Inject
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
-import io.github.solcott.activitytracker.data.divesites.DiveSiteRepository
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.segments.SegmentRepository
 import io.github.solcott.activitytracker.data.segments.SegmentStars
+import io.github.solcott.activitytracker.data.sites.SiteRepository
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadEmbed
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
@@ -22,15 +22,15 @@ import kotlinx.coroutines.sync.withPermit
 /**
  * Where the New thread sheet's choices come from (clubs/club-discussions "Writing a thread"): the athlete's own activities of the last 30
  * days, the segments they starred (their `feed.segmentStar`s in `self`, [SegmentStars]) and the dive sites the AppView matched their recent
- * dives to (`ActivityView.diveSite`). Segments and dive sites are looked up for their current name and CID, since an embed is a strong ref;
- * one that can't be looked up is left out.
+ * dives to (`ActivityView.site`). Segments and dive sites are looked up for their current name and CID, since an embed is a strong ref; one
+ * that can't be looked up is left out.
  */
 @Inject
 class ClubThreadEmbedSources(
     private val feed: FeedRepository,
     private val stars: SegmentStars,
     private val segments: SegmentRepository,
-    private val diveSites: DiveSiteRepository,
+    private val diveSites: SiteRepository,
 ) {
     /** The athlete's own activities that started in the last 30 days before [now], newest first, members of a combined one left out. */
     suspend fun activities(now: Instant): List<ClubThreadEmbedChoice.Activity> =
@@ -47,7 +47,7 @@ class ClubThreadEmbedSources(
 
     /** The dive sites of [activities] (newest first), each once, up to [MAX_CHOICES]. */
     suspend fun diveSites(activities: List<ActivityView>): List<ClubThreadEmbedChoice.DiveSite> {
-        val sites = activities.mapNotNull { it.diveSite }.distinctBy { it.uri }.take(MAX_CHOICES)
+        val sites = activities.mapNotNull { it.site }.distinctBy { it.uri }.take(MAX_CHOICES)
         return lookUp(sites) { diveSites.site(it.uri) }.distinctBy { it.uri }.map(ClubThreadEmbedChoice::DiveSite)
     }
 
@@ -69,5 +69,5 @@ internal fun ClubThreadEmbedChoice.toEmbed(): ClubThreadEmbed =
     when (this) {
         is ClubThreadEmbedChoice.Activity -> ClubThreadEmbed.Activity(StrongRef(activity.uri, activity.cid))
         is ClubThreadEmbedChoice.Segment -> ClubThreadEmbed.Segment(StrongRef(segment.uri, segment.cid))
-        is ClubThreadEmbedChoice.DiveSite -> ClubThreadEmbed.DiveSite(StrongRef(site.uri, site.cid))
+        is ClubThreadEmbedChoice.DiveSite -> ClubThreadEmbed.Site(StrongRef(site.uri, site.cid))
     }

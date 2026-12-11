@@ -14,7 +14,6 @@ import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.interactionErrorOf
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
-import io.github.solcott.activitytracker.app.divesite.DiveSiteScreen
 import io.github.solcott.activitytracker.app.interactions.CommentActions
 import io.github.solcott.activitytracker.app.interactions.CommentEvent
 import io.github.solcott.activitytracker.app.interactions.CommentsState
@@ -32,6 +31,7 @@ import io.github.solcott.activitytracker.app.report.blockReported
 import io.github.solcott.activitytracker.app.report.rememberReporting
 import io.github.solcott.activitytracker.app.segment.SegmentScreen
 import io.github.solcott.activitytracker.app.shownName
+import io.github.solcott.activitytracker.app.site.SiteScreen
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.uiErrorOf
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
@@ -266,7 +266,8 @@ fun ClubThreadPresenter(
                 when (val embed = thread?.embed) {
                     is ClubThreadEmbedView.Activity -> navigator.goTo(ActivityDetailScreen(embed.activity.uri.value))
                     is ClubThreadEmbedView.Segment -> navigator.goTo(SegmentScreen(embed.segment.uri.value))
-                    is ClubThreadEmbedView.DiveSite -> navigator.goTo(DiveSiteScreen(embed.diveSite.uri.value))
+                    is ClubThreadEmbedView.Site -> navigator.goTo(SiteScreen(embed.site.uri.value))
+                    is ClubThreadEmbedView.DiveSite -> navigator.goTo(SiteScreen(embed.diveSite.uri.value))
                     else -> Unit
                 }
             is ClubThreadEvent.OpenThread ->

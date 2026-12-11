@@ -23,6 +23,7 @@ import io.github.solcott.activitytracker.data.importsave.ImportSaveStore
 import io.github.solcott.activitytracker.data.importsave.ImportSaves
 import io.github.solcott.activitytracker.data.profile.ProfileSetup
 import io.github.solcott.activitytracker.data.segments.LeaderboardBracketsRepository
+import io.github.solcott.activitytracker.data.sites.SiteMoves
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.UnitsRepository
 import kotlinx.coroutines.coroutineScope
@@ -129,6 +130,7 @@ class RepositorySessionSteps(
     private val profileSetup: ProfileSetup,
     private val sharePrefs: SharePrefsRepository,
     private val formyDeletes: FormyDeleteSweep,
+    private val siteMoves: SiteMoves,
 ) : SessionSteps {
     override val leaving: Flow<Boolean>
         get() = accountMarks.observeLeaving(session.did).map { it != null }
@@ -169,5 +171,7 @@ class RepositorySessionSteps(
         launch { runSuspendCatching { sharePrefs.load() } }
         // Once per session: an activity whose other app's copy was deleted there goes too, once the PDS confirms it (feed/formy-adoption).
         launch { formyDeletes.runOncePerSession() }
+        // Once per session: the athlete's dive sites move to sites of kind dive, through the outbox (sites/site-moves).
+        launch { siteMoves.queueOncePerSession() }
     }
 }

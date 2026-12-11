@@ -16,9 +16,6 @@ import io.github.solcott.activitytracker.app.comments.CommentsScreen
 import io.github.solcott.activitytracker.app.detail.ActivityDataScreen
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.detail.CombinePickerScreen
-import io.github.solcott.activitytracker.app.divesite.CreateDiveSiteScreen
-import io.github.solcott.activitytracker.app.divesite.DiveSiteRegularsScreen
-import io.github.solcott.activitytracker.app.divesite.DiveSiteScreen
 import io.github.solcott.activitytracker.app.edit.EditActivityScreen
 import io.github.solcott.activitytracker.app.feed.FeedScreen
 import io.github.solcott.activitytracker.app.feed.ImportBatchScreen
@@ -71,6 +68,9 @@ import io.github.solcott.activitytracker.app.settings.SportZonesScreen
 import io.github.solcott.activitytracker.app.settings.ThresholdHistoryScreen
 import io.github.solcott.activitytracker.app.settings.TrainingZonesScreen
 import io.github.solcott.activitytracker.app.settings.ZonesScreen
+import io.github.solcott.activitytracker.app.site.CreateSiteScreen
+import io.github.solcott.activitytracker.app.site.SiteRegularsScreen
+import io.github.solcott.activitytracker.app.site.SiteScreen
 import io.github.solcott.activitytracker.app.uploads.UploadsScreen
 import io.github.solcott.activitytracker.lexicon.Nsid
 
@@ -87,7 +87,10 @@ private const val OWN_ACT = "at://$VIEWER/${Nsid.FEED_ACTIVITY}/3kown"
 private const val OWN_SHARED = "at://$VIEWER/${Nsid.FORMY_ACTIVITY}/3kshared"
 private const val SEG = "at://did:plc:carol/${Nsid.FEED_SEGMENT}/3kseg"
 private const val TRAIL_PATH = "at://did:plc:imp/${Nsid.FEED_PATH}/3kpath"
-private const val SITE = "at://did:plc:carol/${Nsid.FEED_DIVE_SITE}/3ksite"
+private const val SITE = "at://did:plc:carol/${Nsid.FEED_SITE}/3ksite"
+
+/** A dive site not moved yet, whose link keeps the old path. */
+private const val DIVE_SITE = "at://did:plc:carol/${Nsid.FEED_DIVE_SITE}/3kold"
 
 /** Every linkable screen, by class name; [LinkCoverageTest] fails for a contract screen in neither this nor [AppLinkRoutes.excluded]. */
 val linkSamples: Map<String, LinkSample> =
@@ -121,7 +124,7 @@ val linkSamples: Map<String, LinkSample> =
             LinkSample(AddPeopleScreen(OWN_ACT), "/profile/$VIEWER/activity/3kown/people"),
             LinkSample(CombinePickerScreen(OWN_ACT), "/profile/$VIEWER/activity/3kown/combine"),
             LinkSample(CreateSegmentScreen(OWN_ACT), "/profile/$VIEWER/activity/3kown/new-segment"),
-            LinkSample(CreateDiveSiteScreen(OWN_ACT), "/profile/$VIEWER/activity/3kown/new-dive-site"),
+            LinkSample(CreateSiteScreen(OWN_ACT), "/profile/$VIEWER/activity/3kown/new-dive-site"),
             LinkSample(PostPageScreen("at://$BOB/${Nsid.FEED_POST}/3kpost"), "/profile/$BOB/post/3kpost"),
             LinkSample(PostQuotesScreen("at://$BOB/${Nsid.FEED_POST}/3kpost"), "/profile/$BOB/post/3kpost/quotes"),
             LinkSample(CommentsScreen("at://$BOB/${Nsid.FEED_POST}/3kpost"), "/profile/$BOB/post/3kpost/comments"),
@@ -147,8 +150,10 @@ val linkSamples: Map<String, LinkSample> =
                 TrailPhotosScreen(path = TRAIL_PATH, section = "Lime Light", official = true),
                 "/trail/did:plc:imp/3kpath/photos/official?section=Lime+Light",
             ),
-            LinkSample(DiveSiteScreen(SITE), "/dive-site/did:plc:carol/3ksite"),
-            LinkSample(DiveSiteRegularsScreen(SITE, "Blue Hole"), "/dive-site/did:plc:carol/3ksite/regulars", DiveSiteRegularsScreen(SITE)),
+            LinkSample(SiteScreen(SITE), "/site/did:plc:carol/3ksite"),
+            LinkSample(SiteRegularsScreen(SITE, "Blue Hole"), "/site/did:plc:carol/3ksite/regulars", SiteRegularsScreen(SITE)),
+            LinkSample(SiteScreen(DIVE_SITE), "/dive-site/did:plc:carol/3kold"),
+            LinkSample(SiteRegularsScreen(DIVE_SITE), "/dive-site/did:plc:carol/3kold/regulars"),
             LinkSample(StarredSegmentsScreen, "/starred-segments"),
             LinkSample(InboxScreen, "/you/inbox"),
             LinkSample(AcceptInviteScreen("at://$BOB/${Nsid.FEED_ACTIVITY_INVITE}/3kinv"), "/invites/$BOB/3kinv"),

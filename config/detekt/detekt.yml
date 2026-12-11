@@ -111,6 +111,8 @@ activitytracker:
       # The for-my mirror's operations (feed/formy-mirror).
       - FormySync
       - FormyBulk
+      # The athlete's dive sites moved to sites, one applyWrites each (sites/site-moves).
+      - SiteMoves
       # ProfileSaves' approvals of current followers, before a profile turns to approve.
       - approveCurrentFollowers
       # The helpers they write through: writeOwn and deleteOwn, applyWrites, and writeSelfRecord.

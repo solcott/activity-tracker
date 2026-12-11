@@ -15,7 +15,6 @@ kotlin {
             api(projects.featureCommentsApi)
             // The activity-list sink opens the activity, the gallery and profiles.
             api(projects.featureDetailApi)
-            api(projects.featureDivesiteApi)
             api(projects.featureMediaApi)
             // The post sink opens the post page (feed/post-page).
             api(projects.featurePostApi)
@@ -24,6 +23,7 @@ kotlin {
             api(projects.featureReportApi)
             // The post sink opens the segment or dive site a shared proposal names (feed/posts).
             api(projects.featureSegmentApi)
+            api(projects.featureSiteApi)
 
             implementation(libs.circuitx.subcircuit)
         }

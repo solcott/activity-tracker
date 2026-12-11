@@ -6,10 +6,10 @@ import io.github.solcott.activitytracker.data.outcomeFlow
 import io.github.solcott.activitytracker.data.segments.SegmentRepository
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
-import io.github.solcott.activitytracker.lexicon.app.DiveSiteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.EffortView
 import io.github.solcott.activitytracker.lexicon.app.SegmentSport
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
+import io.github.solcott.activitytracker.lexicon.app.SiteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.SubSport
 import io.github.solcott.activitytracker.lexicon.app.of
@@ -27,10 +27,10 @@ internal fun canCreateSegment(own: Boolean, ownRoute: OwnRoute, record: Activity
 
 /**
  * Whether the viewer can create a dive site from [record] (dive-sites/site-creation): it's [own], a dive outside a pool, its track has a
- * position and their privacy zones were read, and it visits no live site ([site], as `activityView.diveSite`). Whether its entry may be
- * public the create screen says.
+ * position and their privacy zones were read, and it visits no live site ([site], as `activityView.site`). Whether its entry may be public
+ * the create screen says.
  */
-internal fun canCreateDiveSite(own: Boolean, ownRoute: OwnRoute, record: ActivityRecord, site: DiveSiteViewBasic?): Boolean =
+internal fun canCreateDiveSite(own: Boolean, ownRoute: OwnRoute, record: ActivityRecord, site: SiteViewBasic?): Boolean =
     own &&
         record.sport == Sport.DIVE &&
         record.subSport != SubSport.POOL &&

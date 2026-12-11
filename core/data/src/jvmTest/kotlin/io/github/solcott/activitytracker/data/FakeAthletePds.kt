@@ -368,7 +368,7 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
                                     writes += "deleteSpace $tier"
                                     json("{}")
                                 }
-                                path == "/xrpc/${Nsid.FEED_GET_SEGMENT}" || path == "/xrpc/${Nsid.FEED_GET_DIVE_SITE}" -> {
+                                path == "/xrpc/${Nsid.FEED_GET_SEGMENT}" || path == "/xrpc/${Nsid.FEED_GET_SITE}" -> {
                                     val uri = request.url.parameters["uri"].orEmpty()
                                     val status = statuses[uri] ?: return@addHandler error("NotFound")
                                     val creator = """{"did":"$did","handle":"alice.test"}"""
@@ -381,7 +381,9 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
                                                 """"source":"athlete","license":"CC0-1.0",$created}}}"""
                                         else
                                             """{"site":{"uri":"$uri","cid":"bafysite","creator":$creator,"status":"$status",""" +
-                                                """"record":{"name":"Blue Hole","lat":0,"lng":0,"radius":100,"source":"athlete",""" +
+                                                """"kind":"dive",""" +
+                                                """"record":{"kind":"dive","name":"Blue Hole","lat":0,"lng":0,"radius":100,""" +
+                                                """"source":"athlete",""" +
                                                 """"license":"CC0-1.0",$created}}}""",
                                     )
                                 }

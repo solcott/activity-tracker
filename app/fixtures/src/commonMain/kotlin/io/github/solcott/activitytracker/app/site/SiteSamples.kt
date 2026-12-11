@@ -1,0 +1,309 @@
+package io.github.solcott.activitytracker.app.site
+
+import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.fixtures.ContentStates
+import io.github.solcott.activitytracker.app.fixtures.Fixed
+import io.github.solcott.activitytracker.app.fixtures.PagedStates
+import io.github.solcott.activitytracker.app.fixtures.SampleKind
+import io.github.solcott.activitytracker.app.fixtures.fakeActivity
+import io.github.solcott.activitytracker.app.fixtures.fakeActivityRecord
+import io.github.solcott.activitytracker.app.fixtures.fakeDiveSite
+import io.github.solcott.activitytracker.app.fixtures.fakeDiveSiteConditions
+import io.github.solcott.activitytracker.app.fixtures.fakeDiveSiteRecord
+import io.github.solcott.activitytracker.app.fixtures.fakeProfileBasic
+import io.github.solcott.activitytracker.app.fixtures.fakeRegularEntry
+import io.github.solcott.activitytracker.app.fixtures.pagedSamples
+import io.github.solcott.activitytracker.app.names.PlaceNameFields
+import io.github.solcott.activitytracker.data.sites.RegularsMeta
+import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.ActivityMediaView
+import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.AspectRatio
+import io.github.solcott.activitytracker.lexicon.app.RegularsPeriod
+import io.github.solcott.activitytracker.lexicon.app.SegmentNameAdoption
+import io.github.solcott.activitytracker.lexicon.app.SegmentNameProposalView
+import io.github.solcott.activitytracker.lexicon.app.SegmentNameViewerVote
+import io.github.solcott.activitytracker.lexicon.app.SegmentNameVoteDirection
+import io.github.solcott.activitytracker.lexicon.app.SegmentSource
+import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
+import io.github.solcott.activitytracker.lexicon.app.SiteRegularEntry
+import io.github.solcott.activitytracker.lexicon.app.SiteView
+import io.github.solcott.activitytracker.lexicon.app.SiteViewerState
+import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.currentName
+import io.github.solcott.activitytracker.location.siteOutline
+import io.github.solcott.activitytracker.textfield.textFieldStateOf
+import io.github.solcott.uistate.ContentState
+import kotlin.time.Duration.Companion.days
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+
+object SiteSamples {
+    val site: SiteView = fakeDiveSite()
+
+    val dives: ImmutableList<ActivityView> =
+        persistentListOf(
+            fakeActivity(
+                    "3kdive1",
+                    fakeProfileBasic(Fixed.BOB),
+                    fakeActivityRecord(Sport.DIVE, "Blue Hole wall", distance = null, polyline = null),
+                )
+                .copy(media = divePhotos("bafkreiwall", count = 6)),
+            fakeActivity("3kdive2", record = fakeActivityRecord(Sport.DIVE, "Arch swim-through", distance = null, polyline = null))
+                .copy(media = divePhotos("bafkreiarch", count = 5)),
+        )
+
+    /** [loaded] whose dives have no photos, so the page shows no photo strip. */
+    val noPhotos: SiteState
+        get() = loaded.copy(dives = PagedStates.end(dives.map { it.copy(media = null) }, Unit))
+
+    /** [count] photos of a dive, square, named from [cid]. */
+    private fun divePhotos(cid: String, count: Int): List<ActivityMediaView> =
+        List(count) { index ->
+            ActivityMediaView.Image("https://appview.example/img/media/did:plc:bob/$cid$index", aspectRatio = AspectRatio(1, height = 1))
+        }
+
+    private fun state(content: ContentState<SiteView?>, site: SiteView? = content.data) =
+        SiteState(
+            content = content,
+            outline = site?.record?.let { siteOutline(it.lat, it.lng, it.radius) },
+            conditions = site?.let { fakeDiveSiteConditions() },
+            regulars =
+                site?.let {
+                    RegularsSummary(
+                        fakeRegularEntry(rank = 1, athlete = fakeProfileBasic(Fixed.BOB), visits = 31),
+                        fakeRegularEntry(rank = 4, athlete = fakeProfileBasic(), visits = 6),
+                    )
+                },
+            dives = if (site == null) PagedStates.loading() else PagedStates.end(dives, Unit),
+            viewerDid = Fixed.ALICE.value,
+        )
+
+    val loading: SiteState
+        get() = SiteState(content = ContentStates.loading(null))
+
+    val failed: SiteState
+        get() = SiteState(content = ContentStates.failed(null))
+
+    val loaded: SiteState
+        get() = state(ContentStates.loaded(site))
+
+    val refreshing: SiteState
+        get() = state(ContentStates.refreshing(site))
+
+    val refreshFailed: SiteState
+        get() = state(ContentStates.refreshFailed(site))
+
+    /** An OpenStreetMap site still proposed, with no conditions, no Regulars and no dives the viewer may see. */
+    val proposed: SiteState
+        get() {
+            val osm =
+                fakeDiveSite(record = fakeDiveSiteRecord("SS Thistlegorm", source = SegmentSource.OSM, license = "ODbL-1.0", radius = 150))
+            return SiteState(
+                content = ContentStates.loaded(osm.copy(status = SegmentStatus.PROPOSED)),
+                outline = osm.record.let { siteOutline(it.lat, it.lng, it.radius) },
+                dives = PagedStates.end(emptyList(), Unit),
+                viewerDid = Fixed.ALICE.value,
+            )
+        }
+
+    val all: Map<String, SiteState>
+        get() =
+            mapOf(
+                SampleKind.LOADING to loading,
+                SampleKind.FAILED to failed,
+                SampleKind.LOADED to loaded,
+                SampleKind.REFRESHING to refreshing,
+                SampleKind.REFRESH_FAILED to refreshFailed,
+                PROPOSED to proposed,
+            )
+
+    const val PROPOSED = "proposed"
+
+    /**
+     * A site the community renamed (dive-sites/site-names): its history, Bob's open proposal with the viewer's vote for it, and Alice's
+     * own; Alice may vote.
+     */
+    val renamed: SiteState
+        get() {
+            val alice = fakeProfileBasic(Fixed.ALICE)
+            val bob = fakeProfileBasic(Fixed.BOB)
+            val named =
+                site.copy(
+                    record = site.record.copy(name = "Ras Mohammed"),
+                    name = "Shark Alley",
+                    nameHistory =
+                        listOf(SegmentNameAdoption("Shark Alley", adoptedAt = Fixed.NOW - 40.days, up = 1_204, down = 3, proposer = bob)),
+                    nameProposals =
+                        listOf(
+                            SegmentNameProposalView(
+                                uri = Fixed.uri(bob.did, Nsid.FEED_SEGMENT_NAME_PROPOSAL, "3ksiteprop1"),
+                                cid = Fixed.cid("3ksiteprop1"),
+                                name = "The Wall",
+                                proposer = bob,
+                                openedAt = Fixed.NOW - 3.days,
+                                up = 4,
+                                down = 1,
+                                viewerVote =
+                                    SegmentNameViewerVote(
+                                        Fixed.uri(alice.did, Nsid.FEED_SEGMENT_NAME_VOTE, "3ksitevote1"),
+                                        direction = SegmentNameVoteDirection.UP,
+                                    ),
+                            ),
+                            SegmentNameProposalView(
+                                uri = Fixed.uri(alice.did, Nsid.FEED_SEGMENT_NAME_PROPOSAL, "3ksiteprop2"),
+                                cid = Fixed.cid("3ksiteprop2"),
+                                name = "Coral Gardens",
+                                proposer = alice,
+                                openedAt = Fixed.NOW - 1.days,
+                                up = 2,
+                                down = 0,
+                            ),
+                        ),
+                    viewer = SiteViewerState(canProposeName = false, canVoteOnNames = true),
+                )
+            return state(ContentStates.loaded(named)).copy(names = PlaceNameFields(viewerDid = alice.did.value))
+        }
+
+    /** [renamed] for Carol, who may propose, whose session can't vote, and whose last vote failed. */
+    val votingUnavailable: SiteState
+        get() = renamed.let {
+            val named = checkNotNull(it.site)
+            it.copy(
+                content = ContentStates.loaded(named.copy(viewer = named.viewer?.copy(canProposeName = true))),
+                names =
+                    PlaceNameFields(
+                        canVoteHere = false,
+                        viewerDid = Fixed.CAROL.value,
+                        error = UiError(UiError.Kind.VoteSegmentName),
+                    ),
+                viewerDid = Fixed.CAROL.value,
+            )
+        }
+
+    /** A duplicate of an earlier site, archived conditions aside: its status, help and Open the original. */
+    val duplicate: SiteState
+        get() {
+            val copy =
+                fakeDiveSite(rkey = "3ksite2", status = SegmentStatus.DUPLICATE)
+                    .copy(duplicateOf = Fixed.uri(Fixed.ALICE, Nsid.FEED_SITE, "3ksite1"))
+            return SiteState(
+                content = ContentStates.loaded(copy),
+                outline = copy.record.let { siteOutline(it.lat, it.lng, it.radius) },
+                dives = PagedStates.end(emptyList(), Unit),
+                viewerDid = Fixed.ALICE.value,
+            )
+        }
+
+    /** [loaded] and [renamed] with each strip open in turn. */
+    val namesOpen: SiteState
+        get() = renamed.copy(openStrip = SiteStrip.Names)
+
+    val aboutOpen: SiteState
+        get() = loaded.copy(openStrip = SiteStrip.About)
+
+    /** [loaded] for a viewer who has never dived it: Your dives reads None yet. */
+    val noViewerDives: SiteState
+        get() = loaded.copy(regulars = loaded.regulars?.copy(viewer = null))
+
+    /** [loaded] with no conditions yet: the figures drop Dives and Deepest, and Conditions doesn't open. */
+    val noConditions: SiteState
+        get() = loaded.copy(conditions = null)
+
+    /** [proposed] with About open: OpenStreetMap's credit, the licence and what Proposed means. */
+    val proposedAbout: SiteState
+        get() = proposed.copy(openStrip = SiteStrip.About)
+
+    /** [duplicate] with About open, offering Open the original. */
+    val duplicateAbout: SiteState
+        get() = duplicate.copy(openStrip = SiteStrip.About)
+
+    /** Kept apart from [all], whose keys are the content-loading set. */
+    val variants: Map<String, SiteState>
+        get() =
+            mapOf(
+                "renamed" to renamed,
+                "votingUnavailable" to votingUnavailable,
+                "duplicate" to duplicate,
+                "namesOpen" to namesOpen,
+                "noPhotos" to noPhotos,
+                "aboutOpen" to aboutOpen,
+                "noViewerDives" to noViewerDives,
+                "noConditions" to noConditions,
+                "proposedAbout" to proposedAbout,
+                "duplicateAbout" to duplicateAbout,
+            )
+}
+
+object SiteRegularsSamples {
+    val entries: ImmutableList<SiteRegularEntry> =
+        persistentListOf(
+            fakeRegularEntry(rank = 1, athlete = fakeProfileBasic(Fixed.BOB), visits = 31),
+            fakeRegularEntry(rank = 2, athlete = fakeProfileBasic(Fixed.CAROL), visits = 17),
+        )
+    private val meta = RegularsMeta(viewer = null)
+
+    val all: Map<String, SiteRegularsState>
+        get() = pagedSamples(entries, meta) { SiteRegularsState(SiteSamples.site.currentName, entries = it) }
+
+    /**
+     * Last year's board with the viewer's own place at 12, pinned (`lastYear`), and the viewer second, among the loaded rows (`ownRow`).
+     * Kept apart from [all], whose keys are the content-loading set.
+     */
+    val variants: Map<String, SiteRegularsState>
+        get() {
+            val viewer = fakeRegularEntry(rank = 12, athlete = fakeProfileBasic(Fixed.ALICE), visits = 4)
+            val own = fakeRegularEntry(rank = 2, athlete = fakeProfileBasic(Fixed.ALICE), visits = 17)
+            return mapOf(
+                "lastYear" to
+                    SiteRegularsState(
+                        SiteSamples.site.currentName,
+                        period = RegularsPeriod.LAST_YEAR,
+                        entries = PagedStates.end(entries, RegularsMeta(viewer)),
+                        viewerEntry = viewer,
+                    ),
+                "ownRow" to
+                    SiteRegularsState(
+                        SiteSamples.site.currentName,
+                        entries = PagedStates.end(listOf(entries[0], own), RegularsMeta(own)),
+                    ),
+            )
+        }
+}
+
+object CreateSiteSamples {
+    private fun loadedState(name: String = "Ras Mohammed") =
+        CreateSiteState(
+            content = ContentStates.loaded(Unit),
+            outline = SiteSamples.site.record.let { siteOutline(it.lat, it.lng, it.radius) },
+            name = textFieldStateOf(name),
+            named = name.isNotBlank(),
+        )
+
+    val all: Map<String, CreateSiteState>
+        get() =
+            mapOf(
+                SampleKind.LOADING to CreateSiteState(content = ContentStates.loading(Unit)),
+                SampleKind.FAILED to CreateSiteState(content = ContentStates.failed(Unit), loadErrorKind = UiError.Kind.LoadDivePosition),
+                SampleKind.LOADED to loadedState(),
+                SampleKind.INVALID to loadedState(name = ""),
+                INSIDE_ZONE to CreateSiteState(content = ContentStates.loaded(Unit), unavailable = CreateSiteUnavailable.InsideZone),
+                DUPLICATE to loadedState().copy(duplicates = persistentListOf(fakeDiveSite(name = "Ras Mohammed Shark Reef"))),
+            )
+
+    /** The states beyond these the native form draws: a site naming its dive, publishing, the allowance reached and a failed check. */
+    val variants: Map<String, CreateSiteState>
+        get() =
+            mapOf(
+                "namesDive" to loadedState().copy(namesDive = true, radius = 250),
+                "publishing" to loadedState().copy(publishing = true),
+                "limitReached" to loadedState().copy(limitReached = true),
+                "checkFailed" to loadedState().copy(actionError = UiError(UiError.Kind.CheckDiveSite)),
+                "noPosition" to CreateSiteState(content = ContentStates.loaded(Unit), unavailable = CreateSiteUnavailable.NoPosition),
+                "nameOpen" to loadedState().copy(openStrip = CreateSiteStrip.Name),
+                "visibilityOpen" to loadedState().copy(namesDive = true, openStrip = CreateSiteStrip.Visibility),
+            )
+
+    const val INSIDE_ZONE = "insideZone"
+    const val DUPLICATE = "duplicate"
+}

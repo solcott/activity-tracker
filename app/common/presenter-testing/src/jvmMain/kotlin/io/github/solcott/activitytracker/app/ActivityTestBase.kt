@@ -22,8 +22,6 @@ import io.github.solcott.activitytracker.data.activity.testFormy
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.signedInTestSession
-import io.github.solcott.activitytracker.data.divesites.DiveSitePublisher
-import io.github.solcott.activitytracker.data.divesites.DiveSiteRepository
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feed.QuotePosts
 import io.github.solcott.activitytracker.data.feed.fakeGetComments
@@ -37,6 +35,8 @@ import io.github.solcott.activitytracker.data.segments.OwnGroups
 import io.github.solcott.activitytracker.data.segments.SegmentNames
 import io.github.solcott.activitytracker.data.segments.SegmentPublisher
 import io.github.solcott.activitytracker.data.segments.SegmentRepository
+import io.github.solcott.activitytracker.data.sites.SitePublisher
+import io.github.solcott.activitytracker.data.sites.SiteRepository
 import io.github.solcott.activitytracker.data.sport.RecentActivityTypes
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.UnitsRepository
@@ -310,7 +310,7 @@ open class ActivityTestBase {
                             ?: respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
                     }
 
-                    "/xrpc/${Nsid.FEED_CHECK_DIVE_SITE}" -> {
+                    "/xrpc/${Nsid.FEED_CHECK_SITE}" -> {
                         checkDiveSiteRequests++
                         checkDiveSiteGate?.await()
                         checkDiveSite?.let { respond(it, headers = json) }
@@ -456,8 +456,8 @@ open class ActivityTestBase {
         val publisher: SegmentPublisher,
         val privacy: PrivacyZones,
         val groups: OwnGroups,
-        val diveSites: DiveSiteRepository,
-        val sitePublisher: DiveSitePublisher,
+        val diveSites: SiteRepository,
+        val sitePublisher: SitePublisher,
         val names: SegmentNames,
         val quotes: QuotePosts,
         /** The session the repositories write through, for a test that waits on its outbox's drain lock. */
@@ -505,7 +505,7 @@ open class ActivityTestBase {
         profileSaves = ProfileSaves(db, clients, Clock.System, zones, Logger)
         val profiles = ProfileRepository(clients, Clock.System, Logger, profileSaves)
         val segments = SegmentRepository(clients)
-        val diveSites = DiveSiteRepository(clients)
+        val diveSites = SiteRepository(clients)
         return Repos(
             db,
             feed,
@@ -540,7 +540,7 @@ open class ActivityTestBase {
             privacy,
             segmentsOf(clients).let { OwnGroups(it.groups, it.store) },
             diveSites,
-            DiveSitePublisher(clients, writer, outbox, diveSites, Clock.System),
+            SitePublisher(clients, writer, outbox, diveSites, Clock.System),
             SegmentNames(clients, writer, outbox, Clock.System, feed.localPosts),
             QuotePosts(clients, writer, outbox, Clock.System, feed),
             clients,

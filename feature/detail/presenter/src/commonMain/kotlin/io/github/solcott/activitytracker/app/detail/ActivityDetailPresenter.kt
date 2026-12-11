@@ -20,8 +20,6 @@ import io.github.solcott.activitytracker.app.activitylist.rememberActivityListEv
 import io.github.solcott.activitytracker.app.club.ClubEventScreen
 import io.github.solcott.activitytracker.app.club.ClubScreen
 import io.github.solcott.activitytracker.app.comments.CommentsScreen
-import io.github.solcott.activitytracker.app.divesite.CreateDiveSiteScreen
-import io.github.solcott.activitytracker.app.divesite.DiveSiteScreen
 import io.github.solcott.activitytracker.app.edit.EditActivityScreen
 import io.github.solcott.activitytracker.app.gear.GearScreen
 import io.github.solcott.activitytracker.app.interactions.CommentsPreview
@@ -48,6 +46,8 @@ import io.github.solcott.activitytracker.app.segment.CreateSegmentScreen
 import io.github.solcott.activitytracker.app.segment.SegmentScreen
 import io.github.solcott.activitytracker.app.settings.TrainingZonesScreen
 import io.github.solcott.activitytracker.app.settled
+import io.github.solcott.activitytracker.app.site.CreateSiteScreen
+import io.github.solcott.activitytracker.app.site.SiteScreen
 import io.github.solcott.activitytracker.app.trim.TrimScreen
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityExporter
@@ -57,7 +57,6 @@ import io.github.solcott.activitytracker.data.activity.CombineRules
 import io.github.solcott.activitytracker.data.activity.CombineSuggestions
 import io.github.solcott.activitytracker.data.activity.trim.TrimRules
 import io.github.solcott.activitytracker.data.di.SessionScope
-import io.github.solcott.activitytracker.data.divesites.DiveSiteRepository
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feedstate.LocalLikes
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
@@ -66,6 +65,7 @@ import io.github.solcott.activitytracker.data.profile.BlockRepository
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.segments.OwnGroups
 import io.github.solcott.activitytracker.data.segments.SegmentRepository
+import io.github.solcott.activitytracker.data.sites.SiteRepository
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -103,7 +103,7 @@ fun ActivityDetailPresenter(
     blocks: BlockRepository,
     reports: ReportRepository,
     segmentEfforts: SegmentRepository,
-    diveSites: DiveSiteRepository,
+    diveSites: SiteRepository,
     groups: OwnGroups,
 ): ActivityDetailState {
     val uri = AtUri(screen.uri)
@@ -319,7 +319,7 @@ fun ActivityDetailPresenter(
             lifts = segments.lifts,
             canCreateSegment = canCreateSegment(managesRecord, ownRoute, it.record),
             segmentCreated = uri in segmentsCreated,
-            canCreateDiveSite = canCreateDiveSite(managesRecord, ownRoute, it.record, it.diveSite),
+            canCreateDiveSite = canCreateDiveSite(managesRecord, ownRoute, it.record, it.site),
             diveSiteCreated = uri in sitesCreated,
             // Offered once the streams answer: until then a workout's sets or a multisport's legs are unknown.
             canTrim =
@@ -510,9 +510,9 @@ private fun Navigator.open(event: ActivityDetailEvent, uri: String, current: Act
         is ActivityDetailEvent.OpenMedia -> goTo(MediaGalleryScreen(uri, event.index))
         ActivityDetailEvent.OpenMap -> goTo(RouteMapScreen(uri))
         ActivityDetailEvent.CreateSegment -> goTo(CreateSegmentScreen(uri))
-        ActivityDetailEvent.CreateDiveSite -> goTo(CreateDiveSiteScreen(uri))
+        ActivityDetailEvent.CreateDiveSite -> goTo(CreateSiteScreen(uri))
         ActivityDetailEvent.Trim -> goTo(TrimScreen(uri = uri))
-        ActivityDetailEvent.OpenDiveSite -> current?.diveSite?.let { goTo(DiveSiteScreen(it.uri.value)) }
+        ActivityDetailEvent.OpenDiveSite -> current?.site?.let { goTo(SiteScreen(it.uri.value)) }
         ActivityDetailEvent.OpenClubEvent ->
             current?.clubEvent?.let { linked -> linked.uri.rkey?.let { goTo(ClubEventScreen(linked.club.value, it)) } }
         ActivityDetailEvent.OpenClubOfEvent -> current?.clubEvent?.let { goTo(ClubScreen(it.club.value)) }

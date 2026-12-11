@@ -11,8 +11,6 @@ kotlin {
             api(projects.coreDataAuth)
             // Clubs: members, feeds, stats, discussions, events and moderation.
             api(projects.coreDataClubs)
-            // Dive sites.
-            api(projects.coreDataDivesites)
             // The data export (auth/data-export).
             api(projects.coreDataExport)
             // The feed domain: the timeline, posts, quotes and own-activity search.
@@ -35,6 +33,8 @@ kotlin {
             api(projects.coreDataRecording)
             // Segments, their boards, names and trail reports.
             api(projects.coreDataSegments)
+            // Dive sites.
+            api(projects.coreDataSites)
             // Recently used activity types.
             api(projects.coreDataSport)
             // The units the athlete reads in.

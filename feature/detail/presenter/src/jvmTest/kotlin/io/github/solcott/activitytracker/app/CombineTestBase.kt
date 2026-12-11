@@ -22,7 +22,6 @@ import io.github.solcott.activitytracker.data.activity.PrivacyZones
 import io.github.solcott.activitytracker.data.activity.RouteTrimmer
 import io.github.solcott.activitytracker.data.activity.testFormy
 import io.github.solcott.activitytracker.data.di.signedInTestSession
-import io.github.solcott.activitytracker.data.divesites.DiveSiteRepository
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feedstate.LocalLikes
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
@@ -30,6 +29,7 @@ import io.github.solcott.activitytracker.data.profile.BlockRepository
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.segments.OwnGroups
 import io.github.solcott.activitytracker.data.segments.SegmentRepository
+import io.github.solcott.activitytracker.data.sites.SiteRepository
 import io.github.solcott.activitytracker.data.sport.RecentActivityTypes
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.UnitsRepository
@@ -264,7 +264,7 @@ open class CombineTestBase {
         val reports: ReportRepository,
         val segments: SegmentRepository,
         val groups: OwnGroups,
-        val diveSites: DiveSiteRepository,
+        val diveSites: SiteRepository,
     )
 
     /** A session that can write to the repo only, so the PDS here is just Alice's repo. */
@@ -330,7 +330,7 @@ open class CombineTestBase {
             ReportRepository(clients),
             SegmentRepository(clients),
             segmentsOf(clients).let { OwnGroups(it.groups, it.store) },
-            DiveSiteRepository(clients),
+            SiteRepository(clients),
         )
     }
 

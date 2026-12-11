@@ -170,7 +170,7 @@ internal object DomainLayers {
             "feed" to 4,
             "profile" to 5,
             "clubs" to 7,
-            "divesites" to 7,
+            "sites" to 7,
             "export" to 7,
             "gear" to 7,
             "goals" to 8,

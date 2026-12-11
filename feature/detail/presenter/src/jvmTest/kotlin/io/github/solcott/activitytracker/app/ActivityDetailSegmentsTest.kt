@@ -6,10 +6,10 @@ import io.github.solcott.activitytracker.app.club.ClubScreen
 import io.github.solcott.activitytracker.app.detail.ActivityDetailEvent
 import io.github.solcott.activitytracker.app.detail.ActivityDetailPage
 import io.github.solcott.activitytracker.app.detail.ActivityDetailPresenter
-import io.github.solcott.activitytracker.app.divesite.CreateDiveSiteScreen
-import io.github.solcott.activitytracker.app.divesite.DiveSiteScreen
 import io.github.solcott.activitytracker.app.segment.CreateSegmentScreen
 import io.github.solcott.activitytracker.app.segment.SegmentScreen
+import io.github.solcott.activitytracker.app.site.CreateSiteScreen
+import io.github.solcott.activitytracker.app.site.SiteScreen
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.NotRanked
@@ -232,7 +232,7 @@ class ActivityDetailSegmentsTest : ActivityDetailTestBase() {
         val r = repos()
         withDetail(navigator, ready = { it.canCreateDiveSite }) { send, _ ->
             send(ActivityDetailEvent.CreateDiveSite)
-            assertEquals(CreateDiveSiteScreen(activityUri), navigator.awaitNextScreen())
+            assertEquals(CreateSiteScreen(activityUri), navigator.awaitNextScreen())
         }
         r.diveSites.markCreated(AtUri(activityUri))
         detail(r) {
@@ -247,14 +247,14 @@ class ActivityDetailSegmentsTest : ActivityDetailTestBase() {
         author = staleAlice
         sport = "dive"
         track = route.take(2)
-        val site = "at://did:plc:carol/${Nsid.FEED_DIVE_SITE}/3kshark"
-        viewExtra = """"diveSite":{"uri":"$site","name":"Shark Reef","status":"active"},"""
+        val site = "at://did:plc:carol/${Nsid.FEED_SITE}/3kshark"
+        viewExtra = """"site":{"uri":"$site","kind":"dive","name":"Shark Reef","status":"active"},"""
         val navigator = FakeNavigator(screen)
         var offered: Boolean? = null
         val settled = { page: ActivityDetailPage -> page.route?.ends.let { ends -> ends != null && ends != RouteEnds.HIDDEN } }
         withDetail(navigator, ready = { page -> settled(page).also { if (it) offered = page.canCreateDiveSite } }) { send, _ ->
             send(ActivityDetailEvent.OpenDiveSite)
-            assertEquals(DiveSiteScreen(site), navigator.awaitNextScreen())
+            assertEquals(SiteScreen(site), navigator.awaitNextScreen())
         }
         assertEquals(false, offered)
     }

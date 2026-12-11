@@ -9,8 +9,8 @@ import io.github.solcott.activitytracker.app.fixtures.fakeDiveSite
 import io.github.solcott.activitytracker.app.fixtures.fakeDiveSiteBasic
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import io.github.solcott.activitytracker.lexicon.app.ActivityDive
-import io.github.solcott.activitytracker.lexicon.app.DiveSiteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
+import io.github.solcott.activitytracker.lexicon.app.SiteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -18,10 +18,10 @@ import kotlin.test.assertEquals
 /** The dive page's site (dive-sites/site-visits): the visited site, opening it, or the logbook's own site text when none is visible. */
 @OptIn(ExperimentalTestApi::class)
 class DiveSiteRowUiTest {
-    private fun page(site: DiveSiteViewBasic?, events: MutableList<ActivityDetailEvent>) =
+    private fun page(site: SiteViewBasic?, events: MutableList<ActivityDetailEvent>) =
         ActivityDetailSamples.page.let { page ->
             val record = page.activity.record.copy(sport = Sport.DIVE, dive = ActivityDive(site = "Ras Mo"))
-            page.copy(activity = page.activity.copy(record = record, diveSite = site), eventSink = { events += it })
+            page.copy(activity = page.activity.copy(record = record, site = site), eventSink = { events += it })
         }
 
     @Test

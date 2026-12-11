@@ -38,7 +38,7 @@ internal const val CORE_DATA_FEED = ":core-data-feed"
 internal const val CORE_DATA_PROFILE = ":core-data-profile"
 internal const val CORE_DATA_UNITS = ":core-data-units"
 internal const val CORE_DATA_CLUBS = ":core-data-clubs"
-internal const val CORE_DATA_DIVESITES = ":core-data-divesites"
+internal const val CORE_DATA_SITES = ":core-data-sites"
 internal const val CORE_DATA_EXPORT = ":core-data-export"
 internal const val CORE_DATA_GEAR = ":core-data-gear"
 internal const val CORE_DATA_GOALS = ":core-data-goals"
@@ -67,7 +67,7 @@ internal val DATA_MODULE_LAYERS: Map<String, Int> =
         CORE_DATA_PROFILE to 5,
         CORE_DATA_UNITS to 6,
         CORE_DATA_CLUBS to 7,
-        CORE_DATA_DIVESITES to 7,
+        CORE_DATA_SITES to 7,
         CORE_DATA_EXPORT to 7,
         CORE_DATA_GEAR to 7,
         CORE_DATA_IMPORTSAVE to 7,

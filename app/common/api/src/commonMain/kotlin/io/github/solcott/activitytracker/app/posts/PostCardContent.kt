@@ -83,7 +83,7 @@ class PostCardContent(val post: PostView, val isOwn: Boolean, val viewerDid: Str
     fun place(): AppText? {
         val proposal = proposal ?: return null
         return proposal.segment?.let { AppText.named("post_card_segment", AppText.written(it.name)) }
-            ?: proposal.diveSite?.let { AppText.named("post_card_dive_site", AppText.written(it.name)) }
+            ?: (proposal.site?.name ?: proposal.diveSite?.name)?.let { AppText.named("post_card_dive_site", AppText.written(it)) }
             ?: AppText.written("")
     }
 
@@ -116,7 +116,7 @@ class PostCardContent(val post: PostView, val isOwn: Boolean, val viewerDid: Str
 
     /** The sport whose icon marks the proposal's place (feed/feed-cards): its segment's, or diving for a dive site; null without one. */
     val placeType: ActivityType?
-        get() = proposal?.let { p -> p.segment?.let { ActivityType(it.sport) } ?: p.diveSite?.let { ActivityType(Sport.DIVE) } }
+        get() = proposal?.let { p -> p.segment?.let { ActivityType(it.sport) } ?: (p.site ?: p.diveSite)?.let { ActivityType(Sport.DIVE) } }
 
     /** The up vote's button: "Vote for", or "Voted for" once it's the viewer's (a tap then takes it back). */
     fun voteForLabel(): AppText = AppText.named(if (votedUp) "post_voted_for" else "post_vote_for")

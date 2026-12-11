@@ -40,14 +40,6 @@ import io.github.solcott.activitytracker.app.detail.ActivityDetailSamples
 import io.github.solcott.activitytracker.app.detail.ActivityDetailUi
 import io.github.solcott.activitytracker.app.detail.CombinePickerSamples
 import io.github.solcott.activitytracker.app.detail.CombinePickerUi
-import io.github.solcott.activitytracker.app.divesite.CreateDiveSiteSamples
-import io.github.solcott.activitytracker.app.divesite.CreateDiveSiteUi
-import io.github.solcott.activitytracker.app.divesite.DiveSiteBrowseSamples
-import io.github.solcott.activitytracker.app.divesite.DiveSiteBrowseUi
-import io.github.solcott.activitytracker.app.divesite.DiveSiteRegularsSamples
-import io.github.solcott.activitytracker.app.divesite.DiveSiteRegularsUi
-import io.github.solcott.activitytracker.app.divesite.DiveSiteSamples
-import io.github.solcott.activitytracker.app.divesite.DiveSiteUi
 import io.github.solcott.activitytracker.app.edit.EditActivitySamples
 import io.github.solcott.activitytracker.app.edit.EditActivityUi
 import io.github.solcott.activitytracker.app.feed.FeedSamples
@@ -133,6 +125,14 @@ import io.github.solcott.activitytracker.app.settings.TrainingZonesSamples
 import io.github.solcott.activitytracker.app.settings.TrainingZonesUi
 import io.github.solcott.activitytracker.app.settings.ZonesSamples
 import io.github.solcott.activitytracker.app.settings.ZonesUi
+import io.github.solcott.activitytracker.app.site.CreateSiteSamples
+import io.github.solcott.activitytracker.app.site.CreateSiteUi
+import io.github.solcott.activitytracker.app.site.SiteBrowseSamples
+import io.github.solcott.activitytracker.app.site.SiteBrowseUi
+import io.github.solcott.activitytracker.app.site.SiteRegularsSamples
+import io.github.solcott.activitytracker.app.site.SiteRegularsUi
+import io.github.solcott.activitytracker.app.site.SiteSamples
+import io.github.solcott.activitytracker.app.site.SiteUi
 import io.github.solcott.activitytracker.app.trim.TrimSamples
 import io.github.solcott.activitytracker.app.trim.TrimUi
 import io.github.solcott.activitytracker.app.ui.TestTags
@@ -185,10 +185,10 @@ class ContentLoadingConformanceTest {
             entry({ StarredSegmentsSamples.all }, "Flagstaff Climb") { StarredSegmentsUi(it) },
             entry({ SegmentBrowseSamples.all }, "Ridge Trail") { SegmentBrowseUi(it) },
             entry({ CreateSegmentSamples.all }, null) { CreateSegmentUi(it) },
-            entry({ DiveSiteSamples.all }, "Blue Hole") { DiveSiteUi(it) },
-            entry({ DiveSiteRegularsSamples.all }, "Bob") { DiveSiteRegularsUi(it) },
-            entry({ DiveSiteBrowseSamples.all }, "SS Thistlegorm") { DiveSiteBrowseUi(it) },
-            entry({ CreateDiveSiteSamples.all }, null) { CreateDiveSiteUi(it) },
+            entry({ SiteSamples.all }, "Blue Hole") { SiteUi(it) },
+            entry({ SiteRegularsSamples.all }, "Bob") { SiteRegularsUi(it) },
+            entry({ SiteBrowseSamples.all }, "SS Thistlegorm") { SiteBrowseUi(it) },
+            entry({ CreateSiteSamples.all }, null) { CreateSiteUi(it) },
             entry({ ActivityDetailSamples.all }, "Great ride!") { ActivityDetailUi(it) },
             entry({ ActivityDataSamples.all }, "Moving time") { ActivityDataUi(it) },
             entry({ CombinePickerSamples.all }, "Ride (watch)") { CombinePickerUi(it) },

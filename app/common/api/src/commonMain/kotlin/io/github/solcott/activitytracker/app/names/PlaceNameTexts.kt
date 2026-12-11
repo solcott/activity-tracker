@@ -3,11 +3,11 @@ package io.github.solcott.activitytracker.app.names
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.LabelText
-import io.github.solcott.activitytracker.lexicon.app.DiveSiteView
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameAdoption
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameProposalView
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameVoteDirection
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
+import io.github.solcott.activitytracker.lexicon.app.SiteView
 import io.github.solcott.activitytracker.lexicon.app.currentName
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.number
@@ -23,7 +23,7 @@ object PlaceNameTexts {
     fun currentName(segment: SegmentView): String = segment.currentName
 
     /** [site]'s name as shown now, for the iOS app, which doesn't see the lexicon's extension. */
-    fun currentName(site: DiveSiteView): String = site.currentName
+    fun currentName(site: SiteView): String = site.currentName
 
     /** "originally …" under a place's title, when a community name replaced its [original]. */
     fun originally(original: String): AppText = AppText.named("segment_originally", AppText.written(original))
