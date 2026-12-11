@@ -64,14 +64,14 @@ struct ActivityFormsSnapshotTests {
     func createDiveSite(sample: String) throws {
         let state = try #require(Samples.createDiveSite[sample] ?? Samples.createDiveSiteVariants[sample])
         assertAppSnapshot(
-            of: NavigationStack { CreateDiveSiteView(state: state) }, size: Self.siteSize, named: sample)
+            of: NavigationStack { CreateSiteView(state: state) }, size: Self.siteSize, named: sample)
     }
 
     /// At an iPad's width: the publish bar tops a pane beside the form.
     @Test func createDiveSiteIPad() throws {
         let state = try #require(Samples.createDiveSite["loaded"])
         assertAppSnapshot(
-            of: NavigationStack { CreateDiveSiteView(state: state) }.environment(\.horizontalSizeClass, .regular), size: Self.iPad,
+            of: NavigationStack { CreateSiteView(state: state) }.environment(\.horizontalSizeClass, .regular), size: Self.iPad,
             named: "site-iPad")
     }
 

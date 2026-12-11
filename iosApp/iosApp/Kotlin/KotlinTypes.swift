@@ -7,7 +7,6 @@ import ComSlackCircuitCircuitxSubcircuit
 import CoreTextfield
 import FeatureCommentsApi
 import FeatureDetailApi
-import FeatureDivesiteApi
 import FeatureEditApi
 import FeatureFeedApi
 import FeatureFeedfilterApi
@@ -27,6 +26,7 @@ import FeatureSearchApi
 import FeatureSegmentApi
 import FeatureSensorsApi
 import FeatureSettingsApi
+import FeatureSiteApi
 import FeatureUploadsApi
 import IoGithubSolcottDataresult
 import IoGithubSolcottUistate
@@ -468,20 +468,20 @@ typealias SegmentLeaderboardEvent = SegmentPackage.SegmentLeaderboardEvent
 typealias SegmentMayorsScreen = SegmentPackage.SegmentMayorsScreen
 typealias SegmentMayorsState = SegmentPackage.SegmentMayorsState
 typealias SegmentMayorsEvent = SegmentPackage.SegmentMayorsEvent
-typealias DiveSitePackage = ExportedKotlinPackages.io.github.solcott.activitytracker.app.divesite
-typealias DiveSiteRegularsScreen = DiveSitePackage.DiveSiteRegularsScreen
-typealias DiveSiteRegularsState = DiveSitePackage.DiveSiteRegularsState
-typealias DiveSiteRegularsEvent = DiveSitePackage.DiveSiteRegularsEvent
+typealias SitePackage = ExportedKotlinPackages.io.github.solcott.activitytracker.app.site
+typealias SiteRegularsScreen = SitePackage.SiteRegularsScreen
+typealias SiteRegularsState = SitePackage.SiteRegularsState
+typealias SiteRegularsEvent = SitePackage.SiteRegularsEvent
 typealias LexiconAppPackage = ExportedKotlinPackages.io.github.solcott.activitytracker.lexicon.app
 typealias SegmentView = LexiconAppPackage.SegmentView
 typealias OfficialPhotoView = LexiconAppPackage.OfficialPhotoView
 typealias LeaderboardEntry = LexiconAppPackage.LeaderboardEntry
 typealias MayorEntry = LexiconAppPackage.MayorEntry
-typealias DiveSiteRegularEntry = LexiconAppPackage.DiveSiteRegularEntry
+typealias SiteRegularEntry = LexiconAppPackage.SiteRegularEntry
 typealias AtUri = ExportedKotlinPackages.io.github.solcott.activitytracker.lexicon.AtUri
 typealias SegmentBoardTexts = SegmentPackage.SegmentBoardTexts
 typealias StarredSegmentsTexts = SegmentPackage.StarredSegmentsTexts
-typealias DiveSiteRegularsTexts = DiveSitePackage.DiveSiteRegularsTexts
+typealias SiteRegularsTexts = SitePackage.SiteRegularsTexts
 typealias BoardChoice = AppPackage.boards.BoardChoice
 typealias BoardOption = AppPackage.boards.BoardOption
 typealias RankBoardTexts = AppPackage.boards.RankBoardTexts
@@ -698,21 +698,21 @@ typealias GeoPoint = ExportedKotlinPackages.io.github.solcott.activitytracker.lo
 typealias PlaceTexts = SegmentPackage.PlaceTexts
 typealias CreatePlaceTexts = SegmentPackage.CreatePlaceTexts
 typealias PlaceNameTexts = NamesPackage.PlaceNameTexts
-typealias DiveSiteScreen = DiveSitePackage.DiveSiteScreen
-typealias DiveSiteState = DiveSitePackage.DiveSiteState
-typealias DiveSiteEvent = DiveSitePackage.DiveSiteEvent
-typealias DiveSiteTexts = DiveSitePackage.DiveSiteTexts
-typealias DiveSitePageTexts = DiveSitePackage.DiveSitePageTexts
-typealias DiveSiteStrip = DiveSitePackage.DiveSiteStrip
-typealias DiveSiteMonthRow = DiveSitePackage.DiveSiteMonthRow
-typealias DiveSiteBrowseScreen = DiveSitePackage.DiveSiteBrowseScreen
-typealias DiveSiteBrowseState = DiveSitePackage.DiveSiteBrowseState
-typealias DiveSiteBrowseEvent = DiveSitePackage.DiveSiteBrowseEvent
-typealias DiveSiteBrowseTexts = DiveSitePackage.DiveSiteBrowseTexts
-typealias BrowsedSite = DiveSitePackage.BrowsedSite
-typealias RegularsSummary = DiveSitePackage.RegularsSummary
-typealias DiveSitePhoto = DiveSitePackage.DiveSitePhoto
-typealias DiveSiteView = LexiconAppPackage.DiveSiteView
+typealias SiteScreen = SitePackage.SiteScreen
+typealias SiteState = SitePackage.SiteState
+typealias SiteEvent = SitePackage.SiteEvent
+typealias SiteTexts = SitePackage.SiteTexts
+typealias SitePageTexts = SitePackage.SitePageTexts
+typealias SiteStrip = SitePackage.SiteStrip
+typealias DiveSiteMonthRow = SitePackage.DiveSiteMonthRow
+typealias SiteBrowseScreen = SitePackage.SiteBrowseScreen
+typealias SiteBrowseState = SitePackage.SiteBrowseState
+typealias SiteBrowseEvent = SitePackage.SiteBrowseEvent
+typealias SiteBrowseTexts = SitePackage.SiteBrowseTexts
+typealias BrowsedSite = SitePackage.BrowsedSite
+typealias RegularsSummary = SitePackage.RegularsSummary
+typealias SitePhoto = SitePackage.SitePhoto
+typealias SiteView = LexiconAppPackage.SiteView
 typealias DiveSiteConditions = LexiconAppPackage.DiveSiteConditions
 typealias SegmentNameProposalView = LexiconAppPackage.SegmentNameProposalView
 typealias SegmentNameAdoption = LexiconAppPackage.SegmentNameAdoption
@@ -945,12 +945,12 @@ typealias GearOption = RecordPackage.GearOption
 typealias GearCollectionOption = RecordPackage.GearCollectionOption
 typealias GearFieldEvent = RecordPackage.GearEvent
 typealias GearFieldTexts = RecordPackage.GearFieldTexts
-typealias CreateDiveSiteScreen = DiveSitePackage.CreateDiveSiteScreen
-typealias CreateDiveSiteState = DiveSitePackage.CreateDiveSiteState
-typealias CreateDiveSiteEvent = DiveSitePackage.CreateDiveSiteEvent
-typealias CreateDiveSiteTexts = DiveSitePackage.CreateDiveSiteTexts
-typealias CreateDiveSiteStrip = DiveSitePackage.CreateDiveSiteStrip
-typealias CreateDiveSiteUnavailable = DiveSitePackage.CreateDiveSiteUnavailable
+typealias CreateSiteScreen = SitePackage.CreateSiteScreen
+typealias CreateSiteState = SitePackage.CreateSiteState
+typealias CreateSiteEvent = SitePackage.CreateSiteEvent
+typealias CreateSiteTexts = SitePackage.CreateSiteTexts
+typealias CreateSiteStrip = SitePackage.CreateSiteStrip
+typealias CreateSiteUnavailable = SitePackage.CreateSiteUnavailable
 // Create segment (ios-native-create-segment): its contract, why no segment can be made, a stretch's check, and what the form says.
 typealias CreateSegmentScreen = SegmentPackage.CreateSegmentScreen
 typealias CreateSegmentState = SegmentPackage.CreateSegmentState

@@ -88,7 +88,7 @@ extension ScreenRegistry {
         registry.register(StarredSegmentsScreen.self, StarredSegmentsState.self) { state in StarredSegmentsView(state: state) }
         registry.register(SegmentLeaderboardScreen.self, SegmentLeaderboardState.self) { state in SegmentLeaderboardView(state: state) }
         registry.register(SegmentMayorsScreen.self, SegmentMayorsState.self) { state in SegmentMayorsView(state: state) }
-        registry.register(DiveSiteRegularsScreen.self, DiveSiteRegularsState.self) { state in DiveSiteRegularsView(state: state) }
+        registry.register(SiteRegularsScreen.self, SiteRegularsState.self) { state in SiteRegularsView(state: state) }
         // Edit profile (profile/private-details), pushed over the athlete's own profile.
         registry.register(EditProfileScreen.self, EditProfileState.self) { state in EditProfileView(state: state) }
         // The zones pages (ios-native-zones-pages).
@@ -118,7 +118,7 @@ extension ScreenRegistry {
         registry.register(LeftElsewhereScreen.self, LeftElsewhereState.self) { state in LeftElsewhereView(state: state) }
 
         // The dive site page (ios-native-map), the first drawn with the native route map, with its names and the name sheet.
-        registry.register(DiveSiteScreen.self, DiveSiteState.self) { state in DiveSitePage(state: state) }
+        registry.register(SiteScreen.self, SiteState.self) { state in SitePage(state: state) }
 
         // The interactive maps (ios-native-interactive-maps): a segment's enlarged map, segment and dive site browse (which the Search tab
         // embeds, and which draw natively too if anything pushes them), and accepting an invite.
@@ -127,8 +127,8 @@ extension ScreenRegistry {
         registry.register(SegmentBrowseScreen.self, SegmentBrowseState.self) { state in
             SegmentBrowseView(state: state, memory: SegmentsMapMemory())
         }
-        registry.register(DiveSiteBrowseScreen.self, DiveSiteBrowseState.self) { state in
-            DiveSiteBrowseView(state: state, memory: SegmentsMapMemory())
+        registry.register(SiteBrowseScreen.self, SiteBrowseState.self) { state in
+            SiteBrowseView(state: state, memory: SegmentsMapMemory())
         }
         registry.register(AcceptInviteScreen.self, AcceptInviteState.self) { state in AcceptInviteView(state: state) }
 
@@ -155,7 +155,7 @@ extension ScreenRegistry {
         // site from a dive, over its page.
         registry.register(EditActivityScreen.self, EditActivityState.self) { state in EditActivityView(state: state) }
         registry.register(ManualActivityScreen.self, ManualActivityState.self) { state in ManualActivityView(state: state) }
-        registry.register(CreateDiveSiteScreen.self, CreateDiveSiteState.self) { state in CreateDiveSiteView(state: state) }
+        registry.register(CreateSiteScreen.self, CreateSiteState.self) { state in CreateSiteView(state: state) }
         // Create segment (ios-native-create-segment), over the activity page.
         registry.register(CreateSegmentScreen.self, CreateSegmentState.self) { state in CreateSegmentView(state: state) }
         registry.register(TrimScreen.self, TrimState.self) { state in TrimActivityView(state: state) }

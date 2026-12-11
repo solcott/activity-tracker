@@ -84,9 +84,9 @@ struct InteractiveMapsSnapshotTests {
     }
 
     /// Dive site browse, held the same way (dive-sites/site-browse).
-    private func sitesBrowse(_ state: DiveSiteBrowseState) -> some View {
+    private func sitesBrowse(_ state: SiteBrowseState) -> some View {
         NavigationStack {
-            DiveSiteBrowseView(state: state, memory: SegmentsMapMemory()).navigationBarTitleDisplayMode(.inline)
+            SiteBrowseView(state: state, memory: SegmentsMapMemory()).navigationBarTitleDisplayMode(.inline)
         }
     }
 }

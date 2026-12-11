@@ -47,7 +47,7 @@ struct ScreenRegistryTests {
         #expect(ScreenRegistry.app.hasView(forScreenNamed: "EditGearScreen"))
         #expect(ScreenRegistry.app.hasView(forScreenNamed: "EditGearCollectionScreen"))
         #expect(ScreenRegistry.app.hasView(forScreenNamed: "UploadsScreen"))
-        for screen in ["StarredSegmentsScreen", "SegmentLeaderboardScreen", "SegmentMayorsScreen", "DiveSiteRegularsScreen"] {
+        for screen in ["StarredSegmentsScreen", "SegmentLeaderboardScreen", "SegmentMayorsScreen", "SiteRegularsScreen"] {
             #expect(ScreenRegistry.app.hasView(forScreenNamed: screen))
         }
         #expect(ScreenRegistry.app.hasView(forScreenNamed: "EditProfileScreen"))
@@ -69,12 +69,12 @@ struct ScreenRegistryTests {
         }
         // The Search tab's root and the choice after leaving on another device (ios-native-search), and the dive site page, with
         // the native route map (ios-native-map).
-        for screen in ["AthleteSearchScreen", "LeftElsewhereScreen", "DiveSiteScreen"] {
+        for screen in ["AthleteSearchScreen", "LeftElsewhereScreen", "SiteScreen"] {
             #expect(ScreenRegistry.app.hasView(forScreenNamed: screen))
         }
         // A segment's page with the native chart (ios-native-charts), its enlarged map, segment browse and accepting an invite
         // (ios-native-interactive-maps).
-        for screen in ["SegmentScreen", "SegmentMapScreen", "SegmentBrowseScreen", "DiveSiteBrowseScreen", "AcceptInviteScreen"] {
+        for screen in ["SegmentScreen", "SegmentMapScreen", "SegmentBrowseScreen", "SiteBrowseScreen", "AcceptInviteScreen"] {
             #expect(ScreenRegistry.app.hasView(forScreenNamed: screen))
         }
         // The activity page, with the native map, charts and comments (ios-native-activity-page).
@@ -86,7 +86,7 @@ struct ScreenRegistryTests {
             #expect(ScreenRegistry.app.hasView(forScreenNamed: screen))
         }
         // The activity forms (ios-native-forms).
-        for screen in ["EditActivityScreen", "ManualActivityScreen", "CreateDiveSiteScreen"] {
+        for screen in ["EditActivityScreen", "ManualActivityScreen", "CreateSiteScreen"] {
             #expect(ScreenRegistry.app.hasView(forScreenNamed: screen))
         }
         // Create segment (ios-native-create-segment).
@@ -125,7 +125,7 @@ struct ScreenRegistryTests {
         #expect(String(describing: ActivityTracker.LeftElsewhereScreen.self) == "LeftElsewhereScreen")
         #expect(String(describing: ActivityTracker.SegmentMapScreen.self) == "SegmentMapScreen")
         #expect(String(describing: ActivityTracker.SegmentBrowseScreen.self) == "SegmentBrowseScreen")
-        #expect(String(describing: ActivityTracker.DiveSiteBrowseScreen.self) == "DiveSiteBrowseScreen")
+        #expect(String(describing: ActivityTracker.SiteBrowseScreen.self) == "SiteBrowseScreen")
         #expect(String(describing: ActivityTracker.AcceptInviteScreen.self) == "AcceptInviteScreen")
         #expect(String(describing: ActivityTracker.EditGearScreen.self) == "EditGearScreen")
         #expect(String(describing: ActivityTracker.EditGearCollectionScreen.self) == "EditGearCollectionScreen")
@@ -133,8 +133,8 @@ struct ScreenRegistryTests {
         #expect(String(describing: ActivityTracker.StarredSegmentsScreen.self) == "StarredSegmentsScreen")
         #expect(String(describing: ActivityTracker.SegmentLeaderboardScreen.self) == "SegmentLeaderboardScreen")
         #expect(String(describing: ActivityTracker.SegmentMayorsScreen.self) == "SegmentMayorsScreen")
-        #expect(String(describing: ActivityTracker.DiveSiteRegularsScreen.self) == "DiveSiteRegularsScreen")
-        #expect(String(describing: ActivityTracker.DiveSiteScreen.self) == "DiveSiteScreen")
+        #expect(String(describing: ActivityTracker.SiteRegularsScreen.self) == "SiteRegularsScreen")
+        #expect(String(describing: ActivityTracker.SiteScreen.self) == "SiteScreen")
         #expect(String(describing: ActivityTracker.SegmentScreen.self) == "SegmentScreen")
         #expect(String(describing: ActivityTracker.EditProfileScreen.self) == "EditProfileScreen")
         #expect(String(describing: ActivityTracker.TrainingZonesScreen.self) == "TrainingZonesScreen")
@@ -144,7 +144,7 @@ struct ScreenRegistryTests {
         // The activity forms (ios-native-forms).
         #expect(String(describing: ActivityTracker.EditActivityScreen.self) == "EditActivityScreen")
         #expect(String(describing: ActivityTracker.ManualActivityScreen.self) == "ManualActivityScreen")
-        #expect(String(describing: ActivityTracker.CreateDiveSiteScreen.self) == "CreateDiveSiteScreen")
+        #expect(String(describing: ActivityTracker.CreateSiteScreen.self) == "CreateSiteScreen")
         // Create segment (ios-native-create-segment).
         #expect(String(describing: ActivityTracker.CreateSegmentScreen.self) == "CreateSegmentScreen")
         // The import screen (ios-native-import).

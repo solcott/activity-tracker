@@ -60,13 +60,13 @@ struct ActivityFormsTextTests {
     }
 
     @Test func theDiveSiteFormSaysItsRadiusAndWhyNoSiteCanBeMade() throws {
-        #expect(read(CreateDiveSiteTexts.shared.radius(meters: 100, units: .Metric)) == "Radius: 100 m")
-        #expect(read(CreateDiveSiteTexts.shared.radius(meters: 100, units: .Imperial)) == "Radius: 328 ft")
+        #expect(read(CreateSiteTexts.shared.radius(meters: 100, units: .Metric)) == "Radius: 100 m")
+        #expect(read(CreateSiteTexts.shared.radius(meters: 100, units: .Imperial)) == "Radius: 328 ft")
         let inside = try #require(Samples.createDiveSite["insideZone"])
         let reason = try #require(inside.unavailable)
-        #expect(read(CreateDiveSiteTexts.shared.unavailable(reason: reason))?.contains("privacy zones") == true)
-        let alone = try #require(read(CreateDiveSiteTexts.shared.publicNote(namesDive: false)))
-        #expect(read(CreateDiveSiteTexts.shared.publicNote(namesDive: true))?.hasPrefix(alone + " ") == true)
+        #expect(read(CreateSiteTexts.shared.unavailable(reason: reason))?.contains("privacy zones") == true)
+        let alone = try #require(read(CreateSiteTexts.shared.publicNote(namesDive: false)))
+        #expect(read(CreateSiteTexts.shared.publicNote(namesDive: true))?.hasPrefix(alone + " ") == true)
         let site = try #require(Samples.createDiveSite["loaded"])
         let unnamed = try #require(Samples.createDiveSite["invalid"])
         #expect(site.canPublish)

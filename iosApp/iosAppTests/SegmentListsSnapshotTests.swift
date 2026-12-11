@@ -44,7 +44,7 @@ struct SegmentListsSnapshotTests {
     @Test(arguments: paged + regularsVariants)
     func regulars(sample: String) throws {
         let state = try #require(Samples.diveSiteRegulars[sample] ?? Samples.diveSiteRegularsVariants[sample])
-        assertAppSnapshot(of: NavigationStack { DiveSiteRegularsView(state: state) }, named: sample)
+        assertAppSnapshot(of: NavigationStack { SiteRegularsView(state: state) }, named: sample)
     }
 
     @Test func everySampleHasASnapshot() {

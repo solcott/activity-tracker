@@ -7,7 +7,7 @@ import Testing
 /// dive-sites/site-names, dev/shared-display-text, ui/ios-design-system). The rules are Kotlin's, with their own tests; these hold that
 /// Swift reads each on the shared samples, typed, and the catalog words each as the shared page does.
 @MainActor
-struct DiveSiteTextTests {
+struct SiteTextTests {
     private func read(_ text: (any AppText)?) -> String? { text.map { AppStrings.string($0) } }
 
     private let utc = KotlinTimeZone.Companion.shared.of(zoneId: "UTC")
@@ -15,7 +15,7 @@ struct DiveSiteTextTests {
     @Test func anActiveSiteReadsItsAboutLinesAndConditions() throws {
         let state = try #require(Samples.diveSite["loaded"])
         let site = try #require(state.site)
-        let texts = DiveSiteTexts.shared
+        let texts = SiteTexts.shared
         #expect(read(texts.createdBy(site: site)) == "By @alice.test")
         #expect(read(texts.radius(site: site, units: .Metric))?.hasPrefix("Within ") == true)
         #expect(texts.statusHelp(site: site) == nil)
@@ -36,14 +36,14 @@ struct DiveSiteTextTests {
 
     @Test func aProposedOsmSiteAndADuplicateSayWhatTheyAre() throws {
         let proposed = try #require(Samples.diveSite["proposed"]?.site)
-        let credit = DiveSiteTexts.shared.credit(site: proposed)
+        let credit = SiteTexts.shared.credit(site: proposed)
         #expect(read(credit.first?.text) == "© OpenStreetMap contributors")
         #expect(credit.first?.url == PlaceTexts.shared.OSM_COPYRIGHT_URL)
-        #expect(read(DiveSiteTexts.shared.status(site: proposed)) == "Proposed")
-        #expect(!DiveSiteTexts.shared.offersOriginal(site: proposed))
+        #expect(read(SiteTexts.shared.status(site: proposed)) == "Proposed")
+        #expect(!SiteTexts.shared.offersOriginal(site: proposed))
         let duplicate = try #require(Samples.diveSiteVariants["duplicate"]?.site)
-        #expect(read(DiveSiteTexts.shared.status(site: duplicate)) == "Duplicate")
-        #expect(DiveSiteTexts.shared.offersOriginal(site: duplicate))
+        #expect(read(SiteTexts.shared.status(site: duplicate)) == "Duplicate")
+        #expect(SiteTexts.shared.offersOriginal(site: duplicate))
     }
 
     @Test func namesReadTheirLinesAndTheVoteATapSends() throws {

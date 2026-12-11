@@ -6,10 +6,10 @@ import Testing
 /// The dive site page in each of its sample states against their references (dive-sites/site-records, dive-sites/site-names,
 /// dev/ios-snapshot-tests), on the samples' clock. Snapshots run outside a session, so the map draws the site's outline as the line
 /// preview and loads no tiles (`\.liveMaps`); the samples hold no picture URLs, so pictures are their placeholders. Their words are
-/// `DiveSiteTextTests`'.
+/// `SiteTextTests`'.
 @MainActor
 @Suite(.enabled(if: Snapshots.comparesHere, Snapshots.skipped))
-struct DiveSiteSnapshotTests {
+struct SiteSnapshotTests {
     nonisolated private static let samples = ["loading", "failed", "loaded", "refreshing", "refreshFailed", "proposed"]
     nonisolated private static let variants = [
         "renamed", "votingUnavailable", "duplicate", "namesOpen", "aboutOpen", "noViewerDives", "noConditions", "noPhotos",
@@ -18,8 +18,8 @@ struct DiveSiteSnapshotTests {
     /// A phone's screen: the map filling it under the sheet headed by the sign, open halfway (ui/card-pages).
     private static let tall = CGSize(width: 393, height: 852)
 
-    private func page(_ state: DiveSiteState) -> some View {
-        NavigationStack { DiveSitePage(state: state) }.environment(\.clock, Samples.clock)
+    private func page(_ state: SiteState) -> some View {
+        NavigationStack { SitePage(state: state) }.environment(\.clock, Samples.clock)
     }
 
     @Test(arguments: samples)

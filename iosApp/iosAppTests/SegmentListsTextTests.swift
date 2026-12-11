@@ -106,10 +106,10 @@ struct SegmentListsTextTests {
         let state = try #require(Samples.diveSiteRegularsVariants["lastYear"])
         #expect(labels(state.periodChoice) == ["All time", "This year", "Last year"])
         #expect(read(state.periodChoice.label) == "Last year")
-        let entries = state.entries.items.compactMap { $0 as? DiveSiteRegularEntry }
-        #expect(entries.map { read(DiveSiteRegularsTexts.shared.visits(entry: $0)) } == ["31 dives", "17 dives"])
+        let entries = state.entries.items.compactMap { $0 as? SiteRegularEntry }
+        #expect(entries.map { read(SiteRegularsTexts.shared.visits(entry: $0)) } == ["31 dives", "17 dives"])
         #expect(entries.map { state.accents(entry: $0) } == [true, false])
-        #expect(read(DiveSiteRegularsTexts.shared.reached(entry: entries[0])) == "Reached May 20, 2026")
+        #expect(read(SiteRegularsTexts.shared.reached(entry: entries[0])) == "Reached May 20, 2026")
         #expect(state.viewerEntry?.rank == 12)
     }
 }

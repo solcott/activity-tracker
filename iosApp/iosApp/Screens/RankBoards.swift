@@ -2,7 +2,7 @@ import SwiftUI
 
 // The pieces of a ranked board (segments' leaderboards and Mayors, dive sites' Regulars) the three native boards share, as the shared
 // `RankBoards.kt` is. What each choice offers and says, and which ranks are accented, is Kotlin's (`BoardChoice`, `RankBoardTexts`,
-// `SegmentBoardTexts`, `DiveSiteRegularsTexts`, the states' getters).
+// `SegmentBoardTexts`, `SiteRegularsTexts`, the states' getters).
 
 /// A board's choices over its entries: the segmented one, when there is one, then the menus in a row that wraps, together in one of
 /// the list's status rows, so they read as part of the page and take one row's padding.

@@ -5,7 +5,7 @@ import SwiftUI
 /// sites as a segmented choice, the list's first row; in Athletes mode the system's search field over the matching accounts, a page at a time,
 /// under You follow and Others with their counts, each a `PersonRow` with its follow action (graph/people-lists), the recent searches
 /// (graph/recent-searches) or else the prompt while nothing is typed, and the message when nothing matched; in Segments mode the native segment browse (`SegmentBrowseView`), and in
-/// Dive sites mode the native dive site browse (`DiveSiteBrowseView`), each of which the host runs as a screen this page's record embeds, so what it opens goes on the Search tab. What it says that follows a rule is Kotlin's (`AthleteSearchTexts`), shared with the Compose page. The query, the mode
+/// Dive sites mode the native dive site browse (`SiteBrowseView`), each of which the host runs as a screen this page's record embeds, so what it opens goes on the Search tab. What it says that follows a rule is Kotlin's (`AthleteSearchTexts`), shared with the Compose page. The query, the mode
 /// and the results are the presenter's, so they are kept while the athlete visits other tabs.
 struct AthleteSearchView: View {
     let state: AthleteSearchState
@@ -40,8 +40,8 @@ struct AthleteSearchView: View {
             }
         case .DiveSites:
             browse {
-                EmbeddedScreenView($0, screen: DiveSiteBrowseScreen.shared) { (browse: DiveSiteBrowseState) in
-                    DiveSiteBrowseView(state: browse, memory: sitesMap)
+                EmbeddedScreenView($0, screen: SiteBrowseScreen.shared) { (browse: SiteBrowseState) in
+                    SiteBrowseView(state: browse, memory: sitesMap)
                 }
             }
         default:

@@ -122,13 +122,13 @@
         static var starredSegments: [String: StarredSegmentsState] { SegmentPackage.StarredSegmentsSamples.shared.all }
         static var segmentLeaderboard: [String: SegmentLeaderboardState] { SegmentPackage.SegmentLeaderboardSamples.shared.all }
         static var segmentMayors: [String: SegmentMayorsState] { SegmentPackage.SegmentMayorsSamples.shared.all }
-        static var diveSiteRegulars: [String: DiveSiteRegularsState] { DiveSitePackage.DiveSiteRegularsSamples.shared.all }
+        static var diveSiteRegulars: [String: SiteRegularsState] { SitePackage.SiteRegularsSamples.shared.all }
         static var starredSegmentsVariants: [String: StarredSegmentsState] { SegmentPackage.StarredSegmentsSamples.shared.variants }
         static var segmentLeaderboardVariants: [String: SegmentLeaderboardState] {
             SegmentPackage.SegmentLeaderboardSamples.shared.variants
         }
         static var segmentMayorsVariants: [String: SegmentMayorsState] { SegmentPackage.SegmentMayorsSamples.shared.variants }
-        static var diveSiteRegularsVariants: [String: DiveSiteRegularsState] { DiveSitePackage.DiveSiteRegularsSamples.shared.variants }
+        static var diveSiteRegularsVariants: [String: SiteRegularsState] { SitePackage.SiteRegularsSamples.shared.variants }
         /// Edit profile in each state it shows; states beyond content loading apart.
         static var editProfile: [String: EditProfileState] { ProfilePackage.EditProfileSamples.shared.all }
         static var editProfileVariants: [String: EditProfileState] { ProfilePackage.EditProfileSamples.shared.variants }
@@ -175,14 +175,14 @@
         static var athleteSearchVariants: [String: AthleteSearchState] { SearchPackage.AthleteSearchSamples.shared.variants }
         static var leftElsewhere: [String: LeftElsewhereState] { SettingsPackage.LeftElsewhereSamples.shared.all }
         /// The dive site page (ios-native-map) in each state it shows, states beyond content loading apart.
-        static var diveSite: [String: DiveSiteState] { DiveSitePackage.DiveSiteSamples.shared.all }
-        static var diveSiteVariants: [String: DiveSiteState] { DiveSitePackage.DiveSiteSamples.shared.variants }
+        static var diveSite: [String: SiteState] { SitePackage.SiteSamples.shared.all }
+        static var diveSiteVariants: [String: SiteState] { SitePackage.SiteSamples.shared.variants }
         /// The interactive maps (ios-native-interactive-maps): the enlarged segment map, segment browse and Accept invite, each in its
         /// shared samples and the states beyond content loading.
         static var segmentMap: [String: SegmentMapState] { SegmentPackage.SegmentMapSamples.shared.variants }
         static var segmentBrowse: [String: SegmentBrowseState] { SegmentPackage.SegmentBrowseSamples.shared.variants }
         static var path: [String: PathState] { SegmentPackage.PathSamples.shared.variants }
-        static var diveSiteBrowse: [String: DiveSiteBrowseState] { DiveSitePackage.DiveSiteBrowseSamples.shared.variants }
+        static var diveSiteBrowse: [String: SiteBrowseState] { SitePackage.SiteBrowseSamples.shared.variants }
         static var acceptInvite: [String: AcceptInviteState] { InvitesPackage.AcceptInviteSamples.shared.variants }
         /// The segment page (ios-native-charts) in each state it shows, states beyond content loading apart.
         static var segment: [String: SegmentState] { SegmentPackage.SegmentSamples.shared.all }
@@ -253,8 +253,8 @@
         static var editActivityVariants: [String: EditActivityState] { EditPackage.EditActivitySamples.shared.variants }
         static var manualActivity: [String: ManualActivityState] { RecordPackage.ManualActivitySamples.shared.all }
         static var manualActivityVariants: [String: ManualActivityState] { RecordPackage.ManualActivitySamples.shared.variants }
-        static var createDiveSite: [String: CreateDiveSiteState] { DiveSitePackage.CreateDiveSiteSamples.shared.all }
-        static var createDiveSiteVariants: [String: CreateDiveSiteState] { DiveSitePackage.CreateDiveSiteSamples.shared.variants }
+        static var createDiveSite: [String: CreateSiteState] { SitePackage.CreateSiteSamples.shared.all }
+        static var createDiveSiteVariants: [String: CreateSiteState] { SitePackage.CreateSiteSamples.shared.variants }
         /// Create segment (ios-native-create-segment) in each state it shows, states beyond content loading apart.
         static var createSegment: [String: CreateSegmentState] { SegmentPackage.CreateSegmentSamples.shared.all }
         static var createSegmentVariants: [String: CreateSegmentState] { SegmentPackage.CreateSegmentSamples.shared.variants }
