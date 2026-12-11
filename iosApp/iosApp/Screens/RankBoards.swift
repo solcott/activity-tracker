@@ -28,15 +28,24 @@ struct BoardFilters<Segments: View, Menus: View>: View {
     }
 }
 
-/// A board's choice as a segmented control of its options (All time, This year, This month), sending the option chosen.
-struct BoardSegments: View {
-    private let choice: BoardChoice
-    private let send: (String?) -> Void
+/// A view of one of a board's choices that sends the option chosen (`BoardSegments`, `BoardMenu`), made with the choice first.
+protocol BoardChoiceView: View {
+    var choice: BoardChoice { get }
+    var send: (String?) -> Void { get }
 
+    init(choice: BoardChoice, send: @escaping (String?) -> Void)
+}
+
+extension BoardChoiceView {
     init(_ choice: BoardChoice, send: @escaping (String?) -> Void) {
-        self.choice = choice
-        self.send = send
+        self.init(choice: choice, send: send)
     }
+}
+
+/// A board's choice as a segmented control of its options (All time, This year, This month), sending the option chosen.
+struct BoardSegments: BoardChoiceView {
+    let choice: BoardChoice
+    let send: (String?) -> Void
 
     var body: some View {
         let options = choice.options.elements(as: BoardOption.self)
@@ -88,14 +97,9 @@ extension View {
 
 /// A board's choice as a filter menu of its options, filled while it narrows the board, or its label alone when there is only one
 /// option (a segment with one type).
-struct BoardMenu: View {
-    private let choice: BoardChoice
-    private let send: (String?) -> Void
-
-    init(_ choice: BoardChoice, send: @escaping (String?) -> Void) {
-        self.choice = choice
-        self.send = send
-    }
+struct BoardMenu: BoardChoiceView {
+    let choice: BoardChoice
+    let send: (String?) -> Void
 
     var body: some View {
         let options = choice.options.elements(as: BoardOption.self)

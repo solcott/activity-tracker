@@ -208,11 +208,16 @@ struct SettingsView: View {
     }
 
     private func row(_ title: LocalizedStringResource, summary: (any AppText)? = nil, opens page: any SettingsPage) -> some View {
-        AppListRow(Text(title), summary: summary.map { Text($0) }, selected: layout.marks(page), opens: { open(page) })
+        listRow(Text(title), summary: summary, opens: page)
     }
 
     private func row(_ title: any AppText, summary: (any AppText)? = nil, opens page: any SettingsPage) -> some View {
-        AppListRow(Text(title), summary: summary.map { Text($0) }, selected: layout.marks(page), opens: { open(page) })
+        listRow(Text(title), summary: summary, opens: page)
+    }
+
+    /// A row titled `title` that opens `page`, marked while it's the page shown beside the list.
+    private func listRow(_ title: Text, summary: (any AppText)?, opens page: any SettingsPage) -> some View {
+        AppListRow(title, summary: summary.map { Text($0) }, selected: layout.marks(page), opens: { open(page) })
     }
 
     private func open(_ page: any SettingsPage) {
