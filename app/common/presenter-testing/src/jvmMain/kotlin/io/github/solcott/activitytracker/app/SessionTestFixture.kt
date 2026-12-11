@@ -51,6 +51,7 @@ import io.github.solcott.activitytracker.data.invites.ActivityInvitesRepository
 import io.github.solcott.activitytracker.data.moderation.ModerationRepository
 import io.github.solcott.activitytracker.data.profile.BlockRepository
 import io.github.solcott.activitytracker.data.profile.FollowRequestsRepository
+import io.github.solcott.activitytracker.data.profile.OrganizationRepository
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.recording.RecordFigureTiles
 import io.github.solcott.activitytracker.data.segments.GroupPrefsRepository
@@ -295,6 +296,9 @@ class SessionTestFixture {
     /** Whether the AppView lists Alice in a club (`club.getClubs`), which offers Show in club feeds. */
     var inAClub = false
 
+    /** Alice's `actor.organization` as her PDS holds it (clubs/organization-accounts): written by `putRecord`, gone with `deleteRecord`. */
+    var organizationRecord: String? = null
+
     /** Reads of her privacy zones fail, as offline. */
     var failZoneReads = false
 
@@ -387,6 +391,7 @@ class SessionTestFixture {
                             when (collection) {
                                 Nsid.FEED_ACTIVITY -> if (rkey in activityRecordsAt) activityRecordsAt[rkey] else activityRecord
                                 Nsid.FORMY_ACTIVITY -> formyRecords[rkey]
+                                Nsid.ACTOR_ORGANIZATION -> organizationRecord
                                 else -> profileRecord
                             }
                         if (collection != Nsid.FEED_ACTIVITY && collection != Nsid.FORMY_ACTIVITY) profileReads++
@@ -800,6 +805,7 @@ class SessionTestFixture {
                         if (input.getValue("collection").jsonPrimitive.content == Nsid.GEAR_ITEM) {
                             gear["repo"]?.remove(input.getValue("rkey").jsonPrimitive.content)
                         }
+                        if (input.getValue("collection").jsonPrimitive.content == Nsid.ACTOR_ORGANIZATION) organizationRecord = null
                         respond("{}", headers = json)
                     }
 
@@ -822,6 +828,9 @@ class SessionTestFixture {
                             if (input.getValue("collection").jsonPrimitive.content == Nsid.GEAR_ITEM) {
                                 gear.getOrPut("repo") { mutableMapOf() }[input.getValue("rkey").jsonPrimitive.content] =
                                     input.getValue("record").jsonObject
+                            }
+                            if (input.getValue("collection").jsonPrimitive.content == Nsid.ACTOR_ORGANIZATION) {
+                                organizationRecord = input.getValue("record").toString()
                             }
                             respond("""{"uri":"at://$did/x/y","cid":"bafyrec"}""", headers = json)
                         }
@@ -897,6 +906,8 @@ class SessionTestFixture {
         val sharePrefs: SharePrefsRepository,
         /** Alice's goals (goals/goals-page), over [servedGoals] and the outbox's goal saves. */
         val goals: GoalRepository,
+        /** Alice's organization declaration (clubs/organization-accounts), queued through the outbox. */
+        val organizations: OrganizationRepository,
     ) {
 
         /** The gear picker's producer, as Metro injects it into the record, manual entry, import and edit presenters. */
@@ -1026,6 +1037,7 @@ class SessionTestFixture {
             testClubModerationRepository(session, http, sessions = clubSessions, clubs = clubs),
             SharePrefsRepository(clients, Clock.System, zones.selfRecords, zones.formy),
             GoalRepository(clients, Clock.System, zones.goalSaves),
+            OrganizationRepository(clients, zones.writer, zones.outbox, Clock.System),
         )
     }
 

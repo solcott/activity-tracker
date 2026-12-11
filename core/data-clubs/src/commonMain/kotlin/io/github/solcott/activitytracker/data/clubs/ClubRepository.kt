@@ -44,11 +44,13 @@ import io.github.solcott.activitytracker.lexicon.app.GetClubViews
 import io.github.solcott.activitytracker.lexicon.app.GetClubs
 import io.github.solcott.activitytracker.lexicon.app.GetMembers
 import io.github.solcott.activitytracker.lexicon.app.GetProfile
+import io.github.solcott.activitytracker.lexicon.app.GrantRole
 import io.github.solcott.activitytracker.lexicon.app.NotifyClub
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SearchClubs
 import io.github.solcott.activitytracker.lexicon.app.SearchPlaces
 import io.github.solcott.activitytracker.lexicon.app.clampText
+import io.github.solcott.activitytracker.lexicon.app.jurisdictionFits
 import io.github.solcott.activitytracker.lexicon.app.textsFit
 import io.github.solcott.activitytracker.lexicon.atgrp.ASSIGN_ALL
 import io.github.solcott.activitytracker.lexicon.atgrp.AboutRecord
@@ -152,11 +154,20 @@ data class StewardshipApplicationDraft(
     val contact: String,
     val area: ClubArea? = null,
     val subjects: List<AtUri> = emptyList(),
+    /** A land manager's jurisdiction ("Salt Lake County"), which it applies for in place of trails (clubs/organization-accounts). */
+    val jurisdiction: String? = null,
 ) {
-    /** Whether Submit is offered: trails or an area, and each text within the lexicon's limits and not blank. */
+    /** The role asked for: a land manager's when it names a jurisdiction, else a steward's. */
+    val role: String
+        get() = if (jurisdiction != null) GrantRole.LAND_MANAGER else GrantRole.STEWARD
+
+    /**
+     * Whether Submit is offered: a land manager's jurisdiction, or trails or an area; and each text within the lexicon's limits and not
+     * blank.
+     */
     val isValid: Boolean
         get() =
-            (subjects.isNotEmpty() || area != null) &&
+            (jurisdiction?.let(ClubStewardshipApplicationRecord::jurisdictionFits) ?: (subjects.isNotEmpty() || area != null)) &&
                 subjects.size <= ClubStewardshipApplicationRecord.MAX_SUBJECTS &&
                 ClubStewardshipApplicationRecord.textsFit(about, relationship, contact)
 }
@@ -528,6 +539,21 @@ class ClubRepository(
     suspend fun setProfile(club: Did, profile: ClubProfileRecord) =
         putAsClub(club, spaceOf(club, Nsid.SPACE_CLUB), Nsid.CLUB_PROFILE, SELF, ClubProfileRecord.serializer(), profile)
 
+    /**
+     * Names [org] as the organization account [club] is staff of in its profile (clubs/organization-accounts), or, with null, names none;
+     * the link counts once the account's own record names the club too. Leaves a club with no profile, or one already saying so, as it is.
+     */
+    suspend fun nameOrganization(club: Did, org: Did?) {
+        val profile = editableProfile(club).profile ?: return
+        if (profile.org != org) setProfile(club, profile.copy(org = org))
+    }
+
+    /** Stops [club]'s profile naming [org], when it does: the organization chose another club or none. */
+    suspend fun unnameOrganization(club: Did, org: Did) {
+        val profile = editableProfile(club).profile ?: return
+        if (profile.org == org) setProfile(club, profile.copy(org = null))
+    }
+
     suspend fun setRole(club: Did, key: String, role: RoleRecord) =
         putAsClub(club, spaceOf(club, Nsid.ATGRP_MEMBERS), Nsid.ATGRP_ROLE, key, RoleRecord.serializer(), role)
 
@@ -835,6 +861,8 @@ class ClubRepository(
                 createdAt = clock.now(),
                 area = application.area,
                 subjects = application.subjects,
+                role = application.role,
+                jurisdiction = application.jurisdiction?.trim(),
             )
         putAsClub(club, space, Nsid.CLUB_STEWARDSHIP_APPLICATION, SELF, ClubStewardshipApplicationRecord.serializer(), record)
         runSuspendCatching { notifyAsClub(club) }

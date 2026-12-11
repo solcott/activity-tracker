@@ -61,6 +61,18 @@ class ClubTrailRepository(private val clients: SessionClients, private val sessi
     }
 
     /**
+     * [club]'s latest trail updates (clubs/organization-accounts): its trails and segments that have one, newest first, at most [limit]; an
+     * organization's page shows its linked club's. Fails with `NotSteward` while the club isn't an approved steward.
+     */
+    suspend fun latestUpdates(club: Did, limit: Int): List<ClubTrailView> =
+        clients.appView
+            .query(GetClubTrails.method, GetClubTrails.Params(club))
+            .trails
+            .filter { it.updatedAt != null }
+            .sortedByDescending { it.updatedAt }
+            .take(limit)
+
+    /**
      * Whether [club] has its trails space, asked as the club at its own host: the athlete's PDS would want a read grant for the club's
      * space that only the club's session holds, and refuse the athlete's own as a missing scope.
      */
