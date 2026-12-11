@@ -12,7 +12,7 @@ The app shells' redesign (`.impeccable/surfaces/app-shells-dusk-dock.md`) and th
 
 | # | Change | Needs | Why here |
 |---|---|---|---|
-| A1 | `athlete-week-summary` | `club-goals` merged | Everything below reads the week. It moves goals' This week onto the shared summary, so it waits for `club-goals`, which is editing goals now. |
+| A1 | `athlete-week-summary` | none | Everything below reads the week. It touches no goals code (goals keep the AppView's per-goal progress), so it can start now, beside `club-goals`. |
 | A2 | `app-shell-foundation` | A1 | The shared colours, the Your week card, Add in the shell and the avatar, before any platform draws them. |
 | A3 | `android-shell-bar`, `ios-shell-dock`, `desktop-shell-dock` | A2 | One per platform. They don't share files, so they can run side by side. |
 | A4 | `feed-side-column` | A3 | Lays the wide feed's column beside the finished navigation, on every platform. |
@@ -58,12 +58,12 @@ Clubs, and the organization kinds built on the archived `add-organization-accoun
 | D2 | `add-outside-verifications-and-reserved-names` | none | Reserves names before more organization kinds arrive, and honours Bluesky's verifications. |
 | D3 | `add-delegated-verifiers` | D2 | Governing bodies vouch for their teams, on D2's trusted-verifier table. |
 | D4 | `add-brand-accounts` | D2 | Brands are the most impersonated accounts, so name reservations come first. |
-| D5 | `add-race-organizers` | D1, D3 | Races are club events (D1 is editing club pages now). Its open policy question depends on D3. |
+| D5 | `add-race-organizers` | D1, D3 | Races are club events, and D1 is editing club pages now. Its open policy question depends on D3. |
 
 ## Suggested next starts
 
-Once the two changes in progress land:
-1. `athlete-week-summary` (A1, after `club-goals`), then `app-shell-foundation`.
+Can start now or once the two changes in progress land:
+1. `athlete-week-summary` (A1, can start now), then `app-shell-foundation`.
 2. `cave-dive-sites` (B2, after `peaks-and-passes`).
 3. `add-outside-verifications-and-reserved-names` (D2, now or after `club-goals`).
 4. `noaa-wrecks` and `winter-trails` are small, with nothing to wait for. Good gap fillers.
