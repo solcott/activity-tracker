@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.app.activitylist.ActivityCardContent
 import io.github.solcott.activitytracker.app.icon.SportIconNames
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.GoalMetText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.StartText
 import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
@@ -16,18 +17,20 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.TimeZone
 
-/** What a [LogbookStory] item names: the segment PRs, the segments ridden, or who it was done with. */
+/** What a [LogbookStory] item names: the segment PRs, the segments ridden, who it was done with, or a goal it met. */
 enum class LogbookStoryKind {
     Prs,
     Segments,
     With,
+    GoalMet,
 }
 
 /**
  * An item of the logbook panel's story line (feed/activity-page-layout): its [kind], its [text] ("2 PRs") and the [jump] key of the page's
- * item it scrolls to ([PageJump.SEGMENTS], [PageJump.GROUP]). A class so Swift can read a list of them.
+ * item it scrolls to ([PageJump.SEGMENTS], [PageJump.GROUP]), or none for an item that only says something (a met goal). A class so Swift
+ * can read a list of them.
  */
-@Immutable class LogbookStory(val kind: LogbookStoryKind, val text: AppText, val jump: String)
+@Immutable class LogbookStory(val kind: LogbookStoryKind, val text: AppText, val jump: String?)
 
 /**
  * The activity page's logbook panel (feed/activity-page-layout, DESIGN.md "Logbook panel"), chosen once for both UIs: the kicker naming the
@@ -96,7 +99,8 @@ object LogbookTexts {
 
     /**
      * The story line: the segment PRs it holds ("2 PRs"), the segments it has efforts on ("4 segments"), and who it was with as the feed
-     * card says ("with Bob", "with Bob and 2 others"), each left out with nothing to name.
+     * card says ("with Bob", "with Bob and 2 others"), then each goal it met ("Weekly distance goal met", goals/goal-met-marks), which
+     * scrolls nowhere; each left out with nothing to name.
      */
     fun story(page: ActivityDetailPage): ImmutableList<LogbookStory> {
         val efforts = page.segments.flatMap { group -> group.rows.map { it.effort } }
@@ -108,6 +112,7 @@ object LogbookTexts {
                 add(LogbookStory(LogbookStoryKind.Segments, AppText.count("logbook_segments", segments), PageJump.SEGMENTS))
             }
             ActivityCardContent.togetherWith(page.partners)?.let { add(LogbookStory(LogbookStoryKind.With, it, PageJump.GROUP)) }
+            page.activity.goalsMet.orEmpty().forEach { add(LogbookStory(LogbookStoryKind.GoalMet, GoalMetText.of(it), jump = null)) }
         }
             .toImmutableList()
     }

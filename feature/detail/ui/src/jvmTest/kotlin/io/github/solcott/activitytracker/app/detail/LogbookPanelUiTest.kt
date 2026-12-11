@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.app.detail
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -53,5 +54,12 @@ class LogbookPanelUiTest {
         // The panel has scrolled away and the effort's row is in view.
         onNodeWithText("Ridge Trail").assertIsDisplayed()
         onNodeWithTag(LogbookTags.TITLE).assertIsNotDisplayed()
+    }
+
+    @Test
+    fun aMetGoalIsSaidAndNotTappable() = runComposeUiTest {
+        setContent { AppPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("metGoal")) } }
+        onNodeWithText("Weekly distance goal met").assertIsDisplayed().assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))
+        onNodeWithText("1 PR").assert(SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick))
     }
 }

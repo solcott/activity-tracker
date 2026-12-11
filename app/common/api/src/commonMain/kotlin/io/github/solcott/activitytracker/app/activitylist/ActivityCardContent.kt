@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.CardStatsText
 import io.github.solcott.activitytracker.app.text.DateText
+import io.github.solcott.activitytracker.app.text.GoalMetText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.LabeledText
 import io.github.solcott.activitytracker.app.text.StartText
@@ -243,6 +244,12 @@ class ActivityCardContent(val activity: ActivityView, val isOwn: Boolean) {
 
     /** Its figures in [units] (`CardStatsText`). */
     fun stats(units: UnitSystem): List<LabeledText> = CardStatsText.of(record, units)
+
+    /**
+     * The line after the figures naming the goals it met (goals/goal-met-marks): one mark's words ("Weekly distance goal met"), "2 goals
+     * met" for more, or none. Drawn in ink with the flag, never in the kudos colour.
+     */
+    fun goalsMet(): AppText? = GoalMetText.line(activity.goalsMet)
 
     /** On the owner's own, each detail category stored narrower than the activity, as its lock reads; none for anyone else's. */
     fun locks(): List<LockLine> = if (isOwn) locksOf(narrowerCategories(activity)) else emptyList()

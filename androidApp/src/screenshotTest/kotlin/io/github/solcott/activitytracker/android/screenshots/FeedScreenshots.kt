@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.android.screenshots
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import com.android.tools.screenshot.PreviewTest
 import io.github.solcott.activitytracker.app.feed.FeedSamples
@@ -30,4 +31,12 @@ class FeedStates : OtherSamples<FeedState>(FeedSamples.all)
 @Composable
 private fun FeedGoals() {
     ScreenPreview { FeedUi(FeedSamples.variants.getValue("goals")) }
+}
+
+/** Cards that met goals: one names it, two are counted (goals/goal-met-marks). */
+@PreviewTest
+@Preview(name = "tallPhone", widthDp = 400, heightDp = 1_100, device = SCREENSHOT_DEVICE)
+@Composable
+private fun FeedGoalsMet() {
+    ScreenPreview { FeedUi(FeedSamples.variants.getValue("goalsMet")) }
 }

@@ -241,7 +241,8 @@ private struct ColumnRules: View {
     }
 }
 
-/// The story under a dashed rule: each item an icon and its text, a button scrolling to its section; a PR's trophy in the like colour.
+/// The story under a dashed rule: each item an icon and its text, a button scrolling to its section; a PR's trophy in the like colour. A
+/// met goal, with nowhere to scroll, is its flag and text alone.
 private struct LogbookStoryLine: View {
     let story: [LogbookStory]
     let jump: (String) -> Void
@@ -262,27 +263,36 @@ private struct LogbookStoryLine: View {
 
     private var items: some View {
         ForEach(Array(story.enumerated()), id: \.offset) { _, item in
-            Button {
-                jump(item.jump)
-            } label: {
-                HStack(spacing: 6) {
-                    icon(item.kind)
-                    Text(item.text)
+            if let target = item.jump {
+                Button {
+                    jump(target)
+                } label: {
+                    label(item)
                 }
-                .font(.footnote.weight(.medium))
-                .fixedSize()
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
+                .buttonStyle(.borderless)
+                .tint(Color(.label))
+            } else {
+                label(item).foregroundStyle(Color(.label))
             }
-            .buttonStyle(.borderless)
-            .tint(Color(.label))
         }
+    }
+
+    private func label(_ item: LogbookStory) -> some View {
+        HStack(spacing: 6) {
+            icon(item.kind)
+            Text(item.text)
+        }
+        .font(.footnote.weight(.medium))
+        .fixedSize()
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
     }
 
     @ViewBuilder private func icon(_ kind: LogbookStoryKind) -> some View {
         switch kind {
         case .Prs: Image(.trophy).foregroundStyle(Color(.like))
         case .Segments: Image(.segment)
+        case .GoalMet: Image(.goalMet)
         default: Image(.people)
         }
     }

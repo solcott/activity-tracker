@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.data.moderation.BlurReason
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.CardPreview
+import io.github.solcott.activitytracker.lexicon.app.GoalMet
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -54,6 +55,15 @@ class ActivityCardContentTest {
         val shared = fakeSharedActivity(dateOnly = true)
         val start = card(shared).start(Fixed.NOW, TimeZone.of("America/Denver"))
         assertEquals(DateText.of(shared.record.startedAt.toLocalDateTime(TimeZone.UTC).date), start)
+    }
+
+    @Test
+    fun oneMetGoalIsNamedAndMoreAreCounted() {
+        val weekly = GoalMet(kind = "volume", measure = "distance", every = "week")
+        assertNull(card(ActivityCardSamples.ride).goalsMet())
+        assertEquals(AppText.named("goal_met_week_distance"), card(ActivityCardSamples.ride.copy(goalsMet = listOf(weekly))).goalsMet())
+        val two = ActivityCardSamples.ride.copy(goalsMet = listOf(weekly, GoalMet(kind = "sessions", every = "month")))
+        assertEquals(AppText.count("goal_met_count", 2), card(two).goalsMet())
     }
 
     @Test

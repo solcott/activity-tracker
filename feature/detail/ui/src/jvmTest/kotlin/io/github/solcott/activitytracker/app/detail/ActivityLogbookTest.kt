@@ -78,6 +78,14 @@ class ActivityLogbookTest {
     }
 
     @Test
+    fun aRunThatMetAGoalSaysSoLastAndScrollsNowhere() {
+        val story = LogbookTexts.story(ActivityDetailSamples.variants.getValue("metGoal").content.data!!)
+        assertEquals(listOf(LogbookStoryKind.Prs, LogbookStoryKind.Segments, LogbookStoryKind.GoalMet), story.map { it.kind })
+        assertEquals(AppText.named("goal_met_week_distance"), story.last().text)
+        assertNull(story.last().jump)
+    }
+
+    @Test
     fun aSoloRunWithNoEffortsHasNoStory() {
         val solo = page.copy(segments = persistentListOf(), partners = persistentListOf())
         assertTrue(LogbookTexts.story(solo).isEmpty())

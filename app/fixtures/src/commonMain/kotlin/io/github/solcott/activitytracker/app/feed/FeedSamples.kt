@@ -23,6 +23,7 @@ import io.github.solcott.activitytracker.app.report.Reporting
 import io.github.solcott.activitytracker.data.activity.UploadSummary
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.CardRoute
+import io.github.solcott.activitytracker.lexicon.app.GoalMet
 import io.github.solcott.activitytracker.lexicon.app.ImportCardView
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.SportCount
@@ -36,6 +37,8 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
 object FeedSamples {
+    private val weeklyDistance = GoalMet(kind = "volume", measure = "distance", every = "week")
+
     val activities: ImmutableList<ActivityView> =
         persistentListOf(
             // Done with Carol (feed/group-activities).
@@ -218,6 +221,16 @@ object FeedSamples {
         get() =
             mapOf(
                 "mine" to loaded.copy(scope = FeedScope.Mine),
+                // A run that met one goal, and one that met two (goals/goal-met-marks).
+                "goalsMet" to
+                    state(
+                        ContentStates.loaded(
+                            persistentListOf(
+                                activities[1].copy(goalsMet = listOf(weeklyDistance)),
+                                activities[0].copy(goalsMet = listOf(weeklyDistance, GoalMet(kind = "sessions", every = "month"))),
+                            ),
+                        ),
+                    ),
                 // The athlete's goals in progress as tiles at the head of their Following feed (goals/goals-page).
                 "goals" to loaded.copy(goals = goalGlance()),
                 // The filter of the bar's own narrowed sample, which the native snapshots draw over it.

@@ -27,6 +27,7 @@ import io.github.solcott.activitytracker.data.training.ZoneName
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.GoalMet
 import io.github.solcott.activitytracker.lexicon.app.LabelView
 import io.github.solcott.activitytracker.lexicon.app.MemberView
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
@@ -575,7 +576,8 @@ object ActivityDetailSamples {
 
     /**
      * States beyond content loading, each on its own: the owner's ride with every card, a run's pace card, the owner missing zones, likes
-     * shown, a combine suggestion, a hidden activity, a ride with nested segment efforts and lifts, and one with no cards at all.
+     * shown, a run that met a goal, a combine suggestion, a hidden activity, a ride with nested segment efforts and lifts, and one with no
+     * cards at all.
      */
     val variants: Map<String, ActivityDetailState>
         get() {
@@ -596,6 +598,18 @@ object ActivityDetailSamples {
                             canAddPeople = true,
                             zoneAdded = true,
                             visibilityWaiting = true,
+                        ),
+                    ),
+                // A run with one PR that met its athlete's weekly distance goal (goals/goal-met-marks).
+                "metGoal" to
+                    state(
+                        page.copy(
+                            activity =
+                                fakeActivity("3krun", record = fakeActivityRecord(sport = Sport.RUN, title = "Long run"))
+                                    .copy(goalsMet = listOf(GoalMet(kind = "volume", measure = "distance", every = "week"))),
+                            page = runPage,
+                            segments = groupEfforts(listOf(fakeEffort(activity = activity.uri, best = true))),
+                            partners = persistentListOf(),
                         ),
                     ),
                 "run" to

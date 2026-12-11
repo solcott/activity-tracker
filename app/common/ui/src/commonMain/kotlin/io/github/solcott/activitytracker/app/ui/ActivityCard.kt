@@ -106,6 +106,7 @@ fun ActivityCard(
                     Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 StatsRow(content.stats(units).stats(), Modifier.padding(top = 4.dp))
+                content.goalsMet()?.let { GoalsMetLine(it.string()) }
                 if (isOwn) CategoryLocks(remember(activity) { narrowerCategories(activity) })
                 if (content.previewBelow) CardPreviewBody(content)
             }
@@ -303,3 +304,16 @@ private val WIDE_CARD = 480.dp
 
 /** Between the mosaic's tiles on a card, where they sit flush to its edges. */
 private val HEAD_GAP = 4.dp
+
+/** The goals the activity met (goals/goal-met-marks): the flag and its words, in ink, never the kudos colour. */
+@Composable
+private fun GoalsMetLine(text: String) {
+    Row(
+        Modifier.testTag(TestTags.CARD_GOALS_MET),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PlatformIcon(AppIcon.GoalMet, null, size = 16.dp, tint = MaterialTheme.colorScheme.onSurface)
+        Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
+    }
+}

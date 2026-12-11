@@ -235,9 +235,11 @@ private fun Story(story: ImmutableList<LogbookStory>, onJump: (String) -> Unit) 
                         LogbookStoryKind.Prs -> AppIcon.Trophy
                         LogbookStoryKind.Segments -> AppIcon.Segment
                         LogbookStoryKind.With -> AppIcon.People
+                        LogbookStoryKind.GoalMet -> AppIcon.GoalMet
                     }
+                val jump = item.jump
                 Row(
-                    Modifier.minimumInteractiveComponentSize().quietLink { onJump(item.jump) },
+                    Modifier.minimumInteractiveComponentSize().then(if (jump != null) Modifier.quietLink { onJump(jump) } else Modifier),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

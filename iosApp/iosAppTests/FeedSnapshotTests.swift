@@ -16,7 +16,7 @@ struct FeedSnapshotTests {
         "quotes", "askingGroups", "days",
     ]
     nonisolated private static let variants = [
-        "mine", "emptyFiltered", "emptyManualOnly", "askingSegments", "actionFailed", "pausedTomorrow", "goals",
+        "mine", "emptyFiltered", "emptyManualOnly", "askingSegments", "actionFailed", "pausedTomorrow", "goals", "goalsMet",
     ]
 
     @Test(arguments: samples + variants)

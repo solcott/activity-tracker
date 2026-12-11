@@ -52,6 +52,15 @@ struct ActivityCardView: View {
                 Text(verbatim: about).font(.subheadline).lineLimit(2)
             }
             FigureRow.card(content.stats(units: stats.units)).padding(.top, 4)
+            if let met = content.goalsMet() {
+                // The goals it met, in ink with the flag, never the like colour (goals/goal-met-marks).
+                HStack(spacing: 6) {
+                    Image(.goalMet)
+                    Text(met)
+                }
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(Color(.label))
+            }
             locks
             if content.previewBelow {
                 CardPreviewBody(content: content)

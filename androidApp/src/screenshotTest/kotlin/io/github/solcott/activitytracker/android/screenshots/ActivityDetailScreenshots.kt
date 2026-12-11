@@ -65,3 +65,11 @@ private fun ActivityDetailShared() {
 private fun ActivityDetailOwnShared() {
     ScreenPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("ownShared")) }
 }
+
+/** A run that met a goal: the logbook says so last, with nowhere to jump (goals/goal-met-marks). */
+@PreviewTest
+@Preview(name = "tallPhone", widthDp = 400, heightDp = 1_400, device = SCREENSHOT_DEVICE)
+@Composable
+private fun ActivityDetailMetGoal() {
+    ScreenPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("metGoal")) }
+}
