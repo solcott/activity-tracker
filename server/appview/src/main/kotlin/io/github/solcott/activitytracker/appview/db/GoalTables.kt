@@ -63,5 +63,41 @@ object GoalMetMarks : Table("goal_met_marks") {
     val kind = varchar("goal_kind", 32)
     val measure = varchar("goal_measure", 32).nullable()
     val every = varchar("goal_every", 16).nullable()
+    /** A mark goal's subject: `segmentTime` or `distanceTime` (goals/goal-marks). */
+    val subject = varchar("goal_subject", 32).nullable()
     override val primaryKey = PrimaryKey(goalUri, periodStart)
+}
+
+/**
+ * An activity's best times over the standard distances (goals/goal-marks), from the record that lists them ([listedIn]: its activity
+ * record, [SOURCE_RECORD], or a details record, [SOURCE_DETAILS]) at [origin], served at [visibility], that record's tier, so a Pace/Speed
+ * narrower than the activity keeps them at the narrower tier only. Counted only through mark progress, never served as rows.
+ */
+object ActivityBestEfforts : Table("activity_best_efforts"), ActivityTierRow, PlacedRow {
+    override val activityUri = varchar("activity_uri", 512)
+    override val origin = varchar("origin", 512)
+    val listedIn = varchar("listed_in", 16)
+    val distance = integer("distance_m")
+    val seconds = integer("seconds")
+    override val authorDid = varchar("author_did", 255)
+    override val visibility = varchar("visibility", 16)
+    override val primaryKey = PrimaryKey(activityUri, origin, listedIn, distance)
+
+    const val SOURCE_RECORD = "record"
+    const val SOURCE_DETAILS = "details"
+}
+
+/**
+ * An athlete's FTP entries (goals/goal-marks): from their public profile's training at origin `repo`, and from each tier space's
+ * `actor.privateDetails` at that space, its FTP entries alone. Served only through an FTP mark's progress, to viewers [visibility] admits.
+ */
+object AthleteFtp : Table("athlete_ftp") {
+    val authorDid = varchar("author_did", 255)
+    val origin = varchar("origin", 512)
+    val position = integer("sort_index")
+    val watts = integer("watts")
+    /** Epoch milliseconds. */
+    val setAt = long("set_at")
+    val visibility = varchar("visibility", 16)
+    override val primaryKey = PrimaryKey(authorDid, origin, position)
 }

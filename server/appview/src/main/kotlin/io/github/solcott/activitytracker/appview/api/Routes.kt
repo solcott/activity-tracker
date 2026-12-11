@@ -69,6 +69,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetGoals
 import io.github.solcott.activitytracker.lexicon.app.GetHandoffs
 import io.github.solcott.activitytracker.lexicon.app.GetImportBatch
 import io.github.solcott.activitytracker.lexicon.app.GetLikes
+import io.github.solcott.activitytracker.lexicon.app.GetMarkPreview
 import io.github.solcott.activitytracker.lexicon.app.GetMembers
 import io.github.solcott.activitytracker.lexicon.app.GetModerationRole
 import io.github.solcott.activitytracker.lexicon.app.GetMutes
@@ -227,6 +228,7 @@ fun Route.goalRoutes(goals: GoalViews, verifier: ServiceAuthVerifier) {
     xrpcViewerQuery(GetGoals.method, verifier) { params, viewer -> goals.goals(viewer, params) }
     xrpcViewerQuery(GetGoal.method, verifier) { params, viewer -> goals.goal(viewer, params) }
     xrpcViewerQuery(GetGoalHistoryPreview.method, verifier) { params, viewer -> goals.historyPreview(viewer, params) }
+    xrpcViewerQuery(GetMarkPreview.method, verifier) { params, viewer -> goals.markPreview(viewer, params) }
 }
 
 /** Places by name for a club's home ([PlaceSearchViews], design D10), asked of the AppView's geocoder for the caller. */

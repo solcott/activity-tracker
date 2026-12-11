@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubStatSport
 import io.github.solcott.activitytracker.lexicon.app.GetGoal
 import io.github.solcott.activitytracker.lexicon.app.GetGoalHistoryPreview
 import io.github.solcott.activitytracker.lexicon.app.GetGoals
+import io.github.solcott.activitytracker.lexicon.app.GetMarkPreview
 import io.github.solcott.activitytracker.lexicon.app.GoalDay
 import io.github.solcott.activitytracker.lexicon.app.GoalEventTry
 import io.github.solcott.activitytracker.lexicon.app.GoalEvery
@@ -26,9 +27,11 @@ import io.github.solcott.activitytracker.lexicon.app.GoalProgress
 import io.github.solcott.activitytracker.lexicon.app.GoalRecord
 import io.github.solcott.activitytracker.lexicon.app.GoalState
 import io.github.solcott.activitytracker.lexicon.app.GoalView
+import io.github.solcott.activitytracker.lexicon.app.MarkSubject
 import io.github.solcott.activitytracker.lexicon.app.goalDate
 import io.github.solcott.activitytracker.lexicon.app.goalPeriodStart
 import io.github.solcott.activitytracker.lexicon.app.known
+import io.github.solcott.activitytracker.lexicon.app.markLowerIsBetter
 import io.github.solcott.activitytracker.lexicon.app.of
 import io.github.solcott.activitytracker.lexicon.app.pauseOn
 import io.ktor.http.HttpStatusCode
@@ -65,7 +68,8 @@ import org.jetbrains.exposed.v1.jdbc.selectAll
  * activity, totalled live from `activities` as gear usage is. The figures goals total (distance, moving time, elevation gain) are core
  * fields, at the activity's own tier, so an activity the viewer may see is one whose figures they may see. Which activities counted is
  * never served to anyone but the athlete (`countedDays`), nor a pause's note, nor which activity shows a met mark (`metBy`). What goals
- * store and serve to whom, met marks included: `privacy-model.md`'s Goals.
+ * store and serve to whom, met marks included: `privacy-model.md`'s Goals. A mark goal counts the viewer's view of segment efforts,
+ * `activity_best_efforts` and `athlete_ftp` ([markAttempts], goals/goal-marks), served as dates and values alone.
  */
 class GoalViews(private val db: Database, private val clock: Clock = Clock.System) {
     /** [GetGoals]: the athlete's goals the viewer may see, current ones first. */
@@ -122,6 +126,19 @@ class GoalViews(private val db: Database, private val clock: Clock = Clock.Syste
         GetGoalHistoryPreview.Output(GoalProgress.history(params.every, today, count, days))
     }
 
+    /**
+     * [GetMarkPreview]: for the viewer's own mark form alone (goals/goal-marks), their all-time best for the subject, the latest entry for
+     * an FTP, and the segments they have efforts on. Every figure is the viewer's own, read as they see it.
+     */
+    suspend fun markPreview(viewer: Did, params: GetMarkPreview.Params): GetMarkPreview.Output = db.tx {
+        if (params.subject !in MarkSubject.all) invalidRequest("Unknown subject: ${params.subject}")
+        val tries = markAttempts(viewer.value, viewer, params.subject, params.segment?.value, params.distance, since = null)
+        val best =
+            if (markLowerIsBetter(params.subject)) tries.minOfOrNull { it.value }
+            else tries.maxWithOrNull(compareBy({ it.day }, { it.value }))?.value
+        GetMarkPreview.Output(segments = segmentsWithEfforts(viewer), best = best?.coerceAtMost(Int.MAX_VALUE.toLong())?.toInt())
+    }
+
     private fun JdbcTransaction.viewsOf(rows: List<ResultRow>, viewer: Did, today: LocalDate): List<GoalView> {
         val progress = progressOf(rows, viewer, today)
         // A viewer reads one athlete's goals at a time, so they're the athlete's own for all of them or none.
@@ -134,20 +151,22 @@ class GoalViews(private val db: Database, private val clock: Clock = Clock.Syste
     private fun JdbcTransaction.progressOf(rows: List<ResultRow>, viewer: Did, today: LocalDate): Map<String, GoalProgress> {
         val records = rows.associate { it[Goals.uri] to it.goalRecord() }
         val author = rows.firstOrNull()?.get(Goals.authorDid) ?: return emptyMap()
-        val counting = records.values.filter { it.known && it.kind != GoalKind.EVENT }
+        val counting = records.values.filter { it.known && it.kind != GoalKind.EVENT && it.kind != GoalKind.MARK }
         val since = counting.minOfOrNull { firstCountedDay(it) }
         val totals = since?.let { dayTotals(author, viewer, it, today) }.orEmpty()
         return records.mapValues { (_, record) ->
             val sports = record.sports.orEmpty().toSet()
+            val mark = record.mark
             if (record.kind == GoalKind.EVENT && record.known) {
                 GoalProgress(record, today, emptyMap(), eventTries(author, viewer, record, today))
+            } else if (record.kind == GoalKind.MARK && record.known && mark != null) {
+                // A mark's attempts carry no activity URI when served: only their dates and values (goals/goal-marks).
+                GoalProgress(record, today, emptyMap(), attempts = markAttempts(author, viewer, mark, firstCountedDay(record)))
             } else {
                 GoalProgress(record, today, totals.daysFor(record.kind, record.measure, sports))
             }
         }
     }
-
-    private fun counted(author: String, viewer: Did): Op<Boolean> = goalCounted(author, viewer)
 
     /** [author]'s counted activities from [since] to [until], totalled per local start date and activity type. */
     private fun JdbcTransaction.dayTotals(author: String, viewer: Did, since: LocalDate, until: LocalDate): List<DayTotal> {
@@ -157,7 +176,7 @@ class GoalViews(private val db: Database, private val clock: Clock = Clock.Syste
         val gain = Activities.elevationGain.sum()
         return Activities.select(Activities.startedOn, Activities.sport, Activities.subSport, count, distance, moving, gain)
             .where {
-                counted(author, viewer) and
+                goalCounted(author, viewer) and
                     (Activities.startedOn greaterEq since.toEpochDays()) and
                     (Activities.startedOn lessEq until.toEpochDays())
             }
@@ -180,7 +199,7 @@ class GoalViews(private val db: Database, private val clock: Clock = Clock.Syste
         val date = goalDate(record.event?.date)?.takeIf { it <= today } ?: return emptyList()
         val sport = record.sports?.firstOrNull()
         return Activities.select(Activities.sport, Activities.subSport, Activities.distance, Activities.elapsedTime)
-            .where { counted(author, viewer) and (Activities.startedOn eq date.toEpochDays()) }
+            .where { goalCounted(author, viewer) and (Activities.startedOn eq date.toEpochDays()) }
             .filter { sport == null || ClubStatSport.of(it[Activities.sport], it[Activities.subSport]) == sport }
             .map { GoalEventTry(it[Activities.distance], it[Activities.elapsedTime]) }
     }
@@ -294,11 +313,16 @@ internal fun JdbcTransaction.goalMetMarksOf(activities: List<String>): Map<Strin
     if (activities.isEmpty()) {
         emptyMap()
     } else {
-        GoalMetMarks.select(GoalMetMarks.activityUri, GoalMetMarks.kind, GoalMetMarks.measure, GoalMetMarks.every)
+        GoalMetMarks.select(GoalMetMarks.activityUri, GoalMetMarks.kind, GoalMetMarks.measure, GoalMetMarks.every, GoalMetMarks.subject)
             .where { GoalMetMarks.activityUri inList activities }
             .orderBy(GoalMetMarks.periodStart to SortOrder.ASC, GoalMetMarks.goalUri to SortOrder.ASC)
             .groupBy({ it[GoalMetMarks.activityUri] }) {
-                GoalMet(kind = it[GoalMetMarks.kind], measure = it[GoalMetMarks.measure], every = it[GoalMetMarks.every])
+                GoalMet(
+                    kind = it[GoalMetMarks.kind],
+                    measure = it[GoalMetMarks.measure],
+                    every = it[GoalMetMarks.every],
+                    subject = it[GoalMetMarks.subject],
+                )
             }
             .mapValues { (_, marks) -> marks.distinct() }
     }

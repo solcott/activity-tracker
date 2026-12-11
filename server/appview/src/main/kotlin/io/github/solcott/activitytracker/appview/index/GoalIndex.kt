@@ -8,7 +8,9 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.GoalKind
+import io.github.solcott.activitytracker.lexicon.app.GoalMark
 import io.github.solcott.activitytracker.lexicon.app.GoalRecord
+import io.github.solcott.activitytracker.lexicon.app.MarkSubject
 import io.github.solcott.activitytracker.lexicon.app.PauseNoteRecord
 import io.github.solcott.activitytracker.lexicon.app.firstDay
 import io.github.solcott.activitytracker.lexicon.app.goalDate
@@ -30,7 +32,9 @@ import org.jetbrains.exposed.v1.jdbc.upsert
 internal fun JdbcTransaction.upsertGoal(author: Did, uri: AtUri, cid: String, json: JsonObject, placement: Placement, now: Long) {
     val record = AtJson.decodeFromJsonElement(GoalRecord.serializer(), json)
     requireBounded(record)
-    if (record.kind in GoalKind.all) require(record.known) { "goal missing what its kind needs" }
+    // A mark of a subject from a newer client is kept, like a kind from one, and listed with no progress.
+    val newerMark = record.kind == GoalKind.MARK && record.mark?.subject?.let { it !in MarkSubject.all } == true
+    if (record.kind in GoalKind.all && !newerMark) require(record.known) { "goal missing what its kind needs" }
     place(Nsid.GOAL_GOAL, uri, cid, json, placement, placement.visibility, now) {
         Goals.upsert {
             it[Goals.uri] = uri.value
@@ -72,6 +76,14 @@ private fun requireValues(record: GoalRecord) {
     record.event?.let { event ->
         require(goalDate(event.date) != null && (event.distance ?: 1) > 0 && (event.time ?: 1) > 0) { "goal event" }
     }
+    record.mark?.let(::requireMark)
+}
+
+/** A mark's subject named, its segment a segment's record and its distance positive (goals/goal-marks). */
+private fun requireMark(mark: GoalMark) {
+    require(mark.subject.isNotBlank() && mark.subject.length <= GoalMark.MAX_SUBJECT_LENGTH) { "goal mark subject" }
+    require(mark.segment?.uri?.let { it.collection == Nsid.FEED_SEGMENT && it.rkey != null } ?: true) { "goal mark segment" }
+    require((mark.distance ?: 1) > 0) { "goal mark distance" }
 }
 
 /** Deletes the held copy of the goal at [uri]. */

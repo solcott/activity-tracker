@@ -172,8 +172,9 @@ class InviteViews(private val db: Database, private val avatars: AvatarUrls, pri
 
 /**
  * Of [full], an activity's record with every tier's details laid over it, only what an invite grants: its core figures and its Start time,
- * Map and Pace/Speed fields ([InviteViews.GRANTED]; the average and top speed, not the laps' speeds). Nothing personal to the inviter
- * (heart rate, power, calories, cadence, temperature, dive data, gear, devices, photos, description) nor any feed card preview is kept.
+ * Map and Pace/Speed fields ([InviteViews.GRANTED]; the average and top speed, not the laps' speeds or the best efforts, which are the
+ * inviter's own times and would count toward the invitee's mark goals). Nothing personal to the inviter (heart rate, power, calories,
+ * cadence, temperature, dive data, gear, devices, photos, description) nor any feed card preview is kept.
  */
 internal fun invitedRecord(full: ActivityRecord): ActivityRecord =
     ActivityRecord(

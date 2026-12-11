@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.appview.index
 
+import io.github.solcott.activitytracker.appview.db.ActivityBestEfforts
 import io.github.solcott.activitytracker.appview.db.ActivityDetails
 import io.github.solcott.activitytracker.appview.db.ActivityGear
 import io.github.solcott.activitytracker.appview.db.Origins
@@ -46,6 +47,7 @@ internal fun JdbcTransaction.upsertDetails(
         it[indexedAt] = now
     }
     replaceActivityGear(activity, author, placement, ActivityGear.SOURCE_DETAILS, record.gear)
+    replaceBestEfforts(activity, author, placement, ActivityBestEfforts.SOURCE_DETAILS, record.bestEfforts)
 }
 
 // The lexicon's maxLength for polyline.

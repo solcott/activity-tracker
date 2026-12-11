@@ -81,7 +81,7 @@ class SpaceBackfillTest : SpaceSyncFixture() {
                     "$key $collection",
                 )
             }
-            assertFailsWith<IllegalStateException> { spaceRkeys(aliceSelf, Nsid.ACTOR_PRIVATE_DETAILS) }
+            assertFailsWith<IllegalStateException> { spaceRkeys(aliceSelf, Nsid.GRAPH_FOLLOW_DECLINE) }
         }
     }
 

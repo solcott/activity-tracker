@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.appview.index
 import io.github.solcott.activitytracker.appview.ProfileDetailRules
 import io.github.solcott.activitytracker.appview.ProfileSportRules
 import io.github.solcott.activitytracker.appview.db.Activities
+import io.github.solcott.activitytracker.appview.db.ActivityBestEfforts
 import io.github.solcott.activitytracker.appview.db.ActivityDetails
 import io.github.solcott.activitytracker.appview.db.ActivityGear
 import io.github.solcott.activitytracker.appview.db.ActivityGroupPairs
@@ -15,6 +16,7 @@ import io.github.solcott.activitytracker.appview.db.ActivityStreams
 import io.github.solcott.activitytracker.appview.db.ActivityZones
 import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.AthleteDayTotals
+import io.github.solcott.activitytracker.appview.db.AthleteFtp
 import io.github.solcott.activitytracker.appview.db.AthleteMonthTotals
 import io.github.solcott.activitytracker.appview.db.AthleteStatTotalsBuilt
 import io.github.solcott.activitytracker.appview.db.Blocks
@@ -109,6 +111,7 @@ import io.github.solcott.activitytracker.lexicon.app.FollowPolicy
 import io.github.solcott.activitytracker.lexicon.app.FollowRecord
 import io.github.solcott.activitytracker.lexicon.app.LikeRecord
 import io.github.solcott.activitytracker.lexicon.app.MuteRecord
+import io.github.solcott.activitytracker.lexicon.app.PrivateDetailsRecord
 import io.github.solcott.activitytracker.lexicon.app.ProfileRecord
 import io.github.solcott.activitytracker.lexicon.app.RKEY
 import io.github.solcott.activitytracker.lexicon.app.ReplyRef
@@ -633,6 +636,14 @@ class Indexer(
             // From self only (spaceCollections).
             Nsid.GOAL_PAUSE_NOTE -> upsertPauseNote(author, uri, json, placement, now)
 
+            // From tier spaces only (spaceCollections), and only its FTP entries (goals/goal-marks); a repo copy is ignored.
+            Nsid.ACTOR_PRIVATE_DETAILS -> {
+                if (placement.origin != Origins.REPO && uri.rkey == PrivateDetailsRecord.RKEY) {
+                    val details = AtJson.decodeFromJsonElement(PrivateDetailsRecord.serializer(), json).details
+                    replaceFtp(author, placement, ProfileDetailRules.sanitize(details)?.training)
+                }
+            }
+
             Nsid.FEED_ACTIVITY_INVITE -> {
                 if (placement.origin != Origins.REPO)
                     upsertInvite(AtJson.decodeFromJsonElement(ActivityInviteRecord.serializer(), json), author, uri, now)
@@ -707,6 +718,9 @@ class Indexer(
                         ActivityMediaBlobs.deleteWhere { activityUri eq uri.value }
                         ActivityMembers.deleteWhere { combinedUri eq uri.value }
                         ActivityGear.deleteWhere { (activityUri eq uri.value) and (listedIn eq ActivityGear.SOURCE_RECORD) }
+                        ActivityBestEfforts.deleteWhere {
+                            (activityUri eq uri.value) and (listedIn eq ActivityBestEfforts.SOURCE_RECORD)
+                        }
                     }
                     Nsid.GEAR_ITEM -> deleteHeldGear(uri)
                     Nsid.GOAL_GOAL -> deleteHeldGoal(uri)
@@ -730,9 +744,15 @@ class Indexer(
                 ActivityGear.deleteWhere {
                     (activityUri eq activity.value) and (listedIn eq ActivityGear.SOURCE_DETAILS) and (origin eq placement.origin)
                 }
+                deleteDetailsBestEfforts(activity, placement.origin)
             }
 
             in BLOCKS_AND_MUTES -> deleteBlockOrMute(collection, uri, placement)
+
+            Nsid.ACTOR_PRIVATE_DETAILS -> {
+                if (placement.origin != Origins.REPO && uri.rkey == PrivateDetailsRecord.RKEY)
+                    deleteFtp(Did(uri.authority), placement.origin)
+            }
 
             Nsid.FEED_SEGMENT -> {
                 if (placement.origin == Origins.REPO) deleteSegment(uri, segmentJobs, clock.now().toEpochMilliseconds(), segmentImporter)
@@ -905,6 +925,8 @@ class Indexer(
                 Nsid.FEED_ACTIVITY_ZONES,
                 Nsid.GEAR_ITEM,
                 Nsid.GOAL_GOAL,
+                // Only its FTP entries are kept (goals/goal-marks, replaceFtp); nothing else of the private details is stored.
+                Nsid.ACTOR_PRIVATE_DETAILS,
             )
 
         /**
@@ -913,7 +935,8 @@ class Indexer(
          * ([deleteRecord]). A new table of this shape joins this list, so no delete path misses it.
          */
         /** The collections whose writes and deletes rederive their athlete's goal met marks (goals/goal-met-marks). */
-        private val GOAL_MARK_INPUTS = setOf(Nsid.FEED_ACTIVITY, Nsid.GOAL_GOAL)
+        // Details too: a run whose Pace/Speed is narrower than it lists its best efforts there (goals/goal-marks).
+        private val GOAL_MARK_INPUTS = setOf(Nsid.FEED_ACTIVITY, Nsid.FEED_ACTIVITY_DETAILS, Nsid.GOAL_GOAL)
 
         internal val HELD_ROWS =
             listOf(
@@ -927,6 +950,8 @@ class Indexer(
                 HeldRows(Blocks, Blocks.authorDid, Blocks.origin),
                 HeldRows(Mutes, Mutes.authorDid, Mutes.origin),
                 HeldRows(ActivityGear, ActivityGear.authorDid, ActivityGear.origin),
+                HeldRows(ActivityBestEfforts, ActivityBestEfforts.authorDid, ActivityBestEfforts.origin),
+                HeldRows(AthleteFtp, AthleteFtp.authorDid, AthleteFtp.origin),
                 // Placed by origin like activities, so deleted by record through deleteRecord's placed branch.
                 HeldRows(Posts, Posts.authorDid, Posts.origin),
                 // Goals are placed by origin like gear items; their pause notes come from self only (goals/goal-pauses).
@@ -1217,6 +1242,7 @@ private fun JdbcTransaction.writeProfile(author: Did, record: ProfileRecord?, no
             it[formyBackfillRetryAt] = null
         }
     }
+    replaceFtp(author, Placement.REPO, details?.training)
 }
 
 // Records are untrusted, so free text is clamped to the lexicon maxLength (or the column size) before it's stored.

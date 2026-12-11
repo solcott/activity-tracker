@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.appview.db.ActivityDetails
 import io.github.solcott.activitytracker.appview.db.ActivityInvites
 import io.github.solcott.activitytracker.appview.db.ActivityStreams
 import io.github.solcott.activitytracker.appview.db.ActivityZones
+import io.github.solcott.activitytracker.appview.db.AthleteFtp
 import io.github.solcott.activitytracker.appview.db.Blocks
 import io.github.solcott.activitytracker.appview.db.CommentHides
 import io.github.solcott.activitytracker.appview.db.Comments
@@ -22,6 +23,8 @@ import io.github.solcott.activitytracker.appview.db.TrailDetailVotes
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.PrivateDetailsRecord
+import io.github.solcott.activitytracker.lexicon.app.RKEY
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.and
@@ -96,6 +99,12 @@ private fun invites(): RkeysOf = { space ->
         .map { it[ActivityInvites.rkey] }
 }
 
+/** `actor.privateDetails` at its one rkey while [AthleteFtp] holds entries from the space (goals/goal-marks). */
+private fun ftpHeld(): RkeysOf = { space ->
+    if (AthleteFtp.select(AthleteFtp.authorDid).where { AthleteFtp.origin eq space.value }.empty()) emptyList()
+    else listOf(PrivateDetailsRecord.RKEY)
+}
+
 private fun List<String>.rkeys() = mapNotNull { AtUri(it).rkey }
 
 /**
@@ -124,4 +133,6 @@ private val SPACE_RKEYS: Map<String, RkeysOf> =
         Nsid.FEED_SEGMENT_TRACK to byAuthor(SegmentTracks.uri, SegmentTracks.authorDid),
         Nsid.FEED_ACTIVITY_INVITE to invites(),
         Nsid.GOAL_PAUSE_NOTE to byOrigin(GoalPauseNotes.uri, GoalPauseNotes.origin),
+        // Only its FTP entries are kept, so it's listed while any are held from the space.
+        Nsid.ACTOR_PRIVATE_DETAILS to ftpHeld(),
     ) + SELF_PREFS.associate { it.collection to singleton(it.did, it.rkey) }

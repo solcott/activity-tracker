@@ -4,6 +4,7 @@ package io.github.solcott.activitytracker.appview.index
 
 import io.github.solcott.activitytracker.appview.ProfileDetailRules
 import io.github.solcott.activitytracker.appview.db.Activities
+import io.github.solcott.activitytracker.appview.db.ActivityBestEfforts
 import io.github.solcott.activitytracker.appview.db.ActivityGear
 import io.github.solcott.activitytracker.appview.db.ActivityMediaBlobs
 import io.github.solcott.activitytracker.appview.db.ActivityMembers
@@ -257,6 +258,7 @@ private fun JdbcTransaction.upsertActivity(
         this[ActivityMembers.authorDid] = author.value
     }
     replaceActivityGear(uri, author, placement, ActivityGear.SOURCE_RECORD, record.gear)
+    replaceBestEfforts(uri, author, placement, ActivityBestEfforts.SOURCE_RECORD, record.bestEfforts)
     copyIndexed(uri, author, copyOf, now)
     // Copies of it indexed first, as a rebuild may index them, pair once it's here.
     if (firstIndexed) pairWaitingCopies(uri.value, now = now)

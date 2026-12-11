@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.appview.api.invitedRecord
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
+import io.github.solcott.activitytracker.lexicon.app.BestEffort
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -19,7 +20,7 @@ import kotlinx.serialization.json.jsonObject
  */
 class InviteGrantTest {
     /** Summary fields of a granted category an invite still leaves out. */
-    private val withheld = setOf("lapSpeeds")
+    private val withheld = setOf("lapSpeeds", "bestEfforts")
 
     /** The core fields an invite grants; the rest (the description, temperature, devices, photos, dive data…) stay the inviter's. */
     private val grantedCore =
@@ -57,6 +58,7 @@ class InviteGrantTest {
             avgSpeed = 8_000,
             maxSpeed = 15_000,
             lapSpeeds = listOf(7_000, 9_000),
+            bestEfforts = listOf(BestEffort(distance = 1_000, seconds = 250)),
             avgHeartRate = 140,
             maxHeartRate = 170,
             avgCadence = 85,

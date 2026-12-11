@@ -118,8 +118,8 @@ class GoalsTest : GearTestBase() {
             """{"kind":"sessions","every":"week","targets":[{"from":"soon","value":3}],"createdAt":"2026-11-01T12:00:00Z"}""",
         )
         // A kind from a newer client is kept, and served with no progress.
-        put(Nsid.GOAL_GOAL, Visibility.SELF, "3knew", """{"kind":"mark","createdAt":"2026-11-01T12:00:00Z"}""")
-        assertEquals(listOf("mark"), goalRows().map { it[Goals.kind] })
+        put(Nsid.GOAL_GOAL, Visibility.SELF, "3knew", """{"kind":"streak","createdAt":"2026-11-01T12:00:00Z"}""")
+        assertEquals(listOf("streak"), goalRows().map { it[Goals.kind] })
         val served = client.goals(alice).single()
         assertNull(served.current)
     }

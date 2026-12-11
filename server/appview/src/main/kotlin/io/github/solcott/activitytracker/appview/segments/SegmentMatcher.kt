@@ -27,6 +27,7 @@ import io.github.solcott.activitytracker.appview.index.dropPairsOfActivities
 import io.github.solcott.activitytracker.appview.index.dropSegmentUseOfActivity
 import io.github.solcott.activitytracker.appview.index.dropSegmentUseOfTracks
 import io.github.solcott.activitytracker.appview.index.recheckSiteDuplicatesOf
+import io.github.solcott.activitytracker.appview.index.rederiveGoalMarks
 import io.github.solcott.activitytracker.appview.index.replaceCells
 import io.github.solcott.activitytracker.appview.index.siteCentre
 import io.github.solcott.activitytracker.appview.ops.RoundGuard
@@ -546,6 +547,8 @@ class SegmentMatcher(
         }
         refreshBoardEfforts(BoardScope.Activity(track.activity))
         promoteSegments(efforts.map { it.segment }.toSet(), activeAthletes)
+        // Efforts come in after the activity's own upsert, so a segment time goal's met mark is derived again here (goals/goal-marks).
+        rederiveGoalMarks(track.author.value, clock)
     }
 
     /** Writes [efforts] of [track]'s activity, which started at [activityStart] (epoch ms), returning the segments they're on. */

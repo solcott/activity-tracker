@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.appview.index
 
 import io.github.solcott.activitytracker.appview.api.firstCountedDay
 import io.github.solcott.activitytracker.appview.api.goalCounted
+import io.github.solcott.activitytracker.appview.api.markAttempts
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.GoalMetMarks
 import io.github.solcott.activitytracker.appview.db.Goals
@@ -18,6 +19,7 @@ import io.github.solcott.activitytracker.lexicon.app.GoalOutcome
 import io.github.solcott.activitytracker.lexicon.app.GoalProgress
 import io.github.solcott.activitytracker.lexicon.app.GoalRecord
 import io.github.solcott.activitytracker.lexicon.app.GoalStep
+import io.github.solcott.activitytracker.lexicon.app.MarkSubject
 import io.github.solcott.activitytracker.lexicon.app.goalCrossing
 import io.github.solcott.activitytracker.lexicon.app.goalDate
 import io.github.solcott.activitytracker.lexicon.app.known
@@ -44,8 +46,14 @@ import org.jetbrains.exposed.v1.jdbc.select
 // Goal met marks (goals/goal-met-marks): which activity met each period of a goal whose athlete chose to say so. Derived here, whole per
 // athlete, whenever what decides them changes, and served with the activity by `Views.hydrate` as kind, measure and period alone.
 
-/** The kinds a met mark can name. `mark` and `club` goals, from later changes, opt in by joining. */
-private val MARKED_KINDS = setOf(GoalKind.VOLUME, GoalKind.SESSIONS, GoalKind.EVENT)
+/** The kinds a met mark can name. `club` goals, from a later change, opt in by joining. */
+private val MARKED_KINDS = setOf(GoalKind.VOLUME, GoalKind.SESSIONS, GoalKind.EVENT, GoalKind.MARK)
+
+/** The mark subjects a met mark can name: an FTP entry names no activity reliably, so it marks none (goals/goal-marks). */
+private val MARKED_SUBJECTS = setOf(MarkSubject.SEGMENT_TIME, MarkSubject.DISTANCE_TIME)
+
+private val GoalRecord.marked: Boolean
+    get() = sayWhenMet == true && kind in MARKED_KINDS && known && (kind != GoalKind.MARK || mark?.subject in MARKED_SUBJECTS)
 
 /**
  * Replaces [author]'s met marks: for each of their goals with sayWhenMet, the activity that met each met period, counted as the athlete's
@@ -66,14 +74,17 @@ internal fun JdbcTransaction.rederiveGoalMarks(author: String, clock: Clock = Cl
                     } catch (_: IllegalArgumentException) {
                         return@mapNotNull null
                     }
-                (row[Goals.uri] to record).takeIf { record.sayWhenMet == true && record.kind in MARKED_KINDS && record.known }
+                (row[Goals.uri] to record).takeIf { record.marked }
             }
     if (goals.isEmpty()) return
     // A day past UTC's, so the athlete's today counts in every time zone; a period ahead of theirs is never met, so it marks nothing.
     val today = clock.now().toLocalDateTime(TimeZone.UTC).date.plus(DatePeriod(days = 1))
-    val since = goals.minOf { (_, record) -> record.firstMarkedDay() }
-    val activities = markableActivities(author, since, today)
-    val marks = goals.flatMap { (uri, record) -> marksOf(uri, record, activities, today) }
+    val (marked, counted) = goals.partition { (_, record) -> record.kind == GoalKind.MARK }
+    val since = counted.minOfOrNull { (_, record) -> record.firstMarkedDay() }
+    val activities = since?.let { markableActivities(author, it, today) }.orEmpty()
+    val marks =
+        counted.flatMap { (uri, record) -> marksOf(uri, record, activities, today) } +
+            marked.mapNotNull { (uri, record) -> markMark(author, uri, record, today) }
     GoalMetMarks.batchInsert(marks, shouldReturnGeneratedValues = false) { mark ->
         this[GoalMetMarks.goalUri] = mark.goalUri
         this[GoalMetMarks.periodStart] = mark.periodStart
@@ -81,7 +92,8 @@ internal fun JdbcTransaction.rederiveGoalMarks(author: String, clock: Clock = Cl
         this[GoalMetMarks.activityUri] = mark.activityUri
         this[GoalMetMarks.kind] = mark.record.kind
         this[GoalMetMarks.measure] = mark.record.measure.takeIf { mark.record.kind == GoalKind.VOLUME }
-        this[GoalMetMarks.every] = mark.record.every.takeIf { mark.record.kind != GoalKind.EVENT }
+        this[GoalMetMarks.every] = mark.record.every.takeIf { mark.record.kind != GoalKind.EVENT && mark.record.kind != GoalKind.MARK }
+        this[GoalMetMarks.subject] = mark.record.mark?.subject.takeIf { mark.record.kind == GoalKind.MARK }
     }
 }
 
@@ -172,6 +184,19 @@ private fun periodMarks(uri: String, record: GoalRecord, activities: List<Markab
             val steps = counting.filter { it.day in start..end }.map { GoalStep(it.uri, amount(it)) }
             goalCrossing(steps, period.target)?.let { Mark(uri, period.start, it, record) }
         }
+}
+
+/**
+ * A met mark goal's mark (goals/goal-marks): the activity of the first attempt that reached its target, among the athlete's own attempts as
+ * they see them, the mark's span being its one period.
+ */
+@Suppress("ReturnCount") // No mark, no period and not met each return as soon as they show.
+private fun JdbcTransaction.markMark(author: String, uri: String, record: GoalRecord, today: LocalDate): Mark? {
+    val mark = record.mark ?: return null
+    val progress = GoalProgress(record, today, emptyMap(), attempts = markAttempts(author, Did(author), mark, firstCountedDay(record)))
+    val period = progress.current ?: return null
+    val activity = progress.markMetBy?.key ?: return null
+    return Mark(uri, period.start, activity, record)
 }
 
 /** A met event's mark: the first activity of its sport on its date that covered its distance within its time. */
