@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.ui.theme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 
 /*
@@ -90,4 +91,45 @@ val BrandDark: ColorScheme =
         surfaceContainer = Color(0xFF201F23),
         surfaceContainerHigh = Color(0xFF2B292D),
         surfaceContainerHighest = Color(0xFF363438),
+    )
+
+/**
+ * The web shell's colours (ui/web-shell): the violet sky its header and page headings sit in, the two mountain ranges that close the sky
+ * (the far one darker, the near one lighter, meeting the page), and the dusk the footer is drawn in. Light and dark keep the same roles;
+ * dark deepens the sky so white type keeps its contrast and the near range doesn't glare against the dark page.
+ */
+@Immutable
+data class WebChromeColors(
+    val sky: Color,
+    val onSky: Color,
+    val onSkyMuted: Color,
+    val farRange: Color,
+    val nearRange: Color,
+    val dusk: Color,
+    val onDusk: Color,
+    val onDuskMuted: Color,
+)
+
+val WebChromeLight =
+    WebChromeColors(
+        sky = Color(0xFF5B3FC4),
+        onSky = Color(0xFFFFFFFF),
+        onSkyMuted = Color(0xB8FFFFFF),
+        farRange = Color(0xFF7C63DC),
+        nearRange = Color(0xFFB9A8FF),
+        dusk = Color(0xFF2B2140),
+        onDusk = Color(0xFFFFFFFF),
+        onDuskMuted = Color(0xB8FFFFFF),
+    )
+
+val WebChromeDark =
+    WebChromeColors(
+        sky = Color(0xFF33267A),
+        onSky = Color(0xFFFFFFFF),
+        onSkyMuted = Color(0xB8FFFFFF),
+        farRange = Color(0xFF4A3A9E),
+        nearRange = Color(0xFF6E5AC8),
+        dusk = Color(0xFF1F1830),
+        onDusk = Color(0xFFFFFFFF),
+        onDuskMuted = Color(0xB3FFFFFF),
     )

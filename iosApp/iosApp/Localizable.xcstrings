@@ -28480,6 +28480,17 @@
         }
       }
     },
+    "nav_menu" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menu"
+          }
+        }
+      }
+    },
     "nav_search" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -47286,6 +47297,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Salt"
+          }
+        }
+      }
+    },
+    "web_footer_explore" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Explore"
+          }
+        }
+      }
+    },
+    "web_footer_tagline" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your activities live in your own ATProto account. You choose who sees each part."
           }
         }
       }

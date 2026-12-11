@@ -55,7 +55,10 @@ val LocalIsPaneRoot = compositionLocalOf { false }
  * How a screen's [AppTopBar] follows its content's scrolling. Pass it to the bar and put its `nestedScrollConnection` on the screen (or,
  * under pull to refresh, on the list inside it).
  */
-@Composable fun rememberAppTopBarScrollBehavior(): TopAppBarScrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+@Composable
+fun rememberAppTopBarScrollBehavior(): TopAppBarScrollBehavior =
+    // In the web shell the page's heading and ranges scroll away under the shell's bar, and come back at the top (ui/web-shell).
+    if (LocalWebChrome.current != null) TopAppBarDefaults.exitUntilCollapsedScrollBehavior() else TopAppBarDefaults.pinnedScrollBehavior()
 
 /**
  * A screen's title bar: Material 3's top app bar.
@@ -70,6 +73,9 @@ val LocalIsPaneRoot = compositionLocalOf { false }
  * bar then draws no title, fading it in once the headline has scrolled away, and keeps [title] as the bar's name for screen readers. A page
  * with its headline in a lazy list passes [rememberHeadlineGone]; one whose headline never scrolls away (a sign at a map sheet's head)
  * passes false. [titleIcon] leads the shown title (the activity page's sport).
+ *
+ * In the web shell ([LocalWebChrome]) the bar is the page's heading in the violet sky instead, over the two ranges ([SkyTopBar]); it shows
+ * the title unless the page's own headline names it, and the shell's bar takes it over once the heading has scrolled away.
  */
 @Composable
 fun AppTopBar(
@@ -84,6 +90,11 @@ fun AppTopBar(
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val back = onBack?.takeUnless { LocalIsNavRoot.current || LocalIsPaneRoot.current }
+    val chrome = LocalWebChrome.current
+    if (chrome != null) {
+        SkyTopBar(chrome, title, back, subtitle, scrollBehavior?.state, titleMenu, titleIcon, actions, modifier, titleShown)
+        return
+    }
     TopAppBar(
         title = {
             AnimatedVisibility(titleShown, enter = fadeIn(), exit = fadeOut()) {

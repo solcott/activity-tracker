@@ -81,11 +81,11 @@ fun ReadableScrollColumn(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     ScrollbarBox(state, modifier, contentPadding) {
-        Column(
-            Modifier.verticalScroll(state).padding(contentPadding).readableWidth().padding(16.dp),
-            verticalArrangement = verticalArrangement,
-            content = content,
-        )
+        Column(Modifier.verticalScroll(state).padding(contentPadding)) {
+            Column(Modifier.readableWidth().padding(16.dp), verticalArrangement = verticalArrangement, content = content)
+            // The web shell's site footer, across the window under the column (ui/web-shell).
+            WebChromeFooter()
+        }
     }
 }
 

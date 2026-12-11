@@ -527,6 +527,9 @@
     <string name="nav_search">Search</string>
     <string name="nav_clubs">Clubs</string>
     <string name="nav_you">You</string>
+    <string name="nav_menu">Menu</string>
+    <string name="web_footer_tagline">Your activities live in your own ATProto account. You choose who sees each part.</string>
+    <string name="web_footer_explore">Explore</string>
 
     <!-- Feed -->
     <string name="feed_add">Add activity</string>

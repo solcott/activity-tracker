@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Place
@@ -62,6 +63,7 @@ enum class AppIcon(
     ChevronUp(Icons.Filled.KeyboardArrowUp, "chevron.up"),
     Delete(Icons.Filled.Delete, "trash"),
     More(Icons.Filled.MoreVert, "ellipsis.circle"),
+    Menu(Icons.Filled.Menu, "line.3.horizontal"),
     Pin(MaterialIcons.PushPin, "pin.fill"),
     Hide(MaterialIcons.VisibilityOff, "eye.slash"),
     Unhide(MaterialIcons.Visibility, "eye"),
