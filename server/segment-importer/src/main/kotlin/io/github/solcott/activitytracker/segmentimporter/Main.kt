@@ -47,19 +47,22 @@ Commands:
       "<trail> (uphill)" and "<trail> (downhill)" where the tiles cover it, rather than by compass. A trail joins its other parts over
       up to 200 m of roads or other trails, or over up to --ref-bridge-m meters (1000 unless given) of ways that all carry its ref.
   extract-sites <file.osm.pbf> --region <id> --out <sites.ndjson>
-      Reads a region's OpenStreetMap extract and writes its named dive sites (sport=scuba_diving or free_diving, but no shops, amenities,
+      Reads a region's OpenStreetMap extract and writes its named dive sites, of kind dive (sport=scuba_diving or free_diving, but no shops, amenities,
       clubs, buildings, healthcare or names like "Dive Center" or "Free diving platform"), one JSON object per line, each with a radius from its outline or kind (wreck, reef) and an id from its OSM element.
   publish-sites <sites.ndjson>
-      Publishes a sites file's dive sites that have no live site within 50 m as feed.diveSite records, keyed by their ids. A site
-      already published is never written again.
+      Publishes a sites file's sites that have no live site of their kind within 50 m as feed.site records of their kind, keyed by their
+      ids. A site already published, as a feed.site or a feed.diveSite not yet moved, is never written again.
+  move-sites
+      Moves every feed.diveSite in the importer's repo to a feed.site of kind dive under the same key, each in one commit that creates
+      the site and deletes the dive site. A key that already holds a feed.site is left alone, so running it again moves nothing twice.
   stage <candidates.ndjson>
       Uploads a candidates file to the AppView as one import run, replacing the region's candidates from earlier runs.
   publish --region <id> [--all <candidates.ndjson>]
       Publishes the region's ridden candidates that duplicate no live segment as feed.segment records. With --all and the region's staged
       candidates file, publishes every candidate in it that is still staged and duplicates no live segment, ridden or not.
   handoff
-      Republishes the segments and dive sites athletes deleted or left behind while others still used them, as listed by the AppView:
-      each becomes a feed.segment or feed.diveSite keyed by its handoff id, with source athlete, CC0-1.0 and no attribution. A handoff
+      Republishes the segments and sites athletes deleted or left behind while others still used them, as listed by the AppView:
+      each becomes a feed.segment or a feed.site of its kind keyed by its handoff id, with source athlete, CC0-1.0 and no attribution. A handoff
       already republished is never written again.
   publish-paths <paths.ndjson> [--rewrite]
       Publishes as feed.path records the paths in the file that a live segment on no path lies on, as the AppView lists them, and
@@ -75,7 +78,7 @@ Commands:
       Gives segments already published from the file's candidates their candidate's line when it's the same path drawn finer, within 6 m
       of the published line all along; a trail that moved further keeps its line. Each also takes its candidate's name.
 
-stage, stage-boundaries, publish, publish-sites, publish-paths, handoff and refine act as the importer's service account: set SEGMENT_IMPORTER_IDENTIFIER, SEGMENT_IMPORTER_PASSWORD (an app password)
+stage, stage-boundaries, publish, publish-sites, move-sites, publish-paths, handoff and refine act as the importer's service account: set SEGMENT_IMPORTER_IDENTIFIER, SEGMENT_IMPORTER_PASSWORD (an app password)
 and SEGMENT_IMPORTER_PDS_URL, and APPVIEW_URL and APPVIEW_DID unless the AppView is the local one (Gradle's run task gives the local
 one its DID, device mode included). Their repo writes go out in commits of up to 100 records, at most 2,400 commits an hour (under a
 relay's limits for a PDS it doesn't trust) unless SEGMENT_IMPORTER_COMMITS_PER_HOUR says otherwise.
@@ -122,6 +125,7 @@ fun main(args: Array<String>) {
         is Command.PublishPaths -> asServiceAccount { publishPathsFile(it, command.file, command.rewrite) }
         is Command.PublishSites -> asServiceAccount { publishSitesFile(it, command.file) }
         Command.Handoff -> asServiceAccount { handoffAll(it) }
+        Command.MoveSites -> asServiceAccount { moveSitesAll(it) }
     }
 }
 
@@ -187,6 +191,8 @@ internal sealed interface Command {
     data class PublishSites(val file: File) : Command
 
     data object Handoff : Command
+
+    data object MoveSites : Command
 }
 
 /** [args] as a [Command], or null when they don't make one; [DatasetMapping.Invalid] when a `--dataset` mapping can't be used. */
@@ -212,6 +218,7 @@ private fun parseOrFail(args: List<String>): Command {
             PublishPathsCommand(found),
             FileCommand("publish-sites", found, Command::PublishSites),
             HandoffCommand(found),
+            MoveSitesCommand(found),
         )
         .parse(args)
     return parsed ?: throw PrintHelpMessage(null)
@@ -339,4 +346,8 @@ private class StageBoundariesCommand(found: (Command) -> Unit) : ParsedCommand("
 
 private class HandoffCommand(found: (Command) -> Unit) : ParsedCommand("handoff", found) {
     override fun command() = Command.Handoff
+}
+
+private class MoveSitesCommand(found: (Command) -> Unit) : ParsedCommand("move-sites", found) {
+    override fun command() = Command.MoveSites
 }

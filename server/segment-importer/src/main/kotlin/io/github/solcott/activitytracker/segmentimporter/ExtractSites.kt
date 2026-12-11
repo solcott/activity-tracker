@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.segmentimporter
 
+import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.location.toE7
 import java.io.File
 import java.io.Writer
@@ -7,8 +8,11 @@ import kotlin.time.Instant
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** The sites file's format, apart from the candidates file's; bump it when what a line holds changes. */
-internal const val SITES_VERSION = 1
+/** The sites file's format, apart from the candidates file's; bump it when what a line holds changes. 2 added [SiteEntry.kind]. */
+internal const val SITES_VERSION = 2
+
+/** The oldest sites file format this importer still reads: version 1's lines have no kind, and are dive sites. */
+private const val OLDEST_SITES_VERSION = 1
 
 /**
  * The radius of an OSM dive site [DiveSiteRadius] can't size, in meters: wide enough for a boat's drift or a late GPS fix at the surface.
@@ -24,7 +28,7 @@ internal data class SitesHeader(
     val sitesVersion: Int,
 )
 
-/** Each later line: one dive site, to publish as a `feed.diveSite` under [id]. */
+/** Each later line: one site, to publish as a `feed.site` of its [kind] under [id]. */
 @Serializable
 internal data class SiteEntry(
     /** From the OSM element's type and id alone, so a re-extract keeps it; a record key. */
@@ -37,6 +41,8 @@ internal data class SiteEntry(
     val radius: Int,
     val source: String,
     val license: String,
+    /** The site's kind (sites/site-kinds); `dive` for a dive site, and for a line from a version 1 file, which has none. */
+    val kind: String = SiteKind.DIVE,
 )
 
 private val json = Json { explicitNulls = false }
@@ -64,6 +70,7 @@ internal fun entryOf(site: OsmDiveSite): SiteEntry =
         site.radius,
         SOURCE_OSM,
         LICENSE_OSM,
+        kind = SiteKind.DIVE,
     )
 
 /** A site's id: `osm-node-<id>`, `osm-way-<id>` or `osm-relation-<id>`, which are valid record keys. */
@@ -79,8 +86,8 @@ internal fun readSites(lines: Sequence<String>): SitesFile {
     val iterator = lines.filter { it.isNotBlank() }.iterator()
     require(iterator.hasNext()) { "an empty sites file" }
     val header = json.decodeFromString(SitesHeader.serializer(), iterator.next())
-    require(header.sitesVersion == SITES_VERSION) {
-        "a sites file of format version ${header.sitesVersion}; this importer reads version $SITES_VERSION"
+    require(header.sitesVersion in OLDEST_SITES_VERSION..SITES_VERSION) {
+        "a sites file of format version ${header.sitesVersion}; this importer reads versions $OLDEST_SITES_VERSION to $SITES_VERSION"
     }
     val sites = mutableListOf<SiteEntry>()
     for (line in iterator) sites += json.decodeFromString(SiteEntry.serializer(), line)

@@ -33,7 +33,7 @@ internal suspend fun publish(
     every: List<SegmentCandidate>? = null,
 ): PublishResult {
     val pages = if (every != null) every.chunked(SegmentCandidates.MAX_BATCH).asFlow() else riddenPages(clients, region)
-    return publishPages(clients, Nsid.FEED_SEGMENT, pages, { check(clients, region, it) }) { segmentRecord(it, clock) }
+    return publishPages(clients, listOf(Nsid.FEED_SEGMENT), pages, { check(clients, region, it) }) { segmentRecord(it, clock) }
 }
 
 /** [region]'s ridden candidates the importer hasn't published yet, a page at a time. */

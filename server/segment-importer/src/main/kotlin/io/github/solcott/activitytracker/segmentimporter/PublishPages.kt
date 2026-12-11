@@ -23,15 +23,16 @@ internal data class PublishResult(
 internal class Checked<T>(val id: String, val staged: T?, val duplicates: List<AtUri>)
 
 /**
- * Publishes [pages] as [collection] records in the service account's repo, keyed by id: [check] checks a whole page in one call, giving
- * each listed item as [Checked], and each one that's still staged and duplicates nothing live becomes [record] of it. The importer's own
- * live record is the duplicate the check finds for an item, which counts as already published. Each page's records go out through
+ * Publishes [pages] as records of the first of [collections] in the service account's repo, keyed by id: [check] checks a whole page in one
+ * call, giving each listed item as [Checked], and each one that's still staged and duplicates nothing live becomes [record] of it. The
+ * importer's own live record is the duplicate the check finds for an item, which counts as already published, as does its live record under
+ * the same id in any other of [collections] (a site's `feed.diveSite` not yet moved, sites/site-moves). Each page's records go out through
  * [Clients.writer], batched and paced; a key the repo already holds is never written again. Stops at the first failed call, keeping what it
  * did; running again carries on.
  */
 internal suspend fun <T> publishPages(
     clients: Clients,
-    collection: String,
+    collections: List<String>,
     pages: Flow<List<T>>,
     check: suspend (List<T>) -> List<Checked<T>>,
     record: (T) -> JsonElement,
@@ -48,9 +49,9 @@ internal suspend fun <T> publishPages(
                 val staged = checked.staged
                 when {
                     staged == null -> gone += checked.id
-                    AtUri.of(repo, collection, checked.id) in checked.duplicates -> present += checked.id
+                    collections.any { AtUri.of(repo, it, checked.id) in checked.duplicates } -> present += checked.id
                     checked.duplicates.isNotEmpty() -> duplicates += checked.id
-                    else -> drafts += Draft(collection, checked.id, record(staged))
+                    else -> drafts += Draft(collections.first(), checked.id, record(staged))
                 }
             }
             clients.writer.create(repo, drafts) { draft, created -> if (created) published += draft.rkey else present += draft.rkey }

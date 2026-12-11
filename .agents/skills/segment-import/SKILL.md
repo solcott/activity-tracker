@@ -22,11 +22,12 @@ licences only.
 ./gradlew :server-segment-importer:run --args="publish-paths build/us-vermont-paths.ndjson"   # publish the trails and roads (extract --paths) segments lie on
 scripts/segment-import.sh us-vermont vermont-latest.osm.pbf [--agency usfs=<file>]... [--dataset <mapping.json>=<file>]... [--lang en]   # extract, stage, publish, refine and publish paths in one run
 scripts/segment-import.sh us-utah --all           # a region with a preset (scripts/segment-regions/): fetch its OSM and agency data, then import and publish all
-./gradlew :server-segment-importer:run --args="extract-sites region.osm.pbf --region eg-red-sea --out build/eg-red-sea-sites.ndjson"   # OSM dive sites -> sites file
-./gradlew :server-segment-importer:run --args="publish-sites build/eg-red-sea-sites.ndjson"   # publish sites no live site is within 50 m of as feed.diveSite records
+./gradlew :server-segment-importer:run --args="extract-sites region.osm.pbf --region eg-red-sea --out build/eg-red-sea-sites.ndjson"   # OSM dive sites -> sites file (each of kind dive)
+./gradlew :server-segment-importer:run --args="publish-sites build/eg-red-sea-sites.ndjson"   # publish sites no live site of their kind is within 50 m of as feed.site records (a feed.diveSite not yet moved counts as published)
+./gradlew :server-segment-importer:run --args="move-sites"   # once, after the AppView that reads feed.site is deployed: move every feed.diveSite to a feed.site of kind dive under the same key (safe to re-run)
 scripts/segment-import.sh us-florida --sites      # also extract and publish the region's OSM dive sites (from the whole extract)
 scripts/segment-import.sh eg-red-sea --sites-only   # only the dive sites, cut to the preset's SITES_BBOX
-./gradlew :server-segment-importer:run --args="handoff"   # republish active segments and dive sites their creators deleted or left behind
+./gradlew :server-segment-importer:run --args="handoff"   # republish active segments and sites their creators deleted or left behind (sites as feed.site of their kind)
 scripts/segment-fetch.sh us-utah                  # just download a preset region's inputs into build/segment-import/<region>/
 scripts/segment-dataset-probe.sh <layer-url>      # a public ArcGIS layer's fields, coded values, count, geometry and licence text, for writing a mapping file
 scripts/segment-dataset-probe.sh data.colorado.gov hmjx-udkf   # the same for a Socrata dataset: columns, small columns' values, rows, licence and attribution

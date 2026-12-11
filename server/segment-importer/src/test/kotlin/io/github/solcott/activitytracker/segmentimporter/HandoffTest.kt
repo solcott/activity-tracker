@@ -2,10 +2,11 @@ package io.github.solcott.activitytracker.segmentimporter
 
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Nsid
-import io.github.solcott.activitytracker.lexicon.app.DiveSiteRecord
 import io.github.solcott.activitytracker.lexicon.app.GetHandoffs
 import io.github.solcott.activitytracker.lexicon.app.HandoffKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentRecord
+import io.github.solcott.activitytracker.lexicon.app.SiteKind
+import io.github.solcott.activitytracker.lexicon.app.SiteRecord
 import io.github.solcott.activitytracker.lexicon.app.SubjectHandoff
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -72,12 +73,13 @@ class HandoffTest {
     }
 
     @Test
-    fun aSiteHandoffIsRepublishedAsADiveSite() = runTest {
+    fun aSiteHandoffIsRepublishedAsASiteOfItsKind() = runTest {
         services(site)
         handoff(clients, clock)
         assertEquals(
-            DiveSiteRecord(
-                "Blue Hole",
+            SiteRecord(
+                kind = SiteKind.DIVE,
+                name = "Blue Hole",
                 lat = 274_000_000,
                 lng = 340_000_000,
                 radius = 100,
@@ -85,7 +87,7 @@ class HandoffTest {
                 license = "CC0-1.0",
                 createdAt = Instant.parse("2026-11-06T12:00:00Z"),
             ),
-            AtJson.decodeFromJsonElement(DiveSiteRecord.serializer(), repo.getValue(Nsid.FEED_DIVE_SITE to "handoff-bb")),
+            AtJson.decodeFromJsonElement(SiteRecord.serializer(), repo.getValue(Nsid.FEED_SITE to "handoff-bb")),
         )
     }
 

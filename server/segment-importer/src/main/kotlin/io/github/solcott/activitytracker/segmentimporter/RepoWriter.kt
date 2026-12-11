@@ -43,6 +43,16 @@ internal class RepoWriter(
         for (batch in batches(drafts)) commit(repo, batch.map { ApplyWrites.update(it.collection, it.rkey, it.value) })
     }
 
+    /**
+     * Moves records of [from] to [drafts] under the same keys (sites/site-moves): each draft's create and the old record's delete go in one
+     * commit, the create first, [MAX_WRITES] writes to a commit. Throws the first error, keeping the commits before it.
+     */
+    suspend fun move(repo: Did, from: String, drafts: List<Draft>) {
+        for (batch in batches(drafts).flatMap { it.chunked(MAX_WRITES / 2) }) {
+            commit(repo, batch.flatMap { listOf(ApplyWrites.create(it.collection, it.rkey, it.value), ApplyWrites.delete(from, it.rkey)) })
+        }
+    }
+
     /** Deletes [rkeys] of [collection] from [repo], [MAX_WRITES] to a commit. Throws the first error, keeping the commits before it. */
     suspend fun delete(repo: Did, collection: String, rkeys: List<String>) {
         for (batch in rkeys.chunked(MAX_WRITES)) commit(repo, batch.map { ApplyWrites.delete(collection, it) })

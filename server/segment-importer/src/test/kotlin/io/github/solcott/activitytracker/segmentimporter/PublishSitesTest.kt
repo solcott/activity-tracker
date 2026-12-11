@@ -4,9 +4,10 @@ import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
-import io.github.solcott.activitytracker.lexicon.app.CheckDiveSites
-import io.github.solcott.activitytracker.lexicon.app.DiveSiteRecord
+import io.github.solcott.activitytracker.lexicon.app.CheckSites
 import io.github.solcott.activitytracker.lexicon.app.SegmentCandidateCheck
+import io.github.solcott.activitytracker.lexicon.app.SiteKind
+import io.github.solcott.activitytracker.lexicon.app.SiteRecord
 import io.ktor.http.HttpStatusCode
 import java.io.StringWriter
 import kotlin.test.Test
@@ -21,7 +22,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 
-/** `publish-sites` (dive-sites/site-import): extracted sites that duplicate nothing become dive sites, never doubled or rewritten. */
+/** `publish-sites` (sites/site-import): extracted sites that duplicate nothing become `feed.site`s, never doubled or rewritten. */
 class PublishSitesTest {
     private val fake = FakeServices()
     private val clients = Clients(fake.http, fake.settings)
@@ -37,10 +38,13 @@ class PublishSitesTest {
     private val keys
         get() = repo.keys.map { it.second }.toSet()
 
-    private fun key(rkey: String) = Nsid.FEED_DIVE_SITE to rkey
+    private fun key(rkey: String) = Nsid.FEED_SITE to rkey
 
     /** Sites [appView]'s check reports as within 50 m of an athlete's live site. */
     private val nearAthleteSite = mutableSetOf<String>()
+
+    /** Sites the importer published as a `feed.diveSite` before `move-sites`, which [appView]'s check reports as its own live site. */
+    private val unmoved = mutableSetOf<String>()
 
     /** Sites whose own published record [appView]'s check reports, as it does once the AppView has indexed it. */
     private val indexed = mutableSetOf<String>()
@@ -50,14 +54,19 @@ class PublishSitesTest {
     private fun site(id: String, name: String = "Site $id") = SiteEntry(id, name, 274_000_000, 340_000_000, 150, "osm", "ODbL-1.0")
 
     private fun appView() {
-        fake.on(Nsid.IMPORTER_CHECK_DIVE_SITES) { call ->
-            val input = AtJson.decodeFromJsonElement(CheckDiveSites.Input.serializer(), call.body!!)
+        fake.on(Nsid.IMPORTER_CHECK_SITES) { call ->
+            val input = AtJson.decodeFromJsonElement(CheckSites.Input.serializer(), call.body!!)
             val checked =
                 input.sites.map { site ->
-                    val own = listOfNotNull(AtUri.of(Did(FakeServices.DID), Nsid.FEED_DIVE_SITE, site.id).takeIf { site.id in indexed })
+                    assertEquals(SiteKind.DIVE, input.kind)
+                    val own =
+                        listOfNotNull(
+                            AtUri.of(Did(FakeServices.DID), Nsid.FEED_SITE, site.id).takeIf { site.id in indexed },
+                            AtUri.of(Did(FakeServices.DID), Nsid.FEED_DIVE_SITE, site.id).takeIf { site.id in unmoved },
+                        )
                     SegmentCandidateCheck(site.id, duplicates = own + listOfNotNull(athleteSite.takeIf { site.id in nearAthleteSite }))
                 }
-            json(AtJson.encodeToString(CheckDiveSites.Output.serializer(), CheckDiveSites.Output(checked)))
+            json(AtJson.encodeToString(CheckSites.Output.serializer(), CheckSites.Output(checked)))
         }
         fake.serveRepo(repo)
     }
@@ -68,10 +77,11 @@ class PublishSitesTest {
         val result = publishSites(clients, listOf(site("osm-node-1", "SS Thistlegorm")), clock)
         assertEquals(listOf("osm-node-1"), result.published)
         assertNull(result.stoppedBy)
-        assertEquals(listOf(listOf(Triple("create", Nsid.FEED_DIVE_SITE, "osm-node-1"))), fake.commits())
+        assertEquals(listOf(listOf(Triple("create", Nsid.FEED_SITE, "osm-node-1"))), fake.commits())
         assertEquals(
-            DiveSiteRecord(
-                "SS Thistlegorm",
+            SiteRecord(
+                kind = SiteKind.DIVE,
+                name = "SS Thistlegorm",
                 lat = 274_000_000,
                 lng = 340_000_000,
                 radius = 150,
@@ -79,11 +89,11 @@ class PublishSitesTest {
                 license = "ODbL-1.0",
                 createdAt = Instant.parse("2026-10-21T12:00:00Z"),
             ),
-            AtJson.decodeFromJsonElement(DiveSiteRecord.serializer(), repo.getValue(key("osm-node-1"))),
+            AtJson.decodeFromJsonElement(SiteRecord.serializer(), repo.getValue(key("osm-node-1"))),
         )
         assertEquals(
-            "Bearer svc:${FakeServices.APPVIEW_DID}:${Nsid.IMPORTER_CHECK_DIVE_SITES}",
-            fake.calls(Nsid.IMPORTER_CHECK_DIVE_SITES).single().auth,
+            "Bearer svc:${FakeServices.APPVIEW_DID}:${Nsid.IMPORTER_CHECK_SITES}",
+            fake.calls(Nsid.IMPORTER_CHECK_SITES).single().auth,
         )
     }
 
@@ -112,6 +122,27 @@ class PublishSitesTest {
     }
 
     @Test
+    fun aDiveSiteNotYetMovedCountsAsPublished() = runTest {
+        appView()
+        unmoved += "osm-node-1"
+        val result = publishSites(clients, listOf(site("osm-node-1"), site("osm-node-2")), clock)
+        assertEquals(listOf("osm-node-1"), result.present)
+        assertEquals(listOf("osm-node-2"), result.published)
+        assertEquals(emptyList(), result.duplicates)
+    }
+
+    @Test
+    fun aVersion1SitesFileReadsAsDiveSites() {
+        val file =
+            sequenceOf(
+                """{"region":"eg-red-sea","sitesVersion":1}""",
+                """{"id":"osm-node-1","name":"Site osm-node-1","lat":274000000,"lon":340000000,"radius":150,""" +
+                    """"source":"osm","license":"ODbL-1.0"}""",
+            )
+        assertEquals(SitesFile("eg-red-sea", listOf(site("osm-node-1"))), readSites(file))
+    }
+
+    @Test
     fun aPublishedSiteIsNeverRewrittenEvenWhenTheFileChanged() = runTest {
         appView()
         val old = AtJson.parseToJsonElement("""{"name":"Old name"}""").jsonObject
@@ -128,7 +159,7 @@ class PublishSitesTest {
         appView()
         val result = publishSites(clients, (1..1001).map { site("osm-node-$it") }, clock)
         assertEquals(1001, result.published.size)
-        val pages = fake.calls(Nsid.IMPORTER_CHECK_DIVE_SITES).map { it.body!!.getValue("sites").jsonArray.size }
+        val pages = fake.calls(Nsid.IMPORTER_CHECK_SITES).map { it.body!!.getValue("sites").jsonArray.size }
         assertEquals(listOf(500, 500, 1), pages)
     }
 
@@ -136,11 +167,11 @@ class PublishSitesTest {
     fun aFailedCheckStopsTheRunKeepingWhatItDid() = runTest {
         appView()
         var checks = 0
-        fake.on(Nsid.IMPORTER_CHECK_DIVE_SITES) { call ->
+        fake.on(Nsid.IMPORTER_CHECK_SITES) { call ->
             if (++checks == 2) return@on error(HttpStatusCode.InternalServerError, "InternalServerError")
-            val input = AtJson.decodeFromJsonElement(CheckDiveSites.Input.serializer(), call.body!!)
+            val input = AtJson.decodeFromJsonElement(CheckSites.Input.serializer(), call.body!!)
             val checked = input.sites.map { SegmentCandidateCheck(it.id, duplicates = emptyList()) }
-            json(AtJson.encodeToString(CheckDiveSites.Output.serializer(), CheckDiveSites.Output(checked)))
+            json(AtJson.encodeToString(CheckSites.Output.serializer(), CheckSites.Output(checked)))
         }
         val result = publishSites(clients, (1..501).map { site("osm-node-$it") }, clock)
         assertEquals(500, result.published.size)

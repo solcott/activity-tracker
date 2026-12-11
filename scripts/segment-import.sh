@@ -11,8 +11,8 @@
 # With no inputs, the region's preset (scripts/segment-regions/<region>.conf) names them, and scripts/segment-fetch.sh downloads them first.
 # --all publishes every staged candidate that duplicates no live segment, ridden or not. --sites then also extracts the region's dive sites
 # from its whole OSM extract (a preset's download, not the trails-only cut) and publishes those that duplicate no live site
-# (dive-sites/site-import); a preset's SITES_BBOX first cuts that extract to its box (eg-red-sea: Egypt's Red Sea coast, not its
-# Mediterranean one). --sites-only does just that, skipping the segment steps. --handoff finally republishes the segments and dive sites athletes deleted or left behind while others still
+# (sites/site-import); a preset's SITES_BBOX first cuts that extract to its box (eg-red-sea: Egypt's Red Sea coast, not its
+# Mediterranean one). --sites-only does just that, skipping the segment steps. --handoff finally republishes the segments and sites athletes deleted or left behind while others still
 # used them, whatever their region (segments/segment-handoffs).
 #
 # The service account comes from SEGMENT_IMPORTER_IDENTIFIER, SEGMENT_IMPORTER_PASSWORD and SEGMENT_IMPORTER_PDS_URL (and APPVIEW_URL,
@@ -34,7 +34,7 @@ usage() {
   echo "  --all: publish every staged candidate, ridden or not" >&2
   echo "  --sites: also publish the region's OSM dive sites, from the whole extract (cut to the preset's SITES_BBOX, if it sets one)" >&2
   echo "  --sites-only: publish only the dive sites, skipping the segment steps" >&2
-  echo "  --handoff: also republish handed-off segments and dive sites, of every region" >&2
+  echo "  --handoff: also republish handed-off segments and sites, of every region" >&2
   exit 2
 }
 [[ $# -ge 1 ]] || usage

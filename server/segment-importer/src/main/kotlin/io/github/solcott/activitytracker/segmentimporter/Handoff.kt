@@ -4,12 +4,13 @@ package io.github.solcott.activitytracker.segmentimporter
 
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Nsid
-import io.github.solcott.activitytracker.lexicon.app.DiveSiteRecord
 import io.github.solcott.activitytracker.lexicon.app.GetHandoffs
 import io.github.solcott.activitytracker.lexicon.app.HandoffKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.SegmentRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentSource
+import io.github.solcott.activitytracker.lexicon.app.SiteKind
+import io.github.solcott.activitytracker.lexicon.app.SiteRecord
 import io.github.solcott.activitytracker.lexicon.app.SubjectHandoff
 import kotlin.time.Clock
 import kotlinx.serialization.json.JsonElement
@@ -26,11 +27,11 @@ internal data class HandoffResult(
 )
 
 /**
- * Republishes every pending handoff `importer.getHandoffs` lists (segments/segment-handoffs, dive-sites/site-handoffs): a segment as a
- * `feed.segment`, a site as a `feed.diveSite`, in the service account's repo under the handoff's id, with `source` `athlete`, `CC0-1.0` and
- * no attribution, through [Clients.writer]. The AppView lists only handoffs no live subject covers, so there is no duplicate check here. A
- * key the repo already holds is never written again. An entry of an unknown kind, or missing what its kind needs, is skipped. Stops at the
- * first failed call, keeping what it did; running again carries on.
+ * Republishes every pending handoff `importer.getHandoffs` lists (segments/segment-handoffs, sites/site-handoffs): a segment as a
+ * `feed.segment`, a site as a `feed.site` of its kind (`dive` for a handoff from before sites had kinds), in the service account's repo
+ * under the handoff's id, with `source` `athlete`, `CC0-1.0` and no attribution, through [Clients.writer]. The AppView lists only handoffs
+ * no live subject covers, so there is no duplicate check here. A key the repo already holds is never written again. An entry of an unknown
+ * kind, or missing what its kind needs, is skipped. Stops at the first failed call, keeping what it did; running again carries on.
  */
 internal suspend fun handoff(clients: Clients, clock: Clock = Clock.System): HandoffResult {
     val published = mutableListOf<String>()
@@ -88,11 +89,12 @@ private fun recordOf(handoff: SubjectHandoff, clock: Clock): Pair<String, JsonEl
             val radius = handoff.radius
             if (lat == null || lng == null || radius == null) null
             else
-                Nsid.FEED_DIVE_SITE to
+                Nsid.FEED_SITE to
                     AtJson.encodeToJsonElement(
-                        DiveSiteRecord.serializer(),
-                        DiveSiteRecord(
-                            handoff.name,
+                        SiteRecord.serializer(),
+                        SiteRecord(
+                            kind = handoff.siteKind ?: SiteKind.DIVE,
+                            name = handoff.name,
                             lat = lat,
                             lng = lng,
                             radius = radius,
