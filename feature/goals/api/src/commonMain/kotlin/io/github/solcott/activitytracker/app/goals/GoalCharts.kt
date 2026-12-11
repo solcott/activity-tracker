@@ -117,14 +117,15 @@ object GoalCharts {
 
     /**
      * A mark's attempts (goals/goal-marks) as dots by date against a dashed line at its target, the one that met it filled and labelled
-     * "Met"; null with none. A time's axis runs as a time does, faster lower.
+     * "Met"; null with fewer than two, since a line needs two points and the best above already says one. A time's axis runs as a time
+     * does, faster lower.
      */
-    @Suppress("ReturnCount") // No period, or no attempt with a date.
+    @Suppress("ReturnCount") // No period, or fewer than two attempts with a date.
     fun marks(goal: GoalView, today: LocalDate): LineChart? {
         val period = goal.current ?: return null
         val start = goalDate(period.start) ?: return null
         val attempts = period.attempts.orEmpty().mapNotNull { a -> goalDate(a.day)?.let { it to a.value } }
-        if (attempts.isEmpty()) return null
+        if (attempts.size < 2) return null
         val subject = goal.record.mark?.subject
         val target = period.target.toDouble()
         val last = maxOf(goalDate(period.end) ?: today, attempts.last().first)

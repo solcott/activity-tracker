@@ -108,6 +108,13 @@ class MarkTextsTest {
     }
 
     @Test
+    fun oneAttemptDrawsNoLine() {
+        val one = goal(record(MarkSubject.SEGMENT_TIME, 240), best = 210, outcome = GoalOutcome.MET, attempts = listOf(210))
+        assertNull(GoalCharts.marks(one, today))
+        assertEquals("1 attempt · best 3:30", MarkTexts.attemptsHeadline(one.record, one.current).read())
+    }
+
+    @Test
     fun anUnknownSubjectIsFromANewerVersion() {
         val newer = record("vo2max", 55)
         assertEquals(GoalTexts.newerVersion.read(), MarkTexts.subject("vo2max").read())
