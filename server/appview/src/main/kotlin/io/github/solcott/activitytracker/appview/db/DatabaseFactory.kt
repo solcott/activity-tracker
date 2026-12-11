@@ -14,10 +14,12 @@ import org.jetbrains.exposed.v1.jdbc.transactions.suspendTransaction
 object DatabaseFactory {
     private const val POOL_SIZE = 10
 
-    /** Connects and migrates; with [meterRegistry], the pool reports its metrics there (dev/worker-telemetry). */
-    fun connect(url: String, user: String, password: String, meterRegistry: Any? = null): Database {
+    /**
+     * Connects and migrates; with [meterRegistry], the pool reports its metrics there (dev/worker-telemetry). [sharedDev]: see [migrate].
+     */
+    fun connect(url: String, user: String, password: String, meterRegistry: Any? = null, sharedDev: Boolean = false): Database {
         val dataSource = dataSource(url, user, password, meterRegistry)
-        migrate(dataSource)
+        migrate(dataSource, sharedDev)
         return Database.connect(dataSource)
     }
 
@@ -38,14 +40,18 @@ object DatabaseFactory {
 
     /**
      * Runs the portable migrations, plus `db/vendor/<database>` (e.g. `postgresql`) for SQL only that database can run, and the Kotlin ones
-     * (backfills from record JSON).
+     * (backfills from record JSON). [sharedDev] is the local stack's database, which every checkout and worktree migrates: a migration
+     * applied there by another branch that this one lacks is ignored rather than failing validation, whether below this one's latest
+     * (missing) or above it (future, which Flyway ignores by default and listing patterns would otherwise undo), so each branch's AppView
+     * still starts. Production validates strictly.
      */
-    fun migrate(dataSource: DataSource) {
+    fun migrate(dataSource: DataSource, sharedDev: Boolean = false) {
         val vendor = dataSource.connection.use { it.metaData.databaseProductName.lowercase() }
         Flyway.configure()
             .dataSource(dataSource)
             .locations("classpath:db/migration", "classpath:db/vendor/$vendor")
             .javaMigrations(ActivitySummaryBackfill)
+            .apply { if (sharedDev) ignoreMigrationPatterns("*:missing", "*:future") }
             .load()
             .migrate()
     }

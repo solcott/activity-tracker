@@ -137,7 +137,14 @@ fun main() {
 
     // Prometheus metrics on the internal metrics port, when one is configured (dev/worker-telemetry); none are collected otherwise.
     val meterRegistry = config.metricsPort?.let { PrometheusMeterRegistry(PrometheusConfig.DEFAULT) }
-    val db = DatabaseFactory.connect(config.databaseUrl, config.databaseUser, config.databasePassword, meterRegistry)
+    val db =
+        DatabaseFactory.connect(
+            config.databaseUrl,
+            config.databaseUser,
+            config.databasePassword,
+            meterRegistry,
+            sharedDev = config.sharedDevDatabase,
+        )
     val metrics = meterRegistry?.let { AppViewMetrics(db, it) }
     val outbound = Outbound.of(config)
     val guarded = outbound.guarded
@@ -241,6 +248,8 @@ private fun logStartup(config: AppViewConfig, log: org.slf4j.Logger) {
         log.warn("APPVIEW_SIGNING_KEY isn't set: space syncing is disabled, so only public activities are served")
     if (config.allowPrivateAddresses)
         log.warn("APPVIEW_ALLOW_PRIVATE_ADDRESSES is set: hosts from DID documents and handles may be private addresses (local dev only)")
+    if (config.sharedDevDatabase)
+        log.warn("APPVIEW_SHARED_DEV_DATABASE is set: migrations other checkouts applied that this one lacks are ignored (local dev only)")
 }
 
 /** The metrics of every started worker, Jetstream's lag and each labeler's stream. */

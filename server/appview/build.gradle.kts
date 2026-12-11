@@ -67,6 +67,8 @@ fun localStackEnvironment(
     }
     // Every PDS and did:web on the local stack is localhost, which the AppView otherwise refuses (identity/outbound-requests).
     default("APPVIEW_ALLOW_PRIVATE_ADDRESSES") { "true" }
+    // Every checkout and worktree migrates the local stack's one database, so another branch's migrations may be there.
+    default("APPVIEW_SHARED_DEV_DATABASE") { "true" }
     // The signing key scripts/dev.sh generates into docker/.env, so the AppView can sync athletes' tier spaces.
     default("APPVIEW_SIGNING_KEY") { fromDockerEnv("APPVIEW_SIGNING_KEY") }
     // How many athletes make a proposed segment active, when docker/.env sets it.

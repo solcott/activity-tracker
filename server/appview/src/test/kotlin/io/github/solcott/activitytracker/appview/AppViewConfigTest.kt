@@ -205,6 +205,12 @@ class AppViewConfigTest {
     }
 
     @Test
+    fun theSharedDevDatabaseIsOnlyNamedByItsSetting() {
+        assertEquals(false, AppViewConfig.fromEnv(emptyMap()).sharedDevDatabase)
+        assertEquals(true, AppViewConfig.fromEnv(mapOf("APPVIEW_SHARED_DEV_DATABASE" to "true")).sharedDevDatabase)
+    }
+
+    @Test
     fun terrainTilesAreOptional() {
         assertEquals(null, AppViewConfig.fromEnv(emptyMap()).terrainTiles)
         assertEquals(null, AppViewConfig.fromEnv(mapOf("TERRAIN_TILES_DIR" to " ")).terrainTiles)

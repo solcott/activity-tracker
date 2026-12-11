@@ -102,6 +102,11 @@ data class AppViewConfig(
      * (`APPVIEW_ALLOW_PRIVATE_ADDRESSES=true`; identity/outbound-requests). Local dev only, where every PDS and `did:web` is `localhost`.
      */
     val allowPrivateAddresses: Boolean = false,
+    /**
+     * Whether the database is the local stack's, shared by every checkout and worktree (`APPVIEW_SHARED_DEV_DATABASE=true`): migrations
+     * another checkout applied that this one lacks are then let be instead of failing validation. Local dev only.
+     */
+    val sharedDevDatabase: Boolean = false,
     /** The app the Android App Links in `/.well-known/assetlinks.json` name (`ANDROID_APP_PACKAGE`; ui/deep-links). */
     val androidPackage: String = DEFAULT_ANDROID_PACKAGE,
     /**
@@ -307,6 +312,7 @@ data class AppViewConfig(
                 trailDatasetsDir = env["TRAIL_DATASETS_DIR"]?.trim()?.takeIf { it.isNotEmpty() },
                 placeSearch = PlaceSearchConfig.fromEnv(env),
                 allowPrivateAddresses = env["APPVIEW_ALLOW_PRIVATE_ADDRESSES"]?.trim().equals("true", ignoreCase = true),
+                sharedDevDatabase = env["APPVIEW_SHARED_DEV_DATABASE"]?.trim().equals("true", ignoreCase = true),
                 androidPackage = env["ANDROID_APP_PACKAGE"]?.trim()?.takeIf { it.isNotEmpty() } ?: DEFAULT_ANDROID_PACKAGE,
                 androidCertSha256 = list(env["ANDROID_CERT_SHA256"]),
                 appleAppIds = list(env["APPLE_APP_IDS"]),
