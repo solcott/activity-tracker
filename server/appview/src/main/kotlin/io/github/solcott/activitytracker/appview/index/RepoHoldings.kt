@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.appview.db.FollowApprovals
 import io.github.solcott.activitytracker.appview.db.Follows
 import io.github.solcott.activitytracker.appview.db.FormyActivities
 import io.github.solcott.activitytracker.appview.db.GearItems
+import io.github.solcott.activitytracker.appview.db.Goals
 import io.github.solcott.activitytracker.appview.db.Likes
 import io.github.solcott.activitytracker.appview.db.Origins
 import io.github.solcott.activitytracker.appview.db.Paths
@@ -108,6 +109,7 @@ private val REPO_HOLDINGS: Map<String, HoldingsOf> =
         Nsid.FEED_ACTIVITY_ZONES to placed(ActivityZones.uri, ActivityZones.cid, ActivityZones.origin),
         Nsid.FEED_POST to placed(Posts.uri, Posts.cid, Posts.origin),
         Nsid.GEAR_ITEM to placed(GearItems.uri, GearItems.cid, GearItems.origin),
+        Nsid.GOAL_GOAL to placed(Goals.uri, Goals.cid, Goals.origin),
         // Each origin's copy is a row of its own, so never shadowed.
         Nsid.FEED_ACTIVITY_DETAILS to byUri(ActivityDetails.uri, ActivityDetails.cid, ActivityDetails.origin),
         Nsid.FEED_ACTIVITY_STREAMS to byUri(ActivityStreams.uri, ActivityStreams.cid, ActivityStreams.origin),

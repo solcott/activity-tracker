@@ -19,6 +19,7 @@ import io.github.solcott.activitytracker.appview.api.ClubImageUrls
 import io.github.solcott.activitytracker.appview.api.ClubStatsViews
 import io.github.solcott.activitytracker.appview.api.ClubViews
 import io.github.solcott.activitytracker.appview.api.DiveSiteViews
+import io.github.solcott.activitytracker.appview.api.GoalViews
 import io.github.solcott.activitytracker.appview.api.GraphViews
 import io.github.solcott.activitytracker.appview.api.InviteViews
 import io.github.solcott.activitytracker.appview.api.LabelSources
@@ -40,6 +41,7 @@ import io.github.solcott.activitytracker.appview.api.avatarRoutes
 import io.github.solcott.activitytracker.appview.api.clubImageRoutes
 import io.github.solcott.activitytracker.appview.api.clubRoutes
 import io.github.solcott.activitytracker.appview.api.diveSiteRoutes
+import io.github.solcott.activitytracker.appview.api.goalRoutes
 import io.github.solcott.activitytracker.appview.api.mediaRoutes
 import io.github.solcott.activitytracker.appview.api.moderationRoutes
 import io.github.solcott.activitytracker.appview.api.placeRoutes
@@ -578,4 +580,5 @@ private fun Route.publicRoutes(
     clubRoutes(clubViews, ClubStatsViews(db, clubViews, avatars, clock), views, discussions, events, verifier, stewards)
     clubImageRoutes(db, spaceBlobs)
     placeRoutes(places, verifier)
+    goalRoutes(GoalViews(db, clock), verifier)
 }

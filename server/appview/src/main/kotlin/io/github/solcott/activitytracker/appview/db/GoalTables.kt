@@ -1,0 +1,49 @@
+package io.github.solcott.activitytracker.appview.db
+
+import org.jetbrains.exposed.v1.core.Table
+
+/**
+ * `goal.goal` records (goals/goal-records), from repos and tier spaces, placed by origin like [GearItems]: one row per goal at its
+ * canonical URI, the narrower copy mid-move, the other in [RecordShadows]. Served with progress counted live for the viewer
+ * (`api/GoalViews.kt`); nothing derived from activities is stored.
+ */
+object Goals : Table("goals"), TierRow, PlacedRow {
+    val uri = varchar("uri", 512)
+    /** As [Activities.origin]. */
+    override val origin = varchar("origin", 512)
+    val cid = varchar("cid", 255)
+    override val authorDid = varchar("author_did", 255)
+    override val visibility = varchar("visibility", 16)
+    val kind = varchar("goal_kind", 32)
+    /** The first date it counts (`YYYY-MM-DD`), so a viewer's goals read only the activities since. */
+    val firstDay = varchar("first_day", 10)
+    val endedAt = long("ended_at").nullable()
+    val createdAt = long("created_at")
+    /** The raw record JSON: what views serve, and what the row becomes as a [RecordShadows] copy mid-move. */
+    val record = text("record")
+    val indexedAt = long("indexed_at")
+    override val primaryKey = PrimaryKey(uri)
+
+    override val servedRecord
+        get() = uri
+
+    override val servedCid
+        get() = cid
+}
+
+/**
+ * The athlete's private notes on their goals' pauses (`goal.pauseNote`, goals/goal-pauses), indexed from their `self` space only, keyed by
+ * the goal's rkey, and served only to them.
+ */
+object GoalPauseNotes : Table("goal_pause_notes") {
+    val uri = varchar("uri", 512)
+    val origin = varchar("origin", 512)
+    val authorDid = varchar("author_did", 255)
+    /** The goal it belongs to: its canonical URI. */
+    val goalUri = varchar("goal_uri", 512)
+    val note = varchar("note", 1000)
+    /** The first date of the pause it belongs to. */
+    val fromDay = varchar("from_day", 10)
+    val indexedAt = long("indexed_at")
+    override val primaryKey = PrimaryKey(uri)
+}

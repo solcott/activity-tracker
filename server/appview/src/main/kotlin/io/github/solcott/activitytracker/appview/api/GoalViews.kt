@@ -1,0 +1,265 @@
+package io.github.solcott.activitytracker.appview.api
+
+import io.github.solcott.activitytracker.appview.db.Activities
+import io.github.solcott.activitytracker.appview.db.GoalPauseNotes
+import io.github.solcott.activitytracker.appview.db.Goals
+import io.github.solcott.activitytracker.appview.db.tx
+import io.github.solcott.activitytracker.lexicon.AtJson
+import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.Cid
+import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.app.ClubStatSport
+import io.github.solcott.activitytracker.lexicon.app.GetGoal
+import io.github.solcott.activitytracker.lexicon.app.GetGoalHistoryPreview
+import io.github.solcott.activitytracker.lexicon.app.GetGoals
+import io.github.solcott.activitytracker.lexicon.app.GoalDay
+import io.github.solcott.activitytracker.lexicon.app.GoalEventTry
+import io.github.solcott.activitytracker.lexicon.app.GoalEvery
+import io.github.solcott.activitytracker.lexicon.app.GoalKind
+import io.github.solcott.activitytracker.lexicon.app.GoalMeasure
+import io.github.solcott.activitytracker.lexicon.app.GoalPeriodView
+import io.github.solcott.activitytracker.lexicon.app.GoalProgress
+import io.github.solcott.activitytracker.lexicon.app.GoalRecord
+import io.github.solcott.activitytracker.lexicon.app.GoalState
+import io.github.solcott.activitytracker.lexicon.app.GoalView
+import io.github.solcott.activitytracker.lexicon.app.goalDate
+import io.github.solcott.activitytracker.lexicon.app.goalPeriodStart
+import io.github.solcott.activitytracker.lexicon.app.known
+import io.github.solcott.activitytracker.lexicon.app.of
+import io.github.solcott.activitytracker.lexicon.app.pauseOn
+import io.ktor.http.HttpStatusCode
+import kotlin.math.abs
+import kotlin.time.Clock
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
+import kotlinx.datetime.toLocalDateTime
+import org.jetbrains.exposed.v1.core.Coalesce
+import org.jetbrains.exposed.v1.core.Op
+import org.jetbrains.exposed.v1.core.ResultRow
+import org.jetbrains.exposed.v1.core.SortOrder
+import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.count
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.greaterEq
+import org.jetbrains.exposed.v1.core.isNull
+import org.jetbrains.exposed.v1.core.lessEq
+import org.jetbrains.exposed.v1.core.not
+import org.jetbrains.exposed.v1.core.sum
+import org.jetbrains.exposed.v1.jdbc.Database
+import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
+import org.jetbrains.exposed.v1.jdbc.select
+import org.jetbrains.exposed.v1.jdbc.selectAll
+
+/**
+ * Athletes' goals with their progress counted for the viewer (goals/goal-records, goals/goal-progress): `goal.getGoals`, `getGoal` and
+ * `getGoalHistoryPreview`. A goal is served only where its tier admits the viewer ([rowsVisibleTo]: blocks and take-downs included), and
+ * its progress counts only the activities that viewer may see ([visibleTo]), never taken-down ones, recordings or members of a combined
+ * activity, totalled live from `activities` as gear usage is. The figures goals total (distance, moving time, elevation gain) are core
+ * fields, at the activity's own tier, so an activity the viewer may see is one whose figures they may see. Which activities counted is
+ * never served to anyone but the athlete (`countedDays`), nor a pause's note.
+ */
+class GoalViews(private val db: Database, private val clock: Clock = Clock.System) {
+    /** [GetGoals]: the athlete's goals the viewer may see, current ones first. */
+    suspend fun goals(viewer: Did, params: GetGoals.Params): GetGoals.Output = db.tx {
+        val did = requireShownActor(viewer, params.actor)
+        val today = todayFor(params.today)
+        // Goals ended by the athlete are left out before the limit, so ended ones never push current ones off; the newest are kept.
+        val rows =
+            Goals.selectAll()
+                .where {
+                    val listed = (Goals.authorDid eq did) and Goals.rowsVisibleTo(viewer)
+                    if (params.includeEnded == true) listed else listed and Goals.endedAt.isNull()
+                }
+                .orderBy(Goals.createdAt, SortOrder.DESC)
+                .limit(MAX_GOALS)
+                .toList()
+        val views = viewsOf(rows, viewer, today)
+        val shown = if (params.includeEnded == true) views else views.filter { it.state != GoalState.ENDED }
+        GetGoals.Output(shown.sortedWith(servedOrder))
+    }
+
+    /** [GetGoal]: one goal with its history; `NotFound` for one the viewer may not see. */
+    suspend fun goal(viewer: Did, params: GetGoal.Params): GetGoal.Output = db.tx {
+        val row =
+            Goals.selectAll().where { (Goals.uri eq params.uri.value) and Goals.rowsVisibleTo(viewer) }.singleOrNull()
+                ?: throw XrpcError(HttpStatusCode.BadRequest.value, GetGoal.NOT_FOUND, "Unknown goal ${params.uri}")
+        val today = todayFor(params.today)
+        val record = row.goalRecord()
+        val progress = progressOf(listOf(row), viewer, today).getValue(row[Goals.uri])
+        val owner = viewer.value == row[Goals.authorDid]
+        GetGoal.Output(
+            goal = goalView(row, record, progress, owner),
+            periods = progress.past.take((params.limit ?: DEFAULT_PERIODS).coerceIn(1, GetGoal.MAX_LIMIT)).map { it.servedTo(owner) },
+            summary = progress.summary,
+            series = progress.series,
+        )
+    }
+
+    /** [GetGoalHistoryPreview]: what a repeating goal of the viewer's own would have counted in each of their last periods. */
+    suspend fun historyPreview(viewer: Did, params: GetGoalHistoryPreview.Params): GetGoalHistoryPreview.Output = db.tx {
+        if (params.kind != GoalKind.VOLUME && params.kind != GoalKind.SESSIONS) invalidRequest("Unknown kind: ${params.kind}")
+        if (params.every !in GoalEvery.all) invalidRequest("Unknown period: ${params.every}")
+        if (params.kind == GoalKind.VOLUME && params.measure !in GoalMeasure.all) invalidRequest("Unknown measure: ${params.measure}")
+        val count = (params.periods ?: DEFAULT_PREVIEW).coerceIn(1, GetGoalHistoryPreview.MAX_PERIODS)
+        val today = todayFor(params.today)
+        var since = goalPeriodStart(params.every, today)
+        repeat(count) { since = goalPeriodStart(params.every, since.minus(DatePeriod(days = 1))) }
+        val sports = params.sports.orEmpty().toSet()
+        val days = dayTotals(viewer.value, viewer, since, today).daysFor(params.kind, params.measure, sports)
+        GetGoalHistoryPreview.Output(GoalProgress.history(params.every, today, count, days))
+    }
+
+    private fun JdbcTransaction.viewsOf(rows: List<ResultRow>, viewer: Did, today: LocalDate): List<GoalView> {
+        val progress = progressOf(rows, viewer, today)
+        return rows.map { row ->
+            goalView(row, row.goalRecord(), progress.getValue(row[Goals.uri]), viewer.value == row[Goals.authorDid])
+        }
+    }
+
+    /** Each goal's progress for [viewer]: one grouped read of its athlete's counted activities since the earliest goal's first day. */
+    private fun JdbcTransaction.progressOf(rows: List<ResultRow>, viewer: Did, today: LocalDate): Map<String, GoalProgress> {
+        val records = rows.associate { it[Goals.uri] to it.goalRecord() }
+        val author = rows.firstOrNull()?.get(Goals.authorDid) ?: return emptyMap()
+        val counting = records.values.filter { it.known && it.kind != GoalKind.EVENT }
+        val since = counting.minOfOrNull { firstCountedDay(it) }
+        val totals = since?.let { dayTotals(author, viewer, it, today) }.orEmpty()
+        return records.mapValues { (_, record) ->
+            val sports = record.sports.orEmpty().toSet()
+            if (record.kind == GoalKind.EVENT && record.known) {
+                GoalProgress(record, today, emptyMap(), eventTries(author, viewer, record, today))
+            } else {
+                GoalProgress(record, today, totals.daysFor(record.kind, record.measure, sports))
+            }
+        }
+    }
+
+    /** What counts for [viewer]: activities they may see, never taken down, recordings or valid members of a combined activity. */
+    private fun counted(author: String, viewer: Did): Op<Boolean> =
+        (Activities.authorDid eq author) and
+            visibleTo(viewer) and
+            not(labelled(Activities.uri, LabelValues.TAKEDOWN, Activities.cid)) and
+            notRecording() and
+            not(isMember())
+
+    /** [author]'s counted activities from [since] to [until], totalled per local start date and activity type. */
+    private fun JdbcTransaction.dayTotals(author: String, viewer: Did, since: LocalDate, until: LocalDate): List<DayTotal> {
+        val count = Activities.uri.count()
+        val distance = Activities.distance.sum()
+        val moving = Coalesce(Activities.movingTime, Activities.elapsedTime).sum()
+        val gain = Activities.elevationGain.sum()
+        return Activities.select(Activities.startedOn, Activities.sport, Activities.subSport, count, distance, moving, gain)
+            .where {
+                counted(author, viewer) and
+                    (Activities.startedOn greaterEq since.toEpochDays()) and
+                    (Activities.startedOn lessEq until.toEpochDays())
+            }
+            .groupBy(Activities.startedOn, Activities.sport, Activities.subSport)
+            .mapNotNull { row ->
+                val day = row[Activities.startedOn] ?: return@mapNotNull null
+                DayTotal(
+                    day = LocalDate.fromEpochDays(day),
+                    sport = ClubStatSport.of(row[Activities.sport], row[Activities.subSport]),
+                    activities = row[count],
+                    distance = row[distance] ?: 0,
+                    movingTime = row[moving] ?: 0,
+                    elevationGain = row[gain] ?: 0,
+                )
+            }
+    }
+
+    /** The activities of an event goal's sport on its date that [viewer] may see, which may meet it. */
+    private fun JdbcTransaction.eventTries(author: String, viewer: Did, record: GoalRecord, today: LocalDate): List<GoalEventTry> {
+        val date = goalDate(record.event?.date)?.takeIf { it <= today } ?: return emptyList()
+        val sport = record.sports?.firstOrNull()
+        return Activities.select(Activities.sport, Activities.subSport, Activities.distance, Activities.elapsedTime)
+            .where { counted(author, viewer) and (Activities.startedOn eq date.toEpochDays()) }
+            .filter { sport == null || ClubStatSport.of(it[Activities.sport], it[Activities.subSport]) == sport }
+            .map { GoalEventTry(it[Activities.distance], it[Activities.elapsedTime]) }
+    }
+
+    private fun JdbcTransaction.goalView(row: ResultRow, record: GoalRecord, progress: GoalProgress, owner: Boolean): GoalView {
+        val pause = if (owner && progress.state == GoalState.PAUSED) record.pauseOn(progress.today) else null
+        val note = pause?.let {
+            GoalPauseNotes.select(GoalPauseNotes.note)
+                .where { (GoalPauseNotes.goalUri eq row[Goals.uri]) and (GoalPauseNotes.fromDay eq it.from) }
+                .firstOrNull()
+                ?.get(GoalPauseNotes.note)
+        }
+        return GoalView(
+            uri = AtUri(row[Goals.uri]),
+            cid = Cid(row[Goals.cid]),
+            record = record,
+            state = progress.state,
+            visibility = row[Goals.visibility].takeIf { owner },
+            pausedUntil = progress.pausedUntil.takeIf { progress.state == GoalState.PAUSED },
+            pauseNote = note,
+            current = progress.current?.servedTo(owner),
+            run = progress.run,
+        )
+    }
+
+    /** The viewer's [today] when it is within a day of the AppView's date in UTC, else that date, as club stats judge it. */
+    private fun todayFor(today: String?): LocalDate {
+        val utc = clock.now().toLocalDateTime(TimeZone.UTC).date
+        return goalDate(today)?.takeIf { abs(it.toEpochDays() - utc.toEpochDays()) <= 1 } ?: utc
+    }
+
+    private companion object {
+        const val DEFAULT_PERIODS = 12
+        // getGoals#goals maxLength.
+        const val MAX_GOALS = 200
+        const val DEFAULT_PREVIEW = 8
+
+        /** Active and upcoming goals first by first day, then paused ones, then ended ones, newest first. */
+        val servedOrder: Comparator<GoalView> =
+            compareBy<GoalView> {
+                    when (it.state) {
+                        GoalState.ENDED -> 2
+                        GoalState.PAUSED -> 1
+                        else -> 0
+                    }
+                }
+                .thenBy { if (it.state == GoalState.ENDED) "" else goalDate(it.record.start)?.toString() ?: it.record.createdAt.toString() }
+                .thenByDescending { it.record.endedAt ?: it.record.createdAt }
+
+        fun ResultRow.goalRecord(): GoalRecord = AtJson.decodeFromString(GoalRecord.serializer(), this[Goals.record])
+
+        /** The period as [owner]'s viewer may see it: which days counted only for the athlete. */
+        fun GoalPeriodView.servedTo(owner: Boolean): GoalPeriodView = if (owner) this else copy(countedDays = null)
+
+        fun invalidRequest(message: String): Nothing = throw XrpcError(HttpStatusCode.BadRequest.value, "InvalidRequest", message)
+    }
+}
+
+/** The first day [record] counts from: its start, or the day it was made, at the start of its period. */
+private fun firstCountedDay(record: GoalRecord): LocalDate {
+    val first = goalDate(record.start) ?: record.createdAt.toLocalDateTime(TimeZone.UTC).date
+    return record.every?.let { goalPeriodStart(it, first) } ?: first
+}
+
+/** [this] totals as a goal of [kind] and [measure] over [sports] (every sport when empty) counts them, by day. */
+private fun List<DayTotal>.daysFor(kind: String, measure: String?, sports: Set<String>): Map<LocalDate, GoalDay> = filter {
+    sports.isEmpty() || it.sport in sports
+}
+    .groupBy { it.day }
+    .mapValues { (_, totals) ->
+        val value =
+            when {
+                kind == GoalKind.SESSIONS -> totals.sumOf { it.activities }
+                measure == GoalMeasure.MOVING_TIME -> totals.sumOf { it.movingTime }
+                measure == GoalMeasure.ELEVATION_GAIN -> totals.sumOf { it.elevationGain }
+                else -> totals.sumOf { it.distance }
+            }
+        GoalDay(value, totals.sumOf { it.activities }.toInt())
+    }
+
+private data class DayTotal(
+    val day: LocalDate,
+    val sport: String,
+    val activities: Long,
+    val distance: Long,
+    val movingTime: Long,
+    val elevationGain: Long,
+)

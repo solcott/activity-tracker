@@ -9,6 +9,8 @@ import io.github.solcott.activitytracker.appview.db.Blocks
 import io.github.solcott.activitytracker.appview.db.CommentHides
 import io.github.solcott.activitytracker.appview.db.Comments
 import io.github.solcott.activitytracker.appview.db.GearItems
+import io.github.solcott.activitytracker.appview.db.GoalPauseNotes
+import io.github.solcott.activitytracker.appview.db.Goals
 import io.github.solcott.activitytracker.appview.db.Likes
 import io.github.solcott.activitytracker.appview.db.Mutes
 import io.github.solcott.activitytracker.appview.db.Posts
@@ -104,6 +106,7 @@ private val SPACE_RKEYS: Map<String, RkeysOf> =
         Nsid.FEED_ACTIVITY to placed(Activities.uri, Activities.origin, Nsid.FEED_ACTIVITY),
         Nsid.FEED_ACTIVITY_ZONES to placed(ActivityZones.uri, ActivityZones.origin, Nsid.FEED_ACTIVITY_ZONES),
         Nsid.GEAR_ITEM to placed(GearItems.uri, GearItems.origin, Nsid.GEAR_ITEM),
+        Nsid.GOAL_GOAL to placed(Goals.uri, Goals.origin, Nsid.GOAL_GOAL),
         Nsid.FEED_POST to placed(Posts.uri, Posts.origin, Nsid.FEED_POST),
         // Each tier's copy is a row of its own, so never shadowed.
         Nsid.FEED_ACTIVITY_DETAILS to byOrigin(ActivityDetails.uri, ActivityDetails.origin),
@@ -120,4 +123,5 @@ private val SPACE_RKEYS: Map<String, RkeysOf> =
         // From the self space only.
         Nsid.FEED_SEGMENT_TRACK to byAuthor(SegmentTracks.uri, SegmentTracks.authorDid),
         Nsid.FEED_ACTIVITY_INVITE to invites(),
+        Nsid.GOAL_PAUSE_NOTE to byOrigin(GoalPauseNotes.uri, GoalPauseNotes.origin),
     ) + SELF_PREFS.associate { it.collection to singleton(it.did, it.rkey) }
