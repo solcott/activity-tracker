@@ -10,6 +10,7 @@ import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
@@ -80,6 +81,7 @@ fun GoalsPresenter(screen: GoalsScreen, navigator: Navigator, goals: GoalReposit
             GoalsEvent.Retry,
             GoalsEvent.Refresh -> reload.retry()
             is GoalsEvent.Open -> navigator.goTo(GoalDetailScreen(event.uri))
+            is GoalsEvent.OpenActivity -> navigator.goTo(ActivityDetailScreen(event.uri))
             is GoalsEvent.New -> navigator.goTo(NewGoalScreen(kind = event.kind))
             GoalsEvent.PauseSeveral -> navigator.goTo(GoalPausesScreen)
             is GoalsEvent.Skip -> {

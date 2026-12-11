@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -191,6 +192,29 @@ private fun WeekGoalRow(state: GoalsState, goal: GoalView) {
                 }
             }
             GoalBar(state.share(goal), state.paceShare(goal).takeUnless { skipped }, dimmed = skipped)
+            MarkedBy(state, goal)
+        }
+    }
+}
+
+/** A met goal's mark, to its athlete: "Saturday's run said so" and where it shows, opening the activity. */
+@Composable
+private fun MarkedBy(state: GoalsState, goal: GoalView) {
+    val saidSo = state.saidSo(goal) ?: return
+    val uri = state.markedBy(goal)?.uri?.value ?: return
+    GoalCardRow(
+        onClick = { state.eventSink(GoalsEvent.OpenActivity(uri)) },
+        Modifier.testTag(GoalTags.MARKED_BY),
+        placement = HighlightPlacement.Bleed,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                PlatformIcon(AppIcon.GoalMet, null, size = 16.dp, tint = MaterialTheme.colorScheme.onSurface)
+                Text(saidSo.string(), style = MaterialTheme.typography.labelLarge)
+            }
+            state.markLine(goal)?.let {
+                Text(it.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }

@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app
 
 import app.cash.turbine.ReceiveTurbine
 import com.slack.circuit.test.FakeNavigator
+import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.goals.GoalCardKind
 import io.github.solcott.activitytracker.app.goals.GoalDetailScreen
 import io.github.solcott.activitytracker.app.goals.GoalPausesScreen
@@ -101,6 +102,9 @@ class GoalsPresenterTest {
             assertEquals(GoalDetailScreen(TestGoals.weekly().uri.value), navigator.awaitNextScreen())
             state.eventSink(GoalsEvent.PauseSeveral)
             assertEquals(GoalPausesScreen, navigator.awaitNextScreen())
+            // The run that met a goal opens itself, not the goal (goals/goal-met-marks).
+            state.eventSink(GoalsEvent.OpenActivity("at://did:plc:alice/app.activitytracker.feed.activity/3krun"))
+            assertEquals(ActivityDetailScreen("at://did:plc:alice/app.activitytracker.feed.activity/3krun"), navigator.awaitNextScreen())
             cancelAndIgnoreRemainingEvents()
         }
     }

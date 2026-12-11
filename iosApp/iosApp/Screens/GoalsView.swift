@@ -118,6 +118,26 @@ struct GoalsView: View {
             }
             GoalBar(
                 share: state.share(goal: goal), pace: skipped ? nil : state.paceShare(goal: goal), dimmed: skipped)
+            if let saidSo = state.saidSo(goal: goal), let by = state.markedBy(goal: goal) {
+                // The activity showing the mark, to its athlete alone; it opens that activity, not the goal (goals/goal-met-marks).
+                Button {
+                    send(GoalsEvent.OpenActivity(uri: by.uri.value))
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 6) {
+                            Image(AppIcon.goalMet)
+                            Text(saidSo).font(.subheadline.weight(.medium))
+                        }
+                        if let line = state.markLine(goal: goal) {
+                            Text(line).font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }
+                    // A button's label centres its lines; these read as a paragraph.
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .tint(Color(.label))
+            }
         }
         // A weekly goal shows only in this card, so its row is the way to its page; Undo keeps its own tap.
         .contentShape(Rectangle())

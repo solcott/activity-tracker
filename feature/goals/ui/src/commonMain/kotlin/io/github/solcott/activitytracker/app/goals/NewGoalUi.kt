@@ -34,6 +34,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSaveBar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.DateBounds
@@ -117,6 +118,10 @@ private fun ColumnScope.GoalForm(state: NewGoalState) {
                 enabled = enabled,
             )
         }
+    }
+    // A strip card, as on a goal's page, so the switch row gets the strip's inset and highlight.
+    AppStripCard {
+        SayWhenMetSwitch(state.sayWhenMet, state.sayWhenMetLine.string(), enabled, { send(NewGoalEvent.SayWhenMetChanged(it)) })
     }
 }
 

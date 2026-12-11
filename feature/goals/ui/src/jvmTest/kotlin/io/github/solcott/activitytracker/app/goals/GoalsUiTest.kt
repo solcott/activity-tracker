@@ -3,17 +3,24 @@ package io.github.solcott.activitytracker.app.goals
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsToggleable
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
+import io.github.solcott.activitytracker.lexicon.app.GoalEvery
+import io.github.solcott.activitytracker.lexicon.app.GoalMeasure
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -36,6 +43,23 @@ class GoalsUiTest {
         own = false
         onNode(hasContentDescription("Activities counted on 2 days this week")).assertDoesNotExist()
         onAllNodesWithText("Run 40 km a week")[0].assertExists()
+    }
+
+    @Test
+    fun aMetWeekNamesTheRunThatSaidSoToItsAthleteAlone() = runComposeUiTest {
+        var own by mutableStateOf(true)
+        val events = mutableListOf<GoalsEvent>()
+        val met = GoalsSamples.variants.getValue("weekMet")
+        setContent { AppPreview { GoalsUi(met.copy(isOwn = own, eventSink = { events += it })) } }
+        onNodeWithText("Wednesday’s run said so").assertExists()
+        onNodeWithText(
+                "“Weekly distance goal met” shows on Frosty river loop to whoever can see that run. The goal and its numbers stay Only me.",
+            )
+            .assertExists()
+        onNodeWithTag(GoalTags.MARKED_BY).performClick()
+        assertEquals(GoalsEvent.OpenActivity(GoalFixtures.runDistanceMet.current!!.metBy!!.uri.value), events.single())
+        own = false
+        onNodeWithText("Wednesday’s run said so").assertDoesNotExist()
     }
 
     @Test
@@ -87,6 +111,20 @@ class GoalsUiTest {
         onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Pause"))
         onNodeWithText("Pause").performClick()
         assertEquals(listOf(GoalDetailEvent.PauseUntilChanged(null), GoalDetailEvent.PauseChosen(GoalPauseChoice.Pause)), events)
+    }
+
+    @Test
+    fun theSwitchsLineFollowsTheGoal() = runComposeUiTest {
+        var form by mutableStateOf(NewGoalSamples.loaded)
+        val events = mutableListOf<NewGoalEvent>()
+        setContent { AppPreview { NewGoalUi(form.copy(eventSink = { events += it })) } }
+        val weekly = "The activity that meets it says “Weekly distance goal met”, never the numbers."
+        onNodeWithText(weekly).performScrollTo().assertExists()
+        form = NewGoalSamples.loaded.copy(measure = GoalMeasure.MOVING_TIME, every = GoalEvery.MONTH)
+        onNodeWithText("The activity that meets it says “Monthly moving time goal met”, never the numbers.").assertExists()
+        // The row is the switch; after scrolling it can sit under the form's bottom bar, so its own action is used.
+        onNodeWithTag(GoalTags.SAY_WHEN_MET).assertIsToggleable().assertIsOff().performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(NewGoalEvent.SayWhenMetChanged(on = true), events.single())
     }
 
     @Test

@@ -234,6 +234,13 @@ private fun Strips(state: GoalDetailState, detail: GoalHistory) {
             )
         }
         AppStripDivider()
+        SayWhenMetSwitch(
+            state.sayWhenMet(detail),
+            state.sayWhenMetLine.string(),
+            !state.saving,
+            { send(GoalDetailEvent.SayWhenMetChanged(it)) },
+        )
+        AppStripDivider()
         AppSummaryStrip(
             stringResource(Res.string.goal_pause_or_skip),
             state.pauseSummary(detail).string(),

@@ -88,7 +88,7 @@ fun GoalDetailPresenter(
         pauseUntil = pauseUntil,
         choosingVisibility = choosingVisibility,
         confirmingEnd = confirmingEnd,
-        saving = flights.isRunning(PAUSE) || flights.isRunning(VISIBILITY) || flights.isRunning(END),
+        saving = flights.isRunning(PAUSE) || flights.isRunning(VISIBILITY) || flights.isRunning(END) || flights.isRunning(SAY_WHEN_MET),
         error = error,
     ) { event ->
         when (event) {
@@ -112,6 +112,7 @@ fun GoalDetailPresenter(
             GoalDetailEvent.ChooseVisibility -> choosingVisibility = true
             is GoalDetailEvent.VisibilityChosen ->
                 save(VISIBILITY, after = { choosingVisibility = false }) { goal -> goals.setVisibility(goal, event.visibility) }
+            is GoalDetailEvent.SayWhenMetChanged -> if (isOwn) save(SAY_WHEN_MET) { goal -> goals.setSayWhenMet(goal, event.on) }
             GoalDetailEvent.Edit -> navigator.goTo(NewGoalScreen(uri = screen.uri))
             GoalDetailEvent.End -> confirmingEnd = true
             GoalDetailEvent.ConfirmEnd ->
@@ -137,3 +138,4 @@ fun GoalDetailPresenter(
 private const val PAUSE = "pause"
 private const val VISIBILITY = "visibility"
 private const val END = "end"
+private const val SAY_WHEN_MET = "sayWhenMet"

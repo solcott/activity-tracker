@@ -159,6 +159,10 @@ struct GoalDetailView: View {
             } label: {
                 StripLabel(Text(.goalWhoSees), summary: Text(state.visibility(detail: detail)))
             }
+            SayWhenMetToggle(isOn: state.sayWhenMet(detail: detail), line: state.sayWhenMetLine) {
+                send(GoalDetailEvent.SayWhenMetChanged(on: $0))
+            }
+            .disabled(state.saving)
             DisclosureGroup(isExpanded: strip(state.choosingPause, GoalDetailEvent.ChoosePause.shared)) {
                 pauseChoices(detail)
             } label: {

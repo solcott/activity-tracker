@@ -9,6 +9,8 @@ import io.github.solcott.activitytracker.app.goals.GoalDetailState
 import io.github.solcott.activitytracker.app.goals.GoalPauseChoice
 import io.github.solcott.activitytracker.app.goals.NewGoalScreen
 import io.github.solcott.activitytracker.app.goals.isSkipped
+import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.GetGoal
 import io.github.solcott.activitytracker.lexicon.app.GoalHistorySummary
 import io.github.solcott.activitytracker.lexicon.app.GoalOutcome
@@ -79,6 +81,28 @@ class GoalDetailPresenterTest {
             awaitUntil { it.content.data?.goal?.state == GoalState.PAUSED }
                 .eventSink(GoalDetailEvent.VisibilityChosen(Visibility.FOLLOWERS))
             awaitUntil { it.content.data?.goal?.visibility == Visibility.FOLLOWERS }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun sayWhenMetSavesAtOnceAndShowsOnThePage() = runTest {
+        fixture.servedGoals += goal
+        test { _ ->
+            val page = awaitUntil { it.content.hasLoaded }
+            assertFalse(page.sayWhenMet(page.content.data!!))
+            page.eventSink(GoalDetailEvent.SayWhenMetChanged(on = true))
+            awaitUntil { it.content.data?.let(it::sayWhenMet) == true }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun anotherViewerIsOfferedNoSwitch() = runTest {
+        val bobs = goal.copy(uri = AtUri("at://did:plc:bob/${Nsid.GOAL_GOAL}/3kbob"))
+        fixture.servedGoals += bobs
+        test(screen = GoalDetailScreen(bobs.uri.value)) { _ ->
+            assertFalse(awaitUntil { it.content.hasLoaded }.offersChanges, "the switch sits among the changes only the athlete is offered")
             cancelAndIgnoreRemainingEvents()
         }
     }

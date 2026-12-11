@@ -17,6 +17,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlinx.coroutines.test.runTest
@@ -52,6 +53,22 @@ class NewGoalPresenterTest {
             assertEquals(Visibility.SELF, goal.visibility)
             assertEquals(GoalEvery.WEEK, goal.record.every)
             assertEquals(40_000, goal.record.targets?.single()?.value)
+            assertNull(goal.record.sayWhenMet, "Say when it's met is off unless switched on")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun sayWhenMetSwitchedOnIsSaved() = runTest {
+        val navigator = FakeNavigator(NewGoalScreen())
+        test(navigator = navigator) { repos ->
+            val form = awaitUntil { it.content.hasLoaded }
+            assertFalse(form.sayWhenMet)
+            form.target.setTextAndPlaceCursorAtEnd("40")
+            form.eventSink(NewGoalEvent.SayWhenMetChanged(on = true))
+            awaitUntil { it.sayWhenMet && it.draft != null }.eventSink(NewGoalEvent.Save)
+            navigator.awaitPop()
+            assertEquals(true, repos.goals.goals(fixture.did.value).single().record.sayWhenMet)
             cancelAndIgnoreRemainingEvents()
         }
     }

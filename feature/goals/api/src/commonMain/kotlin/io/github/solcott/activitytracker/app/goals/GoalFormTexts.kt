@@ -16,6 +16,7 @@ import kotlin.math.roundToInt
 import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.datetime.LocalDate
+import kotlinx.serialization.json.JsonObject
 
 /** The fields of the new goal form, as typed (goals/goals-page). */
 data class GoalFormFields(
@@ -31,6 +32,8 @@ data class GoalFormFields(
     val eventDistance: String,
     val eventTime: String,
     val name: String,
+    /** Say when it's met (goals/goal-met-marks): off unless the athlete turns it on. */
+    val sayWhenMet: Boolean = false,
 )
 
 /** The new goal form's rules: the record its fields make, and the lines it shows. */
@@ -80,7 +83,7 @@ object GoalFormTexts {
 
     /**
      * The goal [fields] make on [today], or null while one it needs is missing or invalid. A changed goal keeps [base]'s pauses, skips and
-     * past targets, adding the new target from the current period when it differs.
+     * past targets and the fields a newer client added, adding the new target from the current period when it differs.
      */
     fun record(fields: GoalFormFields, units: UnitSystem, today: LocalDate, now: Instant, base: GoalRecord? = null): GoalRecord? =
         if (fields.kind == GoalKind.EVENT) event(fields, units, today, now, base) else volume(fields, units, today, now, base)
@@ -100,7 +103,9 @@ object GoalFormTexts {
             start = base?.start ?: today.toString(),
             event = GoalEvent(date = date.toString(), distance = distance, time = time),
             pauses = base?.pauses,
+            sayWhenMet = fields.sayWhenMet.takeIf { it },
             endedAt = base?.endedAt,
+            unknownFields = base?.unknownFields ?: JsonObject(emptyMap()),
         )
     }
 
@@ -122,7 +127,9 @@ object GoalFormTexts {
             targets = targets(base, target, if (repeating) today else start),
             pauses = base?.pauses,
             skips = base?.skips?.takeIf { repeating },
+            sayWhenMet = fields.sayWhenMet.takeIf { it },
             endedAt = base?.endedAt,
+            unknownFields = base?.unknownFields ?: JsonObject(emptyMap()),
         )
     }
 

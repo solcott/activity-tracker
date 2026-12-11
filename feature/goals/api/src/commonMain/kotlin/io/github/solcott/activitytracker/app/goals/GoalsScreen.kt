@@ -10,15 +10,20 @@ import io.github.solcott.activitytracker.app.calendar.WeekStrip
 import io.github.solcott.activitytracker.app.chart.LineChart
 import io.github.solcott.activitytracker.app.chart.PeriodBarChart
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.GoalMetText
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.lexicon.app.ClubStatSport
 import io.github.solcott.activitytracker.lexicon.app.GoalDayValue
 import io.github.solcott.activitytracker.lexicon.app.GoalEvery
 import io.github.solcott.activitytracker.lexicon.app.GoalKind
+import io.github.solcott.activitytracker.lexicon.app.GoalMetBy
 import io.github.solcott.activitytracker.lexicon.app.GoalOutcome
 import io.github.solcott.activitytracker.lexicon.app.GoalPeriodView
 import io.github.solcott.activitytracker.lexicon.app.GoalState
 import io.github.solcott.activitytracker.lexicon.app.GoalView
+import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.goalDate
 import io.github.solcott.activitytracker.lexicon.app.goalPeriodEnd
 import io.github.solcott.activitytracker.lexicon.app.goalPeriodStart
@@ -29,6 +34,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.number
 
 /** An athlete's Goals page (goals/goals-page); [actor] is a DID or handle. Only the athlete's own page offers New goal and its menus. */
@@ -205,6 +211,34 @@ data class GoalsState(
     /** Whether this period is met: the row shows a check. */
     fun isMet(goal: GoalView): Boolean = goal.current?.outcome == GoalOutcome.MET
 
+    /** The activity showing a met goal's mark, to its athlete alone (goals/goal-met-marks); null otherwise. */
+    fun markedBy(goal: GoalView): GoalMetBy? = goal.current?.metBy?.takeIf { isOwn && isMet(goal) && goal.record.sayWhenMet == true }
+
+    /** "Saturday's run said so". */
+    fun saidSo(goal: GoalView): AppText? =
+        markedBy(goal)?.let { by ->
+            val day = goalDate(by.startedOn) ?: return@let null
+            AppText.named("goal_said_so", AppText.named("weekday_long_${day.dayOfWeek.isoDayNumber}"), markSport(by))
+        }
+
+    /**
+     * Where the mark shows and to whom: ""Weekly distance goal met" shows on Frosty river loop to whoever can see that run. The goal and
+     * its numbers stay Only me."
+     */
+    fun markLine(goal: GoalView): AppText? =
+        markedBy(goal)?.let { by ->
+            AppText.named(
+                "goal_mark_shows",
+                GoalMetText.of(goal.record.kind, goal.record.measure, goal.record.every),
+                by.title?.let { AppText.written(it) } ?: AppText.named("goal_mark_untitled"),
+                markSport(by),
+                LabelText.visibility(goal.visibility ?: Visibility.SELF),
+            )
+        }
+
+    private fun markSport(by: GoalMetBy): AppText =
+        AppText.named("goal_mark_sport_${by.sport?.takeIf { it in ClubStatSport.all } ?: ClubStatSport.OTHER}")
+
     /** Whether [goal]'s current period is skipped: its row dims and offers Undo. Swift reads it here, not as the extension. */
     fun isSkipped(goal: GoalView): Boolean = goal.isSkipped
 
@@ -273,6 +307,9 @@ sealed interface GoalsEvent {
     data object Refresh : GoalsEvent
 
     data class Open(val uri: String) : GoalsEvent
+
+    /** Opens the activity showing a met goal's mark. */
+    data class OpenActivity(val uri: String) : GoalsEvent
 
     /** New goal, at [kind] when chosen from the empty page. */
     data class New(val kind: String? = null) : GoalsEvent

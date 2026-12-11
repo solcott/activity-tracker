@@ -6,14 +6,17 @@ import io.github.solcott.activitytracker.app.fixtures.Fixed
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.app.fixtures.contentSamples
 import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.ClubStatSport
 import io.github.solcott.activitytracker.lexicon.app.GoalDayValue
 import io.github.solcott.activitytracker.lexicon.app.GoalEvent
 import io.github.solcott.activitytracker.lexicon.app.GoalEvery
 import io.github.solcott.activitytracker.lexicon.app.GoalHistorySummary
 import io.github.solcott.activitytracker.lexicon.app.GoalKind
 import io.github.solcott.activitytracker.lexicon.app.GoalMeasure
+import io.github.solcott.activitytracker.lexicon.app.GoalMetBy
 import io.github.solcott.activitytracker.lexicon.app.GoalOutcome
 import io.github.solcott.activitytracker.lexicon.app.GoalPeriodView
 import io.github.solcott.activitytracker.lexicon.app.GoalRecord
@@ -77,6 +80,23 @@ object GoalFixtures {
             visibility = Visibility.SELF,
             current = week(22_000, 40_000, days = listOf("2026-12-07", "2026-12-09")),
             run = 3,
+        )
+
+    /** "Run 40 km a week" met on Wednesday's run, which says so (goals/goal-met-marks). */
+    val runDistanceMet =
+        runDistance.copy(
+            record = runDistance.record.copy(sayWhenMet = true),
+            current =
+                week(41_000, 40_000, outcome = GoalOutcome.MET, days = listOf("2026-12-07", "2026-12-09"))
+                    .copy(
+                        metBy =
+                            GoalMetBy(
+                                uri = AtUri("at://did:plc:alice/app.activitytracker.feed.activity/3kfrosty"),
+                                startedOn = "2026-12-09",
+                                title = "Frosty river loop",
+                                sport = ClubStatSport.RUN,
+                            ),
+                    ),
         )
 
     /** "3 runs a week", 2 in. */
@@ -255,7 +275,7 @@ object GoalsSamples {
             contentSamples<GoalsPage?, GoalsState>(null, page) { state(it) } +
                 (SampleKind.EMPTY to state(ContentStates.loaded(GoalsPage.of(emptyList(), GoalFixtures.today))))
 
-    /** Beyond [all]: a skipped week, someone else's page, and a skip that failed. */
+    /** Beyond [all]: a skipped week, someone else's page, a met week whose run says so, and a skip that failed. */
     val variants: Map<String, GoalsState>
         get() {
             val skipped = GoalFixtures.runDistance.copy(current = GoalFixtures.runDistance.current?.copy(outcome = GoalOutcome.SKIPPED))
@@ -267,6 +287,15 @@ object GoalsSamples {
                         ),
                     ),
                 "others" to state(ContentStates.loaded(page), isOwn = false),
+                // The week met, and Wednesday's run says so (goals/goal-met-marks).
+                "weekMet" to
+                    state(
+                        ContentStates.loaded(
+                            page.copy(
+                                week = page.week?.copy(goals = persistentListOf(GoalFixtures.runDistanceMet, GoalFixtures.runSessions)),
+                            ),
+                        ),
+                    ),
                 "skipFailed" to loaded.copy(error = UiError(UiError.Kind.SaveGoal, DataError.Network)),
                 // Every weekly goal paused until Dec 24: the card still opens on a sentence.
                 "allPaused" to
@@ -315,6 +344,8 @@ object GoalDetailSamples {
                 "choosingPause" to loaded.copy(choosingPause = true, pauseUntil = LocalDate(2027, 1, 4)),
                 "confirmingEnd" to loaded.copy(confirmingEnd = true),
                 "saveWaiting" to state(ContentStates.loaded(weekly.copy(saveWaiting = true))),
+                // Say when it's met on (goals/goal-met-marks).
+                "sayWhenMet" to state(ContentStates.loaded(weekly.copy(goal = GoalFixtures.runDistanceMet))),
                 // Made on Thursday: no week has finished, so History says when the first one ends.
                 "firstWeek" to
                     state(
@@ -389,7 +420,10 @@ object NewGoalSamples {
                 SampleKind.INVALID to state(target = "", incomplete = true),
             )
 
-    /** Beyond [all]: a blank form, an event, changing a goal, saving, a save that failed, and the question before dropping it. */
+    /**
+     * Beyond [all]: a blank form, an event, changing a goal, saving, Say when it's met on, a save that failed, and the question before
+     * dropping it.
+     */
     val variants: Map<String, NewGoalState>
         get() =
             mapOf(
@@ -397,6 +431,8 @@ object NewGoalSamples {
                 "event" to state(kind = GoalKind.EVENT),
                 "change" to state(isNew = false),
                 "saving" to state().copy(saving = true),
+                // Say when it's met switched on (goals/goal-met-marks).
+                "sayWhenMet" to state().copy(sayWhenMet = true),
                 "saveFailed" to state().copy(error = UiError(UiError.Kind.SaveGoal, DataError.Network)),
                 "confirmDiscard" to state().copy(confirmDiscard = true),
             )

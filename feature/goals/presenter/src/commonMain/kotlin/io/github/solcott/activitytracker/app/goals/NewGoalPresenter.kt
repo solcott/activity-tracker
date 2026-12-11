@@ -75,6 +75,7 @@ fun NewGoalPresenter(
     var end by rememberRetained { mutableStateOf<LocalDate?>(null) }
     var eventDate by rememberRetained { mutableStateOf<LocalDate?>(null) }
     var visibility by rememberRetained { mutableStateOf(Visibility.SELF) }
+    var sayWhenMet by rememberRetained { mutableStateOf(false) }
     val target = rememberTextFieldState()
     val eventDistance = rememberTextFieldState()
     val eventTime = rememberTextFieldState()
@@ -98,6 +99,7 @@ fun NewGoalPresenter(
             eventDistance = eventDistance.text.toString(),
             eventTime = eventTime.text.toString(),
             name = name.text.toString(),
+            sayWhenMet = sayWhenMet,
         )
 
     // What the form is compared with for Cancel: the goal as read once seeded, or a new goal's blank form as first composed.
@@ -115,6 +117,7 @@ fun NewGoalPresenter(
             end = goalDate(record.end)
             eventDate = goalDate(record.event?.date)
             visibility = goal.visibility ?: Visibility.SELF
+            sayWhenMet = record.sayWhenMet == true
             target.setTextAndPlaceCursorAtEnd(GoalFormTexts.typedTarget(record, units))
             eventDistance.setTextAndPlaceCursorAtEnd(
                 record.event?.distance?.let { formatDecimal(UnitConversions.toDistanceUnit(it.toDouble(), units), 1) }.orEmpty(),
@@ -154,6 +157,7 @@ fun NewGoalPresenter(
         name = name,
         visibility = visibility,
         units = units,
+        sayWhenMet = sayWhenMet,
         draft = draft,
         history = (if (compares) history else emptyList()).toImmutableList(),
         incomplete = incomplete && draft == null,
@@ -176,6 +180,7 @@ fun NewGoalPresenter(
             is NewGoalEvent.EndChanged -> end = event.date
             is NewGoalEvent.EventDateChanged -> eventDate = event.date
             is NewGoalEvent.VisibilityChosen -> visibility = event.visibility
+            is NewGoalEvent.SayWhenMetChanged -> sayWhenMet = event.on
             NewGoalEvent.Save -> {
                 val record = draft
                 if (record == null) {

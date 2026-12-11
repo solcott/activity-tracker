@@ -101,6 +101,11 @@ struct NewGoalView: View {
             } header: {
                 SectionHeader(Text(.goalWhoSees))
             }
+            Section {
+                SayWhenMetToggle(isOn: state.sayWhenMet, line: state.sayWhenMetLine) {
+                    send(NewGoalEvent.SayWhenMetChanged(on: $0))
+                }
+            }
         }
         .disabled(state.saving)
     }
@@ -180,3 +185,19 @@ struct NewGoalView: View {
         }
     }
 #endif
+
+/// The Say when it's met switch (goals/goal-met-marks): its label with `line` under it, on the form and a goal's page.
+struct SayWhenMetToggle: View {
+    let isOn: Bool
+    let line: any AppText
+    let changed: (Bool) -> Void
+
+    var body: some View {
+        Toggle(isOn: Binding(get: { isOn }, set: changed)) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(.goalSayWhenMet)
+                Text(line).font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+    }
+}

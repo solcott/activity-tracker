@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.goals
 
 import io.github.solcott.activitytracker.app.text.resolve
 import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.app.GoalEvent
@@ -19,6 +20,8 @@ import kotlin.test.assertNull
 import kotlin.time.Instant
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.datetime.LocalDate
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 
 /** The record the new goal form makes from its fields, and how the Goals page sorts goals (goals/goals-page). */
 class GoalFormTextsTest {
@@ -57,6 +60,23 @@ class GoalFormTextsTest {
         assertNull(GoalFormTexts.record(fields(target = "-3"), UnitSystem.Metric, today, now))
         assertNull(GoalFormTexts.record(fields(span = GoalSpan.Once), UnitSystem.Metric, today, now), "a one-span goal needs its dates")
         assertNull(GoalFormTexts.record(fields(kind = GoalKind.EVENT), UnitSystem.Metric, today, now), "an event needs its date")
+    }
+
+    @Test
+    fun sayWhenMetIsWrittenOnlyWhenOn() {
+        assertNull(GoalFormTexts.record(fields(), UnitSystem.Metric, today, now)!!.sayWhenMet, "off by default, and off writes nothing")
+        assertEquals(true, GoalFormTexts.record(fields().copy(sayWhenMet = true), UnitSystem.Metric, today, now)!!.sayWhenMet)
+    }
+
+    @Test
+    fun anEditKeepsTheFieldsANewerClientAdded() {
+        val stored =
+            """{"${'$'}type":"app.activitytracker.goal.goal","kind":"volume","measure":"distance","every":"week",""" +
+                """"start":"2026-11-02","targets":[{"from":"2026-11-02","value":40000}],"createdAt":"2026-11-01T12:00:00Z","colour":"teal"}"""
+        val base = AtJson.decodeFromString(GoalRecord.serializer(), stored)
+        val changed = GoalFormTexts.record(fields(target = "50"), UnitSystem.Metric, today, now, base)!!
+        val written = AtJson.encodeToJsonElement(GoalRecord.serializer(), changed).jsonObject
+        assertEquals(JsonPrimitive("teal"), written["colour"])
     }
 
     @Test

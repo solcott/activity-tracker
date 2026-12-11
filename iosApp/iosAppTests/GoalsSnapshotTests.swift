@@ -11,10 +11,12 @@ import Testing
 struct GoalsSnapshotTests {
     nonisolated private static let content = ["loading", "failed", "loaded", "refreshing", "refreshFailed"]
     nonisolated private static let goalsSamples = content + ["empty"]
-    nonisolated private static let goalsVariants = ["skipped", "others", "skipFailed", "allPaused"]
-    nonisolated private static let detailVariants = ["span", "others", "choosingPause", "confirmingEnd", "saveWaiting", "firstWeek"]
+    nonisolated private static let goalsVariants = ["skipped", "others", "weekMet", "skipFailed", "allPaused"]
+    nonisolated private static let detailVariants = [
+        "span", "others", "choosingPause", "confirmingEnd", "saveWaiting", "firstWeek", "sayWhenMet",
+    ]
     nonisolated private static let newGoalSamples = ["loading", "failed", "loaded", "invalid"]
-    nonisolated private static let newGoalVariants = ["blank", "event", "change", "saving", "saveFailed", "confirmDiscard"]
+    nonisolated private static let newGoalVariants = ["blank", "event", "change", "saving", "sayWhenMet", "saveFailed", "confirmDiscard"]
     nonisolated private static let pausesVariants = ["until", "pauseFailed"]
 
     /// An 11-inch iPad's width, upright.

@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.ErrorTexts
+import io.github.solcott.activitytracker.app.text.GoalMetText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.units.UnitSystem
@@ -64,6 +65,8 @@ data class NewGoalState(
     /** A `Visibility` value; a new goal starts at Only me. */
     val visibility: String,
     val units: UnitSystem,
+    /** Say when it's met (goals/goal-met-marks), off on a new goal. */
+    val sayWhenMet: Boolean = false,
     /** The goal as the form stands, or null while a field it needs is missing; the presenter reads the fields as typed. */
     val draft: GoalRecord?,
     /** What the goal would have counted in each of the athlete's last 8 periods, oldest first; empty until it loads or for an event. */
@@ -165,6 +168,17 @@ data class NewGoalState(
 
     val visibilityOptions: ImmutableList<String>
         get() = Visibility.all.toImmutableList()
+
+    /**
+     * The Say when it's met switch's line, following the goal as it stands: "The activity that meets it says "Weekly distance goal met",
+     * never the numbers."
+     */
+    val sayWhenMetLine: AppText
+        get() =
+            AppText.named(
+                "goal_say_when_met_form_line",
+                GoalMetText.of(kind, measure.takeIf { kind == GoalKind.VOLUME }, every.takeIf { span == GoalSpan.Repeating }),
+            )
 }
 
 private val commonSports = listOf(Sport.RUN, Sport.RIDE, Sport.SWIM, Sport.WALK, Sport.HIKE)
@@ -196,6 +210,9 @@ sealed interface NewGoalEvent {
     data class EventDateChanged(val date: LocalDate?) : NewGoalEvent
 
     data class VisibilityChosen(val visibility: String) : NewGoalEvent
+
+    /** Say when it's met switched [on] or off. */
+    data class SayWhenMetChanged(val on: Boolean) : NewGoalEvent
 
     data object Save : NewGoalEvent
 

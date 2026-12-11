@@ -172,6 +172,13 @@ data class GoalDetailState(
     /** Who sees it's summary. */
     fun visibility(detail: GoalHistory): AppText = LabelText.visibility(detail.goal.visibility ?: "self")
 
+    /** Whether Say when it's met is on (goals/goal-met-marks), a change not yet sent laid over the goal as read. */
+    fun sayWhenMet(detail: GoalHistory): Boolean = detail.goal.record.sayWhenMet == true
+
+    /** The switch's line: where the mark shows, without numbers, and that changing it reaches past periods too. */
+    val sayWhenMetLine: AppText
+        get() = AppText.named("goal_say_when_met_page_line")
+
     /** The Pause or skip strip's summary: "Counting", "Skipped this week", "Paused until Jan 4". */
     fun pauseSummary(detail: GoalHistory): AppText =
         when {
@@ -223,6 +230,9 @@ sealed interface GoalDetailEvent {
     data object ChooseVisibility : GoalDetailEvent
 
     data class VisibilityChosen(val visibility: String) : GoalDetailEvent
+
+    /** Say when it's met switched [on] or off; saved at once. */
+    data class SayWhenMetChanged(val on: Boolean) : GoalDetailEvent
 
     /** Change the goal: opens its form. */
     data object Edit : GoalDetailEvent
