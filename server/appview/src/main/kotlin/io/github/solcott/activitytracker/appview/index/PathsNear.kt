@@ -57,7 +57,6 @@ internal class PathsNear(
     }
 }
 
-/** The paths with a cell among [cells]. */
 /** The paths with a cell among [cells], by cell. */
 internal fun JdbcTransaction.pathsByCell(cells: Set<Long>): Map<Long, Set<String>> =
     cells
@@ -67,6 +66,7 @@ internal fun JdbcTransaction.pathsByCell(cells: Set<Long>): Map<Long, Set<String
         .groupBy({ it[PathCellIndex.cell] }, { it[PathCellIndex.pathUri] })
         .mapValues { (_, paths) -> paths.toSet() }
 
+/** The paths with a cell among [cells]. */
 internal fun JdbcTransaction.candidatesIn(cells: Set<Long>): PathsNear {
     val near = withCellAmong(PathCellIndex.pathUri, PathCellIndex.cell, cells)
     val rows = near.inChunks { chunk ->
