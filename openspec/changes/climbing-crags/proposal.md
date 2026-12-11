@@ -18,8 +18,8 @@ Climb, Bouldering and Mountaineering are tracked sports, but a climbing activity
 - `sites/crags`: crag sites, their import and details, the visit rule (track or athlete's pick), and seasonal closures.
 
 ### Modified Capabilities
-- `dive-sites/site-import`: extraction gains the climbing rules.
-- `dive-sites/site-conditions`: conditions reports apply to crags, with climbing-specific choices (dry, damp, wet, seeping).
+- `sites/site-import`: extraction gains the climbing rules.
+- `sites/site-conditions`: conditions reports apply to crags, with climbing-specific choices (dry, damp, wet, seeping).
 
 ## Impact
 

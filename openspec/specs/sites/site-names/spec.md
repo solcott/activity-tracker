@@ -1,4 +1,4 @@
-# dive-sites/site-names Specification
+# sites/site-names Specification
 
 ## Purpose
 

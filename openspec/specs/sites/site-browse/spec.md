@@ -1,4 +1,4 @@
-# dive-sites/site-browse Specification
+# sites/site-browse Specification
 
 ## Purpose
 
@@ -7,14 +7,14 @@ Lets a signed-in athlete discover dive sites without first logging a dive at one
 ## Requirements
 
 ### Requirement: Dive sites mode in the Search tab
-The Search tab SHALL offer Dive sites beside Athletes and Segments. Dive sites SHALL show the dive site browse screen. The tab SHALL keep the chosen mode, and the screen's query, map area and results, while the athlete visits other tabs and comes back.
+The Search tab SHALL offer Dive sites beside Athletes and Segments. Dive sites SHALL show the site browse screen for kind `dive`, asking `feed.searchSites` and `feed.searchSiteNames` for that kind only. The tab SHALL keep the chosen mode, and the screen's query, map area and results, while the athlete visits other tabs and comes back.
 
 #### Scenario: Switching to dive sites
 - **WHEN** an athlete on the Search tab chooses Dive sites
 - **THEN** the tab shows the dive site browse screen
 
 ### Requirement: Browse shows sites on a map and in a list
-On Android, iOS and desktop, the browse screen SHALL show a map the athlete can pan and zoom, north-up, and a list. With no name query, the map SHALL draw the outline (centre and radius) of every site whose centre lies in the visible area that `feed.searchDiveSites` serves the athlete, and the list SHALL list them nearest the map's centre first, each with its name and how far away its centre is. Both SHALL follow the area as the athlete moves the map.
+On Android, iOS and desktop, the browse screen SHALL show a map the athlete can pan and zoom, north-up, and a list. With no name query, the map SHALL draw the outline (centre and radius) of every site whose centre lies in the visible area that `feed.searchSites` serves the athlete, and the list SHALL list them nearest the map's centre first, each with its name and how far away its centre is. Both SHALL follow the area as the athlete moves the map.
 
 #### Scenario: A reef coast
 - **WHEN** an athlete pans the map to a stretch of coast with three active sites

@@ -18,7 +18,7 @@ Summits and cols are what hikers, mountain runners, ski tourers, mountaineers an
 - `sites/summits`: summit and pass sites, how they are imported (OSM and GNIS), the closest-approach visit rule, and their page and activity-page rows.
 
 ### Modified Capabilities
-- `dive-sites/site-import`: extraction gains the peak and pass rules, and the GNIS source with its licence and attribution.
+- `sites/site-import`: extraction gains the peak and pass rules, and the GNIS source with its licence and attribution.
 - `feed/activity-page-layout`: an activity shows the summits and passes it visited.
 
 ## Impact

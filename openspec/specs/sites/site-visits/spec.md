@@ -1,4 +1,4 @@
-# dive-sites/site-visits Specification
+# sites/site-visits Specification
 
 ## Purpose
 
@@ -7,7 +7,7 @@ How dives are matched to dive sites from athletes' private segment tracks, who m
 ## Requirements
 
 ### Requirement: Visits come only from usable segment tracks
-The AppView SHALL match a dive to sites only from its athlete's usable segment track, only while that athlete's segment matching is on, and only for activities of sport `dive` that aren't pool or indoor sessions. It SHALL NOT read positions from anywhere else.
+The AppView SHALL match an activity to sites only from its athlete's usable segment track, only while that athlete's segment matching is on, and only to sites whose kind admits the activity's sport (`sites/site-kinds`): for `dive`, activities of sport `dive` that aren't pool sessions (`pool` or `poolApnea`). It SHALL NOT read positions from anywhere else.
 
 #### Scenario: Matching off
 - **WHEN** an athlete with segment matching off imports a dive at an active site
@@ -17,8 +17,12 @@ The AppView SHALL match a dive to sites only from its athlete's usable segment t
 - **WHEN** an athlete logs a pool apnea session inside an active site's radius
 - **THEN** it gets no visit
 
+#### Scenario: Sport the kind doesn't admit
+- **WHEN** an athlete's ride passes through an active dive site's radius
+- **THEN** the ride gets no visit
+
 ### Requirement: A dive visits the nearest site containing its entry
-A dive SHALL visit the one `proposed` or `active` site whose centre is nearest its entry position, among those whose radius contains it. The entry position SHALL be the first position of its segment track. A dive SHALL have at most one visit.
+A dive SHALL visit, by the visit rule of kind `dive`, the one `proposed` or `active` site whose centre is nearest its entry position, among those whose radius contains it. The entry position SHALL be the first position of its segment track. A dive SHALL have at most one visit.
 
 #### Scenario: Entry inside two sites
 - **WHEN** a dive's entry lies within both a 150 m site 120 m away and a 100 m site 40 m away
@@ -43,7 +47,7 @@ Visits SHALL be recomputed when a dive's segment track, the dive, or a site chan
 - **THEN** that dive gains a visit to the new site
 
 ### Requirement: A dive's page links its site
-`feed.getActivity` SHALL give a dive's visited site, as a brief view with its current name and status, when the viewer may see the visit. The dive's page SHALL show it and open the site's screen when tapped. Without a visible visit it SHALL show the record's own site name, if any, as text.
+`feed.getActivity` SHALL give a dive's visited site in its `site` field, as a brief view with its kind, current name and status, when the viewer may see the visit, and the same brief view in its `diveSite` field while that field is served (`sites/site-moves`). The dive's page SHALL show it and open the site's screen when tapped. Without a visible visit it SHALL show the record's own site name, if any, as text.
 
 #### Scenario: Dive at an active site
 - **WHEN** a viewer opens a dive whose visit they may see
@@ -54,7 +58,7 @@ Visits SHALL be recomputed when a dive's segment track, the dive, or a site chan
 - **THEN** the page shows only the dive's own site text, with no link
 
 ### Requirement: A site lists its dives
-`feed.getDiveSiteDives` SHALL list a site's visits that the viewer may see, newest first, at most 50 per page with a cursor, each with the dive's activity view. The site screen SHALL show them, opening a dive when tapped.
+`feed.getSiteVisits` SHALL list a site's visits that the viewer may see, newest first, at most 50 per page with a cursor, each with the dive's activity view. The site screen SHALL show them, opening a dive when tapped.
 
 #### Scenario: Site with private dives
 - **WHEN** a site has five visits, two of them from Only me dives by other athletes

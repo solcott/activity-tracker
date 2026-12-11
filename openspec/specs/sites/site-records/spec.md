@@ -1,27 +1,35 @@
-# dive-sites/site-records Specification
+# sites/site-records Specification
 
 ## Purpose
 
-Dive sites as public places: the `feed.diveSite` record, how the AppView validates and indexes it, the status it derives, how duplicates are caught, how many an athlete may create, and how sites are found by area.
+Sites as public places of every kind: the `feed.site` record (and the `feed.diveSite` records not yet moved), how the AppView validates and indexes it, the status it derives, how duplicates are caught, how many an athlete may create, and how sites are found by area.
 
 ## Requirements
 
-### Requirement: A dive site is a public record
-A dive site SHALL be a `feed.diveSite` record in its creator's repo, never in a space. It SHALL hold a name, a centre position, a radius in whole metres, its source (`athlete`, `osm` or `agency`) and the licence of its data. It MAY name who to credit for its data and the dive it was placed from.
+### Requirement: A site is a public record
+A site SHALL be a `feed.site` record in its creator's repo, never in a space. It SHALL hold its kind (`sites/site-kinds`), a name, a centre position, a radius in whole metres, its source (`athlete`, `osm` or `agency`) and the licence of its data. It MAY name who to credit for its data and the activity it was placed from. A `feed.diveSite` record SHALL be read as a `feed.site` of kind `dive` until it is moved (`sites/site-moves`).
 
 #### Scenario: Site written
 - **WHEN** an athlete publishes a site named "Blue Hole" from their dive
-- **THEN** their repo gains a `feed.diveSite` with that name, a centre, a radius, `source` `athlete` and `license` `CC0-1.0`
+- **THEN** their repo gains a `feed.site` of kind `dive` with that name, a centre, a radius, `source` `athlete` and `license` `CC0-1.0`
+
+#### Scenario: Legacy dive site
+- **WHEN** the AppView indexes a `feed.diveSite` that hasn't been moved
+- **THEN** it is indexed and served as a site of kind `dive`
 
 #### Scenario: Site in a space
-- **WHEN** a `feed.diveSite` appears in an athlete's tier space
+- **WHEN** a `feed.site` appears in an athlete's tier space
 - **THEN** the AppView ignores it
 
 ### Requirement: Only valid sites are indexed
-The AppView SHALL index a site only if its name is non-empty after trimming and at most 100 graphemes, its centre is a valid position, its radius is between 25 m and 500 m, and its source is known. It SHALL drop any other site record.
+The AppView SHALL index a site only if its kind is known, its name is non-empty after trimming and at most 100 graphemes, its centre is a valid position, its radius is within its kind's bounds (25 m to 500 m for `dive`), and its source is known. It SHALL drop any other site record.
 
 #### Scenario: Radius too large
-- **WHEN** a `feed.diveSite` has a radius of 2000 m
+- **WHEN** a `feed.site` of kind `dive` has a radius of 2000 m
+- **THEN** the AppView doesn't index it
+
+#### Scenario: Unknown kind
+- **WHEN** a `feed.site` has kind `volcano`, which the AppView doesn't know
 - **THEN** the AppView doesn't index it
 
 #### Scenario: Blank name
@@ -40,7 +48,7 @@ The AppView SHALL give each indexed site one status, `proposed`, `active`, `dupl
 - **THEN** it makes them `active` before any status pass can archive them
 
 ### Requirement: A proposed site becomes active or archived
-A `proposed` site SHALL become `active` once visits come from at least a configured number of distinct athletes, 3 by default, counting visits of every visibility but revealing only the status. A site still `proposed` 180 days after first indexed SHALL become `archived`.
+A `proposed` site SHALL become `active` once visits come from at least its kind's number of distinct athletes, 3 for `dive`, counting visits of every visibility but revealing only the status. A site still `proposed` its kind's number of days after first indexed, 180 for `dive`, SHALL become `archived`.
 
 #### Scenario: Third diver
 - **WHEN** a proposed site gets a visit from a third distinct athlete, whose dive is Only me
@@ -51,7 +59,7 @@ A `proposed` site SHALL become `active` once visits come from at least a configu
 - **THEN** it becomes `archived`
 
 ### Requirement: Duplicate sites are detected on indexing
-When the AppView indexes a new or moved site, it SHALL mark it `duplicate` of the earliest-indexed `proposed` or `active` site whose centre is within 50 m of its own. A duplicate SHALL get no visits and SHALL be re-checked when the site it duplicates is deleted, archived or moved away, becoming `proposed` (or `active`, for the importer's) when it then duplicates nothing.
+When the AppView indexes a new or moved site, it SHALL mark it `duplicate` of the earliest-indexed `proposed` or `active` site of the same kind whose centre is within its kind's duplicate distance of its own, 50 m for `dive`. A duplicate SHALL get no visits and SHALL be re-checked when the site it duplicates is deleted, archived or moved away, becoming `proposed` (or `active`, for the importer's) when it then duplicates nothing.
 
 #### Scenario: Same reef twice
 - **WHEN** a second athlete publishes a site 30 m from an active site
@@ -61,22 +69,26 @@ When the AppView indexes a new or moved site, it SHALL mark it `duplicate` of th
 - **WHEN** a site is published 200 m from an active site
 - **THEN** it isn't a duplicate
 
+#### Scenario: Different kinds
+- **WHEN** a site of another kind is published 20 m from an active dive site
+- **THEN** it isn't a duplicate of the dive site
+
 ### Requirement: Site creation is limited per athlete
-The AppView SHALL index at most 10 new sites per creator in any 24 hours and SHALL drop further new sites from that creator in that window. Re-writing an indexed site SHALL NOT count, and the segment importer's account SHALL NOT be limited.
+The AppView SHALL index at most 10 new sites per creator in any 24 hours, of every kind together, and SHALL drop further new sites from that creator in that window. Re-writing an indexed site or moving one (`sites/site-moves`) SHALL NOT count, and the segment importer's account SHALL NOT be limited.
 
 #### Scenario: Eleventh site in a day
 - **WHEN** an athlete writes an eleventh new site within 24 hours
 - **THEN** the AppView doesn't index it
 
 ### Requirement: A site can be checked before publishing
-`feed.checkDiveSite` SHALL take a centre position from a signed-in athlete and return every `proposed` or `active` site it would duplicate, and how many more sites the athlete may create in the current 24 hours. A viewer who isn't signed in SHALL be refused.
+`feed.checkSite` SHALL take a kind and a centre position from a signed-in athlete and return every `proposed` or `active` site of that kind it would duplicate, and how many more sites the athlete may create in the current 24 hours. A viewer who isn't signed in SHALL be refused.
 
 #### Scenario: Check near an existing site
 - **WHEN** an athlete checks a position 20 m from an active site
 - **THEN** the AppView returns that site and the athlete's remaining allowance
 
 ### Requirement: Sites are looked up and found by area
-`feed.getDiveSite` SHALL return a site's view by URI, whatever its status, with its current and original names, centre, radius, source, licence, attribution, status and, for a duplicate, the site it duplicates. `feed.searchDiveSites` SHALL return the sites whose centre lies in a bounding box, at most 100 per page with a cursor: `active` ones to everyone, `proposed` ones only to their creator and athletes with a visit, never `duplicate` or `archived` ones. Handed-off URIs serve their successor.
+`feed.getSite` SHALL return a site's view by URI, whatever its status, with its current and original names, centre, radius, source, licence, attribution, status and, for a duplicate, the site it duplicates. `feed.searchSites` SHALL return the sites whose centre lies in a bounding box, at most 100 per page with a cursor: `active` ones to everyone, `proposed` ones only to their creator and athletes with a visit, never `duplicate` or `archived` ones. Handed-off URIs serve their successor.
 
 #### Scenario: Searching a bay
 - **WHEN** a viewer searches a bay holding one active and one proposed site they haven't visited
@@ -91,7 +103,7 @@ The AppView SHALL index at most 10 new sites per creator in any 24 hours and SHA
 - **THEN** the view is the republished site's, under its own URI
 
 ### Requirement: Sites can be found by name
-`feed.searchDiveSiteNames` SHALL return the sites whose current name contains a query, ignoring case, at most 100 per page with a cursor, serving exactly the sites `feed.searchDiveSites` would serve the same viewer: `active` ones to everyone, `proposed` ones only to their creator and athletes with a visit, never `duplicate`, `archived`, hidden or taken-down ones. A blank query SHALL return nothing.
+`feed.searchSiteNames` SHALL return the sites whose current name contains a query, ignoring case, at most 100 per page with a cursor, serving exactly the sites `feed.searchSites` would serve the same viewer: `active` ones to everyone, `proposed` ones only to their creator and athletes with a visit, never `duplicate`, `archived`, hidden or taken-down ones. A blank query SHALL return nothing.
 
 #### Scenario: Current name
 - **WHEN** a site recorded as "Reef 7" has adopted the name "Shark Alley"
@@ -102,14 +114,14 @@ The AppView SHALL index at most 10 new sites per creator in any 24 hours and SHA
 - **THEN** its creator and athletes with a visit to it get it, and other viewers don't
 
 ### Requirement: Name search ranks and bounds results
-`feed.searchDiveSiteNames` SHALL order its results by how well the name matches (the whole name, then its start, then a word's start, then anywhere), then nearest a given centre, else by name. A box, when given, SHALL hold the site's centre and be at most 1 degree a side; a box or centre given in part SHALL be `InvalidRequest`.
+`feed.searchSiteNames` SHALL order its results by how well the name matches (the whole name, then its start, then a word's start, then anywhere), then nearest a given centre, else by name. A box, when given, SHALL hold the site's centre and be at most 1 degree a side; a box or centre given in part SHALL be `InvalidRequest`.
 
 #### Scenario: Prefix before anywhere
 - **WHEN** a viewer searches "hole" and "Hole in the Wall" and "Blue Hole" match
 - **THEN** "Hole in the Wall" comes before "Blue Hole"
 
 ### Requirement: Editing or deleting a site updates it everywhere
-Re-writing a site record SHALL replace its indexed version and recompute its visits when its centre or radius changed. Deleting it SHALL remove the site, its visits, its name proposals, their votes and its name history, except what a handoff keeps for an `active` site that isn't the importer's (`dive-sites/site-handoffs`).
+Re-writing a site record SHALL replace its indexed version and recompute its visits when its centre or radius changed. Deleting it SHALL remove the site, its visits, its name proposals, their votes and its name history, except what a handoff keeps for an `active` site that isn't the importer's (`sites/site-handoffs`).
 
 #### Scenario: Site moved
 - **WHEN** a creator moves their site's centre 80 m
@@ -145,7 +157,7 @@ The native page SHALL list the dives at the site the viewer may see as native ac
 - **THEN** the page reads "No dives here that you can see yet"
 
 ### Requirement: The site page opens as the trail page does
-On Android, iOS and desktop, a dive site's page SHALL be a sheet over its map (`ui/card-pages`), headed by the dive sign. Under the sign it SHALL show the Conditions card (`dive-sites/site-conditions`), the photos, and for an active site two cards side by side: Top regular, opening the regulars board, and the viewer's own dives.
+On Android, iOS and desktop, a dive site's page SHALL be a sheet over its map (`ui/card-pages`), headed by the dive sign. Under the sign it SHALL show the Conditions card (`sites/site-conditions`), the photos, and for an active site two cards side by side: Top regular, opening the regulars board, and the viewer's own dives.
 
 #### Scenario: An active site
 - **WHEN** a viewer with 6 dives opens Blue Hole, with conditions from 42 dives, deepest 31 m and water at 26 °C, where Bob leads with 31
@@ -202,3 +214,10 @@ Under its Conditions card the site page SHALL show a strip of the newest photos 
 #### Scenario: No photos
 - **WHEN** no dive the viewer may see at the site has photos
 - **THEN** the page shows no photo strip
+
+### Requirement: Search filters by kind
+`feed.searchSites` and `feed.searchSiteNames` SHALL take the kinds to search and return only sites of those kinds, or of every kind when none are given. Every site view SHALL carry its kind.
+
+#### Scenario: Dive sites only
+- **WHEN** the app searches a bay for kind `dive`
+- **THEN** only dive sites are returned

@@ -17,7 +17,7 @@ OpenStreetMap maps only a fraction of the wrecks US divers visit. NOAA's Wrecks 
 - None.
 
 ### Modified Capabilities
-- `dive-sites/site-import`: the NOAA wrecks source, its filters, radius from position quality, and the near-name review report.
+- `sites/site-import`: the NOAA wrecks source, its filters, radius from position quality, and the near-name review report.
 
 ## Impact
 

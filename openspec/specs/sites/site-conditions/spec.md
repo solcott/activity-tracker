@@ -1,4 +1,4 @@
-# dive-sites/site-conditions Specification
+# sites/site-conditions Specification
 
 ## Purpose
 
@@ -7,7 +7,7 @@ What a dive site's conditions are and whose dives they come from: water temperat
 ## Requirements
 
 ### Requirement: Conditions come only from dives the viewer may see
-`feed.getDiveSiteConditions` SHALL aggregate only over the site's visits the viewer may see whose Dive category the viewer may also see, and SHALL say how many dives it used. A site with none SHALL return no conditions.
+`feed.getSiteConditions` SHALL aggregate only over the site's visits the viewer may see whose Dive category the viewer may also see, and SHALL say how many dives it used. A site with none SHALL return no conditions.
 
 #### Scenario: Dive category hidden
 - **WHEN** a site's only visible visit is from a dive whose Dive category is Only me

@@ -7,7 +7,7 @@ Lets a signed-in athlete discover segments: browse the ones around a place on a 
 ## Requirements
 
 ### Requirement: Trails & roads mode in the Search tab
-The Search tab SHALL offer a switch between Athletes, Trails & roads and Dive sites. Athletes SHALL be the athlete search it shows today, and SHALL be selected the first time the tab opens. Trails & roads SHALL show the browse screen, and Dive sites the dive site browse screen (`dive-sites/site-browse`). The tab SHALL keep the chosen mode, and each mode's query and results, while the athlete visits other tabs and comes back.
+The Search tab SHALL offer a switch between Athletes, Trails & roads and Dive sites. Athletes SHALL be the athlete search it shows today, and SHALL be selected the first time the tab opens. Trails & roads SHALL show the browse screen, and Dive sites the dive site browse screen (`sites/site-browse`). The tab SHALL keep the chosen mode, and each mode's query and results, while the athlete visits other tabs and comes back.
 
 #### Scenario: Switching to segments
 - **WHEN** an athlete on the Search tab chooses Trails & roads

@@ -28,7 +28,7 @@
 ### Modified Capabilities
 - `segments/path-page`: lists and maps the amenities along a path.
 - `segments/segment-page`: the same for segments.
-- `dive-sites/site-records`: the dive site page lists nearby dive centres.
+- `sites/site-records`: the dive site page lists nearby dive centres.
 - `segments/segment-map-viewer`: amenity markers.
 
 ## Impact

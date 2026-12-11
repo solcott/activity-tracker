@@ -1,4 +1,4 @@
-# dive-sites/site-creation Specification
+# sites/site-creation Specification
 
 ## Purpose
 
@@ -32,14 +32,14 @@ The athlete SHALL give the site a name of at most 100 graphemes and choose a rad
 - **THEN** the name field starts as "Ras Mohammed"
 
 ### Requirement: Duplicates and the allowance are checked first
-Before publishing, the app SHALL warn that the site's position and name will be public, then ask `feed.checkDiveSite`. When the position duplicates a site it SHALL show that site and not publish; when no allowance is left it SHALL say so and not publish; when the check fails it SHALL not publish and let the athlete retry.
+Before publishing, the app SHALL warn that the site's position and name will be public, then ask `feed.checkSite`. When the position duplicates a site it SHALL show that site and not publish; when no allowance is left it SHALL say so and not publish; when the check fails it SHALL not publish and let the athlete retry.
 
 #### Scenario: Duplicate found
 - **WHEN** the check returns an active site 20 m away
 - **THEN** the app shows that site, lets the athlete open it, and doesn't publish
 
 ### Requirement: A created site is queued like other writes
-Publishing SHALL queue the `feed.diveSite`, with `source` `athlete` and `license` `CC0-1.0`, through the outbox, naming its source dive only when the dive and its Map category are both Public. The app SHALL return to the dive and confirm the site will appear once processed.
+Publishing SHALL queue a `feed.site` of kind `dive`, with `source` `athlete` and `license` `CC0-1.0`, through the outbox, naming its source dive only when the dive and its Map category are both Public. The app SHALL return to the dive and confirm the site will appear once processed.
 
 #### Scenario: Site from an Only me dive
 - **WHEN** an athlete publishes a site from an Only me dive

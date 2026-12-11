@@ -29,7 +29,7 @@ A club with no discussion space SHALL show its owners and admins a "Turn on disc
 - **THEN** the app asks them to sign in as the club again, creates nothing, and turns discussions on once they have
 
 ### Requirement: A thread is a member's record in the discussion space
-A thread SHALL be a `club.thread` record in the author's copy of the club's discussion space, holding a title of 1 to 120 graphemes, text of at most 3000 graphemes with facets, at most 4 photos with alt text, and at most one embed of an activity, a segment or a dive site. The AppView SHALL ignore a thread outside a discussion space, and one with an empty or overlong title or text.
+A thread SHALL be a `club.thread` record in the author's copy of the club's discussion space, holding a title of 1 to 120 graphemes, text of at most 3000 graphemes with facets, at most 4 photos with alt text, and at most one embed of an activity, a segment or a site. A site SHALL be embedded as a `feed.site`; an embed of a `feed.diveSite` written before sites had kinds SHALL still be read, following a move (`sites/site-moves`). The AppView SHALL ignore a thread outside a discussion space, and one with an empty or overlong title or text.
 
 #### Scenario: Thread written
 - **WHEN** alice, a member of Lone Peak Riders, posts "Saturday dawn patrol?" with two photos
@@ -38,6 +38,10 @@ A thread SHALL be a `club.thread` record in the author's copy of the club's disc
 #### Scenario: Thread in a repo
 - **WHEN** a `club.thread` appears in someone's repo
 - **THEN** the AppView ignores it
+
+#### Scenario: Old dive site embed
+- **WHEN** a thread written before the move embeds a dive site's `feed.diveSite`, and the site has since been moved
+- **THEN** the thread shows the moved site's embed
 
 ### Requirement: Only members write threads
 The app SHALL offer New thread, commenting and liking in a club's discussions only to its confirmed members. A write the host refuses SHALL be reported as failed with what was typed kept.
@@ -97,7 +101,7 @@ A viewer SHALL NOT be served threads, comments or likes by an athlete they block
 - **THEN** the thread page shows its title, text, photos and embed, then its first comments with their replies
 
 ### Requirement: An embed shows only what the viewer may see
-A thread's embedded activity, segment or dive site SHALL be shown only while the viewer may see it, and otherwise as "Unavailable", without revealing what it was.
+A thread's embedded activity, segment or site SHALL be shown only while the viewer may see it, and otherwise as "Unavailable", without revealing what it was.
 
 #### Scenario: Followers activity embedded
 - **WHEN** alice embeds her Followers activity in a thread, and a club member who doesn't follow her opens the thread

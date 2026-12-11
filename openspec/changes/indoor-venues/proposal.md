@@ -26,7 +26,7 @@ Many tracked sports happen indoors with no GPS track: gym climbing and boulderin
 ### Modified Capabilities
 - `feed/detail-visibility`: the venue link is part of the Map category.
 - `feed/activity-page-layout`: an activity shows its venue.
-- `dive-sites/site-import`: extraction gains the venue rules.
+- `sites/site-import`: extraction gains the venue rules.
 
 ## Impact
 

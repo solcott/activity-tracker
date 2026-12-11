@@ -157,7 +157,7 @@ Like a feed, the AppView SHALL leave out, for viewers other than their athlete, 
 - **THEN** its efforts are left out of every board and effort list for others, and the athlete still sees them
 
 ### Requirement: Every effort list applies one rule
-Leaderboards, Mayors boards, an activity's and an athlete's effort lists and a dive site's visits (`dive-sites/site-regulars`) SHALL all apply one rule for which efforts a viewer may see: an effort's narrowest tier, less hidden efforts.
+Leaderboards, Mayors boards, an activity's and an athlete's effort lists and a dive site's visits (`sites/site-regulars`) SHALL all apply one rule for which efforts a viewer may see: an effort's narrowest tier, less hidden efforts.
 
 #### Scenario: Only me effort on boards
 - **WHEN** an athlete's Only me ride has an effort on a segment

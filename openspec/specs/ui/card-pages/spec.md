@@ -329,7 +329,7 @@ A segment, trail or road that browse's surface filter classes as paved, and a ro
 - **THEN** its sign is the paved sign
 
 ### Requirement: Dive sites take the dive sign
-A dive site SHALL take the dive sign: navy, led by a large red-and-white diver-down flag.
+A site's sign SHALL take its look from its kind (`sites/site-kinds`). A site of kind `dive` SHALL take the dive sign: navy, led by a large red-and-white diver-down flag.
 
 #### Scenario: Blue Hole
 - **WHEN** a viewer opens Blue Hole

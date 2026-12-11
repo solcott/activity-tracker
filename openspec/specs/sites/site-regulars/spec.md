@@ -1,4 +1,4 @@
-# dive-sites/site-regulars Specification
+# sites/site-regulars Specification
 
 ## Purpose
 
@@ -7,7 +7,7 @@ The Regulars board of a dive site: which athletes have dived it most, counted fr
 ## Requirements
 
 ### Requirement: Only active sites have Regulars
-`feed.getDiveSiteRegulars` SHALL return a board only while the site is `active`, and no entries otherwise. A site that isn't indexed or isn't served SHALL be `NotFound`.
+`feed.getSiteRegulars` SHALL return a board only while the site is `active`, and no entries otherwise. A site that isn't indexed or isn't served SHALL be `NotFound`.
 
 #### Scenario: Proposed site
 - **WHEN** a viewer asks for the Regulars of a proposed site

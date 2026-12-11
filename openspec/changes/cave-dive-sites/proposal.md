@@ -22,8 +22,8 @@ Cave and cavern diving (Florida's springs, Mexico's cenotes, European resurgence
 - None.
 
 ### Modified Capabilities
-- `dive-sites/site-import`: the cave/cavern extraction rules and the springs dataset.
-- `dive-sites/site-records`: the cave/cavern type, the overhead flag, and the sign and About warning.
+- `sites/site-import`: the cave/cavern extraction rules and the springs dataset.
+- `sites/site-records`: the cave/cavern type, the overhead flag, and the sign and About warning.
 
 ## Impact
 

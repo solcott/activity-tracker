@@ -18,8 +18,8 @@ Surf, Kiteboard, Windsurf and open-water Swim are tracked sports whose sessions 
 - `sites/water-spots`: surf/kite/windsurf and swim spots, their import, visit rule, radius bounds and conditions choices.
 
 ### Modified Capabilities
-- `dive-sites/site-import`: extraction gains the water-spot rules.
-- `dive-sites/site-conditions`: per-kind condition choices.
+- `sites/site-import`: extraction gains the water-spot rules.
+- `sites/site-conditions`: per-kind condition choices.
 
 ## Impact
 

@@ -1,4 +1,4 @@
-# dive-sites/site-import Specification
+# sites/site-import Specification
 
 ## Purpose
 
@@ -7,7 +7,7 @@ How the segment importer seeds dive sites from OpenStreetMap: which features qua
 ## Requirements
 
 ### Requirement: Named OSM dive sites are extracted
-`extract-sites` SHALL read an OSM extract and write a sites file with one entry per named node, way or relation tagged `sport=scuba_diving` or `sport=free_diving` that isn't a shop, amenity, club, building or healthcare facility, and whose name has none of the words center, centre, platform, training, school or chamber (facilities mapped with the sport tag alone; a site named for a resort or a jetty is kept). Each entry SHALL have `source` `osm` and `license` `ODbL-1.0`.
+`extract-sites` SHALL read an OSM extract and write a sites file with one entry per named node, way or relation tagged `sport=scuba_diving` or `sport=free_diving` that isn't a shop, amenity, club, building or healthcare facility, and whose name has none of the words center, centre, platform, training, school or chamber (facilities mapped with the sport tag alone; a site named for a resort or a jetty is kept). Each entry SHALL have kind `dive`, `source` `osm` and `license` `ODbL-1.0`.
 
 #### Scenario: Dive shop
 - **WHEN** a node is tagged `shop=scuba_diving`
@@ -36,7 +36,7 @@ An extracted site's id SHALL be derived only from its OSM element type and id, s
 - **THEN** each unchanged site keeps its id
 
 ### Requirement: Only sites that duplicate nothing are published
-`publish-sites` SHALL check the file's sites against live sites through `importer.checkDiveSites`, in pages of up to 500, and publish as the importer account each one that duplicates nothing and has no record under its id. It SHALL never change or delete a published site. Only the importer SHALL be able to make the check. A published site is `active` from indexing (`dive-sites/site-records`), so search lists it before anyone dives it.
+`publish-sites` SHALL check the file's sites against live sites of their kind through `importer.checkSites`, in pages of up to 500, and publish as the importer account each one that duplicates nothing and has no record under its id, as a `feed.site` of its kind. It SHALL never change or delete a published site. Only the importer SHALL be able to make the check. A published site is `active` from indexing (`sites/site-records`), so search lists it before anyone dives it.
 
 #### Scenario: Site already placed by divers
 - **WHEN** an OSM site is 30 m from an athlete's active site
@@ -44,8 +44,15 @@ An extracted site's id SHALL be derived only from its OSM element type and id, s
 
 #### Scenario: Published site is searchable
 - **WHEN** `publish-sites` publishes a site no diver has visited
-- **THEN** `feed.searchDiveSites` and `feed.searchDiveSiteNames` list it to every viewer
+- **THEN** `feed.searchSites` and `feed.searchSiteNames` list it to every viewer
 
 #### Scenario: Run twice
 - **WHEN** `publish-sites` runs again on the same file
 - **THEN** it writes nothing new and changes no published site
+
+### Requirement: A dive site not yet moved counts as published
+`publish-sites` SHALL treat a `feed.diveSite` in the importer's repo under a site's id as a record under that id, so a site is never published twice across the move (`sites/site-moves`).
+
+#### Scenario: Publish before move-sites
+- **WHEN** the operator runs `publish-sites` before `move-sites`, for a file holding a site already published as a `feed.diveSite`
+- **THEN** that site is reported as already published and nothing is written for it
