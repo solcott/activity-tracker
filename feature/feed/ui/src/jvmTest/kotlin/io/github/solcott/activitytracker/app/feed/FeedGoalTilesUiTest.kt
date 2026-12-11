@@ -30,6 +30,12 @@ class FeedGoalTilesUiTest {
     }
 
     @Test
+    fun aMarksTileReadsAsItsBestAndTarget() = runComposeUiTest {
+        setContent { AppPreview { FeedUi(FeedSamples.variants.getValue("goalMarks")) } }
+        onNodeWithContentDescription("248 of 260 W", substring = true).assertExists()
+    }
+
+    @Test
     fun noGoalsNoTiles() = runComposeUiTest {
         setContent { AppPreview { FeedUi(FeedSamples.loaded) } }
         onNodeWithText("Your goals").assertDoesNotExist()

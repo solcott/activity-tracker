@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetGoal
 import io.github.solcott.activitytracker.lexicon.app.GoalHistorySummary
 import io.github.solcott.activitytracker.lexicon.app.GoalOutcome
 import io.github.solcott.activitytracker.lexicon.app.GoalState
+import io.github.solcott.activitytracker.lexicon.app.MarkSubject
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.uistate.hasLoaded
 import kotlin.test.Test
@@ -93,6 +94,35 @@ class GoalDetailPresenterTest {
             assertFalse(page.sayWhenMet(page.content.data!!))
             page.eventSink(GoalDetailEvent.SayWhenMetChanged(on = true))
             awaitUntil { it.content.data?.let(it::sayWhenMet) == true }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aMarksAttemptsAreChartedWithNoPauseOrSkip() = runTest {
+        val mark = TestGoals.mark()
+        fixture.servedGoals += mark
+        test(screen = GoalDetailScreen(mark.uri.value)) { _ ->
+            val page = awaitUntil { it.content.hasLoaded }
+            val detail = page.content.data!!
+            assertTrue(page.isMark(detail))
+            assertFalse(page.offersPauseOrSkip(detail))
+            assertTrue(page.offersSayWhenMet(detail))
+            assertFalse(page.showsBar(detail))
+            val chart = page.markChart(detail)!!
+            assertEquals(3, chart.points.size)
+            assertEquals(listOf(2), chart.dots.filter { it.filled }.map { it.index })
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun anFtpMarkOffersNoSwitch() = runTest {
+        val ftp = TestGoals.mark(subject = MarkSubject.FTP, target = 230)
+        fixture.servedGoals += ftp
+        test(screen = GoalDetailScreen(ftp.uri.value)) { _ ->
+            val page = awaitUntil { it.content.hasLoaded }
+            assertFalse(page.offersSayWhenMet(page.content.data!!))
             cancelAndIgnoreRemainingEvents()
         }
     }

@@ -132,6 +132,10 @@ val linkSamples: Map<String, LinkSample> =
             LinkSample(GoalsScreen(BOB), "/profile/$BOB/goals"),
             LinkSample(GoalDetailScreen("at://$BOB/${Nsid.GOAL_GOAL}/3kgoal"), "/profile/$BOB/goal/3kgoal"),
             LinkSample(NewGoalScreen(), "/you/goals/new"),
+            LinkSample(
+                NewGoalScreen(segment = "at://did:plc:carol/app.activitytracker.feed.segment/3kr"),
+                "/you/goals/new?segment=at%3A%2F%2Fdid%3Aplc%3Acarol%2Fapp.activitytracker.feed.segment%2F3kr",
+            ),
             LinkSample(GoalPausesScreen, "/you/goals/pause"),
             LinkSample(ImportBatchScreen(BOB, "3m5batch", "Bob"), "/profile/$BOB/batch/3m5batch", ImportBatchScreen(BOB, "3m5batch")),
             LinkSample(SegmentScreen(SEG, "run"), "/segment/did:plc:carol/3kseg?board=run"),

@@ -27,9 +27,18 @@ class GoalMetTextTest {
 
     @Test
     fun partsFromANewerVersionReadGoalMet() {
+        assertEquals("goal_met", name(GoalMetText.of(GoalMet(kind = "streak"))))
         assertEquals("goal_met", name(GoalMetText.of(GoalMet(kind = "mark"))))
+        assertEquals("goal_met", name(GoalMetText.of(GoalMet(kind = "mark", subject = "vo2max"))))
+        assertEquals("goal_met", name(GoalMetText.of(GoalMet(kind = "mark", subject = "ftp"))))
         assertEquals("goal_met", name(GoalMetText.of(GoalMet(kind = "volume", measure = "pace", every = "week"))))
         assertEquals("goal_met", name(GoalMetText.of(GoalMet(kind = "volume", measure = "distance", every = "fortnight"))))
+    }
+
+    @Test
+    fun aMarkReadsAsItsSubjectAlone() {
+        assertEquals("goal_met_mark_segmentTime", name(GoalMetText.of(GoalMet(kind = "mark", subject = "segmentTime"))))
+        assertEquals("goal_met_mark_distanceTime", name(GoalMetText.of(GoalMet(kind = "mark", subject = "distanceTime"))))
     }
 
     @Test

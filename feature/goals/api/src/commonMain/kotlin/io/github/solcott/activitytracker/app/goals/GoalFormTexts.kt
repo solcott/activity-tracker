@@ -1,17 +1,27 @@
 package io.github.solcott.activitytracker.app.goals
 
+import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.units.UnitConversions
 import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.data.units.formatClock
 import io.github.solcott.activitytracker.data.units.parseClock
 import io.github.solcott.activitytracker.data.units.parseDecimal
+import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.Cid
+import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
+import io.github.solcott.activitytracker.lexicon.app.BEST_EFFORT_DISTANCES
 import io.github.solcott.activitytracker.lexicon.app.GoalEvent
 import io.github.solcott.activitytracker.lexicon.app.GoalKind
+import io.github.solcott.activitytracker.lexicon.app.GoalMark
 import io.github.solcott.activitytracker.lexicon.app.GoalMeasure
 import io.github.solcott.activitytracker.lexicon.app.GoalRecord
 import io.github.solcott.activitytracker.lexicon.app.GoalTarget
+import io.github.solcott.activitytracker.lexicon.app.MarkSubject
+import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.firstDay
 import io.github.solcott.activitytracker.lexicon.app.repeats
+import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import kotlin.math.roundToInt
 import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
@@ -34,16 +44,30 @@ data class GoalFormFields(
     val name: String,
     /** Say when it's met (goals/goal-met-marks): off unless the athlete turns it on. */
     val sayWhenMet: Boolean = false,
+    /** A mark's `MarkSubject` (goals/goal-marks). */
+    val subject: String = MarkSubject.SEGMENT_TIME,
+    /** A segment time's segment. */
+    val segment: MarkSegment? = null,
+    /** A distance time's meters, one of [ActivityRecord.BEST_EFFORT_DISTANCES]. */
+    val distance: Int = DEFAULT_MARK_DISTANCE,
 )
 
+/** A distance time's distance until one is chosen: 5 km. */
+const val DEFAULT_MARK_DISTANCE = 5_000
+
+/** A segment a segment time may be set on: the athlete's starred segments and those they have efforts on. */
+@Immutable data class MarkSegment(val uri: String, val cid: String, val name: String)
+
 /** The new goal form's rules: the record its fields make, and the lines it shows. */
+@Suppress("TooManyFunctions") // One builder per kind of goal and one per field it reads back, so both UIs and the presenter ask the same.
 object GoalFormTexts {
     private const val SECONDS_PER_HOUR = 3600
     private const val FEET_PER_METER = 3.28084
 
     /** The target field's label in the goal's unit. */
-    fun targetLabel(kind: String, measure: String, units: UnitSystem): AppText =
+    fun targetLabel(kind: String, measure: String, units: UnitSystem, subject: String? = null): AppText =
         when {
+            kind == GoalKind.MARK -> AppText.named(if (subject == MarkSubject.FTP) "goal_target_watts" else "goal_target_time")
             kind == GoalKind.SESSIONS -> AppText.named("goal_target_sessions")
             measure == GoalMeasure.MOVING_TIME -> AppText.named("goal_target_hours")
             measure == GoalMeasure.ELEVATION_GAIN ->
@@ -67,6 +91,14 @@ object GoalFormTexts {
     /** What a stored target shows as in the field. */
     fun typedTarget(record: GoalRecord, units: UnitSystem): String {
         val value = record.targets?.lastOrNull()?.value ?: return ""
+        return if (record.kind == GoalKind.MARK) typedMark(record, value) else typedAmount(record, value, units)
+    }
+
+    /** A mark's stored target as typed: an FTP's watts, else a time as m:ss or h:mm:ss. */
+    private fun typedMark(record: GoalRecord, value: Int): String =
+        if (record.mark?.subject == MarkSubject.FTP) value.toString() else formatClock(value.toLong())
+
+    private fun typedAmount(record: GoalRecord, value: Int, units: UnitSystem): String {
         val shown =
             when {
                 record.kind == GoalKind.SESSIONS -> value.toDouble()
@@ -86,7 +118,56 @@ object GoalFormTexts {
      * past targets and the fields a newer client added, adding the new target from the current period when it differs.
      */
     fun record(fields: GoalFormFields, units: UnitSystem, today: LocalDate, now: Instant, base: GoalRecord? = null): GoalRecord? =
-        if (fields.kind == GoalKind.EVENT) event(fields, units, today, now, base) else volume(fields, units, today, now, base)
+        when (fields.kind) {
+            GoalKind.EVENT -> event(fields, units, today, now, base)
+            GoalKind.MARK -> mark(fields, today, now, base)
+            else -> volume(fields, units, today, now, base)
+        }
+
+    /** A mark's target from what was typed: a time as m:ss or h:mm:ss, an FTP in whole watts; null unless positive. */
+    fun markTarget(subject: String, typed: String): Int? =
+        if (subject == MarkSubject.FTP) {
+            parseDecimal(typed)?.takeIf { it > 0 }?.roundToInt()
+        } else {
+            parseClock(typed)?.takeIf { it > 0 }?.toInt()
+        }
+
+    /**
+     * A mark goal (goals/goal-marks): its subject with a segment time's segment or a distance time's distance, a target, and an optional By
+     * date. A changed mark whose subject this version doesn't know keeps [base]'s mark as it was.
+     */
+    @Suppress("ReturnCount") // Each missing field returns as soon as it shows.
+    private fun mark(fields: GoalFormFields, today: LocalDate, now: Instant, base: GoalRecord?): GoalRecord? {
+        val kept = base?.mark?.takeIf { it.subject !in MarkSubject.all }
+        val subject = kept?.subject ?: fields.subject
+        val keptTarget = base?.targets?.lastOrNull()?.value
+        val target = (if (kept != null) keptTarget else markTarget(subject, fields.target)) ?: return null
+        val mark = kept ?: markOf(subject, fields)?.copy(unknownFields = base?.mark?.unknownFields ?: JsonObject(emptyMap())) ?: return null
+        val start = base?.start?.let(LocalDate::parse) ?: today
+        val end = fields.end?.let { if (it >= start) it else return null }
+        return GoalRecord(
+            kind = GoalKind.MARK,
+            createdAt = base?.createdAt ?: now,
+            name = fields.name.trim().ifEmpty { null },
+            sports = listOf(Sport.RUN).takeIf { subject == MarkSubject.DISTANCE_TIME },
+            start = start.toString(),
+            end = end?.toString(),
+            targets = targets(base, target, start),
+            mark = mark,
+            sayWhenMet = fields.sayWhenMet.takeIf { it && MarkTexts.canSayWhenMet(subject) },
+            endedAt = base?.endedAt,
+            unknownFields = base?.unknownFields ?: JsonObject(emptyMap()),
+        )
+    }
+
+    /** A known [subject]'s mark from [fields]: a segment time's segment, a distance time's standard distance; null while one is missing. */
+    private fun markOf(subject: String, fields: GoalFormFields): GoalMark? =
+        when (subject) {
+            MarkSubject.SEGMENT_TIME -> fields.segment?.let { GoalMark(subject, segment = StrongRef(AtUri(it.uri), Cid(it.cid))) }
+            MarkSubject.DISTANCE_TIME ->
+                fields.distance.takeIf { it in ActivityRecord.BEST_EFFORT_DISTANCES }?.let { GoalMark(subject, distance = it) }
+            else -> GoalMark(subject)
+        }
 
     @Suppress("ReturnCount") // Each missing field returns as soon as it shows.
     private fun event(fields: GoalFormFields, units: UnitSystem, today: LocalDate, now: Instant, base: GoalRecord?): GoalRecord? {

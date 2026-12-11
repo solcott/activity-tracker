@@ -14,9 +14,12 @@ import io.github.solcott.activitytracker.app.text.GoalMetText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
+import io.github.solcott.activitytracker.lexicon.app.BEST_EFFORT_DISTANCES
 import io.github.solcott.activitytracker.lexicon.app.GoalKind
 import io.github.solcott.activitytracker.lexicon.app.GoalMeasure
 import io.github.solcott.activitytracker.lexicon.app.GoalRecord
+import io.github.solcott.activitytracker.lexicon.app.MarkSubject
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.textfield.TextFieldState
@@ -27,8 +30,12 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.LocalDate
 
-/** The new goal form (goals/goals-page), opened at [kind] from the empty page; with [uri], Change the goal for that goal. */
-@CircuitSerializable(SessionScope::class) data class NewGoalScreen(val uri: String? = null, val kind: String? = null) : Screen
+/**
+ * The new goal form (goals/goals-page), opened at [kind] from the empty page; with [uri], Change the goal for that goal; with [segment], an
+ * AT-URI, a segment time mark on that segment, from its page (goals/goal-marks).
+ */
+@CircuitSerializable(SessionScope::class)
+data class NewGoalScreen(val uri: String? = null, val kind: String? = null, val segment: String? = null) : Screen
 
 /** How long a volume or sessions goal runs: repeating every week, month or year, or once between two dates. */
 enum class GoalSpan {
@@ -67,6 +74,16 @@ data class NewGoalState(
     val units: UnitSystem,
     /** Say when it's met (goals/goal-met-marks), off on a new goal. */
     val sayWhenMet: Boolean = false,
+    /** A mark's `MarkSubject` (goals/goal-marks). */
+    val subject: String = MarkSubject.SEGMENT_TIME,
+    /** A segment time's segment; null until chosen. */
+    val segment: MarkSegment? = null,
+    /** A distance time's meters. */
+    val distance: Int = DEFAULT_MARK_DISTANCE,
+    /** The segments a segment time may be set on: the athlete's starred ones, then those they have efforts on, each once. */
+    val segments: ImmutableList<MarkSegment> = persistentListOf(),
+    /** The athlete's own best for the mark as it stands, in its unit; null until it loads or with none. */
+    val markBest: Int? = null,
     /** The goal as the form stands, or null while a field it needs is missing; the presenter reads the fields as typed. */
     val draft: GoalRecord?,
     /** What the goal would have counted in each of the athlete's last 8 periods, oldest first; empty until it loads or for an event. */
@@ -131,7 +148,51 @@ data class NewGoalState(
         get() = kind == GoalKind.VOLUME
 
     val showsSpan: Boolean
-        get() = kind != GoalKind.EVENT
+        get() = kind != GoalKind.EVENT && kind != GoalKind.MARK
+
+    /** A mark's fields (goals/goal-marks): subject, segment or distance, target and By date, in place of sports, span and period. */
+    val showsMark: Boolean
+        get() = kind == GoalKind.MARK
+
+    /** Whether sports are chosen: not for a mark, whose subject says what counts. */
+    val showsSports: Boolean
+        get() = !showsMark
+
+    val subjects: ImmutableList<String>
+        get() = MarkTexts.subjects
+
+    fun subjectName(subject: String): AppText = MarkTexts.subject(subject)
+
+    val showsSegment: Boolean
+        get() = showsMark && subject == MarkSubject.SEGMENT_TIME
+
+    val showsDistance: Boolean
+        get() = showsMark && subject == MarkSubject.DISTANCE_TIME
+
+    /** The segment row's summary: the chosen segment's name, or "Choose a segment". */
+    val segmentShown: AppText
+        get() = segment?.let { AppText.written(it.name) } ?: AppText.named("goal_mark_segment_none")
+
+    val distances: ImmutableList<Int>
+        get() = ActivityRecord.BEST_EFFORT_DISTANCES.toImmutableList()
+
+    fun distanceName(meters: Int): AppText = MarkTexts.distance(meters)
+
+    /** Under a mark's target: "Your best: 4:05", while the athlete has one. */
+    val markBestLine: AppText?
+        get() = if (showsMark) MarkTexts.yourBest(subject, markBest) else null
+
+    /** Under a distance time's target: "Counts runs saved from now on". */
+    val markCountsLine: AppText?
+        get() = if (showsDistance) MarkTexts.countsFromNow else null
+
+    /** Whether Say when it's met is offered: every goal but an FTP mark, whose entries name no activity. */
+    val offersSayWhenMet: Boolean
+        get() = !showsMark || MarkTexts.canSayWhenMet(subject)
+
+    /** A mark's optional By date as its row shows it. */
+    val markByLabel: AppText
+        get() = AppText.named("goal_mark_by_label")
 
     val showsEvent: Boolean
         get() = kind == GoalKind.EVENT
@@ -148,7 +209,7 @@ data class NewGoalState(
 
     /** The target field's label: "Kilometers", "Hours", "Meters", "Sessions". */
     val targetLabel: AppText
-        get() = GoalFormTexts.targetLabel(kind, measure, units)
+        get() = GoalFormTexts.targetLabel(kind, measure, units, subject)
 
     /** The sports offered as chips: the common ones, then any others the goal already counts. */
     val sportOptions: ImmutableList<String>
@@ -177,7 +238,12 @@ data class NewGoalState(
         get() =
             AppText.named(
                 "goal_say_when_met_form_line",
-                GoalMetText.of(kind, measure.takeIf { kind == GoalKind.VOLUME }, every.takeIf { span == GoalSpan.Repeating }),
+                GoalMetText.of(
+                    kind,
+                    measure.takeIf { kind == GoalKind.VOLUME },
+                    every.takeIf { span == GoalSpan.Repeating && kind != GoalKind.MARK },
+                    subject.takeIf { kind == GoalKind.MARK },
+                ),
             )
 }
 
@@ -213,6 +279,15 @@ sealed interface NewGoalEvent {
 
     /** Say when it's met switched [on] or off. */
     data class SayWhenMetChanged(val on: Boolean) : NewGoalEvent
+
+    /** A mark's `MarkSubject` chosen. */
+    data class SubjectChosen(val subject: String) : NewGoalEvent
+
+    /** A segment time's segment chosen. */
+    data class SegmentChosen(val segment: MarkSegment) : NewGoalEvent
+
+    /** A distance time's meters chosen. */
+    data class DistanceChosen(val meters: Int) : NewGoalEvent
 
     data object Save : NewGoalEvent
 

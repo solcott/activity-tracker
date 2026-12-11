@@ -45,6 +45,8 @@ enum class GoalCardKind {
     /** Volume, and sessions over a month or longer. */
     Volume,
     Events,
+    /** Mark goals: a segment time, an FTP, a distance time (goals/goal-marks). */
+    Marks,
 }
 
 /** One card of longer goals. */
@@ -77,7 +79,7 @@ data class GoalsPage(
 ) {
     /** The goals whose cards chart a running total: one-span, not events. */
     val chartedGoals: List<GoalView>
-        get() = cards.flatMap { it.goals }.filter { it.record.kind != GoalKind.EVENT && !it.record.repeats && !it.isPaused }
+        get() = cards.flatMap { it.goals }.filter { it.cardKind == GoalCardKind.Volume && !it.record.repeats && !it.isPaused }
 
     /** No goals at all: the page shows Set your first goal. */
     val isEmpty: Boolean
@@ -126,7 +128,12 @@ data class GoalsPage(
 
 /** The card a longer goal is listed under. */
 val GoalView.cardKind: GoalCardKind
-    get() = if (record.kind == GoalKind.EVENT) GoalCardKind.Events else GoalCardKind.Volume
+    get() =
+        when (record.kind) {
+            GoalKind.EVENT -> GoalCardKind.Events
+            GoalKind.MARK -> GoalCardKind.Marks
+            else -> GoalCardKind.Volume
+        }
 
 /** Whether this period counts toward This week's sentence: not skipped or paused. */
 val GoalView.counts: Boolean
@@ -185,6 +192,7 @@ data class GoalsState(
             goal.state == GoalState.PAUSED -> GoalTexts.paused(goal.pausedUntil)
             goal.state == GoalState.UPCOMING -> GoalTexts.starts(goal.record)
             goal.cardKind == GoalCardKind.Events -> GoalTexts.eventLine(goal.record, today, units)
+            goal.cardKind == GoalCardKind.Marks -> MarkTexts.line(goal)
             else -> GoalTexts.spanLine(goal, today, units)
         }
 
@@ -208,6 +216,9 @@ data class GoalsState(
 
     fun paceShare(goal: GoalView): Double? = goal.current?.let { GoalTexts.paceShare(it, today) }
 
+    /** A mark's trailing figure on its card: its best, or a dash with none (goals/goal-marks). */
+    fun markFigure(goal: GoalView): AppText = MarkTexts.figure(goal)
+
     /** Whether this period is met: the row shows a check. */
     fun isMet(goal: GoalView): Boolean = goal.current?.outcome == GoalOutcome.MET
 
@@ -229,7 +240,7 @@ data class GoalsState(
         markedBy(goal)?.let { by ->
             AppText.named(
                 "goal_mark_shows",
-                GoalMetText.of(goal.record.kind, goal.record.measure, goal.record.every),
+                GoalMetText.of(goal.record.kind, goal.record.measure, goal.record.every, goal.record.mark?.subject),
                 by.title?.let { AppText.written(it) } ?: AppText.named("goal_mark_untitled"),
                 markSport(by),
                 LabelText.visibility(goal.visibility ?: Visibility.SELF),
@@ -324,4 +335,4 @@ sealed interface GoalsEvent {
 }
 
 /** The kinds the empty page and the form offer, in order. */
-val goalKinds: ImmutableList<String> = persistentListOf(GoalKind.VOLUME, GoalKind.SESSIONS, GoalKind.EVENT)
+val goalKinds: ImmutableList<String> = persistentListOf(GoalKind.VOLUME, GoalKind.SESSIONS, GoalKind.EVENT, GoalKind.MARK)

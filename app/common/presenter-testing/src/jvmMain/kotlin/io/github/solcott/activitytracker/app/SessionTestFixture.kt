@@ -61,6 +61,8 @@ import io.github.solcott.activitytracker.data.recording.RecordFigureTiles
 import io.github.solcott.activitytracker.data.segments.GroupPrefsRepository
 import io.github.solcott.activitytracker.data.segments.LeaderboardBracketsRepository
 import io.github.solcott.activitytracker.data.segments.SegmentPrefsRepository
+import io.github.solcott.activitytracker.data.segments.SegmentRepository
+import io.github.solcott.activitytracker.data.segments.SegmentStars
 import io.github.solcott.activitytracker.data.sport.RecentActivityTypes
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.UnitsRepository
@@ -86,6 +88,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetGoal
 import io.github.solcott.activitytracker.lexicon.app.GetGoalHistoryPreview
 import io.github.solcott.activitytracker.lexicon.app.GetGoals
 import io.github.solcott.activitytracker.lexicon.app.GetImportBatch
+import io.github.solcott.activitytracker.lexicon.app.GetMarkPreview
 import io.github.solcott.activitytracker.lexicon.app.GoalView
 import io.github.solcott.activitytracker.lexicon.app.InviteView
 import io.github.solcott.activitytracker.lexicon.app.InviteeView
@@ -263,6 +266,9 @@ class SessionTestFixture {
 
     /** What `getGoalHistoryPreview` serves, oldest first. */
     var goalHistoryPreview: List<Int> = emptyList()
+
+    /** What `getMarkPreview` serves (goals/goal-marks). */
+    var markPreview: GetMarkPreview.Output = GetMarkPreview.Output(segments = emptyList())
 
     /** The `getGoals` requests the AppView answered, by actor. */
     val goalRequests = mutableListOf<String>()
@@ -476,6 +482,9 @@ class SessionTestFixture {
                             ),
                             headers = json,
                         )
+
+                    "/xrpc/${GetMarkPreview.NSID}" ->
+                        respond(AtJson.encodeToString(GetMarkPreview.Output.serializer(), markPreview), headers = json)
 
                     "/xrpc/${Nsid.GEAR_GET_ACTOR_GEAR}" -> {
                         val items = actorGear
@@ -914,6 +923,9 @@ class SessionTestFixture {
         val sharePrefs: SharePrefsRepository,
         /** Alice's goals (goals/goals-page), over [servedGoals] and the outbox's goal saves. */
         val goals: GoalRepository,
+        /** Alice's private stars on segments, from her `self` space. */
+        val segmentStars: SegmentStars,
+        val segmentLookups: SegmentRepository,
         /** Alice's organization declaration (clubs/organization-accounts), queued through the outbox. */
         val organizations: OrganizationRepository,
         /** Signing in as a club at `host.test`, kept in [clubSessions]; the browser it opens records each URL in [clubSignInsOpened]. */
@@ -1047,6 +1059,8 @@ class SessionTestFixture {
             testClubModerationRepository(session, http, sessions = clubSessions, clubs = clubs),
             SharePrefsRepository(clients, Clock.System, zones.selfRecords, zones.formy),
             GoalRepository(clients, Clock.System, zones.goalSaves),
+            SegmentStars(clients, zones.writer, zones.outbox, Clock.System),
+            SegmentRepository(clients),
             OrganizationRepository(clients, zones.writer, zones.outbox, Clock.System),
             ClubSignIn(
                 checkNotNull(manager.restore()) { "signed in" },

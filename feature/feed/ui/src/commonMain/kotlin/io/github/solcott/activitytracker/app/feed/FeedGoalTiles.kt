@@ -73,7 +73,10 @@ private fun GoalTile(goals: GoalGlance, goal: GoalView, onClick: () -> Unit) {
                 maxLines = 1,
             )
             val marks = goals.marks(goal)
-            if (marks > 0) SessionMarks(marks, goals.marksDone(goal)) else GoalBar(goals.share(goal), goals.paceShare(goal))
+            when {
+                marks > 0 -> SessionMarks(marks, goals.marksDone(goal))
+                goals.showsBar(goal) -> GoalBar(goals.share(goal), goals.paceShare(goal))
+            }
         }
     }
 }

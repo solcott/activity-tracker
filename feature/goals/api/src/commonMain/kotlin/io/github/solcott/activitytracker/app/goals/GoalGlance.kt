@@ -61,7 +61,12 @@ data class GoalGlance(
     /** A tile's kicker: the goal's name, "Run 40 km a week", so two goals of one sport and period never read alike. */
     fun kicker(goal: GoalView): AppText = GoalTexts.name(goal.record, units)
 
-    fun progress(goal: GoalView): AppText? = goal.current?.let { GoalTexts.progress(goal.record, it, units) }
+    /** A tile's figure: "18 of 40 km", or a mark's "4:05 for 4:00" and "248 of 260 W" (goals/goal-marks). */
+    fun progress(goal: GoalView): AppText? =
+        if (goal.isMark) MarkTexts.tile(goal) else goal.current?.let { GoalTexts.progress(goal.record, it, units) }
+
+    /** Whether a tile or row draws its bar: never a mark's, whose best isn't a share of its target. */
+    fun showsBar(goal: GoalView): Boolean = !goal.isMark
 
     fun share(goal: GoalView): Double =
         goal.current?.let { if (it.target > 0) (it.value.toDouble() / it.target).coerceIn(0.0, 1.0) else 0.0 } ?: 0.0
@@ -74,7 +79,11 @@ data class GoalGlance(
     fun marksDone(goal: GoalView): Int = goal.current?.value ?: 0
 
     /** A tile or row as its goal, value and target. */
-    fun spoken(goal: GoalView): AppText = GoalTexts.barDescription(goal, units)
+    fun spoken(goal: GoalView): AppText =
+        if (goal.isMark) AppText.dotted(name(goal), MarkTexts.tile(goal)) else GoalTexts.barDescription(goal, units)
+
+    private val GoalView.isMark: Boolean
+        get() = record.kind == GoalKind.MARK
 
     private val GoalView.isWeekly: Boolean
         get() = record.repeats && record.every == GoalEvery.WEEK

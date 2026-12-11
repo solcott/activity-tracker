@@ -8,8 +8,14 @@ import io.github.solcott.activitytracker.app.goals.NewGoalPresenter
 import io.github.solcott.activitytracker.app.goals.NewGoalScreen
 import io.github.solcott.activitytracker.app.goals.NewGoalState
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.Cid
+import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.GetMarkPreview
 import io.github.solcott.activitytracker.lexicon.app.GoalEvery
 import io.github.solcott.activitytracker.lexicon.app.GoalKind
+import io.github.solcott.activitytracker.lexicon.app.MarkSubject
+import io.github.solcott.activitytracker.lexicon.app.SegmentChoice
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.uistate.hasLoaded
@@ -34,7 +40,65 @@ class NewGoalPresenterTest {
         block: suspend ReceiveTurbine<NewGoalState>.(SessionTestFixture.Repos) -> Unit,
     ) {
         val repos = fixture.repos()
-        presenterTestOf({ NewGoalPresenter(screen, navigator, repos.goals, repos.units, Clock.System) }, block = { block(repos) })
+        presenterTestOf(
+            { NewGoalPresenter(screen, navigator, repos.goals, repos.units, repos.segmentStars, repos.segmentLookups, Clock.System) },
+            block = { block(repos) },
+        )
+    }
+
+    @Test
+    fun aSegmentTimeOffersTheSegmentsWithEffortsAndSavesTheTime() = runTest {
+        val ridge = SegmentChoice(AtUri("at://did:plc:carol/${Nsid.FEED_SEGMENT}/3kr"), cid = Cid("bafyridge"), name = "Ridge Trail")
+        fixture.markPreview = GetMarkPreview.Output(segments = listOf(ridge), best = 245)
+        val navigator = FakeNavigator(NewGoalScreen())
+        test(navigator = navigator) { repos ->
+            awaitUntil { it.content.hasLoaded }.eventSink(NewGoalEvent.KindChosen(GoalKind.MARK))
+            val form = awaitUntil { it.segments.isNotEmpty() }
+            assertFalse(form.showsSports, "a mark's subject says what counts")
+            assertTrue(form.offersSayWhenMet)
+            form.eventSink(NewGoalEvent.SegmentChosen(form.segments.single()))
+            form.target.setTextAndPlaceCursorAtEnd("4:00")
+            val ready = awaitUntil { it.draft != null && it.markBest == 245 }
+            assertEquals("goal_mark_your_best", (ready.markBestLine as AppText.Named).name)
+            ready.eventSink(NewGoalEvent.Save)
+            navigator.awaitPop()
+            val goal = repos.goals.goals(fixture.did.value).single().record
+            assertEquals(GoalKind.MARK, goal.kind)
+            assertEquals(MarkSubject.SEGMENT_TIME, goal.mark?.subject)
+            assertEquals(ridge.uri, goal.mark?.segment?.uri)
+            assertEquals(240, goal.targets?.single()?.value)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun openingFromASegmentPresetsATimeOnIt() = runTest {
+        fixture.ownSegments["3khill"] = "active"
+        val hill = "at://${fixture.did.value}/${Nsid.FEED_SEGMENT}/3khill"
+        test(screen = NewGoalScreen(segment = hill)) { _ ->
+            val form = awaitUntil { it.segment != null }
+            assertEquals(GoalKind.MARK, form.kind)
+            assertEquals(MarkSubject.SEGMENT_TIME, form.subject)
+            assertEquals("Hill", form.segment?.name)
+            assertEquals(hill, form.segments.first().uri)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun anFtpMarkOffersNoSwitchAndTakesWatts() = runTest {
+        test { _ ->
+            awaitUntil { it.content.hasLoaded }.eventSink(NewGoalEvent.KindChosen(GoalKind.MARK))
+            awaitUntil { it.showsMark }.eventSink(NewGoalEvent.SubjectChosen(MarkSubject.FTP))
+            val form = awaitUntil { it.subject == MarkSubject.FTP }
+            assertFalse(form.offersSayWhenMet)
+            form.eventSink(NewGoalEvent.SayWhenMetChanged(on = true))
+            form.target.setTextAndPlaceCursorAtEnd("260")
+            val draft = awaitUntil { it.draft != null }.draft!!
+            assertEquals(260, draft.targets?.single()?.value)
+            assertNull(draft.sayWhenMet, "an FTP mark never says when it's met")
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
     @Test

@@ -112,7 +112,11 @@ private fun LazyListScope.pageItems(state: GoalsState, page: GoalsPage) {
                     Column(Modifier.padding(horizontal = 16.dp)) {
                         card.goals.forEachIndexed { i, goal ->
                             if (i > 0) AppStripDivider()
-                            if (card.kind == GoalCardKind.Events) EventRow(state, goal) else LongerGoalRow(state, page, goal)
+                            when (card.kind) {
+                                GoalCardKind.Events -> EventRow(state, goal)
+                                GoalCardKind.Marks -> MarkRow(state, goal)
+                                else -> LongerGoalRow(state, page, goal)
+                            }
                         }
                     }
                 }
@@ -258,6 +262,24 @@ private fun EventRow(state: GoalsState, goal: GoalView) {
                     Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
+            if (state.isOwn) GoalAudience(goal.visibility)
+        }
+    }
+}
+
+/** A mark: its name and line ("Best 4:05 · 5 s to go · by Jan 31"), and its best at the trailing end, with a check once met. */
+@Composable
+private fun MarkRow(state: GoalsState, goal: GoalView) {
+    GoalCardRow(onClick = { state.eventSink(GoalsEvent.Open(goal.uri.value)) }) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(state.name(goal).string(), style = MaterialTheme.typography.bodyLarge)
+                state.line(goal)?.let {
+                    Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Text(state.markFigure(goal).string(), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+            if (state.isMet(goal)) PlatformIcon(AppIcon.Check, contentDescription = null, Modifier.size(18.dp))
             if (state.isOwn) GoalAudience(goal.visibility)
         }
     }

@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.app.goals
 
+import io.github.solcott.activitytracker.app.chart.ChartDot
 import io.github.solcott.activitytracker.app.chart.ChartLine
 import io.github.solcott.activitytracker.app.chart.ChartMark
 import io.github.solcott.activitytracker.app.chart.ChartTick
@@ -18,6 +19,7 @@ import io.github.solcott.activitytracker.lexicon.app.GoalPeriodView
 import io.github.solcott.activitytracker.lexicon.app.GoalRecord
 import io.github.solcott.activitytracker.lexicon.app.GoalView
 import io.github.solcott.activitytracker.lexicon.app.goalDate
+import io.github.solcott.activitytracker.lexicon.app.markLowerIsBetter
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.LocalDate
@@ -112,6 +114,57 @@ object GoalCharts {
                 else persistentListOf(),
         )
     }
+
+    /**
+     * A mark's attempts (goals/goal-marks) as dots by date against a dashed line at its target, the one that met it filled and labelled
+     * "Met"; null with none. A time's axis runs as a time does, faster lower.
+     */
+    @Suppress("ReturnCount") // No period, or no attempt with a date.
+    fun marks(goal: GoalView, today: LocalDate): LineChart? {
+        val period = goal.current ?: return null
+        val start = goalDate(period.start) ?: return null
+        val attempts = period.attempts.orEmpty().mapNotNull { a -> goalDate(a.day)?.let { it to a.value } }
+        if (attempts.isEmpty()) return null
+        val subject = goal.record.mark?.subject
+        val target = period.target.toDouble()
+        val last = maxOf(goalDate(period.end) ?: today, attempts.last().first)
+        val length = start.daysUntil(last).toDouble().coerceAtLeast(1.0)
+        val values = attempts.map { it.second.toDouble() } + target
+        val low = values.min()
+        val high = values.max()
+        val room = ((high - low) * MARK_ROOM).coerceAtLeast(1.0)
+        val axis = ChartAxis(min = (low - room).coerceAtLeast(0.0), max = high + room, step = room)
+        val met = metIndex(goal, attempts.map { it.second })
+        return LineChart(
+            points = attempts.map { (day, value) -> LinePoint(start.daysUntil(day).toDouble(), value.toDouble()) }.toImmutableList(),
+            xMin = 0.0,
+            xMax = length,
+            axis = axis,
+            yTicks = persistentListOf(ChartTick(target, MarkTexts.value(subject, period.target.toLong()))),
+            xTicks =
+                persistentListOf(ChartTick(0.0, GoalTexts.shortDate(start, today)), ChartTick(length, GoalTexts.shortDate(last, today))),
+            readouts =
+                attempts
+                    .map { (day, value) -> AppText.named("goal_chart_pace", DateText.of(day), MarkTexts.value(subject, value.toLong())) }
+                    .toImmutableList(),
+            description = MarkTexts.attemptsHeadline(goal.record, period) ?: GoalTexts.name(goal.record, UnitSystem.Metric),
+            dots =
+                attempts.indices
+                    .map { i -> ChartDot(i, filled = i == met, label = if (i == met) AppText.named("goal_mark_met") else null) }
+                    .toImmutableList(),
+            others = persistentListOf(ChartLine(persistentListOf(LinePoint(0.0, target), LinePoint(length, target)), dashed = true)),
+        )
+    }
+
+    /** The first attempt that reached the target, as the AppView judges a met mark; null while none has. */
+    private fun metIndex(goal: GoalView, values: List<Int>): Int? {
+        val target = goal.current?.target ?: return null
+        val lower = markLowerIsBetter(goal.record.mark?.subject)
+        return values.indexOfFirst { if (lower) it <= target else it >= target }.takeIf { it >= 0 }
+    }
+
+    /** Room above and below a mark's attempts and target, as a share of their spread. */
+    private const val MARK_ROOM = 0.2
 
     /** A skipped period's least height, so its hatching shows and never reads as a paused period's flat dash. */
     private const val SKIPPED_MIN = 0.12

@@ -33,6 +33,14 @@ private fun FeedGoals() {
     ScreenPreview { FeedUi(FeedSamples.variants.getValue("goals")) }
 }
 
+/** Mark tiles beside a volume goal's, with no bar (goals/goal-marks). */
+@PreviewTest
+@PreviewPhoneSize
+@Composable
+private fun FeedGoalMarks() {
+    ScreenPreview { FeedUi(FeedSamples.variants.getValue("goalMarks")) }
+}
+
 /** Cards that met goals: one names it, two are counted (goals/goal-met-marks). */
 @PreviewTest
 @Preview(name = "tallPhone", widthDp = 400, heightDp = 1_100, device = SCREENSHOT_DEVICE)

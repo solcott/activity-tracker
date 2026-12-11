@@ -139,7 +139,7 @@ private fun ThisPeriod(state: GoalDetailState, detail: GoalHistory) {
                 state.periodLine(detail)?.let {
                     Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                GoalBar(state.share(detail), state.paceShare(detail), dimmed = state.isDimmed(detail))
+                if (state.showsBar(detail)) GoalBar(state.share(detail), state.paceShare(detail), dimmed = state.isDimmed(detail))
             }
         }
     }
@@ -150,9 +150,10 @@ private fun ThisPeriod(state: GoalDetailState, detail: GoalHistory) {
 private fun History(state: GoalDetailState, detail: GoalHistory) {
     val bars = state.bars(detail).takeIf { state.showsBars(detail) }
     val pace = state.paceChart(detail).takeUnless { state.showsBars(detail) }
+    val marks = state.markChart(detail)
     val first = state.firstPeriodLine(detail)
     val figures = state.figures(detail)
-    val drawn = bars != null || pace != null || first != null
+    val drawn = bars != null || pace != null || marks != null || first != null
     if (!drawn && figures.isEmpty()) return
     Column(Modifier.padding(top = 24.dp)) {
         AppSectionHeader(stringResource(Res.string.goal_history))
@@ -163,6 +164,12 @@ private fun History(state: GoalDetailState, detail: GoalHistory) {
                 }
                 bars?.let { HistoryBars(state, detail, it) }
                 pace?.let { PaceChart(it, height = 160.dp, interactive = true) }
+                marks?.let {
+                    state.attemptsHeadline(detail)?.let { line ->
+                        Text(line.string(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    }
+                    PaceChart(it, height = 160.dp, interactive = true)
+                }
                 if (figures.isNotEmpty()) {
                     if (drawn) AppStripDivider()
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -233,21 +240,25 @@ private fun Strips(state: GoalDetailState, detail: GoalHistory) {
                 enabled = !state.saving,
             )
         }
-        AppStripDivider()
-        SayWhenMetSwitch(
-            state.sayWhenMet(detail),
-            state.sayWhenMetLine.string(),
-            !state.saving,
-            { send(GoalDetailEvent.SayWhenMetChanged(it)) },
-        )
-        AppStripDivider()
-        AppSummaryStrip(
-            stringResource(Res.string.goal_pause_or_skip),
-            state.pauseSummary(detail).string(),
-            isOpen = state.choosingPause,
-            onToggle = { toggle(state.choosingPause, GoalDetailEvent.ChoosePause) },
-        ) {
-            PauseChoices(state, detail)
+        if (state.offersSayWhenMet(detail)) {
+            AppStripDivider()
+            SayWhenMetSwitch(
+                state.sayWhenMet(detail),
+                state.sayWhenMetLine.string(),
+                !state.saving,
+                { send(GoalDetailEvent.SayWhenMetChanged(it)) },
+            )
+        }
+        if (state.offersPauseOrSkip(detail)) {
+            AppStripDivider()
+            AppSummaryStrip(
+                stringResource(Res.string.goal_pause_or_skip),
+                state.pauseSummary(detail).string(),
+                isOpen = state.choosingPause,
+                onToggle = { toggle(state.choosingPause, GoalDetailEvent.ChoosePause) },
+            ) {
+                PauseChoices(state, detail)
+            }
         }
         AppStripDivider()
         GoalCardRow(onClick = { send(GoalDetailEvent.Edit) }) {

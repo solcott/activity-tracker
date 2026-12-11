@@ -159,7 +159,8 @@ object AppLinkRoutes {
                 when (rest) {
                     listOf(INBOX) -> you(InboxScreen)
                     // The athlete's own goal forms, over their Goals page (goals/goals-page).
-                    listOf(GOALS, NEW) -> LinkPlan(LinkTab.You, listOf(GoalsScreen(viewer), NewGoalScreen()))
+                    // With a segment, a segment time mark on it, from the segment page (goals/goal-marks).
+                    listOf(GOALS, NEW) -> LinkPlan(LinkTab.You, listOf(GoalsScreen(viewer), NewGoalScreen(segment = query[SEGMENT_ARG])))
                     listOf(GOALS, PAUSE) -> LinkPlan(LinkTab.You, listOf(GoalsScreen(viewer), GoalPausesScreen))
                     else -> null
                 }
@@ -271,7 +272,9 @@ object AppLinkRoutes {
             is GoalsScreen -> AppLink.of(PROFILE, screen.actor, GOALS)
             is GoalDetailScreen -> owned(screen.uri, Nsid.GOAL_GOAL, GOAL)
             // The kind it opened at is how it was reached; the link opens the form at its first kind.
-            is NewGoalScreen -> screen.uri?.let { owned(it, Nsid.GOAL_GOAL, GOAL, EDIT) } ?: AppLink.of(YOU, GOALS, NEW)
+            is NewGoalScreen ->
+                screen.uri?.let { owned(it, Nsid.GOAL_GOAL, GOAL, EDIT) }
+                    ?: AppLink.of(YOU, GOALS, NEW, query = mapOf(SEGMENT_ARG to screen.segment))
             GoalPausesScreen -> AppLink.of(YOU, GOALS, PAUSE)
             is ImportBatchScreen -> AppLink.of(PROFILE, screen.actor, BATCH, screen.batch)
             is SegmentScreen -> placed(screen.uri, Nsid.FEED_SEGMENT, SEGMENT, query = mapOf(BOARD to screen.board))
@@ -648,6 +651,7 @@ object AppLinkRoutes {
     private const val NEW = "new"
     private const val COLLECTION = "collection"
     private const val BOARD = "board"
+    private const val SEGMENT_ARG = "segment"
     private const val SPORT = "sport"
     private const val COMBINE_INTO = "combineInto"
     private const val SHARED = "shared"

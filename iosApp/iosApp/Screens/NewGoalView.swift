@@ -9,6 +9,8 @@ struct NewGoalView: View {
     let state: NewGoalState
 
     @State private var target: TextFieldModel
+    /// A mark's target over the same field: a time takes its colons, so it isn't digits only.
+    @State private var markTarget: TextFieldModel
     @State private var eventDistance: TextFieldModel
     @State private var eventTime: TextFieldModel
     @State private var name: TextFieldModel
@@ -16,6 +18,7 @@ struct NewGoalView: View {
     init(state: NewGoalState) {
         self.state = state
         _target = State(initialValue: TextFieldModel(state.target, rules: TextFieldRules(digitsOnly: true, maxLength: 7)))
+        _markTarget = State(initialValue: TextFieldModel(state.target, rules: TextFieldRules(maxLength: 8)))
         _eventDistance = State(initialValue: TextFieldModel(state.eventDistance))
         _eventTime = State(initialValue: TextFieldModel(state.eventTime))
         _name = State(initialValue: TextFieldModel(state.name))
@@ -47,30 +50,7 @@ struct NewGoalView: View {
             } header: {
                 SectionHeader(Text(.goalKindLabel))
             }
-            Section {
-                FlowRow {
-                    ForEach(state.sportOptions.elements(as: String.self), id: \.self) { sport in
-                        let chosen = state.isSportChosen(sport: sport)
-                        Button {
-                            send(NewGoalEvent.SportToggled(sport: sport))
-                        } label: {
-                            Text(state.sportName(sport: sport))
-                                .font(.subheadline)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 6)
-                                .foregroundStyle(chosen ? Color(.onAccent) : Color(.label))
-                                .background(chosen ? Color.accentColor : Color(.tertiarySystemFill), in: Capsule())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(chosen ? .isSelected : [])
-                    }
-                }
-                .padding(.vertical, 4)
-            } header: {
-                SectionHeader(Text(.goalSportsLabel))
-            } footer: {
-                Text(state.sportsLabel)
-            }
+            if state.showsSports { sportsSection }
             if state.showsMeasure {
                 Section {
                     segmented(state.measures.elements(as: String.self), chosen: state.measure, name: state.measureName) {
@@ -80,9 +60,24 @@ struct NewGoalView: View {
                     SectionHeader(Text(.goalMeasureLabel))
                 }
             }
-            if state.showsSpan { spanFields } else { eventFields }
+            if state.showsMark {
+                markFields
+            } else if state.showsSpan {
+                spanFields
+            } else {
+                eventFields
+            }
             Section {
-                if state.showsSpan {
+                if state.showsMark {
+                    AppTextField(
+                        label: state.targetLabel, model: markTarget, state: state.target, layout: .row,
+                        options: TextFieldOptions(keyboard: .numbersAndPunctuation),
+                        supportingText: state.markBestLine.map { AppStrings.string($0) })
+                    if let line = state.markCountsLine {
+                        Text(line).font(.footnote).foregroundStyle(.secondary)
+                    }
+                    dayRow(.goalMarkByLabel, shown: state.endShown, day: state.end) { send(NewGoalEvent.EndChanged(date: $0)) }
+                } else if state.showsSpan {
                     AppTextField(
                         label: state.targetLabel, model: target, state: state.target, layout: .row,
                         options: TextFieldOptions(keyboard: .numberPad),
@@ -101,13 +96,82 @@ struct NewGoalView: View {
             } header: {
                 SectionHeader(Text(.goalWhoSees))
             }
-            Section {
-                SayWhenMetToggle(isOn: state.sayWhenMet, line: state.sayWhenMetLine) {
-                    send(NewGoalEvent.SayWhenMetChanged(on: $0))
+            if state.offersSayWhenMet {
+                Section {
+                    SayWhenMetToggle(isOn: state.sayWhenMet, line: state.sayWhenMetLine) {
+                        send(NewGoalEvent.SayWhenMetChanged(on: $0))
+                    }
                 }
             }
         }
         .disabled(state.saving)
+    }
+
+    /// Which sports count, as chips; "Every sport" while none is chosen.
+    private var sportsSection: some View {
+        Section {
+            FlowRow {
+                ForEach(state.sportOptions.elements(as: String.self), id: \.self) { sport in
+                    let chosen = state.isSportChosen(sport: sport)
+                    Button {
+                        send(NewGoalEvent.SportToggled(sport: sport))
+                    } label: {
+                        Text(state.sportName(sport: sport))
+                            .font(.subheadline)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .foregroundStyle(chosen ? Color(.onAccent) : Color(.label))
+                            .background(chosen ? Color.accentColor : Color(.tertiarySystemFill), in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(chosen ? .isSelected : [])
+                }
+            }
+            .padding(.vertical, 4)
+        } header: {
+            SectionHeader(Text(.goalSportsLabel))
+        } footer: {
+            Text(state.sportsLabel)
+        }
+    }
+
+    /// A mark (goals/goal-marks): its subject, then a segment time's segment or a distance time's distance.
+    private var markFields: some View {
+        Section {
+            segmented(
+                state.subjects.elements(as: String.self), chosen: state.subject, enabled: state.canChangeKind, name: state.subjectName
+            ) {
+                send(NewGoalEvent.SubjectChosen(subject: $0))
+            }
+            if state.showsSegment {
+                let segments = state.segments.elements(as: MarkSegment.self)
+                if segments.isEmpty && state.segment == nil {
+                    Text(.goalMarkSegmentsEmpty).font(.footnote).foregroundStyle(.secondary)
+                } else {
+                    let names = Dictionary(segments.map { ($0.uri, $0.name) }) { first, _ in first }
+                    AppPickerRow(
+                        String(localized: .goalMarkSegmentLabel),
+                        selection: Binding(
+                            get: { state.segment?.uri ?? "" },
+                            set: { uri in
+                                if let chosen = segments.first(where: { $0.uri == uri }) {
+                                    send(NewGoalEvent.SegmentChosen(segment: chosen))
+                                }
+                            }),
+                        options: (state.segment == nil ? [""] : []) + segments.map(\.uri),
+                        optionLabel: { names[$0] ?? AppStrings.string(state.segmentShown) })
+                }
+            }
+            if state.showsDistance {
+                AppPickerRow(
+                    String(localized: .goalMarkDistanceLabel),
+                    selection: Binding(get: { state.distance }, set: { send(NewGoalEvent.DistanceChosen(meters: $0)) }),
+                    options: state.distances.elements(as: Int32.self),
+                    optionLabel: { AppStrings.string(state.distanceName(meters: $0)) })
+            }
+        } header: {
+            SectionHeader(Text(.goalMarkSubjectLabel))
+        }
     }
 
     /// A volume or sessions goal: repeating every week, month or year, or once between two dates.

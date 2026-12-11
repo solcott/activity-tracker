@@ -20428,6 +20428,17 @@
         }
       }
     },
+    "goal_card_marks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marks"
+          }
+        }
+      }
+    },
     "goal_card_volume" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21297,6 +21308,17 @@
         }
       }
     },
+    "goal_kind_example_mark" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A segment time, an FTP or a 5 km time"
+          }
+        }
+      }
+    },
     "goal_kind_example_sessions" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21337,6 +21359,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kind"
+          }
+        }
+      }
+    },
+    "goal_kind_mark" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mark"
           }
         }
       }
@@ -21506,6 +21539,281 @@
         }
       }
     },
+    "goal_mark_attempts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ attempt"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ attempts"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "goal_mark_best" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Best %1$@"
+          }
+        }
+      }
+    },
+    "goal_mark_best_lower" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "best %1$@"
+          }
+        }
+      }
+    },
+    "goal_mark_by" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "by %1$@"
+          }
+        }
+      }
+    },
+    "goal_mark_by_label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "By (optional)"
+          }
+        }
+      }
+    },
+    "goal_mark_counts_from_now" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Counts runs saved from now on"
+          }
+        }
+      }
+    },
+    "goal_mark_distance_1000" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 km"
+          }
+        }
+      }
+    },
+    "goal_mark_distance_10000" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "10 km"
+          }
+        }
+      }
+    },
+    "goal_mark_distance_1609" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 mile"
+          }
+        }
+      }
+    },
+    "goal_mark_distance_21098" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Half marathon"
+          }
+        }
+      }
+    },
+    "goal_mark_distance_400" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "400 m"
+          }
+        }
+      }
+    },
+    "goal_mark_distance_42195" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marathon"
+          }
+        }
+      }
+    },
+    "goal_mark_distance_5000" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 km"
+          }
+        }
+      }
+    },
+    "goal_mark_distance_label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Distance"
+          }
+        }
+      }
+    },
+    "goal_mark_latest_lower" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "latest %1$@"
+          }
+        }
+      }
+    },
+    "goal_mark_met" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Met"
+          }
+        }
+      }
+    },
+    "goal_mark_no_attempt" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No attempt yet"
+          }
+        }
+      }
+    },
+    "goal_mark_now" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Now %1$@"
+          }
+        }
+      }
+    },
+    "goal_mark_seconds" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ s"
+          }
+        }
+      }
+    },
+    "goal_mark_segment_label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segment"
+          }
+        }
+      }
+    },
+    "goal_mark_segment_none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a segment"
+          }
+        }
+      }
+    },
+    "goal_mark_segments_empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Star a segment or ride one to set a time on it"
+          }
+        }
+      }
+    },
+    "goal_mark_set_time" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set a time goal"
+          }
+        }
+      }
+    },
     "goal_mark_shows" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21616,6 +21924,61 @@
         }
       }
     },
+    "goal_mark_subject_distanceTime" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Distance time"
+          }
+        }
+      }
+    },
+    "goal_mark_subject_ftp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FTP"
+          }
+        }
+      }
+    },
+    "goal_mark_subject_label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mark"
+          }
+        }
+      }
+    },
+    "goal_mark_subject_segmentTime" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segment time"
+          }
+        }
+      }
+    },
+    "goal_mark_tile_time" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ for %2$@"
+          }
+        }
+      }
+    },
     "goal_mark_untitled" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21623,6 +21986,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "it"
+          }
+        }
+      }
+    },
+    "goal_mark_watts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ W"
+          }
+        }
+      }
+    },
+    "goal_mark_your_best" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your best: %1$@"
+          }
+        }
+      }
+    },
+    "goal_mark_your_goal" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your goal: under %1$@"
           }
         }
       }
@@ -21722,6 +22118,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Event goal met"
+          }
+        }
+      }
+    },
+    "goal_met_mark_distanceTime" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Distance time goal met"
+          }
+        }
+      }
+    },
+    "goal_met_mark_segmentTime" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segment time goal met"
           }
         }
       }
@@ -21986,6 +22404,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Name (optional)"
+          }
+        }
+      }
+    },
+    "goal_name_mark_ftp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FTP %1$@"
+          }
+        }
+      }
+    },
+    "goal_name_mark_under" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ under %2$@"
           }
         }
       }
@@ -22954,6 +23394,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sessions"
+          }
+        }
+      }
+    },
+    "goal_target_time" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time (m:ss)"
+          }
+        }
+      }
+    },
+    "goal_target_watts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watts"
           }
         }
       }

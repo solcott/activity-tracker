@@ -233,6 +233,8 @@ object FeedSamples {
                     ),
                 // The athlete's goals in progress as tiles at the head of their Following feed (goals/goals-page).
                 "goals" to loaded.copy(goals = goalGlance()),
+                // With two marks, whose tiles have no bar (goals/goal-marks).
+                "goalMarks" to loaded.copy(goals = goalGlance(withMarks = true)),
                 // The filter of the bar's own narrowed sample, which the native snapshots draw over it.
                 "emptyFiltered" to
                     empty.copy(

@@ -29,7 +29,11 @@ struct GoalsView: View {
                 ForEach(page.cards.elements(as: GoalCard.self), id: \.kind) { card in
                     Section {
                         ForEach(card.goals.elements(as: GoalView.self), id: \.uri.value) { goal in
-                            if card.kind == .Events { eventRow(goal) } else { longerRow(page, goal) }
+                            switch card.kind {
+                            case .Events: eventRow(goal)
+                            case .Marks: markRow(goal)
+                            default: longerRow(page, goal)
+                            }
                         }
                     } header: {
                         SectionHeader(Text(state.cardTitle(card: card)))
@@ -194,6 +198,29 @@ struct GoalsView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                if state.isOwn { GoalAudience(visibility: goal.visibility) }
+            }
+            .foregroundStyle(Color(.label))
+        }
+    }
+
+    /// A mark: its name and line ("Best 4:05 · 5 s to go · by Jan 31"), and its best at the trailing end, with a check once met.
+    private func markRow(_ goal: GoalView) -> some View {
+        Button {
+            open(goal)
+        } label: {
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(state.name(goal: goal)).foregroundStyle(Color(.label))
+                    if let line = state.line(goal: goal) {
+                        Text(line).font(.subheadline).foregroundStyle(.secondary)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Text(state.markFigure(goal: goal)).font(.subheadline.weight(.semibold))
+                if state.isMet(goal: goal) {
+                    Image(AppIcon.check).font(.subheadline).foregroundStyle(Color.accentColor)
+                }
                 if state.isOwn { GoalAudience(visibility: goal.visibility) }
             }
             .foregroundStyle(Color(.label))

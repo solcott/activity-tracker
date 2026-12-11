@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.lexicon.Tid
 import io.github.solcott.activitytracker.lexicon.app.GetGoal
 import io.github.solcott.activitytracker.lexicon.app.GetGoalHistoryPreview
 import io.github.solcott.activitytracker.lexicon.app.GetGoals
+import io.github.solcott.activitytracker.lexicon.app.GetMarkPreview
 import io.github.solcott.activitytracker.lexicon.app.GoalKind
 import io.github.solcott.activitytracker.lexicon.app.GoalOutcome
 import io.github.solcott.activitytracker.lexicon.app.GoalProgress
@@ -126,6 +127,18 @@ class GoalRepository(private val clients: SessionClients, private val clock: Clo
     fun historyPreviewOutcome(kind: String, measure: String?, every: String, sports: List<String>): Flow<Outcome<List<Int>>> = outcomeFlow {
         historyPreview(kind, measure, every, sports)
     }
+
+    /**
+     * The athlete's own all-time best for a mark of [subject] (on [segment], over [distance]; the latest entry for an FTP) and the segments
+     * they have efforts on, for the new goal form (goals/goal-marks).
+     */
+    suspend fun markPreview(subject: String, segment: AtUri? = null, distance: Int? = null): GetMarkPreview.Output =
+        clients.appView.query(GetMarkPreview.method, GetMarkPreview.Params(subject, segment = segment, distance = distance))
+
+    fun markPreviewOutcome(subject: String, segment: AtUri? = null, distance: Int? = null): Flow<Outcome<GetMarkPreview.Output>> =
+        outcomeFlow {
+            markPreview(subject, segment, distance)
+        }
 
     /**
      * Adds [record] at [visibility] (Only me by default) under a new rkey, and returns its URI. Throws for a non-Public goal this session

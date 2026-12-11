@@ -31,6 +31,8 @@ import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDatePickerDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
+import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuChip
+import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSaveBar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
@@ -50,6 +52,10 @@ import io.github.solcott.activitytracker.composeApp.resources.goal_event_distanc
 import io.github.solcott.activitytracker.composeApp.resources.goal_event_time_label
 import io.github.solcott.activitytracker.composeApp.resources.goal_every_label
 import io.github.solcott.activitytracker.composeApp.resources.goal_kind_label
+import io.github.solcott.activitytracker.composeApp.resources.goal_mark_distance_label
+import io.github.solcott.activitytracker.composeApp.resources.goal_mark_segment_label
+import io.github.solcott.activitytracker.composeApp.resources.goal_mark_segments_empty
+import io.github.solcott.activitytracker.composeApp.resources.goal_mark_subject_label
 import io.github.solcott.activitytracker.composeApp.resources.goal_measure_label
 import io.github.solcott.activitytracker.composeApp.resources.goal_name_hint
 import io.github.solcott.activitytracker.composeApp.resources.goal_name_label
@@ -120,8 +126,10 @@ private fun ColumnScope.GoalForm(state: NewGoalState) {
         }
     }
     // A strip card, as on a goal's page, so the switch row gets the strip's inset and highlight.
-    AppStripCard {
-        SayWhenMetSwitch(state.sayWhenMet, state.sayWhenMetLine.string(), enabled, { send(NewGoalEvent.SayWhenMetChanged(it)) })
+    if (state.offersSayWhenMet) {
+        AppStripCard {
+            SayWhenMetSwitch(state.sayWhenMet, state.sayWhenMetLine.string(), enabled, { send(NewGoalEvent.SayWhenMetChanged(it)) })
+        }
     }
 }
 
@@ -134,6 +142,54 @@ private fun ColumnScope.GoalFields(state: NewGoalState, enabled: Boolean) {
             send(NewGoalEvent.KindChosen(state.kinds[it]))
         }
     }
+    if (state.showsSports) SportsSection(state, enabled)
+    if (state.showsMeasure) {
+        Section(stringResource(Res.string.goal_measure_label)) {
+            Segmented(
+                state.measures.map { state.measureName(it).string() }.toImmutableList(),
+                state.measures.indexOf(state.measure),
+                enabled,
+            ) {
+                send(NewGoalEvent.MeasureChosen(state.measures[it]))
+            }
+        }
+    }
+    when {
+        state.showsMark -> MarkFields(state, enabled)
+        state.showsSpan -> SpanFields(state, enabled)
+        else -> EventFields(state, enabled)
+    }
+    if (state.showsSpan || state.showsMark) {
+        AppTextField(
+            state.target,
+            Modifier.fillMaxWidth(),
+            label = state.targetLabel.string(),
+            enabled = enabled,
+            lineLimits = TextFieldLineLimits.SingleLine,
+            keyboardOptions = KeyboardOptions(keyboardType = if (state.showsMark) KeyboardType.Text else KeyboardType.Number),
+            supportingText = (state.markBestLine ?: state.historyLine)?.string(),
+        )
+    }
+    state.markCountsLine?.let {
+        Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    if (state.showsMark) {
+        DateRow(state.markByLabel.string(), state.end, enabled) { send(NewGoalEvent.EndChanged(it)) }
+    }
+    AppTextField(
+        state.name,
+        Modifier.fillMaxWidth(),
+        label = stringResource(Res.string.goal_name_label),
+        enabled = enabled,
+        lineLimits = TextFieldLineLimits.SingleLine,
+        supportingText = stringResource(Res.string.goal_name_hint),
+    )
+}
+
+/** Which sports count, as chips; "Every sport" while none is chosen. */
+@Composable
+private fun SportsSection(state: NewGoalState, enabled: Boolean) {
+    val send = state.eventSink
     Section(stringResource(Res.string.goal_sports_label), help = state.sportsLabel.string()) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             state.sportOptions.forEach { sport ->
@@ -146,37 +202,54 @@ private fun ColumnScope.GoalFields(state: NewGoalState, enabled: Boolean) {
             }
         }
     }
-    if (state.showsMeasure) {
-        Section(stringResource(Res.string.goal_measure_label)) {
-            Segmented(
-                state.measures.map { state.measureName(it).string() }.toImmutableList(),
-                state.measures.indexOf(state.measure),
-                enabled,
-            ) {
-                send(NewGoalEvent.MeasureChosen(state.measures[it]))
+}
+
+/** A mark (goals/goal-marks): its subject, then a segment time's segment or a distance time's distance. */
+@Composable
+private fun MarkFields(state: NewGoalState, enabled: Boolean) {
+    val send = state.eventSink
+    Section(stringResource(Res.string.goal_mark_subject_label)) {
+        Segmented(
+            state.subjects.map { state.subjectName(it).string() }.toImmutableList(),
+            state.subjects.indexOf(state.subject),
+            state.canChangeKind && enabled,
+        ) {
+            send(NewGoalEvent.SubjectChosen(state.subjects[it]))
+        }
+    }
+    if (state.showsSegment) {
+        val empty = state.segments.isEmpty()
+        Section(
+            stringResource(Res.string.goal_mark_segment_label),
+            help = if (empty && state.segment == null) stringResource(Res.string.goal_mark_segments_empty) else null,
+        ) {
+            if (!empty) {
+                AppMenuChip(
+                    label = state.segmentShown.string(),
+                    selected = state.segment != null,
+                    items =
+                        state.segments
+                            .map { AppMenuItem(it.name, checked = it.uri == state.segment?.uri) { send(NewGoalEvent.SegmentChosen(it)) } }
+                            .toImmutableList(),
+                )
             }
         }
     }
-    if (state.showsSpan) SpanFields(state, enabled) else EventFields(state, enabled)
-    if (state.showsSpan) {
-        AppTextField(
-            state.target,
-            Modifier.fillMaxWidth(),
-            label = state.targetLabel.string(),
-            enabled = enabled,
-            lineLimits = TextFieldLineLimits.SingleLine,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            supportingText = state.historyLine?.string(),
-        )
+    if (state.showsDistance) {
+        Section(stringResource(Res.string.goal_mark_distance_label)) {
+            val names = state.distances.map { state.distanceName(it).string() }
+            AppMenuChip(
+                label = state.distanceName(state.distance).string(),
+                selected = true,
+                items =
+                    state.distances
+                        .mapIndexed { index, meters ->
+                            AppMenuItem(names[index], checked = meters == state.distance) { send(NewGoalEvent.DistanceChosen(meters)) }
+                        }
+                        .toImmutableList(),
+            )
+        }
     }
-    AppTextField(
-        state.name,
-        Modifier.fillMaxWidth(),
-        label = stringResource(Res.string.goal_name_label),
-        enabled = enabled,
-        lineLimits = TextFieldLineLimits.SingleLine,
-        supportingText = stringResource(Res.string.goal_name_hint),
-    )
 }
 
 /** A volume or sessions goal: repeating every week, month or year, or once between two dates. */

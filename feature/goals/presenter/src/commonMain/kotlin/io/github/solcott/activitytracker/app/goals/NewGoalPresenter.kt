@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.goals
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,20 +22,26 @@ import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.goals.GoalRepository
+import io.github.solcott.activitytracker.data.segments.SegmentRepository
+import io.github.solcott.activitytracker.data.segments.SegmentStars
 import io.github.solcott.activitytracker.data.units.UnitConversions
 import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.data.units.formatClock
 import io.github.solcott.activitytracker.data.units.formatDecimal
 import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.app.GetMarkPreview
 import io.github.solcott.activitytracker.lexicon.app.GoalEvery
 import io.github.solcott.activitytracker.lexicon.app.GoalKind
 import io.github.solcott.activitytracker.lexicon.app.GoalMeasure
 import io.github.solcott.activitytracker.lexicon.app.GoalView
+import io.github.solcott.activitytracker.lexicon.app.MarkSubject
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.goalDate
 import io.github.solcott.activitytracker.lexicon.app.repeats
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
+import io.github.solcott.dataresult.Outcome
+import io.github.solcott.dataresult.dataOrNull
 import io.github.solcott.dataresult.mapData
 import io.github.solcott.uistate.circuit.produceRetainedContentState
 import kotlin.time.Clock
@@ -50,12 +57,14 @@ import kotlinx.datetime.LocalDate
  */
 @CircuitInject(NewGoalScreen::class, SessionScope::class)
 @Composable
-@Suppress("CyclomaticComplexMethod", "LongMethod") // One branch per field's event.
+@Suppress("CyclomaticComplexMethod", "LongMethod", "LongParameterList") // One branch per field's event.
 fun NewGoalPresenter(
     screen: NewGoalScreen,
     navigator: Navigator,
     goals: GoalRepository,
     unitsRepository: UnitsRepository,
+    stars: SegmentStars,
+    segmentRepository: SegmentRepository,
     clock: Clock,
 ): NewGoalState {
     val uri = screen.uri?.let(::AtUri)
@@ -66,7 +75,10 @@ fun NewGoalPresenter(
         produceRetainedContentState<GoalView?>(null, reload.key) {
             uri?.let { goals.goalOutcome(it).map { outcome -> outcome.mapData { it.goal } } } ?: emptyFlow()
         }
-    var kind by rememberRetained { mutableStateOf(screen.kind?.takeIf { it in goalKinds } ?: GoalKind.VOLUME) }
+    val presetSegment = screen.segment.takeIf { uri == null }
+    var kind by rememberRetained {
+        mutableStateOf(if (presetSegment != null) GoalKind.MARK else screen.kind?.takeIf { it in goalKinds } ?: GoalKind.VOLUME)
+    }
     var sports by rememberRetained { mutableStateOf(emptyList<String>()) }
     var measure by rememberRetained { mutableStateOf(GoalMeasure.DISTANCE) }
     var span by rememberRetained { mutableStateOf(GoalSpan.Repeating) }
@@ -76,6 +88,9 @@ fun NewGoalPresenter(
     var eventDate by rememberRetained { mutableStateOf<LocalDate?>(null) }
     var visibility by rememberRetained { mutableStateOf(Visibility.SELF) }
     var sayWhenMet by rememberRetained { mutableStateOf(false) }
+    var subject by rememberRetained { mutableStateOf(MarkSubject.SEGMENT_TIME) }
+    var segment by rememberRetained { mutableStateOf<MarkSegment?>(null) }
+    var distance by rememberRetained { mutableStateOf(DEFAULT_MARK_DISTANCE) }
     val target = rememberTextFieldState()
     val eventDistance = rememberTextFieldState()
     val eventTime = rememberTextFieldState()
@@ -100,6 +115,9 @@ fun NewGoalPresenter(
             eventTime = eventTime.text.toString(),
             name = name.text.toString(),
             sayWhenMet = sayWhenMet,
+            subject = subject,
+            segment = segment,
+            distance = distance,
         )
 
     // What the form is compared with for Cancel: the goal as read once seeded, or a new goal's blank form as first composed.
@@ -118,6 +136,11 @@ fun NewGoalPresenter(
             eventDate = goalDate(record.event?.date)
             visibility = goal.visibility ?: Visibility.SELF
             sayWhenMet = record.sayWhenMet == true
+            record.mark?.let { mark ->
+                subject = mark.subject
+                segment = mark.segment?.let { MarkSegment(it.uri.value, it.cid.value, record.name.orEmpty()) }
+                distance = mark.distance ?: DEFAULT_MARK_DISTANCE
+            }
             target.setTextAndPlaceCursorAtEnd(GoalFormTexts.typedTarget(record, units))
             eventDistance.setTextAndPlaceCursorAtEnd(
                 record.event?.distance?.let { formatDecimal(UnitConversions.toDistanceUnit(it.toDouble(), units), 1) }.orEmpty(),
@@ -138,6 +161,47 @@ fun NewGoalPresenter(
                 runSuspendCatching { goals.historyPreview(kind, measure.takeIf { kind == GoalKind.VOLUME }, every, sports) }
                     .getOrDefault(emptyList())
         }
+    val isMark = kind == GoalKind.MARK
+    // The athlete's starred segments, looked up a few at a time, read once the form turns to a mark.
+    val starred by
+        produceState(emptyList<MarkSegment>(), isMark) {
+            if (!isMark || !stars.canUse) return@produceState
+            val refs = (stars.starredOutcome() as? Outcome.Data)?.data.orEmpty().take(MAX_STARRED_CHOICES)
+            value = refs.mapNotNull { star ->
+                runSuspendCatching { segmentRepository.segmentLookup(star.segment.uri).dataOrNull() }
+                    .getOrNull()
+                    ?.let { MarkSegment(it.uri.value, it.cid.value, it.name ?: it.record.name) }
+            }
+        }
+    // Their best for the mark as it stands and the segments they have efforts on, asked again as the subject, segment or distance changes.
+    val preview by
+        produceState<GetMarkPreview.Output?>(null, isMark, subject, segment?.uri, distance) {
+            value = null
+            if (!isMark) return@produceState
+            value =
+                runSuspendCatching {
+                    goals.markPreview(
+                        subject,
+                        segment?.uri?.takeIf { subject == MarkSubject.SEGMENT_TIME }?.let(::AtUri),
+                        distance.takeIf { subject == MarkSubject.DISTANCE_TIME },
+                    )
+                }
+                    .getOrNull()
+        }
+    val segments =
+        (listOfNotNull(segment.takeIf { presetSegment != null }) +
+                starred +
+                preview?.segments.orEmpty().map { MarkSegment(it.uri.value, it.cid.value, it.name) })
+            .distinctBy { it.uri }
+            .toImmutableList()
+    LaunchedEffect(presetSegment) {
+        if (presetSegment == null || segment != null) return@LaunchedEffect
+        runSuspendCatching { segmentRepository.segmentLookup(AtUri(presetSegment)).dataOrNull() }
+            .getOrNull()
+            ?.let { segment = MarkSegment(it.uri.value, it.cid.value, it.name ?: it.record.name) }
+    }
+    // A changed goal's segment shows its live name once the list has it.
+    val chosenSegment = segment?.let { chosen -> segments.firstOrNull { it.uri == chosen.uri } ?: chosen }
     val saving = flights.isRunning(NewGoalEvent.Save)
 
     return NewGoalState(
@@ -158,6 +222,11 @@ fun NewGoalPresenter(
         visibility = visibility,
         units = units,
         sayWhenMet = sayWhenMet,
+        subject = subject,
+        segment = chosenSegment,
+        distance = distance,
+        segments = segments,
+        markBest = preview?.best,
         draft = draft,
         history = (if (compares) history else emptyList()).toImmutableList(),
         incomplete = incomplete && draft == null,
@@ -181,6 +250,9 @@ fun NewGoalPresenter(
             is NewGoalEvent.EventDateChanged -> eventDate = event.date
             is NewGoalEvent.VisibilityChosen -> visibility = event.visibility
             is NewGoalEvent.SayWhenMetChanged -> sayWhenMet = event.on
+            is NewGoalEvent.SubjectChosen -> if (uri == null) subject = event.subject
+            is NewGoalEvent.SegmentChosen -> segment = event.segment
+            is NewGoalEvent.DistanceChosen -> distance = event.meters
             NewGoalEvent.Save -> {
                 val record = draft
                 if (record == null) {
@@ -198,3 +270,6 @@ fun NewGoalPresenter(
         }
     }
 }
+
+/** How many starred segments the form looks up. */
+private const val MAX_STARRED_CHOICES = 20

@@ -10,11 +10,13 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ClubStatSport
+import io.github.solcott.activitytracker.lexicon.app.GoalAttempt
 import io.github.solcott.activitytracker.lexicon.app.GoalDayValue
 import io.github.solcott.activitytracker.lexicon.app.GoalEvent
 import io.github.solcott.activitytracker.lexicon.app.GoalEvery
 import io.github.solcott.activitytracker.lexicon.app.GoalHistorySummary
 import io.github.solcott.activitytracker.lexicon.app.GoalKind
+import io.github.solcott.activitytracker.lexicon.app.GoalMark
 import io.github.solcott.activitytracker.lexicon.app.GoalMeasure
 import io.github.solcott.activitytracker.lexicon.app.GoalMetBy
 import io.github.solcott.activitytracker.lexicon.app.GoalOutcome
@@ -23,9 +25,11 @@ import io.github.solcott.activitytracker.lexicon.app.GoalRecord
 import io.github.solcott.activitytracker.lexicon.app.GoalState
 import io.github.solcott.activitytracker.lexicon.app.GoalTarget
 import io.github.solcott.activitytracker.lexicon.app.GoalView
+import io.github.solcott.activitytracker.lexicon.app.MarkSubject
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.repeats
+import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import io.github.solcott.dataresult.DataError
 import io.github.solcott.uistate.ContentState
@@ -174,6 +178,80 @@ object GoalFixtures {
             visibility = Visibility.SELF,
         )
 
+    /** Carol's Ridge Trail, which [ridgeMark] times. */
+    /** Ridge Trail, the segment the mark samples time. */
+    val ridgeTrailUri: String = Fixed.uri(Fixed.CAROL, Nsid.FEED_SEGMENT, "3kridge").value
+    const val RIDGE_TRAIL_CID: String = "bafyridge"
+
+    /** "Ridge Trail under 4:00 by Jan 31": four attempts, best 4:05, 5 s to go (goals/goal-marks). */
+    val ridgeMark =
+        GoalView(
+            uri = uri("3kgoalridge"),
+            cid = Cid("bafygoalridge"),
+            record =
+                GoalRecord(
+                    kind = GoalKind.MARK,
+                    createdAt = created,
+                    name = "Ridge Trail under 4:00",
+                    mark = GoalMark(MarkSubject.SEGMENT_TIME, segment = StrongRef(AtUri(ridgeTrailUri), Cid(RIDGE_TRAIL_CID))),
+                    start = "2026-11-02",
+                    end = "2027-01-31",
+                    targets = listOf(GoalTarget(from = "2026-11-02", value = 240)),
+                    sayWhenMet = true,
+                ),
+            state = GoalState.ACTIVE,
+            visibility = Visibility.SELF,
+            current =
+                GoalPeriodView(
+                    start = "2026-11-02",
+                    end = "2027-01-31",
+                    target = 240,
+                    value = 245,
+                    outcome = GoalOutcome.IN_PROGRESS,
+                    attempts =
+                        listOf("2026-11-08" to 262, "2026-11-19" to 251, "2026-11-29" to 249, "2026-12-06" to 245).map { (day, value) ->
+                            GoalAttempt(day, value = value)
+                        },
+                ),
+        )
+
+    /** [ridgeMark] once a Saturday ride beat 4:00. */
+    val ridgeMarkMet =
+        ridgeMark.copy(
+            current =
+                ridgeMark.current?.copy(
+                    value = 238,
+                    outcome = GoalOutcome.MET,
+                    attempts = ridgeMark.current?.attempts.orEmpty() + GoalAttempt("2026-12-09", value = 238),
+                ),
+        )
+
+    /** "FTP 260 W": now 248 W, 12 W to go, with no date to reach it by. */
+    val ftpMark =
+        GoalView(
+            uri = uri("3kgoalftp"),
+            cid = Cid("bafygoalftp"),
+            record =
+                GoalRecord(
+                    kind = GoalKind.MARK,
+                    createdAt = created,
+                    mark = GoalMark(MarkSubject.FTP),
+                    start = "2026-10-01",
+                    targets = listOf(GoalTarget(from = "2026-10-01", value = 260)),
+                ),
+            state = GoalState.ACTIVE,
+            visibility = Visibility.FOLLOWERS,
+            current =
+                GoalPeriodView(
+                    start = "2026-10-01",
+                    end = "2026-12-10",
+                    target = 260,
+                    value = 248,
+                    outcome = GoalOutcome.IN_PROGRESS,
+                    attempts = listOf(GoalAttempt("2026-10-04", value = 240), GoalAttempt("2026-11-15", value = 248)),
+                ),
+        )
+
     /** The last 8 weeks of [runDistance], this one last: met 6 times. */
     val recentWeeks =
         listOf(41_000, 44_000, 36_000, 40_500, 42_000, 47_000, 40_000, 22_000)
@@ -235,10 +313,17 @@ object GoalFixtures {
             .toImmutableList()
 }
 
-/** The feed's goal tiles and the profile's Goals card: two weekly goals and December's, the athlete's own when [isOwn]. */
-fun goalGlance(isOwn: Boolean = true): GoalGlance =
+/**
+ * The feed's goal tiles and the profile's Goals card: two weekly goals and December's, the athlete's own when [isOwn], or with an FTP mark
+ * and a segment time after the first in place of the others when [withMarks] (goals/goal-marks).
+ */
+fun goalGlance(isOwn: Boolean = true, withMarks: Boolean = false): GoalGlance =
     GoalGlance(
-        persistentListOf(GoalFixtures.runDistance, GoalFixtures.runSessions, GoalFixtures.december),
+        if (withMarks) {
+            persistentListOf(GoalFixtures.runDistance, GoalFixtures.ftpMark, GoalFixtures.ridgeMark)
+        } else {
+            persistentListOf(GoalFixtures.runDistance, GoalFixtures.runSessions, GoalFixtures.december)
+        },
         isOwn = isOwn,
         today = GoalFixtures.today,
         units = UnitSystem.Metric,
@@ -263,6 +348,21 @@ object GoalsSamples {
                     series = persistentListOf(GoalSeries(GoalFixtures.december.uri.value, GoalFixtures.decemberSeries)),
                 )
             }
+
+    /** [page] with [GoalFixtures.ridgeMark] and [GoalFixtures.ftpMark] in a Marks card after Events. */
+    val withMarks: GoalsPage
+        get() =
+            GoalsPage.of(
+                    listOf(
+                        GoalFixtures.runDistance,
+                        GoalFixtures.runSessions,
+                        GoalFixtures.marathon,
+                        GoalFixtures.ridgeMark,
+                        GoalFixtures.ftpMark,
+                    ),
+                    GoalFixtures.today,
+                )
+                .let { it.copy(week = it.week?.copy(recent = GoalFixtures.recentWeeks.toImmutableList())) }
 
     private fun state(content: ContentState<GoalsPage?>, isOwn: Boolean = true) =
         GoalsState(content = content, isOwn = isOwn, units = UnitSystem.Metric, today = GoalFixtures.today)
@@ -297,6 +397,8 @@ object GoalsSamples {
                         ),
                     ),
                 "skipFailed" to loaded.copy(error = UiError(UiError.Kind.SaveGoal, DataError.Network)),
+                // Two marks after Events (goals/goal-marks).
+                "twoMarks" to state(ContentStates.loaded(withMarks)),
                 // Every weekly goal paused until Dec 24: the card still opens on a sentence.
                 "allPaused" to
                     state(
@@ -346,6 +448,10 @@ object GoalDetailSamples {
                 "saveWaiting" to state(ContentStates.loaded(weekly.copy(saveWaiting = true))),
                 // Say when it's met on (goals/goal-met-marks).
                 "sayWhenMet" to state(ContentStates.loaded(weekly.copy(goal = GoalFixtures.runDistanceMet))),
+                // A mark's attempts, the fifth beating 4:00 (goals/goal-marks).
+                "mark" to state(ContentStates.loaded(GoalHistory(GoalFixtures.ridgeMarkMet))),
+                // An FTP mark: no Say when it's met.
+                "ftpMark" to state(ContentStates.loaded(GoalHistory(GoalFixtures.ftpMark))),
                 // Made on Thursday: no week has finished, so History says when the first one ends.
                 "firstWeek" to
                     state(
@@ -435,7 +541,51 @@ object NewGoalSamples {
                 "sayWhenMet" to state().copy(sayWhenMet = true),
                 "saveFailed" to state().copy(error = UiError(UiError.Kind.SaveGoal, DataError.Network)),
                 "confirmDiscard" to state().copy(confirmDiscard = true),
+                // A segment time on a starred segment, with the athlete's best (goals/goal-marks).
+                "mark" to markState(MarkSubject.SEGMENT_TIME, "4:00"),
+                // A distance time: 5 km, counting runs saved from now on.
+                "distanceMark" to markState(MarkSubject.DISTANCE_TIME, "21:30", best = 1_335),
+                // An FTP: no Say when it's met.
+                "ftpMark" to markState(MarkSubject.FTP, "260", best = 248),
             )
+
+    private val ridge = MarkSegment(GoalFixtures.ridgeTrailUri, GoalFixtures.RIDGE_TRAIL_CID, "Ridge Trail")
+
+    private fun markState(subject: String, target: String, best: Int = 245): NewGoalState {
+        val segment = ridge.takeIf { subject == MarkSubject.SEGMENT_TIME }
+        val fields =
+            GoalFormFields(
+                kind = GoalKind.MARK,
+                sports = persistentListOf(),
+                measure = GoalMeasure.DISTANCE,
+                span = GoalSpan.Repeating,
+                every = GoalEvery.WEEK,
+                start = null,
+                end = LocalDate(2027, 3, 31),
+                eventDate = null,
+                target = target,
+                eventDistance = "",
+                eventTime = "",
+                name = "",
+                subject = subject,
+                segment = segment,
+            )
+        return state(target = target, kind = GoalKind.MARK)
+            .copy(
+                sports = persistentListOf(),
+                end = fields.end,
+                subject = subject,
+                segment = segment,
+                segments =
+                    persistentListOf(
+                        ridge,
+                        MarkSegment("at://did:plc:carol/app.activitytracker.feed.segment/3kc", "bafyc", "Canyon Climb"),
+                    ),
+                markBest = best,
+                draft = GoalFormTexts.record(fields, UnitSystem.Metric, GoalFixtures.today, Fixed.NOW),
+                history = persistentListOf(),
+            )
+    }
 }
 
 object GoalPausesSamples {

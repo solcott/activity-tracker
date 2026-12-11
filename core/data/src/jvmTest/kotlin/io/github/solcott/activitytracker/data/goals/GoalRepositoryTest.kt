@@ -6,17 +6,22 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.GetGoals
+import io.github.solcott.activitytracker.lexicon.app.GetMarkPreview
 import io.github.solcott.activitytracker.lexicon.app.GoalEvent
 import io.github.solcott.activitytracker.lexicon.app.GoalEvery
 import io.github.solcott.activitytracker.lexicon.app.GoalKind
+import io.github.solcott.activitytracker.lexicon.app.GoalMark
 import io.github.solcott.activitytracker.lexicon.app.GoalMeasure
 import io.github.solcott.activitytracker.lexicon.app.GoalPause
 import io.github.solcott.activitytracker.lexicon.app.GoalRecord
 import io.github.solcott.activitytracker.lexicon.app.GoalState
 import io.github.solcott.activitytracker.lexicon.app.GoalTarget
 import io.github.solcott.activitytracker.lexicon.app.GoalView
+import io.github.solcott.activitytracker.lexicon.app.MarkSubject
 import io.github.solcott.activitytracker.lexicon.app.PauseNoteRecord
+import io.github.solcott.activitytracker.lexicon.app.SegmentChoice
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -27,6 +32,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 
 /**
  * The athlete's goals (goals/goal-records, goals/goal-pauses): written through the outbox where their visibility says, read from the
@@ -144,6 +150,67 @@ class GoalRepositoryTest {
         send()
         assertNull(storedAt(Visibility.FOLLOWERS)!!.sayWhenMet, "off writes nothing")
         assertEquals(setOf(Visibility.FOLLOWERS), pds.placesOf(Nsid.GOAL_GOAL, rkey))
+    }
+
+    private val segment = StrongRef(AtUri("at://did:plc:carol/${Nsid.FEED_SEGMENT}/3ks"), cid = Cid("bafyseg"))
+
+    private fun mark(subject: String, target: Int, segment: StrongRef? = null, distance: Int? = null) =
+        GoalRecord(
+            kind = GoalKind.MARK,
+            createdAt = created,
+            name = "A mark",
+            mark = GoalMark(subject, segment = segment, distance = distance),
+            start = "2026-11-02",
+            end = "2027-01-31",
+            targets = listOf(GoalTarget(from = "2026-11-02", value = target)),
+        )
+
+    @Test
+    fun eachMarkSubjectIsSavedAsWritten() = runTest {
+        val repository = goals()
+        val records =
+            listOf(
+                mark(MarkSubject.SEGMENT_TIME, 245, segment = segment),
+                mark(MarkSubject.FTP, 260),
+                mark(MarkSubject.DISTANCE_TIME, 1_290, distance = 5_000),
+            )
+        val added = records.map { repository.add(it) }
+        send()
+        records.zip(added).forEach { (record, uri) ->
+            val stored = pds.stored.getValue(Visibility.SELF).getValue("${Nsid.GOAL_GOAL}/${uri.rkey}")
+            assertEquals(record, AtJson.decodeFromJsonElement(GoalRecord.serializer(), stored))
+        }
+    }
+
+    @Test
+    fun editingAMarkKeepsWhatANewerClientAdded() = runTest {
+        val newer =
+            AtJson.decodeFromString(
+                GoalRecord.serializer(),
+                """{"${'$'}type":"${Nsid.GOAL_GOAL}","kind":"mark","mark":{"subject":"vo2max","window":"30d"},""" +
+                    """"start":"2026-11-02","targets":[{"from":"2026-11-02","value":55}],"createdAt":"2026-11-01T12:00:00Z"}""",
+            )
+        store(Visibility.SELF, newer)
+        goals().edit(view(Visibility.SELF, newer), newer.copy(name = "Lungs"))
+        send()
+        val stored = pds.stored.getValue(Visibility.SELF).getValue("${Nsid.GOAL_GOAL}/$rkey").jsonObject
+        assertEquals(JsonPrimitive("Lungs"), stored["name"])
+        assertEquals(JsonPrimitive("vo2max"), stored.getValue("mark").jsonObject["subject"])
+        assertEquals(JsonPrimitive("30d"), stored["mark"]!!.jsonObject["window"])
+    }
+
+    @Test
+    fun theMarkPreviewAsksForTheSubjectAndSegment() = runTest {
+        pds.appViewAnswers[GetMarkPreview.NSID] =
+            AtJson.encodeToString(
+                GetMarkPreview.Output.serializer(),
+                GetMarkPreview.Output(listOf(SegmentChoice(segment.uri, cid = segment.cid, name = "Hill")), best = 251),
+            )
+        val preview = goals().markPreview(MarkSubject.SEGMENT_TIME, segment = segment.uri)
+        assertEquals(251, preview.best)
+        assertEquals(listOf("Hill"), preview.segments.map { it.name })
+        val asked = pds.appViewAsked.single()
+        assertTrue("subject=segmentTime" in asked && "segment=" in asked, asked)
     }
 
     @Test

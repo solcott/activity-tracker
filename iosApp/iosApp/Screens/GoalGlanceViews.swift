@@ -34,7 +34,7 @@ struct FeedGoalTiles: View {
                 let marks = Int(goals.marks(goal: goal))
                 if marks > 0 {
                     SessionMarks(count: marks, done: Int(goals.marksDone(goal: goal))).padding(.vertical, 2)
-                } else {
+                } else if goals.showsBar(goal: goal) {
                     GoalBar(share: goals.share(goal: goal), pace: goals.paceShare(goal: goal))
                 }
             }
@@ -75,7 +75,9 @@ struct ProfileGoalsCard: View {
                                 Text(progress).font(.subheadline).foregroundStyle(.secondary)
                             }
                         }
-                        GoalBar(share: goals.share(goal: goal), pace: goals.paceShare(goal: goal))
+                        if goals.showsBar(goal: goal) {
+                            GoalBar(share: goals.share(goal: goal), pace: goals.paceShare(goal: goal))
+                        }
                     }
                     .foregroundStyle(Color(.label))
                     .padding(.vertical, 4)

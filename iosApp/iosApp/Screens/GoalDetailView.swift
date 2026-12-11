@@ -80,8 +80,11 @@ struct GoalDetailView: View {
                     if let line = state.periodLine(detail: detail) {
                         Text(line).font(.subheadline).foregroundStyle(.secondary)
                     }
-                    GoalBar(
-                        share: state.share(detail: detail), pace: state.paceShare(detail: detail), dimmed: state.isDimmed(detail: detail))
+                    if state.showsBar(detail: detail) {
+                        GoalBar(
+                            share: state.share(detail: detail), pace: state.paceShare(detail: detail),
+                            dimmed: state.isDimmed(detail: detail))
+                    }
                 }
                 .padding(.vertical, 6)
             } header: {
@@ -95,12 +98,13 @@ struct GoalDetailView: View {
         let showsBars = state.showsBars(detail: detail)
         let bars = showsBars ? state.bars(detail: detail) : nil
         let pace = showsBars ? nil : state.paceChart(detail: detail)
+        let marks = state.markChart(detail: detail)
         let first = state.firstPeriodLine(detail: detail)
         let figures = state.figures(detail: detail)
-        if bars != nil || pace != nil || first != nil || !figures.isEmpty {
+        if bars != nil || pace != nil || marks != nil || first != nil || !figures.isEmpty {
             Section {
                 // Only with something to draw, so a goal with no finished period shows no empty row.
-                if bars != nil || pace != nil || first != nil {
+                if bars != nil || pace != nil || marks != nil || first != nil {
                     VStack(alignment: .leading, spacing: 12) {
                         if let first {
                             Text(first).font(.subheadline).foregroundStyle(.secondary)
@@ -122,6 +126,12 @@ struct GoalDetailView: View {
                         }
                         if let pace {
                             LineChartView(chart: pace, height: 160)
+                        }
+                        if let marks {
+                            if let headline = state.attemptsHeadline(detail: detail) {
+                                Text(headline).font(.headline)
+                            }
+                            LineChartView(chart: marks, height: 160)
                         }
                     }
                     .padding(.vertical, 6)
@@ -159,14 +169,18 @@ struct GoalDetailView: View {
             } label: {
                 StripLabel(Text(.goalWhoSees), summary: Text(state.visibility(detail: detail)))
             }
-            SayWhenMetToggle(isOn: state.sayWhenMet(detail: detail), line: state.sayWhenMetLine) {
-                send(GoalDetailEvent.SayWhenMetChanged(on: $0))
+            if state.offersSayWhenMet(detail: detail) {
+                SayWhenMetToggle(isOn: state.sayWhenMet(detail: detail), line: state.sayWhenMetLine) {
+                    send(GoalDetailEvent.SayWhenMetChanged(on: $0))
+                }
+                .disabled(state.saving)
             }
-            .disabled(state.saving)
-            DisclosureGroup(isExpanded: strip(state.choosingPause, GoalDetailEvent.ChoosePause.shared)) {
-                pauseChoices(detail)
-            } label: {
-                StripLabel(Text(.goalPauseOrSkip), summary: Text(state.pauseSummary(detail: detail)))
+            if state.offersPauseOrSkip(detail: detail) {
+                DisclosureGroup(isExpanded: strip(state.choosingPause, GoalDetailEvent.ChoosePause.shared)) {
+                    pauseChoices(detail)
+                } label: {
+                    StripLabel(Text(.goalPauseOrSkip), summary: Text(state.pauseSummary(detail: detail)))
+                }
             }
             AppListRow(Text(.goalChange), summary: Text(.goalChangeLine)) { send(GoalDetailEvent.Edit.shared) }
         }

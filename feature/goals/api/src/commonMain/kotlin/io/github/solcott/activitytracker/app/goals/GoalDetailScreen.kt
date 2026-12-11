@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.GoalDayValue
 import io.github.solcott.activitytracker.lexicon.app.GoalHistorySummary
+import io.github.solcott.activitytracker.lexicon.app.GoalKind
 import io.github.solcott.activitytracker.lexicon.app.GoalOutcome
 import io.github.solcott.activitytracker.lexicon.app.GoalPeriodView
 import io.github.solcott.activitytracker.lexicon.app.GoalState
@@ -99,6 +100,24 @@ data class GoalDetailState(
     /** Whether the history is bars (a repeating goal) or a cumulative chart. */
     fun showsBars(detail: GoalHistory): Boolean = detail.goal.record.repeats
 
+    /** A mark goal (goals/goal-marks): its attempts instead of a bar or running total, and no Pause or skip. */
+    fun isMark(detail: GoalHistory): Boolean = detail.goal.record.kind == GoalKind.MARK
+
+    /** Whether this period draws its bar: never for a mark, whose best isn't a share of its target. */
+    fun showsBar(detail: GoalHistory): Boolean = !isMark(detail)
+
+    /** Whether the owner's strips offer Pause or skip: never for a mark. */
+    fun offersPauseOrSkip(detail: GoalHistory): Boolean = !isMark(detail)
+
+    /** Whether the owner's strips offer Say when it's met: every goal but an FTP mark, whose entries name no activity. */
+    fun offersSayWhenMet(detail: GoalHistory): Boolean = !isMark(detail) || MarkTexts.canSayWhenMet(detail.goal.record.mark?.subject)
+
+    /** A mark's attempts as dots against its target; null for other goals or with none. */
+    fun markChart(detail: GoalHistory): LineChart? = if (isMark(detail)) GoalCharts.marks(detail.goal, today) else null
+
+    /** Over a mark's chart: "4 attempts · best 4:05". */
+    fun attemptsHeadline(detail: GoalHistory): AppText? = MarkTexts.attemptsHeadline(detail.goal.record, detail.goal.current)
+
     /** The history's headline, "Met 7 of 9 counted", over [headlineDetail]. */
     fun headline(detail: GoalHistory): AppText? = GoalTexts.historyHeadline(detail.summary)
 
@@ -145,7 +164,9 @@ data class GoalDetailState(
 
     /** What a screen reader says for the history bars. */
     fun historyChart(detail: GoalHistory): AppText? =
-        if (showsBars(detail)) {
+        if (isMark(detail)) {
+            attemptsHeadline(detail)
+        } else if (showsBars(detail)) {
             detail.periods.takeIf { it.isNotEmpty() }?.let { GoalTexts.recentChart(detail.goal.record, it, units) }
         } else {
             GoalTexts.paceChart(detail.goal, today, units)
@@ -156,13 +177,16 @@ data class GoalDetailState(
         detail.periods.takeIf { hasFinishedPeriod(detail) }?.let { GoalCharts.bars(detail.goal.record, it, units, today) }
 
     /** A one-span goal's running total against even pace. */
-    fun paceChart(detail: GoalHistory): LineChart? = GoalCharts.pace(detail.goal, detail.series, today, units)
+    fun paceChart(detail: GoalHistory): LineChart? = if (isMark(detail)) null else GoalCharts.pace(detail.goal, detail.series, today, units)
 
     /** This period's line: what's left and the days to go, or that it's skipped or paused. */
     fun periodLine(detail: GoalHistory): AppText? {
         val goal = detail.goal
-        if (goal.isPaused || goal.isSkipped) return pauseSummary(detail)
-        return goal.current?.end?.let(::goalDate)?.let { GoalTexts.weekSentence(listOf(goal), today, it, units) }
+        return when {
+            isMark(detail) -> goalDate(goal.record.end)?.let { AppText.named("goal_mark_by", DateText.of(it)) }
+            goal.isPaused || goal.isSkipped -> pauseSummary(detail)
+            else -> goal.current?.end?.let(::goalDate)?.let { GoalTexts.weekSentence(listOf(goal), today, it, units) }
+        }
     }
 
     /** The legend under the bars, in this order: Met, Missed, Skipped, Paused. */

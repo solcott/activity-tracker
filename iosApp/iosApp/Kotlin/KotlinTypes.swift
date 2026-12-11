@@ -203,6 +203,7 @@ typealias NewGoalScreen = GoalsPackage.NewGoalScreen
 typealias NewGoalState = GoalsPackage.NewGoalState
 typealias NewGoalEvent = GoalsPackage.NewGoalEvent
 typealias GoalSpan = GoalsPackage.GoalSpan
+typealias MarkSegment = GoalsPackage.MarkSegment
 typealias GoalPausesScreen = GoalsPackage.GoalPausesScreen
 typealias GoalPausesState = GoalsPackage.GoalPausesState
 typealias GoalPausesEvent = GoalsPackage.GoalPausesEvent

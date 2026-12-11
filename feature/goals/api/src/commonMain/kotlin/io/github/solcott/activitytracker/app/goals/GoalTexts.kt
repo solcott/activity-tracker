@@ -51,6 +51,7 @@ object GoalTexts {
         val sport = sportsWord(record.sports)
         val target = record.targets?.lastOrNull()?.value ?: 0
         return when (record.kind) {
+            GoalKind.MARK -> MarkTexts.name(record)
             GoalKind.EVENT ->
                 goalDate(record.event?.date)?.let { AppText.named("goal_name_event", DateText.of(it)) } ?: AppText.named("goal_kind_event")
             GoalKind.SESSIONS ->
@@ -75,6 +76,7 @@ object GoalTexts {
     fun kicker(record: GoalRecord): AppText =
         when {
             record.kind == GoalKind.EVENT -> goalDate(record.event?.date)?.let(DateText::of) ?: AppText.named("goal_kind_event")
+            record.kind == GoalKind.MARK -> MarkTexts.subject(record.mark?.subject)
             record.repeats -> AppText.dotted(sportsWord(record.sports), AppText.named("goal_every_${record.every}"))
             else -> AppText.dotted(sportsWord(record.sports), span(record))
         }
@@ -150,11 +152,21 @@ object GoalTexts {
 
     /** A period's value in the goal's measure: "22 km", "2 runs". */
     fun value(record: GoalRecord, value: Long, units: UnitSystem): AppText =
-        if (record.kind == GoalKind.SESSIONS) sessions(record.sports, value.toInt()) else amount(record.measure, value, units)
+        when (record.kind) {
+            GoalKind.SESSIONS -> sessions(record.sports, value.toInt())
+            GoalKind.MARK -> MarkTexts.value(record.mark?.subject, value)
+            else -> amount(record.measure, value, units)
+        }
 
-    /** "22 of 40 km"; for sessions "2 of 3 runs". */
+    /** "22 of 40 km"; for sessions "2 of 3 runs"; for a mark its best against its target ([MarkTexts.progress]). */
     fun progress(record: GoalRecord, period: GoalPeriodView, units: UnitSystem): AppText =
-        AppText.named("goal_progress", progressNumber(record, period.value.toLong(), units), value(record, period.target.toLong(), units))
+        if (record.kind == GoalKind.MARK) MarkTexts.progress(record, period)
+        else
+            AppText.named(
+                "goal_progress",
+                progressNumber(record, period.value.toLong(), units),
+                value(record, period.target.toLong(), units),
+            )
 
     private fun progressNumber(record: GoalRecord, value: Long, units: UnitSystem): AppText =
         when {

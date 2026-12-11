@@ -36,6 +36,17 @@ class GoalsUiTest {
     }
 
     @Test
+    fun twoMarksAreListedAfterEvents() = runComposeUiTest {
+        setContent { AppPreview { GoalsUi(GoalsSamples.variants.getValue("twoMarks")) } }
+        onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Now 248 W · 12 W to go"))
+        onNodeWithText("Marks").assertExists()
+        onNodeWithText("FTP 260 W").assertExists()
+        onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Best 4:05 · 5 s to go · by Jan 31, 2027"))
+        onNodeWithText("Ridge Trail under 4:00").assertExists()
+        onNodeWithText("4:05").assertExists()
+    }
+
+    @Test
     fun onlyTheAthletesOwnPageShowsTheWeekStrip() = runComposeUiTest {
         var own by mutableStateOf(true)
         setContent { AppPreview { GoalsUi(if (own) GoalsSamples.loaded else GoalsSamples.variants.getValue("others")) } }
@@ -69,6 +80,39 @@ class GoalsUiTest {
         setContent { AppPreview { GoalsUi(skipped.copy(eventSink = { events += it })) } }
         onNodeWithText("Undo").performClick()
         assertEquals(GoalsEvent.Skip(GoalFixtures.runDistance.uri.value, undo = true), events.single())
+    }
+
+    @Test
+    fun aMarksAttemptsShowWithNoPauseOrSkip() = runComposeUiTest {
+        setContent { AppPreview { GoalDetailUi(GoalDetailSamples.variants.getValue("mark")) } }
+        onNodeWithText("Segment time".uppercase(), substring = true, ignoreCase = true).assertExists()
+        onNode(hasScrollToNodeAction()).performScrollToNode(hasText("5 attempts · best 3:58"))
+        onNodeWithText("5 attempts · best 3:58").assertExists()
+        onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Change the goal", substring = true))
+        onNodeWithText("Say when it’s met").assertExists()
+        onNodeWithText("Pause or skip").assertDoesNotExist()
+    }
+
+    @Test
+    fun anFtpMarkOffersNoSayWhenMet() = runComposeUiTest {
+        setContent { AppPreview { GoalDetailUi(GoalDetailSamples.variants.getValue("ftpMark")) } }
+        onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Change the goal", substring = true))
+        onNodeWithText("Say when it’s met").assertDoesNotExist()
+    }
+
+    @Test
+    fun aMarkFormShowsTheSegmentAndTheAthletesBest() = runComposeUiTest {
+        setContent { AppPreview { NewGoalUi(NewGoalSamples.variants.getValue("mark")) } }
+        onNodeWithText("Ridge Trail").assertExists()
+        onNodeWithText("Your best: 4:05").assertExists()
+        onNodeWithText("Sports").assertDoesNotExist()
+    }
+
+    @Test
+    fun anFtpMarkFormOffersNoSayWhenMet() = runComposeUiTest {
+        setContent { AppPreview { NewGoalUi(NewGoalSamples.variants.getValue("ftpMark")) } }
+        onNodeWithText("Watts").assertExists()
+        onNodeWithText("Say when it’s met").assertDoesNotExist()
     }
 
     @Test

@@ -349,6 +349,7 @@ class SharedTextNamesTest {
         val texts =
             marks.map(GoalMetText::of) +
                 GoalMetText.of(GoalMet(kind = "mark")) +
+                listOf("segmentTime", "distanceTime", "ftp", "vo2max").map { GoalMetText.of(GoalMet(kind = "mark", subject = it)) } +
                 GoalMetText.of(GoalMet(kind = "volume", measure = "pace", every = "week")) +
                 listOfNotNull(GoalMetText.line(marks.take(2)))
         assertAllExist(texts)

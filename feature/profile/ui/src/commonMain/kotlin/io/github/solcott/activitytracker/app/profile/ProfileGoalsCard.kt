@@ -77,6 +77,6 @@ private fun GoalRow(goals: GoalGlance, goal: GoalView, onClick: () -> Unit) {
                 Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        GoalBar(goals.share(goal), goals.paceShare(goal))
+        if (goals.showsBar(goal)) GoalBar(goals.share(goal), goals.paceShare(goal))
     }
 }
