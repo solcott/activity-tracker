@@ -61,6 +61,7 @@ import io.github.solcott.activitytracker.appview.index.Indexer
 import io.github.solcott.activitytracker.appview.index.JetstreamConsumer
 import io.github.solcott.activitytracker.appview.index.assignMissingGroups
 import io.github.solcott.activitytracker.appview.index.backfillStatTotals
+import io.github.solcott.activitytracker.appview.index.repathPending
 import io.github.solcott.activitytracker.appview.labels.LabelStore
 import io.github.solcott.activitytracker.appview.labels.LabelSubscriber
 import io.github.solcott.activitytracker.appview.labels.LabelVerifier
@@ -339,6 +340,11 @@ private fun Application.startWorkers(supervisor: WorkerSupervisor, lock: Deferre
         supervisor.oneOff(WorkerNames.SEGMENT_GROUPS_BACKFILL) {
             val given = assignMissingGroups(db)
             if (given > 0) log.info("Gave {} segments their groups", given)
+            it.success()
+        }
+        // Segments are put on their paths once again under the rules for named segments and excused features (segments/segment-paths).
+        supervisor.oneOff(WorkerNames.PATH_REPATH) {
+            repathPending(db, indexer.recordLocks)
             it.success()
         }
         // Activities indexed before club stats get their club sport and their athletes' totals (clubs/club-stats); indexing keeps them

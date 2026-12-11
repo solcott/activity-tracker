@@ -35,3 +35,7 @@ scripts/terrain-fetch.sh us-vermont               # terrain tiles for segment el
 
 Prefer `scripts/segment-import.sh` (one run: extract, stage, publish, refine, publish paths) over the single steps. Region
 presets live in `scripts/segment-regions/`, dataset mapping files in `scripts/segment-datasets/`.
+
+A statewide extract runs for tens of minutes. Its steps log progress to stderr (`ImportProgress`): each step's start and duration, and
+every 30 s the items done, the rate and about how long is left, so estimate a run's time left from the latest line.
+`SEGMENT_IMPORTER_LOG=debug` logs every 5 s with per-step detail; `SEGMENT_IMPORTER_LOG=warn` turns progress off.

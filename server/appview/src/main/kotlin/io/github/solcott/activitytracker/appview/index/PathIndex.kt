@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.appview.index
 import io.github.solcott.activitytracker.appview.api.TrailAttributesSanitizer
 import io.github.solcott.activitytracker.appview.db.IN_LIST_CHUNK
 import io.github.solcott.activitytracker.appview.db.PathCellIndex
+import io.github.solcott.activitytracker.appview.db.PathMembers
 import io.github.solcott.activitytracker.appview.db.PathSectionMedia
 import io.github.solcott.activitytracker.appview.db.PathSectionSegments
 import io.github.solcott.activitytracker.appview.db.PathSegments
@@ -22,6 +23,7 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.MAX_PIECE_CHARS
 import io.github.solcott.activitytracker.lexicon.app.OfficialFeatures
+import io.github.solcott.activitytracker.lexicon.app.PathCredit
 import io.github.solcott.activitytracker.lexicon.app.PathKind
 import io.github.solcott.activitytracker.lexicon.app.PathRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
@@ -31,6 +33,7 @@ import io.github.solcott.activitytracker.location.PathOverlap
 import io.github.solcott.activitytracker.location.SegmentCells
 import io.github.solcott.activitytracker.location.SegmentGeometry
 import kotlin.math.roundToLong
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonObject
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
@@ -88,10 +91,12 @@ internal fun JdbcTransaction.upsertPath(
         it[Paths.attribution] = attribution
         it[Paths.sports] = sports
         it[Paths.trail] = TrailAttributesSanitizer.encoded(record.trail)
+        it[credits] = PathCredits.encoded(record.credits, pieces.size)
         it[indexedAt] = now
         Paths.media.write(it, record.description?.let(::validDescription), record.photo?.let(::validPhoto))
     }
     replaceSections(uri, author, record.sections.orEmpty())
+    val membersChanged = replaceMembers(uri, author, record.sections.orEmpty(), record.segments.orEmpty())
     val features = FeatureKeys.cleaned(record.features, OfficialFeatures.MAX_ON_PATH)
     val refeatured = replaceRecordFeatures(uri.value, features)
     if (relined) {
@@ -101,6 +106,8 @@ internal fun JdbcTransaction.upsertPath(
         jobs.enqueuePathElevation(uri.value, now)
     }
     repathAround(uri, pieces, moved, refeatured)
+    // A segment it names, or stopped naming, may now lie on it or no longer (segments/segment-paths).
+    repathSegments(membersChanged)
 }
 
 /**
@@ -154,6 +161,7 @@ private fun JdbcTransaction.deletePaths(uris: List<String>) {
             .mapTo(mutableSetOf()) { it[PathSegments.segmentUri] }
     PathSegments.deleteWhere { pathUri inList uris }
     PathSectionSegments.deleteWhere { pathUri inList uris }
+    PathMembers.deleteWhere { pathUri inList uris }
     PathSectionMedia.deleteWhere { pathUri inList uris }
     PathCellIndex.deleteWhere { pathUri inList uris }
     PathTerrain.deleteWhere { pathUri inList uris }
@@ -170,27 +178,38 @@ private fun JdbcTransaction.segmentsIn(cells: Collection<Long>): Set<String> =
  * Works out again which paths each of [uris] lies on, a batch at a time: the paths near a batch are read and decoded once, then each run
  * segment in it lies on those [PathOverlap] picks among them (a lift on none).
  */
-private fun JdbcTransaction.repathSegments(uris: Set<String>) {
-    for (chunk in uris.chunked(IN_LIST_CHUNK)) {
-        PathSegments.deleteWhere { segmentUri inList chunk }
+internal fun JdbcTransaction.repathSegments(uris: Set<String>) {
+    // In URI order, each segment's row locked before its paths are rewritten: two transactions repathing one segment (a path's indexing,
+    // a segment's, the path-repath one-off) then take turns, and the second deletes what the first inserted instead of colliding with it.
+    for (chunk in uris.sorted().chunked(IN_LIST_CHUNK)) {
         val segments =
             Segments.select(Segments.uri, Segments.authorDid, Segments.kind, Segments.sport, Segments.line)
                 .where { (Segments.uri inList chunk) and (Segments.kind eq SegmentKind.RUN) }
+                .orderBy(Segments.uri)
+                .forUpdate()
                 .toList()
-        val near =
-            if (segments.isEmpty()) PathsNear(emptyList(), emptySet())
+        PathSegments.deleteWhere { segmentUri inList chunk }
+        // Each segment is tested only against the paths sharing one of its own cells, as [repathSegment] tests one: a batch spread over
+        // a region would otherwise test every segment against every path in it.
+        val cellsOf =
+            if (segments.isEmpty()) emptyMap()
             else
-                candidatesIn(
-                    SegmentCellIndex.select(SegmentCellIndex.cell)
-                        .where { SegmentCellIndex.segmentUri inList segments.map { it[Segments.uri] } }
-                        .mapTo(mutableSetOf()) { it[SegmentCellIndex.cell] },
-                )
+                SegmentCellIndex.select(SegmentCellIndex.segmentUri, SegmentCellIndex.cell)
+                    .where { SegmentCellIndex.segmentUri inList segments.map { it[Segments.uri] } }
+                    .groupBy({ it[SegmentCellIndex.segmentUri] }, { it[SegmentCellIndex.cell] })
+        val allCells = cellsOf.values.flatMapTo(mutableSetOf()) { it }
+        val near = if (allCells.isEmpty()) PathsNear(emptyList(), emptySet()) else candidatesIn(allCells)
+        val byCell = if (allCells.isEmpty()) emptyMap() else pathsByCell(allCells)
         val features = recordFeatures(segments.map { it[Segments.uri] })
+        val naming = pathsNaming(segments.map { it[Segments.uri] })
         val on = segments.flatMap { row ->
             val line = SegmentGeometry.decodePolyline(row[Segments.line]) ?: return@flatMap emptyList()
+            val local = near.among(cellsOf[row[Segments.uri]].orEmpty().flatMapTo(mutableSetOf()) { byCell[it].orEmpty() })
+            if (local.candidates.isEmpty()) return@flatMap emptyList()
             val imported = row[Segments.authorDid] in near.authors
             val own = features[row[Segments.uri]].orEmpty()
-            near.pathsUnder(line, row[Segments.sport], imported, own).map { it to row[Segments.uri] }
+            val named = if (imported) naming[row[Segments.uri]].orEmpty() else emptySet()
+            local.pathsUnder(line, row[Segments.sport], imported, own, named).map { it to row[Segments.uri] }
         }
         PathSegments.batchInsert(on) { (path, segment) ->
             this[PathSegments.pathUri] = path
@@ -206,13 +225,16 @@ private fun JdbcTransaction.repathSegments(uris: Set<String>) {
  */
 @Suppress("LongParameterList") // The segment as indexed.
 internal fun JdbcTransaction.repathSegment(uri: String, author: String, kind: String, sport: String, line: List<GeoPoint>) {
+    // Its row locked first, as [repathSegments] locks them, so a concurrent repath of it waits rather than colliding.
+    Segments.select(Segments.uri).where { Segments.uri eq uri }.forUpdate().toList()
     PathSegments.deleteWhere { segmentUri eq uri }
     if (kind != SegmentKind.RUN) return
     val near = candidatesIn(SegmentCells.cellsOf(line))
     if (near.candidates.isEmpty()) return
     val imported = author in near.authors
     val features = if (imported) recordFeatures(listOf(uri))[uri].orEmpty() else emptySet()
-    PathSegments.batchInsert(near.pathsUnder(line, sport, imported, features)) {
+    val named = if (imported) pathsNaming(listOf(uri))[uri].orEmpty() else emptySet()
+    PathSegments.batchInsert(near.pathsUnder(line, sport, imported, features, named)) {
         this[PathSegments.pathUri] = it
         this[PathSegments.segmentUri] = uri
     }
@@ -226,3 +248,34 @@ internal fun JdbcTransaction.unpathSegments(uris: List<String>) {
 /** A [Paths.lines] value as its pieces; a piece that no longer decodes is left out. */
 internal fun piecesOf(lines: String): List<List<GeoPoint>> =
     lines.split('\n').mapNotNull { SegmentGeometry.decodePolyline(it)?.takeIf { p -> p.size >= 2 } }
+
+/** A path's credits for pieces from other sources (segments/segment-paths), as [Paths.credits] stores them. */
+internal object PathCredits {
+    private val serializer = ListSerializer(PathCredit.serializer())
+
+    /**
+     * [credits] cleaned for a path of [pieces] line pieces: each kept only when every piece it names is one of them and no earlier credit
+     * names it, its licence bounded and its attribution dropped when out of bounds, as the path's own; encoded, or null when none is left.
+     */
+    fun encoded(credits: List<PathCredit>?, pieces: Int): String? {
+        val named = mutableSetOf<Int>()
+        val kept =
+            credits.orEmpty().mapNotNull { credit ->
+                val own = credit.pieces.toSet()
+                val valid = own.isNotEmpty() && own.size == credit.pieces.size && own.all { it in 0 until pieces && it !in named }
+                if (!valid) return@mapNotNull null
+                named += own
+                credit.copy(
+                    source = credit.source.take(MAX_TOKEN_LENGTH),
+                    license = credit.license.take(MAX_TOKEN_LENGTH),
+                    // Kept without an attribution that doesn't fit, as the path's own is, so its pieces stay credited to their source.
+                    attribution = runCatching { validAttribution(credit.attribution) }.getOrNull(),
+                )
+            }
+        return kept.ifEmpty { null }?.let { AtJson.encodeToString(serializer, it) }
+    }
+
+    /** The credits [encoded] stored; empty for none, or for a value that no longer reads. */
+    fun decoded(stored: String?): List<PathCredit> =
+        stored?.let { runCatching { AtJson.decodeFromString(serializer, it) }.getOrNull() }.orEmpty()
+}

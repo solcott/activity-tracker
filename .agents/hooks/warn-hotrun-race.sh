@@ -13,16 +13,16 @@ if ! grep -q 'gradlew' <<<"$cmd"; then
   allow
 fi
 
-# --stop kills every Gradle daemon of that version on the machine, other sessions' builds included; --no-daemon starts and drops a
-# 6g JVM on every run. Only when gradlew (or the queue script) is the command run, not when a message or a search names the flag.
-if grep -qE '(^|[;&|(])[[:space:]]*([^[:space:];&|]*/)?gradlew(-queued\.sh)?[[:space:]]([^;&|]*[[:space:]])?--(stop|no-daemon)([[:space:]]|$)' <<<"$cmd"; then
-  reason='Never run Gradle with --stop (it kills every session'"'"'s daemons, other builds included) or --no-daemon (a fresh 6g JVM per run). Leave the daemons running; to end a stuck build, stop only the process you started.'
-  if [[ $claude == true ]]; then
-    jq -n --arg r "$reason" '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $r}}'
-  else
-    jq -n --arg r "$reason" '{decision: "deny", reason: $r}'
-  fi
-  exit 0
+# Where a command starts: a line start, a separator or `sh -c "`, then any VAR=value, env, nohup, time, nice, exec, command or
+# `timeout N` in front. A quote alone doesn't count, so a commit message or a search that names a flag gets through.
+q="[\"']"
+start="(^|[;&|(]|(ba|z)?sh[[:space:]]+-l?c[[:space:]]+$q)[[:space:]]*(([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*|env|nohup|time|nice|exec|command|timeout[[:space:]]+[^[:space:]]+)[[:space:]]+)*"
+gradlew="([^[:space:];&|\"']*/)?gradlew"
+
+# --stop kills every Gradle daemon of that version on the machine, other sessions' builds included; --no-daemon (or
+# org.gradle.daemon=false) starts and drops a 6g JVM on every run. Only when gradlew (or the queue script) is the command run.
+if grep -qE "$start$gradlew(-queued\.sh)?[[:space:]]([^;&|]*[[:space:]])?(--stop|--no-daemon|-Dorg\.gradle\.daemon=false)([[:space:]]|$q|$)" <<<"$cmd"; then
+  decide deny 'Never run Gradle with --stop (it kills every session'"'"'s daemons, other builds included) or --no-daemon (a fresh 6g JVM per run). Leave the daemons running; to end a stuck build, stop only the process you started.'
 fi
 
 if grep -qE 'hotRun|hotMcpServer|:reload' <<<"$cmd"; then
@@ -34,7 +34,7 @@ fi
 # shellcheck disable=SC2009
 if ! ps -axo command 2>/dev/null | grep -E '[h]otRun' | grep -qE '[-]-auto|[-]-continuous'; then
   # A direct ./gradlew skips the machine-wide build slots that keep parallel sessions from swapping. A note for Claude, not a block.
-  if [[ $claude == true ]] && grep -qE '(^|[;&|(])[[:space:]]*(\./)?gradlew([[:space:]]|$)' <<<"$cmd"; then
+  if [[ $claude == true ]] && grep -qE "$start$gradlew([[:space:]]|$q|$)" <<<"$cmd"; then
     note='Prefer scripts/gradlew-queued.sh <tasks> (or the gradle-runner agent) over ./gradlew, so parallel sessions queue for a build slot instead of swapping the machine.'
     jq -n --arg m "$note" '{hookSpecificOutput: {hookEventName: "PreToolUse", additionalContext: $m}}'
     exit 0

@@ -49,6 +49,9 @@ class JetstreamConsumer(
 
     private val log = LoggerFactory.getLogger(JetstreamConsumer::class.java)
 
+    /** Logs how far behind the stream indexing is while it has a backlog. */
+    private val lag = IndexingLag(clock)
+
     /** The events indexing failed on and skipped (admin/ingest-health). */
     val skipped = SkippedEvents(db, clock)
 
@@ -90,6 +93,7 @@ class JetstreamConsumer(
             lastUs = event.witnessedAtUs
             lastReceivedAtMs.set(receivedAt)
             lastEventUs.set(lastUs)
+            lag.indexed(lastUs, (event as? JetstreamEvent.Commit)?.collection)
             worker.success()
             if (++processed % CURSOR_SAVE_INTERVAL == 0) saveCursor(lastUs)
         }

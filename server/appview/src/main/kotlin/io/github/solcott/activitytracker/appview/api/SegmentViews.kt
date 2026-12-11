@@ -17,6 +17,7 @@ import io.github.solcott.activitytracker.appview.db.inChunks
 import io.github.solcott.activitytracker.appview.db.inWindow
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.DAILY_SEGMENT_LIMIT
+import io.github.solcott.activitytracker.appview.index.PathCredits
 import io.github.solcott.activitytracker.appview.index.duplicatesOf
 import io.github.solcott.activitytracker.appview.index.groupKey
 import io.github.solcott.activitytracker.appview.index.lastEffortAt
@@ -844,6 +845,7 @@ class SegmentViews(
                 source = row[Paths.dataSource],
                 license = row[Paths.license],
                 attribution = row[Paths.attribution],
+                credits = PathCredits.decoded(row[Paths.credits]).ifEmpty { null },
                 sports = SegmentSportGroup.all.filter { sport -> on.any { it[Segments.sport] == sport } },
                 groupCount = on.map { it[groupKey] }.distinct().size,
                 oneWays = oneWays[row[Paths.uri]].orEmpty(),

@@ -2,6 +2,8 @@ package io.github.solcott.activitytracker.segmentimporter
 
 import io.github.solcott.activitytracker.lexicon.app.OfficialText
 import io.github.solcott.activitytracker.lexicon.app.PathKind
+import io.github.solcott.activitytracker.location.PathOverlap
+import io.github.solcott.activitytracker.location.SegmentGeometry
 import kotlin.math.cos
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -177,5 +179,55 @@ class PathFoldingTest {
         val draperIds = candidates.filter { it.source == "agency" }.map { it.id }.toSet()
         assertTrue(draperIds.isNotEmpty())
         assertTrue(rush.sections.orEmpty().none { section -> section.segments.any { it in draperIds } }, "${rush.sections}")
+        assertTrue(rush.segments.orEmpty().containsAll(draperIds), "listed outside sections: ${rush.segments} holds $draperIds")
+    }
+
+    @Test
+    fun aNameFoldListsOnlyTheCandidatesOnThePathsLine() {
+        // Draper's Ogden River Pkwy runs beside the OSM trail for 2 km, and a second piece of it, about 220 m on, runs 700 m apart from it
+        // along another OSM trail: one agency path, folded by name with about 74% followed, whose second piece stays the other trail's.
+        val along = (0..40).map { north(lat, it * 50.0) to east(5.0) }
+        val off = (0..14).map { north(lat, 2_100.0 + it * 50.0) to east(200.0) }
+        val data =
+            osm {
+                trail("Ogden River Parkway", 100, 0, 2_000)
+                for (i in 0..7) node(900L + i, north(lat, 2_100.0 + i * 100.0), east(205.0))
+                for (i in 0 until 7) way(9_000L + i, 900L + i, 901L + i, tags = path("Riverside Spur", "bicycle" to "yes"))
+            } + draperData(draperFeature("TC_1", "Ogden River Parkway", along), draperFeature("TC_2", "Ogden River Parkway", off))
+        val candidates = candidatesOf(data, ClosureFilter(data.agencyLines))
+        val path = trails(data).single { it.name == "Ogden River Parkway" }
+        val pieces = path.lines.mapNotNull(SegmentGeometry::decodePolyline)
+        val draper = candidates.filter { it.source == "agency" }
+        val (on, away) = draper.partition { PathOverlap.liesOn(it.points, pieces) }
+        assertTrue(on.isNotEmpty() && away.isNotEmpty(), "Draper has candidates on the path and off it: ${draper.map { it.name }}")
+        val listed = path.segments.orEmpty() + path.sections.orEmpty().flatMap { it.segments }
+        assertTrue(listed.containsAll(on.map { it.id }), "lists ${on.map { it.name }}: $listed")
+        assertTrue(listed.none { id -> away.any { it.id == id } }, "leaves out ${away.map { it.name }}: $listed")
+    }
+
+    @Test
+    fun aNameFoldListsTheCandidatesOnItsGainedStretch() {
+        // As above with no other trail along the second piece: the OSM path gains it, credited to Draper, and lists its candidates.
+        val along = (0..40).map { north(lat, it * 50.0) to east(5.0) }
+        val off = (0..14).map { north(lat, 2_100.0 + it * 50.0) to east(200.0) }
+        val data =
+            osm { trail("Ogden River Parkway", 100, 0, 2_000) } +
+                draperData(draperFeature("TC_1", "Ogden River Parkway", along), draperFeature("TC_2", "Ogden River Parkway", off))
+        val candidates = candidatesOf(data, ClosureFilter(data.agencyLines))
+        val path = trails(data).single()
+        assertEquals("osm", path.source)
+        assertEquals(listOf("agency"), path.credits?.map { it.source }, "the stretch is credited to Draper")
+        val listed = path.segments.orEmpty() + path.sections.orEmpty().flatMap { it.segments }
+        val draper = candidates.filter { it.source == "agency" }
+        assertTrue(listed.containsAll(draper.map { it.id }), "lists all of ${draper.map { it.name }}: $listed")
+    }
+
+    @Test
+    fun tooManyMembersKeepTheFirstThousand() {
+        val path = PathEntry("rush", PathKind.TRAIL, "Rush Trail", emptyList(), 0, "osm", "ODbL-1.0", segments = listOf("a"))
+        val absorbed = (1..1_200).map { "c" + it.toString().padStart(4, '0') }
+        val kept = PathMemberLists.withAbsorbed(path, absorbed).segments.orEmpty()
+        assertEquals(1_000, kept.size)
+        assertEquals((listOf("a") + absorbed).sorted().take(1_000), kept, "the first by sorted id")
     }
 }

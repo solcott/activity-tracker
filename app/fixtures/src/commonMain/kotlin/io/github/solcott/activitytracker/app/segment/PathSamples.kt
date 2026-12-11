@@ -108,6 +108,15 @@ object PathSamples {
     val loaded: PathState
         get() = page(ContentStates.loaded(content))
 
+    /** [loaded] with a stretch of its line from Draper's data (segments/path-page): the sheet credits OpenStreetMap, then Draper. */
+    val agencyStretch: PathState
+        get() =
+            page(
+                ContentStates.loaded(
+                    content.copy(otherCredits = persistentListOf(SegmentCredit.Agency("CC-BY-4.0", "Draper City GIS Division"))),
+                ),
+            )
+
     /** [loaded] with its segments' conditions (segments/trail-reports): Ridge Run closed, on the map too. */
     val conditions: PathState
         get() = withConditions(TrailReportSamples.pathCard)
@@ -488,6 +497,7 @@ object PathSamples {
             all +
                 mapOf(
                     "selected" to selected,
+                    "agencyStretch" to agencyStretch,
                     "ride" to ride,
                     "empty" to empty,
                     ONE_WAY to oneWay,

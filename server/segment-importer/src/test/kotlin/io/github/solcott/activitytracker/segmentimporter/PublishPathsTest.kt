@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetSegmentLines
 import io.github.solcott.activitytracker.lexicon.app.MIME_TYPE
 import io.github.solcott.activitytracker.lexicon.app.OfficialPhoto
 import io.github.solcott.activitytracker.lexicon.app.OfficialText
+import io.github.solcott.activitytracker.lexicon.app.PathCredit
 import io.github.solcott.activitytracker.lexicon.app.PathKind
 import io.github.solcott.activitytracker.lexicon.app.PathRecord
 import io.github.solcott.activitytracker.lexicon.app.PathSection
@@ -363,6 +364,20 @@ class PublishPathsTest {
     }
 
     @Test
+    fun aPathGivenAStretchIsRefreshedWithItsCredits() = runTest {
+        services()
+        repo[Nsid.FEED_PATH to "anns"] = pathRecord(anns, clock, listOf(VT))
+        val credit = PathCredit(listOf(1), source = "agency", license = "PDDL-1.0", attribution = "USDA Forest Service")
+        val stretched = anns.copy(lines = anns.lines + line(0.0, 5_000.0, 5_600.0), credits = listOf(credit))
+        assertEquals(listOf("anns"), publishPaths(clients, listOf(stretched), VT, clock).refreshed)
+        val stored = AtJson.decodeFromJsonElement(PathRecord.serializer(), repo.getValue(Nsid.FEED_PATH to "anns"))
+        assertEquals(listOf(credit), stored.credits)
+        assertEquals(emptyList(), publishPaths(clients, listOf(stretched), VT, clock).refreshed, "unchanged credits leave it")
+        val recredited = stretched.copy(credits = listOf(credit.copy(attribution = "Uinta-Wasatch-Cache National Forest")))
+        assertEquals(listOf("anns"), publishPaths(clients, listOf(recredited), VT, clock).refreshed, "changed credits rewrite it")
+    }
+
+    @Test
     fun aPathGivenMappedFeaturesIsRefreshedWithThem() = runTest {
         services()
         repo[Nsid.FEED_PATH to "anns"] = pathRecord(anns, clock, listOf(VT))
@@ -394,6 +409,28 @@ class PublishPathsTest {
         val record = AtJson.decodeFromJsonElement(PathRecord.serializer(), repo.getValue(Nsid.FEED_PATH to "anns"))
         assertEquals("Ann's", record.name)
         assertEquals(held, record.sections, "it keeps the sections it held")
+    }
+
+    @Test
+    fun aPathWhoseMembersChangedIsRefreshedWithOnlyPublishedSegments() = runTest {
+        services()
+        repo[Nsid.FEED_PATH to "anns"] = pathRecord(anns, clock, listOf(VT))
+        segments +=
+            GetSegmentLines.SegmentLine(
+                AtUri("at://${FakeServices.DID}/${Nsid.FEED_SEGMENT}/hidden-to-longview"),
+                sport = "ride",
+                line = line(0.0, 1_000.0, 2_500.0),
+            )
+        val result = publishPaths(clients, listOf(anns.copy(segments = listOf("hidden-to-longview", "unridden"))), VT, clock)
+        assertEquals(listOf("anns"), result.refreshed, "only its segments outside sections changed")
+        val record = AtJson.decodeFromJsonElement(PathRecord.serializer(), repo.getValue(Nsid.FEED_PATH to "anns"))
+        assertEquals(listOf("hidden-to-longview"), record.segments, "only the importer's published segments")
+        assertEquals(emptyList(), publishPaths(clients, listOf(anns.copy(segments = listOf("hidden-to-longview"))), VT, clock).refreshed)
+        publishPaths(clients, listOf(anns.copy(segments = listOf("unridden"))), VT, clock)
+        assertNull(
+            AtJson.decodeFromJsonElement(PathRecord.serializer(), repo.getValue(Nsid.FEED_PATH to "anns")).segments,
+            "none published",
+        )
     }
 
     @Test

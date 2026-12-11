@@ -94,8 +94,8 @@ internal fun extract(
     terrain: TerrainTiles? = null,
     refBridgeM: Double = TrailBuilder.DEFAULT_REF_BRIDGE_M,
 ) {
-    val osm = pbf?.let { OsmReader.read(it) } ?: OsmData(emptyList(), emptyList(), NodeCoords(LongArray(0)))
-    val agencyData = agency.takeIf { it.isNotEmpty() }?.let(AgencyReader::read)
+    val osm = readOsm(pbf)
+    val agencyData = agency.ifEmpty { null }?.let { ImportProgress.step("Reading ${it.size} agency datasets") { AgencyReader.read(it) } }
     // Ways take the access, operator and website tags of their route relations once, before trails are built (segments/trail-attributes).
     val data = RouteInheritance.applied(agencyData?.let { osm + it } ?: osm)
     val closures = ClosureFilter(data.agencyLines)
@@ -104,7 +104,7 @@ internal fun extract(
     val matcher = FeatureMatcher(agencyData?.featureLines.orEmpty())
     val candidates =
         withFeatures(candidatesOf(data, closures, words, terrain?.let(::climbByTerrain), refBridgeM, tread, precedence), matcher)
-    out.bufferedWriter().use { write(it, region, data.timestamp, candidates) }
+    ImportProgress.step("Writing candidates") { out.bufferedWriter().use { write(it, region, data.timestamp, candidates) } }
     val counts = candidates.groupingBy { it.group }.eachCount().toSortedMap()
     println("Wrote ${candidates.size} candidates for $region to $out: ${counts.entries.joinToString { (g, n) -> "$n $g" }}")
     for ((group, n) in closures.leftOut) println("Left out $n $group candidates along agency closures")
@@ -122,6 +122,11 @@ internal fun extract(
     }
     if (!words.known) println("No generic words for the language '${words.language}': names are kept as their source has them")
 }
+
+/** [pbf]'s OSM data, or none without one. */
+private fun readOsm(pbf: File?): OsmData =
+    pbf?.let { ImportProgress.step("Reading ${it.name}") { OsmReader.read(it) } }
+        ?: OsmData(emptyList(), emptyList(), NodeCoords(LongArray(0)))
 
 /** Writes [quality] beside the candidates file [out] (segments/trail-data-quality), logging a summary line per dataset. */
 private fun writeQuality(quality: SegmentQualityReport, out: File) {
@@ -159,7 +164,8 @@ internal fun candidatesOf(
     precedence: DatasetPrecedence = DatasetPrecedence.NONE,
 ): List<Candidate> {
     val cutter = CandidateCutter(data, words, climbOf, tread)
-    val trails = RouteClimbs.inherit(TrailBuilder.build(data, words, refBridgeM).flatMap(cutter::cut))
+    val built = ImportProgress.step("Building trails") { TrailBuilder.build(data, words, refBridgeM) }
+    val trails = RouteClimbs.inherit(built.mapCounted("Cutting trails into candidates", cutter::cut).flatten())
     return CandidateDedup.dedup((trails + LiftCandidates.of(data)).filter(closures::keep), precedence).sortedBy { it.id }
 }
 
@@ -179,23 +185,27 @@ internal fun pathsOf(
 ): List<PathEntry> {
     val agencyKeys = data.ways.mapNotNull { way -> way.tags[AgencyRules.KEY]?.let { way.id to it } }.toMap()
     val ways = data.ways.associateBy { it.id }
-    return (TrailPaths.of(TrailBuilder.build(data, words, refBridgeM), agencyKeys, candidates, ways, tread, precedence, media, words) +
-            RoadPaths.of(data))
+    val trails = ImportProgress.step("Building trails for paths") { TrailBuilder.build(data, words, refBridgeM) }
+    return ImportProgress.step("Building paths") {
+            TrailPaths.of(trails, agencyKeys, candidates, ways, tread, precedence, media, words) + RoadPaths.of(data)
+        }
         .distinctBy { it.id }
         .sortedBy { it.id }
 }
 
 /** [candidates], each listing the mapped features it lies along ([FeatureMatcher]). */
-internal fun withFeatures(candidates: List<Candidate>, matcher: FeatureMatcher): List<Candidate> = candidates.map {
-    it.copy(features = matcher.featuresOf(it.points, FeatureMatcher.MAX_ON_SEGMENT))
-}
+internal fun withFeatures(candidates: List<Candidate>, matcher: FeatureMatcher): List<Candidate> =
+    candidates.mapCounted("Matching candidates to features") {
+        it.copy(features = matcher.featuresOf(it.points, FeatureMatcher.MAX_ON_SEGMENT))
+    }
 
 /** [paths], each listing the mapped features its pieces lie along ([FeatureMatcher]); null for none. */
 @JvmName("pathsWithFeatures")
-internal fun withFeatures(paths: List<PathEntry>, matcher: FeatureMatcher): List<PathEntry> = paths.map { path ->
-    val pieces = path.lines.mapNotNull(SegmentGeometry::decodePolyline)
-    path.copy(features = matcher.featuresOfPieces(pieces, FeatureMatcher.MAX_ON_PATH).ifEmpty { null })
-}
+internal fun withFeatures(paths: List<PathEntry>, matcher: FeatureMatcher): List<PathEntry> =
+    paths.mapCounted("Matching paths to features") { path ->
+        val pieces = path.lines.mapNotNull(SegmentGeometry::decodePolyline)
+        path.copy(features = matcher.featuresOfPieces(pieces, FeatureMatcher.MAX_ON_PATH).ifEmpty { null })
+    }
 
 /** The candidates file: a header line, then one line per candidate, in the order given. */
 internal fun write(out: Writer, region: String, timestamp: Instant?, candidates: List<Candidate>) {

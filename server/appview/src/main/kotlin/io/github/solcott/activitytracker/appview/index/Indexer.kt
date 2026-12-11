@@ -223,6 +223,13 @@ class Indexer(
         }
 
     /**
+     * The same locks, for work outside indexing that rewrites what indexing a record does (the path-repath one-off,
+     * segments/segment-paths), so it never interleaves with a commit of the URIs it names.
+     */
+    internal val recordLocks: UriLocks
+        get() = pinLocks
+
+    /**
      * Operators' pins on segments (segments/segment-pins), for the admin site's operator actions: under these locks, so a pin never
      * interleaves with indexing the segments it names.
      */

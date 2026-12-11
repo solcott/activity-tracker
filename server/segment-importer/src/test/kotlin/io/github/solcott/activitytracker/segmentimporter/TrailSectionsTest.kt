@@ -61,6 +61,19 @@ class TrailSectionsTest {
     }
 
     @Test
+    fun aPathListsItsOtherCandidatesOutsideSections() {
+        val all = candidatesOf(rush, ClosureFilter(emptyList()))
+        val paths = pathsOf(rush, candidates = all)
+        val rushPath = paths.single { it.kind == PathKind.TRAIL && it.name == "Rush Trail" }
+        val sectioned = rushPath.sections.orEmpty().flatMap { it.segments }.toSet()
+        val unsectioned = rushPath.segments.orEmpty()
+        assertTrue(unsectioned.none { it in sectioned }, "none listed twice")
+        val expected = all.filter { it.family == "Rush Trail" && it.id !in sectioned }.map { it.id }.distinct().sorted()
+        assertTrue(expected.isNotEmpty(), "the trunk and its spans")
+        assertEquals(expected, unsectioned)
+    }
+
+    @Test
     fun anUnbranchedFamilysParentTrailHasNoSection() {
         val data = osm {
             for (i in 0..2) node(i + 1L, north(44.4, i * 800.0), -72.7)

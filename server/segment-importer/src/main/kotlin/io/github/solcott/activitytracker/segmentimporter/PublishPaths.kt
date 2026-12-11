@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.lexicon.app.MAX_SPAN_E7
 import io.github.solcott.activitytracker.lexicon.app.MIME_TYPE
 import io.github.solcott.activitytracker.lexicon.app.OfficialPhoto
 import io.github.solcott.activitytracker.lexicon.app.OfficialText
+import io.github.solcott.activitytracker.lexicon.app.PathCredit
 import io.github.solcott.activitytracker.lexicon.app.PathRecord
 import io.github.solcott.activitytracker.lexicon.app.PathSection
 import io.github.solcott.activitytracker.lexicon.app.SearchSegments
@@ -57,6 +58,7 @@ private const val REGIONS = "regions"
 
 /** How `feed.path#sections` reads. */
 private val SECTIONS = ListSerializer(PathSection.serializer())
+private val CREDITS = ListSerializer(PathCredit.serializer())
 
 /**
  * Publishes the [paths] of [region]'s file that the region's segments lie on (segments/path-import): asks the AppView, tile by tile over
@@ -103,7 +105,8 @@ internal suspend fun publishPaths(
         val found = scan.getOrNull()
         found?.let { unpathed = it.unpathed }
         val publishable = paths.map { path ->
-            if (found != null) path.withSectionsOf(found.importerKeys) else path.copy(sections = held[path.id]?.sections)
+            if (found != null) path.withSectionsOf(found.importerKeys)
+            else path.copy(sections = held[path.id]?.sections, segments = held[path.id]?.segments)
         }
         val trailChanged = mutableListOf<String>()
         val media = PathMedia(clients, photoFailures)
@@ -147,7 +150,7 @@ private class PathNeeds(val paths: Set<String>, val unpathed: Int, val importerK
 
 /**
  * This path with only the sections naming segments the importer has published ([published], their record keys), listing only those
- * (segments/path-import); none when no section names one.
+ * (segments/path-import); none when no section names one. Its segments outside sections are kept likewise.
  */
 internal fun PathEntry.withSectionsOf(published: Set<String>): PathEntry =
     copy(
@@ -156,6 +159,7 @@ internal fun PathEntry.withSectionsOf(published: Set<String>): PathEntry =
                 ?.map { section -> section.copy(segments = section.segments.filter { it in published }) }
                 ?.filter { it.segments.isNotEmpty() }
                 ?.ifEmpty { null },
+        segments = segments?.filter { it in published }?.ifEmpty { null },
     )
 
 /**
@@ -268,6 +272,7 @@ private data class HeldPath(
     val sports: List<String>?,
     val regions: List<String>?,
     val sections: List<PathSection>?,
+    val segments: List<String>?,
     val record: JsonObject,
 ) {
     /** Its description, as the record holds it (segments/path-media); null for none or one that doesn't read. */
@@ -278,12 +283,18 @@ private data class HeldPath(
     val photo: OfficialPhoto? =
         record["photo"]?.let { runCatching { AtJson.decodeFromJsonElement(OfficialPhoto.serializer(), it) }.getOrNull() }
 
-    /** Whether its name, line, sports, sections, description or photos ([planned]) differ from [path]'s. */
+    /** Its credits for other sources' pieces (segments/path-import); null for none or ones that don't read. */
+    val credits: List<PathCredit>? =
+        record["credits"]?.let { runCatching { AtJson.decodeFromJsonElement(CREDITS, it) }.getOrNull() }?.ifEmpty { null }
+
+    /** Whether its name, line, credits, sports, sections, description or photos ([planned]) differ from [path]'s. */
     fun staleFor(path: PathEntry, planned: MediaPlan): Boolean =
         name != path.name ||
             lines != path.lines ||
+            credits != path.credits ||
             sports != path.sports ||
             sections?.map { it.copy(photo = null) } != path.sections?.map { it.copy(photo = null) } ||
+            segments != path.segments ||
             description != path.description ||
             planned.photo.ref != photo?.image?.ref ||
             sections.orEmpty().associate { it.name to it.photo?.image?.ref }.filterValues { it != null } !=
@@ -303,7 +314,8 @@ private suspend fun heldPaths(clients: Clients, repo: String): Map<String, HeldP
             fun strings(key: String) = runCatching { record.value.getValue(key).jsonArray.map { it.jsonPrimitive.content } }.getOrNull()
             val sections =
                 record.value["sections"]?.let { runCatching { AtJson.decodeFromJsonElement(SECTIONS, it) }.getOrNull() }?.ifEmpty { null }
-            held[rkey] = HeldPath(name, strings("lines").orEmpty(), strings("sports"), strings(REGIONS), sections, record.value)
+            val segments = strings("segments")?.ifEmpty { null }
+            held[rkey] = HeldPath(name, strings("lines").orEmpty(), strings("sports"), strings(REGIONS), sections, segments, record.value)
         }
     }
     return held
@@ -330,6 +342,8 @@ internal fun pathRecord(
                 sports = path.sports,
                 regions = regions,
                 sections = path.sections?.map { it.copy(photo = sectionPhotos[it.name]) },
+                segments = path.segments?.ifEmpty { null },
+                credits = path.credits?.ifEmpty { null },
                 trail = path.trail,
                 features = path.features?.ifEmpty { null },
                 description = path.description,

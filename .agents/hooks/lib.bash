@@ -13,6 +13,16 @@ allow() {
   exit 0
 }
 
+# Allows, denies or asks about the tool call with a reason, in the shape each agent reads, and ends the hook.
+decide() { # decision, reason
+  if [[ $claude == true ]]; then
+    jq -n --arg d "$1" --arg r "$2" '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: $d, permissionDecisionReason: $r}}'
+  else
+    jq -n --arg d "$1" --arg r "$2" '{decision: $d, reason: $r}'
+  fi
+  exit 0
+}
+
 # Prints the file an edit targets (Antigravity's TargetFile, Claude Code's file_path) relative to the project root, nothing when the
 # call names none.
 edited_file() {

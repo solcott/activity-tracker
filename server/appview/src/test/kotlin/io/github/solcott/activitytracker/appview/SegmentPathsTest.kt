@@ -4,8 +4,12 @@ import io.github.solcott.activitytracker.appview.api.FIRST_NAME_BATCH
 import io.github.solcott.activitytracker.appview.api.NameBatch
 import io.github.solcott.activitytracker.appview.api.NameHit
 import io.github.solcott.activitytracker.appview.api.bestHits
+import io.github.solcott.activitytracker.appview.db.PathMembers
+import io.github.solcott.activitytracker.appview.db.PathRepaths
+import io.github.solcott.activitytracker.appview.db.PathSegments
 import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.db.tx
+import io.github.solcott.activitytracker.appview.index.repathPending
 import io.github.solcott.activitytracker.appview.segments.SegmentJobs
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
@@ -14,6 +18,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetPath
 import io.github.solcott.activitytracker.lexicon.app.GetPaths
 import io.github.solcott.activitytracker.lexicon.app.GetSegment
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentLines
+import io.github.solcott.activitytracker.lexicon.app.PathCredit
 import io.github.solcott.activitytracker.lexicon.app.PathOneWay
 import io.github.solcott.activitytracker.lexicon.app.SearchPathNames
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
@@ -32,6 +37,8 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.jsonObject
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.jdbc.deleteAll
+import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 
@@ -114,6 +121,56 @@ class SegmentPathsTest : SegmentTestBase() {
         assertEquals(emptyList(), client.pathsOf("3ka"))
         assertEquals(emptyList(), client.xrpcOk(GetPaths.method, mapOf("uris" to pathUri("anns", bob))).paths)
         assertEquals("NotFound", client.xrpcError(GetPath.method, mapOf("uri" to pathUri("river")), viewer = carol))
+    }
+
+    /** A path of Ann's and Hogback whose record holds [credits], JSON. */
+    private fun creditedPath(credits: String) = pathJson(anns, hogback).dropLast(1) + ",\"credits\":$credits}"
+
+    private fun usfs(vararg pieces: Int) =
+        """{"pieces":${pieces.joinToString(",", "[", "]")},"source":"agency","license":"PDDL-1.0","attribution":"USDA Forest Service"}"""
+
+    @Test
+    fun aPathsCreditsAreServedInItsView() = testApplication {
+        application { appView(config, db, verifier) }
+        commit(importer, Nsid.FEED_PATH, "anns", creditedPath("[${usfs(1)}]"))
+        val view = client.xrpcOk(GetPath.method, mapOf("uri" to pathUri("anns")), viewer = carol).path
+        assertEquals(
+            listOf(PathCredit(listOf(1), source = "agency", license = "PDDL-1.0", attribution = "USDA Forest Service")),
+            view.credits,
+        )
+        assertEquals("osm", view.source, "the path's own credit stays its own")
+        assertEquals(view.credits, client.xrpcOk(GetPaths.method, mapOf("uris" to pathUri("anns"))).paths.single().credits)
+    }
+
+    @Test
+    fun aCreditForAPieceThePathLacksIsDroppedAlone() = testApplication {
+        application { appView(config, db, verifier) }
+        commit(importer, Nsid.FEED_PATH, "anns", creditedPath("[${usfs(5)},${usfs(1)},${usfs(1)},${usfs(0, 0)}]"))
+        val view = client.xrpcOk(GetPath.method, mapOf("uri" to pathUri("anns")), viewer = carol).path
+        assertEquals(listOf(listOf(1)), view.credits?.map { it.pieces }, "piece 5 doesn't exist, piece 1 is credited once, 0 twice in one")
+        assertEquals(2, view.lines.size, "the path itself is indexed")
+    }
+
+    @Test
+    fun aCreditWithAnOverlongAttributionKeepsItsSource() = testApplication {
+        application { appView(config, db, verifier) }
+        val long = """{"pieces":[1],"source":"agency","license":"PDDL-1.0","attribution":"${"x".repeat(1_200)}"}"""
+        commit(importer, Nsid.FEED_PATH, "anns", creditedPath("[$long]"))
+        val credit = client.xrpcOk(GetPath.method, mapOf("uri" to pathUri("anns")), viewer = carol).path.credits?.single()
+        assertEquals(PathCredit(listOf(1), source = "agency", license = "PDDL-1.0"), credit)
+    }
+
+    @Test
+    fun aRewriteReplacesThePathsCredits() = testApplication {
+        application { appView(config, db, verifier) }
+        commit(importer, Nsid.FEED_PATH, "anns", creditedPath("[${usfs(1)}]"))
+        commit(importer, Nsid.FEED_PATH, "anns", pathJson(anns, hogback))
+        assertNull(client.xrpcOk(GetPath.method, mapOf("uri" to pathUri("anns")), viewer = carol).path.credits, "a record without credits")
+        commit(importer, Nsid.FEED_PATH, "anns", creditedPath("[${usfs(0)}]"))
+        assertEquals(
+            listOf(listOf(0)),
+            client.xrpcOk(GetPath.method, mapOf("uri" to pathUri("anns")), viewer = carol).path.credits?.map { it.pieces },
+        )
     }
 
     @Test
@@ -484,6 +541,128 @@ class SegmentPathsTest : SegmentTestBase() {
         // An athlete's segment 100 m along it, naming its feature: features aren't read from athletes.
         featuredSegment("3ka", listOf(5000.0 to 1900.0, 5000.0 to 2000.0, 6900.0 to 2000.0), listOf("us-ut-draper:TC_41"), did = alice)
         assertEquals(emptyList(), client.pathsOf("3ka"))
+    }
+
+    /**
+     * Peacemaker: a 600 m segment north from the origin whose first 120 m run along a foot path (Hidden Meadows) and whose other 480 m
+     * follow Peacemaker, naming Peacemaker's two features and the foot path's one.
+     */
+    private val peacemaker = listOf(0.0 to 120.0, 0.0 to 600.0)
+    private val hiddenMeadows = listOf(-500.0 to 120.0, 0.0 to 120.0, 0.0 to 0.0)
+    private val hiddenToLongview = listOf(0.0 to 0.0, 0.0 to 600.0)
+
+    @Test
+    fun aFeatureAnotherFollowedPathNamesIsExcused() = testApplication {
+        application { appView(config, db, verifier) }
+        featuredPath("peacemaker", peacemaker, listOf("us-ut-draper:TC_133", "us-ut-ugrc:efd"))
+        featuredPath("hidden", hiddenMeadows, listOf("us-ut-ugrc:c9b"), sports = listOf("run", "hike"))
+        featuredSegment("3kp", hiddenToLongview, listOf("us-ut-draper:TC_133", "us-ut-ugrc:efd", "us-ut-ugrc:c9b"))
+        assertEquals(listOf(pathUri("peacemaker")), client.pathsOf("3kp", did = importer), "the foot path explains its junction feature")
+        featuredSegment("3kq", hiddenToLongview, listOf("us-ut-draper:TC_133", "us-ut-ugrc:zzz"))
+        assertEquals(emptyList(), client.pathsOf("3kq", did = importer), "no path it follows names us-ut-ugrc:zzz")
+        featuredSegment("3kh", hiddenToLongview, listOf("us-ut-ugrc:c9b"), sport = "hike")
+        assertEquals(emptyList(), client.pathsOf("3kh", did = importer), "Peacemaker names none of its features")
+    }
+
+    /** Rush along [line] naming [members] outside sections and [section]'s keys in a section "Gas Line", open to [sports]. */
+    private fun memberPath(
+        members: List<String>,
+        line: List<Pair<Double, Double>> = rush,
+        sports: List<String>? = null,
+        section: List<String> = emptyList(),
+    ) {
+        fun keys(list: List<String>) = list.joinToString(",") { "\"$it\"" }
+        val sections = if (section.isEmpty()) "" else """"sections":[{"name":"Gas Line","segments":[${keys(section)}]}],"""
+        val named = if (members.isEmpty()) "" else """"segments":[${keys(members)}],"""
+        commit(
+            importer,
+            Nsid.FEED_PATH,
+            "rush",
+            pathJson(line, name = "Rush Trail", sports = sports).replace(""""createdAt"""", """$sections$named"createdAt""""),
+        )
+    }
+
+    @Test
+    fun anImportedSegmentLiesOnThePathNamingIt() = testApplication {
+        application { appView(config, db, verifier) }
+        memberPath(emptyList())
+        featuredSegment("3m1", gasLine, emptyList())
+        assertEquals(emptyList(), client.pathsOf("3m1", did = importer), "87% isn't enough unnamed")
+        memberPath(listOf("3m1"))
+        assertEquals(listOf(pathUri("rush")), client.pathsOf("3m1", did = importer), "named, a quarter is enough")
+        memberPath(emptyList())
+        assertEquals(emptyList(), client.pathsOf("3m1", did = importer), "no longer named")
+    }
+
+    @Test
+    fun aNamedSegmentStillFollowsItsPath() = testApplication {
+        application { appView(config, db, verifier) }
+        // 40 m along Rush's end, then 1.96 km east.
+        featuredSegment("3m2", listOf(0.0 to 1960.0, 0.0 to 2000.0, 1960.0 to 2000.0), emptyList())
+        featuredSegment("3m3", gasLine, emptyList())
+        memberPath(listOf("3m2", "3m3"), sports = listOf("run", "hike"))
+        assertEquals(emptyList(), client.pathsOf("3m2", did = importer), "named, but 40 m of 2 km")
+        assertEquals(emptyList(), client.pathsOf("3m3", did = importer), "named, but closed to rides")
+    }
+
+    @Test
+    fun aSegmentNamedInASectionLiesOnItsPath() = testApplication {
+        application { appView(config, db, verifier) }
+        featuredSegment("3m4", gasLine, emptyList())
+        memberPath(emptyList(), section = listOf("3m4"))
+        assertEquals(listOf(pathUri("rush")), client.pathsOf("3m4", did = importer))
+        val sections = client.xrpcOk(GetPath.method, mapOf("uri" to pathUri("rush")), viewer = carol).sections
+        assertEquals(
+            listOf("Gas Line" to listOf(segmentUri("3m4", importer))),
+            sections.map { it.name to it.segments.map { s -> s.value } },
+        )
+    }
+
+    @Test
+    fun aSegmentIndexedAfterThePathNamingItLiesOnIt() = testApplication {
+        application { appView(config, db, verifier) }
+        memberPath(listOf("3m5"))
+        featuredSegment("3m5", gasLine, emptyList())
+        assertEquals(listOf(pathUri("rush")), client.pathsOf("3m5", did = importer))
+    }
+
+    private fun members() = runBlocking {
+        db.tx {
+            PathMembers.selectAll().map {
+                it[PathMembers.pathUri].substringAfterLast('/') to it[PathMembers.segmentUri].substringAfterLast('/')
+            }
+        }
+    }
+
+    @Test
+    fun theOneOffRepathPutsLooseSegmentsOnTheirPaths() = testApplication {
+        application { appView(config, db, verifier) }
+        memberPath(listOf("3m8"))
+        featuredSegment("3m8", gasLine, emptyList())
+        // As the old rules left it: on no path, and listed by the migration.
+        runBlocking {
+            db.tx {
+                PathRepaths.deleteAll()
+                PathSegments.deleteAll()
+                PathRepaths.insert { it[PathRepaths.segmentUri] = segmentUri("3m8", importer) }
+            }
+        }
+        assertEquals(emptyList(), client.pathsOf("3m8", did = importer))
+        assertEquals(1, runBlocking { repathPending(db, batch = 1) })
+        assertEquals(listOf(pathUri("rush")), client.pathsOf("3m8", did = importer))
+        assertEquals(0, runBlocking { db.tx { PathRepaths.selectAll().count() } }, "drained")
+        assertEquals(0, runBlocking { repathPending(db) }, "nothing left on the next start")
+    }
+
+    @Test
+    fun aPathsMembersAreReplacedAndDroppedWithIt() = testApplication {
+        application { appView(config, db, verifier) }
+        memberPath(listOf("never-indexed", "3m6"), section = listOf("3m7"))
+        assertEquals(setOf("rush" to "never-indexed", "rush" to "3m6", "rush" to "3m7"), members().toSet(), "kept before they're indexed")
+        memberPath(listOf("3m6"))
+        assertEquals(listOf("rush" to "3m6"), members(), "replaced on rewrite")
+        commit(importer, Nsid.FEED_PATH, "rush", null)
+        assertEquals(emptyList(), members(), "dropped with the path")
     }
 
     @Test

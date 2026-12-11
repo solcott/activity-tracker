@@ -553,6 +553,11 @@ object Paths : BoxedLineTable("paths") {
     /** Its record's `trail` (segments/trail-attributes), AtJson-encoded and cleaned; null when nothing is known. */
     val trail = text("trail").nullable()
     /**
+     * Its record's credits for pieces of [lines] from other sources (segments/segment-paths), AtJson-encoded, only those naming pieces
+     * [lines] holds and none an earlier one names; null when none.
+     */
+    val credits = text("credits").nullable()
+    /**
      * Whether terrain covered every piece of [lines] when last sampled (segments/path-profile); false until then, and when a piece wasn't
      * covered, so tiles added later are tried again.
      */
@@ -593,6 +598,22 @@ object PathSegments : Table("path_segments") {
     val pathUri = varchar("path_uri", 512)
     val segmentUri = varchar("segment_uri", 512)
     override val primaryKey = PrimaryKey(pathUri, segmentUri)
+}
+
+/**
+ * The importer's segments a path names, in its sections or outside them (segments/segment-paths), by URI whether or not the segment is
+ * indexed yet; a named segment lies on the path once it follows it as far as any segment must. Replaced with the path, dropped with it.
+ */
+object PathMembers : Table("path_members") {
+    val pathUri = varchar("path_uri", 512)
+    val segmentUri = varchar("segment_uri", 512)
+    override val primaryKey = PrimaryKey(pathUri, segmentUri)
+}
+
+/** Run segments whose paths are worked out once again (segments/segment-paths), drained by the path-repath worker. */
+object PathRepaths : Table("path_repaths") {
+    val segmentUri = varchar("segment_uri", 512)
+    override val primaryKey = PrimaryKey(segmentUri)
 }
 
 /**

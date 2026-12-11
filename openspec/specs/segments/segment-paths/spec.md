@@ -7,7 +7,7 @@ Trails and roads as public paths that segments lie on, so athletes find a place 
 ## Requirements
 
 ### Requirement: A path is a public importer record
-A `feed.path` record SHALL hold a name, a kind (`trail` or `road`), one or more line pieces as encoded polylines, a source, a licence, an optional attribution, optionally the sport groups it is open to, optionally its sections, optionally its trail attributes (`segments/trail-attributes`), and optionally the import regions whose files list it, which only the importer reads. The AppView SHALL index paths only from the segment importer's repo and ignore a path in any other repo or in any space.
+A `feed.path` record SHALL hold a name, a kind (`trail` or `road`), one or more line pieces as encoded polylines, a source, a licence, an optional attribution, optionally the sport groups it is open to, optionally its sections, optionally the record keys of its segments outside any section, optionally its trail attributes (`segments/trail-attributes`), and optionally the import regions whose files list it, which only the importer reads. The AppView SHALL index paths only from the segment importer's repo and ignore a path in any other repo or in any space.
 
 #### Scenario: Importer's trail
 - **WHEN** the segment importer publishes a `feed.path` of kind `trail` named "Long Trail"
@@ -75,7 +75,7 @@ A stretch SHALL count only for the paths nearest it, within 5 m of the nearest. 
 
 ### Requirement: An imported segment lies only on the paths it nearly all follows
 
-A segment in the segment importer's repo SHALL lie on a path only when the stretches of its line that follow the path add up to at least 90% of its length, so an imported segment is listed on the trail it was cut from and on trails sharing its tread, not on trails it only crosses or runs along for part of its length. The one exception is a path that names its features (see "An imported segment lies on the imported path that names its features").
+A segment in the segment importer's repo SHALL lie on a path only when the stretches of its line that follow the path add up to at least 90% of its length, so an imported segment is listed on the trail it was cut from and on trails sharing its tread, not on trails it only crosses or runs along for part of its length. The exceptions are a path that names the segment (see "An imported segment lies on the imported path that names it") and a path that names its features (see "An imported segment lies on the imported path that names its features").
 
 #### Scenario: Imported segment along part of another trail
 - **WHEN** the importer's 5 km Bonneville Shoreline segment follows Clarks for 2 km
@@ -89,7 +89,7 @@ When a path names the sport groups it is open to, a segment of any other sport g
 - **THEN** it doesn't lie on Hoof N Boot Path
 
 ### Requirement: Path membership follows segments and paths
-When a segment is indexed, re-lined, deleted or changes status, and when a path is indexed, re-lined or deleted, the AppView SHALL work out again which paths each nearby segment lies on. Segments indexed before paths existed SHALL be given their paths.
+When a segment is indexed, re-lined, deleted or changes status, and when a path is indexed, re-lined or deleted, the AppView SHALL work out again which paths each nearby segment lies on. When the segments a path names change, the AppView SHALL also work out again the paths of each segment it named before or names now. Segments indexed before paths existed SHALL be given their paths.
 
 #### Scenario: New path
 - **WHEN** the importer publishes a road path under three existing athlete segments
@@ -98,6 +98,14 @@ When a segment is indexed, re-lined, deleted or changes status, and when a path 
 #### Scenario: Segment re-lined
 - **WHEN** a segment on Ann's is re-lined onto Hogback
 - **THEN** it lies on Hogback and no longer on Ann's
+
+#### Scenario: Path names a segment
+- **WHEN** the importer rewrites Peacemaker Trail so that it names "Peacemaker: Hidden Meadows → Longview", which lay on no path
+- **THEN** that segment lies on Peacemaker Trail
+
+#### Scenario: Segment indexed after its path
+- **WHEN** a path names a segment's record key before the segment is indexed, and the segment is then indexed
+- **THEN** the segment lies on the path
 
 ### Requirement: Paths don't change what a segment is
 Lying on a path SHALL NOT change a segment's status, duplicate checks, efforts, leaderboards, Mayors, names, matching or segment group.
@@ -114,7 +122,7 @@ Every segment view the AppView serves SHALL list the URIs of the paths the segme
 - **THEN** its view lists both paths
 
 ### Requirement: A path's view says what it covers for the viewer
-A path view SHALL carry the path's URI, name, kind, length, line pieces, source, licence, attribution and trail attributes, as `segments/trail-attributes` serves them. Counting only the segments on it that the viewer could get from a segment search, it SHALL also carry: their sport groups in the app's order, how many segment groups they form, and, for each sport group whose segments on it are all served one-way and that isn't alpine, the way it goes.
+A path view SHALL carry the path's URI, name, kind, length, line pieces, source, licence, attribution, its other credits (a path credits pieces from other sources) and trail attributes, as `segments/trail-attributes` serves them. Counting only the segments on it that the viewer could get from a segment search, it SHALL also carry: their sport groups in the app's order, how many segment groups they form, and, for each sport group whose segments on it are all served one-way and that isn't alpine, the way it goes.
 
 #### Scenario: Multi-use trail
 - **WHEN** a viewer gets the view of Ann's, which holds ride, run and hike segments in 3 segment groups
@@ -135,6 +143,10 @@ A path view SHALL carry the path's URI, name, kind, length, line pieces, source,
 #### Scenario: Path view with attributes
 - **WHEN** a viewer gets the view of a path whose record's `trail` holds `surfaces` of 100% `gravel`
 - **THEN** the view carries that surface
+
+#### Scenario: Path view with another source's pieces
+- **WHEN** a viewer gets the view of Beck Hollow Trail, an OSM path whose third piece is credited to the Forest Service
+- **THEN** the view credits OpenStreetMap as its source and lists the Forest Service's credit for piece 3 in its credits
 
 ### Requirement: A path can be looked up with its segments
 `feed.getPath` SHALL return a path's view, every segment on it that the viewer could get from a segment search, as segment views, and the path's sections that hold any of those segments. It SHALL answer `NotFound` for a path that isn't indexed. `feed.getPaths` SHALL return the views of up to 25 given paths, leaving out those not indexed.
@@ -231,7 +243,8 @@ In `feed.getPath`, each section SHALL hold its name and the URIs of its segments
 ### Requirement: An imported segment lies on the imported path that names its features
 A segment in the segment importer's repo SHALL also lie on a path in that repo when all of these hold:
 - the segment names at least one mapped feature (`features`);
-- every feature it names is among the path's `features`;
+- every feature it names is among the path's `features`, or among the `features` of another path near the segment that the segment follows for some stretch, whichever sport groups that other path is open to;
+- at least one feature it names is among the path's `features`;
 - the path is open to the segment's sport group;
 - the segment follows the path as far as any segment must (a quarter of its length or 1 km, whichever is shorter).
 
@@ -247,9 +260,69 @@ A segment in the segment importer's repo SHALL also lie on a path in that repo w
 - **WHEN** a rider's segment follows Rush Trail for 85% of its length
 - **THEN** it lies on Rush Trail by the quarter-length rule, as before, and features don't apply to it
 
+#### Scenario: Junction end along a neighbouring trail
+- **WHEN** the importer's 600 m ride segment "Peacemaker: Hidden Meadows → Longview" names `us-ut-draper:TC_133`, `us-ut-ugrc:{efdcf39d…}` and `us-ut-ugrc:{c9b51423…}`, Peacemaker Trail names the first two, and the segment's first 120 m follow Hidden Meadows Foot Path, which names the third and is open to run and hike only, and its other 480 m follow Peacemaker Trail
+- **THEN** the segment lies on Peacemaker Trail and not on Hidden Meadows Foot Path
+
+#### Scenario: A feature no path it follows names
+- **WHEN** an imported segment names a feature that neither the path nor any other path it follows names
+- **THEN** it doesn't lie on the path by its features
+
 ### Requirement: An imported segment's other paths
 A segment in the segment importer's repo SHALL lie on its other paths by the 90% rule. Which paths it lies on SHALL be recomputed whenever the segment or the path is indexed, as path membership is.
 
 #### Scenario: A segment with no features
 - **WHEN** an imported OSM segment names no features and follows a path for 89% of its length
 - **THEN** it doesn't lie on that path
+
+### Requirement: A path credits pieces from other sources
+A `feed.path` record MAY hold credits: each naming one or more of its line pieces by their position in its lines, counted from 0, with the source, licence and optional attribution of those pieces' data. A piece no credit names SHALL be credited to the record's own source, licence and attribution, so a record with no credits reads as before. The AppView SHALL index a path's credits with it, keeping only credits whose pieces are all positions in its lines and that name no piece another credit already names, and dropping any other credit alone, never the path. It SHALL replace them when the path is rewritten and drop them with it.
+
+#### Scenario: Credits indexed
+- **WHEN** the segment importer publishes a path of four pieces whose credits name piece 3 as the Forest Service's under its licence
+- **THEN** the AppView indexes the path with that credit
+
+#### Scenario: A credit naming a piece the path lacks
+- **WHEN** a path of two pieces holds a credit naming piece 5
+- **THEN** the AppView indexes the path without that credit
+
+#### Scenario: Old record
+- **WHEN** a path record holds no credits
+- **THEN** every piece is credited to the record's own source, licence and attribution, as before
+
+### Requirement: A path names its segments outside sections
+A path's `segments` SHALL hold record keys of `feed.segment` records in the segment importer's repo that lie on it outside any section. A record key naming no indexed segment SHALL be ignored until such a segment is indexed. The AppView SHALL replace a path's named segments whenever the path is indexed again, and drop them with the path. A record without `segments` SHALL name no segments outside sections.
+
+#### Scenario: Unsectioned members
+- **WHEN** the importer publishes Peacemaker Trail with `segments` holding the record keys of its six Hidden Meadows ↔ Longview segments
+- **THEN** the AppView holds those six as named by Peacemaker Trail
+
+#### Scenario: Named segments refreshed
+- **WHEN** the importer rewrites Peacemaker Trail without one of those keys
+- **THEN** the AppView no longer holds that segment as named by Peacemaker Trail
+
+### Requirement: An imported segment lies on the imported path that names it
+A segment in the segment importer's repo SHALL lie on a path in that repo that names it, in a section or in `segments`, when the path is open to the segment's sport group and the segment follows the path as far as any segment must (a quarter of its length or 1 km, whichever is shorter), counting only the stretches nearest the path.
+
+#### Scenario: Cut from an agency trail folded into an OSM path
+- **WHEN** Peacemaker Trail names the 600 m "Peacemaker: Hidden Meadows → Longview", whose last 480 m follow it
+- **THEN** the segment lies on Peacemaker Trail
+
+#### Scenario: Named but far away
+- **WHEN** a path names a segment that follows it for 40 m of its 2 km
+- **THEN** the segment doesn't lie on that path
+
+#### Scenario: Named but closed to its sport
+- **WHEN** Hidden Meadows Foot Path, open to run and hike only, names a ride segment
+- **THEN** the ride segment doesn't lie on it
+
+#### Scenario: Named in a section
+- **WHEN** Rush Trail's section "Through the Trees Trail" names a segment that follows Rush Trail for 70% of its length
+- **THEN** the segment lies on Rush Trail and is served in that section
+
+### Requirement: Imported segments are repathed once under the new rules
+When the AppView first runs with the rules for named segments and excused features, it SHALL work out once again which paths each live segment in the importer's repo lies on.
+
+#### Scenario: Existing loose segment
+- **WHEN** an AppView holding "Peacemaker: Hidden Meadows → Longview" on no path is upgraded
+- **THEN** after the one-off repath the segment lies on Peacemaker Trail

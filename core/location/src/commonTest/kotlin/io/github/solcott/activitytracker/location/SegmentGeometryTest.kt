@@ -290,6 +290,30 @@ class SegmentGeometryTest {
     }
 
     @Test
+    fun preparedLinesGiveThePlainLinesAnswers() {
+        val lines =
+            listOf(
+                line(climb),
+                line(climb, spacing = 7.0) { i -> 10.0 + 2.0 * sin(i * 7.0 / 40.0) - 12.0 * sin(i * 7.0 / 300.0) },
+                line(climb).reversed(),
+                line(climb + (900.0 to 4400.0)),
+                line(climb) { 50.0 },
+                line(climb, spacing = 9.0) { 25.0 },
+                line(listOf(0.0 to 0.0, 0.0 to 0.0)),
+                listOf(line(climb).first()),
+            )
+        // One prepared line each, reused across every comparison, as the importer's dedup reuses them.
+        val prepared = lines.map { SegmentGeometry.DuplicateLine(it) }
+        for (i in lines.indices) for (j in lines.indices) {
+            assertEquals(
+                SegmentGeometry.duplicates(lines[i], lines[j]),
+                SegmentGeometry.duplicates(prepared[i], prepared[j]),
+                "lines $i and $j",
+            )
+        }
+    }
+
+    @Test
     fun headingsNameCardinalDirectionsAndLoops() {
         assertEquals(SegmentHeading.Northbound, SegmentHeading.of(line(listOf(0.0 to 0.0, 100.0 to 2000.0))))
         assertEquals(SegmentHeading.Westbound, SegmentHeading.of(line(listOf(0.0 to 0.0, -2000.0 to 100.0))))

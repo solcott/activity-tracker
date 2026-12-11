@@ -5,6 +5,17 @@
             <pattern>%-5level %logger{20} - %msg%n</pattern>
         </encoder>
     </appender>
+    <!-- How far a long command has got (ImportProgress), with the time of day so a line's rate can be checked against the clock. -->
+    <appender name="PROGRESS" class="ch.qos.logback.core.ConsoleAppender">
+        <target>System.err</target>
+        <encoder>
+            <pattern>%d{h:mm:ss a} %msg%n</pattern>
+        </encoder>
+    </appender>
+    <!-- SEGMENT_IMPORTER_LOG=debug for more frequent progress and per-step detail, warn to turn progress off. -->
+    <logger name="segmentimporter.progress" level="${SEGMENT_IMPORTER_LOG:-INFO}" additivity="false">
+        <appender-ref ref="PROGRESS"/>
+    </logger>
     <root level="WARN">
         <appender-ref ref="STDERR"/>
     </root>

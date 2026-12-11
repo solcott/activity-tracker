@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "A trail or a road that segments lie on (segments/segment-paths): public, published only by the segment importer, and indexed only from its repo. Pure grouping: the AppView works out which segments lie on it from their lines, and lying on a path changes nothing about a segment. Not bound by segment lengths. Keyed by the importer's stable path id.",
+      "description": "A trail or a road that segments lie on (segments/segment-paths): public, published only by the segment importer, and indexed only from its repo. Pure grouping: the AppView works out which segments lie on it from their lines and from the segments it names (its sections and segments), and lying on a path changes nothing about a segment. Not bound by segment lengths. Keyed by the importer's stable path id.",
       "key": "any",
       "record": {
         "type": "object",
@@ -40,6 +40,18 @@
             "maxLength": 64,
             "items": { "type": "ref", "ref": "#section" },
             "description": "The sections of the path's trail family that its imported segments are named after (segments/segment-paths), in the order the Trail page lists them by. A segment is in the first section naming it. Absent means none."
+          },
+          "segments": {
+            "type": "array",
+            "maxLength": 1000,
+            "items": { "type": "string", "format": "record-key" },
+            "description": "Record keys of the segment importer's feed.segment records on the path outside any section (segments/segment-paths): a segment named here or in a section lies on the path once it follows it for a quarter of its length or 1 km. A key naming no indexed segment is ignored. Absent means none."
+          },
+          "credits": {
+            "type": "array",
+            "maxLength": 64,
+            "items": { "type": "ref", "ref": "#credit" },
+            "description": "Credits for line pieces whose data came from another source than the record's own (segments/segment-paths), such as an agency's stretch of a trail OSM maps only in part. A piece no credit names is credited to the record's source, license and attribution. Absent means none."
           },
           "features": { "type": "array", "maxLength": 256, "items": { "type": "string", "maxLength": 128 }, "description": "As feed.segment#features: the mapped datasets' features the path lies along (segments/official-trail-status). Honoured only for the segment importer's records." },
           "description": { "type": "ref", "ref": "#officialText", "description": "Its land manager's own description of the trail (segments/path-media): plain text from a mapped dataset whose licence covers it. Honoured only for the segment importer's records." },
@@ -92,6 +104,23 @@
           "ref": "#officialPhoto",
           "description": "The land manager's photo of this section, its alt text the section's name (segments/path-media). Absent when none."
         }
+      }
+    },
+    "credit": {
+      "type": "object",
+      "description": "Whose data some of a path's line pieces are (segments/segment-paths).",
+      "required": ["pieces", "source", "license"],
+      "properties": {
+        "pieces": {
+          "type": "array",
+          "minLength": 1,
+          "maxLength": 64,
+          "items": { "type": "integer", "minimum": 0 },
+          "description": "Positions in the path's lines, counted from 0. A credit naming a position the lines lack, or a piece an earlier credit names, is ignored."
+        },
+        "source": { "type": "ref", "ref": "app.activitytracker.feed.defs#segmentSource", "description": "Where those pieces came from, as the record's source." },
+        "license": { "type": "string", "maxLength": 64, "description": "The licence of those pieces' data, as an SPDX identifier such as CC-BY-4.0." },
+        "attribution": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "Who to credit for those pieces' data, as the record's attribution." }
       }
     }
   }
