@@ -13,6 +13,12 @@ import kotlin.time.Duration.Companion.days
 internal enum class VisitRule {
     /** By the activity's entry: the first position of its segment track's first piece, within the site's radius. */
     ENTRY,
+
+    /**
+     * By the track's closest approach (sites/summits): every site whose centre comes within its radius of the line between consecutive
+     * positions of any piece, one visit per site, at the first time the track came that close.
+     */
+    APPROACH,
 }
 
 /**
@@ -59,7 +65,50 @@ internal object SiteKinds {
             athletesCreate = true,
         )
 
-    private val settings = listOf(DIVE).associateBy { it.kind }
+    /** The outdoor travel that may reach a summit or pass (sites/summits). */
+    private val SUMMIT_SPORTS =
+        setOf(
+            Sport.HIKE,
+            Sport.RUN,
+            Sport.WALK,
+            Sport.RUCKING,
+            Sport.MOUNTAINEERING,
+            Sport.SNOWSHOE,
+            Sport.SKI,
+            Sport.SNOWBOARD,
+            Sport.XC_SKI,
+            Sport.RIDE,
+            Sport.HANDCYCLE,
+            Sport.CLIMB,
+            Sport.EXPEDITION,
+            Sport.ADVENTURE_RACE,
+            Sport.ORIENTEERING,
+        )
+
+    /** Sub-sports of [SUMMIT_SPORTS] that go nowhere. */
+    private val INDOOR_SUB_SPORTS = setOf(SubSport.TREADMILL, SubSport.INDOOR, SubSport.INDOOR_TRACK, SubSport.VIRTUAL)
+
+    /**
+     * A summit (sites/summits): 10 to 100 m (30 by default), a 100 m duplicate distance, the matcher's count of athletes to become active,
+     * 180 days to archive, outdoor travel by closest approach, and only the importer publishes them.
+     */
+    val SUMMIT =
+        SiteKindSettings(
+            kind = SiteKind.SUMMIT,
+            radius = requireNotNull(SiteKind.radiusOf(SiteKind.SUMMIT)),
+            duplicateMeters = 100,
+            activeAthletes = null,
+            archiveAfter = 180.days,
+            sports = SUMMIT_SPORTS,
+            excludedSubSports = INDOOR_SUB_SPORTS,
+            rule = VisitRule.APPROACH,
+            athletesCreate = false,
+        )
+
+    /** A pass: as [SUMMIT], with a 50 m duplicate distance. */
+    val PASS = SUMMIT.copy(kind = SiteKind.PASS, radius = requireNotNull(SiteKind.radiusOf(SiteKind.PASS)), duplicateMeters = 50)
+
+    private val settings = listOf(DIVE, SUMMIT, PASS).associateBy { it.kind }
 
     val all: List<SiteKindSettings> = SiteKind.known.map { requireNotNull(settings[it]) { "no settings for the site kind $it" } }
 
@@ -73,4 +122,7 @@ internal object SiteKinds {
 
     /** The kinds whose sites an activity of [sport] and [subSport] may visit; empty when none. */
     fun visitedBy(sport: String, subSport: String?): List<String> = all.filter { it.visitedBy(sport, subSport) }.map { it.kind }
+
+    /** The kinds visited by [rule]. */
+    fun ruledBy(rule: VisitRule): List<String> = all.filter { it.rule == rule }.map { it.kind }
 }

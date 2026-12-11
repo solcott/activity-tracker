@@ -676,6 +676,8 @@ object Sites : Table("sites") {
     val kind = varchar("kind", 32)
     /** The collection the record was read from: `feed.site`, or a `feed.diveSite` not yet moved (sites/site-moves). */
     val collection = varchar("collection", 128)
+    /** The record's elevation in whole metres, for a summit or pass (sites/summits); null otherwise or when unknown. */
+    val elevationM = integer("elevation_m").nullable()
     override val primaryKey = PrimaryKey(uri)
 }
 
@@ -728,7 +730,9 @@ object SiteVisits : Table("site_visits"), ActivityTierRow {
      * is its own [visibility].
      */
     val diveTier = varchar("dive_tier", 16)
-    override val primaryKey = PrimaryKey(activityUri)
+    /** Seconds into the track when a summit or pass was first reached (sites/summits); null for a visit by entry, a dive's. */
+    val reachedS = long("reached_s").nullable()
+    override val primaryKey = PrimaryKey(activityUri, siteUri)
 }
 
 /** The cells each usable segment track's pieces pass through, written when it's matched. Dropped with the track. */

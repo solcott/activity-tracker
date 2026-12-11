@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.appview.db.inWindow
 import io.github.solcott.activitytracker.appview.db.onBoardsByConsent
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.SiteKinds
+import io.github.solcott.activitytracker.appview.index.VisitRule
 import io.github.solcott.activitytracker.appview.index.movedSiteUri
 import io.github.solcott.activitytracker.appview.index.resolveHandoff
 import io.github.solcott.activitytracker.appview.index.siteDuplicatesOf
@@ -54,11 +55,15 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentCandidateCheck
 import io.github.solcott.activitytracker.lexicon.app.SegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
+import io.github.solcott.activitytracker.lexicon.app.SiteReach
 import io.github.solcott.activitytracker.lexicon.app.SiteRegularEntry
 import io.github.solcott.activitytracker.lexicon.app.SiteView
 import io.github.solcott.activitytracker.lexicon.app.SiteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SiteViewerState
+import io.github.solcott.activitytracker.lexicon.app.SiteViewerVisits
+import io.github.solcott.activitytracker.lexicon.app.SiteVisitCounts
 import io.github.solcott.activitytracker.lexicon.app.asDiveSite
+import io.github.solcott.activitytracker.lexicon.app.showsElevation
 import io.github.solcott.activitytracker.location.medianOfLongs
 import io.github.solcott.activitytracker.location.pointE7
 import kotlin.time.Clock
@@ -70,6 +75,7 @@ import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.count
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.like
 import org.jetbrains.exposed.v1.core.lowerCase
@@ -103,16 +109,53 @@ class SiteViews(
         val uri = asked.takeIf(::siteIndexed) ?: resolveHandoff(asked, ::siteIndexed) ?: asked
         val row =
             Sites.selectAll().where { (Sites.uri eq uri) and SitePlace.servedTo(viewer) and knownKinds() }.firstOrNull() ?: throw notFound()
+        val logged = SiteKind.showsElevation(row[Sites.kind])
         val state = viewer?.let {
             SiteViewerState(
                 canProposeName = mayPropose(uri, it.value, clock.now().toEpochMilliseconds(), names),
                 canVoteOnNames = ridersAmong(uri, listOf(it.value)).isNotEmpty(),
+                visits = if (logged) viewerVisits(uri, it) else null,
             )
         }
         GetSite.Output(
             siteViews(listOf(row), avatars)
                 .single()
-                .copy(nameHistory = nameHistory(viewer, uri, avatars), nameProposals = nameProposals(viewer, uri, avatars), viewer = state),
+                .copy(
+                    nameHistory = nameHistory(viewer, uri, avatars),
+                    nameProposals = nameProposals(viewer, uri, avatars),
+                    viewer = state,
+                    visitCounts = if (logged && row[Sites.status] == SegmentStatus.ACTIVE) visitCounts(viewer, uri) else null,
+                ),
+        )
+    }
+
+    /**
+     * A summit's or pass's visits that [viewer] may see, counted as its Regulars board counts them (sites/summits): every one, this
+     * calendar year's, and distinct athletes.
+     */
+    private fun JdbcTransaction.visitCounts(viewer: Did?, site: String): SiteVisitCounts {
+        val year = "${clock.todayUtc().year}-01-01"
+        val counted = regularVisits(viewer, site, since = null, until = null, following = false)
+        fun count(extra: Op<Boolean>? = null) =
+            regularsRows().select(SiteVisits.activityUri).where { extra?.let { counted and it } ?: counted }.count().toInt()
+        val athletes = regularsRows().select(SiteVisits.authorDid).where { counted }.withDistinct().count().toInt()
+        return SiteVisitCounts(visits = count(), thisYear = count(SiteVisits.startedOn greaterEq year), athletes = athletes)
+    }
+
+    /** [viewer]'s own summit log at [site]: every visit of theirs, which they may always see; null without one. */
+    private fun JdbcTransaction.viewerVisits(site: String, viewer: Did): SiteViewerVisits? {
+        val dates =
+            SiteVisits.select(SiteVisits.startedOn)
+                .where { (SiteVisits.siteUri eq site) and (SiteVisits.authorDid eq viewer.value) }
+                .map { it[SiteVisits.startedOn] }
+                .sorted()
+        if (dates.isEmpty()) return null
+        val year = "${clock.todayUtc().year}-01-01"
+        return SiteViewerVisits(
+            count = dates.size,
+            firstOn = dates.first(),
+            latestOn = dates.last(),
+            firstThisYearOn = dates.firstOrNull { it >= year },
         )
     }
 
@@ -370,10 +413,13 @@ class SiteViews(
             followedOrOwn(SiteVisits.authorDid, viewer, following)
     }
 
+    /** The rows a Regulars board counts over: visits with their activity and segment track. */
+    private fun regularsRows() = visitsWithActivities().join(SegmentTracks, JoinType.INNER, SiteVisits.trackUri, SegmentTracks.uri)
+
     /** The Regulars board: each athlete's [VISITS] on a segment track, reached on their [REACHED] date. */
     private val regularsBoard =
         CountBoard(
-            { visitsWithActivities().join(SegmentTracks, JoinType.INNER, SiteVisits.trackUri, SegmentTracks.uri) },
+            ::regularsRows,
             SiteVisits.authorDid,
             VISITS,
             REACHED,
@@ -457,15 +503,41 @@ private object DiveTierOfVisits : ActivityTierRow {
     override val activityUri = SiteVisits.activityUri
 }
 
-/** Each of [activities]' visited site that [viewer] may see the visit to, as a brief view (`activityView.site`). */
-internal fun JdbcTransaction.sitesOf(activities: List<String>, viewer: Did?): Map<String, SiteViewBasic> {
+/**
+ * The sites an activity visited that the viewer may see the visits to: the one its entry visited ([VisitRule.ENTRY], `activityView.site`),
+ * and the summits and passes it reached in order ([VisitRule.APPROACH], `activityView.sitesReached`, sites/summits).
+ */
+internal data class VisitedSites(val entry: SiteViewBasic?, val reached: List<SiteReach>)
+
+/** Each of [activities]' visited sites ([VisitedSites]) that [viewer] may see the visits to. */
+internal fun JdbcTransaction.sitesOf(activities: List<String>, viewer: Did?): Map<String, VisitedSites> {
     if (activities.isEmpty()) return emptyMap()
     return visitsWithActivities()
         .join(Sites, JoinType.INNER, SiteVisits.siteUri, Sites.uri)
-        .select(SiteVisits.activityUri, Sites.uri, Sites.kind, Sites.currentName, Sites.status)
+        .select(SiteVisits.activityUri, SiteVisits.reachedS, Sites.uri, Sites.kind, Sites.currentName, Sites.status, Sites.elevationM)
         .where { (SiteVisits.activityUri inList activities) and visitsVisibleTo(viewer) }
-        .associate { it[SiteVisits.activityUri] to it.siteViewBasic() }
+        .groupBy { it[SiteVisits.activityUri] }
+        .mapValues { (_, rows) ->
+            // A visit to a site of a kind this build doesn't know is served as neither.
+            val rule = { row: ResultRow -> SiteKinds.of(row[Sites.kind])?.rule }
+            val reached = rows.filter { rule(it) == VisitRule.APPROACH }
+            val entry = rows.filter { rule(it) == VisitRule.ENTRY }
+            VisitedSites(
+                entry = entry.firstOrNull()?.siteViewBasic(),
+                reached =
+                    reached.sortedWith(compareBy({ it[SiteVisits.reachedS] ?: 0 }, { it[Sites.uri] })).take(MAX_SITES_REACHED).map {
+                        SiteReach(
+                            it.siteViewBasic(),
+                            reachedAfter = (it[SiteVisits.reachedS] ?: 0L).toInt(),
+                            elevation = it[Sites.elevationM],
+                        )
+                    },
+            )
+        }
 }
+
+/** The most summits and passes an activity view lists, the first reached: the lexicon's `activityView.sitesReached` maxLength. */
+private const val MAX_SITES_REACHED = 50
 
 /** A site row as a brief view. */
 internal fun ResultRow.siteViewBasic(): SiteViewBasic =
@@ -479,7 +551,8 @@ internal fun SiteViewBasic.asDiveSiteBasic(): DiveSiteViewBasic? =
     if (kind == SiteKind.DIVE) DiveSiteViewBasic(uri, name = name, status = status) else null
 
 /** [view] with the [site] its activity visited, and the same site as the dive-named `diveSite` released apps read. */
-internal fun ActivityView.withSite(site: SiteViewBasic?): ActivityView = copy(site = site, diveSite = site?.asDiveSiteBasic())
+internal fun ActivityView.withSite(sites: VisitedSites?): ActivityView =
+    copy(site = sites?.entry, diveSite = sites?.entry?.asDiveSiteBasic(), sitesReached = sites?.reached?.takeIf { it.isNotEmpty() })
 
 /** A page of the activity rows of [site]'s visits [viewer] may see, newest first, keyed on (started_at, uri). */
 internal fun JdbcTransaction.siteVisitRows(viewer: Did?, site: String, limit: Int, cursor: String?): List<ResultRow> =
