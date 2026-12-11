@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.app.fixtures.Fixed
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ClubKind
@@ -17,6 +18,8 @@ import io.github.solcott.activitytracker.lexicon.app.ClubTrailKind
 import io.github.solcott.activitytracker.lexicon.app.ClubTrailView
 import io.github.solcott.activitytracker.lexicon.app.ClubViewerState
 import io.github.solcott.activitytracker.lexicon.app.OfficialTrailState
+import io.github.solcott.activitytracker.lexicon.app.OrganizationKind
+import io.github.solcott.activitytracker.lexicon.app.OrganizationView
 import io.github.solcott.activitytracker.lexicon.app.StewardStatus
 import io.github.solcott.activitytracker.lexicon.app.TrailCondition
 import io.github.solcott.activitytracker.lexicon.app.TrailNoticeView
@@ -25,6 +28,7 @@ import io.github.solcott.dataresult.DataError
 import io.github.solcott.uistate.ContentState
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.LocalDate
@@ -56,7 +60,19 @@ object ClubStewardSamples {
                 "noDomain" to StewardshipSection(handle = "lonepeak.example.com"),
                 "verified" to verified(),
                 "waiting" to verified(stewardship(ClubStewardshipState.WAITING)),
-                "approved" to verified(stewardship(ClubStewardshipState.APPROVED, trails = 14)),
+                "approved" to
+                    verified(stewardship(ClubStewardshipState.APPROVED, trails = 14))
+                        .copy(
+                            staffOf =
+                                OrganizationView(
+                                    did = Did("did:plc:slcoparks"),
+                                    handle = Handle("slco.gov"),
+                                    kind = OrganizationKind.LAND_MANAGER,
+                                    displayName = "Salt Lake County Parks",
+                                    domain = Handle("slco.gov"),
+                                    organizationClass = "government",
+                                ),
+                        ),
                 "lapsing" to verified(stewardship(ClubStewardshipState.LAPSING, trails = 14)),
                 "lapsed" to StewardshipSection(handle = DOMAIN, stewardship = stewardship(ClubStewardshipState.LAPSED)),
                 "rejected" to verified(stewardship(ClubStewardshipState.REJECTED)),
@@ -114,6 +130,18 @@ object StewardshipApplicationSamples {
                 "submitting" to filled.copy(submitting = true),
                 "needsSignIn" to filled.copy(needsClubSignIn = true),
                 "failed" to filled.copy(error = UiError(UiError.Kind.ApplyToSteward, DataError.Network)),
+                "landManager" to
+                    filled.copy(
+                        clubName = "SLCo Parks Trails",
+                        landManager = true,
+                        jurisdiction = textFieldStateOf("Salt Lake County"),
+                        jurisdictionFits = true,
+                        about = textFieldStateOf("Salt Lake County Parks & Recreation's trail crew, posting for the county."),
+                        relationship = textFieldStateOf("The county manages these trails directly."),
+                        contact = textFieldStateOf("trails@slco.gov"),
+                        picked = persistentListOf(),
+                        area = null,
+                    ),
             )
 }
 
@@ -163,7 +191,8 @@ object ClubTrailsSamples {
             updatedAt = Fixed.NOW - 2.days,
         )
 
-    private val trails =
+    /** Our trails as the AppView serves them; an organization's page shows the same club's (clubs/organization-accounts). */
+    internal val trails =
         persistentListOf(
             trail("clark", "Clark's Trail", closedUntil = Fixed.NOW + 12.days, notice = "Reroute around the slide. Use Ghost Falls."),
             trail("bridge", "Bridge approach", closed = true),
@@ -172,6 +201,10 @@ object ClubTrailsSamples {
         )
 
     private val groups = ClubTrailGroups.of(trails, Fixed.NOW, zone)
+
+    /** The rows an organization's page lists as its latest updates. */
+    val latestRows: ImmutableList<ClubTrailRow>
+        get() = trails.map { ClubStewardTexts.row(it, Fixed.NOW, zone) }.toImmutableList()
 
     private fun onTrails(roles: List<String>, content: ContentState<ClubTrailGroups> = ContentStates.loaded(groups)) =
         stewardClub.let { club ->

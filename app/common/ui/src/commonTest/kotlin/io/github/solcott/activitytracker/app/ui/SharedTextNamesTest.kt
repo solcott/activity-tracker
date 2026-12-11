@@ -90,6 +90,7 @@ import io.github.solcott.activitytracker.lexicon.app.Gender
 import io.github.solcott.activitytracker.lexicon.app.GoalMet
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardScope
 import io.github.solcott.activitytracker.lexicon.app.NotRanked
+import io.github.solcott.activitytracker.lexicon.app.OrganizationClass
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewBasic
@@ -178,7 +179,8 @@ class SharedTextNamesTest {
                 listOf(CreatePlaceTexts.nameTitle, CreatePlaceTexts.unnamed, CreatePlaceTexts.visibilityTitle, CreatePlaceTexts.limitLine) +
                 listOf(false, true).map(CreatePlaceTexts::publish) +
                 listOf(false, true).flatMap { touch -> listOf(false, true).map { MapBrowseTexts.rowAction(it, touch) } } +
-                listOf(DomainText.badge("drapertrails.org"), DomainText.description("drapertrails.org")) +
+                listOf(DomainText.badge("drapertrails.org", null), DomainText.description("drapertrails.org", null)) +
+                OrganizationClass.all.flatMap { listOf(DomainText.badge("slco.gov", it), DomainText.description("slco.gov", it)) } +
                 // The string an unknown sensor falls back to.
                 (LabelText.sensorType("unknown") as AppText.Named).fallback!!
         assertAllExist(texts)

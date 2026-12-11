@@ -1,0 +1,72 @@
+package io.github.solcott.activitytracker.app.text
+
+import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.Handle
+import io.github.solcott.activitytracker.lexicon.app.GrantRole
+import io.github.solcott.activitytracker.lexicon.app.OrganizationClass
+import io.github.solcott.activitytracker.lexicon.app.OrganizationGrant
+import io.github.solcott.activitytracker.lexicon.app.OrganizationKind
+import io.github.solcott.activitytracker.lexicon.app.OrganizationView
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** What organizations' badges, kinds, grants and links say (clubs/organization-accounts). */
+class OrganizationTextsTest {
+    private val county =
+        OrganizationView(
+            Did("did:plc:slco"),
+            handle = Handle("slco.gov"),
+            kind = OrganizationKind.LAND_MANAGER,
+            displayName = "Salt Lake County",
+        )
+
+    @Test
+    fun aBadgeAddsItsClassOnlyForAKnownOne() {
+        assertEquals(
+            AppText.dotted(AppText.written("slco.gov"), AppText.named("org_class_government")),
+            DomainText.badge("slco.gov", OrganizationClass.GOVERNMENT),
+        )
+        assertEquals(
+            AppText.named("domain_badge_description_class", AppText.written("slco.gov"), AppText.named("org_class_government")),
+            DomainText.description("slco.gov", OrganizationClass.GOVERNMENT),
+        )
+        assertEquals(AppText.written("draper.ut.us"), DomainText.badge("draper.ut.us", null))
+        assertEquals(AppText.written("draper.ut.us"), DomainText.badge("draper.ut.us", "tribal"))
+    }
+
+    @Test
+    fun anUnknownKindReadsAsATrailOrganization() {
+        assertEquals(AppText.named("org_kind_land_manager"), OrganizationTexts.kind(OrganizationKind.LAND_MANAGER))
+        assertEquals(AppText.named("org_kind_trail_organization"), OrganizationTexts.kind(OrganizationKind.TRAIL_ORGANIZATION))
+        assertEquals(AppText.named("org_kind_trail_organization"), OrganizationTexts.kind("brand"))
+    }
+
+    @Test
+    fun aLinkedClubIsStaffOfTheOrganizationByNameElseHandle() {
+        assertEquals(AppText.named("org_staff_of", AppText.written("Salt Lake County")), OrganizationTexts.staffOf(county))
+        assertEquals(AppText.named("org_staff_of", AppText.written("slco.gov")), OrganizationTexts.staffOf(county.copy(displayName = null)))
+    }
+
+    @Test
+    fun aGrantNamesItsJurisdictionAndTrailCount() {
+        val manager = OrganizationGrant(GrantRole.LAND_MANAGER, trailCount = 212, boundaryName = "Salt Lake County")
+        assertEquals(
+            AppText.dotted(
+                AppText.named("org_land_manager_for", AppText.written("Salt Lake County")),
+                AppText.count("steward_trails_count", 212),
+            ),
+            OrganizationTexts.grant(manager, "Salt Lake County Parks"),
+        )
+        assertEquals(
+            AppText.dotted(
+                AppText.named("org_land_manager_for", AppText.written("Salt Lake County Parks")),
+                AppText.count("steward_trails_count", 212),
+            ),
+            OrganizationTexts.grant(manager.copy(boundaryName = null), "Salt Lake County Parks"),
+        )
+        assertEquals(
+            AppText.dotted(AppText.named("org_trail_steward"), AppText.count("steward_trails_count", 14)),
+            OrganizationTexts.grant(OrganizationGrant(GrantRole.STEWARD, trailCount = 14), "Draper Trail Alliance"),
+        )
+    }
+}

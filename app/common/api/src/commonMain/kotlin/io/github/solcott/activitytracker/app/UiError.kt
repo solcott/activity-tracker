@@ -125,6 +125,10 @@ data class UiError(val kind: Kind, val reason: DataError? = null) {
         SaveClubFeedChoice,
         SaveClubStatsChoice,
         SaveClubListingChoice,
+        /** Settings → Organization (clubs/organization-accounts): reading the account's declaration, saving it, and ending it. */
+        LoadOrganization,
+        SaveOrganization,
+        Undeclare,
         LoadJoinRequests,
         AnswerJoinRequest,
         ChangeClubRole,

@@ -121,6 +121,8 @@ import io.github.solcott.activitytracker.app.segment.TrailReportSamples
 import io.github.solcott.activitytracker.app.segment.TrailReportsUi
 import io.github.solcott.activitytracker.app.settings.ClubsSettingsSamples
 import io.github.solcott.activitytracker.app.settings.ClubsSettingsUi
+import io.github.solcott.activitytracker.app.settings.OrganizationSettingsSamples
+import io.github.solcott.activitytracker.app.settings.OrganizationSettingsUi
 import io.github.solcott.activitytracker.app.settings.PrivacyZonesSamples
 import io.github.solcott.activitytracker.app.settings.PrivacyZonesUi
 import io.github.solcott.activitytracker.app.settings.SportZonesSamples
@@ -231,6 +233,7 @@ class ContentLoadingConformanceTest {
             entry({ EditGearCollectionSamples.all }, null) { EditGearCollectionUi(it) },
             entry({ IgnoredSensorsSamples.all }, "Serial …2071") { IgnoredSensorsUi(it) },
             entry({ ClubsSettingsSamples.all }, "Wasatch Gravel Collective") { ClubsSettingsUi(it) },
+            entry({ OrganizationSettingsSamples.all }, "SLCo Parks Trails") { OrganizationSettingsUi(it) },
             entry({ UploadsSamples.all }, "Evening Run") { UploadsUi(it) },
             entry({ GoalsSamples.all }, "Run 40 km a week") { GoalsUi(it) },
             entry({ GoalDetailSamples.all }, "Run 40 km a week") { GoalDetailUi(it) },

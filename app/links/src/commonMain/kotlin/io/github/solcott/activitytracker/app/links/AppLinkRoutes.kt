@@ -70,6 +70,7 @@ import io.github.solcott.activitytracker.app.settings.ActivityDefaultsScreen
 import io.github.solcott.activitytracker.app.settings.ClubsSettingsScreen
 import io.github.solcott.activitytracker.app.settings.LeaveScreen
 import io.github.solcott.activitytracker.app.settings.LeftElsewhereScreen
+import io.github.solcott.activitytracker.app.settings.OrganizationSettingsScreen
 import io.github.solcott.activitytracker.app.settings.PrivacyZonesScreen
 import io.github.solcott.activitytracker.app.settings.SegmentsAndGroupsScreen
 import io.github.solcott.activitytracker.app.settings.SettingsScreen
@@ -303,6 +304,7 @@ object AppLinkRoutes {
             PrivacyZonesScreen -> AppLink.of(SETTINGS, PRIVACY_ZONES)
             SegmentsAndGroupsScreen -> AppLink.of(SETTINGS, SEGMENTS_AND_GROUPS)
             ClubsSettingsScreen -> AppLink.of(SETTINGS, SETTINGS_CLUBS)
+            OrganizationSettingsScreen -> AppLink.of(SETTINGS, SETTINGS_ORGANIZATION)
             SensorsScreen -> AppLink.of(SETTINGS, SENSORS)
             ModerationScreen -> AppLink.of(SETTINGS, MODERATION)
             is BlockListScreen -> AppLink.of(SETTINGS, screen.kind.segment)
@@ -486,6 +488,7 @@ object AppLinkRoutes {
                 PRIVACY_ZONES -> listOf(PrivacyZonesScreen)
                 SEGMENTS_AND_GROUPS -> listOf(SegmentsAndGroupsScreen)
                 SETTINGS_CLUBS -> listOf(ClubsSettingsScreen)
+                SETTINGS_ORGANIZATION -> listOf(OrganizationSettingsScreen)
                 SENSORS -> listOf(SensorsScreen)
                 MODERATION -> listOf(ModerationScreen)
                 BLOCKED,
@@ -626,6 +629,7 @@ object AppLinkRoutes {
     private const val PRIVACY_ZONES = "privacy-zones"
     private const val SEGMENTS_AND_GROUPS = "segments-and-groups"
     private const val SETTINGS_CLUBS = "clubs"
+    private const val SETTINGS_ORGANIZATION = "organization"
     private const val MODERATION = "moderation"
     private const val BLOCKED = "blocked"
     private const val MUTED = "muted"

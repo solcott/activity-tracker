@@ -213,11 +213,11 @@ fun ClubRowsCard(title: String?, count: Int, modifier: Modifier = Modifier, row:
  * verified [domain]. Wrapping, so a badge moves under the others rather than being squeezed beside them; nothing when there are none.
  */
 @Composable
-fun ClubBadges(visibility: String?, steward: String?, domain: String?, modifier: Modifier = Modifier) {
+fun ClubBadges(visibility: String?, steward: String?, domain: String?, modifier: Modifier = Modifier, organizationClass: String? = null) {
     if (visibility == null && steward == null && domain == null) return
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         visibility?.let { MarkBadge(it) }
         steward?.let { MarkBadge(it) }
-        domain?.let { DomainBadge(it) }
+        domain?.let { DomainBadge(it, organizationClass = organizationClass) }
     }
 }

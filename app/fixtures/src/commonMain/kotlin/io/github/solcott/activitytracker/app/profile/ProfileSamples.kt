@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.profile
 
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.club.ClubTrailsSamples
 import io.github.solcott.activitytracker.app.feed.FeedSamples
 import io.github.solcott.activitytracker.app.fixtures.ContentStates
 import io.github.solcott.activitytracker.app.fixtures.Fixed
@@ -22,14 +23,22 @@ import io.github.solcott.activitytracker.data.profile.DetailsVisibility
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.app.FollowPolicy
+import io.github.solcott.activitytracker.lexicon.app.GrantRole
 import io.github.solcott.activitytracker.lexicon.app.LabelView
 import io.github.solcott.activitytracker.lexicon.app.Location
+import io.github.solcott.activitytracker.lexicon.app.OrganizationClass
+import io.github.solcott.activitytracker.lexicon.app.OrganizationClassSource
+import io.github.solcott.activitytracker.lexicon.app.OrganizationGrant
+import io.github.solcott.activitytracker.lexicon.app.OrganizationKind
+import io.github.solcott.activitytracker.lexicon.app.OrganizationProfile
 import io.github.solcott.activitytracker.lexicon.app.ProfileDetails
 import io.github.solcott.activitytracker.lexicon.app.ProfileView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewerState
 import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.TrailClubView
 import io.github.solcott.activitytracker.lexicon.app.TrainingDetails
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
@@ -115,6 +124,28 @@ object ProfileSamples {
                 "posts" to posts,
                 "noPosts" to noPosts,
                 "postsFailed" to postsFailed,
+            )
+
+    /** Salt Lake County Parks, a verified land manager for 212 trails whose updates SLCo Parks Trails posts. */
+    private val organizationProfile: ProfileView =
+        fakeProfile(Did("did:plc:slco"), handle = "slco.gov", displayName = "Salt Lake County Parks", description = null, details = null)
+            .copy(
+                organization =
+                    OrganizationProfile(
+                        kind = OrganizationKind.LAND_MANAGER,
+                        about = "Parks and trails across Salt Lake County.",
+                        contact = "trails@slco.gov",
+                        domain = Handle("slco.gov"),
+                        organizationClass = OrganizationClass.GOVERNMENT,
+                        classSource = OrganizationClassSource.AUTO,
+                        club =
+                            TrailClubView(
+                                Did("did:plc:slcoparks"),
+                                handle = Handle("slcoparks.example.com"),
+                                displayName = "SLCo Parks Trails",
+                            ),
+                        grant = OrganizationGrant(role = GrantRole.LAND_MANAGER, trailCount = 212, boundaryName = "Salt Lake County"),
+                    ),
             )
 
     private val follow = AtUri("at://did:plc:bob/app.activitytracker.graph.follow/3lfollow")
@@ -207,6 +238,29 @@ object ProfileSamples {
                             ),
                     ),
                 "actionFailed" to loaded.copy(error = UiError(UiError.Kind.UpdateFollow, DataError.Network)),
+                // An organization account (clubs/organization-accounts): a verified county land manager, linked to the club that posts its
+                // trail updates, its latest ones listed; and its own page while the club it named doesn't name it back.
+                "organization" to
+                    state(ContentStates.loaded(organizationProfile))
+                        .copy(
+                            activities = ContentStates.loaded(persistentListOf()),
+                            organizationUpdates = ClubTrailsSamples.latestRows,
+                        ),
+                "organizationWaiting" to
+                    own.copy(
+                        content =
+                            ContentStates.loaded(
+                                organizationProfile.copy(
+                                    organization =
+                                        organizationProfile.organization?.copy(
+                                            club = null,
+                                            clubClaimed = Did("did:plc:slcoparks"),
+                                            grant = null,
+                                        ),
+                                ),
+                            ),
+                        activities = ContentStates.loaded(persistentListOf()),
+                    ),
             )
         }
 }
