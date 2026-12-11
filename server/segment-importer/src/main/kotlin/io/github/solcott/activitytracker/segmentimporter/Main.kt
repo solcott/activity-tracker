@@ -7,6 +7,7 @@ import com.github.ajalt.clikt.core.UsageError
 import com.github.ajalt.clikt.core.parse
 import com.github.ajalt.clikt.core.subcommands
 import com.github.ajalt.clikt.parameters.arguments.argument
+import com.github.ajalt.clikt.parameters.arguments.multiple
 import com.github.ajalt.clikt.parameters.arguments.optional
 import com.github.ajalt.clikt.parameters.options.OptionWithValues
 import com.github.ajalt.clikt.parameters.options.RawOption
@@ -65,11 +66,16 @@ Commands:
       rewrites published paths whose name, line or sports changed. Each path names the regions whose files list it: one the file no longer
       holds loses the file's region and is deleted once no region lists it. A road gets a path only once someone has made a segment on it. --rewrite rewrites every published path the file holds, for
       an AppView that missed them.
+  stage-boundaries <mapping.json>=<file.geojsonl>...
+      Uploads boundary datasets (scripts/boundary-datasets/<id>.json and the GeoJSON text sequence scripts/boundary-fetch.sh wrote for it)
+      to the AppView, one import run each, replacing the dataset's boundaries from earlier runs. Each feature's name and key come from the
+      mapping; features sharing a key are joined, and each outline is simplified to about 20 m. Operators pick from them as a land
+      manager's boundary on the admin site. A mapping whose licence isn't open is refused.
   refine <candidates.ndjson>
       Gives segments already published from the file's candidates their candidate's line when it's the same path drawn finer, within 6 m
       of the published line all along; a trail that moved further keeps its line. Each also takes its candidate's name.
 
-stage, publish, publish-sites, publish-paths, handoff and refine act as the importer's service account: set SEGMENT_IMPORTER_IDENTIFIER, SEGMENT_IMPORTER_PASSWORD (an app password)
+stage, stage-boundaries, publish, publish-sites, publish-paths, handoff and refine act as the importer's service account: set SEGMENT_IMPORTER_IDENTIFIER, SEGMENT_IMPORTER_PASSWORD (an app password)
 and SEGMENT_IMPORTER_PDS_URL, and APPVIEW_URL and APPVIEW_DID unless the AppView is the local one (Gradle's run task gives the local
 one its DID, device mode included). Their repo writes go out in commits of up to 100 records, at most 2,400 commits an hour (under a
 relay's limits for a PDS it doesn't trust) unless SEGMENT_IMPORTER_COMMITS_PER_HOUR says otherwise.
@@ -86,6 +92,9 @@ fun main(args: Array<String>) {
         try {
             parseOrFail(args.toList())
         } catch (e: DatasetMapping.Invalid) {
+            System.err.println("Can't use this mapping: ${e.message}")
+            exitProcess(1)
+        } catch (e: BoundaryMapping.Invalid) {
             System.err.println("Can't use this mapping: ${e.message}")
             exitProcess(1)
         } catch (e: CliktError) {
@@ -107,6 +116,7 @@ fun main(args: Array<String>) {
             )
         is Command.ExtractSites -> extractSites(command.pbf, command.region, command.out)
         is Command.Stage -> asServiceAccount { stageFile(it, command.file) }
+        is Command.StageBoundaries -> asServiceAccount { stageBoundaryFiles(it, command.datasets) }
         is Command.Publish -> asServiceAccount { publishRegion(it, command.region, command.all) }
         is Command.Refine -> asServiceAccount { refineFile(it, command.file) }
         is Command.PublishPaths -> asServiceAccount { publishPathsFile(it, command.file, command.rewrite) }
@@ -165,6 +175,8 @@ internal sealed interface Command {
 
     data class Stage(val file: File) : Command
 
+    data class StageBoundaries(val datasets: List<BoundaryDataset>) : Command
+
     /** [all]: a candidates file of [region] whose every candidate is published, ridden or not. */
     data class Publish(val region: String, val all: File? = null) : Command
 
@@ -194,6 +206,7 @@ private fun parseOrFail(args: List<String>): Command {
             ExtractCommand(found),
             ExtractSitesCommand(found),
             FileCommand("stage", found, Command::Stage),
+            StageBoundariesCommand(found),
             PublishCommand(found),
             FileCommand("refine", found, Command::Refine),
             PublishPathsCommand(found),
@@ -307,6 +320,21 @@ private class PublishPathsCommand(found: (Command) -> Unit) : ParsedCommand("pub
     private val rewrite by option("--rewrite").flag()
 
     override fun command() = Command.PublishPaths(file, rewrite)
+}
+
+/** `stage-boundaries <mapping.json>=<file.geojsonl>...`: each mapping read and checked as it's parsed. */
+private class StageBoundariesCommand(found: (Command) -> Unit) : ParsedCommand("stage-boundaries", found) {
+    private val datasets by argument().multiple(required = true)
+
+    override fun command() =
+        Command.StageBoundaries(
+            datasets.map { value ->
+                val mapping =
+                    value.substringBefore('=', "").takeIf { it.isNotEmpty() } ?: throw UsageError("give <mapping.json>=<file.geojsonl>")
+                val file = value.substringAfter('=', "").takeIf { it.isNotEmpty() } ?: throw UsageError("no file for $mapping")
+                BoundaryDataset(BoundaryMapping.read(File(mapping)), File(file))
+            },
+        )
 }
 
 private class HandoffCommand(found: (Command) -> Unit) : ParsedCommand("handoff", found) {

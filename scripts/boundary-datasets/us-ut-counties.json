@@ -1,0 +1,13 @@
+{
+  "id": "us-ut-counties",
+  "title": "Utah County Boundaries",
+  "license": "CC-BY-4.0",
+  "attribution": "Utah Geospatial Resource Center (UGRC)",
+  "kind": "county",
+  "name": { "field": "NAME", "case": "title", "suffix": " County" },
+  "keyField": "FIPS_STR",
+  "service": {
+    "type": "arcgis",
+    "url": "https://services1.arcgis.com/99lidPhWCzftIe9K/arcgis/rest/services/UtahCountyBoundaries/FeatureServer/0"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "id": "us-ut-municipalities",
+  "title": "Utah Municipal Boundaries",
+  "license": "CC-BY-4.0",
+  "attribution": "Utah Geospatial Resource Center (UGRC)",
+  "kind": "city",
+  "name": { "field": "NAME" },
+  "keyField": "FIPS",
+  "service": {
+    "type": "arcgis",
+    "url": "https://services1.arcgis.com/99lidPhWCzftIe9K/arcgis/rest/services/UtahMunicipalBoundaries/FeatureServer/0"
+  }
+}

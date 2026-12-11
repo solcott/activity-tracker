@@ -38,6 +38,8 @@ class StatusDatasetsTest {
         assertTrue(draper.copy(values = mapOf("Shut" to "shut")).problem()!!.contains("shut"))
         assertTrue(draper.copy(source = " ").problem()!!.contains("source"))
         assertTrue(draper.copy(source = "x".repeat(101)).problem()!!.contains("graphemes"))
+        assertNull(draper.copy(org = "did:plc:drapercity").problem())
+        assertTrue(draper.copy(org = "drapercity").problem()!!.contains("DID"))
     }
 
     @Test

@@ -17,6 +17,11 @@ data class DatasetStatus(
     val values: Map<String, String>,
     /** Minutes between polls, [MIN_INTERVAL_MINUTES] to [MAX_INTERVAL_MINUTES]. */
     val intervalMinutes: Int,
+    /**
+     * The organization account that sets it (clubs/organization-accounts), a DID, served beside the status while that organization's domain
+     * verifies; null names none.
+     */
+    val org: String? = null,
 ) {
     private val table: Map<String, String> by lazy { values.entries.associate { normalized(it.key) to it.value } }
 
@@ -37,6 +42,7 @@ data class DatasetStatus(
             }
         if (intervalMinutes !in MIN_INTERVAL_MINUTES..MAX_INTERVAL_MINUTES)
             return "status interval of $intervalMinutes minutes is outside $MIN_INTERVAL_MINUTES to $MAX_INTERVAL_MINUTES"
+        if (org != null && !DID.matches(org)) return "status org $org isn't a DID"
         return null
     }
 
@@ -44,6 +50,7 @@ data class DatasetStatus(
         const val MAX_SOURCE_GRAPHEMES = 100
         const val MIN_INTERVAL_MINUTES = 5
         const val MAX_INTERVAL_MINUTES = 24 * 60
+        private val DID = Regex("^did:[a-z]+:[A-Za-z0-9._:%-]{1,2000}$")
 
         private fun normalized(value: String): String = value.trim().lowercase()
 

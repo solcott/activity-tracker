@@ -1,0 +1,14 @@
+{
+  "id": "usfs-r4-forests",
+  "title": "National Forest System Boundaries, Intermountain Region",
+  "license": "public-domain",
+  "attribution": "USDA Forest Service",
+  "kind": "nationalForest",
+  "name": { "field": "forestname" },
+  "keyField": "adminforestid",
+  "service": {
+    "type": "arcgis",
+    "url": "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_ForestSystemBoundaries_01/MapServer/1",
+    "where": "region = '04'"
+  }
+}

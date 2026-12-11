@@ -31,6 +31,8 @@ scripts/segment-fetch.sh us-utah                  # just download a preset regio
 scripts/segment-dataset-probe.sh <layer-url>      # a public ArcGIS layer's fields, coded values, count, geometry and licence text, for writing a mapping file
 scripts/segment-dataset-probe.sh data.colorado.gov hmjx-udkf   # the same for a Socrata dataset: columns, small columns' values, rows, licence and attribution
 scripts/terrain-fetch.sh us-vermont               # terrain tiles for segment elevation into build/terrain (or a west,south,east,north box; --zoom, --out)
+scripts/boundary-fetch.sh us-ut-counties us-ut-municipalities usfs-r4-forests   # jurisdiction boundaries into build/boundary-import/<id>.geojsonl
+./gradlew :server-segment-importer:run --args="stage-boundaries scripts/boundary-datasets/us-ut-counties.json=build/boundary-import/us-ut-counties.geojsonl"   # stage them for the admin site's land-manager boundary picker (one run per dataset)
 ```
 
 Prefer `scripts/segment-import.sh` (one run: extract, stage, publish, refine, publish paths) over the single steps. Region
@@ -39,3 +41,22 @@ presets live in `scripts/segment-regions/`, dataset mapping files in `scripts/se
 A statewide extract runs for tens of minutes. Its steps log progress to stderr (`ImportProgress`): each step's start and duration, and
 every 30 s the items done, the rate and about how long is left, so estimate a run's time left from the latest line.
 `SEGMENT_IMPORTER_LOG=debug` logs every 5 s with per-step detail; `SEGMENT_IMPORTER_LOG=warn` turns progress off.
+
+## Boundary datasets (land managers' jurisdictions)
+
+Operators approve a land manager's grant with a boundary (clubs/organization-accounts), picked on the admin site's Stewards page from
+the public boundaries the importer staged. A boundary dataset is a polygon layer of jurisdictions with a mapping file in
+`scripts/boundary-datasets/<id>.json`: its `title`, open `license` and `attribution` (recorded as a picked boundary's source), the `kind`
+of each boundary (`county`, `city`, `nationalForest`, `state`, `other`), `name` (the field, optional `case: "title"` for upper-case
+names, and a `prefix`/`suffix` such as " County"), an optional `keyField` for a stable id (else the name's slug), and the ArcGIS
+`service` (`url`, optional `where`). Utah's are `us-ut-counties` and `us-ut-municipalities` (UGRC, CC-BY-4.0) and `usfs-r4-forests`
+(the Forest Service's Intermountain Region, public domain; layer 1, the detailed outlines, not layer 0's generalised ones).
+
+1. `scripts/boundary-fetch.sh <id>...` checks each mapping's licence, then fetches its features as a GeoJSON text sequence in WGS 84.
+2. `stage-boundaries <mapping.json>=<file.geojsonl>...` joins features sharing a key, simplifies each outline to about 20 m keeping
+   its topology (coarser if it would pass the 2 MB a boundary may hold), snaps it to 6 decimals, and uploads the dataset as one run
+   (`importer.putBoundaries`, then `finishBoundaries`, which removes the dataset's boundaries of earlier runs; approved grants keep
+   their copy). Then the boundaries list in the picker by name.
+
+For a new jurisdiction type, probe the layer with `scripts/segment-dataset-probe.sh <layer-url>` and write its mapping. Only open
+licences are accepted, as for trail datasets.
