@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetSegmentLines
 import io.github.solcott.activitytracker.lexicon.app.MIME_TYPE
 import io.github.solcott.activitytracker.lexicon.app.OfficialPhoto
 import io.github.solcott.activitytracker.lexicon.app.OfficialText
+import io.github.solcott.activitytracker.lexicon.app.PathCredit
 import io.github.solcott.activitytracker.lexicon.app.PathKind
 import io.github.solcott.activitytracker.lexicon.app.PathRecord
 import io.github.solcott.activitytracker.lexicon.app.PathSection
@@ -360,6 +361,20 @@ class PublishPathsTest {
         val result = publishPaths(clients, listOf(anns.copy(trail = trail)), VT, clock)
         assertEquals(emptyList(), result.refreshed)
         assertEquals(emptyList(), fake.commits())
+    }
+
+    @Test
+    fun aPathGivenAStretchIsRefreshedWithItsCredits() = runTest {
+        services()
+        repo[Nsid.FEED_PATH to "anns"] = pathRecord(anns, clock, listOf(VT))
+        val credit = PathCredit(listOf(1), source = "agency", license = "PDDL-1.0", attribution = "USDA Forest Service")
+        val stretched = anns.copy(lines = anns.lines + line(0.0, 5_000.0, 5_600.0), credits = listOf(credit))
+        assertEquals(listOf("anns"), publishPaths(clients, listOf(stretched), VT, clock).refreshed)
+        val stored = AtJson.decodeFromJsonElement(PathRecord.serializer(), repo.getValue(Nsid.FEED_PATH to "anns"))
+        assertEquals(listOf(credit), stored.credits)
+        assertEquals(emptyList(), publishPaths(clients, listOf(stretched), VT, clock).refreshed, "unchanged credits leave it")
+        val recredited = stretched.copy(credits = listOf(credit.copy(attribution = "Uinta-Wasatch-Cache National Forest")))
+        assertEquals(listOf("anns"), publishPaths(clients, listOf(recredited), VT, clock).refreshed, "changed credits rewrite it")
     }
 
     @Test

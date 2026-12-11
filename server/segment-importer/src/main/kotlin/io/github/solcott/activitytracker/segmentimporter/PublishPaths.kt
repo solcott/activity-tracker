@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.lexicon.app.MAX_SPAN_E7
 import io.github.solcott.activitytracker.lexicon.app.MIME_TYPE
 import io.github.solcott.activitytracker.lexicon.app.OfficialPhoto
 import io.github.solcott.activitytracker.lexicon.app.OfficialText
+import io.github.solcott.activitytracker.lexicon.app.PathCredit
 import io.github.solcott.activitytracker.lexicon.app.PathRecord
 import io.github.solcott.activitytracker.lexicon.app.PathSection
 import io.github.solcott.activitytracker.lexicon.app.SearchSegments
@@ -57,6 +58,7 @@ private const val REGIONS = "regions"
 
 /** How `feed.path#sections` reads. */
 private val SECTIONS = ListSerializer(PathSection.serializer())
+private val CREDITS = ListSerializer(PathCredit.serializer())
 
 /**
  * Publishes the [paths] of [region]'s file that the region's segments lie on (segments/path-import): asks the AppView, tile by tile over
@@ -281,10 +283,15 @@ private data class HeldPath(
     val photo: OfficialPhoto? =
         record["photo"]?.let { runCatching { AtJson.decodeFromJsonElement(OfficialPhoto.serializer(), it) }.getOrNull() }
 
-    /** Whether its name, line, sports, sections, description or photos ([planned]) differ from [path]'s. */
+    /** Its credits for other sources' pieces (segments/path-import); null for none or ones that don't read. */
+    val credits: List<PathCredit>? =
+        record["credits"]?.let { runCatching { AtJson.decodeFromJsonElement(CREDITS, it) }.getOrNull() }?.ifEmpty { null }
+
+    /** Whether its name, line, credits, sports, sections, description or photos ([planned]) differ from [path]'s. */
     fun staleFor(path: PathEntry, planned: MediaPlan): Boolean =
         name != path.name ||
             lines != path.lines ||
+            credits != path.credits ||
             sports != path.sports ||
             sections?.map { it.copy(photo = null) } != path.sections?.map { it.copy(photo = null) } ||
             segments != path.segments ||
@@ -336,6 +343,7 @@ internal fun pathRecord(
                 regions = regions,
                 sections = path.sections?.map { it.copy(photo = sectionPhotos[it.name]) },
                 segments = path.segments?.ifEmpty { null },
+                credits = path.credits?.ifEmpty { null },
                 trail = path.trail,
                 features = path.features?.ifEmpty { null },
                 description = path.description,

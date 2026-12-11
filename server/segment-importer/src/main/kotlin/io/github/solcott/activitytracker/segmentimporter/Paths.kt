@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.segmentimporter
 
 import io.github.solcott.activitytracker.atproto.crypto.base32
 import io.github.solcott.activitytracker.lexicon.app.OfficialText
+import io.github.solcott.activitytracker.lexicon.app.PathCredit
 import io.github.solcott.activitytracker.lexicon.app.PathKind
 import io.github.solcott.activitytracker.lexicon.app.PathRecord
 import io.github.solcott.activitytracker.lexicon.app.PathSection
@@ -21,7 +22,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /** The paths file's format; bump it when what a line holds changes. */
-internal const val PATHS_VERSION = 9
+internal const val PATHS_VERSION = 10
 
 /** The first line of a paths file. */
 @Serializable internal data class PathsHeader(val region: String, val pathsVersion: Int)
@@ -72,6 +73,11 @@ internal data class PathEntry(
      * (segments/path-import); null for none. A section's description is on the section itself, and [sections] never hold a photo here.
      */
     val sectionPhotos: Map<String, PhotoSource>? = null,
+    /**
+     * The credits of its [lines] pieces whose data came from another source than its own: the stretches of agency paths folded into it
+     * (segments/path-import, [PathStretches]); null for none. Files written before credits read as none.
+     */
+    val credits: List<PathCredit>? = null,
 )
 
 /**
@@ -313,8 +319,9 @@ internal object TrailPaths {
         val opened = absorbed.mapValues { (_, ids) -> ids.flatMap { sportsOf.getValue(it) } }
         val agencyById = agency.associateBy { it.id }
         val order = SegmentSportGroup.all
-        return paths
-            .filter { it.id !in into }
+        val kept = paths.filter { it.id !in into }
+        val stretched = stretchedInto(kept, absorbed.mapValues { (_, ids) -> ids.map(agencyById::getValue) }, lines, boxes)
+        return stretched
             .map { path -> byOsm.sections[path.id]?.let { path.copy(sections = it, sectionPhotos = byOsm.sectionPhotos[path.id]) } ?: path }
             .map { path ->
                 PathMemberLists.withAbsorbed(path, absorbed[path.id].orEmpty().flatMap { members[it].orEmpty() })
@@ -327,6 +334,27 @@ internal object TrailPaths {
                     .copy(sports = sports.sortedBy { order.indexOf(it).takeIf { i -> i >= 0 } ?: order.size })
                     .withMediaFrom(absorbed.getValue(path.id).map(agencyById::getValue).filter { sameTrail(it.name, path.name, names) })
             }
+    }
+
+    /**
+     * [kept] with each path gaining the stretches of the paths [absorbed] into it that no path of [kept] follows ([PathStretches]),
+     * measured against every kept path's line, roads' too; [lines] and [boxes] hold the trails' already, and the roads' are decoded when
+     * needed.
+     */
+    private fun stretchedInto(
+        kept: List<PathEntry>,
+        absorbed: Map<String, List<PathEntry>>,
+        lines: Map<String, List<List<GeoPoint>>>,
+        boxes: Map<String, PathBox>,
+    ): List<PathEntry> {
+        if (absorbed.isEmpty()) return kept
+        val byId = kept.associateBy { it.id }
+        val decoded = lines.toMutableMap()
+        val boxed = boxes.toMutableMap()
+        fun linesOf(id: String) = decoded.getOrPut(id) { byId.getValue(id).lines.map { SegmentGeometry.decodePolyline(it).orEmpty() } }
+        fun boxOf(id: String) = boxed.getOrPut(id) { PathBox.of(linesOf(id).flatten()) }
+        val others = kept.filter { path -> path.lines.isNotEmpty() && linesOf(path.id).any { it.isNotEmpty() } }
+        return kept.map { path -> PathStretches.extended(path, absorbed[path.id].orEmpty(), others, ::linesOf, ::boxOf) }
     }
 
     /**
