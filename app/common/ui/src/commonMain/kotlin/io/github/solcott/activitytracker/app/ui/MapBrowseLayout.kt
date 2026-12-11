@@ -45,12 +45,12 @@ import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import kotlinx.collections.immutable.toImmutableList
 
 /**
- * A map browse screen's layout (segments/segment-browse, sites/site-browse; DESIGN.md "Map browse"): on a phone, and in a Medium
- * window, the [header] over the [map], about two fifths of the height, over the [heading], the pinned [selection] and the [rows]; from
- * Expanded ([WindowWidth.Expanded], so never a phone on its side) the header, heading, selection and rows in a 400dp pane beside the map;
- * on web, which has no map, the pane's content alone. The selection sits outside the scrolling rows, so it stays while they scroll. The map
- * and the rows are given the modifier that sizes them. The map moves between the branches rather than starting again, so crossing a width
- * keeps where it was panned and zoomed.
+ * A map browse screen's layout (segments/segment-browse, sites/site-browse; DESIGN.md "Map browse"): on a phone, and in a Medium window,
+ * the [header] over the [map], about two fifths of the height, over the [heading], the pinned [selection] and the [rows]; from Expanded
+ * ([WindowWidth.Expanded], so never a phone on its side) the header, heading, selection and rows in a 400dp pane beside the map; on web,
+ * which has no map, the pane's content alone. The selection sits outside the scrolling rows, so it stays while they scroll. The map and the
+ * rows are given the modifier that sizes them. The map moves between the branches rather than starting again, so crossing a width keeps
+ * where it was panned and zoomed.
  */
 // One branch runs at a time, so each slot is placed once; crossing into Expanded rebuilds all but the map.
 @Suppress("ContentSlotReused")

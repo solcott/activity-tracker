@@ -14,8 +14,8 @@ import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 
 /**
- * What a place's names section says and decides (segments/segment-names, sites/site-names, dev/shared-display-text), for a segment's
- * page and a dive site's alike: its original name, its open proposals with their totals and votes, and its name history.
+ * What a place's names section says and decides (segments/segment-names, sites/site-names, dev/shared-display-text), for a segment's page
+ * and a dive site's alike: its original name, its open proposals with their totals and votes, and its name history.
  */
 @Suppress("TooManyFunctions") // One per piece of the names section, which both UIs ask by name.
 object PlaceNameTexts {

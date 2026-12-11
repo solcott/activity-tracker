@@ -48,8 +48,8 @@ data class SiteState(
     /** The site's conditions (sites/site-conditions); null while loading, when it has none, or when they failed to load. */
     val conditions: DiveSiteConditions? = null,
     /**
-     * The all-time leader of the Regulars board and the viewer's own entry (sites/site-regulars); null until it loads, or for a site
-     * that isn't active.
+     * The all-time leader of the Regulars board and the viewer's own entry (sites/site-regulars); null until it loads, or for a site that
+     * isn't active.
      */
     val regulars: RegularsSummary? = null,
     /** The dives at the site the viewer may see, newest first, a page at a time (ui/content-loading). */
@@ -107,8 +107,8 @@ data class SiteState(
     fun conditionFigures(units: UnitSystem): List<SignFigure> = SitePageTexts.conditionFigures(conditions, units)
 
     /**
-     * The photo strip (sites/site-records): the newest photos from the dives loaded so far, at most [MAX_PHOTOS], leaving out any
-     * whose dive a label blurs; empty when there are none.
+     * The photo strip (sites/site-records): the newest photos from the dives loaded so far, at most [MAX_PHOTOS], leaving out any whose
+     * dive a label blurs; empty when there are none.
      */
     val photos: ImmutableList<SitePhoto>
         get() = allPhotos.take(MAX_PHOTOS).toImmutableList()

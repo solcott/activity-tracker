@@ -15,16 +15,16 @@ import io.github.solcott.activitytracker.lexicon.app.SiteRegularEntry
 import io.github.solcott.activitytracker.lexicon.app.SiteView
 
 /**
- * What a dive site's page says in the trail page's anatomy (sites/site-records, sites/site-conditions, dev/shared-display-text):
- * the status line over the name, the figures card, the Your dives card and each strip's title and summary. Both UIs ask it.
+ * What a dive site's page says in the trail page's anatomy (sites/site-records, sites/site-conditions, dev/shared-display-text): the status
+ * line over the name, the figures card, the Your dives card and each strip's title and summary. Both UIs ask it.
  */
 object SitePageTexts {
     /** The line over the name: "Dive site", with the status of a site that isn't active ("Dive site · Proposed"). */
     fun eyebrow(site: SiteView): AppText = PlaceTexts.withStatus(AppText.named("dive_site_kind"), site.status)
 
     /**
-     * The dive sign's figures in [units] (sites/site-records): Deepest (the [conditions]' greatest depth), Dives (their count) and
-     * Water (their median temperature), each left out when unknown.
+     * The dive sign's figures in [units] (sites/site-records): Deepest (the [conditions]' greatest depth), Dives (their count) and Water
+     * (their median temperature), each left out when unknown.
      */
     fun signFigures(conditions: DiveSiteConditions?, units: UnitSystem): List<SignFigure> =
         listOfNotNull(
@@ -34,8 +34,8 @@ object SitePageTexts {
         )
 
     /**
-     * The Conditions card's figures in [units] (sites/site-conditions): the median water temperature, visibility and typical depth,
-     * each left out when no dive recorded it; empty without [conditions].
+     * The Conditions card's figures in [units] (sites/site-conditions): the median water temperature, visibility and typical depth, each
+     * left out when no dive recorded it; empty without [conditions].
      */
     fun conditionFigures(conditions: DiveSiteConditions?, units: UnitSystem): List<SignFigure> =
         conditions

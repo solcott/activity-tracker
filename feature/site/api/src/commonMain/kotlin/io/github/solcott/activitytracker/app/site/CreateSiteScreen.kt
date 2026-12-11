@@ -23,8 +23,8 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
 /**
- * Creating a dive site from the signed-in athlete's own dive at [diveUri] (sites/site-creation): centred on the dive's entry, with a
- * name and a radius, and a duplicate check before it's published.
+ * Creating a dive site from the signed-in athlete's own dive at [diveUri] (sites/site-creation): centred on the dive's entry, with a name
+ * and a radius, and a duplicate check before it's published.
  */
 @CircuitSerializable(SessionScope::class) data class CreateSiteScreen(val diveUri: String) : Screen
 

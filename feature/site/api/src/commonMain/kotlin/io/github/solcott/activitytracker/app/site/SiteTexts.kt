@@ -14,9 +14,8 @@ import io.github.solcott.activitytracker.lexicon.app.SiteRegularEntry
 import io.github.solcott.activitytracker.lexicon.app.SiteView
 
 /**
- * What a dive site's page says (sites/site-records, sites/site-conditions, sites/site-regulars, dev/shared-display-text):
- * the site's radius, creator, credit and status, its Regulars card, its conditions in the viewer's units and its dives' heading. Both UIs
- * ask it.
+ * What a dive site's page says (sites/site-records, sites/site-conditions, sites/site-regulars, dev/shared-display-text): the site's
+ * radius, creator, credit and status, its Regulars card, its conditions in the viewer's units and its dives' heading. Both UIs ask it.
  */
 object SiteTexts {
     /** "Within 30 m of its centre", in the viewer's units. */

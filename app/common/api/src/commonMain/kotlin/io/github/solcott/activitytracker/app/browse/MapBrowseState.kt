@@ -47,9 +47,9 @@ enum class BrowseList {
 }
 
 /**
- * What a map browse screen (segments/segment-browse, sites/site-browse) shows of its map and name search, whatever it lists: the
- * search box, the name search's scope, the map's area and lines, where browsing started, the item tapped on the map and where the map
- * should move. A sub-state of the screen's state with its own sink, which the presenter's `MapBrowse` fills.
+ * What a map browse screen (segments/segment-browse, sites/site-browse) shows of its map and name search, whatever it lists: the search
+ * box, the name search's scope, the map's area and lines, where browsing started, the item tapped on the map and where the map should move.
+ * A sub-state of the screen's state with its own sink, which the presenter's `MapBrowse` fills.
  */
 @Immutable
 data class MapBrowseState(

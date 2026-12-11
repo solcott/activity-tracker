@@ -169,8 +169,8 @@ private fun SheetList(
 }
 
 /**
- * The Conditions card (sites/site-conditions): water, visibility and typical depth as Stat Blocks, how many dives they come from, and
- * a row per month when more than one month has dives, else the ranges; "No conditions yet" without any.
+ * The Conditions card (sites/site-conditions): water, visibility and typical depth as Stat Blocks, how many dives they come from, and a row
+ * per month when more than one month has dives, else the ranges; "No conditions yet" without any.
  */
 @Composable
 private fun ConditionsCard(state: SiteState, modifier: Modifier = Modifier) {
@@ -284,8 +284,8 @@ private fun Strips(state: SiteState, site: SiteView, modifier: Modifier = Modifi
 }
 
 /**
- * The conditions in detail (sites/site-conditions): how many dives they come from, then a row per month (month, water, visibility,
- * dives) when more than one month has dives, else the ranges.
+ * The conditions in detail (sites/site-conditions): how many dives they come from, then a row per month (month, water, visibility, dives)
+ * when more than one month has dives, else the ranges.
  */
 @Composable
 private fun ConditionsDetail(conditions: DiveSiteConditions) {
