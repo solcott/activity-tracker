@@ -229,6 +229,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.OfficialTextView
       - io.github.solcott.activitytracker.lexicon.app.OfficialTrailState
       - io.github.solcott.activitytracker.lexicon.app.PaceGroupView
+      - io.github.solcott.activitytracker.lexicon.app.PathCredit
       - io.github.solcott.activitytracker.lexicon.app.PathKind
       - io.github.solcott.activitytracker.lexicon.app.PathOneWay
       - io.github.solcott.activitytracker.lexicon.app.PathRecord

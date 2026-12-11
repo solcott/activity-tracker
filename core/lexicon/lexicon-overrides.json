@@ -1675,6 +1675,10 @@
         }
       }
     },
+    "app.activitytracker.feed.path#credit": {
+      "kotlin": "PathCredit",
+      "reason": "Named for the record it belongs to."
+    },
     "app.activitytracker.feed.path#officialPhoto": {
       "kotlin": "OfficialPhoto",
       "reason": "Named for what it holds, shared by paths and their sections."
