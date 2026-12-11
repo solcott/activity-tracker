@@ -1,0 +1,25 @@
+---
+version: 1
+slug: "lcott-activitytracker-app-nav-appshell-kt-dc85e572"
+primary_target: "composeApp/src/commonMain/kotlin/io/github/solcott/activitytracker/app/nav/AppShell.kt"
+related_targets: ["webApp/src/wasmJsMain/kotlin/io/github/solcott/activitytracker/web/main.kt"]
+---
+
+# Web shell (wasmJs): a website, not an app
+
+Scope: the signed-in web shell around every navigable screen, web only (desktop keeps its sidebar, Android its bar and rail). Mode: Operate.
+Audience and job: athletes reviewing training, browsing the feed, clubs and places in a browser. They expect a website: a header with links, page headings in the page, a footer.
+Constraints: the shared Compose UI and DESIGN.md's components stay; only the shell and the top bar's web form change. Violet now fills chrome on the web (approved system change, to be recorded in DESIGN.md).
+
+## Direction contract
+THESIS: The page opens under a violet sky over two mountain ranges, the athlete's own two weeks; it refuses the app shell's sidebar and the app bar spanning the window.
+OWN-WORLD: Ridgeline Violet #5B3FC4 sky, far range #7C63DC, near range #B9A8FF, eased peaks (a small round at each peak and valley, straight slopes), page ground #FAFAFA, dusk #2B2140 for the Your week card and footer, Inter, white type on violet.
+STORY: The athlete sees where they are (the pinned bar's links and the page's big heading), sees their week in the skyline, and acts from the bar (Add activity) or the heading's actions.
+FIRST VIEWPORT: A 60px violet bar pinned at the top (wordmark with peak mark, Feed, Search, Clubs, Add activity white pill, avatar); under it the page's 40px white heading with its actions at the right, then 120px of layered ranges ending in 6px of page ground; the content column (1040px max) starts below. Scrolling moves the heading and ranges up unsquashed; once gone, a 15px title fades into the bar after the links, and content passes under the bar with a soft shadow. Under 600dp the bar is the mark, Add and a menu.
+FORM: Content and side column, louder ("Heading in the sky"), position 6 on the ordered list; seed: 2858ca47de208a1b (surface roll, code-led).
+FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+
+DEFERRED (to the side-column phase, decided 2026-12-11):
+- Content column starts at the heading's left edge (not centred) once the feed's side column (Your week, Your clubs, Find athletes) fills the right.
+- Settings split (≥840dp) gets one full-width "Settings" sky over both panes, capped at the bar's width; today it keeps plain pane bars.
+- Ranges driven by week data, peak hover, filters in the bar, About links in the footer, footer on error/empty states.

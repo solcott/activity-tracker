@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-02T08:20:32.137638+00:00",
+  "generatedAt": "2026-12-11T21:57:04.421410+00:00",
   "title": "Design System: Activity Tracker",
   "extensions": {
     "colorMeta": {
@@ -361,6 +361,54 @@
       "route-break": {
         "role": "semantic",
         "displayName": "Route Break"
+      },
+      "web-sky": {
+        "role": "web-chrome",
+        "displayName": "Web Sky",
+        "canonical": "#5B3FC4",
+        "purpose": "Web shell only (WebChromeColors): bar, page heading sky, ranges and footer; never inside a page."
+      },
+      "web-sky-dark": {
+        "role": "web-chrome",
+        "displayName": "Web Sky (dark)",
+        "canonical": "#33267A",
+        "purpose": "Web shell only (WebChromeColors): bar, page heading sky, ranges and footer; never inside a page."
+      },
+      "web-far-range": {
+        "role": "web-chrome",
+        "displayName": "Far Range",
+        "canonical": "#7C63DC",
+        "purpose": "Web shell only (WebChromeColors): bar, page heading sky, ranges and footer; never inside a page."
+      },
+      "web-far-range-dark": {
+        "role": "web-chrome",
+        "displayName": "Far Range (dark)",
+        "canonical": "#4A3A9E",
+        "purpose": "Web shell only (WebChromeColors): bar, page heading sky, ranges and footer; never inside a page."
+      },
+      "web-near-range": {
+        "role": "web-chrome",
+        "displayName": "Near Range",
+        "canonical": "#B9A8FF",
+        "purpose": "Web shell only (WebChromeColors): bar, page heading sky, ranges and footer; never inside a page."
+      },
+      "web-near-range-dark": {
+        "role": "web-chrome",
+        "displayName": "Near Range (dark)",
+        "canonical": "#6E5AC8",
+        "purpose": "Web shell only (WebChromeColors): bar, page heading sky, ranges and footer; never inside a page."
+      },
+      "web-dusk": {
+        "role": "web-chrome",
+        "displayName": "Dusk",
+        "canonical": "#2B2140",
+        "purpose": "Web shell only (WebChromeColors): bar, page heading sky, ranges and footer; never inside a page."
+      },
+      "web-dusk-dark": {
+        "role": "web-chrome",
+        "displayName": "Dusk (dark)",
+        "canonical": "#1F1830",
+        "purpose": "Web shell only (WebChromeColors): bar, page heading sky, ranges and footer; never inside a page."
       }
     },
     "typographyMeta": {
@@ -385,7 +433,13 @@
         "purpose": "Buttons, chips, axis labels, units."
       }
     },
-    "shadows": [],
+    "shadows": [
+      {
+        "name": "web-bar-scrolled",
+        "value": "6dp elevation shadow",
+        "purpose": "The web shell bar, only once the page sky has fully scrolled away."
+      }
+    ],
     "motion": [
       {
         "name": "strip-spring",
@@ -396,6 +450,11 @@
         "name": "strip-spring-ios",
         "value": "Animation.snappy(duration: 0.35)",
         "purpose": "iOS Animation.strip and View.stripMotion (Design/Strip.swift): strips open and close in place; with Reduce Motion the change is immediate."
+      },
+      {
+        "name": "web-title-fade",
+        "value": "alpha follows sky collapsedFraction from 0.7 to 1",
+        "purpose": "The page title fading into the web bar; the sky scrolls away unsquashed (exitUntilCollapsedScrollBehavior)."
       }
     ],
     "breakpoints": [
@@ -418,6 +477,14 @@
       {
         "name": "two-up-cards",
         "value": "640px"
+      },
+      {
+        "name": "web-compact",
+        "value": "600dp"
+      },
+      {
+        "name": "web-row-max",
+        "value": "1104dp"
       }
     ]
   },
@@ -498,7 +565,7 @@
       "name": "Navigation Sidebar",
       "kind": "nav",
       "refersTo": "",
-      "description": "Wide desktop and web shell (from 840dp); the active destination takes the brand colour.",
+      "description": "Wide desktop shell (from 840dp); the active destination takes the brand colour.",
       "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item ds-nav-on\" href=\"#\">Feed</a><a class=\"ds-nav-item\" href=\"#\">Explore</a><a class=\"ds-nav-item\" href=\"#\">You</a></nav>",
       "css": ".ds-nav { font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 4px; width: 220px; padding: 12px; background: #F4F4F4; } .ds-nav-item { display: flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 9999px; color: #474747; font-size: 14px; font-weight: 500; text-decoration: none; transition: background 0.15s; } .ds-nav-item:hover { background: rgba(28,28,28,0.08); } .ds-nav-item:focus-visible { outline: 2px solid #5B3FC4; outline-offset: 2px; } .ds-nav-on { background: #E6DEFF; color: #1D0061; }"
     },
@@ -707,18 +774,35 @@
       "description": "Pattern (LoginUi; iOS LoginView): a column at most 420px wide, 24px sides: the wordmark in ink, a semibold headline, then one card of three numbered promises, or the one notice that replaces them; then the handle field, a failure under it, the filled Sign in (\"Sign in again\" under an expiry or sign-in-again notice) or the waiting line with Cancel, and \"New to ATProto? Create an account\" as a text link that keeps its space while withdrawn. In a Compact window (always on iOS) the card scrolls above the controls pinned over the keyboard; a wider window centres the whole column. Create an account is a sheet: intro, status, the hosts as one card of rows with Sign up outlined, then Another host with Check.",
       "html": "<div class=\"ds-si\"><div class=\"ds-si-mark\">Activity Tracker</div><div class=\"ds-si-h\">Track every sport. Keep your data.</div><div class=\"ds-si-card\"><div class=\"ds-si-row\"><span class=\"ds-si-num\">1</span><div><b>Your activities live in your account</b><p>They're stored in your own ATProto account.</p></div></div><div class=\"ds-si-row\"><span class=\"ds-si-num\">2</span><div><b>You choose who sees each part</b><p>Public, Followers, Mutuals or Only me.</p></div></div><div class=\"ds-si-row\"><span class=\"ds-si-num\">3</span><div><b>Leave any time</b><p>Your ATProto account stays as it is.</p></div></div></div><input class=\"ds-si-field\" placeholder=\"Handle (e.g. alice.test)\"><button class=\"ds-si-btn\">Sign in</button><div class=\"ds-si-link\">New to ATProto? <a href=\"#\">Create an account</a></div></div>",
       "css": ".ds-si { font-family: Inter, system-ui, sans-serif; width: 360px; display: flex; flex-direction: column; gap: 12px; color: #1C1C1C; background: #FAFAFA; padding: 16px 24px; } .ds-si-mark { font-size: 16px; font-weight: 600; } .ds-si-h { font-size: 24px; line-height: 32px; font-weight: 600; margin-top: 4px; } .ds-si-card { border: 1px solid #C6C6C6; border-radius: 16px; background: #FAFAFA; } .ds-si-row { display: flex; gap: 12px; padding: 16px; } .ds-si-row + .ds-si-row { border-top: 1px solid #C6C6C6; } .ds-si-row b { font-size: 14px; font-weight: 600; } .ds-si-row p { margin: 4px 0 0; font-size: 14px; line-height: 20px; color: #474747; } .ds-si-num { flex: none; width: 28px; height: 28px; border-radius: 9999px; background: #E2E2E2; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; } .ds-si-field { font-family: Inter, system-ui, sans-serif; height: 56px; padding: 0 16px; border: 1px solid #757575; border-radius: 4px; background: #FAFAFA; font-size: 16px; } .ds-si-field:focus { outline: none; border: 2px solid #5B3FC4; } .ds-si-btn { font-family: Inter, system-ui, sans-serif; height: 40px; border: none; border-radius: 9999px; background: #5B3FC4; color: #FFFFFF; font-size: 14px; font-weight: 500; cursor: pointer; } .ds-si-link { text-align: center; font-size: 14px; color: #474747; } .ds-si-link a { color: #5B3FC4; font-weight: 500; text-decoration: none; margin-left: 8px; }"
+    },
+    {
+      "name": "Web Header",
+      "kind": "nav",
+      "refersTo": "web-header",
+      "description": "The web shell bar: peak mark and name, Feed/Search/Clubs with the current underlined, a white Add activity pill and the You ring.",
+      "html": "<header class=\"ds-web-bar\"><span class=\"ds-web-mark\"><svg width=\"26\" height=\"18\" viewBox=\"0 0 26 18\"><path d=\"M0 18 L7.3 6 L11.4 10.8 L17.2 0 L26 18Z\" fill=\"#fff\"/></svg>Activity Tracker</span><nav><a class=\"ds-web-link ds-current\" href=\"#\">Feed</a><a class=\"ds-web-link\" href=\"#\">Search</a><a class=\"ds-web-link\" href=\"#\">Clubs</a></nav><span class=\"ds-web-spacer\"></span><button class=\"ds-web-add\">+ Add activity</button><button class=\"ds-web-you\" aria-label=\"You\"></button></header>",
+      "css": ".ds-web-bar{display:flex;align-items:center;height:60px;padding:0 32px;background:#5B3FC4;color:#fff;font-family:Inter,system-ui,sans-serif}.ds-web-mark{display:flex;gap:10px;align-items:center;font-weight:700;font-size:15px}.ds-web-bar nav{display:flex;height:100%;margin-left:28px}.ds-web-link{display:flex;align-items:center;padding:0 14px;color:rgba(255,255,255,.72);text-decoration:none;font-size:14px;font-weight:500;position:relative}.ds-web-link:hover,.ds-web-link:focus-visible,.ds-current{color:#fff}.ds-current::after{content:\"\";position:absolute;left:14px;right:14px;bottom:12px;height:3px;border-radius:2px;background:#fff}.ds-web-spacer{flex:1}.ds-web-add{border:none;border-radius:9999px;background:#fff;color:#5B3FC4;font-weight:600;font-size:14px;padding:8px 16px;margin-right:14px;cursor:pointer}.ds-web-add:active{opacity:.9}.ds-web-you{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.5);cursor:pointer}.ds-web-you:hover,.ds-web-you:focus-visible{border-color:#fff}"
+    },
+    {
+      "name": "Web Footer",
+      "kind": "custom",
+      "refersTo": "web-footer",
+      "description": "The web shell footer: mirrored ranges rising into a dusk band with the name and tagline, Explore and You link columns.",
+      "html": "<footer class=\"ds-web-foot\"><div class=\"ds-web-about\"><strong>Activity Tracker</strong><p>Your training, in your own account.</p></div><div><h4>Explore</h4><a href=\"#\">Feed</a><a href=\"#\">Search</a><a href=\"#\">Clubs</a></div><div><h4>You</h4><a href=\"#\">Profile</a><a href=\"#\">Settings</a><a href=\"#\">Export your data</a></div></footer>",
+      "css": ".ds-web-foot{display:flex;gap:32px;padding:20px 32px 40px;background:#2B2140;color:rgba(255,255,255,.72);font-family:Inter,system-ui,sans-serif;font-size:14px}.ds-web-about{flex:2}.ds-web-about strong{color:#fff;font-size:15px}.ds-web-foot>div:not(.ds-web-about){flex:1;display:flex;flex-direction:column}.ds-web-foot h4{margin:0 0 6px;color:#fff;font-size:14px;font-weight:600}.ds-web-foot a{color:inherit;text-decoration:none;padding:4px 0}.ds-web-foot a:hover,.ds-web-foot a:focus-visible{color:#fff;text-decoration:underline}"
     }
   ],
   "narrative": {
     "northStar": "The Trailhead Board",
-    "overview": "At a trailhead you need the map board to be clear, signed and trustworthy: what's here, how hard it is, where you are. Nothing on it is decorative, and its one loud vocabulary, the green, blue and black of trail signs, is loud because it carries meaning. This system works the same way. The athlete's data (routes, splits, heart rate, segments, ratings) is the content. The chrome around it is calm, neutral and each platform's own, and colour shows up where it says something: the brand violet on actions and selection, amber on kudos, trail-sign colours on difficulty, and a fixed palette for zones and grades.\n\nThe system is adaptive, not uniform. Android draws Material 3 with Roboto at Material's sizes. Desktop and web draw the same Compose UI with bundled Inter, a denser type scale, tighter corners and 40px touch targets for pointers. iOS draws every screen natively in SwiftUI with SF and system controls, tinted with the same brand colour. Consistency lives in colour, content, terminology and behaviour, never in identical pixels.\n\nThe components are native but should grow sturdy, like well-made outdoor gear: confident fills on the one main action, clear weights, generous hit areas, and surfaces that read as solid rather than airy. Today they're stock platform controls. That's the floor to build up from, not a ceiling.\n\nThe brand palette is \"High country\": Ridgeline Violet with Blaze Amber, dusk over a ridgeline. It replaced the placeholder teal because it stays clear of every semantic palette (trail-sign green and blue, zones, grades, route markers) and of orange. The roles stay as they were: one primary, one warm accent for kudos, plain neutrals.",
+    "overview": "At a trailhead you need the map board to be clear, signed and trustworthy: what's here, how hard it is, where you are. Nothing on it is decorative, and its one loud vocabulary, the green, blue and black of trail signs, is loud because it carries meaning. A place's own page is headed by that sign itself: the park-brown board at a trailhead, the asphalt of a paved path, the navy of a dive flag (Place sign). This system works the same way. The athlete's data (routes, splits, heart rate, segments, ratings) is the content. The chrome around it is calm, neutral and each platform's own, and colour shows up where it says something: the brand violet on actions and selection, amber on kudos, trail-sign colours on difficulty, and a fixed palette for zones and grades.\n\nThe system is **adaptive, not uniform**. Android draws Material 3 with Roboto at Material's sizes. Desktop and web draw the same Compose UI with bundled Inter, a denser type scale, tighter corners and 40px touch targets for pointers. The web frames it as a website rather than an app: a pinned violet bar of links, each page's heading in a violet sky over two mountain ranges, and a footer (Web shell, under Components). iOS draws every screen natively in SwiftUI with SF and system controls, tinted with the same brand colour. Consistency lives in colour, content, terminology and behaviour, never in identical pixels.\n\nThe components are native but should grow **sturdy**, like well-made outdoor gear: confident fills on the one main action, clear weights, generous hit areas, and surfaces that read as solid rather than airy. Today they're stock platform controls. That's the floor to build up from, not a ceiling.\n\n**The brand palette is \"High country\":** Ridgeline Violet with Blaze Amber, dusk over a ridgeline. It replaced the placeholder teal because it stays clear of every semantic palette (trail-sign green and blue, zones, grades, route markers) and of orange. The roles stay as they were: one primary, one warm accent for kudos, plain neutrals.",
     "keyCharacteristics": [
       "Data first; chrome recedes into each platform's native idiom.",
       "One brand colour for actions and selection, one warm accent for kudos.",
       "Trail-sign colours are the system's only loud colour vocabulary, and they always mean difficulty.",
       "Flat, outlined surfaces with tonal layering instead of drop shadows.",
       "Same roles in light and dark; dark is a first-class scheme, not an inversion.",
-      "Layout follows window width (Compact, Medium, Expanded), never the platform."
+      "Layout follows window width (Compact, Medium, Expanded), never the platform.",
+      "On the web alone, the shell is a website: violet sky and ranges frame the page, and the content inside it is the same calm system."
     ],
     "rules": [
       {
@@ -727,13 +811,18 @@
         "section": "colors"
       },
       {
+        "name": "The Sign Colours Stay On Signs Rule",
+        "body": "Park brown, asphalt, the centre-line yellow and dive navy belong to the place sign alone. They never tint a card, chip, button or map line, and nothing else on the page borrows them; a status badge on a sign takes the sign's ink over a faint fill of it, never the theme's colours.",
+        "section": "colors"
+      },
+      {
         "name": "The Amber Is Kudos Rule",
-        "body": "The warm accent marks likes and highlights: a like, a repost, the Mayor's crown, a podium rank, the selected segment among violet lines on a map and a highlighted stretch of a route. It never becomes a second call to action, a warning, a personal record, a leader's title, a status label or a chart's default first series.",
+        "body": "The warm accent marks likes and highlights: a like, a repost, the Mayor's crown, a podium rank, the selected segment on a Trail page's map and a highlighted stretch of a route (map browse marks its selection with a violet halo instead). It never becomes a second call to action, a warning, a personal record, a leader's title, a status label or a chart's default first series.",
         "section": "colors"
       },
       {
         "name": "The Violet Is For Doing Rule",
-        "body": "Ridgeline Violet marks what the viewer can act on or has chosen: actions, links, selection, focus, the main chart line and their own route. It never colours static text: a sport label, a rank, a source note, a change figure, a heading or a fold's caption. Text that only informs is ink or ink muted.",
+        "body": "Ridgeline Violet marks what the viewer can act on or has chosen: actions, links, selection, focus, the main chart line and their own route. It never colours static text: a sport label, a rank, a source note, a change figure, a heading or a fold's caption. Text that only informs is ink or ink muted. The web shell's sky is the one place violet is a ground rather than a mark: it frames the page from outside (its bar, headings and footer), carries white type, and never reaches into a card, row or control.",
         "section": "colors"
       },
       {
@@ -753,7 +842,7 @@
       },
       {
         "name": "The Status Is Ink Rule",
-        "body": "A status the athlete reads but doesn't act on (GPS signal, a connected sensor, an upload's stage) is ink or ink muted, an icon first and a word when it changes. Only a failure takes the error colour. Status is never violet or amber.",
+        "body": "A status the athlete reads but doesn't act on (GPS signal, a connected sensor, an upload's stage and its progress bar) is ink or ink muted, an icon first and a word when it changes. Only a failure takes the error colour. Status is never violet or amber.",
         "section": "colors"
       },
       {
@@ -763,12 +852,27 @@
       },
       {
         "name": "The Hairline Not Shadow Rule",
-        "body": "A container separates from its background with a 1px Outline Variant stroke or one tonal step. Don't add a custom shadow; platform overlays keep their own.",
+        "body": "A container separates from its background with a 1px Outline Variant stroke or one tonal step. Don't add a custom shadow; platform overlays keep their own, and the web shell's bar keeps its scrolled-under shadow. Nothing inside a page casts one.",
         "section": "elevation"
       },
       {
         "name": "The Unfolded Consequences Rule",
         "body": "What a destructive action deletes and keeps (Leave Activity Tracker, a device's work when the account left elsewhere) is listed in full and never folded under More.",
+        "section": "components"
+      },
+      {
+        "name": "The Headline Names The Page Rule",
+        "body": "A page whose own headline names it (a place sign) leaves the bar's visible title empty rather than say the name twice (`AppTopBar(titleShown = false)`; iOS `pageTitle(titleShown: false)`, an empty principal item), and keeps the name as the bar's title for assistive technology. A headline that scrolls (not a place sign, which stays at its sheet's head) hands the name to the bar once it is wholly out of view and takes it back when it returns: `rememberHeadlineGone(listState)` in Compose, `headlineTitle(_:headlineBottom:)` on iOS.",
+        "section": "components"
+      },
+      {
+        "name": "The One Authority Rule",
+        "body": "Conditions say who said so: a steward's word is a band with its source, never mixed into riders' reports or a second conditions card, and a status is set by the Open / Closed control alone.",
+        "section": "components"
+      },
+      {
+        "name": "The Quiet Answer Rule",
+        "body": "A moderation answer is never filled: Keep is the quiet default and only Take down carries the error colour, as an outline, so a moderator clearing a queue between rides can't take something down by habit.",
         "section": "components"
       },
       {
@@ -778,47 +882,52 @@
       }
     ],
     "dos": [
-      "Do build every Compose screen from the `ui/adaptive` wrappers and every iOS screen from `iosApp/iosApp/Design`.",
-      "Do keep the brand colour on actions, selection and focus, and amber on likes and highlights.",
-      "Do separate containers with a 1px Outline Variant hairline or one tonal step.",
-      "Do lay out by window width (Compact, Medium, Expanded), never by platform.",
-      "Do check every new colour in both light and dark schemes; the bright amber is for dark only.",
-      "Do let numbers lead: values larger and heavier than their labels and units.",
-      "Do give icon-only buttons a content description.",
-      "Do fold a group of details into strips that open in place, from the shared strip, never a new one per screen.",
-      "Do put the value over its label in every stat, from `AppStat` / `StatBlock`.",
-      "Do keep cards 12px apart with 16px padding, and a heading 8px above what it names.",
-      "Do draw zones in the training-zone palette, wherever they appear.",
-      "Do add a new repeated piece to `ui/adaptive` or `iosApp/iosApp/Design` (and the iOS design gallery) the second time it's drawn, not the fourth.",
-      "Do build Save, Manual activity and a single import from the one activity form, and Edit activity from its strips grouped by what they change.",
-      "Do put items that need a decision first, with a count and a filter to them.",
-      "Do draw a status as an ink icon, and say it in words when it changes.",
-      "Do list three or more choices as rows in their strip, each with a line saying what it means.",
-      "Do fold a long explanation under More, after one line of its own, and never a destructive action's consequences.",
-      "Do draw every listed person with the person row, and section lists of connections by relationship.",
-      "Do send anything someone asks of the athlete to the Inbox.",
-      "Do replace a page's intro with a notice when the athlete is there for a reason, and keep the field and action where they were.",
-      "Do state on sign-in, and after a report, only what the app guarantees.",
-      "Do number steps with the grey numeral disc only when there are two or more.",
-      "Do commit every full-screen form from the Save Bar: an edit names what changed, a new thing says what it makes or why it can't yet."
+      "**Do** build every Compose screen from the `ui/adaptive` wrappers and every iOS screen from `iosApp/iosApp/Design`.",
+      "**Do** keep the brand colour on actions, selection and focus, and amber on likes and highlights.",
+      "**Do** separate containers with a 1px Outline Variant hairline or one tonal step.",
+      "**Do** lay out by window width (Compact, Medium, Expanded), never by platform.",
+      "**Do** check every new colour in both light and dark schemes; the bright amber is for dark only.",
+      "**Do** let numbers lead: values larger and heavier than their labels and units.",
+      "**Do** give icon-only buttons a content description.",
+      "**Do** fold a group of details into strips that open in place, from the shared strip, never a new one per screen.",
+      "**Do** put the value over its label in every stat, from `AppStat` / `StatBlock`.",
+      "**Do** keep cards 12px apart with 16px padding, and a heading 8px above what it names.",
+      "**Do** draw zones in the training-zone palette, wherever they appear.",
+      "**Do** add a new repeated piece to `ui/adaptive` or `iosApp/iosApp/Design` (and the iOS design gallery) the second time it's drawn, not the fourth.",
+      "**Do** build Save, Manual activity and a single import from the one activity form, and Edit activity from its strips grouped by what they change.",
+      "**Do** put Save for an edit of something saved in the save bar, naming what changed.",
+      "**Do** draw every listed activity or post with the feed card: picture first, one quiet action row, one column.",
+      "**Do** draw every like, comment, repost and quote control through the action row; **don't** colour a count violet or print a zero.",
+      "**Do** put items that need a decision first, with a count and a filter to them.",
+      "**Do** draw a status as an ink icon, and say it in words when it changes.",
+      "**Do** list three or more choices as rows in their strip, each with a line saying what it means.",
+      "**Do** fold a long explanation under More, after one line of its own, and never a destructive action's consequences.",
+      "**Do** draw every listed person with the person row, and section lists of connections by relationship.",
+      "**Do** draw every listed place with the place row, and pin a selected place's card over the list beside its map.",
+      "**Do** send anything someone asks of the athlete to the Inbox.",
+      "**Do** replace a page's intro with a notice when the athlete is there for a reason, and keep the field and action where they were.",
+      "**Do** state on sign-in, and after a report, only what the app guarantees.",
+      "**Do** number steps with the grey numeral disc only when there are two or more.",
+      "**Do** keep the web shell's violet sky, ranges and dusk outside the page: its bar, headings and footer, never a card, row or control."
     ],
     "donts": [
-      "Don't colour static text violet or amber: sport labels, ranks, notes, change figures, warnings.",
-      "Don't hand-build a strip, a stat, a toggle row or a page-link row.",
-      "Don't use colour literals in iOS screens.",
-      "Don't use orange as the brand primary, now or in any replacement palette.",
-      "Don't use trail-sign green, blue or black for anything but difficulty ratings.",
-      "Don't add custom drop shadows to cards or rows.",
-      "Don't make iOS look like Material, or Android look like iOS. Each platform keeps its own controls.",
-      "Don't let the violet drift toward blue, or use a purple for a chart's other lines: either would read as the brand or as a trail rating.",
-      "Don't tint the light neutrals violet; they're plain grey by design.",
-      "Don't put form fields on a live capture screen; they wait for the Save step.",
-      "Don't let a filter hide items by default; list everything until the athlete narrows it.",
-      "Don't squeeze long or many choices into a segmented control.",
-      "Don't draw a privacy zone in the brand colour or show where the athlete chose it: only the stored circle, dashed in ink.",
-      "Don't put a filled button on every row of a list; one filled action per card or region.",
-      "Don't fill a destructive action, or colour a notice that isn't a failure in the error colour.",
-      "Don't put Save in a top bar or after a form's last field: a form commits from its Save Bar, and a sheet from its header."
+      "**Don't** colour static text violet or amber: sport labels, ranks, notes, change figures, warnings.",
+      "**Don't** hand-build a strip, a stat, a toggle row or a page-link row.",
+      "**Don't** use colour literals in iOS screens.",
+      "**Don't** use orange as the brand primary, now or in any replacement palette.",
+      "**Don't** use trail-sign green, blue or black for anything but difficulty ratings.",
+      "**Don't** add custom drop shadows to cards or rows.",
+      "**Don't** make iOS look like Material, or Android look like iOS. Each platform keeps its own controls.",
+      "**Don't** let the violet drift toward blue, or use a purple for a chart's other lines: either would read as the brand or as a trail rating.",
+      "**Don't** tint the light neutrals violet; they're plain grey by design.",
+      "**Don't** put form fields on a live capture screen; they wait for the Save step.",
+      "**Don't** let a filter hide items by default; list everything until the athlete narrows it.",
+      "**Don't** squeeze long or many choices into a segmented control.",
+      "**Don't** draw a privacy zone in the brand colour or show where the athlete chose it: only the stored circle, dashed in ink.",
+      "**Don't** put a filled button on every row of a list; one filled action per card or region.",
+      "**Don't** fill a destructive action, or colour a notice that isn't a failure in the error colour.",
+      "**Don't** put Save in a top bar or after a form's last field: a form commits from its save bar, and a sheet from its header.",
+      "**Don't** draw the web shell's sky on Android, desktop or iOS, or over one pane of a split; they keep their own bars."
     ]
   }
 }

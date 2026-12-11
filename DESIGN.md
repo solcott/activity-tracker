@@ -34,6 +34,14 @@ colors:
   route-start: "#43A047"
   route-end: "#E53935"
   route-break: "#FFA000"
+  web-sky: "#5B3FC4"
+  web-sky-dark: "#33267A"
+  web-far-range: "#7C63DC"
+  web-far-range-dark: "#4A3A9E"
+  web-near-range: "#B9A8FF"
+  web-near-range-dark: "#6E5AC8"
+  web-dusk: "#2B2140"
+  web-dusk-dark: "#1F1830"
 typography:
   display:
     fontFamily: "Inter, system-ui, sans-serif"
@@ -142,6 +150,19 @@ components:
     textColor: "{colors.ink}"
     rounded: "{rounded.xs}"
     padding: "16px"
+  web-header:
+    backgroundColor: "{colors.web-sky}"
+    textColor: "{colors.card-white}"
+    height: "60px"
+  web-add-pill:
+    backgroundColor: "{colors.card-white}"
+    textColor: "{colors.web-sky}"
+    rounded: "{rounded.full}"
+    padding: "8px 16px"
+  web-footer:
+    backgroundColor: "{colors.web-dusk}"
+    textColor: "{colors.card-white}"
+    padding: "20px 32px 40px"
 ---
 
 # Design System: Activity Tracker
@@ -150,9 +171,11 @@ components:
 
 **Creative North Star: "The Trailhead Board"**
 
+### The Trailhead Board
+
 At a trailhead you need the map board to be clear, signed and trustworthy: what's here, how hard it is, where you are. Nothing on it is decorative, and its one loud vocabulary, the green, blue and black of trail signs, is loud because it carries meaning. A place's own page is headed by that sign itself: the park-brown board at a trailhead, the asphalt of a paved path, the navy of a dive flag (Place sign). This system works the same way. The athlete's data (routes, splits, heart rate, segments, ratings) is the content. The chrome around it is calm, neutral and each platform's own, and colour shows up where it says something: the brand violet on actions and selection, amber on kudos, trail-sign colours on difficulty, and a fixed palette for zones and grades.
 
-The system is **adaptive, not uniform**. Android draws Material 3 with Roboto at Material's sizes. Desktop and web draw the same Compose UI with bundled Inter, a denser type scale, tighter corners and 40px touch targets for pointers. iOS draws every screen natively in SwiftUI with SF and system controls, tinted with the same brand colour. Consistency lives in colour, content, terminology and behaviour, never in identical pixels.
+The system is **adaptive, not uniform**. Android draws Material 3 with Roboto at Material's sizes. Desktop and web draw the same Compose UI with bundled Inter, a denser type scale, tighter corners and 40px touch targets for pointers. The web frames it as a website rather than an app: a pinned violet bar of links, each page's heading in a violet sky over two mountain ranges, and a footer (Web shell, under Components). iOS draws every screen natively in SwiftUI with SF and system controls, tinted with the same brand colour. Consistency lives in colour, content, terminology and behaviour, never in identical pixels.
 
 The components are native but should grow **sturdy**, like well-made outdoor gear: confident fills on the one main action, clear weights, generous hit areas, and surfaces that read as solid rather than airy. Today they're stock platform controls. That's the floor to build up from, not a ceiling.
 
@@ -165,6 +188,7 @@ The components are native but should grow **sturdy**, like well-made outdoor gea
 - Flat, outlined surfaces with tonal layering instead of drop shadows.
 - Same roles in light and dark; dark is a first-class scheme, not an inversion.
 - Layout follows window width (Compact, Medium, Expanded), never the platform.
+- On the web alone, the shell is a website: violet sky and ranges frame the page, and the content inside it is the same calm system.
 
 ## Colors
 
@@ -178,6 +202,9 @@ The "High country" violet-and-amber brand over plain grey neutrals, beside fixed
 
 ### Tertiary
 - **Blaze Amber** (light `blaze-amber`, dark `blaze-amber-dark`): likes and highlights, and a chart's first comparison line. Light mode uses the dark amber because the bright one can't be read on light surfaces. On iOS it's `LikeColor`.
+
+#### Amber Is Kudos
+Amber goes only where something was given or stands out: a given like or repost, the Mayor's crown, a podium rank, a selected segment among violet lines, a highlighted stretch of a route. A note that isn't an alarm (a detail "now hidden"), a PR badge, a leader's title or a status label is never amber: it is ink muted, with an icon where it needs one. The full rule is The Amber Is Kudos Rule (Named Rules, below).
 
 ### Neutral
 - **Paper Grey** (`paper-grey`): the light background and surface. Plain grey, deliberately not violet-tinted.
@@ -197,24 +224,46 @@ The "High country" violet-and-amber brand over plain grey neutrals, beside fixed
   - **Paved:** asphalt `#2B2B2B` with white lettering, muted `#C9C9C9`, white edge lines, and a dashed yellow `#F2C200` centre line.
   - **Dive:** navy `#1A3A8F` with white lettering, muted `#C9D4F2`, and the diver-down flag's red `#D21F26` with its white stripe.
   - The name reaches 7:1 on its panel and the kicker 4.5:1. In dark, the paved and dive signs draw a faint white hairline under them to part them from the sheet.
-- **Training zones**: recovery grey, then blue, green, yellow, orange, red and purple (`ZoneBars.kt`). The same seven colours wherever a zone is drawn: an activity's zone times, a strip's zone bar, the settings zone pages' bars and their Z1… labels.
+
+#### Training zones
+Seven fixed colours, one per zone tone: recovery grey, then blue, green, yellow, orange, red and purple. Material's 400 tones on a light surface (`#9E9E9E`, `#42A5F5`, `#66BB6A`, `#FFCA28`, `#FFA726`, `#EF5350`, `#AB47BC`) and its 300 tones on a dark one (`#BDBDBD`, `#64B5F6`, `#81C784`, `#FFD54F`, `#FFB74D`, `#E57373`, `#BA68C8`), in `ZoneBars.kt`, with iOS's `ZoneColors.swift` mirroring them. Which tone a zone takes is decided once, in Kotlin's `ZoneTone` (`:core-model`). The same seven colours wherever a zone is drawn: an activity's zone times, a strip's zone bar, the live Heart rate zones card, the settings zone pages' bars and their Z1… swatches. A zone's label stays in the plain text colour beside its swatch, since a yellow label wouldn't read.
+
+#### Semantic Colours Only
+Every colour on a screen comes from a theme role or one of the named palettes above, never a literal. The full rule is The Semantic Colours Only Rule (below); its exceptions are the photo viewer's black and the shadow on a mark over a photo.
+
+### Web chrome
+The web shell's own colours (`WebChromeColors`: `WebChromeLight`, `WebChromeDark` in `theme/Color.kt`; read through `webChromeColors()`), used by its bar, page headings and footer and by nothing inside a page:
+- **Sky** (light `web-sky`, the brand violet itself; dark `web-sky-dark`, deepened so white type keeps its contrast): the pinned bar and each page heading's ground.
+- **On sky** (white) and **on sky muted** (white at 72%): the heading, wordmark, current link and You ring; the resting links and a heading's subtitle.
+- **Far range** (`web-far-range`, `web-far-range-dark`): the broad, darker range behind.
+- **Near range** (`web-near-range`, `web-near-range-dark`): the sharper, lighter range in front, meeting the page.
+- **Dusk** (`web-dusk`, `web-dusk-dark`) with white and white at 72% (70% in dark): the footer's band and its words.
 
 ### Named Rules
+
+#### The Sign Colours Mean Difficulty Rule
 **The Sign Colours Mean Difficulty Rule.** Green, blue and black lines with their casings are reserved for trail ratings. Never use them as decoration, category colour or brand.
 
+#### The Sign Colours Stay On Signs Rule
 **The Sign Colours Stay On Signs Rule.** Park brown, asphalt, the centre-line yellow and dive navy belong to the place sign alone. They never tint a card, chip, button or map line, and nothing else on the page borrows them; a status badge on a sign takes the sign's ink over a faint fill of it, never the theme's colours.
 
+#### The Amber Is Kudos Rule
 **The Amber Is Kudos Rule.** The warm accent marks likes and highlights: a like, a repost, the Mayor's crown, a podium rank, the selected segment on a Trail page's map and a highlighted stretch of a route (map browse marks its selection with a violet halo instead). It never becomes a second call to action, a warning, a personal record, a leader's title, a status label or a chart's default first series.
 
-**The Violet Is For Doing Rule.** Ridgeline Violet marks what the viewer can act on or has chosen: actions, links, selection, focus, the main chart line and their own route. It never colours static text: a sport label, a rank, a source note, a change figure, a heading or a fold's caption. Text that only informs is ink or ink muted.
+#### The Violet Is For Doing Rule
+**The Violet Is For Doing Rule.** Ridgeline Violet marks what the viewer can act on or has chosen: actions, links, selection, focus, the main chart line and their own route. It never colours static text: a sport label, a rank, a source note, a change figure, a heading or a fold's caption. Text that only informs is ink or ink muted. The web shell's sky is the one place violet is a ground rather than a mark: it frames the page from outside (its bar, headings and footer), carries white type, and never reaches into a card, row or control.
 
+#### The Zone Palette Rule
 **The Zone Palette Rule.** Zones are drawn in the training-zone palette on every page, settings included. Never as a ramp of the brand colour, so the same zone looks the same wherever it appears.
 
+#### The Semantic Colours Only Rule
 **The Semantic Colours Only Rule.** Screens take colour from the theme's roles and the named palettes, never from literals. On iOS that means no `.orange`, `.red` or RGB values in `Screens/`: a failure is `.error` (`Design/AppColors.swift`), a warning is muted text with an icon, and a palette (`ZoneColors`, `RouteColors`) lives in `Design/`. Photos are the exception: a full-screen photo viewer sits on black, and a mark over a photo keeps a small shadow so it reads on any picture.
 
+#### The No Orange Primary Rule
 **The No Orange Primary Rule.** The brand primary is never orange, in this palette or any future one. Orange may appear only inside semantic palettes (zones, grades, route breaks), where it carries data.
 
-**The Status Is Ink Rule.** A status the athlete reads but doesn't act on (GPS signal, a connected sensor, an upload's stage) is ink or ink muted, an icon first and a word when it changes. Only a failure takes the error colour. Status is never violet or amber.
+#### The Status Is Ink Rule
+**The Status Is Ink Rule.** A status the athlete reads but doesn't act on (GPS signal, a connected sensor, an upload's stage and its progress bar) is ink or ink muted, an icon first and a word when it changes. Only a failure takes the error colour. Status is never violet or amber.
 
 ## Typography
 
@@ -241,7 +290,7 @@ Screens lay out by window width, never by platform (`WithWindowWidth`):
 - **Medium** (to 840dp): two columns.
 - **Expanded**: a side pane beside the content. A window under 500dp tall is never Expanded, so a phone on its side is Medium.
 
-The navigation shell follows the same widths. Android shows a bottom bar on phones and a rail on tablets and mid-width windows. Desktop and web switch to a sidebar from 840dp. iOS uses the system `TabView` with a `NavigationStack` per tab. Settings splits into a list beside its page on wide windows.
+The navigation shell follows the same widths. Android shows a bottom bar on phones and narrow windows (under 600dp) and a rail on tablets and mid-width windows. Desktop does the same and switches to a sidebar from 840dp. The web keeps one website shell at every width instead (Web shell): a pinned bar whose links fold into a menu under 600dp. iOS uses the system `TabView` with a `NavigationStack` per tab. Settings splits into a list beside its page on wide windows.
 
 Spacing runs on a 4px base. In order of use: 8px between related items, 16px for card padding and screen gutters, 12px between groups, 4px for tight pairs, then 24px and 32px for section breaks. Text columns cap at 720px with at least 16px side padding. Density is the platform's own: 48dp touch targets on touch screens, 40dp with a pointer.
 
@@ -254,14 +303,14 @@ Most pages are a column of cards, some under a section heading.
 - **Tiles inside a card:** one tonal step up from the card (`AppCardColors.tile`: Surface Container on light, Surface Container High on dark; iOS `tertiarySystemFill`), a 12px corner, no border, 12px padding.
 
 ### Wide windows
-Pages that gain a side pane share its measures: a 400dp (400pt on iOS) pane from Expanded (840pt at a regular width on iOS), beside a content area capped at 1040dp for cards and 720dp for a list. Strips go two to a row once their area is 640dp wide. A page with only a list stays one readable column. A pane is never set beside an empty area: once a page knows nothing will fill its content side (an activity with no charts, segments or lifts), it lays out as one readable column instead, deciding only after its loads end so a full page never flips. Map pages (trails, segments, dive sites) follow Map browse's split instead (under Components).
+Pages that gain a side pane share its measures: a 400dp (400pt on iOS) pane from Expanded (840pt at a regular width on iOS), beside a content area capped at 1040dp for cards and 720dp for a list. Strips go two to a row once their area is 640dp wide. A page with only a list stays one readable column. A pane is never set beside an empty area: once a page knows nothing will fill its content side (an activity with no charts, segments or lifts), it lays out as one readable column instead, deciding only after its loads end so a full page never flips. Map pages (trails, segments, dive sites) follow Map browse's split instead (under Components). In the web shell the same content measures hold under the shell's rows, which are 1104dp at most (the 1040dp content plus 32dp margins each side, 16dp under 600dp), so the bar's wordmark and a heading's title line up with the widest card's edge.
 
 ## Elevation & Depth
 
-Flat and outlined. Depth comes from the Material tonal ladder (surface, then surface container low to highest) and a 1px Outline Variant hairline, not from drop shadows. Cards sit on the page as outlined panels. Sheets, menus and dialogs take their platform's own elevation and scrim, and nothing else adds shadow. On iOS, depth is the system's grouped-background layering (secondary grouped background on grouped background).
+Flat and outlined. Depth comes from the Material tonal ladder (surface, then surface container low to highest) and a 1px Outline Variant hairline, not from drop shadows. Cards sit on the page as outlined panels. Sheets, menus and dialogs take their platform's own elevation and scrim. The one shadow the system adds itself is the web shell's bar: a 6dp shadow that appears once the page's sky has fully scrolled away, since content then passes under the bar; while the sky shows, the bar and the sky are one ground and cast nothing. On iOS, depth is the system's grouped-background layering (secondary grouped background on grouped background).
 
 ### Named Rules
-**The Hairline Not Shadow Rule.** A container separates from its background with a 1px Outline Variant stroke or one tonal step. Don't add a custom shadow; platform overlays keep their own.
+**The Hairline Not Shadow Rule.** A container separates from its background with a 1px Outline Variant stroke or one tonal step. Don't add a custom shadow; platform overlays keep their own, and the web shell's bar keeps its scrolled-under shadow. Nothing inside a page casts one.
 
 ## Shapes
 
@@ -273,7 +322,10 @@ Shapes are rounded and soft, with tighter corners where there's a pointer.
 - **Buttons:** fully rounded on Android, desktop and web, and the system's bordered shape on iOS. So are the segmented control and the navigation indicators.
 - **Interactive highlights:** every other background that answers hover, press or selection (rows, menu items, chips, a title menu, inline links) is one rounded rectangle, the medium shape: 12px on Android, 8px on desktop and web.
 - **Fields:** Material's outlined field, with a 4px corner.
-- **Map lines:** round caps and joins; a 3px line. Activity routes and a selected run have no casing; trail runs sit on a 4px casing so every rating colour, Easiest's white included, reads on any basemap.
+- **Ridges:** the web shell's ranges are straight slopes with each peak and valley eased over 0.16 of the slopes either side (Web shell); nothing else in the system draws them.
+
+#### Map lines
+Round caps and joins on every line. A trail run is a 3px line in its rating's colour on a 4px casing (`LINE_WIDTH` plus `CASING_EXTRA`, `RatingLegend.kt`; iOS `TrailRatingStyle`), so every rating colour, Easiest's white included, reads on any basemap. A line that isn't a trail (a dive site's outline) is the accent colour alone, with no casing. An activity route is a 3px line with no casing, and 4px on a 1.5px white casing each side when a second route is laid over it (Two routes on one map). A selected run on a Trail page is a 5px line with no casing; in Map browse the selected run keeps its own colour and casing over a wide violet halo instead.
 
 ## Components
 
@@ -284,11 +336,14 @@ Native but sturdy. Each platform's own control, tinted with the brand. Every Com
 - **Primary** (`AppButton`): a filled Ridgeline Violet pill with white label, 40px tall, 24px side padding. On iOS it's `.borderedProminent`. One per screen region: it's the main action.
 - **Secondary** (`AppSecondaryButton`): an outlined pill with a violet label. On iOS it's `.bordered`.
 - **Text** (`AppTextButton`): a violet label only, for tertiary actions and dialog actions. On iOS it's `.borderless`.
-- **Destructive** (`AppDestructiveButton`: Block, Leave, Discard): an outlined pill with its label and 1px outline in the error colour, never filled; disabled, its outline fades to 12%. On iOS it's `AppDestructiveButton`, `.bordered` with the destructive role. It never takes the region's one filled action: beside it, the way out (Done) is outlined.
+- **Destructive** (`AppDestructiveButton`): see Destructive, below.
 - **Icon** (`AppIconButton`): an icon at the minimum touch size, always with a content description, which VoiceOver and TalkBack read.
 - **A row's own action** (Unblock, Remove, Add, Invite, Revoke, Stop ignoring, Forget) is an outlined pill at the row's trailing edge. A text button is a row's action only in a dense status row (an upload's Cancel and Send again).
 - **A section's action** (Invite people, Post to several) is a text button in the section heading's trailing slot (`AppSectionHeader(trailing:)`, iOS `SectionHeader(trailing:)`).
 - **Disabled:** dimmed, and does nothing when tapped.
+
+#### Destructive
+An action that deletes or cuts someone off (Block, Leave, Discard, removing a sport's zones) is `AppDestructiveButton`: an outlined pill with its label and 1px outline in the error colour, never filled; disabled, its outline fades to 12%. On iOS it's `AppDestructiveButton`, `.bordered` with the destructive role. It never takes the region's one filled action: beside it, the way out (Done) is outlined. A sheet whose confirm destroys (`AppBottomSheet`'s `destructive`) uses the same pill, and its confirmation says what the action leaves.
 
 ### Create actions
 Where adding or making something sits depends on how the page is used, never on the redesign that drew it:
@@ -306,10 +361,13 @@ Every background that changes on hover, press or selection, other than buttons, 
 - **Shape:** the medium shape: 12px on Android, 8px with a pointer. The press and hover layer is clipped to it.
 - **Inset:** 12px between the highlight's sides and its content, 8px above and below, and at least the touch target tall (48px touch, 40px pointer). A link inside running text (an author's name, a dive site) keeps its line with 4px above and below instead.
 - **Placement:** a row in a padded column or card keeps its text aligned with the heading above it, and its highlight bleeds 12px past the column on each side. A row spanning a list's full width floats its highlight 4px inside the list's edges, so its text sits 16px in, at the screen gutter.
-- **Card rows:** a row that spans a card's width (a card's toggle or header row, a strip, a row of a card of rows, a card's only row) fills the card. Its highlight runs to the card's edges with square corners, the card's own 16px clip rounds the corners it touches, and dividers bound the rows between. Its content keeps the card's 16px inset at the sides and 12px above and below, so text sits as far from the card's edges as the card's padding put it. A row inside a card's body beside other content (a chip, a link in text, a half-width readout) or indented under another (a nested segment effort) keeps the rounded highlight. On iOS a card's rows are the system list's cells, which fill their section already.
+- **Card rows:** see Card rows, below.
 - **Fills:** selected is Dusk Slate Container, as a selected chip. A row whose line on a map is under the pointer takes Surface Container High. The athlete's own place on a board keeps its faint violet tint, a "you" marker rather than a selection.
 - **Chips** take the shape but keep Material's 8px label inset, since they're 32px compact controls. **Menus** inset each item's highlight 4px from the menu's sides, inside the large shape. **Cards** that open something keep their 16px card shape and clip their press layer to it.
 - **iOS:** the system list's rows and capsule chips. A selected row in any list has one fill, the system's selected-cell grey (`Color.selectedRow`).
+
+#### Card rows
+A row that spans a card's width (a card's toggle or header row, a strip, a row of a card of rows, a gear row, a comment thread's rows, a card's only row) fills the card (`HighlightPlacement.Fill`). Its highlight runs to the card's edges with square corners, the card's own 16px clip rounds the corners it touches, and dividers bound the rows between. Its content keeps the card's 16px inset at the sides and 12px above and below (`AppHighlight.CardHorizontal`, `CardVertical`), so text sits as far from the card's edges as the card's padding put it. A row inside a card's body beside other content (a chip, a link in text, a half-width readout) or indented under another (a nested segment effort) keeps the rounded highlight. On iOS a card's rows are the system list's cells, which fill their section already.
 
 ### Cards / Containers
 - **Corner Style:** 16px (Compose) and 12px continuous (iOS).
@@ -335,8 +393,8 @@ Every background that changes on hover, press or selection, other than buttons, 
 - **Every group is named the same way:** a card of rows or strips that names a group has a heading above it, also when its neighbours do. Intro text for a page is a footer-style note under a heading, never a heading's stand-in. On iOS every group header is `SectionHeader` (mixed case, in the system's grouped-list header colour, which iOS readers expect), never a bare `Text` in a `Section` header, which the system sets in small caps.
 - **No heading inside a card:** a label inside a card (a zone kind, a threshold's name, Photos) is a strip title or a row label, not a `titleSmall` look-alike of a group heading.
 
-### Strips (signature)
-The redesigns' main move: a card shows what it holds on one line and opens in place, so a page reads as a summary and every figure is a tap away. Two kinds, one behaviour.
+### Strips
+*Signature component.* The redesigns' main move: a card shows what it holds on one line and opens in place, so a page reads as a summary and every figure is a tap away. Two kinds, one behaviour.
 - **Summary strip** (`AppSummaryStrip` in an `AppStripCard`; iOS `StripLabel` as a `DisclosureGroup`'s label in a grouped `Section`): the title in `bodyLarge` (iOS body), under it a muted summary of at most two lines, then an optional trailing value or `AudienceMark`. Several share a card, split by a 1px Outline Variant hairline (`AppStripDivider`; the list draws it on iOS). At most one is open per card; a strip with an error opens itself. Used for settings, edit forms and grouped details (Edit profile, zones, threshold history, trail details).
 - **Figure strip** (`CardHeader` on a page card; iOS `FigureStripHeader`): the title in `titleMedium` (iOS headline), the lead figure larger than its label, the second figure muted, then a sparkline or zone bar that fades when it opens. Each is its own card, and opening it reveals the card's chart. Used for metric cards on the activity page.
 - **Chevron:** one chevron-down at the trailing edge, turning half a turn when open, in ink muted (iOS `.secondary`). An iOS `DisclosureGroup` keeps the system's chevron. Never two swapped icons, never violet, never on the leading side.
@@ -385,8 +443,8 @@ Every page that browses places on a map (Trails & roads, Dive sites) is the map 
 ### Place row
 Every list of places (browse rows, dive sites, starred segments) draws a place one way (`PlaceRow` in `:app-common-ui`; `PlaceRow` in `iosApp/iosApp/Design`): the trail-sign swatch (a violet ring for a dive site), the name, a muted line of what it is, and how far away it is trailing as value over unit ("0.12" over "km away"), or the item's length on a list that isn't about where you are, then any trailing control (a starred segment's star). Rows fill their card (Card rows); in a lazy list each row draws its share of the card (`Modifier.lazyCardRow`), so the card is never one composable.
 
-### Place sign (signature)
-The board heading a place's page (`PlaceSignView` in Compose and SwiftUI, drawing Kotlin's `PlaceSign`), edge to edge at the top of its sheet:
+### Place sign
+*Signature component.* The board heading a place's page (`PlaceSignView` in Compose and SwiftUI, drawing Kotlin's `PlaceSign`), edge to edge at the top of its sheet:
 - **Look by what's underfoot:** a trail or segment that isn't paved takes the trail sign; one browse classes as paved (80% or more), or a road whose surface isn't known, takes the paved sign; a dive site takes the dive sign. Mixed and unknown trails stay trail signs.
 - **Its lines:** the mark (the rating shapes on a cream tile on a trail sign, the drawn diver-down flag on a dive sign), then the muted kicker ("Ride · Intermediate", "Road · Ride", "Dive site") over the name in a semibold headline (the page's heading, up to three lines), and the status badge at the trailing end in the sign's ink. Under the name, the page's own lines in the sign's colours: "originally" an old name, and "on" the trails a segment lies on, underlined.
 - **The paved centre line** is a row of its own between the name and the figures, edge to edge, so a name that wraps never runs over it.
@@ -403,8 +461,8 @@ A single place's page (a segment, a trail, a dive site) is a map with a sheet ov
 
 **The Headline Names The Page Rule.** A page whose own headline names it (a place sign) leaves the bar's visible title empty rather than say the name twice (`AppTopBar(titleShown = false)`; iOS `pageTitle(titleShown: false)`, an empty principal item), and keeps the name as the bar's title for assistive technology. A headline that scrolls (not a place sign, which stays at its sheet's head) hands the name to the bar once it is wholly out of view and takes it back when it returns: `rememberHeadlineGone(listState)` in Compose, `headlineTitle(_:headlineBottom:)` on iOS.
 
-### Logbook panel (signature)
-The card that names an activity on its page (`LogbookPanel` in Compose, `LogbookPanelView` in SwiftUI, both drawing Kotlin's `ActivityLogbook`): the place sign's shape in the page's own neutrals. It never takes a sign's colours, which stay on places.
+### Logbook panel
+*Signature component.* The card that names an activity on its page (`LogbookPanel` in Compose, `LogbookPanelView` in SwiftUI, both drawing Kotlin's `ActivityLogbook`): the place sign's shape in the page's own neutrals. It never takes a sign's colours, which stay on places.
 - **The top rule:** a 5px ink bar along the card's top, inside its shape, so the card's corners round it.
 - **The head** (16px sides, 14px top and bottom): the kicker in small caps, muted and semibold with wide tracking ("RIDE · YESTERDAY AT 7:12 AM"), after the sport's icon, with the start's narrower visibility beside it and the activity's badge at its trailing end, read as one sentence; the title in a bold headline (headlineMedium; iOS title), the page's heading, which no figure under it outranks; the author's 22px avatar and name in ink, opening their profile through a quiet highlight with a full touch target, never violet, then the device muted ("· Garmin Edge 840"); then the club event, the dive site and the description.
 - **The figures:** the hero's Stat Blocks in a grid ruled by hairlines, under a hairline: as many columns as `FigureTexts.heroColumns` says, two from 150% text (iOS the accessibility sizes), and three or fewer in one row set larger while every value fits, always a step under the title (titleLarge, headlineSmall when few; iOS title3, title2).
@@ -412,8 +470,8 @@ The card that names an activity on its page (`LogbookPanel` in Compose, `Logbook
 - **Where it sits:** under the mosaic on a phone, beside it from Medium, at the top of a wide window's side pane. The other recordings, members, the combine banner and what an action reported follow it as a card of their own, never inside it.
 - **The bar** stays untitled while the panel's title shows, and takes the title (with the sport's icon) once it scrolls under the bar (The Headline Names The Page Rule).
 
-### Live capture (signature)
-A screen used mid-effort (recording) is a map with a figures sheet, not a form.
+### Live capture
+*Signature component.* A screen used mid-effort (recording) is a map with a figures sheet, not a form.
 - **The map** fills the screen and follows the athlete's position until they pan; Recenter follows again.
 - **Over the map:** back, the sport chip and the status pill (`AppStatusPill`; iOS `StatusPillButton`) float at the top; map actions (Recenter, camera) sit on its trailing edge, 48px round. The pill holds the GPS glyph, then the heart rate status, and is one button that opens the Sensors sheet, read as one sentence ("GPS is good, heart rate 142. Sensors"). It carries the rate at every sheet height.
 - **Sensors:** the Sensors sheet (a modal bottom sheet; iOS a `.sheet` at medium and large) lists each kind's paired sensor with its state and Forget, then Look for nearby sensors, nearest first. The same content is Settings' Sensors page.
@@ -526,7 +584,7 @@ A repeating goal's history is period bars (`PeriodBars` in `:app-common-ui` and 
 A goal over one span (a month, a year, two dates) is a pace chart (`PaceChart` in `:app-common-ui`; `LineChartView` natively), a `LineChart` `GoalCharts.pace` builds: the running total by day as the violet line filled beneath, a dashed ink line at even pace from nothing at the start to the target at the end, and a Today rule. It reads as one sentence ("248 of 600 km, 3 days ahead"), each day as its date and total. A card's small chart is still; a goal's page scrubs its days. It shows once two days have a total, the goal's bar until then; on the Goals page the row keeps the chart's 96px height while it loads, so the card doesn't jump.
 
 ### Goal tiles
-The athlete's own Following feed opens with Your goals (`FeedGoalTiles`; `GoalGlanceViews.swift` natively), drawn from Kotlin's `GoalGlance`, while they have a goal in progress: an `AppSectionHeader` with All goals, then a 168px tile per goal in a row that scrolls sideways (on iOS two and a half to the row's width, so the next one's edge shows), this week's goals first. A tile is an `AppCard` button: the goal's name as a muted label ("Run 40 km a week"), so two goals of one sport and period never read alike, its figure in title size, then its goal bar, or for a sessions goal one dot per session (violet filled once done, outlined until). Each reads as its goal, value and target, and opens the goal. The profile's Goals card shows the same goals as rows under this week's line, at most three, with All goals.
+The athlete's own Following feed opens with Your goals (`FeedGoalTiles`; `GoalGlanceViews.swift` natively), drawn from Kotlin's `GoalGlance`, while they have a goal in progress: an `AppSectionHeader` with All goals, then a 168px tile per goal in a row that scrolls sideways (on iOS two and a half to the row's width, so the next one's edge shows), this week's goals first. A tile is an `AppCard` button: the goal's name as a muted label ("Run 40 km a week"), so two goals of one sport and period never read alike, its figure in title size, then its goal bar, or for a sessions goal one dot per session (violet filled once done, outlined until); a mark goal (a segment time, FTP, a distance's time) shows its figure with no bar, since its best isn't a share of its target. Each reads as its goal, value and target, and opens the goal. The profile's Goals card shows the same goals as rows under this week's line, at most three, with All goals.
 
 ### Media mosaic
 An activity's route and photos as one picture (`MediaMosaicUi` in `:app-common-ui`; iOS `MediaMosaicView`): the route map as the large tile, two thirds wide, with up to two photos stacked beside it, the last saying how many more over a dark scrim (with no route, the first photo takes the large tile); one tile alone fills the width. Two forms, the same tiles:
@@ -541,9 +599,11 @@ A page holding two views of one thing (a profile's Activities and Posts, a club'
 - **On a reading view** (a club's About) the full header stays, mosaic and all, with the control under it.
 - **In a wide window** the identity sits in the side pane and the control heads the content pane.
 - A viewer who can see only one view gets no control: a club's non-member sees About alone.
-- **Section bar** (`SectionBar` in `feature/detail/ui`; iOS `SectionBar`): jumps between the sections of one long page (the activity page, All data) are never chips, which scroll off the edge and read as filters. A bar on the page's background (iOS the bar material) names where the reader is, the place muted over the section's name ("Section 3 of 4" over "Laps"), with Sections and a chevron in the primary colour at its trailing end opening the platform's menu of every section, the one in view checked; choosing one scrolls there, opening the strip it names. A hairline parts it from content scrolled under it. On the activity page it pins under the bar once the logbook panel's title has gone; on All data it stays from the top. Under it, All data names each section in its card's own title (as the activity page's table cards are titled), never in a heading over the card, which would say the bar's name again; its stats groups keep their own headings, and its bar names the activity under "All data".
 - **More than four views** (a club's Feed, Events, Discussions, Stats and About) take a view row instead (`AppViewRow` in `ui/adaptive`; iOS capsules in a sideways `ScrollView`, `ClubViewRow`): the same pills (the chosen one on the secondary container with a check) in one row that scrolls sideways on a compact width, the chosen pill snapped into view and a fade at an edge that cuts a pill off, so the cut reads as more; from Medium width they sit in one row with no scroll. It pins under the bar as the segmented control does.
 - **A totals view** (a club's Stats) is a list view too: the folded header, then the board's choice chips (sport, period, rank by), then one totals card, then the board. The card's title line names the period's span in ink muted ("This week · Dec 1 – 7"), its figures are Stat Blocks in equal thirds, and one muted line under them counts what they sum ("48 activities · 17 members"). It opens nothing, so it takes no highlight. The board follows under a "Leaderboard" heading as rank rows (podium accent on 1–3, the "you" tint on the viewer's own, no crowns), the viewer's place pinned under it or why they aren't listed with a text button, and a section footer saying what counts. A period with nothing reads as zeros and one muted line, never a blank page; changing a chip keeps the old figures under the refresh status until the new ones arrive.
+
+#### Section bar
+`SectionBar` (`feature/detail/ui`; iOS `SectionBar`): jumps between the sections of one long page (the activity page, All data) are never chips, which scroll off the edge and read as filters. A bar on the page's background (iOS the bar material) names where the reader is, the place muted over the section's name ("Section 3 of 4" over "Laps"), with Sections and a chevron in the primary colour at its trailing end opening the platform's menu of every section, the one in view checked; choosing one scrolls there, opening the strip it names. A hairline parts it from content scrolled under it. On the activity page it pins under the bar once the logbook panel's title has gone; on All data it stays from the top. Under it, All data names each section in its card's own title (as the activity page's table cards are titled), never in a heading over the card, which would say the bar's name again; its stats groups keep their own headings, and its bar names the activity under "All data".
 
 ### Feed card
 Every list of activities or posts (the feed, a profile, an import batch, a post's quotes) draws one card per platform (`ActivityCard`, `PostCard`; iOS `ActivityCardView`, `PostCardView`), over the lines `ActivityCardContent` and `PostCardContent` choose. An activity card is its page in brief:
@@ -566,9 +626,11 @@ Every place people act on an activity, a post, a comment or a club thread draws 
 ### Badges and audience
 - **`VisibilityBadge`:** a small tonal pill on a content item (an activity, a card) that isn't public. Viewers see it. A moderator's subject names Public too (`includePublic`), so every tier is said.
 - **`AudienceMark`:** an icon and a word beside one of the owner's own details, the icon one per tier so its shape says who before the word does (`VisibilityTexts.markIcon`): a globe for Public, two people for Followers, two people trading arrows for Mutuals (iOS has no such SF Symbol and links the two people instead) and a lock for Only me. The words sit in a box as wide as the widest, so the icons line up down a card. Only the owner sees it.
-- **Small badges** come in two kinds, one shape per platform (a 4px corner in Compose, a 6pt continuous corner on iOS), never amber, violet or a trail-sign colour:
-  - **Role and label** (`MarkBadge`: Owner, Admin, Moderator, Mutual, "Follows you", PR, a count, the viewer's own answer): the quiet neutral fill in ink muted.
-  - **State** (`StatusBadge`: Pending, Cancelled, Time changed, Full, Retired, Banned, a trail's Open and Closed): a tinted fill with a leading icon, so a state reads as one. The Notice tone is the secondary container; the Alert tone, the error container, is for a closure or a failure alone (a trail's Closed, as its page's band). Which tone and icon a state takes is Kotlin's (`StatusMark`, `:app-common-api`), so the two UIs agree. A visibility badge shares the Notice fill but sits only on content items and has no icon.
+
+#### Small badges … never amber or violet
+Small badges come in two kinds, one shape per platform (a 4px corner with 6px by 2px padding and `labelMedium` text in Compose, a 6pt continuous corner on iOS), never amber, violet or a trail-sign colour:
+- **Role and label** (`MarkBadge`: Owner, Admin, Moderator, Mutual, "Follows you", PR, a count, the viewer's own answer): the quiet neutral fill (Surface Container Highest; iOS the secondary system fill) in ink muted.
+- **State** (`StatusBadge`: Pending, Cancelled, Time changed, Full, Retired, Banned, Proposed, Duplicate, Archived, a trail's Open and Closed): a tinted fill with a leading 14px icon, so a state reads as one. The Notice tone is the secondary container; the Alert tone, the error container, is for a closure or a failure alone (a trail's Closed, as its page's band). Which tone and icon a state takes is Kotlin's (`StatusMark`, `:app-common-api`), so the two UIs agree. A visibility badge shares the Notice fill but sits only on content items and has no icon.
 
 ### Person row
 Every list of people (search, recent searches, followers, following, the Inbox's requests and invites, Join activity's inviter, blocks and mutes, a club's members, invites and Invite people) draws a person one way (`PersonRow` in `:app-common-ui`; `PersonRow` in `iosApp/iosApp/Design`), over the rules in `:app-common-api`'s `app.people` (`Relationship`, `PeopleSections`, `PeopleTexts`):
@@ -687,13 +749,25 @@ The first screen says what's different in three numbered promises (your activiti
 - **A sent report** says thanks (titleLarge semibold), then under a section heading what happens next as numbered rows in a card. When blocking is offered, a card titled "Stop seeing <name>?" says what blocking does, with Done outlined beside the destructive "Block <name>" at its trailing edge; with no offer, Done is the filled, full-width action.
 
 ### Navigation
-- **Style:** platform shells. Material bottom bar or rail on Android, a sidebar on wide desktop and web windows, and the system tab bar on iOS. The active destination takes the brand colour.
+- **Style:** platform shells (`AppShell`). Material's bottom bar under 600dp and its rail above on Android and desktop, a sidebar on desktop windows from 840dp, the website shell on the web at every width (Web shell, below), and the system tab bar on iOS. The active destination takes the brand colour; on the web, where the bar is the brand colour, it is underlined in white instead. Full-screen flows hide every shell.
 
-### Trail Rating Line (signature)
-A map line or swatch drawn in trail-sign colours on a contrasting casing: white on dark for Easiest, a white casing for the rest, and a double black line with a white centre for Extreme. The same drawing appears on maps and as a short swatch beside a rating's name in lists (`RatingSwatch`), so the legend and the map always match. On a trail sign the ratings are shapes instead, as trailhead boards draw them, on a cream tile: a circle (white for Easiest, green for Easy), a blue square, a black diamond, two black diamonds.
+### Web shell
+The web (wasmJs) app frames its screens as a website, not an app (`NavigationStyle.Website` in `AppShell`; ui/web-shell). Web only: Android and desktop keep their bar, rail and sidebar, and iOS its tab bar. The shell provides `LocalWebChrome` to the screens; the shared screens draw no differently except where a wrapper reads it.
 
-### Stat Block (signature)
-A large, semibold value with a small muted label and unit, laid out in rows or grids on activity cards and detail pages. It's the most repeated pattern in the app and the main place the type hierarchy shows.
+- **The bar** (`WebHeader`, `composeApp/.../nav/WebHeader.kt`): pinned at the top over every page, 60dp tall under the browser's top inset, on the sky, its row capped at 1104dp and centred with 32dp side margins (16dp under 600dp). From the start: the peak mark (a two-summit glyph, 26 by 18dp) and the app's name in bold `titleMedium`, one target that opens Feed; 28dp on, the Feed, Search and Clubs links in `labelLarge`, muted white until hovered, focused or current, the current one in white with a 3dp white underline as wide as its text (focus adds a 2dp white ring); then the shown page's title (below); then, 14dp apart at the end, Add activity, a white pill with the add icon and a semibold violet label opening a menu of Manual activity and Import a file, and You, a 36dp ring (white at 16% fill, a 2dp white outline at 50%, solid while the profile shows) round the person glyph, which fills while current. Feed's own Add menu steps aside for the bar's.
+- **Compact** (under 600dp): the mark and name, then a round Add (the icon alone) and Menu, an icon button opening every destination with the current one checked.
+- **The page's heading in the sky** (`SkyTopBar` in `ui/adaptive/WebChrome.kt`, drawn by `AppTopBar` while `LocalWebChrome` is set): the sky continues under the bar, holding back, the title as a heading (40px on a 48px line, tracked −0.6px, from `displaySmall` at its weight, in white; `headlineMedium` under 600dp; a picker when it has a title menu) with its muted subtitle under it, and the page's actions at the end, on the same 1104dp row and margins, 28dp from the bar (12dp compact). Under it the two ranges (`RidgeRanges`): 120dp tall (72dp compact), the far range behind the near, closing on a 6dp strip of the page's own background. A page whose own headline names it (a place sign) keeps the sky without the title, as it keeps an untitled bar elsewhere.
+- **The ranges** are a fixed drawing, not data: straight slopes between set points, each peak and valley eased over 0.16 of the slopes either side (`EASE`), laid out at a fixed 1440dp span that is centred and repeated across a wider window and cropped in a narrower one, so a narrow window shows fewer peaks rather than steeper ones.
+- **Scrolling** (`exitUntilCollapsedScrollBehavior`, which `rememberAppTopBarScrollBehavior` gives in the web shell): the heading and ranges scroll away with the page unsquashed (the sky's height shrinks by what's scrolled and its content moves up by the same) and come back only at the top. Past 70% gone, the page's title fades into the bar after the links, beyond a 1dp by 24dp divider of white at 28%, in `titleMedium` white, keeping its title menu and ellipsizing only when it must. Once the sky is wholly gone the bar takes a 6dp shadow, since content now passes under it.
+- **The footer** (`WebChromeFooter`, with the shell's `WebFooter` as its words): closes every `ListScreen` list and `ReadableScrollColumn`, spanning the window even under a padded column. The ranges again, mirrored so the peaks don't repeat the header's, 96dp tall over the page's background, the near range in the dusk so they rise straight into a dusk band; in it, on the 1104dp row (20dp top, 40dp bottom): the app's name in bold `titleMedium` white with its tagline muted under it (at most 320dp wide), then Explore (Feed, Search, Clubs) and You (Profile, Settings, Export your data) as columns with a semibold `labelLarge` white heading over muted `bodyMedium` links that turn white and underlined on hover or focus. The about block takes two shares to each column's one, 32dp apart; under 600dp it sits over the two columns. A list in the shell has no bottom padding of its own; the footer brings it.
+- **Content inside** is unchanged: cards cap at 1040dp and a reading list at 720dp (Wide windows), on the page's own ground, in the calm system of every other section. The sky never reaches into the content.
+- **Not in the shell:** full-screen flows, and both panes of Settings' list-and-page split, which keep plain bars (`LocalWebChrome` is null there); a sky over half the window would read as the whole page's.
+
+### Trail Rating Line
+*Signature component.* A map line or swatch drawn in trail-sign colours on a contrasting casing: white on dark for Easiest, a white casing for the rest, and a double black line with a white centre for Extreme. The same drawing appears on maps and as a short swatch beside a rating's name in lists (`RatingSwatch`), so the legend and the map always match. On a trail sign the ratings are shapes instead, as trailhead boards draw them, on a cream tile: a circle (white for Easiest, green for Easy), a blue square, a black diamond, two black diamonds.
+
+### Stat Block
+*Signature component.* A large, semibold value with a small muted label and unit, laid out in rows or grids on activity cards and detail pages. It's the most repeated pattern in the app and the main place the type hierarchy shows.
 - **Order:** the value over its label, everywhere: the logbook panel's figures (the activity's hero), an open card's headline, profile counts, segment figures, a feed card's stats, overview tiles. A strip's single line reads value then label.
 - **Drawing:** one component per platform (`AppStat`; iOS `StatBlock`), with tabular figures so columns of numbers line up.
 - **A totals card** (a club's Stats) holds two or three Stat Blocks in equal thirds under a muted title line, never a figure strip: it doesn't open.
@@ -728,6 +802,7 @@ A large, semibold value with a small muted label and unit, laid out in rows or g
 - **Do** replace a page's intro with a notice when the athlete is there for a reason, and keep the field and action where they were.
 - **Do** state on sign-in, and after a report, only what the app guarantees.
 - **Do** number steps with the grey numeral disc only when there are two or more.
+- **Do** keep the web shell's violet sky, ranges and dusk outside the page: its bar, headings and footer, never a card, row or control.
 
 ### Don't:
 - **Don't** colour static text violet or amber: sport labels, ranks, notes, change figures, warnings.
@@ -746,3 +821,4 @@ A large, semibold value with a small muted label and unit, laid out in rows or g
 - **Don't** put a filled button on every row of a list; one filled action per card or region.
 - **Don't** fill a destructive action, or colour a notice that isn't a failure in the error colour.
 - **Don't** put Save in a top bar or after a form's last field: a form commits from its save bar, and a sheet from its header.
+- **Don't** draw the web shell's sky on Android, desktop or iOS, or over one pane of a split; they keep their own bars.
