@@ -84,6 +84,10 @@ struct SegmentPage: View {
                     EffortRowView(effort: effort) { send(SegmentEvent.OpenActivity(uri: effort.activity)) }
                         .leadUnless(state.showsBoards || effort != efforts.first)
                 }
+                // The athlete's time goal here, or Set a time goal, ending the efforts (goals/goal-marks).
+                if let goal = state.timeGoal {
+                    AppListRow(Text(goal.line)) { send(SegmentEvent.TimeGoal.shared) }
+                }
             } header: {
                 SectionHeader(Text(texts.efforts(lift: lift)))
             }

@@ -78,6 +78,11 @@ data class SegmentState(
     val trail: TrailFields = TrailFields(),
     /** What the segment is like now (segments/trail-reports): the Conditions card, the report sheet, adding photos and their events. */
     val reports: ReportFields = ReportFields(),
+    /**
+     * The end of the efforts part (goals/goal-marks): the athlete's time goal here, or Set a time goal; null on a lift, before the segment
+     * loads, or while their goals can't be read.
+     */
+    val timeGoal: SegmentTimeGoal? = null,
     val eventSink: (SegmentEvent) -> Unit = {},
 ) : CircuitUiState {
     /** [content]'s segment: the last loaded, or null before the first. */
@@ -245,8 +250,14 @@ sealed interface SegmentCredit {
     data class License(val id: String) : SegmentCredit
 }
 
+/** The segment page's time goal row: [line] opening the goal at [goalUri], or Set a time goal while [goalUri] is null. */
+@Immutable data class SegmentTimeGoal(val goalUri: String?, val line: AppText)
+
 sealed interface SegmentEvent {
     data object Back : SegmentEvent
+
+    /** Opens the athlete's time goal here, or the new goal form preset to a time on this segment ([SegmentState.timeGoal]). */
+    data object TimeGoal : SegmentEvent
 
     /** Loads the segment again after it failed to load ([SegmentState.content]). */
     data object Retry : SegmentEvent

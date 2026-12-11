@@ -15,6 +15,8 @@ import io.github.solcott.activitytracker.app.fixtures.fakeSegmentBasic
 import io.github.solcott.activitytracker.app.fixtures.fakeSegmentRecord
 import io.github.solcott.activitytracker.app.fixtures.fakeTrailAttributes
 import io.github.solcott.activitytracker.app.fixtures.pagedSamples
+import io.github.solcott.activitytracker.app.goals.GoalFixtures
+import io.github.solcott.activitytracker.app.goals.MarkTexts
 import io.github.solcott.activitytracker.app.names.PlaceNameFields
 import io.github.solcott.activitytracker.data.segments.BoardMeta
 import io.github.solcott.activitytracker.lexicon.Did
@@ -553,6 +555,11 @@ object SegmentSamples {
                 ONE_WAY to oneWay,
                 GROUP_BY_CLIMB to groupByClimb,
                 LOCAL_DATASET to localDataset,
+                // The athlete's time goal ending the efforts (goals/goal-marks).
+                TIME_GOAL to
+                    loaded.copy(
+                        timeGoal = SegmentTimeGoal(GoalFixtures.ridgeMark.uri.value, MarkTexts.segmentGoalLine(GoalFixtures.ridgeMark)),
+                    ),
             )
 
     const val RENAMED = "renamed"
@@ -564,6 +571,7 @@ object SegmentSamples {
     const val ONE_WAY = "oneWay"
     const val GROUP_BY_CLIMB = "groupByClimb"
     const val LOCAL_DATASET = "localDataset"
+    const val TIME_GOAL = "timeGoal"
 }
 
 object SegmentMapSamples {

@@ -2,8 +2,10 @@ package io.github.solcott.activitytracker.app.segment
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.slack.circuit.codegen.annotations.CircuitInject
@@ -12,6 +14,9 @@ import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.club.ClubEventScreen
 import io.github.solcott.activitytracker.app.club.ClubScreen
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
+import io.github.solcott.activitytracker.app.goals.GoalDetailScreen
+import io.github.solcott.activitytracker.app.goals.MarkTexts
+import io.github.solcott.activitytracker.app.goals.NewGoalScreen
 import io.github.solcott.activitytracker.app.mapContent
 import io.github.solcott.activitytracker.app.names.rememberPlaceNames
 import io.github.solcott.activitytracker.app.names.sharedPlaceOf
@@ -23,6 +28,7 @@ import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
+import io.github.solcott.activitytracker.data.goals.GoalRepository
 import io.github.solcott.activitytracker.data.segments.SegmentNames
 import io.github.solcott.activitytracker.data.segments.SegmentRepository
 import io.github.solcott.activitytracker.data.segments.SegmentStars
@@ -31,11 +37,13 @@ import io.github.solcott.activitytracker.data.segments.TrailReports
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.EffortView
 import io.github.solcott.activitytracker.lexicon.app.GetSegment
+import io.github.solcott.activitytracker.lexicon.app.GoalView
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardPeriod
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardScope
 import io.github.solcott.activitytracker.lexicon.app.MayorPeriod
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
+import io.github.solcott.activitytracker.lexicon.app.SegmentView
 import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.github.solcott.activitytracker.lexicon.app.isRanked
 import io.github.solcott.activitytracker.lexicon.app.of
@@ -53,7 +61,7 @@ import kotlinx.coroutines.flow.map
 
 @CircuitInject(SegmentScreen::class, SessionScope::class)
 @Composable
-@Suppress("LongMethod") // An event per action on the segment and its board.
+@Suppress("LongMethod", "LongParameterList") // An event per action on the segment and its board; a repository per part of the page.
 fun SegmentPresenter(
     screen: SegmentScreen,
     navigator: Navigator,
@@ -64,6 +72,7 @@ fun SegmentPresenter(
     trailReports: TrailReports,
     feed: FeedRepository,
     clubs: ClubRepository,
+    goals: GoalRepository,
     clock: Clock,
 ): SegmentState {
     // The segment shown: the screen's, or another of its segment group chosen on the page (segments/segment-groups), swapped in place so
@@ -121,6 +130,7 @@ fun SegmentPresenter(
             names = names,
         )
 
+    val timeGoal = rememberTimeGoal(goals, segment, reload.key)
     val trail = rememberTrailFields(segment, trailContributions)
     val reports = rememberReportFields(segment, ownEfforts.data, trailReports, feed, clubs, clock) { navigator.goTo(it) }
 
@@ -140,12 +150,15 @@ fun SegmentPresenter(
         shown = uri,
         trail = trail,
         reports = reports,
+        timeGoal = timeGoal,
     ) { event ->
         when (event) {
             SegmentEvent.Back -> navigator.pop()
             is SegmentEvent.OpenClub -> navigator.goTo(ClubScreen(event.did))
             is SegmentEvent.OpenWorkday -> ClubEventScreen.of(event.uri)?.let(navigator::goTo)
             SegmentEvent.Retry -> reload.retry()
+            SegmentEvent.TimeGoal ->
+                timeGoal?.let { row -> navigator.goTo(row.goalUri?.let(::GoalDetailScreen) ?: NewGoalScreen(segment = shown)) }
             SegmentEvent.ToggleStar -> {
                 val loaded = segment
                 val was = starred
@@ -208,3 +221,27 @@ private fun rememberTrails(segments: SegmentRepository, pathUris: ImmutableList<
             runSuspendCatching { segments.pathViews(pathUris) }.getOrNull()?.map { SegmentTrail(it.uri, it.name) }?.toImmutableList()
         }
     } ?: persistentListOf()
+
+/**
+ * The athlete's time goal on [segment] (goals/goal-marks, design decision 10), read from their own goals, which `getGoals` already serves
+ * them, again with each change to their goals: its line, or Set a time goal. Null on a lift, before the segment loads, and when the read
+ * fails, so the page shows without it.
+ */
+@Composable
+private fun rememberTimeGoal(goals: GoalRepository, segment: SegmentView?, loadKey: Int): SegmentTimeGoal? {
+    val uri = segment?.uri?.value?.takeIf { SegmentKind.isRanked(segment.record.kind) }
+    val changes by goals.changes.collectAsState()
+    val own by
+        produceState<List<GoalView>?>(null, uri, loadKey, changes) {
+            if (uri != null) value = runSuspendCatching { goals.goals(goals.did.value) }.getOrNull() ?: value
+        }
+    return remember(uri, own) {
+        val read = own
+        if (uri == null || read == null) {
+            null
+        } else {
+            MarkTexts.segmentGoal(read, uri)?.let { SegmentTimeGoal(it.uri.value, MarkTexts.segmentGoalLine(it)) }
+                ?: SegmentTimeGoal(null, MarkTexts.setTimeGoal)
+        }
+    }
+}

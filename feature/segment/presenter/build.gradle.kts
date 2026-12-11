@@ -7,6 +7,8 @@ kotlin {
             implementation(projects.featureClubApi)
             // Screens a segment opens: an effort's activity, a leaderboard row's profile, and a steward's club.
             implementation(projects.featureDetailApi)
+            // The athlete's time goal on the segment, and the goal screens it opens (goals/goal-marks).
+            implementation(projects.featureGoalsApi)
             implementation(projects.featureProfileApi)
         }
     }

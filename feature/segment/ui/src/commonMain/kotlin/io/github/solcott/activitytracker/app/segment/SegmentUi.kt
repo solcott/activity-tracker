@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,7 +31,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.colors
 import io.github.solcott.activitytracker.app.ui.mapSheetLead
@@ -178,27 +175,7 @@ private fun SheetList(state: SegmentState, segment: SegmentView, onRetry: () -> 
         state.group?.takeIf { it.offered }?.let { group -> item { GroupChoices(group, state.eventSink) } }
         // The middle sheet shows the sign and the boards, or the first effort without them (ui/card-pages).
         if (state.showsBoards) item { Boards(state, Modifier.mapSheetLead()) }
-        // Over the efforts' rows, whose text starts at the list's edge, with more room above it than under it.
-        item { AppSectionHeader(SegmentPageTexts.efforts(lift).string(), Modifier.padding(top = 8.dp), inset = 0.dp) }
-        if (state.efforts.isEmpty()) {
-            item {
-                Text(
-                    SegmentPageTexts.noEfforts.string(),
-                    Modifier.mapSheetLead(!state.showsBoards),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        itemsIndexed(state.efforts, key = { _, row -> "${row.activity.value} ${row.startOffset}" }) { index, effort ->
-            Column(Modifier.mapSheetLead(index == 0 && !state.showsBoards)) {
-                EffortRow(
-                    effort,
-                    EffortTexts.date(effort).string(),
-                    onClick = { state.eventSink(SegmentEvent.OpenActivity(effort.activity)) },
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            }
-        }
+        efforts(state, lift)
         // What it's like now (segments/trail-reports).
         state.reports.card?.let { card ->
             item { ConditionsCard(card, state.reports.eventSink, onOpenWorkday = { state.eventSink(SegmentEvent.OpenWorkday(it)) }) }

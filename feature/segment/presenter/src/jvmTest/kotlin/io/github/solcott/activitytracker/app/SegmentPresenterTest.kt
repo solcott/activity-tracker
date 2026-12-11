@@ -10,6 +10,8 @@ import com.slack.circuit.retained.LocalRetainedStateRegistry
 import com.slack.circuit.retained.RetainedStateRegistry
 import com.slack.circuit.test.FakeNavigator
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
+import io.github.solcott.activitytracker.app.goals.GoalDetailScreen
+import io.github.solcott.activitytracker.app.goals.NewGoalScreen
 import io.github.solcott.activitytracker.app.names.PlaceNameEvent
 import io.github.solcott.activitytracker.app.segment.PathScreen
 import io.github.solcott.activitytracker.app.segment.ReportEvent
@@ -36,18 +38,34 @@ import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feedstate.LocalLikes
+import io.github.solcott.activitytracker.data.goals.GoalRepository
+import io.github.solcott.activitytracker.data.goals.GoalSaves
 import io.github.solcott.activitytracker.data.segments.SegmentNames
 import io.github.solcott.activitytracker.data.segments.SegmentRepository
 import io.github.solcott.activitytracker.data.segments.SegmentStars
 import io.github.solcott.activitytracker.data.segments.TrailContributions
 import io.github.solcott.activitytracker.data.segments.TrailReports
 import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.GetGoals
+import io.github.solcott.activitytracker.lexicon.app.GoalAttempt
+import io.github.solcott.activitytracker.lexicon.app.GoalKind
+import io.github.solcott.activitytracker.lexicon.app.GoalMark
+import io.github.solcott.activitytracker.lexicon.app.GoalOutcome
+import io.github.solcott.activitytracker.lexicon.app.GoalPeriodView
+import io.github.solcott.activitytracker.lexicon.app.GoalRecord
+import io.github.solcott.activitytracker.lexicon.app.GoalState
+import io.github.solcott.activitytracker.lexicon.app.GoalTarget
+import io.github.solcott.activitytracker.lexicon.app.GoalView
+import io.github.solcott.activitytracker.lexicon.app.MarkSubject
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameVoteDirection
 import io.github.solcott.activitytracker.lexicon.app.TrailCondition
 import io.github.solcott.activitytracker.lexicon.app.currentName
+import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.SegmentGeometry
 import io.github.solcott.activitytracker.location.TrackMath
@@ -67,10 +85,13 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
 
 /** The segment screen (segments/segment-efforts): the segment, its line for the map, and the viewer's own efforts fastest first. */
 @Suppress("LargeClass") // One test per part of the page, each composing the presenter over the same fake PDS and AppView.
@@ -140,12 +161,15 @@ class SegmentPresenterTest {
                             respond(
                                 """{"segment":{"uri":"$uri","cid":"bafyseg","creator":{"did":"did:plc:carol","handle":"carol.test"},""" +
                                     """"record":{"name":"Hill","sport":"run","line":"$line","source":"$source","license":"$license",""" +
+                                    recordKind +
                                     attribution?.let { """"attribution":"$it",""" }.orEmpty() +
                                     """"createdAt":"2026-10-01T00:00:00Z"},"distanceMeters":1000,""" +
                                     """"status":"$status"${paths.takeIf { it.isNotEmpty() }?.let { ",\"paths\":$it" }.orEmpty()}""" +
                                     """$duplicateOf$naming}$profileField$routeField}""",
                                 headers = json,
                             )
+                    "/xrpc/${Nsid.GOAL_GET_GOALS}" ->
+                        respond(AtJson.encodeToString(GetGoals.Output.serializer(), GetGoals.Output(ownGoals)), headers = json)
                     "/xrpc/${Nsid.FEED_GET_SEGMENT_MAYORS}" -> {
                         mayorsRequested += request.url.parameters.entries().associate { it.key to it.value.single() }
                         mayorsAsked.complete(Unit)
@@ -182,12 +206,19 @@ class SegmentPresenterTest {
 
     private lateinit var db: AppDatabase
     private lateinit var names: SegmentNames
+    private lateinit var goals: GoalRepository
     private lateinit var trail: TrailContributions
     private lateinit var feed: FeedRepository
     private lateinit var reports: TrailReports
     private lateinit var clubs: ClubRepository
     /** Extra fields of the served segment view, after `status`: its names, proposals and viewer flags. */
     private var naming = ""
+
+    /** The segment record's `kind` field with its comma, empty for a run (goals/goal-marks' lift check). */
+    private var recordKind = ""
+
+    /** What `getGoals` serves alice (goals/goal-marks). */
+    private var ownGoals: List<GoalView> = emptyList()
     /** The output's `elevationProfile` field, with its leading comma; empty for none. */
     private var profileField = ""
     /** The output's `groupMembers` field, with its leading comma; empty for none. */
@@ -204,7 +235,7 @@ class SegmentPresenterTest {
             ""","groupMembers":[${member("3krunb", "run", back)},${member("3khikef", "hike", line)},${member("3khikeb", "hike", back)}]"""
         val (segments, stars) = session()
         val navigator = FakeNavigator(screen)
-        presenterTestOf({ SegmentPresenter(screen, navigator, segments, stars, names, trail, reports, feed, clubs, Clock.System) }) {
+        presenterTestOf({ SegmentPresenter(screen, navigator, segments, stars, names, trail, reports, feed, clubs, goals, Clock.System) }) {
             val loaded = awaitUntil { it.group != null }
             val group = assertNotNull(loaded.group)
             assertTrue(group.offered)
@@ -237,7 +268,7 @@ class SegmentPresenterTest {
         naming = ""","trail":{"mtbScale":2,"sacScale":"mountain_hiking","dog":"leashed"}"""
         val (segments, stars) = session()
         presenterTestOf({
-            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, Clock.System)
+            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, goals, Clock.System)
         }) {
             val rows = awaitUntil { it.segment != null }.trailDetails()
             assertEquals(
@@ -253,7 +284,7 @@ class SegmentPresenterTest {
     fun aSegmentWithoutTrailAttributesHasNoTrailDetails() = runTest {
         val (segments, stars) = session()
         presenterTestOf({
-            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, Clock.System)
+            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, goals, Clock.System)
         }) {
             assertTrue(awaitUntil { it.segment != null }.trailDetails().isEmpty())
             cancelAndIgnoreRemainingEvents()
@@ -264,7 +295,7 @@ class SegmentPresenterTest {
     fun aSegmentAloneOffersNoSwitch() = runTest {
         val (segments, stars) = session()
         presenterTestOf({
-            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, Clock.System)
+            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, goals, Clock.System)
         }) {
             assertFalse(assertNotNull(awaitUntil { it.group != null }.group).offered)
             cancelAndIgnoreRemainingEvents()
@@ -276,7 +307,7 @@ class SegmentPresenterTest {
         naming = ""","oneWay":true,"elevationGain":120,"elevationLoss":0"""
         val (segments, stars) = session()
         presenterTestOf({
-            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, Clock.System)
+            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, goals, Clock.System)
         }) {
             val group = assertNotNull(awaitUntil { it.group != null }.group)
             assertTrue(group.offered && group.oneWay)
@@ -293,7 +324,7 @@ class SegmentPresenterTest {
         routeField = ""","groupMembers":[${member("3krunb", "run", back)}]"""
         val (segments, stars) = session()
         presenterTestOf({
-            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, Clock.System)
+            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, goals, Clock.System)
         }) {
             val group = assertNotNull(awaitUntil { it.group != null }.group)
             assertFalse(group.oneWay)
@@ -312,16 +343,85 @@ class SegmentPresenterTest {
         names = SegmentNames(clients, OutboxWriter(db, clients, Clock.System), OutboxProcessor(db, clients, Logger), Clock.System)
         trail = TrailContributions(clients, OutboxWriter(db, clients, Clock.System), OutboxProcessor(db, clients, Logger), Clock.System, db)
         feed = FeedRepository(db, clients, LocalLikes(), Logger)
+        goals = GoalRepository(clients, Clock.System, GoalSaves(db, clients, Clock.System))
         reports =
             TrailReports(clients, OutboxWriter(db, clients, Clock.System), OutboxProcessor(db, clients, Logger), Clock.System, feed.state)
         return SegmentRepository(clients) to stars
     }
 
     @Test
+    fun settingAGoalFromTheSegmentOpensTheFormPresetToIt() = runTest {
+        val (segments, stars) = session()
+        val navigator = FakeNavigator(screen)
+        presenterTestOf({ SegmentPresenter(screen, navigator, segments, stars, names, trail, reports, feed, clubs, goals, Clock.System) }) {
+            val state = awaitUntil { it.timeGoal != null }
+            val row = assertNotNull(state.timeGoal)
+            assertNull(row.goalUri)
+            assertEquals("goal_mark_set_time", (row.line as AppText.Named).name)
+            state.eventSink(SegmentEvent.TimeGoal)
+            assertEquals(NewGoalScreen(segment = uri), navigator.awaitNextScreen())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aGoalAlreadySetShowsItsLineAndOpensIt() = runTest {
+        val goal = timeGoal()
+        ownGoals = listOf(goal)
+        val (segments, stars) = session()
+        val navigator = FakeNavigator(screen)
+        presenterTestOf({ SegmentPresenter(screen, navigator, segments, stars, names, trail, reports, feed, clubs, goals, Clock.System) }) {
+            val state = awaitUntil { it.timeGoal?.goalUri != null }
+            assertEquals(goal.uri.value, state.timeGoal?.goalUri)
+            assertEquals("text_dot_pair", (state.timeGoal?.line as AppText.Named).name, "the target and the best")
+            state.eventSink(SegmentEvent.TimeGoal)
+            assertEquals(GoalDetailScreen(goal.uri.value), navigator.awaitNextScreen())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aLiftOffersNoTimeGoal() = runTest {
+        recordKind = """"kind":"lift","""
+        val (segments, stars) = session()
+        presenterTestOf({
+            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, goals, Clock.System)
+        }) {
+            val loaded = awaitUntil { it.segment != null }
+            assertEquals("lift", loaded.segment?.record?.kind)
+            testScheduler.runCurrent()
+            val latest = runCatching { expectMostRecentItem() }.getOrNull() ?: loaded
+            assertNull(latest.timeGoal)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** Alice's "Hill under 4:00", best 4:05 (goals/goal-marks). */
+    private fun timeGoal(): GoalView {
+        val today = Clock.System.todayIn(TimeZone.currentSystemDefault()).toString()
+        return GoalView(
+            uri = AtUri("at://$alice/${Nsid.GOAL_GOAL}/3kmark"),
+            cid = Cid("bafymark"),
+            record =
+                GoalRecord(
+                    kind = GoalKind.MARK,
+                    createdAt = Instant.parse("2026-10-01T00:00:00Z"),
+                    start = "2026-10-01",
+                    targets = listOf(GoalTarget(from = "2026-10-01", value = 240)),
+                    mark = GoalMark(MarkSubject.SEGMENT_TIME, segment = StrongRef(AtUri(uri), Cid("bafyseg"))),
+                ),
+            state = GoalState.ACTIVE,
+            current =
+                GoalPeriodView(start = "2026-10-01", end = today, target = 240, value = 245, outcome = GoalOutcome.IN_PROGRESS)
+                    .copy(attempts = listOf(GoalAttempt("2026-10-05", value = 245))),
+        )
+    }
+
+    @Test
     fun loadsTheSegmentItsLineAndTheViewersEffortsFastestFirst() = runTest {
         val (segments, stars) = session()
         presenterTestOf({
-            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, Clock.System)
+            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, goals, Clock.System)
         }) {
             assertEquals(true, awaitItem().content.isLoading)
             val state = awaitUntil { it.segment != null && it.efforts.isNotEmpty() }
@@ -340,7 +440,7 @@ class SegmentPresenterTest {
         profileField = ""","elevationProfile":{"heights":${heights.joinToString(",", "[", "]")}}"""
         val (segments, stars) = session()
         presenterTestOf({
-            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, Clock.System)
+            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, goals, Clock.System)
         }) {
             val profile = assertNotNull(awaitUntil { it.profile != null }.profile)
             assertEquals(heights.map { it / 10.0 }, profile.heightsM)
@@ -355,7 +455,7 @@ class SegmentPresenterTest {
     fun aSegmentWithoutAProfileHasNone() = runTest {
         val (segments, stars) = session()
         presenterTestOf({
-            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, Clock.System)
+            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, goals, Clock.System)
         }) {
             val state = awaitUntil { it.segment != null }
             assertNull(state.profile)
@@ -368,7 +468,7 @@ class SegmentPresenterTest {
         failSegment = true
         val (segments, stars) = session()
         presenterTestOf({
-            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, Clock.System)
+            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, goals, Clock.System)
         }) {
             val failed = awaitUntil { it.content.errorOrNull != null }
             assertEquals(DataError.Api(listOf("Segment not found"), code = "NotFound"), failed.content.errorOrNull)
@@ -390,7 +490,7 @@ class SegmentPresenterTest {
         failEfforts = true
         val (segments, stars) = session()
         presenterTestOf({
-            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, Clock.System)
+            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, goals, Clock.System)
         }) {
             val state = awaitUntil { it.segment != null && !it.content.isLoading }
             assertEquals("Hill", state.segment?.record?.name)
@@ -409,7 +509,19 @@ class SegmentPresenterTest {
             withCompositionLocals(LocalRetainedStateRegistry provides registry) {
                 // A stand-in for the screen it opened while it's on the back stack.
                 if (shown)
-                    SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, Clock.System)
+                    SegmentPresenter(
+                        screen,
+                        FakeNavigator(screen),
+                        segments,
+                        stars,
+                        names,
+                        trail,
+                        reports,
+                        feed,
+                        clubs,
+                        goals,
+                        Clock.System,
+                    )
                 else SegmentState()
             }
         }) {
@@ -432,7 +544,7 @@ class SegmentPresenterTest {
     fun anEffortOpensItsActivity() = runTest {
         val navigator = FakeNavigator(screen)
         val (segments, stars) = session()
-        presenterTestOf({ SegmentPresenter(screen, navigator, segments, stars, names, trail, reports, feed, clubs, Clock.System) }) {
+        presenterTestOf({ SegmentPresenter(screen, navigator, segments, stars, names, trail, reports, feed, clubs, goals, Clock.System) }) {
             val state = awaitUntil { it.efforts.isNotEmpty() }
             state.eventSink(SegmentEvent.OpenActivity(state.efforts.first().activity))
             assertEquals(ActivityDetailScreen("at://$alice/${Nsid.FEED_ACTIVITY}/3ka1"), navigator.awaitNextScreen())
@@ -447,7 +559,7 @@ class SegmentPresenterTest {
         duplicateOf = ""","duplicateOf":"$original""""
         val navigator = FakeNavigator(screen)
         val (segments, stars) = session()
-        presenterTestOf({ SegmentPresenter(screen, navigator, segments, stars, names, trail, reports, feed, clubs, Clock.System) }) {
+        presenterTestOf({ SegmentPresenter(screen, navigator, segments, stars, names, trail, reports, feed, clubs, goals, Clock.System) }) {
             val state = awaitUntil { it.segment != null }
             assertEquals("duplicate", state.segment?.status)
             state.eventSink(SegmentEvent.OpenOriginal)
@@ -460,7 +572,7 @@ class SegmentPresenterTest {
     fun theMapOpensTheEnlargedMap() = runTest {
         val navigator = FakeNavigator(screen)
         val (segments, stars) = session()
-        presenterTestOf({ SegmentPresenter(screen, navigator, segments, stars, names, trail, reports, feed, clubs, Clock.System) }) {
+        presenterTestOf({ SegmentPresenter(screen, navigator, segments, stars, names, trail, reports, feed, clubs, goals, Clock.System) }) {
             awaitUntil { it.segment != null }.eventSink(SegmentEvent.OpenMap)
             assertEquals(SegmentMapScreen(uri), navigator.awaitNextScreen())
             cancelAndIgnoreRemainingEvents()
@@ -534,7 +646,7 @@ class SegmentPresenterTest {
         status = "active"
         val (segments, stars) = session()
         val navigator = FakeNavigator(screen)
-        presenterTestOf({ SegmentPresenter(screen, navigator, segments, stars, names, trail, reports, feed, clubs, Clock.System) }) {
+        presenterTestOf({ SegmentPresenter(screen, navigator, segments, stars, names, trail, reports, feed, clubs, goals, Clock.System) }) {
             awaitUntil { it.segment != null }.eventSink(SegmentEvent.OpenLeaderboard)
             assertEquals(SegmentLeaderboardScreen(uri, "Hill"), navigator.awaitNextScreen())
             cancelAndIgnoreRemainingEvents()
@@ -545,7 +657,7 @@ class SegmentPresenterTest {
     fun aProposedSegmentHasNoLeaderboard() = runTest {
         val (segments, stars) = session()
         val navigator = FakeNavigator(screen)
-        presenterTestOf({ SegmentPresenter(screen, navigator, segments, stars, names, trail, reports, feed, clubs, Clock.System) }) {
+        presenterTestOf({ SegmentPresenter(screen, navigator, segments, stars, names, trail, reports, feed, clubs, goals, Clock.System) }) {
             awaitUntil { it.segment != null }.eventSink(SegmentEvent.OpenLeaderboard)
             navigator.expectNoGoToEvents()
             cancelAndIgnoreRemainingEvents()
@@ -557,7 +669,7 @@ class SegmentPresenterTest {
         status = "active"
         val (segments, stars) = session()
         val navigator = FakeNavigator(screen)
-        presenterTestOf({ SegmentPresenter(screen, navigator, segments, stars, names, trail, reports, feed, clubs, Clock.System) }) {
+        presenterTestOf({ SegmentPresenter(screen, navigator, segments, stars, names, trail, reports, feed, clubs, goals, Clock.System) }) {
             val state = awaitUntil { it.mayor != null }
             assertEquals("bob.test", state.mayor?.leader?.athlete?.handle?.value)
             assertEquals(14, state.mayor?.leader?.efforts)
@@ -578,7 +690,7 @@ class SegmentPresenterTest {
         val (segments, stars) = session()
         val navigator = FakeNavigator(screen)
         val canoe = SegmentScreen(uri, board = "canoe")
-        presenterTestOf({ SegmentPresenter(canoe, navigator, segments, stars, names, trail, reports, feed, clubs, Clock.System) }) {
+        presenterTestOf({ SegmentPresenter(canoe, navigator, segments, stars, names, trail, reports, feed, clubs, goals, Clock.System) }) {
             val state = awaitUntil { it.mayor != null }
             assertEquals("canoe", mayorsRequested.single()["board"])
             state.eventSink(SegmentEvent.OpenMayors)
@@ -596,7 +708,7 @@ class SegmentPresenterTest {
         ownMayor = null
         val (segments, stars) = session()
         presenterTestOf({
-            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, Clock.System)
+            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, goals, Clock.System)
         }) {
             val state = awaitUntil { it.mayor != null }
             assertNull(state.mayor?.leader)
@@ -611,7 +723,7 @@ class SegmentPresenterTest {
         mayors = null
         val (segments, stars) = session()
         presenterTestOf({
-            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, Clock.System)
+            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, goals, Clock.System)
         }) {
             val state = awaitUntil { it.segment != null && !it.content.isLoading }
             // A failure changes nothing, so there's no state to wait for: only the request, then no state may carry a Mayor.
@@ -628,7 +740,7 @@ class SegmentPresenterTest {
     fun aProposedSegmentHasNoMayor() = runTest {
         val (segments, stars) = session()
         val navigator = FakeNavigator(screen)
-        presenterTestOf({ SegmentPresenter(screen, navigator, segments, stars, names, trail, reports, feed, clubs, Clock.System) }) {
+        presenterTestOf({ SegmentPresenter(screen, navigator, segments, stars, names, trail, reports, feed, clubs, goals, Clock.System) }) {
             val state = awaitUntil { it.segment != null && it.efforts.isNotEmpty() }
             assertNull(state.mayor)
             assertEquals(emptyList(), mayorsRequested)
@@ -643,7 +755,7 @@ class SegmentPresenterTest {
         status = "active"
         val (segments, stars) = session()
         presenterTestOf({
-            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, Clock.System)
+            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, goals, Clock.System)
         }) {
             val state = awaitUntil { it.leaderboard != null }
             assertEquals("kate.test", state.leaderboard?.leader?.athlete?.handle?.value)
@@ -665,7 +777,7 @@ class SegmentPresenterTest {
         ownLeader = null
         val (segments, stars) = session()
         presenterTestOf({
-            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, Clock.System)
+            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, goals, Clock.System)
         }) {
             val state = awaitUntil { it.leaderboard != null }
             assertNull(state.leaderboard?.leader)
@@ -680,7 +792,7 @@ class SegmentPresenterTest {
         leaders = null
         val (segments, stars) = session()
         val navigator = FakeNavigator(screen)
-        presenterTestOf({ SegmentPresenter(screen, navigator, segments, stars, names, trail, reports, feed, clubs, Clock.System) }) {
+        presenterTestOf({ SegmentPresenter(screen, navigator, segments, stars, names, trail, reports, feed, clubs, goals, Clock.System) }) {
             val state = awaitUntil { it.segment != null && !it.content.isLoading }
             leadersAsked.await()
             assertNull(state.leaderboard)
@@ -707,6 +819,7 @@ class SegmentPresenterTest {
                 reports,
                 feed,
                 clubs,
+                goals,
                 Clock.System,
             )
         }) {
@@ -720,7 +833,7 @@ class SegmentPresenterTest {
     fun aProposedSegmentReadsNoLeaderboard() = runTest {
         val (segments, stars) = session()
         presenterTestOf({
-            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, Clock.System)
+            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, goals, Clock.System)
         }) {
             val state = awaitUntil { it.segment != null && it.efforts.isNotEmpty() }
             assertNull(state.leaderboard)
@@ -736,7 +849,19 @@ class SegmentPresenterTest {
         val (segments, stars) = session()
         val navigator = FakeNavigator(screen)
         presenterTestOf({
-            SegmentPresenter(screen, navigator, segments, stars, names, this@SegmentPresenterTest.trail, reports, feed, clubs, Clock.System)
+            SegmentPresenter(
+                screen,
+                navigator,
+                segments,
+                stars,
+                names,
+                this@SegmentPresenterTest.trail,
+                reports,
+                feed,
+                clubs,
+                goals,
+                Clock.System,
+            )
         }) {
             val state = awaitUntil { it.trails.isNotEmpty() }
             assertEquals(listOf("Hogback Ridge Trail"), state.trails.map { it.name })
@@ -751,7 +876,7 @@ class SegmentPresenterTest {
     fun aSegmentOnNoTrailReadsNoTrails() = runTest {
         val (segments, stars) = session()
         presenterTestOf({
-            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, Clock.System)
+            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, goals, Clock.System)
         }) {
             val state = awaitUntil { it.segment != null && it.efforts.isNotEmpty() }
             assertTrue(state.trails.isEmpty())
@@ -766,7 +891,7 @@ class SegmentPresenterTest {
         failPaths = true
         val (segments, stars) = session()
         presenterTestOf({
-            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, Clock.System)
+            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, goals, Clock.System)
         }) {
             val state = awaitUntil { it.segment != null && it.efforts.isNotEmpty() }
             assertTrue(state.trails.isEmpty())
@@ -780,7 +905,7 @@ class SegmentPresenterTest {
         storedStar = """{"subject":{"uri":"$uri","cid":"bafyseg"},"createdAt":"2026-10-21T12:00:00Z"}"""
         val (segments, stars) = session()
         presenterTestOf({
-            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, Clock.System)
+            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, goals, Clock.System)
         }) {
             assertEquals(true, awaitUntil { it.starred != null }.starred)
             cancelAndIgnoreRemainingEvents()
@@ -792,7 +917,7 @@ class SegmentPresenterTest {
         pdsDown = true
         val (segments, stars) = session()
         presenterTestOf({
-            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, Clock.System)
+            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, goals, Clock.System)
         }) {
             val state = awaitUntil { it.segment != null && it.efforts.isNotEmpty() }
             assertNull(state.starred)
@@ -804,7 +929,7 @@ class SegmentPresenterTest {
     fun aSessionWithoutTheGrantIsntOfferedTheStar() = runTest {
         val (segments, stars) = session(scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}")
         presenterTestOf({
-            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, Clock.System)
+            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, goals, Clock.System)
         }) {
             val state = awaitUntil { it.segment != null && it.efforts.isNotEmpty() }
             assertNull(state.starred)
@@ -817,7 +942,7 @@ class SegmentPresenterTest {
     fun togglingStarsAtOnceAndQueuesOneWrite() = runTest {
         val (segments, stars) = session()
         presenterTestOf({
-            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, Clock.System)
+            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, goals, Clock.System)
         }) {
             val unstarred = awaitUntil { it.segment != null && it.starred == false }
             unstarred.eventSink(SegmentEvent.ToggleStar)
@@ -841,7 +966,7 @@ class SegmentPresenterTest {
         storedStar = """{"subject":{"uri":"$uri","cid":"bafyseg"},"createdAt":"2026-10-21T12:00:00Z"}"""
         val (segments, stars) = session()
         presenterTestOf({
-            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, Clock.System)
+            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, goals, Clock.System)
         }) {
             awaitUntil { it.segment != null && it.starred == true }.eventSink(SegmentEvent.ToggleStar)
             assertEquals(false, awaitUntil { it.starred == false }.starred)
@@ -862,7 +987,7 @@ class SegmentPresenterTest {
         val (segments, stars) = session()
         var credit: SegmentCredit? = null
         presenterTestOf({
-            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, Clock.System)
+            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, goals, Clock.System)
         }) {
             credit = awaitUntil { it.segment != null }.credit
             cancelAndIgnoreRemainingEvents()
@@ -936,7 +1061,7 @@ class SegmentPresenterTest {
         renamed()
         val (segments, stars) = session()
         presenterTestOf({
-            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, Clock.System)
+            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, goals, Clock.System)
         }) {
             val state = awaitUntil { it.segment != null }
             assertEquals("Wiggly Woods", state.segment?.currentName)
@@ -952,7 +1077,7 @@ class SegmentPresenterTest {
         renamed()
         val (segments, stars) = session()
         presenterTestOf({
-            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, Clock.System)
+            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, goals, Clock.System)
         }) {
             val loaded = awaitUntil { it.segment != null }
             assertTrue(loaded.canVote && loaded.names.canVoteHere)
@@ -975,7 +1100,7 @@ class SegmentPresenterTest {
         renamed()
         val (segments, stars) = session(scope = "${OAuthClientConfig.DEFAULT_SCOPE}&collection=${Nsid.FEED_ACTIVITY}")
         presenterTestOf({
-            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, Clock.System)
+            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, goals, Clock.System)
         }) {
             val state = awaitUntil { it.segment != null }
             assertTrue(state.canVote)
@@ -989,7 +1114,7 @@ class SegmentPresenterTest {
         renamed(canPropose = false)
         val (segments, stars) = session()
         presenterTestOf({
-            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, Clock.System)
+            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, goals, Clock.System)
         }) {
             val state = awaitUntil { it.segment != null }
             assertFalse(state.canPropose)
@@ -1001,7 +1126,7 @@ class SegmentPresenterTest {
         }
         renamed(canPropose = true)
         presenterTestOf({
-            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, Clock.System)
+            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, goals, Clock.System)
         }) {
             val state = awaitUntil { it.segment?.viewer?.canProposeName == true }
             state.names.eventSink(PlaceNameEvent.ProposeName)
@@ -1017,7 +1142,7 @@ class SegmentPresenterTest {
         renamed()
         val (segments, stars) = session()
         presenterTestOf({
-            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, Clock.System)
+            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, goals, Clock.System)
         }) {
             val state = awaitUntil { it.segment != null }
             state.names.eventSink(PlaceNameEvent.DeleteProposal(AtUri(alicesProposal)))
@@ -1036,7 +1161,7 @@ class SegmentPresenterTest {
         renamed()
         val (segments, stars) = session()
         presenterTestOf({
-            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, Clock.System)
+            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, goals, Clock.System)
         }) {
             val state = awaitUntil { it.segment != null }
             state.names.eventSink(PlaceNameEvent.EditProposal(AtUri(alicesProposal)))
@@ -1052,7 +1177,7 @@ class SegmentPresenterTest {
         renamed()
         val (segments, stars) = session()
         presenterTestOf({
-            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, Clock.System)
+            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, goals, Clock.System)
         }) {
             val state = awaitUntil { it.segment != null }
             state.names.eventSink(PlaceNameEvent.EditProposal(AtUri(bobsProposal)))
@@ -1070,7 +1195,7 @@ class SegmentPresenterTest {
         renamed()
         val (segments, stars) = session()
         presenterTestOf({
-            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, Clock.System)
+            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, goals, Clock.System)
         }) {
             val state = awaitUntil { it.segment != null }
             // Alice's adopted "Wiggly Woods" is in the history only, not among the open proposals.
@@ -1095,7 +1220,7 @@ class SegmentPresenterTest {
         naming = ridersTrail
         val (segments, stars) = session()
         presenterTestOf({
-            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, Clock.System)
+            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, goals, Clock.System)
         }) {
             val loaded = awaitUntil { it.segment != null }
             assertTrue(loaded.trailGroups().flatMap { it.rows }.single { it.key == "dog" }.opens)
@@ -1122,7 +1247,7 @@ class SegmentPresenterTest {
         naming = ridersTrail
         val (segments, stars) = session()
         presenterTestOf({
-            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, Clock.System)
+            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, goals, Clock.System)
         }) {
             val check = awaitUntil { it.trail.quickCheck != null }
             assertEquals(listOf("dog"), check.trail.quickCheck!!.rows.map { it.key })
@@ -1139,7 +1264,7 @@ class SegmentPresenterTest {
         naming = ""","viewer":{"canReportConditions":true,"lastEffortAt":"2026-11-22T10:00:00Z"}"""
         val (segments, stars) = session()
         presenterTestOf({
-            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, Clock.System)
+            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, goals, Clock.System)
         }) {
             val loaded = awaitUntil { it.reports.card != null }
             assertTrue(loaded.reports.card!!.offersReport)
@@ -1161,7 +1286,7 @@ class SegmentPresenterTest {
         naming = ""","viewer":{"canReportConditions":true,"lastEffortAt":"2026-11-22T10:00:00Z"}"""
         val (segments, stars) = session()
         presenterTestOf({
-            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, Clock.System)
+            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, goals, Clock.System)
         }) {
             val loaded = awaitUntil { it.reports.card != null }
             loaded.reports.eventSink(ReportEvent.Open)
@@ -1182,7 +1307,7 @@ class SegmentPresenterTest {
         naming = ""
         val (segments, stars) = session()
         presenterTestOf({
-            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, Clock.System)
+            SegmentPresenter(screen, FakeNavigator(screen), segments, stars, names, trail, reports, feed, clubs, goals, Clock.System)
         }) {
             val loaded = awaitUntil { it.segment != null }
             assertNull(loaded.reports.card)
