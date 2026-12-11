@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.appview.db.inChunks
 import io.github.solcott.activitytracker.lexicon.app.OfficialFeatures
 import io.github.solcott.activitytracker.lexicon.app.OfficialStatus
 import io.github.solcott.activitytracker.lexicon.app.OfficialTrailState
+import io.github.solcott.activitytracker.lexicon.app.OrganizationView
 import io.github.solcott.activitytracker.traildatasets.OfficialState
 import kotlin.time.Instant
 import org.jetbrains.exposed.v1.core.and
@@ -71,10 +72,15 @@ internal fun JdbcTransaction.dropRecordFeatures(uris: Collection<String>) {
 /**
  * The official status of each of [uris] that has one at [now] (segments/official-trail-status), read in one batch: closed when any feature
  * it lies along is closed, open when every one is open, none otherwise and while any dataset involved hasn't been read for
- * [STALE_INTERVALS] of its intervals. Only importer records have features, so only theirs get a status.
+ * [STALE_INTERVALS] of its intervals. Only importer records have features, so only theirs get a status. With [orgs], a status names the
+ * organization its source dataset's mapping names, while [orgs] gives a view of it (clubs/organization-accounts).
  */
 @Suppress("ReturnCount") // Nothing to read, then nothing listed.
-internal fun JdbcTransaction.officialStatusesOf(uris: Collection<String>, now: Instant): Map<String, OfficialStatus> {
+internal fun JdbcTransaction.officialStatusesOf(
+    uris: Collection<String>,
+    now: Instant,
+    orgs: ((Collection<String>) -> Map<String, OrganizationView>)? = null,
+): Map<String, OfficialStatus> {
     if (uris.isEmpty()) return emptyMap()
     val features =
         uris.distinct().inChunks { chunk ->
@@ -106,12 +112,21 @@ internal fun JdbcTransaction.officialStatusesOf(uris: Collection<String>, now: I
     val sets = datasets.mapValues { (_, row) ->
         DatasetState(row[OfficialStatusDatasets.setBy], row[OfficialStatusDatasets.intervalMs], row[OfficialStatusDatasets.lastSuccessAt])
     }
-    return features
-        .groupBy({ it.first }, { it.second to it.third })
-        .mapNotNull { (uri, listed) ->
-            derive(listed.sortedBy { it.first }.map { it.second }, states, sets, now.toEpochMilliseconds())?.let { uri to it }
-        }
-        .toMap()
+    val derived =
+        features
+            .groupBy({ it.first }, { it.second to it.third })
+            .mapNotNull { (uri, listed) ->
+                val ordered = listed.sortedBy { it.first }.map { it.second }
+                derive(ordered, states, sets, now.toEpochMilliseconds())?.let { uri to (it to FeatureKeys.datasetOf(ordered.first())) }
+            }
+            .toMap()
+    // The source is the first dataset's, so its organization is too.
+    val orgOf = datasets.mapNotNull { (id, row) -> row[OfficialStatusDatasets.orgDid]?.let { id to it } }.toMap()
+    val views = orgs?.invoke(derived.values.mapNotNull { (_, dataset) -> orgOf[dataset] }.distinct()).orEmpty()
+    return derived.mapValues { (_, pair) ->
+        val (status, dataset) = pair
+        orgOf[dataset]?.let(views::get)?.let { status.copy(org = it) } ?: status
+    }
 }
 
 /** A feature's state and when a poll first saw it. */

@@ -53,6 +53,8 @@ import io.github.solcott.activitytracker.appview.db.Goals
 import io.github.solcott.activitytracker.appview.db.IngestFailures
 import io.github.solcott.activitytracker.appview.db.Likes
 import io.github.solcott.activitytracker.appview.db.Mutes
+import io.github.solcott.activitytracker.appview.db.OrgClasses
+import io.github.solcott.activitytracker.appview.db.Organizations
 import io.github.solcott.activitytracker.appview.db.Origins
 import io.github.solcott.activitytracker.appview.db.PathSectionMedia
 import io.github.solcott.activitytracker.appview.db.Paths
@@ -644,6 +646,11 @@ class Indexer(
                     writeProfile(author, AtJson.decodeFromJsonElement(ProfileRecord.serializer(), json), now)
                 }
             }
+
+            // Public, so from the repo only (clubs/organization-accounts).
+            Nsid.ACTOR_ORGANIZATION -> {
+                if (placement.origin == Origins.REPO && uri.rkey == ORGANIZATION_RKEY) upsertOrganization(author, json, now)
+            }
         }
     }
 
@@ -773,6 +780,10 @@ class Indexer(
                     profileDeleted(Did(uri.authority))
                 }
             }
+
+            Nsid.ACTOR_ORGANIZATION -> {
+                if (placement.origin == Origins.REPO && uri.rkey == ORGANIZATION_RKEY) deleteOrganization(Did(uri.authority))
+            }
         }
     }
 
@@ -792,6 +803,8 @@ class Indexer(
                 handleOf(check)?.let { handle -> it[Actors.handle] = handle }
                 it[handleCheckDueAt] = nextCheck(check, now)
             }
+            // An organization account's grant lapses with its domain, as a club's does (clubs/organization-accounts).
+            recordStewardDomain(did.value, handleOf(check), clubDomains, now.toEpochMilliseconds())
         }
         return check
     }
@@ -954,6 +967,9 @@ class Indexer(
                     AccountRows(DiveSiteCreations, DiveSiteCreations.authorDid),
                     // Its block backfill's failures (dev/worker-telemetry).
                     AccountRows(BskyBlockBackfillFailures, BskyBlockBackfillFailures.did),
+                    // Organization accounts (clubs/organization-accounts): the declaration and an operator's class on it.
+                    AccountRows(Organizations, Organizations.did),
+                    AccountRows(OrgClasses, OrgClasses.did),
                 )
 
         /**

@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.appview.db.ClubEvents
 import io.github.solcott.activitytracker.appview.db.ClubMembers
 import io.github.solcott.activitytracker.appview.db.ClubTrailUpdateBlobs
 import io.github.solcott.activitytracker.appview.db.Clubs
+import io.github.solcott.activitytracker.appview.db.Organizations
 import io.github.solcott.activitytracker.appview.db.Paths
 import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.db.TrailReports
@@ -13,7 +14,10 @@ import io.github.solcott.activitytracker.appview.segments.ClubDomains
 import io.github.solcott.activitytracker.appview.segments.StewardNoticeRow
 import io.github.solcott.activitytracker.appview.segments.StewardOnTrail
 import io.github.solcott.activitytracker.appview.segments.aliasesOf
+import io.github.solcott.activitytracker.appview.segments.grantStanding
+import io.github.solcott.activitytracker.appview.segments.linksOf
 import io.github.solcott.activitytracker.appview.segments.officialStatusesOf
+import io.github.solcott.activitytracker.appview.segments.orgsActedForBy
 import io.github.solcott.activitytracker.appview.segments.stewardSaysOn
 import io.github.solcott.activitytracker.appview.segments.stewardedSubjects
 import io.github.solcott.activitytracker.appview.segments.stewardsOn
@@ -30,7 +34,11 @@ import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipView
 import io.github.solcott.activitytracker.lexicon.app.ClubTrailKind
 import io.github.solcott.activitytracker.lexicon.app.ClubTrailView
 import io.github.solcott.activitytracker.lexicon.app.GetClubTrails
+import io.github.solcott.activitytracker.lexicon.app.GrantRole
 import io.github.solcott.activitytracker.lexicon.app.OfficialTrailState
+import io.github.solcott.activitytracker.lexicon.app.OrganizationGrant
+import io.github.solcott.activitytracker.lexicon.app.OrganizationProfile
+import io.github.solcott.activitytracker.lexicon.app.OrganizationView
 import io.github.solcott.activitytracker.lexicon.app.StewardStatus
 import io.github.solcott.activitytracker.lexicon.app.TrailClubView
 import io.github.solcott.activitytracker.lexicon.app.TrailNoticeView
@@ -47,18 +55,69 @@ import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.select
+import org.jetbrains.exposed.v1.jdbc.selectAll
 
 /**
  * Trail stewards on trails and clubs (clubs/trail-stewards, segments/trail-updates): the steward of a path or segment and what it says
  * there, the next work day on a trail, a club's stewardship standing and its Our trails list. All of it is public; only a work day is shown
  * as its club's events are.
  */
+@Suppress("TooManyFunctions") // Each view of a trail's or an organization's stewards.
 class TrailStewardViews(
     private val db: Database,
     private val images: ClubImageUrls,
     private val domains: ClubDomains,
     private val clock: Clock = Clock.System,
+    private val avatars: AvatarUrls = AvatarUrls(""),
 ) {
+    /**
+     * Each of [dids] that is an organization whose domain verifies, as `officialStatus.org` names it (clubs/organization-accounts): one
+     * whose domain fails is named nowhere, so a mapping can't lend a status to an account that hasn't proven its domain.
+     */
+    internal fun JdbcTransaction.verifiedOrgViews(dids: Collection<String>): Map<String, OrganizationView> =
+        organizationViewsOf(dids, domains, avatars, images).filterValues { it.domain != null }
+
+    /**
+     * [did]'s organization side on its profile (clubs/organization-accounts), or null when it declared none: its kind and text, its domain
+     * and class while the domain verifies, its linked club while the link counts both ways, its grant while it counts, and, to [viewer]
+     * alone when it is [did], the club its record names that doesn't name it back.
+     */
+    internal fun JdbcTransaction.organizationProfileOf(did: String, viewer: Did?): OrganizationProfile? {
+        val row = Organizations.selectAll().where { Organizations.did eq did }.singleOrNull() ?: return null
+        val view = organizationViewsOf(listOf(did), domains, avatars, images)[did]
+        val club = linksOf(orgs = listOf(did)).singleOrNull()?.club
+        val now = clock.now().toEpochMilliseconds()
+        val grant =
+            grantStanding(did, now)?.active?.let { active ->
+                OrganizationGrant(
+                    active.role,
+                    trailCount = stewardedSubjects(active, viewer = null, MAX_TRAILS).size,
+                    boundaryName = active.boundaryName,
+                )
+            }
+        return OrganizationProfile(
+            row[Organizations.kind],
+            about = row[Organizations.about],
+            contact = row[Organizations.contact],
+            domain = view?.domain,
+            organizationClass = view?.organizationClass,
+            classSource = view?.classSource,
+            club = club?.let { trailClubViews(listOf(it))[it] },
+            clubClaimed = row[Organizations.clubDid]?.takeIf { club == null && viewer?.value == did }?.let(::Did),
+            grant = grant,
+        )
+    }
+
+    /**
+     * Club [did]'s organization fields (clubs/organization-accounts): its class, when it is an organization club whose domain verifies, and
+     * the account it acts for as staff, while the link counts both ways.
+     */
+    internal fun JdbcTransaction.clubOrganizationOf(did: String): ClubOrganization {
+        val staffOf = linksOf(clubs = listOf(did)).singleOrNull()?.org
+        val views = organizationViewsOf(listOfNotNull(did, staffOf), domains, avatars, images)
+        return ClubOrganization(asOrg = views[did], staffOf = staffOf?.let(views::get))
+    }
+
     /** [handle] as a club's own domain while it's one ([ClubDomains]), for the domain badge. */
     fun domainOf(handle: String): Handle? = domains.of(handle)?.let(::Handle)
 
@@ -67,25 +126,31 @@ class TrailStewardViews(
      * that verifies. No viewer's blocks apply: a trail's steward, like its official status, is a public fact about the trail, the same to
      * everyone.
      */
-    internal fun trailClubViews(dids: Collection<String>): Map<String, TrailClubView> =
-        dids
-            .distinct()
-            .inChunks { chunk ->
-                Clubs.select(Clubs.did, Clubs.handle, Clubs.displayName, Clubs.avatarCid, Clubs.metaPublic)
+    internal fun JdbcTransaction.trailClubViews(dids: Collection<String>): Map<String, TrailClubView> {
+        val rows =
+            dids.distinct().inChunks { chunk ->
+                Clubs.select(Clubs.did, Clubs.handle, Clubs.displayName, Clubs.avatarCid, Clubs.metaPublic, Clubs.kind)
                     .where { Clubs.did inList chunk }
-                    .map { row ->
-                        val public = row[Clubs.metaPublic]
-                        row[Clubs.did] to
-                            TrailClubView(
-                                Did(row[Clubs.did]),
-                                handle = Handle(row[Clubs.handle]),
-                                displayName = clubNameShown(row, seen = public),
-                                avatar = images.clubImageOf(row, row[Clubs.avatarCid]),
-                                domain = domains.of(row[Clubs.handle])?.let(::Handle),
-                            )
-                    }
+                    .toList()
             }
-            .toMap()
+        // The organization each acts for (clubs/organization-accounts): a linked account is named on the view, a club-only one is itself.
+        val actsFor = orgsActedForBy(rows.map { it[Clubs.did] })
+        val linked = actsFor.filter { (club, org) -> club != org }
+        val orgs = organizationViewsOf(linked.values + rows.map { it[Clubs.did] }, domains, avatars, images)
+        return rows.associate { row ->
+            val did = row[Clubs.did]
+            did to
+                TrailClubView(
+                    Did(did),
+                    handle = Handle(row[Clubs.handle]),
+                    displayName = clubNameShown(row, seen = row[Clubs.metaPublic]),
+                    avatar = images.clubImageOf(row, row[Clubs.avatarCid]),
+                    domain = domains.of(row[Clubs.handle])?.let(::Handle),
+                    organizationClass = orgs[did]?.organizationClass,
+                    org = linked[did]?.let(orgs::get),
+                )
+        }
+    }
 
     /**
      * The club each of the trail report [rows] is shown from (segments/trail-updates "Not a steward"): the club it names, only while its
@@ -111,7 +176,7 @@ class TrailStewardViews(
             Clubs.select(Clubs.did)
                 .where {
                     (Clubs.did inList posters.map { it.first }.distinct()) and
-                        (Clubs.kind eq ClubKind.ORGANIZATION) and
+                        (Clubs.kind inList listOf(ClubKind.ORGANIZATION, ClubKind.LAND_MANAGER)) and
                         clubNotTakenDown(Clubs.did)
                 }
                 .map { it[Clubs.did] }
@@ -121,9 +186,15 @@ class TrailStewardViews(
         return shown.mapNotNull { (uri, club, _) -> clubs[club]?.let { uri to it } }.toMap()
     }
 
-    /** The steward of each of [subjects] that has one, with its live status, notice and tags there. */
-    internal fun JdbcTransaction.stewardshipsOf(subjects: Collection<String>): Map<String, TrailStewardship> {
-        val stewards = stewardsOn(subjects, clock.now().toEpochMilliseconds())
+    /**
+     * The steward of each of [subjects] that has one (or, with [role] land manager, the land manager whose jurisdiction holds it), with its
+     * live status, notice and tags there.
+     */
+    internal fun JdbcTransaction.stewardshipsOf(
+        subjects: Collection<String>,
+        role: String = GrantRole.STEWARD,
+    ): Map<String, TrailStewardship> {
+        val stewards = stewardsOn(subjects, clock.now().toEpochMilliseconds(), role)
         val clubs = trailClubViews(stewards.values.map { it.steward.club })
         return stewards
             .mapNotNull { (subject, on) ->
@@ -131,6 +202,7 @@ class TrailStewardViews(
                 subject to
                     TrailStewardship(
                         club,
+                        role = on.steward.role,
                         status = statusOf(on),
                         notice = on.notice?.let(::noticeOf),
                         tags = on.tags,
@@ -241,6 +313,8 @@ class TrailStewardViews(
         val standing = stewardshipStanding(club, clock.now().toEpochMilliseconds()) ?: return null
         return ClubStewardshipView(
             standing.state,
+            role = standing.role,
+            boundaryName = standing.boundaryName,
             // Counted as everyone sees them: served trails only.
             trailCount = standing.active?.let { stewardedSubjects(it, viewer = null, MAX_TRAILS).size },
             appliedAt = standing.appliedAt?.let(Instant::fromEpochMilliseconds),
@@ -279,7 +353,7 @@ class TrailStewardViews(
                     }
                     .toMap()
         val listed = subjects.filter { it in names }
-        val official = officialStatusesOf(listed, clock.now())
+        val official = officialStatusesOf(listed, clock.now()) { verifiedOrgViews(it) }
         // This club's own word, even where another steward approved earlier holds the trail and the trail's pages show that one's.
         val said = stewardSaysOn(active, listed, clock.now().toEpochMilliseconds())
         val trails = listed.map { uri ->
@@ -312,3 +386,6 @@ class TrailStewardViews(
         const val MAX_TRAILS = 2000
     }
 }
+
+/** A club's organization side (clubs/organization-accounts): itself as an organization, and the account it acts for as staff. */
+internal data class ClubOrganization(val asOrg: OrganizationView?, val staffOf: OrganizationView?)

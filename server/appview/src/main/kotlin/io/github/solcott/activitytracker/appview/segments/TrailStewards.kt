@@ -26,6 +26,9 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipState
+import io.github.solcott.activitytracker.lexicon.app.GrantRole
+import io.github.solcott.activitytracker.location.GeoPoint
+import io.github.solcott.activitytracker.location.SegmentGeometry
 import kotlin.time.Duration.Companion.days
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.JoinType
@@ -36,6 +39,7 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greater
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNull
+import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
@@ -127,27 +131,62 @@ internal fun isTrailSubject(uri: AtUri): Boolean = uri.collection in TRAIL_SUBJE
 /** [isTrailSubject] for a string, false when it's no AT-URI. */
 internal fun isTrailSubject(uri: String): Boolean = runCatching { AtUri(uri) }.getOrNull()?.let(::isTrailSubject) == true
 
-/** An active stewardship: [club], approved since [approvedAt], over the subjects it names and, with one, [area]. */
-internal data class ActiveSteward(val club: String, val approvedAt: Long, val area: StewardBox?)
+/**
+ * An active grant (clubs/trail-stewards, clubs/organization-accounts): [org]'s, exercised by [club], the club confirmed to act for it, as a
+ * [role] (`GrantRole`), approved since [approvedAt], over the subjects it names and, with one, [area]; a land manager's [boundary] narrows
+ * its area to the trails whose whole line it holds.
+ */
+internal data class ActiveSteward(
+    val org: String,
+    val club: String,
+    val approvedAt: Long,
+    val area: StewardBox?,
+    val role: String = GrantRole.STEWARD,
+    val boundary: Boundary? = null,
+    val boundaryName: String? = null,
+) {
+    /** Whether its area holds a trail with [box] and [lines]: the box, then for a land manager its boundary, each line whole. */
+    fun holds(box: StewardBox?, lines: List<List<GeoPoint>>?): Boolean =
+        area != null && box != null && area.holds(box) && (boundary == null || (!lines.isNullOrEmpty() && lines.all(boundary::holds)))
+}
 
-/** [Stewardships] rows that count at [now]: approved, its domain not failing for [STEWARD_DOMAIN_GRACE], its club not taken down. */
+/**
+ * [Stewardships] rows that count at [now] as far as SQL can tell: approved, its domain not failing for [STEWARD_DOMAIN_GRACE], neither its
+ * organization nor its club taken down. [activeStewards] also requires the club to be the one acting for the organization now.
+ */
 private fun stewardshipActive(now: Long): Op<Boolean> =
     (Stewardships.state eq ClubStewardshipState.APPROVED) and
         (Stewardships.domainFailingSince.isNull() or
             (Stewardships.domainFailingSince greater now - STEWARD_DOMAIN_GRACE.inWholeMilliseconds)) and
+        clubNotTakenDown(Stewardships.orgDid) and
         clubNotTakenDown(Stewardships.clubDid)
 
-/** Approved stewardships whose domain hasn't failed for [STEWARD_DOMAIN_GRACE], of clubs not taken down. */
-internal fun JdbcTransaction.activeStewards(now: Long): List<ActiveSteward> =
-    Stewardships.selectAll()
-        .where { stewardshipActive(now) }
-        .map {
-            ActiveSteward(
-                it[Stewardships.clubDid],
-                approvedAt = it[Stewardships.approvedAt] ?: it[Stewardships.decidedAt],
-                area = STEWARDSHIP_AREA.of(it),
-            )
-        }
+private fun activeOf(row: ResultRow): ActiveSteward {
+    val boundary = row[Stewardships.boundary]?.let(Boundary::of)
+    return ActiveSteward(
+        row[Stewardships.orgDid],
+        club = row[Stewardships.clubDid],
+        approvedAt = row[Stewardships.approvedAt] ?: row[Stewardships.decidedAt],
+        area = STEWARDSHIP_AREA.of(row),
+        role = row[Stewardships.role],
+        boundary = boundary,
+        boundaryName = row[Stewardships.boundaryName],
+    )
+}
+
+/**
+ * Grants that count at [now], of [role] when given: approved, the organization's domain not failing for [STEWARD_DOMAIN_GRACE], neither
+ * side taken down, and the club the operator confirmed still the one acting for the organization ([actingClubsOf]): a broken link ends a
+ * grant at once, and a newly linked club waits for an operator.
+ */
+internal fun JdbcTransaction.activeStewards(now: Long, role: String? = null): List<ActiveSteward> {
+    val rows =
+        Stewardships.selectAll()
+            .where { stewardshipActive(now) and (if (role == null) Op.TRUE else Stewardships.role eq role) }
+            .map(::activeOf)
+    val acting = actingClubsOf(rows.map { it.org })
+    return rows.filter { acting[it.org] == it.club }
+}
 
 /** Which subjects' updates count for a subject: its own, and for a segment those of the trails it lies on. */
 private class Coverage(val steward: Map<String, ActiveSteward>, val aliases: Map<String, Set<String>>)
@@ -158,6 +197,26 @@ private fun isSegment(uri: String) = AtUri(uri).collection == Nsid.FEED_SEGMENT
 private fun JdbcTransaction.boxesOf(uris: Collection<String>): Map<String, StewardBox> {
     val (segments, paths) = uris.partition(::isSegment)
     return boxesIn(Segments, Segments.uri, segments) + boxesIn(Paths, Paths.uri, paths)
+}
+
+/** The lines of the path and segment [uris]: a segment's one, a path's pieces; one that doesn't decode is left out. */
+private fun JdbcTransaction.linesOf(uris: Collection<String>): Map<String, List<List<GeoPoint>>> {
+    val (segments, paths) = uris.partition(::isSegment)
+    val segmentLines = segments.inChunks { chunk ->
+        Segments.select(Segments.uri, Segments.line)
+            .where { Segments.uri inList chunk }
+            .mapNotNull { row ->
+                SegmentGeometry.decodePolyline(row[Segments.line])?.let { row[Segments.uri] to listOf(it) }
+            }
+    }
+    val pathLines = paths.inChunks { chunk ->
+        Paths.select(Paths.uri, Paths.lines)
+            .where { Paths.uri inList chunk }
+            .map { row ->
+                row[Paths.uri] to row[Paths.lines].lines().filter { it.isNotBlank() }.mapNotNull(SegmentGeometry::decodePolyline)
+            }
+    }
+    return (segmentLines + pathLines).toMap()
 }
 
 private fun JdbcTransaction.boxesIn(table: BoxedLineTable, uri: Column<String>, uris: List<String>): Map<String, StewardBox> =
@@ -180,11 +239,11 @@ internal fun aliasesOf(subjects: Collection<String>): Map<String, Set<String>> {
 }
 
 /**
- * Who looks after each of [subjects] (path and segment URIs): of the active stewardships naming it, naming a trail a segment lies on, or
- * whose area holds it, the one approved first. Subjects no steward covers are left out.
+ * Who looks after each of [subjects] (path and segment URIs) as a [role]: of the active grants naming it, naming a trail a segment lies on,
+ * or whose area holds it, the one approved first. Subjects no grant of that role covers are left out.
  */
-private fun JdbcTransaction.coverageOf(subjects: Collection<String>, now: Long): Coverage {
-    val stewards = activeStewards(now)
+private fun JdbcTransaction.coverageOf(subjects: Collection<String>, now: Long, role: String): Coverage {
+    val stewards = activeStewards(now, role)
     if (stewards.isEmpty() || subjects.isEmpty()) return Coverage(emptyMap(), emptyMap())
     val aliases = aliasesOf(subjects)
     val named =
@@ -192,24 +251,21 @@ private fun JdbcTransaction.coverageOf(subjects: Collection<String>, now: Long):
             .flatten()
             .distinct()
             .inChunks { chunk ->
-                StewardshipSubjects.select(StewardshipSubjects.clubDid, StewardshipSubjects.subjectUri)
+                StewardshipSubjects.select(StewardshipSubjects.orgDid, StewardshipSubjects.subjectUri)
                     .where {
-                        (StewardshipSubjects.subjectUri inList chunk) and (StewardshipSubjects.clubDid inList stewards.map { it.club })
+                        (StewardshipSubjects.subjectUri inList chunk) and (StewardshipSubjects.orgDid inList stewards.map { it.org })
                     }
-                    .map { it[StewardshipSubjects.subjectUri] to it[StewardshipSubjects.clubDid] }
+                    .map { it[StewardshipSubjects.subjectUri] to it[StewardshipSubjects.orgDid] }
             }
             .groupBy({ it.first }, { it.second })
     val boxes = if (stewards.any { it.area != null }) boxesOf(subjects) else emptyMap()
-    val order = compareBy<ActiveSteward>({ it.approvedAt }, { it.club })
+    val lines = if (stewards.any { it.boundary != null }) linesOf(subjects) else emptyMap()
+    val order = compareBy<ActiveSteward>({ it.approvedAt }, { it.org })
     val steward =
         subjects
             .mapNotNull { subject ->
-                val clubs = aliases.getValue(subject).flatMap { named[it].orEmpty() }.toSet()
-                val box = boxes[subject]
-                stewards
-                    .filter { it.club in clubs || (it.area != null && box != null && it.area.holds(box)) }
-                    .minWithOrNull(order)
-                    ?.let { subject to it }
+                val orgs = aliases.getValue(subject).flatMap { named[it].orEmpty() }.toSet()
+                stewards.filter { it.org in orgs || it.holds(boxes[subject], lines[subject]) }.minWithOrNull(order)?.let { subject to it }
             }
             .toMap()
     return Coverage(steward, aliases)
@@ -254,8 +310,11 @@ private data class UpdateRow(
  * stewardship, a segment's steward's updates naming a trail it lies on apply to it too, and of each kind (status, notice, tags) the newest
  * wins, tags only for [STEWARD_TAGS_LEAD]. Every covered subject is listed, with or without an update.
  */
-internal fun JdbcTransaction.stewardsOn(subjects: Collection<String>, now: Long): Map<String, StewardOnTrail> =
-    sayingsOf(coverageOf(subjects.distinct(), now), now)
+internal fun JdbcTransaction.stewardsOn(
+    subjects: Collection<String>,
+    now: Long,
+    role: String = GrantRole.STEWARD,
+): Map<String, StewardOnTrail> = sayingsOf(coverageOf(subjects.distinct(), now, role), now)
 
 /**
  * What [steward]'s own live updates say on each of [subjects], which it looks after, whether or not an earlier steward holds the trail (Our
@@ -366,27 +425,26 @@ private fun updatesOn(subjects: List<String>, clubs: List<String>, now: Long): L
  */
 internal fun JdbcTransaction.isLiveTrailUpdatePhoto(club: String, cid: String, now: Long): Boolean =
     !ClubTrailUpdateBlobs.join(ClubTrailUpdates, JoinType.INNER, ClubTrailUpdateBlobs.updateUri, ClubTrailUpdates.uri)
-        .join(Stewardships, JoinType.INNER, ClubTrailUpdates.clubDid, Stewardships.clubDid)
         .select(ClubTrailUpdateBlobs.cid)
         .where {
             (ClubTrailUpdateBlobs.clubDid eq club) and
                 (ClubTrailUpdateBlobs.cid eq cid) and
                 (ClubTrailUpdates.expiresAt greater now) and
-                clubNotTakenDown(ClubTrailUpdateBlobs.clubDid) and
-                stewardshipActive(now)
+                clubNotTakenDown(ClubTrailUpdateBlobs.clubDid)
         }
         .limit(1)
-        .empty()
+        .empty() && activeStewards(now).any { it.club == club }
 
 /**
  * The paths and segments [steward] looks after that are served to [viewer] (served paths, [pathServed]; segments [SegmentPlace] serves
  * them), for Our trails: the subjects its approval names, and with an area the trails and segments within it, as its coverage counts them;
  * at most [limit], counted after the served filter so served trails aren't cut by unserved ones.
  */
+@Suppress("ReturnCount") // Named only, a box, then a boundary.
 internal fun JdbcTransaction.stewardedSubjects(steward: ActiveSteward, viewer: Did?, limit: Int): List<String> {
     val named =
         StewardshipSubjects.select(StewardshipSubjects.subjectUri)
-            .where { StewardshipSubjects.clubDid eq steward.club }
+            .where { StewardshipSubjects.orgDid eq steward.org }
             .map { it[StewardshipSubjects.subjectUri] }
     val (namedSegments, namedPaths) = named.partition(::isSegment)
     val served =
@@ -407,32 +465,90 @@ internal fun JdbcTransaction.stewardedSubjects(steward: ActiveSteward, viewer: D
             .orderBy(Segments.uri)
             .limit(limit)
             .map { it[Segments.uri] }
-    return (named.filter { it in served } + inArea + segmentsInArea).distinct().take(limit)
+    if (steward.boundary == null) return (named.filter { it in served } + inArea + segmentsInArea).distinct().take(limit)
+    // A boundary holds fewer than its box: read every served trail in the box, then keep those whose whole line it holds.
+    val candidates =
+        Paths.select(Paths.uri).where { boxWithin(Paths, area) and pathServed() }.orderBy(Paths.uri).map { it[Paths.uri] } +
+            Segments.select(Segments.uri)
+                .where { boxWithin(Segments, area) and SegmentPlace.servedTo(viewer) }
+                .orderBy(Segments.uri)
+                .map { it[Segments.uri] }
+    val lines = linesOf(candidates)
+    val held = candidates.filter { uri -> lines[uri]?.let { it.isNotEmpty() && it.all(steward.boundary::holds) } == true }
+    return (named.filter { it in served } + held).distinct().take(limit)
 }
 
-/** Where a club's stewardship stands, for its page and Manage club (clubs/trail-stewards). */
+/** Where an organization's grant stands, for its page and Manage club (clubs/trail-stewards, clubs/organization-accounts). */
 internal data class StewardshipStanding(
     val state: String,
     val appliedAt: Long?,
     val decidedAt: Long?,
     val domainFailingSince: Long?,
-    /** The active stewardship, while it counts. */
+    /** The active grant, while it counts. */
     val active: ActiveSteward?,
+    /** The organization it is about: the account a linked club acts for, else the club. */
+    val org: String,
+    val role: String,
+    val boundaryName: String?,
 )
 
 /**
- * [club]'s stewardship state, or null with neither an application nor a decision: waiting while an application no decision has answered, or
- * one newer than a rejection, is open; approved, lapsing while its domain has failed under [STEWARD_DOMAIN_GRACE], lapsed after; rejected;
- * suspended.
+ * The grant of the organization [club] acts for (its linked account, else itself), or null with neither an application nor a decision: see
+ * [grantStanding]. A club that acts for no organization but is still the confirmed club of another's grant, and hasn't applied since, sees
+ * that grant (clubs/trail-stewards: unlinked, "Lapsed: no linked club", or waiting for the new club the organization linked), so its owners
+ * and operators still find it.
  */
 internal fun JdbcTransaction.stewardshipStanding(club: String, now: Long): StewardshipStanding? {
-    val application =
-        StewardshipApplications.select(StewardshipApplications.indexedAt)
-            .where { StewardshipApplications.clubDid eq club }
-            .singleOrNull()
-            ?.get(StewardshipApplications.indexedAt)
-    val decision = Stewardships.selectAll().where { Stewardships.clubDid eq club }.singleOrNull()
-    if (decision == null) return application?.let { StewardshipStanding(ClubStewardshipState.WAITING, it, null, null, null) }
+    val org = orgsActedForBy(listOf(club))[club] ?: formerOrgOf(club) ?: club
+    return grantStanding(org, now, applicant = club)
+}
+
+/** The organization whose grant still names [club] as its confirmed club, unless [club] has applied since that grant was decided. */
+private fun JdbcTransaction.formerOrgOf(club: String): String? =
+    Stewardships.select(Stewardships.orgDid, Stewardships.applicationIndexedAt)
+        .where { (Stewardships.clubDid eq club) and (Stewardships.orgDid neq club) }
+        .firstOrNull()
+        ?.takeIf { decision ->
+            val applied =
+                StewardshipApplications.select(StewardshipApplications.indexedAt)
+                    .where { StewardshipApplications.clubDid eq club }
+                    .singleOrNull()
+                    ?.get(StewardshipApplications.indexedAt)
+            applied == null || applied <= decision[Stewardships.applicationIndexedAt]
+        }
+        ?.get(Stewardships.orgDid)
+
+/**
+ * [org]'s grant state, or null with neither an application nor a decision: waiting while an application ([applicant]'s, else that of the
+ * club acting for [org]) no decision has answered, or one newer than a rejection, is open; approved, lapsing while its domain has failed
+ * under [STEWARD_DOMAIN_GRACE], lapsed after; unlinked while no club acts for it, waiting for a club while another than the confirmed one
+ * does; rejected; suspended.
+ */
+@Suppress("CyclomaticComplexMethod") // One state per rule.
+internal fun JdbcTransaction.grantStanding(org: String, now: Long, applicant: String? = null): StewardshipStanding? {
+    val acting = actingClubsOf(listOf(org))[org]
+    val applicationRow =
+        (applicant ?: acting)?.let { club ->
+            StewardshipApplications.select(StewardshipApplications.indexedAt, StewardshipApplications.role)
+                .where { StewardshipApplications.clubDid eq club }
+                .singleOrNull()
+        }
+    val application = applicationRow?.get(StewardshipApplications.indexedAt)
+    val decision = Stewardships.selectAll().where { Stewardships.orgDid eq org }.singleOrNull()
+    if (decision == null) {
+        return application?.let {
+            StewardshipStanding(
+                ClubStewardshipState.WAITING,
+                it,
+                null,
+                null,
+                null,
+                org = org,
+                role = applicationRow[StewardshipApplications.role],
+                boundaryName = null,
+            )
+        }
+    }
     val failing = decision[Stewardships.domainFailingSince]
     val decided = decision[Stewardships.decidedAt]
     val reapplied = application != null && application > decision[Stewardships.applicationIndexedAt]
@@ -440,6 +556,8 @@ internal fun JdbcTransaction.stewardshipStanding(club: String, now: Long): Stewa
         when (decision[Stewardships.state]) {
             ClubStewardshipState.APPROVED ->
                 when {
+                    acting == null -> ClubStewardshipState.UNLINKED
+                    acting != decision[Stewardships.clubDid] -> ClubStewardshipState.WAITING_FOR_CLUB
                     failing == null -> ClubStewardshipState.APPROVED
                     now - failing < STEWARD_DOMAIN_GRACE.inWholeMilliseconds -> ClubStewardshipState.LAPSING
                     else -> ClubStewardshipState.LAPSED
@@ -447,29 +565,29 @@ internal fun JdbcTransaction.stewardshipStanding(club: String, now: Long): Stewa
             ClubStewardshipState.REJECTED -> if (reapplied) ClubStewardshipState.WAITING else ClubStewardshipState.REJECTED
             else -> ClubStewardshipState.SUSPENDED
         }
-    val active =
-        if (state == ClubStewardshipState.APPROVED || state == ClubStewardshipState.LAPSING) {
-            ActiveSteward(club, approvedAt = decision[Stewardships.approvedAt] ?: decided, area = STEWARDSHIP_AREA.of(decision))
-        } else null
+    val active = if (state == ClubStewardshipState.APPROVED || state == ClubStewardshipState.LAPSING) activeOf(decision) else null
     return StewardshipStanding(
         state,
         appliedAt = application ?: decision[Stewardships.applicationIndexedAt],
         decidedAt = decided.takeIf { state != ClubStewardshipState.WAITING },
         domainFailingSince = failing,
         active = active,
+        org = org,
+        role = decision[Stewardships.role],
+        boundaryName = decision[Stewardships.boundaryName],
     )
 }
 
 /**
- * Records whether [club]'s [handle] (a check's answer; null when it couldn't be reached, which changes nothing) is a domain of its own: a
- * stewardship's failing time starts at the first failing check and clears once it verifies again.
+ * Records whether organization [org]'s [handle] (a check's answer, for a club or an account; null when it couldn't be reached, which
+ * changes nothing) is a domain of its own: a grant's failing time starts at the first failing check and clears once it verifies again.
  */
-internal fun JdbcTransaction.recordStewardDomain(club: String, handle: String?, domains: ClubDomains, now: Long) {
+internal fun JdbcTransaction.recordStewardDomain(org: String, handle: String?, domains: ClubDomains, now: Long) {
     if (handle == null) return
     if (domains.of(handle) != null) {
-        Stewardships.update({ Stewardships.clubDid eq club }) { it[domainFailingSince] = null }
+        Stewardships.update({ Stewardships.orgDid eq org }) { it[domainFailingSince] = null }
     } else {
-        Stewardships.update({ (Stewardships.clubDid eq club) and Stewardships.domainFailingSince.isNull() }) {
+        Stewardships.update({ (Stewardships.orgDid eq org) and Stewardships.domainFailingSince.isNull() }) {
             it[domainFailingSince] = now
         }
     }

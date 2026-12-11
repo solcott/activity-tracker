@@ -17,6 +17,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipApplicationRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubTrailUpdateRecord
+import io.github.solcott.activitytracker.lexicon.app.GrantRole
 import io.github.solcott.activitytracker.lexicon.app.OfficialTrailState
 import io.github.solcott.activitytracker.lexicon.app.TrailCondition
 import io.github.solcott.activitytracker.lexicon.app.clampText
@@ -107,15 +108,26 @@ internal fun JdbcTransaction.clubTrailUpdateRkeys(club: Did): Set<String> =
         .mapNotNull { AtUri(it[ClubTrailUpdates.uri]).rkey }
         .toSet()
 
+/** The jurisdiction [record] names, held to its limit; null when blank. */
+private fun jurisdictionOf(record: ClubStewardshipApplicationRecord): String? =
+    record.jurisdiction
+        ?.trim()
+        ?.let { ActivityRecord.clampText(it, ClubStewardshipApplicationRecord.MAX_JURISDICTION_GRAPHEMES) }
+        ?.ifEmpty { null }
+
 /**
  * [club]'s stewardship application. A rewrite that changes anything applies again, from now; one that changes nothing (a replayed sync)
- * keeps its time, so it doesn't read as waiting after a decision. One naming neither trails nor a sound box is dropped.
+ * keeps its time, so it doesn't read as waiting after a decision. One naming neither trails, a sound box nor (for a land manager) a
+ * jurisdiction is dropped.
  */
 internal fun JdbcTransaction.upsertStewardshipApplication(club: Did, json: JsonObject, now: Long) {
     val record = AtJson.decodeFromJsonElement(ClubStewardshipApplicationRecord.serializer(), json)
     val subjects = trailSubjects(record.subjects, ClubStewardshipApplicationRecord.MAX_SUBJECTS)
     val area = record.area?.let { StewardBox(it.minLat, it.minLng, it.maxLat, it.maxLng) }?.takeIf { it.isSound }
-    if (subjects.isEmpty() && area == null) {
+    val role = if (record.role == GrantRole.LAND_MANAGER) GrantRole.LAND_MANAGER else GrantRole.STEWARD
+    val jurisdiction = jurisdictionOf(record).takeIf { role == GrantRole.LAND_MANAGER }
+    // A land manager may ask for a jurisdiction by name alone, whose boundary an operator picks.
+    if (subjects.isEmpty() && area == null && jurisdiction == null) {
         deleteStewardshipApplication(club)
         return
     }
@@ -133,6 +145,8 @@ internal fun JdbcTransaction.upsertStewardshipApplication(club: Did, json: JsonO
             stored[StewardshipApplications.relationship] == relationship &&
             stored[StewardshipApplications.contact] == contact &&
             stored[StewardshipApplications.subjects] == subjectsJson &&
+            stored[StewardshipApplications.role] == role &&
+            stored[StewardshipApplications.jurisdiction] == jurisdiction &&
             APPLICATION_AREA.of(stored) == area
     StewardshipApplications.upsert {
         it[clubDid] = club.value
@@ -141,6 +155,8 @@ internal fun JdbcTransaction.upsertStewardshipApplication(club: Did, json: JsonO
         it[StewardshipApplications.contact] = contact
         APPLICATION_AREA.set(it, area)
         it[StewardshipApplications.subjects] = subjectsJson
+        it[StewardshipApplications.role] = role
+        it[StewardshipApplications.jurisdiction] = jurisdiction
         it[createdAt] = record.createdAt.toEpochMilliseconds()
         it[indexedAt] = stored?.get(StewardshipApplications.indexedAt)?.takeIf { unchanged } ?: now
     }
@@ -161,6 +177,6 @@ internal fun JdbcTransaction.deleteStewardRowsOf(club: Did) {
     deleteClubTrailUpdates(updates)
     ClubTrailUpdateBlobs.deleteWhere { clubDid eq club.value }
     deleteStewardshipApplication(club)
-    StewardshipSubjects.deleteWhere { clubDid eq club.value }
-    Stewardships.deleteWhere { clubDid eq club.value }
+    StewardshipSubjects.deleteWhere { orgDid eq club.value }
+    Stewardships.deleteWhere { orgDid eq club.value }
 }

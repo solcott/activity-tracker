@@ -1,8 +1,10 @@
 package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.api.SegmentCandidateViews
+import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.OfficialFeatureStatus
 import io.github.solcott.activitytracker.appview.db.OfficialStatusDatasets
+import io.github.solcott.activitytracker.appview.db.Organizations
 import io.github.solcott.activitytracker.appview.db.RecordFeatures
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.lexicon.Did
@@ -12,6 +14,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetPath
 import io.github.solcott.activitytracker.lexicon.app.GetPathConditions
 import io.github.solcott.activitytracker.lexicon.app.GetSegment
 import io.github.solcott.activitytracker.lexicon.app.OfficialTrailState
+import io.github.solcott.activitytracker.lexicon.app.OrganizationKind
 import io.ktor.server.testing.testApplication
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -22,7 +25,9 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.update
 import org.jetbrains.exposed.v1.jdbc.upsert
 
 /** Official trail status on segment and path views (segments/official-trail-status). */
@@ -48,13 +53,14 @@ class OfficialTrailStatusTest : SegmentTestBase() {
             segmentJson(path = path).replace(""""source":"athlete"""", """"source":"osm","features":${features(*keys)}"""),
         )
 
-    /** Draper's dataset, last read [readAgo] ago. */
-    private fun dataset(readAgo: kotlin.time.Duration? = 1.minutes, source: String = "Draper City") = runBlocking {
+    /** Draper's dataset, last read [readAgo] ago, set by [org] when given (clubs/organization-accounts). */
+    private fun dataset(readAgo: kotlin.time.Duration? = 1.minutes, source: String = "Draper City", org: String? = null) = runBlocking {
         val now = Clock.System.now().toEpochMilliseconds()
         db.tx {
             OfficialStatusDatasets.upsert {
                 it[id] = draper
                 it[setBy] = source
+                it[orgDid] = org
                 it[intervalMs] = interval.inWholeMilliseconds
                 it[nextDueAt] = now
                 it[lastSuccessAt] = readAgo?.let { ago -> now - ago.inWholeMilliseconds }
@@ -90,6 +96,37 @@ class OfficialTrailStatusTest : SegmentTestBase() {
         assertEquals("Draper City", status.source)
         assertEquals(status, client.statusOf("osm-1", viewer = null), "signed out sees the same")
         assertEquals(status, client.statusOf("osm-1", viewer = bob))
+    }
+
+    @Test
+    fun aStatusNamesItsOrganizationOnlyWhileItVerifies() = testApplication {
+        application { appView(config, db, verifier) }
+        val city = "did:plc:drapercity"
+        dataset(org = city)
+        state("TC_7", "closed")
+        importerSegment("osm-1", "TC_7")
+        assertNull(client.statusOf("osm-1")?.org, "an account that declared nothing is named nowhere")
+        runBlocking {
+            db.tx {
+                Actors.insert {
+                    it[did] = city
+                    it[handle] = "draper.ut.us"
+                    it[indexedAt] = 0
+                }
+                Organizations.insert {
+                    it[did] = city
+                    it[kind] = OrganizationKind.LAND_MANAGER
+                    it[createdAt] = 0
+                    it[indexedAt] = 0
+                }
+            }
+        }
+        val status = assertNotNull(client.statusOf("osm-1"))
+        assertEquals(OfficialTrailState.CLOSED, status.state)
+        assertEquals("draper.ut.us", status.org?.domain?.value)
+        runBlocking { db.tx { Actors.update({ Actors.did eq city }) { it[handle] = "handle.invalid" } } }
+        assertNull(client.statusOf("osm-1")?.org, "a failing domain lends it nothing")
+        assertEquals(OfficialTrailState.CLOSED, client.statusOf("osm-1")?.state, "the status itself stands")
     }
 
     @Test

@@ -1437,6 +1437,8 @@ object OfficialStatusDatasets : Table("official_status_datasets") {
     val id = varchar("id", 64)
     /** Who sets it, shown as "Closed by <source>". */
     val setBy = varchar("set_by", 1000)
+    /** The organization its mapping names as setting it (clubs/organization-accounts), if any. */
+    val orgDid = varchar("org_did", 2048).nullable()
     val intervalMs = long("interval_ms")
     val nextDueAt = long("next_due_at")
     /** The last complete successful poll; null before one. */

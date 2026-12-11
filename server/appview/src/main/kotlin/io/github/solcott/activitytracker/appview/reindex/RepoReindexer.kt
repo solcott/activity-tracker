@@ -448,15 +448,15 @@ class RepoReindexer(
 
     /**
      * Whether [entry] must be written: it isn't held, or is held at another CID. A collection whose index keeps no CID (likes, follows,
-     * reposts, blocks…) can't say, so a held record of one counts as unchanged, except the profile, a single record that is edited in
-     * place, which is always written.
+     * reposts, blocks…) can't say, so a held record of one counts as unchanged, except the profile and the organization declaration, single
+     * records edited in place, which are always written.
      */
     private fun changedSince(held: Map<String, Map<String, String?>>, entry: RepoEntry): Boolean {
         val collection = held[entry.collection].orEmpty()
         val cid = collection[entry.rkey]
         return when {
             entry.rkey !in collection -> true
-            cid == null -> entry.collection == Nsid.ACTOR_PROFILE
+            cid == null -> entry.collection == Nsid.ACTOR_PROFILE || entry.collection == Nsid.ACTOR_ORGANIZATION
             else -> cid != entry.cid
         }
     }

@@ -423,6 +423,8 @@ private fun JdbcTransaction.upsertProfile(club: Did, profile: ClubProfileRecord,
         it[coverCid] = cover?.ref?.link?.take(coverCid.width)
         it[coverMime] = cover?.mimeType
         it[kind] = profile.kind?.take(POLICY_CHARS)
+        // A link to the club itself would make it its own staff; it counts as none.
+        it[orgDid] = profile.org?.value?.takeIf { did -> did.length <= orgDid.width && did != club.value }
         it[unlisted] = profile.unlisted == true
         it[membersShown] = profile.membersShown == true
         it[updatedAt] = now
@@ -447,6 +449,7 @@ private fun JdbcTransaction.clearProfile(club: Did, now: Long) {
         it[coverCid] = null
         it[coverMime] = null
         it[kind] = null
+        it[orgDid] = null
         it[unlisted] = false
         it[membersShown] = false
         it[updatedAt] = now

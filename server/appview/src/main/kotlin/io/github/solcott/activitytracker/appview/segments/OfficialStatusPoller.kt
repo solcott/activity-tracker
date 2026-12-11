@@ -79,6 +79,7 @@ class OfficialStatusPoller(
                 OfficialStatusDatasets.upsert {
                     it[id] = dataset.id
                     it[setBy] = dataset.status.source.trim()
+                    it[orgDid] = dataset.status.org
                     it[intervalMs] = interval
                     it[nextDueAt] = known[dataset.id]?.get(nextDueAt)?.coerceAtMost(now + interval) ?: now
                     it[failures] = known[dataset.id]?.get(failures) ?: 0

@@ -365,7 +365,15 @@ class ClubViews(
         } else {
             view
                 .takeIf { it.state == ClubStewardshipState.APPROVED || it.state == ClubStewardshipState.LAPSING }
-                ?.let { ClubStewardshipView(ClubStewardshipState.APPROVED, trailCount = it.trailCount, decidedAt = it.decidedAt) }
+                ?.let {
+                    ClubStewardshipView(
+                        ClubStewardshipState.APPROVED,
+                        trailCount = it.trailCount,
+                        decidedAt = it.decidedAt,
+                        role = it.role,
+                        boundaryName = it.boundaryName,
+                    )
+                }
         }
     }
 
@@ -402,6 +410,7 @@ class ClubViews(
                 row[Clubs.unlisted] -> ClubVisibility.UNLISTED
                 else -> ClubVisibility.PUBLIC
             }
+        val organization = stewards?.run { clubOrganizationOf(did) }
         return ClubViewBasic(
             did = Did(did),
             handle = Handle(row[Clubs.handle]),
@@ -415,6 +424,10 @@ class ClubViews(
             avatar = if (seen) imageOf(row, row[Clubs.avatarCid]) else null,
             // The handle is public, so its domain badge is too, while it verifies (clubs/trail-stewards).
             domain = stewards?.domainOf(row[Clubs.handle]),
+            // Organization accounts (clubs/organization-accounts): public, like the handle they rest on.
+            organizationClass = organization?.asOrg?.organizationClass,
+            classSource = organization?.asOrg?.classSource,
+            staffOf = organization?.staffOf,
             homeLocation = if (seen) placeOf(row) else null,
             membersShown = membersShownTo(row, seen),
             viewer = state,

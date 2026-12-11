@@ -155,6 +155,8 @@ dependencies {
     implementation(libs.ipaddress)
     // Decodes labelers' subscribeLabels frames (DAG-CBOR); the server only, clients never see CBOR.
     implementation(libs.jackson.dataformat.cbor)
+    // Land managers' boundaries hold a trail's whole line (clubs/organization-accounts), with no PostGIS on H2.
+    implementation(libs.jts.core)
     implementation(libs.kermit)
     implementation(libs.ktor.client.cio)
     implementation(libs.ktor.client.okhttp)

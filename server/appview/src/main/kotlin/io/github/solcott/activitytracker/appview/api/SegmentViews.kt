@@ -67,6 +67,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetSegmentLeaderboard
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentMayors
 import io.github.solcott.activitytracker.lexicon.app.GetTrailPhotos
 import io.github.solcott.activitytracker.lexicon.app.GetTrailReports
+import io.github.solcott.activitytracker.lexicon.app.GrantRole
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardAgeGroup
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardEntry
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardGender
@@ -96,6 +97,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewerState
 import io.github.solcott.activitytracker.lexicon.app.TrailCondition
 import io.github.solcott.activitytracker.lexicon.app.TrailConditions
+import io.github.solcott.activitytracker.lexicon.app.TrailStewardship
 import io.github.solcott.activitytracker.lexicon.app.closed
 import io.github.solcott.activitytracker.lexicon.app.current
 import io.github.solcott.activitytracker.lexicon.app.isRanked
@@ -443,14 +445,16 @@ class SegmentViews(
                     .associate { it[Segments.uri] to it[Segments.currentName] }
         val conditions =
             conditionsOf(listed, viewer, clock.now().toEpochMilliseconds(), avatars, media, withPhotos = false, stewards = stewards)
-        val official = officialStatusesOf(listed, clock.now())
+        val official = officialStatusesOf(listed, clock.now()) { dids -> stewards?.run { verifiedOrgViews(dids) }.orEmpty() }
         val stewardships = stewards?.run { stewardshipsOf(listed) }.orEmpty()
+        val landManagers = stewards?.run { stewardshipsOf(listed, GrantRole.LAND_MANAGER) }.orEmpty()
         // An officially closed segment is listed even with no current reports (segments/official-trail-status), as is one its steward
         // says something of (segments/trail-updates).
         val shown = listed.filter { uri ->
             (conditions[uri]?.riders ?: 0) > 0 ||
                 official[uri]?.closed == true ||
-                stewardships[uri]?.let { it.status != null || it.notice != null || it.tags.isNotEmpty() } == true
+                saysSomething(stewardships[uri]) ||
+                saysSomething(landManagers[uri])
         }
         val segments =
             shown
@@ -461,6 +465,7 @@ class SegmentViews(
                         conditions = conditions[uri]?.takeIf { it.riders > 0 } ?: NO_CONDITIONS,
                         officialStatus = official[uri],
                         stewardship = stewardships[uri],
+                        landManager = landManagers[uri],
                     )
                 }
                 .sortedWith(
@@ -830,8 +835,10 @@ class SegmentViews(
                 .where { (PathSegments.pathUri inList rows.map { it[Paths.uri] }) and onPathListed(viewer) }
                 .groupBy { it[PathSegments.pathUri] }
         val oneWays = oneWaysOf(covered)
-        val official = officialStatusesOf(rows.map { it[Paths.uri] }, clock.now())
+        val official =
+            officialStatusesOf(rows.map { it[Paths.uri] }, clock.now()) { dids -> stewards?.run { verifiedOrgViews(dids) }.orEmpty() }
         val stewardships = stewards?.run { stewardshipsOf(rows.map { it[Paths.uri] }) }.orEmpty()
+        val landManagers = stewards?.run { stewardshipsOf(rows.map { it[Paths.uri] }, GrantRole.LAND_MANAGER) }.orEmpty()
         val workdays = stewards?.run { workdaysOf(rows.map { it[Paths.uri] }, viewer) }.orEmpty()
         return rows.map { row ->
             val on = covered[row[Paths.uri]].orEmpty()
@@ -855,6 +862,7 @@ class SegmentViews(
                 description = officialTextOf(Paths.media, row),
                 photo = officialPhotoOf(Paths.media, Paths.authorDid, row),
                 stewardship = stewardships[row[Paths.uri]],
+                landManager = landManagers[row[Paths.uri]],
                 nextWorkday = workdays[row[Paths.uri]],
             )
         }
@@ -1386,8 +1394,10 @@ class SegmentViews(
             conditionsOf(rows.map { it[Segments.uri] }, viewer, clock.now().toEpochMilliseconds(), avatars, media, withPhotos, stewards)
         val onPaths = servedPathsOf(rows.map { it[Segments.uri] })
         // Public and the same for every viewer (segments/official-trail-status).
-        val official = officialStatusesOf(rows.map { it[Segments.uri] }, clock.now())
+        val official =
+            officialStatusesOf(rows.map { it[Segments.uri] }, clock.now()) { dids -> stewards?.run { verifiedOrgViews(dids) }.orEmpty() }
         val stewardships = stewards?.run { stewardshipsOf(rows.map { it[Segments.uri] }) }.orEmpty()
+        val landManagers = stewards?.run { stewardshipsOf(rows.map { it[Segments.uri] }, GrantRole.LAND_MANAGER) }.orEmpty()
         val workdays = stewards?.run { workdaysOf(rows.map { it[Segments.uri] }, viewer) }.orEmpty()
         return rows.map {
             val author = it[Segments.authorDid]
@@ -1424,6 +1434,7 @@ class SegmentViews(
                 conditions = conditions[it[Segments.uri]],
                 officialStatus = official[it[Segments.uri]],
                 stewardship = stewardships[it[Segments.uri]],
+                landManager = landManagers[it[Segments.uri]],
                 nextWorkday = workdays[it[Segments.uri]],
             )
         }
@@ -1686,3 +1697,7 @@ internal fun ResultRow.segmentViewBasic(): SegmentViewBasic =
         status = this[Segments.status],
         kind = this[Segments.kind].takeIf { it != SegmentKind.RUN },
     )
+
+/** Whether a steward or land manager says anything on a trail now: a status, a notice or tags (segments/trail-updates). */
+private fun saysSomething(said: TrailStewardship?): Boolean =
+    said != null && (said.status != null || said.notice != null || said.tags.isNotEmpty())

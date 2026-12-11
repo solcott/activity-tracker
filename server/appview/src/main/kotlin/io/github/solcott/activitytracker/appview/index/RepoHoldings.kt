@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.appview.db.FormyActivities
 import io.github.solcott.activitytracker.appview.db.GearItems
 import io.github.solcott.activitytracker.appview.db.Goals
 import io.github.solcott.activitytracker.appview.db.Likes
+import io.github.solcott.activitytracker.appview.db.Organizations
 import io.github.solcott.activitytracker.appview.db.Origins
 import io.github.solcott.activitytracker.appview.db.Paths
 import io.github.solcott.activitytracker.appview.db.Posts
@@ -97,6 +98,12 @@ private val profile: HoldingsOf = { author, _ ->
     if (Actors.select(Actors.did).where { Actors.did eq author.value }.empty()) emptyMap() else mapOf(ProfileRecord.RKEY to null)
 }
 
+/** The organization declaration, a singleton at `self` kept as the account's `organizations` row (no CID kept). */
+private val organization: HoldingsOf = { author, _ ->
+    if (Organizations.select(Organizations.did).where { Organizations.did eq author.value }.empty()) emptyMap()
+    else mapOf(ORGANIZATION_RKEY to null)
+}
+
 /** The rkey of [uri] when it is directly under [prefix] (`at://did/collection/`); null for anything else a LIKE matched. */
 private fun rkeyUnder(uri: String, prefix: String): String? =
     uri.removePrefix(prefix).takeIf { uri.startsWith(prefix) && it.isNotEmpty() && '/' !in it && AtUri(uri).rkey == it }
@@ -105,6 +112,7 @@ private fun rkeyUnder(uri: String, prefix: String): String? =
 private val REPO_HOLDINGS: Map<String, HoldingsOf> =
     mapOf(
         Nsid.ACTOR_PROFILE to profile,
+        Nsid.ACTOR_ORGANIZATION to organization,
         Nsid.FEED_ACTIVITY to placed(Activities.uri, Activities.cid, Activities.origin),
         Nsid.FEED_ACTIVITY_ZONES to placed(ActivityZones.uri, ActivityZones.cid, ActivityZones.origin),
         Nsid.FEED_POST to placed(Posts.uri, Posts.cid, Posts.origin),

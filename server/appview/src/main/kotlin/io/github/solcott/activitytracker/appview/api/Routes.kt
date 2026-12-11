@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.appview.moderation.ModeratorSubjects
 import io.github.solcott.activitytracker.appview.net.FormyClients
 import io.github.solcott.activitytracker.appview.ops.Readiness
 import io.github.solcott.activitytracker.appview.places.PlaceSearchViews
+import io.github.solcott.activitytracker.appview.segments.BoundaryCandidateStore
 import io.github.solcott.activitytracker.appview.sync.ClubDiscovery
 import io.github.solcott.activitytracker.appview.sync.SpaceSyncer
 import io.github.solcott.activitytracker.appview.sync.SyncRegistrations
@@ -26,6 +27,7 @@ import io.github.solcott.activitytracker.lexicon.app.CheckDiveSite
 import io.github.solcott.activitytracker.lexicon.app.CheckDiveSites
 import io.github.solcott.activitytracker.lexicon.app.CheckSegment
 import io.github.solcott.activitytracker.lexicon.app.CheckSegmentCandidates
+import io.github.solcott.activitytracker.lexicon.app.FinishBoundaries
 import io.github.solcott.activitytracker.lexicon.app.FinishSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.GetActivity
 import io.github.solcott.activitytracker.lexicon.app.GetActivityInvite
@@ -91,6 +93,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetTrailReports
 import io.github.solcott.activitytracker.lexicon.app.GetUpcomingEvents
 import io.github.solcott.activitytracker.lexicon.app.NotifyClub
 import io.github.solcott.activitytracker.lexicon.app.NotifySpace
+import io.github.solcott.activitytracker.lexicon.app.PutBoundaries
 import io.github.solcott.activitytracker.lexicon.app.PutSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.ResetCalendarFeed
 import io.github.solcott.activitytracker.lexicon.app.SearchActors
@@ -265,6 +268,15 @@ fun Route.segmentCandidateRoutes(candidates: SegmentCandidateViews, verifier: Se
     xrpcViewerQuery(GetSegmentLines.method, verifier) { params, viewer -> candidates.segmentLines(viewer, params) }
     xrpcProcedure(CheckSegmentCandidates.method, verifier) { input, caller -> candidates.check(caller, input) }
     xrpcViewerQuery(GetHandoffs.method, verifier) { params, viewer -> candidates.handoffs(viewer, params) }
+}
+
+/**
+ * The segment importer's boundary calls ([BoundaryCandidateStore]; clubs/organization-accounts): service auth from the configured importer
+ * only, writing the AppView's own staging table of public jurisdiction boundaries for the admin site's picker.
+ */
+fun Route.boundaryCandidateRoutes(boundaries: BoundaryCandidateStore, verifier: ServiceAuthVerifier) {
+    xrpcProcedure(PutBoundaries.method, verifier) { input, caller -> boundaries.put(caller, input) }
+    xrpcProcedure(FinishBoundaries.method, verifier) { input, caller -> boundaries.finish(caller, input) }
 }
 
 /**

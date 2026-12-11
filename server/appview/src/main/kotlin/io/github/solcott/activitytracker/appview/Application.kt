@@ -38,6 +38,7 @@ import io.github.solcott.activitytracker.appview.api.StreamSource
 import io.github.solcott.activitytracker.appview.api.TrailStewardViews
 import io.github.solcott.activitytracker.appview.api.Views
 import io.github.solcott.activitytracker.appview.api.avatarRoutes
+import io.github.solcott.activitytracker.appview.api.boundaryCandidateRoutes
 import io.github.solcott.activitytracker.appview.api.clubImageRoutes
 import io.github.solcott.activitytracker.appview.api.clubRoutes
 import io.github.solcott.activitytracker.appview.api.diveSiteRoutes
@@ -83,6 +84,7 @@ import io.github.solcott.activitytracker.appview.ops.installRequestMetrics
 import io.github.solcott.activitytracker.appview.ops.serve
 import io.github.solcott.activitytracker.appview.places.PlaceSearchViews
 import io.github.solcott.activitytracker.appview.reindex.RepoReindexer
+import io.github.solcott.activitytracker.appview.segments.BoundaryCandidateStore
 import io.github.solcott.activitytracker.appview.segments.ClubDomains
 import io.github.solcott.activitytracker.appview.segments.OfficialStatusPoller
 import io.github.solcott.activitytracker.appview.segments.SegmentClaims
@@ -548,7 +550,8 @@ private fun Route.publicRoutes(
 ) {
     wellKnownRoutes(config, signingKey)
     val avatars = AvatarUrls(config.publicUrl)
-    val views = Views(db, avatars, MediaUrls(config.publicUrl, mediaTokens), formyClients, config::isForeignClient, clock)
+    val stewards = TrailStewardViews(db, ClubImageUrls(config.publicUrl), clubDomains, clock, AvatarUrls(config.publicUrl))
+    val views = Views(db, avatars, MediaUrls(config.publicUrl, mediaTokens), formyClients, config::isForeignClient, clock, stewards)
     val streams = ActivityStreamsViews(db, streamSource)
     xrpcRoutes(
         views,
@@ -560,7 +563,6 @@ private fun Route.publicRoutes(
         verifier,
         verifier.forAudiences(setOf(config.managingAppService)),
     )
-    val stewards = TrailStewardViews(db, ClubImageUrls(config.publicUrl), clubDomains, clock)
     segmentRoutes(
         SegmentViews(
             db,
@@ -575,6 +577,7 @@ private fun Route.publicRoutes(
         verifier,
     )
     segmentCandidateRoutes(SegmentCandidateViews(db, config.segmentImporter, segmentJobs), verifier)
+    boundaryCandidateRoutes(BoundaryCandidateStore(db, config.segmentImporter), verifier)
     diveSiteRoutes(DiveSiteViews(db, avatars, segmentImporter = config.segmentImporter, names = config.segmentNames), verifier)
     moderationRoutes(ModeratorSubjects(db, views, avatars, ozone, ModerationAccessLog(db)), verifier)
     spaceSyncRoutes(syncer, registrations, verifier, clubs)

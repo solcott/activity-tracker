@@ -77,7 +77,8 @@ import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 
 /** Read side: turns indexed rows into lexicon views. */
-@Suppress("TooManyFunctions") // One per feed, activity, profile and gear query, and the hydrate they share.
+// One per feed, activity, profile and gear query, and the hydrate they share; and one parameter per optional source the views draw on.
+@Suppress("TooManyFunctions", "LongParameterList")
 class Views(
     private val db: Database,
     private val avatars: AvatarUrls,
@@ -87,6 +88,8 @@ class Views(
     /** Whether a shared record naming a client is another app's (`AppViewConfig.isForeignClient`; feed/formy-adoption). */
     private val formyForeignClient: (String?) -> Boolean = { it != null },
     private val clock: Clock = Clock.System,
+    /** Organization accounts' profile side (clubs/organization-accounts); none without it. */
+    private val stewards: TrailStewardViews? = null,
 ) {
     /** [features] are the client's ([ClientFeatures]): shared activities join the timeline only for a client that names them. */
     suspend fun timeline(viewer: Did, params: GetTimeline.Params, features: Set<String> = emptySet()): GetTimeline.Output {
@@ -535,6 +538,7 @@ class Views(
             followsCount = Follows.selectAll().where { (Follows.authorDid eq did) and followShownTo(viewer, Follows.subjectDid) }.count(),
             viewer = viewer?.let { v -> viewerState(v.value, did) },
             labels = profileLabels(did),
+            organization = stewards?.run { organizationProfileOf(did, viewer) },
         )
     }
 

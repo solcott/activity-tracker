@@ -37,6 +37,8 @@ object Clubs : Table("clubs") {
     val coverCid = varchar("cover_cid", 255).nullable()
     val coverMime = varchar("cover_mime", 64).nullable()
     val kind = varchar("kind", 32).nullable()
+    /** The organization account its profile names as the one it acts for (`club.profile#org`); counts only both ways. */
+    val orgDid = varchar("org_did", 255).nullable()
     /** `ClubAccess`: full (the app role), limited (only a public meta) or unavailable. */
     val access = varchar("access", 16).default("unavailable")
     /** The members space's `listWriters` cursor: confirmations are read for writers after it. */
@@ -352,19 +354,29 @@ object StewardshipApplications : Table("stewardship_applications") {
     val areaMaxLat = integer("area_max_lat").nullable()
     val areaMaxLng = integer("area_max_lng").nullable()
     val subjects = text("subjects")
+    /** `GrantRole.STEWARD` or `LAND_MANAGER`: what it applies to be. */
+    val role = varchar("grant_role", 16).default("steward")
+    /** For a land manager, the jurisdiction it names. */
+    val jurisdiction = varchar("jurisdiction", 1000).nullable()
     val createdAt = long("created_at")
     val indexedAt = long("indexed_at")
     override val primaryKey = PrimaryKey(clubDid)
 }
 
 /**
- * An operator's decision on a club's stewardship (clubs/trail-stewards): operator data, like segment pins, which outlives the application.
- * [state] is approved, rejected or suspended; [applicationIndexedAt] names the application decided. [approvedAt] begins the current run of
- * approval (the earlier steward wins a trail two cover); [domainFailingSince] is set while the club's handle isn't a verified domain of its
- * own.
+ * An operator's decision on an organization's grant (clubs/trail-stewards, clubs/organization-accounts): operator data, like segment pins,
+ * which outlives the application. Keyed by the organization's DID ([orgDid], its club's for a club-only organization); [clubDid] is the
+ * club the operator confirmed to act for it. [state] is approved, rejected or suspended; [applicationIndexedAt] names the application
+ * decided. [approvedAt] begins the current run of approval (the earlier steward wins a trail two cover); [domainFailingSince] is set while
+ * the organization's handle isn't a verified domain of its own. A land manager's [boundary] is GeoJSON, its bounding box the area columns.
  */
 object Stewardships : Table("stewardships") {
+    val orgDid = varchar("org_did", 255)
     val clubDid = varchar("club_did", 255)
+    val role = varchar("grant_role", 16).default("steward")
+    val boundaryName = varchar("boundary_name", 1000).nullable()
+    val boundarySource = varchar("boundary_source", 255).nullable()
+    val boundary = text("boundary").nullable()
     val state = varchar("stewardship_state", 16)
     val areaMinLat = integer("area_min_lat").nullable()
     val areaMinLng = integer("area_min_lng").nullable()
@@ -375,14 +387,61 @@ object Stewardships : Table("stewardships") {
     val decidedBy = varchar("decided_by", 255)
     val approvedAt = long("approved_at").nullable()
     val domainFailingSince = long("domain_failing_since").nullable()
-    override val primaryKey = PrimaryKey(clubDid)
+    override val primaryKey = PrimaryKey(orgDid)
 }
 
-/** The paths and segments a stewardship's approval names. */
+/**
+ * Public jurisdiction boundaries the segment importer stages from boundary datasets (`importer.putBoundaries`,
+ * clubs/organization-accounts), which operators pick from as a land manager's on the admin site; no view serves them. [geometry] is GeoJSON
+ * as staged, its bounding box the box columns in 1e-7 degrees.
+ */
+object BoundaryCandidates : Table("boundary_candidates") {
+    val dataset = varchar("dataset", 64)
+    val key = varchar("boundary_key", 64)
+    val revision = varchar("revision", 64)
+    val name = varchar("boundary_name", 1000)
+    val kind = varchar("kind", 32)
+    val geometry = text("geometry")
+    val minLat = integer("min_lat")
+    val minLng = integer("min_lng")
+    val maxLat = integer("max_lat")
+    val maxLng = integer("max_lng")
+    val datasetTitle = varchar("dataset_title", 1000)
+    val license = varchar("license", 64)
+    val attribution = varchar("attribution", 1000).nullable()
+    val stagedAt = long("staged_at")
+    override val primaryKey = PrimaryKey(dataset, key)
+}
+
+/** The paths and segments a grant's approval names, by the organization's DID. */
 object StewardshipSubjects : Table("stewardship_subjects") {
-    val clubDid = varchar("club_did", 255)
+    val orgDid = varchar("org_did", 255)
     val subjectUri = varchar("subject_uri", 512)
-    override val primaryKey = PrimaryKey(clubDid, subjectUri)
+    override val primaryKey = PrimaryKey(orgDid, subjectUri)
+}
+
+/**
+ * An account's `actor.organization` (clubs/organization-accounts), from its repo: its kind (`OrganizationKind`), about, contact and the
+ * club it names as its staff ([clubDid]), a link that counts only while that club's [Clubs.orgDid] names the account back.
+ */
+object Organizations : Table("organizations") {
+    val did = varchar("did", 255)
+    val kind = varchar("kind", 32)
+    val about = text("about").nullable()
+    val contact = varchar("contact", 2000).nullable()
+    val clubDid = varchar("club_did", 255).nullable()
+    val createdAt = long("created_at")
+    val indexedAt = long("indexed_at")
+    override val primaryKey = PrimaryKey(did)
+}
+
+/** A class an operator set on an organization (`OrganizationClass`), counting only while its domain verifies. Operator data. */
+object OrgClasses : Table("org_classes") {
+    val did = varchar("did", 255)
+    val orgClass = varchar("org_class", 16)
+    val setBy = varchar("set_by", 255)
+    val setAt = long("set_at")
+    override val primaryKey = PrimaryKey(did)
 }
 
 /**
