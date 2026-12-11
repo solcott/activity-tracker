@@ -25,6 +25,21 @@
   <node id="20" version="1" lat="23.6000000" lon="-75.9000000"/>
   <node id="21" version="1" lat="23.6000000" lon="-75.8980000"/>
   <node id="22" version="1" lat="23.6020000" lon="-75.8990000"/>
+  <node id="40" version="1" lat="40.3909000" lon="-111.6460000">
+    <tag k="natural" v="peak"/>
+    <tag k="name" v="Mount Timpanogos"/>
+    <tag k="ele" v="3582.4"/>
+  </node>
+  <node id="41" version="1" lat="40.4000000" lon="-111.6500000">
+    <tag k="natural" v="saddle"/>
+    <tag k="name" v="Timpanogos Saddle"/>
+  </node>
+  <node id="42" version="1" lat="40.4100000" lon="-111.6600000">
+    <tag k="natural" v="saddle"/>
+    <tag k="name" v="Lonely Saddle"/>
+  </node>
+  <node id="43" version="1" lat="40.3990000" lon="-111.6500000"/>
+  <node id="44" version="1" lat="40.4010000" lon="-111.6500000"/>
   <way id="100" version="1">
     <nd ref="10"/>
     <nd ref="11"/>
@@ -48,6 +63,12 @@
     <nd ref="21"/>
     <nd ref="22"/>
     <nd ref="20"/>
+  </way>
+  <way id="400" version="1">
+    <nd ref="43"/>
+    <nd ref="41"/>
+    <nd ref="44"/>
+    <tag k="highway" v="path"/>
   </way>
   <relation id="300" version="1">
     <member type="way" ref="200" role="outer"/>

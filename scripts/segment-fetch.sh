@@ -27,7 +27,7 @@ preset="scripts/segment-regions/$region.conf"
   echo "No preset for $region: add $preset (see scripts/segment-regions/us-utah.conf)" >&2
   exit 2
 }
-GEOFABRIK='' BBOX='' AGENCIES='' DATASETS=''
+GEOFABRIK='' BBOX='' AGENCIES='' DATASETS='' GNIS_STATE=''
 # shellcheck source=/dev/null
 source "$preset"
 [[ -n "$GEOFABRIK" && -n "$BBOX" ]] || {
@@ -45,6 +45,7 @@ command -v curl >/dev/null || missing+=("curl")
 command -v osmium >/dev/null || missing+=("osmium (brew install osmium-tool)")
 [[ -z "$AGENCIES$DATASETS" ]] || command -v ogr2ogr >/dev/null || missing+=("ogr2ogr (brew install gdal)")
 [[ -z "$DATASETS" ]] || command -v jq >/dev/null || missing+=("jq (brew install jq)")
+[[ -z "$GNIS_STATE" ]] || command -v unzip >/dev/null || missing+=("unzip")
 if [[ ${#missing[@]} -gt 0 ]]; then
   printf 'Install first: %s\n' "${missing[@]}" >&2
   exit 1
@@ -108,6 +109,32 @@ else
   echo "    unchanged since the last download"
 fi
 echo "    $extract ($(size "$extract"))"
+
+# The state's USGS GNIS Domestic Names file (sites/site-import), for the summits OSM lacks: only when USGS's is newer, unzipped to gnis.txt.
+if [[ -n "$GNIS_STATE" ]]; then
+  [[ "$GNIS_STATE" =~ ^[A-Z]{2}$ ]] || {
+    echo "$preset: GNIS_STATE is a two-letter state code, such as UT" >&2
+    exit 2
+  }
+  gnis_zip="$dir/gnis.zip"
+  gnis_url="https://prd-tnm.s3.amazonaws.com/StagedProducts/GeographicNames/DomesticNames/DomesticNames_${GNIS_STATE}_Text.zip"
+  echo "==> GNIS: $gnis_url"
+  rm -f "$gnis_zip.part"
+  newer=()
+  [[ -f "$gnis_zip" ]] && newer=(-z "$gnis_zip")
+  curl -fsSL --retry 3 "${newer[@]+"${newer[@]}"}" -o "$gnis_zip.part" "$gnis_url"
+  if [[ -s "$gnis_zip.part" ]]; then
+    mv "$gnis_zip.part" "$gnis_zip"
+  else
+    rm -f "$gnis_zip.part"
+    echo "    unchanged since the last download"
+  fi
+  if [[ ! -f "$dir/gnis.txt" || "$gnis_zip" -nt "$dir/gnis.txt" ]]; then
+    unzip -p "$gnis_zip" '*.txt' >"$dir/gnis.txt.part"
+    mv "$dir/gnis.txt.part" "$dir/gnis.txt"
+  fi
+  echo "    $dir/gnis.txt ($(size "$dir/gnis.txt"))"
+fi
 
 # The trimmed extract, made again when the extract is newer or the filter changed: a stamp beside it records the filter it was made with.
 trails="$dir/$region-trails.osm.pbf"

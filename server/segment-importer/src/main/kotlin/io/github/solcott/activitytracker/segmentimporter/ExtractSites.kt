@@ -8,8 +8,11 @@ import kotlin.time.Instant
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** The sites file's format, apart from the candidates file's; bump it when what a line holds changes. 2 added [SiteEntry.kind]. */
-internal const val SITES_VERSION = 2
+/**
+ * The sites file's format, apart from the candidates file's; bump it when what a line holds changes. 2 added [SiteEntry.kind], 3
+ * [SiteEntry.elevation] and [SiteEntry.attribution] (sites/summits).
+ */
+internal const val SITES_VERSION = 3
 
 /** The oldest sites file format this importer still reads: version 1's lines have no kind, and are dive sites. */
 private const val OLDEST_SITES_VERSION = 1
@@ -43,23 +46,49 @@ internal data class SiteEntry(
     val license: String,
     /** The site's kind (sites/site-kinds); `dive` for a dive site, and for a line from a version 1 file, which has none. */
     val kind: String = SiteKind.DIVE,
+    /** A summit's or pass's elevation in whole metres, when its source gives one; none for other kinds. */
+    val elevation: Int? = null,
+    /** The credit its source asks for, when it's an agency's (a GNIS summit's USGS credit). */
+    val attribution: String? = null,
 )
 
 private val json = Json { explicitNulls = false }
 
-/** Reads [pbf]'s dive sites and writes them for [region] to [out]. */
-internal fun extractSites(pbf: File, region: String, out: File) {
+/**
+ * Reads [pbf]'s dive sites, summits and passes, adds [gnis]'s summits that no OSM summit already covers (sites/site-import), and writes
+ * them for [region] to [out].
+ */
+internal fun extractSites(pbf: File, region: String, out: File, gnis: File? = null) {
     val data = OsmReader.readDiveSites(pbf)
-    val sites = data.diveSites()
-    out.bufferedWriter().use { writeSites(it, region, data.timestamp, sites) }
-    println("Wrote ${sites.size} dive sites for $region to $out")
+    val dives = data.diveSites().map(::entryOf)
+    val peaks = data.peaks().map(::entryOf)
+    val agency = gnis?.let { file -> file.bufferedReader().useLines { gnisSummitsBesides(readGnisSummits(it), peaks) } }.orEmpty()
+    out.bufferedWriter().use { writeSites(it, region, data.timestamp, dives + peaks + agency) }
+    println(
+        "Wrote ${dives.size} dive sites, ${peaks.size} OSM summits and passes" +
+            (if (gnis != null) " and ${agency.size} GNIS summits" else "") +
+            " for $region to $out",
+    )
 }
 
 /** The sites file: a header line, then one line per site, in the order given. */
-internal fun writeSites(out: Writer, region: String, timestamp: Instant?, sites: List<OsmDiveSite>) {
+internal fun writeSites(out: Writer, region: String, timestamp: Instant?, sites: List<SiteEntry>) {
     out.appendLine(json.encodeToString(SitesHeader.serializer(), SitesHeader(region, timestamp, SITES_VERSION)))
-    for (site in sites) out.appendLine(json.encodeToString(SiteEntry.serializer(), entryOf(site)))
+    for (site in sites) out.appendLine(json.encodeToString(SiteEntry.serializer(), site))
 }
+
+internal fun entryOf(peak: OsmPeak): SiteEntry =
+    SiteEntry(
+        siteIdOf(OsmMember.Type.NODE, peak.id),
+        peak.name,
+        peak.at.lat.toE7(),
+        peak.at.lng.toE7(),
+        PeakTags.RADIUS_M,
+        SOURCE_OSM,
+        LICENSE_OSM,
+        kind = peak.kind,
+        elevation = peak.elevation,
+    )
 
 internal fun entryOf(site: OsmDiveSite): SiteEntry =
     SiteEntry(

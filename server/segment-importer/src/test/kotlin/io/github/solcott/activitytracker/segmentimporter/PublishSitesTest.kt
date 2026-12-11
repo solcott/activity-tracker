@@ -58,7 +58,6 @@ class PublishSitesTest {
             val input = AtJson.decodeFromJsonElement(CheckSites.Input.serializer(), call.body!!)
             val checked =
                 input.sites.map { site ->
-                    assertEquals(SiteKind.DIVE, input.kind)
                     val own =
                         listOfNotNull(
                             AtUri.of(Did(FakeServices.DID), Nsid.FEED_SITE, site.id).takeIf { site.id in indexed },
@@ -69,6 +68,18 @@ class PublishSitesTest {
             json(AtJson.encodeToString(CheckSites.Output.serializer(), CheckSites.Output(checked)))
         }
         fake.serveRepo(repo)
+    }
+
+    @Test
+    fun aGnisSummitIsPublishedWithItsElevationAndCredit() = runTest {
+        appView()
+        val summit =
+            SiteEntry("gnis-1", "Mount Nebo", 398_216_000, -1_117_604_000, 30, "agency", "CC0-1.0", SiteKind.SUMMIT, 3636, GNIS_ATTRIBUTION)
+        assertEquals(listOf("gnis-1"), publishSites(clients, listOf(summit), clock).published)
+        val record = AtJson.decodeFromJsonElement(SiteRecord.serializer(), repo.getValue(key("gnis-1")))
+        assertEquals(SiteKind.SUMMIT, record.kind)
+        assertEquals(3636, record.elevation)
+        assertEquals(GNIS_ATTRIBUTION, record.attribution)
     }
 
     @Test

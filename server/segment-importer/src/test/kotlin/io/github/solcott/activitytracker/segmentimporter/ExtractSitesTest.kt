@@ -1,5 +1,7 @@
 package io.github.solcott.activitytracker.segmentimporter
 
+import io.github.solcott.activitytracker.lexicon.app.SiteKind
+import io.github.solcott.activitytracker.location.GeoPoint
 import java.io.File
 import java.io.StringWriter
 import kotlin.io.path.createTempFile
@@ -187,8 +189,17 @@ class ExtractSitesTest {
             SitesHeader("test-region", Instant.parse("2026-10-01T00:00:00Z"), SITES_VERSION),
             Json.decodeFromString(SitesHeader.serializer(), lines.first()),
         )
-        val entries = lines.drop(1).map { Json.decodeFromString(SiteEntry.serializer(), it) }
+        val all = lines.drop(1).map { Json.decodeFromString(SiteEntry.serializer(), it) }
+        val entries = all.filter { it.kind == SiteKind.DIVE }
         assertEquals(listOf("osm-node-1", "osm-way-100", "osm-relation-300"), entries.map { it.id })
+        // A peak, and of two saddles only the one a path crosses (sites/site-import).
+        assertEquals(
+            listOf(
+                SiteEntry("osm-node-40", "Mount Timpanogos", 403_909_000, -1_116_460_000, 30, "osm", "ODbL-1.0", SiteKind.SUMMIT, 3582),
+                SiteEntry("osm-node-41", "Timpanogos Saddle", 404_000_000, -1_116_500_000, 30, "osm", "ODbL-1.0", SiteKind.PASS),
+            ),
+            all.filter { it.kind != SiteKind.DIVE },
+        )
         assertEquals(listOf("SS Thistlegorm", "Blue Hole", "Dean's Blue Hole"), entries.map { it.name })
         assertEquals(
             SiteEntry("osm-node-1", "SS Thistlegorm", 278_136_000, 339_214_000, DiveSiteRadius.WRECK_M, "osm", "ODbL-1.0"),
@@ -205,12 +216,83 @@ class ExtractSitesTest {
         fun extractSites(vararg args: String) = parse(listOf("extract-sites", *args))
         val expected = Command.ExtractSites(File("region.osm.pbf"), "eg-red-sea", File("sites.ndjson"))
         assertEquals(expected, extractSites("region.osm.pbf", "--region", "eg-red-sea", "--out", "sites.ndjson"))
+        assertEquals(
+            expected.copy(gnis = File("DomesticNames_UT.txt")),
+            extractSites("region.osm.pbf", "--region", "eg-red-sea", "--out", "sites.ndjson", "--gnis", "DomesticNames_UT.txt"),
+        )
         assertEquals(expected, extractSites("region.osm.pbf", "--out", "sites.ndjson", "--region", "eg-red-sea"))
         assertNull(extractSites("--region", "eg-red-sea", "--out", "sites.ndjson"), "no extract")
         assertNull(extractSites("region.osm.pbf", "--region", "eg-red-sea"), "no out")
         assertNull(extractSites("region.osm.pbf", "--region", "Red Sea", "--out", "sites.ndjson"), "bad region")
         assertNull(extractSites("region.osm.pbf", "--region", "eg-red-sea", "--out", "sites.ndjson", "--lang", "en"), "unknown option")
         assertNull(extractSites("region.osm.pbf", "--region", "eg-red-sea", "--region", "eg-sinai", "--out", "s.ndjson"), "two regions")
+    }
+
+    @Test
+    fun namedPeaksAndPassesAreKeptWithTheirElevation() {
+        val data = osm {
+            node(1, 40.39, -111.646, mapOf("natural" to "peak", "name" to "Mount Timpanogos", "ele" to "3582.4"))
+            node(2, 40.0, -111.0, mapOf("natural" to "peak"))
+            node(3, 40.0, -111.0, mapOf("natural" to "volcano", "name" to "Feet Peak", "ele" to "11749 ft"))
+            node(4, 40.6, -111.5, mapOf("mountain_pass" to "yes", "name" to "Guardsman Pass", "ele" to "2967"))
+            node(5, 40.5, -111.5, mapOf("natural" to "saddle", "name" to "Trail Saddle"))
+            node(6, 40.4, -111.5, mapOf("natural" to "saddle", "name" to "Lonely Saddle"))
+            node(7, 40.5, -111.4)
+            way(10, 7, 5, tags = path("Ridge Trail"))
+        }
+        assertEquals(emptyList(), data.diveSites(), "peaks are no dive sites")
+        assertEquals(
+            listOf(
+                OsmPeak(1, "Mount Timpanogos", SiteKind.SUMMIT, GeoPoint(40.39, -111.646), 3582),
+                OsmPeak(3, "Feet Peak", SiteKind.SUMMIT, GeoPoint(40.0, -111.0), null),
+                OsmPeak(4, "Guardsman Pass", SiteKind.PASS, GeoPoint(40.6, -111.5), 2967),
+                OsmPeak(5, "Trail Saddle", SiteKind.PASS, GeoPoint(40.5, -111.5), null),
+            ),
+            data.peaks(),
+        )
+    }
+
+    @Test
+    fun gnisSummitsFillInWhatOsmLacksUnderStableIds() {
+        val header = "feature_id|feature_name|feature_class|state_name|prim_lat_dec|prim_long_dec"
+        val file =
+            sequenceOf(
+                "\uFEFF$header",
+                "1437404|Mount Nebo|Summit|Utah|39.8216|-111.7604",
+                "1445000|Timp Twin|Summit|Utah|40.3912|-111.6460",
+                "1446000|Bear Creek|Stream|Utah|40.0|-111.0",
+                "1447000|Lost Peak|Summit|Utah|0|0",
+            )
+        val gnis = readGnisSummits(file)
+        assertEquals(listOf("gnis-1437404", "gnis-1445000"), gnis.map { it.id })
+        assertEquals(
+            SiteEntry(
+                "gnis-1437404",
+                "Mount Nebo",
+                398_216_000,
+                -1_117_604_000,
+                30,
+                "agency",
+                "CC0-1.0",
+                SiteKind.SUMMIT,
+                null,
+                GNIS_ATTRIBUTION,
+            ),
+            gnis.first(),
+        )
+        val osm = listOf(SiteEntry("osm-node-1", "Mount Timpanogos", 403_909_000, -1_116_460_000, 30, "osm", "ODbL-1.0", SiteKind.SUMMIT))
+        // Timp Twin is 33 m from the OSM peak; Mount Nebo is 60 km away.
+        assertEquals(listOf("gnis-1437404"), gnisSummitsBesides(gnis, osm).map { it.id })
+        // A newer file with the rows reordered and renamed keeps the ids.
+        val newer =
+            readGnisSummits(
+                sequenceOf(
+                    header,
+                    "1445000|Timpanogos Twin|Summit|Utah|40.3912|-111.6460",
+                    "1437404|Mount Nebo|Summit|Utah|39.8216|-111.7604",
+                ),
+            )
+        assertEquals(setOf("gnis-1437404", "gnis-1445000"), newer.map { it.id }.toSet())
     }
 
     private fun scuba(name: String, vararg more: Pair<String, String>): Map<String, String> =

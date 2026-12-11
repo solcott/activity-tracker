@@ -46,7 +46,7 @@ Commands:
       scripts/terrain-fetch.sh writes (at zoom 12 unless --terrain-zoom says), a whole trail that goes both ways and clearly climbs is named
       "<trail> (uphill)" and "<trail> (downhill)" where the tiles cover it, rather than by compass. A trail joins its other parts over
       up to 200 m of roads or other trails, or over up to --ref-bridge-m meters (1000 unless given) of ways that all carry its ref.
-  extract-sites <file.osm.pbf> --region <id> --out <sites.ndjson>
+  extract-sites <file.osm.pbf> --region <id> --out <sites.ndjson> [--gnis <DomesticNames.txt>]
       Reads a region's OpenStreetMap extract and writes its named dive sites, of kind dive (sport=scuba_diving or free_diving, but no shops, amenities,
       clubs, buildings, healthcare or names like "Dive Center" or "Free diving platform"), one JSON object per line, each with a radius from its outline or kind (wreck, reef) and an id from its OSM element.
   publish-sites <sites.ndjson>
@@ -117,7 +117,7 @@ fun main(args: Array<String>) {
                 command.terrain?.let { TerrainTiles(it, command.terrainZoom) },
                 command.refBridgeM.toDouble(),
             )
-        is Command.ExtractSites -> extractSites(command.pbf, command.region, command.out)
+        is Command.ExtractSites -> extractSites(command.pbf, command.region, command.out, command.gnis)
         is Command.Stage -> asServiceAccount { stageFile(it, command.file) }
         is Command.StageBoundaries -> asServiceAccount { stageBoundaryFiles(it, command.datasets) }
         is Command.Publish -> asServiceAccount { publishRegion(it, command.region, command.all) }
@@ -175,7 +175,7 @@ internal sealed interface Command {
         val refBridgeM: Int = TrailBuilder.DEFAULT_REF_BRIDGE_M.toInt(),
     ) : Command
 
-    data class ExtractSites(val pbf: File, val region: String, val out: File) : Command
+    data class ExtractSites(val pbf: File, val region: String, val out: File, val gnis: File? = null) : Command
 
     data class Stage(val file: File) : Command
 
@@ -311,8 +311,9 @@ private class ExtractSitesCommand(found: (Command) -> Unit) : ParsedCommand("ext
     private val pbf by argument().file()
     private val region by option("--region").region()
     private val out by option("--out").requiredOnce()
+    private val gnis by option("--gnis").once()
 
-    override fun command() = Command.ExtractSites(pbf, region, File(out))
+    override fun command() = Command.ExtractSites(pbf, region, File(out), gnis?.let(::File))
 }
 
 private class PublishCommand(found: (Command) -> Unit) : ParsedCommand("publish", found) {

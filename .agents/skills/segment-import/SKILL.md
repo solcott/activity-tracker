@@ -1,6 +1,6 @@
 ---
 name: segment-import
-description: Import trails, roads, ski pistes and dive sites from OpenStreetMap and agency or city datasets as segments (extract, stage, publish, refine, publish paths, dive sites, handoff). Use when the user asks to import or refresh a region's segments or dive sites, add a trail dataset, probe an ArcGIS or Socrata layer, or fetch terrain tiles.
+description: Import trails, roads, ski pistes, dive sites, summits and passes from OpenStreetMap and agency or city datasets as segments (extract, stage, publish, refine, publish paths, dive sites, handoff). Use when the user asks to import or refresh a region's segments or dive sites, add a trail dataset, probe an ArcGIS or Socrata layer, or fetch terrain tiles.
 ---
 
 # Segment and dive-site import
@@ -22,10 +22,11 @@ licences only.
 ./gradlew :server-segment-importer:run --args="publish-paths build/us-vermont-paths.ndjson"   # publish the trails and roads (extract --paths) segments lie on
 scripts/segment-import.sh us-vermont vermont-latest.osm.pbf [--agency usfs=<file>]... [--dataset <mapping.json>=<file>]... [--lang en]   # extract, stage, publish, refine and publish paths in one run
 scripts/segment-import.sh us-utah --all           # a region with a preset (scripts/segment-regions/): fetch its OSM and agency data, then import and publish all
-./gradlew :server-segment-importer:run --args="extract-sites region.osm.pbf --region eg-red-sea --out build/eg-red-sea-sites.ndjson"   # OSM dive sites -> sites file (each of kind dive)
+./gradlew :server-segment-importer:run --args="extract-sites region.osm.pbf --region eg-red-sea --out build/eg-red-sea-sites.ndjson"   # OSM dive sites (kind dive), named peaks/volcanoes (summit) and mountain passes or saddles on a highway (pass), 30 m, with ele in whole metres -> sites file
+./gradlew :server-segment-importer:run --args="extract-sites utah.osm.pbf --region us-utah --out build/us-utah-sites.ndjson --gnis build/segment-import/us-utah/gnis.txt"   # plus USGS GNIS Domestic Names summits no OSM summit is within 100 m of (gnis-<feature id>, agency, CC0-1.0, USGS credit; the file has no elevation)
 ./gradlew :server-segment-importer:run --args="publish-sites build/eg-red-sea-sites.ndjson"   # publish sites no live site of their kind is within 50 m of as feed.site records (a feed.diveSite not yet moved counts as published)
 ./gradlew :server-segment-importer:run --args="move-sites"   # once, after the AppView that reads feed.site is deployed: move every feed.diveSite to a feed.site of kind dive under the same key (safe to re-run)
-scripts/segment-import.sh us-florida --sites      # also extract and publish the region's OSM dive sites (from the whole extract)
+scripts/segment-import.sh us-florida --sites      # also extract and publish the region's OSM dive sites, summits and passes (from the whole extract), with a US preset's GNIS_STATE summits; segment-fetch.sh downloads the state's GNIS file
 scripts/segment-import.sh eg-red-sea --sites-only   # only the dive sites, cut to the preset's SITES_BBOX
 ./gradlew :server-segment-importer:run --args="handoff"   # republish active segments and sites their creators deleted or left behind (sites as feed.site of their kind)
 scripts/segment-fetch.sh us-utah                  # just download a preset region's inputs into build/segment-import/<region>/

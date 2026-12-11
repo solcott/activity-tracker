@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.segmentimporter
 
+import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.location.E7_PER_DEGREE
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.SegmentGeometry
@@ -9,6 +10,7 @@ import kotlin.math.roundToInt
 import kotlin.time.Instant
 
 /** What the importer keeps of an OSM extract: trail ways and relations, named ways for junctions, and the coordinates trails need. */
+@Suppress("LongParameterList") // What each read keeps, most of it defaulted.
 internal class OsmData(
     /** Ways that may be trails or route-relation members, and every named highway, whose nodes mark junctions. */
     val ways: List<OsmWay>,
@@ -20,8 +22,10 @@ internal class OsmData(
     val timestamp: Instant? = null,
     /** The agency lines whose closures leave out OSM candidates along them. */
     val agencyLines: List<AgencyLine> = emptyList(),
-    /** Tagged nodes with their positions; only a dive-site read keeps any. */
+    /** Tagged nodes with their positions; only a site read keeps any: dive sites, and peaks and passes ([PeakTags.mayBePeak]). */
     val nodes: List<OsmNode> = emptyList(),
+    /** The kept saddle nodes that lie on a `highway` way, as the site read finds them; [peaks] also looks through [ways]. */
+    val onHighway: Set<Long> = emptySet(),
 )
 
 /**
@@ -29,7 +33,7 @@ internal class OsmData(
  * meet OSM's.
  */
 internal operator fun OsmData.plus(agency: AgencyData): OsmData =
-    OsmData(ways + agency.ways, relations, coords + agency.points, timestamp, agencyLines + agency.lines, nodes)
+    OsmData(ways + agency.ways, relations, coords + agency.points, timestamp, agencyLines + agency.lines, nodes, onHighway)
 
 /** A tagged OSM node at [lat], [lng] in degrees. */
 internal class OsmNode(val id: Long, val tags: Map<String, String>, val lat: Double, val lng: Double)
@@ -127,6 +131,57 @@ internal object DiveSiteRadius {
     private fun matches(tags: Map<String, String>, kinds: Map<String, Set<String>>): Boolean = kinds.any { (key, values) ->
         tags[key]?.split(';')?.any { it.trim() in values } == true
     }
+}
+
+/** A named OSM summit or pass node (sites/summits): its [kind], position, and elevation in whole metres when its `ele` gives one. */
+internal data class OsmPeak(val id: Long, val name: String, val kind: String, val at: GeoPoint, val elevation: Int?)
+
+/**
+ * What makes an OSM node a summit or a pass (sites/site-import): a name, and `natural=peak` or `natural=volcano` for a summit;
+ * `mountain_pass=yes`, or `natural=saddle` on a `highway` way, for a pass, since a saddle off every path is crossed by no one. Its `ele` is
+ * read as plain metres and rounded; one with units ("11749 ft") or out of the lexicon's range is left out.
+ */
+internal object PeakTags {
+    /** Every summit's and pass's radius, in meters: the kinds' default. */
+    const val RADIUS_M = 30
+
+    private val SUMMITS = setOf("peak", "volcano")
+    private val ELEVATIONS = -500..9000
+
+    /** Whether [tags] may make a summit or pass, before its name and, for a saddle, its ways are checked: the reader keeps these nodes. */
+    fun mayBePeak(tags: Map<String, String>): Boolean =
+        tags["natural"] in SUMMITS || tags["mountain_pass"] == "yes" || tags["natural"] == "saddle"
+
+    /** Whether [tags] make a pass only if the node lies on a `highway` way. */
+    fun needsHighway(tags: Map<String, String>): Boolean = tags["natural"] == "saddle" && tags["mountain_pass"] != "yes"
+
+    /** The node's kind, or null when it's none; [onHighway] says whether it lies on a `highway` way. */
+    fun kindOf(tags: Map<String, String>, onHighway: Boolean): String? =
+        when {
+            tags["natural"] in SUMMITS -> SiteKind.SUMMIT
+            tags["mountain_pass"] == "yes" -> SiteKind.PASS
+            tags["natural"] == "saddle" && onHighway -> SiteKind.PASS
+            else -> null
+        }
+
+    /** The `ele` tag in whole metres, or null when it isn't a plain number in range. */
+    fun elevationOf(tags: Map<String, String>): Int? =
+        tags["ele"]?.trim()?.toDoubleOrNull()?.takeIf { it.isFinite() }?.roundToInt()?.takeIf { it in ELEVATIONS }
+}
+
+/** The summit and pass pass: every named node [PeakTags] accepts, sorted by id. */
+internal fun OsmData.peaks(): List<OsmPeak> {
+    val saddles = nodes.filter { PeakTags.needsHighway(it.tags) }.mapTo(mutableSetOf()) { it.id }
+    val onHighways =
+        if (saddles.isEmpty()) onHighway
+        else onHighway + ways.filter { "highway" in it.tags }.flatMap { way -> way.nodes.filter { it in saddles } }
+    return nodes
+        .mapNotNull { node ->
+            val name = node.tags["name"]?.trim()?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            val kind = PeakTags.kindOf(node.tags, node.id in onHighways) ?: return@mapNotNull null
+            OsmPeak(node.id, name, kind, GeoPoint(node.lat, node.lng), PeakTags.elevationOf(node.tags))
+        }
+        .sortedBy { it.id }
 }
 
 /** The mean of [points], or null when there are none. Dive-site features are small, so plain degrees average well. */

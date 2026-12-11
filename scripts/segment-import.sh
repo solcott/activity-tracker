@@ -9,8 +9,8 @@
 #   scripts/segment-import.sh <region> [file.osm.pbf] [--agency usfs|nps|blm=<file.geojsonl>]... [--dataset <mapping.json>=<file.geojsonl>]... [--lang <code>] [--all] [--sites] [--handoff]
 #
 # With no inputs, the region's preset (scripts/segment-regions/<region>.conf) names them, and scripts/segment-fetch.sh downloads them first.
-# --all publishes every staged candidate that duplicates no live segment, ridden or not. --sites then also extracts the region's dive sites
-# from its whole OSM extract (a preset's download, not the trails-only cut) and publishes those that duplicate no live site
+# --all publishes every staged candidate that duplicates no live segment, ridden or not. --sites then also extracts the region's dive sites, summits and passes
+# from its whole OSM extract (and a US preset's GNIS_STATE file's summits OSM lacks) (a preset's download, not the trails-only cut) and publishes those that duplicate no live site
 # (sites/site-import); a preset's SITES_BBOX first cuts that extract to its box (eg-red-sea: Egypt's Red Sea coast, not its
 # Mediterranean one). --sites-only does just that, skipping the segment steps. --handoff finally republishes the segments and sites athletes deleted or left behind while others still
 # used them, whatever their region (segments/segment-handoffs).
@@ -49,6 +49,7 @@ sites=false
 segments=true
 handoff=false
 sites_bbox=
+gnis=
 pbf=
 while [[ $# -gt 0 ]]; do
   if [[ $1 == --all ]]; then
@@ -105,7 +106,7 @@ if [[ ${#inputs[@]} -eq 0 ]]; then
     exit 2
   }
   scripts/segment-fetch.sh "$region"
-  AGENCIES='' DATASETS='' REGION_LANG='' SITES_BBOX=''
+  AGENCIES='' DATASETS='' REGION_LANG='' SITES_BBOX='' GNIS_STATE=''
   # shellcheck source=/dev/null
   source "$preset"
   fetched="build/segment-import/$region"
@@ -115,6 +116,7 @@ if [[ ${#inputs[@]} -eq 0 ]]; then
   for id in $DATASETS; do inputs+=(--dataset "scripts/segment-datasets/$id.json=$fetched/datasets/$id.geojsonl"); done
   [[ -n "$lang" ]] || lang="${REGION_LANG:-en}"
   sites_bbox="$SITES_BBOX"
+  [[ -z "$GNIS_STATE" ]] || gnis="$fetched/gnis.txt"
 fi
 [[ -n "$lang" ]] || lang=en
 if $sites && [[ -z "$pbf" ]]; then
@@ -174,7 +176,9 @@ if $sites; then
     pbf="$clipped"
   fi
   echo "==> extract-sites $region"
-  importer extract-sites "$pbf" --region "$region" --out "$sites_out"
+  gnis_args=()
+  [[ -z "$gnis" ]] || gnis_args=(--gnis "$gnis")
+  importer extract-sites "$pbf" --region "$region" --out "$sites_out" ${gnis_args[@]+"${gnis_args[@]}"}
   echo "==> publish-sites $sites_out"
   importer publish-sites "$sites_out"
 fi
