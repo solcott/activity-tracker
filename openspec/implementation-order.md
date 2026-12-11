@@ -1,0 +1,69 @@
+# Implementation order
+
+A suggested order for the open changes in `openspec/changes/`. Update it when a change is archived, added or reordered.
+
+The changes fall into four tracks that touch different parts of the code, so one change from each track can be in progress at once. Within a track, go in order: each change either needs the one before it or edits the same screens.
+
+**In progress:** `club-goals` (track D) and `peaks-and-passes` (track B).
+
+## Track A: shells and the week
+
+The app shells' redesign (`.impeccable/surfaces/app-shells-dusk-dock.md`) and the web shell's follow-ups. Order and reasons also in `.impeccable/redesign-status.md`.
+
+| # | Change | Needs | Why here |
+|---|---|---|---|
+| A1 | `athlete-week-summary` | `club-goals` merged | Everything below reads the week. It moves goals' This week onto the shared summary, so it waits for `club-goals`, which is editing goals now. |
+| A2 | `app-shell-foundation` | A1 | The shared colours, the Your week card, Add in the shell and the avatar, before any platform draws them. |
+| A3 | `android-shell-bar`, `ios-shell-dock`, `desktop-shell-dock` | A2 | One per platform. They don't share files, so they can run side by side. |
+| A4 | `feed-side-column` | A3 | Lays the wide feed's column beside the finished navigation, on every platform. |
+| A5 | `settings-split-heading` | A3 (Android and desktop) | One heading over Settings' split, beside the finished bar and sidebar. |
+| A6 | `web-live-ranges` | A1 | Web only; draws the sky's ranges from the week. |
+
+`web-footer-everywhere` and `web-signed-out-site` (web only) need nothing beyond the archived `web-shell`. Run them whenever track A has a gap, for example while A3's design rounds are running.
+
+## Track B: places
+
+Place pages built on generic sites (archived) and the importer.
+
+| # | Change | Needs | Why here |
+|---|---|---|---|
+| B0 | `noaa-wrecks` | none | Importer only: no lexicon or client change. It can run at any time, alongside anything. |
+| B1 | `peaks-and-passes` | in progress | The first site-kind round, so it settles how each kind's place sign is drawn. |
+| B2 | `cave-dive-sites` | B1 | Small refinement of the dive site page. Its safety notice matters for a sport the app already tracks. |
+| B3 | `climbing-crags` | B1 | A new site kind with its own sign, following B1's rules. |
+| B4 | `climbing-route-ticks` | B3 | Builds on the crag page. |
+| B5 | `water-spots` | B1 | A new site kind with a Conditions strip. |
+| B6 | `indoor-venues` | B1 | A new site kind without GPS tracks. |
+
+B2 to B6 all edit `SiteUi.kt` and iOS `SitePage`, so run them one at a time, even though only B4 strictly needs another.
+
+## Track C: trails and segments
+
+Segment and trail importer changes, apart from the site pages.
+
+| # | Change | Needs | Why here |
+|---|---|---|---|
+| C1 | `winter-trails` | none | Small: new segment sport groups and a map browse filter. |
+| C2 | `nearby-amenities` | none (after B1 is easier) | Adds amenities to the trail, segment and site pages. It touches `SiteUi.kt` too, so don't run it beside a B change. |
+| C3 | `whitewater-sections` | C2 (optional) | Uses C2's put-ins, take-outs and slipways. |
+| C4 | `lap-tracks` | none | Changes segment efforts and the boards. The largest of the track, so it goes last. |
+
+## Track D: clubs and organizations
+
+Clubs, and the organization kinds built on the archived `add-organization-accounts`.
+
+| # | Change | Needs | Why here |
+|---|---|---|---|
+| D1 | `club-goals` | in progress | |
+| D2 | `add-outside-verifications-and-reserved-names` | none | Reserves names before more organization kinds arrive, and honours Bluesky's verifications. |
+| D3 | `add-delegated-verifiers` | D2 | Governing bodies vouch for their teams, on D2's trusted-verifier table. |
+| D4 | `add-brand-accounts` | D2 | Brands are the most impersonated accounts, so name reservations come first. |
+| D5 | `add-race-organizers` | D1, D3 | Races are club events (D1 is editing club pages now). Its open policy question depends on D3. |
+
+## Suggested next starts
+
+Once the two changes in progress land:
+1. `athlete-week-summary` (A1, after `club-goals`), then `app-shell-foundation`.
+2. `cave-dive-sites` (B2, after `peaks-and-passes`).
+3. `add-outside-verifications-and-reserved-names` (D2, now or after `club-goals`).
+4. `noaa-wrecks` and `winter-trails` are small, with nothing to wait for. Good gap fillers.
