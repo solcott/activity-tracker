@@ -12,28 +12,21 @@ struct OrganizationHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top, spacing: 16) {
+            ProfileIdentity(profile: profile, alignment: .top) {
                 Avatar(url: profile.avatar, name: AppStrings.string(ProfileTexts.shared.title(profile: profile)), size: 80)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(ProfileTexts.shared.title(profile: profile)).font(.title2.weight(.semibold))
-                    if profile.displayName != nil {
-                        Text(LabelText.shared.handle(handle: profile.handle.value))
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+            } details: {
+                FlowRow(spacing: 6, lineSpacing: 6) {
+                    MarkBadge(text: organization.kind)
+                    if let domain = organization.domain {
+                        DomainBadge(domain: domain, organizationClass: organization.organizationClass)
                     }
-                    FlowRow(spacing: 6, lineSpacing: 6) {
-                        MarkBadge(text: organization.kind)
-                        if let domain = organization.domain {
-                            DomainBadge(domain: domain, organizationClass: organization.organizationClass)
-                        }
-                        if state.followsYou {
-                            MarkBadge(text: ProfileTexts.shared.followsYou)
-                        }
+                    if state.followsYou {
+                        MarkBadge(text: ProfileTexts.shared.followsYou)
                     }
-                    .padding(.top, 4)
-                    if let grant = organization.grant {
-                        Text(grant).font(.subheadline).foregroundStyle(.secondary).padding(.top, 4)
-                    }
+                }
+                .padding(.top, 4)
+                if let grant = organization.grant {
+                    Text(grant).font(.subheadline).foregroundStyle(.secondary).padding(.top, 4)
                 }
             }
             let notices = state.notices()

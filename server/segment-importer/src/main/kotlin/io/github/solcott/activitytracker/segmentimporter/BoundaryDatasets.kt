@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.lexicon.app.FinishBoundaries
 import io.github.solcott.activitytracker.lexicon.app.PutBoundaries
 import io.github.solcott.activitytracker.lexicon.app.SegmentCandidateRejection
 import io.github.solcott.activitytracker.traildatasets.ALLOWED_DATASET_LICENSES
+import io.github.solcott.activitytracker.traildatasets.GeoJsonPolygons
 import java.io.File
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -14,19 +15,13 @@ import kotlin.time.toJavaInstant
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.double
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import org.locationtech.jts.geom.Coordinate
 import org.locationtech.jts.geom.Geometry
 import org.locationtech.jts.geom.GeometryFactory
-import org.locationtech.jts.geom.Polygon
 import org.locationtech.jts.geom.PrecisionModel
 import org.locationtech.jts.precision.GeometryPrecisionReducer
 import org.locationtech.jts.simplify.TopologyPreservingSimplifier
@@ -62,7 +57,7 @@ internal data class BoundaryMapping(
         private val json = Json { ignoreUnknownKeys = true }
         private val ID = Regex("[a-z0-9-]{1,64}")
 
-        private const val MAX_TEXT = 1000
+        private const val MAX_TEXT = PutBoundaries.MAX_TITLE_LENGTH
         private val KINDS = setOf("county", "city", "nationalForest", "state", "other")
 
         /** [file] read and checked, within `putBoundaries`' limits so a run is never refused whole; [Invalid] when it can't be used. */
@@ -83,7 +78,8 @@ internal data class BoundaryMapping(
             when {
                 !ID.matches(mapping.id) -> "an id is lower-case letters, digits and dashes"
                 mapping.title.isBlank() || mapping.title.length > MAX_TEXT -> "a title is 1 to $MAX_TEXT characters"
-                (mapping.attribution?.length ?: 0) > MAX_TEXT -> "an attribution is at most $MAX_TEXT characters"
+                (mapping.attribution?.length ?: 0) > PutBoundaries.MAX_ATTRIBUTION_LENGTH ->
+                    "an attribution is at most ${PutBoundaries.MAX_ATTRIBUTION_LENGTH} characters"
                 mapping.kind !in KINDS -> "a kind is one of ${KINDS.joinToString()}"
                 mapping.license !in ALLOWED_DATASET_LICENSES ->
                     "licence ${mapping.license} isn't one the importer accepts (${ALLOWED_DATASET_LICENSES.joinToString()})"
@@ -100,23 +96,26 @@ private val FACTORY = GeometryFactory()
 /** About 20 m at the equator: finer than any trail decision a boundary makes, and far smaller than most jurisdictions' files. */
 internal const val BOUNDARY_TOLERANCE_DEGREES = 0.0002
 
-/** `importer.defs#boundary.geometry`'s maxLength. */
-private const val MAX_GEOMETRY = 2_000_000
+/**
+ * How many times [fitted] doubles the tolerance before it gives a feature up: simplifying never drops a ring, so a shape of many islands
+ * may never fit however coarse, and 12 doublings take 20 m past 80 km.
+ */
+internal const val MAX_FIT_STEPS = 12
 
-/** Positions written to 6 decimals, about 0.1 m. */
-private const val DECIMALS = 6
-
+/** Positions snapped to the decimals written ([GeoJsonPolygons.DECIMALS]). */
 private val PRECISION = PrecisionModel(1e6)
 
 /**
  * Reads [lines], a GeoJSON text sequence of Polygon or MultiPolygon features in WGS 84 (made by `scripts/boundary-fetch.sh`), into one
  * boundary per key: features sharing a key are joined, each simplified to [tolerance] degrees keeping its topology (coarser, doubling,
- * until it fits a boundary's geometry), and written to 6 decimals. Features with no name or no polygon are skipped and listed.
+ * until it fits a boundary's geometry, at most [MAX_FIT_STEPS] times), and written to 6 decimals. Features with no name or no polygon, and
+ * boundaries that never fit [maxGeometry], are skipped and listed.
  */
 internal fun readBoundaries(
     mapping: BoundaryMapping,
     lines: Sequence<String>,
     tolerance: Double = BOUNDARY_TOLERANCE_DEGREES,
+    maxGeometry: Int = Boundary.MAX_GEOMETRY_LENGTH,
 ): BoundaryRead {
     val names = linkedMapOf<String, String>()
     val shapes = linkedMapOf<String, MutableList<Geometry>>()
@@ -127,7 +126,7 @@ internal fun readBoundaries(
             val feature = Json.parseToJsonElement(line).jsonObject
             val properties = feature["properties"] as? JsonObject ?: JsonObject(emptyMap())
             val raw = properties.text(mapping.name.field)
-            val shape = (feature["geometry"] as? JsonObject)?.let(::polygonsOf)
+            val shape = (feature["geometry"] as? JsonObject)?.let(GeoJsonPolygons::read)
             if (raw == null || shape == null) {
                 skipped += "feature ${index + 1}: ${if (raw == null) "no ${mapping.name.field}" else "no polygon"}"
                 return@forEachIndexed
@@ -141,59 +140,30 @@ internal fun readBoundaries(
             names.putIfAbsent(key, name)
             shapes.getOrPut(key) { mutableListOf() } += shape
         }
-    val boundaries = shapes.map { (key, parts) ->
+    val boundaries = shapes.mapNotNull { (key, parts) ->
         val joined = if (parts.size == 1) parts.single() else FACTORY.buildGeometry(parts).union()
-        Boundary(key, name = checkNotNull(names[key]), kind = mapping.kind, geometry = fitted(joined, tolerance))
+        val geometry = fitted(joined, tolerance, maxGeometry)
+        if (geometry == null) skipped += "boundary $key: over $maxGeometry characters however simplified"
+        geometry?.let { Boundary(key, name = checkNotNull(names[key]), kind = mapping.kind, geometry = it) }
     }
     return BoundaryRead(boundaries, skipped)
 }
 
-/** [shape] simplified to [tolerance], or coarser until its GeoJSON fits, and snapped to the 6 decimals written, valid. */
-private fun fitted(shape: Geometry, tolerance: Double): String {
+/**
+ * [shape] simplified to [tolerance], or coarser until its GeoJSON fits [maxGeometry], and snapped to the 6 decimals written, valid; null
+ * when it still doesn't fit after [MAX_FIT_STEPS] doublings.
+ */
+private fun fitted(shape: Geometry, tolerance: Double, maxGeometry: Int): String? {
     var step = tolerance
-    while (true) {
+    repeat(MAX_FIT_STEPS + 1) {
         // Snapped to the positions written, which keeps polygons valid where rounding a simplified outline could make one cross itself.
         val simple = GeometryPrecisionReducer.reduce(TopologyPreservingSimplifier.simplify(shape, step), PRECISION)
-        val text = geoJsonOf(simple)
-        if (text.length <= MAX_GEOMETRY) return text
+        val text = GeoJsonPolygons.write(simple)
+        if (text.length <= maxGeometry) return text
         step *= 2
     }
+    return null
 }
-
-/** A Polygon's or MultiPolygon's geometry, or null for any other or a malformed one. */
-private fun polygonsOf(geometry: JsonObject): Geometry? = runCatching {
-    val coordinates = geometry.getValue("coordinates").jsonArray
-    when (geometry["type"]?.jsonPrimitive?.contentOrNull) {
-        "Polygon" -> polygon(coordinates)
-        "MultiPolygon" -> FACTORY.createMultiPolygon(coordinates.map { polygon(it.jsonArray) }.toTypedArray())
-        else -> null
-    }
-}
-    .getOrNull()
-
-private fun polygon(rings: JsonArray): Polygon {
-    val linear = rings.map { ring ->
-        FACTORY.createLinearRing(
-            ring.jsonArray
-                .map { p -> p.jsonArray.let { Coordinate(it[0].jsonPrimitive.double, it[1].jsonPrimitive.double) } }
-                .toTypedArray(),
-        )
-    }
-    return FACTORY.createPolygon(linear.first(), linear.drop(1).toTypedArray())
-}
-
-/** [shape]'s polygons as GeoJSON: a Polygon for one, a MultiPolygon for several. */
-private fun geoJsonOf(shape: Geometry): String {
-    val polygons = (0 until shape.numGeometries).map { shape.getGeometryN(it) }.filterIsInstance<Polygon>().filter { !it.isEmpty }
-    fun ring(coordinates: Array<Coordinate>) = coordinates.joinToString(",", "[", "]") { "[${number(it.x)},${number(it.y)}]" }
-    fun rings(p: Polygon) =
-        (listOf(ring(p.exteriorRing.coordinates)) + (0 until p.numInteriorRing).map { ring(p.getInteriorRingN(it).coordinates) })
-            .joinToString(",", "[", "]")
-    return if (polygons.size == 1) """{"type":"Polygon","coordinates":${rings(polygons.single())}}"""
-    else """{"type":"MultiPolygon","coordinates":${polygons.joinToString(",", "[", "]") { rings(it) }}}"""
-}
-
-private fun number(value: Double): String = "%.${DECIMALS}f".format(Locale.ROOT, value).trimEnd('0').trimEnd('.')
 
 private fun JsonObject.text(field: String): String? =
     when (val value = get(field)) {
@@ -216,10 +186,7 @@ internal fun nameOf(raw: String, rule: BoundaryMapping.NameRule): String {
 
 /** [text] as a boundary key: letters and digits kept, every other run a dash, at most 64 characters. */
 internal fun keyOf(text: String): String =
-    text.lowercase(Locale.ROOT).replace(Regex("[^a-z0-9]+"), "-").trim('-').take(MAX_KEY).trimEnd('-')
-
-/** `importer.defs#boundary.key`'s maxLength. */
-private const val MAX_KEY = 64
+    text.lowercase(Locale.ROOT).replace(Regex("[^a-z0-9]+"), "-").trim('-').take(Boundary.MAX_KEY_LENGTH).trimEnd('-')
 
 /** The run's revision: when it started, in UTC. */
 private val REVISION = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'").withZone(ZoneOffset.UTC)

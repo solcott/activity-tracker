@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlexBox
 import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -137,6 +138,28 @@ internal fun OrganizationUpdates(state: ProfileState, modifier: Modifier = Modif
 /** The avatar beside the athlete's name over their handle, and the badges saying they follow you or approve followers. */
 @Composable
 private fun Identity(state: ProfileState, profile: ProfileView) {
+    ProfileIdentityRow(state, profile) {
+        if (state.followsYou || state.approvesFollowers) {
+            FlexBox(
+                Modifier.padding(top = 6.dp),
+                config = {
+                    wrap(FlexWrap.Wrap)
+                    gap(6.dp)
+                },
+            ) {
+                if (state.followsYou) MarkBadge(ProfileTexts.followsYou.string())
+                if (state.approvesFollowers) MarkBadge(ProfileTexts.approvesFollowers.string(), icon = AppIcon.Lock)
+            }
+        }
+    }
+}
+
+/**
+ * The avatar beside the name over the handle, with [content] under them: the identity an athlete's header and an organization's
+ * ([OrganizationIdentity]) share.
+ */
+@Composable
+internal fun ProfileIdentityRow(state: ProfileState, profile: ProfileView, content: @Composable ColumnScope.() -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
         Avatar(
             profile.avatar,
@@ -159,18 +182,7 @@ private fun Identity(state: ProfileState, profile: ProfileView) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (state.followsYou || state.approvesFollowers) {
-                FlexBox(
-                    Modifier.padding(top = 6.dp),
-                    config = {
-                        wrap(FlexWrap.Wrap)
-                        gap(6.dp)
-                    },
-                ) {
-                    if (state.followsYou) MarkBadge(ProfileTexts.followsYou.string())
-                    if (state.approvesFollowers) MarkBadge(ProfileTexts.approvesFollowers.string(), icon = AppIcon.Lock)
-                }
-            }
+            content()
         }
     }
 }

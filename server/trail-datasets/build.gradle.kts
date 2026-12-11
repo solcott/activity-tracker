@@ -4,7 +4,9 @@ plugins {
 }
 
 // What a mapped trail dataset's mapping file says about its live status (segments/official-trail-status), shared by the segment importer,
-// which checks mapping files, and the AppView, which polls the status they name, so both accept and refuse the same files.
+// which checks mapping files, and the AppView, which polls the status they name, so both accept and refuse the same files. Also the GeoJSON
+// polygons both read and the importer writes for land managers' boundaries (clubs/organization-accounts).
 dependencies {
-    implementation(libs.kotlinx.serialization.json)
+    api(libs.jts.core)
+    api(libs.kotlinx.serialization.json)
 }

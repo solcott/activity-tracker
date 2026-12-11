@@ -1,13 +1,7 @@
 package io.github.solcott.activitytracker.appview.segments
 
-import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.location.GeoPoint
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.double
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
+import io.github.solcott.activitytracker.traildatasets.GeoJsonPolygons
 import org.locationtech.jts.geom.Coordinate
 import org.locationtech.jts.geom.Geometry
 import org.locationtech.jts.geom.GeometryFactory
@@ -22,13 +16,16 @@ import org.locationtech.jts.geom.prep.PreparedGeometryFactory
 class Boundary private constructor(private val geometry: Geometry) {
     private val prepared: PreparedGeometry = PreparedGeometryFactory.prepare(geometry)
 
-    /** Its bounding box in 1e-7 degrees, which the stored area columns hold for a quick first test. */
+    /**
+     * Its bounding box in 1e-7 degrees, which the stored area columns hold for a quick first test: rounded outwards (minimums down, even
+     * below zero, maximums up), so the box never cuts into the polygon.
+     */
     val box: StewardBox
         get() {
             val envelope = geometry.envelopeInternal
             return StewardBox(
-                minLat = (envelope.minY * E7).toInt(),
-                minLng = (envelope.minX * E7).toInt(),
+                minLat = Math.floor(envelope.minY * E7).toInt(),
+                minLng = Math.floor(envelope.minX * E7).toInt(),
                 maxLat = Math.ceil(envelope.maxY * E7).toInt(),
                 maxLng = Math.ceil(envelope.maxX * E7).toInt(),
             )
@@ -72,33 +69,7 @@ class Boundary private constructor(private val geometry: Geometry) {
          * A GeoJSON `Polygon` or `MultiPolygon` (a bare geometry, or a `Feature` holding one), or null when it is neither, has no ring of
          * at least 4 positions, or isn't valid.
          */
-        fun of(geoJson: String): Boundary? = runCatching {
-            val root = AtJson.parseToJsonElement(geoJson).jsonObject
-            val shape = if (root.type == "Feature") root.getValue("geometry").jsonObject else root
-            val coordinates = shape.getValue("coordinates").jsonArray
-            val polygons =
-                when (shape.type) {
-                    "Polygon" -> listOf(polygon(coordinates))
-                    "MultiPolygon" -> coordinates.map { polygon(it.jsonArray) }
-                    else -> return null
-                }
-            val geometry = if (polygons.size == 1) polygons.single() else FACTORY.createMultiPolygon(polygons.toTypedArray())
-            geometry.takeIf { it.isValid && !it.isEmpty }?.let(::Boundary)
-        }
-            .getOrNull()
-
-        private val JsonObject.type: String?
-            get() = get("type")?.jsonPrimitive?.content
-
-        private fun polygon(rings: JsonArray): Polygon {
-            val linear = rings.map { ring ->
-                FACTORY.createLinearRing(
-                    ring.jsonArray
-                        .map { position -> position.jsonArray.let { Coordinate(it[0].jsonPrimitive.double, it[1].jsonPrimitive.double) } }
-                        .toTypedArray(),
-                )
-            }
-            return FACTORY.createPolygon(linear.first(), linear.drop(1).toTypedArray())
-        }
+        fun of(geoJson: String): Boundary? =
+            GeoJsonPolygons.read(geoJson)?.takeIf { runCatching { it.isValid && !it.isEmpty }.getOrDefault(false) }?.let(::Boundary)
     }
 }

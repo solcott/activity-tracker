@@ -4,24 +4,20 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlexBox
 import androidx.compose.foundation.layout.FlexWrap
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.OrganizationTexts
 import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.DomainBadge
@@ -36,7 +32,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppItemRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
-import io.github.solcott.activitytracker.app.ui.handleLabel
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.data.moderation.ModerationDecision
 import io.github.solcott.activitytracker.lexicon.app.ProfileView
@@ -86,42 +81,25 @@ internal fun OrganizationHeader(state: ProfileState, org: ProfileOrganization, r
 /** The avatar beside the name over the handle, then the kind and verified domain as badges, then the grant line. */
 @Composable
 private fun OrganizationIdentity(state: ProfileState, profile: ProfileView, org: ProfileOrganization) {
-    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Avatar(
-            profile.avatar,
-            profile.shownName,
-            AVATAR_SIZE,
-            blur = state.avatarBlur,
-            onReveal = { state.revealed.eventSink(profile.did.value) },
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(ProfileTexts.title(profile).string(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-            if (profile.displayName != null) {
-                Text(
-                    handleLabel(profile.handle.value),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            FlexBox(
-                Modifier.padding(top = 6.dp),
-                config = {
-                    wrap(FlexWrap.Wrap)
-                    gap(6.dp)
-                },
-            ) {
-                MarkBadge(org.kind.string())
-                org.domain?.let { DomainBadge(it, organizationClass = org.organizationClass) }
-                if (state.followsYou) MarkBadge(ProfileTexts.followsYou.string())
-            }
-            org.grant?.let {
-                Text(
-                    it.string(),
-                    Modifier.padding(top = 4.dp),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+    ProfileIdentityRow(state, profile) {
+        FlexBox(
+            Modifier.padding(top = 6.dp),
+            config = {
+                wrap(FlexWrap.Wrap)
+                gap(6.dp)
+            },
+        ) {
+            MarkBadge(org.kind.string())
+            org.domain?.let { DomainBadge(it, organizationClass = org.organizationClass) }
+            if (state.followsYou) MarkBadge(ProfileTexts.followsYou.string())
+        }
+        org.grant?.let {
+            Text(
+                it.string(),
+                Modifier.padding(top = 4.dp),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -174,7 +152,6 @@ internal fun LazyListScope.updatesSection(state: ProfileState) {
     }
 }
 
-private val AVATAR_SIZE = 80.dp
 private val CLUB_AVATAR_SIZE = 36.dp
 private const val UPDATES_KEY = "updates"
 private const val NO_UPDATES_KEY = "noUpdates"

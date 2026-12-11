@@ -242,6 +242,43 @@ struct ProfilePage: View {
     }
 }
 
+/// The avatar beside the name over the handle, with the details under them: the identity an athlete's header and an organization's
+/// (`OrganizationHeader`) share.
+struct ProfileIdentity<Picture: View, Details: View>: View {
+    let profile: ProfileView
+    let alignment: VerticalAlignment
+    let picture: Picture
+    let details: Details
+
+    init(
+        profile: ProfileView,
+        alignment: VerticalAlignment = .center,
+        @ViewBuilder picture: () -> Picture,
+        @ViewBuilder details: () -> Details
+    ) {
+        self.profile = profile
+        self.alignment = alignment
+        self.picture = picture()
+        self.details = details()
+    }
+
+    var body: some View {
+        HStack(alignment: alignment, spacing: 16) {
+            picture
+            VStack(alignment: .leading, spacing: 2) {
+                Text(ProfileTexts.shared.title(profile: profile)).font(.title2.weight(.semibold))
+                // The handle repeats the name when there's no display name; it then says nothing new.
+                if profile.displayName != nil {
+                    Text(LabelText.shared.handle(handle: profile.handle.value))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                details
+            }
+        }
+    }
+}
+
 /// A profile's header: the avatar beside the athlete's name over their handle and the badges saying what's between you, the labels'
 /// notices, the bio and the sports they list.
 struct ProfileHeader: View {
@@ -250,18 +287,10 @@ struct ProfileHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 16) {
+            ProfileIdentity(profile: profile) {
                 avatar
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(ProfileTexts.shared.title(profile: profile)).font(.title2.weight(.semibold))
-                    // The handle repeats the name when there's no display name; it then says nothing new.
-                    if profile.displayName != nil {
-                        Text(LabelText.shared.handle(handle: profile.handle.value))
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                    badges.padding(.top, 4)
-                }
+            } details: {
+                badges.padding(.top, 4)
             }
             notices
             if let bio = state.bio {

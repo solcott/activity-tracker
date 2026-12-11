@@ -5,11 +5,14 @@ import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.OrgClasses
 import io.github.solcott.activitytracker.appview.db.Organizations
 import io.github.solcott.activitytracker.appview.db.inChunks
+import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.app.ClubKind
 import io.github.solcott.activitytracker.lexicon.app.OrganizationClass
 import io.github.solcott.activitytracker.lexicon.app.OrganizationClassSource
 import io.github.solcott.activitytracker.lexicon.app.OrganizationKind
+import io.github.solcott.activitytracker.lexicon.app.organizationKinds
 import org.jetbrains.exposed.v1.core.JoinType
+import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.select
@@ -31,12 +34,18 @@ fun autoClassOf(domain: String): String? =
         else -> null
     }
 
-/** An organization kind for a club's profile kind, or null for a plain club. */
+/** An organization kind for a club's profile kind ([ClubKind.organizationKinds]), or null for a plain club. */
 fun orgKindOfClub(kind: String?): String? =
-    when (kind) {
-        ClubKind.ORGANIZATION -> OrganizationKind.TRAIL_ORGANIZATION
-        ClubKind.LAND_MANAGER -> OrganizationKind.LAND_MANAGER
-        else -> null
+    when {
+        kind !in ClubKind.organizationKinds -> null
+        kind == ClubKind.LAND_MANAGER -> OrganizationKind.LAND_MANAGER
+        else -> OrganizationKind.TRAIL_ORGANIZATION
+    }
+
+/** Those of [dids] that are organization clubs: clubs whose profile's kind is one of [ClubKind.organizationKinds]. */
+private fun JdbcTransaction.orgClubsAmong(dids: Collection<String>): List<String> =
+    dids.distinct().inChunks { chunk ->
+        Clubs.select(Clubs.did).where { (Clubs.did inList chunk) and (Clubs.kind inList ClubKind.organizationKinds) }.map { it[Clubs.did] }
     }
 
 /** Both sides of a counted link: the organization account and the club acting for it. */
@@ -85,13 +94,7 @@ internal fun JdbcTransaction.linksOf(orgs: Collection<String> = emptyList(), clu
 internal fun JdbcTransaction.actingClubsOf(orgs: Collection<String>): Map<String, String> {
     if (orgs.isEmpty()) return emptyMap()
     val linked = linksOf(orgs = orgs).associate { it.org to it.club }
-    val rest = orgs.filter { it !in linked }
-    val clubOrgs =
-        rest
-            .inChunks { chunk ->
-                Clubs.select(Clubs.did, Clubs.kind).where { Clubs.did inList chunk }.filter { orgKindOfClub(it[Clubs.kind]) != null }
-            }
-            .map { it[Clubs.did] }
+    val clubOrgs = orgClubsAmong(orgs.filter { it !in linked })
     val staff = linksOf(clubs = clubOrgs).map { it.club }.toSet()
     return linked + clubOrgs.filter { it !in staff }.associateWith { it }
 }
@@ -100,13 +103,7 @@ internal fun JdbcTransaction.actingClubsOf(orgs: Collection<String>): Map<String
 internal fun JdbcTransaction.orgsActedForBy(clubs: Collection<String>): Map<String, String> {
     if (clubs.isEmpty()) return emptyMap()
     val linked = linksOf(clubs = clubs).associate { it.club to it.org }
-    val own =
-        clubs
-            .filter { it !in linked }
-            .inChunks { chunk ->
-                Clubs.select(Clubs.did, Clubs.kind).where { Clubs.did inList chunk }.filter { orgKindOfClub(it[Clubs.kind]) != null }
-            }
-            .associate { it[Clubs.did] to it[Clubs.did] }
+    val own = orgClubsAmong(clubs.filter { it !in linked }).associateWith { it }
     return linked + own
 }
 
@@ -123,7 +120,7 @@ internal fun JdbcTransaction.orgIdentitiesOf(dids: Collection<String>): Map<Stri
                 Organizations.join(Actors, JoinType.LEFT, Organizations.did, Actors.did)
                     .select(Organizations.did, Organizations.kind, Actors.handle)
                     .where { Organizations.did inList chunk }
-                    .map { OrgIdentity(it[Organizations.did], it[Organizations.kind], it.getOrNull(Actors.handle) ?: INVALID_HANDLE) }
+                    .map { OrgIdentity(it[Organizations.did], it[Organizations.kind], it.getOrNull(Actors.handle) ?: Handle.INVALID.value) }
             }
             .associateBy { it.did }
     val clubs =
@@ -164,5 +161,3 @@ internal fun JdbcTransaction.orgClassesOf(orgs: Map<String, String>, domains: Cl
         }
         .toMap()
 }
-
-private const val INVALID_HANDLE = "handle.invalid"

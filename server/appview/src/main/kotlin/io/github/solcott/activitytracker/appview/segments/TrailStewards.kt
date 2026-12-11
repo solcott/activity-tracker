@@ -3,11 +3,13 @@
 package io.github.solcott.activitytracker.appview.segments
 
 import io.github.solcott.activitytracker.appview.api.SegmentPlace
+import io.github.solcott.activitytracker.appview.api.accountInactive
 import io.github.solcott.activitytracker.appview.api.boxWithin
 import io.github.solcott.activitytracker.appview.api.clubNotTakenDown
 import io.github.solcott.activitytracker.appview.api.pathServed
 import io.github.solcott.activitytracker.appview.api.servedPathsOf
 import io.github.solcott.activitytracker.appview.api.servedTo
+import io.github.solcott.activitytracker.appview.boundedCache
 import io.github.solcott.activitytracker.appview.db.BoxedLineTable
 import io.github.solcott.activitytracker.appview.db.ClubTrailUpdateBlobs
 import io.github.solcott.activitytracker.appview.db.ClubTrailUpdateSubjects
@@ -40,6 +42,7 @@ import org.jetbrains.exposed.v1.core.greater
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.neq
+import org.jetbrains.exposed.v1.core.not
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
@@ -159,10 +162,43 @@ private fun stewardshipActive(now: Long): Op<Boolean> =
         (Stewardships.domainFailingSince.isNull() or
             (Stewardships.domainFailingSince greater now - STEWARD_DOMAIN_GRACE.inWholeMilliseconds)) and
         clubNotTakenDown(Stewardships.orgDid) and
-        clubNotTakenDown(Stewardships.clubDid)
+        clubNotTakenDown(Stewardships.clubDid) and
+        // An organization account no longer active (deactivated, suspended) holds no grant; a club-only one has no actors row.
+        not(accountInactive(Stewardships.orgDid))
 
-private fun activeOf(row: ResultRow): ActiveSteward {
-    val boundary = row[Stewardships.boundary]?.let(Boundary::of)
+/**
+ * A grant's parsed boundary, by its organization and decision: the GeoJSON (up to 2 MB) is read, parsed and validated once per decision,
+ * not on every trail view and trail update photo that asks which grants count. A decision that changes the boundary has a new decided_at.
+ */
+private val BOUNDARIES = boundedCache<Pair<String, Long>, ParsedBoundary>(maxSize = 256)
+
+private class ParsedBoundary(val boundary: Boundary?)
+
+/**
+ * Drops [org]'s parsed boundaries once a decision replaced its grant: a new decision has a new decided_at, unless it falls in the same
+ * millisecond as the last (a fixed clock in tests), when the old parse would otherwise still answer. Other processes see the new
+ * decided_at.
+ */
+internal fun forgetBoundaries(org: String) {
+    BOUNDARIES.asMap().keys.removeIf { it.first == org }
+}
+
+/** [Stewardships]' columns but its boundary, which [boundaryOf] reads only when [BOUNDARIES] lacks it. */
+private val GRANT_COLUMNS = Stewardships.columns - Stewardships.boundary
+
+private fun JdbcTransaction.boundaryOf(org: String, decidedAt: Long): Boundary? =
+    BOUNDARIES.get(org to decidedAt) {
+            val text =
+                Stewardships.select(Stewardships.boundary)
+                    .where { (Stewardships.orgDid eq org) and (Stewardships.decidedAt eq decidedAt) }
+                    .singleOrNull()
+                    ?.get(Stewardships.boundary)
+            ParsedBoundary(text?.let(Boundary::of))
+        }
+        .boundary
+
+private fun JdbcTransaction.activeOf(row: ResultRow): ActiveSteward {
+    val boundary = boundaryOf(row[Stewardships.orgDid], row[Stewardships.decidedAt])
     return ActiveSteward(
         row[Stewardships.orgDid],
         club = row[Stewardships.clubDid],
@@ -181,9 +217,9 @@ private fun activeOf(row: ResultRow): ActiveSteward {
  */
 internal fun JdbcTransaction.activeStewards(now: Long, role: String? = null): List<ActiveSteward> {
     val rows =
-        Stewardships.selectAll()
+        Stewardships.select(GRANT_COLUMNS)
             .where { stewardshipActive(now) and (if (role == null) Op.TRUE else Stewardships.role eq role) }
-            .map(::activeOf)
+            .map { activeOf(it) }
     val acting = actingClubsOf(rows.map { it.org })
     return rows.filter { acting[it.org] == it.club }
 }
@@ -230,6 +266,21 @@ private fun JdbcTransaction.boxesIn(table: BoxedLineTable, uri: Column<String>, 
         .toMap()
 
 /**
+ * Which of [stewards] hold each of [candidates] (path and segment URIs) by area ([ActiveSteward.holds]): its box holds the candidate's box,
+ * and a land manager's boundary each of its lines whole. Boxes are read only when a steward has an area, lines only when one has a
+ * boundary; a candidate none holds is left out.
+ */
+private fun JdbcTransaction.heldBy(stewards: List<ActiveSteward>, candidates: Collection<String>): Map<String, List<ActiveSteward>> {
+    val byArea = stewards.filter { it.area != null }
+    if (byArea.isEmpty() || candidates.isEmpty()) return emptyMap()
+    val boxes = boxesOf(candidates)
+    val lines = if (byArea.any { it.boundary != null }) linesOf(candidates) else emptyMap()
+    return candidates
+        .associateWith { candidate -> byArea.filter { it.holds(boxes[candidate], lines[candidate]) } }
+        .filterValues { it.isNotEmpty() }
+}
+
+/**
  * Each of [subjects] with the subjects whose updates and work days count for it: itself, and for a segment the served trails it lies on
  * ([servedPathsOf]).
  */
@@ -258,14 +309,14 @@ private fun JdbcTransaction.coverageOf(subjects: Collection<String>, now: Long, 
                     .map { it[StewardshipSubjects.subjectUri] to it[StewardshipSubjects.orgDid] }
             }
             .groupBy({ it.first }, { it.second })
-    val boxes = if (stewards.any { it.area != null }) boxesOf(subjects) else emptyMap()
-    val lines = if (stewards.any { it.boundary != null }) linesOf(subjects) else emptyMap()
+    val held = heldBy(stewards, subjects)
     val order = compareBy<ActiveSteward>({ it.approvedAt }, { it.org })
     val steward =
         subjects
             .mapNotNull { subject ->
                 val orgs = aliases.getValue(subject).flatMap { named[it].orEmpty() }.toSet()
-                stewards.filter { it.org in orgs || it.holds(boxes[subject], lines[subject]) }.minWithOrNull(order)?.let { subject to it }
+                val holding = held[subject].orEmpty()
+                stewards.filter { it.org in orgs || it in holding }.minWithOrNull(order)?.let { subject to it }
             }
             .toMap()
     return Coverage(steward, aliases)
@@ -438,10 +489,10 @@ internal fun JdbcTransaction.isLiveTrailUpdatePhoto(club: String, cid: String, n
 /**
  * The paths and segments [steward] looks after that are served to [viewer] (served paths, [pathServed]; segments [SegmentPlace] serves
  * them), for Our trails: the subjects its approval names, and with an area the trails and segments within it, as its coverage counts them;
- * at most [limit], counted after the served filter so served trails aren't cut by unserved ones.
+ * at most [limit], counted after the served filter so served trails aren't cut by unserved ones. Named subjects come first, then paths,
+ * then segments, each by URI. A land manager's boundary is tested against [page] trails in its box at a time, until [limit] are held.
  */
-@Suppress("ReturnCount") // Named only, a box, then a boundary.
-internal fun JdbcTransaction.stewardedSubjects(steward: ActiveSteward, viewer: Did?, limit: Int): List<String> {
+internal fun JdbcTransaction.stewardedSubjects(steward: ActiveSteward, viewer: Did?, limit: Int, page: Int = HELD_PAGE): List<String> {
     val named =
         StewardshipSubjects.select(StewardshipSubjects.subjectUri)
             .where { StewardshipSubjects.orgDid eq steward.org }
@@ -456,27 +507,32 @@ internal fun JdbcTransaction.stewardedSubjects(steward: ActiveSteward, viewer: D
                     .where { (Segments.uri inList chunk) and SegmentPlace.servedTo(viewer) }
                     .map { it[Segments.uri] }
             }
-    val area = steward.area ?: return named.filter { it in served }.take(limit)
-    val inArea =
-        Paths.select(Paths.uri).where { boxWithin(Paths, area) and pathServed() }.orderBy(Paths.uri).limit(limit).map { it[Paths.uri] }
-    val segmentsInArea =
-        Segments.select(Segments.uri)
-            .where { boxWithin(Segments, area) and SegmentPlace.servedTo(viewer) }
-            .orderBy(Segments.uri)
-            .limit(limit)
-            .map { it[Segments.uri] }
-    if (steward.boundary == null) return (named.filter { it in served } + inArea + segmentsInArea).distinct().take(limit)
-    // A boundary holds fewer than its box: read every served trail in the box, then keep those whose whole line it holds.
-    val candidates =
-        Paths.select(Paths.uri).where { boxWithin(Paths, area) and pathServed() }.orderBy(Paths.uri).map { it[Paths.uri] } +
-            Segments.select(Segments.uri)
-                .where { boxWithin(Segments, area) and SegmentPlace.servedTo(viewer) }
-                .orderBy(Segments.uri)
-                .map { it[Segments.uri] }
-    val lines = linesOf(candidates)
-    val held = candidates.filter { uri -> lines[uri]?.let { it.isNotEmpty() && it.all(steward.boundary::holds) } == true }
-    return (named.filter { it in served } + held).distinct().take(limit)
+    val subjects = named.filterTo(LinkedHashSet()) { it in served }
+    val area = steward.area ?: return subjects.take(limit)
+    // A box holds every trail within it; a boundary fewer, so candidates are tested a page at a time until enough are held.
+    val size = if (steward.boundary == null) limit else page
+    val sources = listOf(Triple(Paths, Paths.uri, pathServed()), Triple(Segments, Segments.uri, SegmentPlace.servedTo(viewer)))
+    for ((table, uri, isServed) in sources) {
+        var after: String? = null
+        while (subjects.size < limit) {
+            val candidates =
+                table
+                    .select(uri)
+                    .where { boxWithin(table, area) and isServed and (after?.let { uri greater it } ?: Op.TRUE) }
+                    .orderBy(uri)
+                    .limit(size)
+                    .map { it[uri] }
+            val held = if (steward.boundary == null) candidates else heldBy(listOf(steward), candidates).keys
+            candidates.filterTo(subjects) { it in held }
+            if (candidates.size < size) break
+            after = candidates.last()
+        }
+    }
+    return subjects.take(limit)
 }
+
+/** How many trails in a land manager's box [stewardedSubjects] tests at a time against its boundary. */
+private const val HELD_PAGE = 200
 
 /** Where an organization's grant stands, for its page and Manage club (clubs/trail-stewards, clubs/organization-accounts). */
 internal data class StewardshipStanding(

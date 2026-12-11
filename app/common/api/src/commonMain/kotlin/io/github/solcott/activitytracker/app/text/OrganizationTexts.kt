@@ -65,12 +65,10 @@ object OrganizationTexts {
         val text = contact.trim()
         return when {
             text.startsWith("https://") || text.startsWith("http://") -> text.takeUnless { it.any(Char::isWhitespace) }
-            EMAIL.matches(text) -> "mailto:$text"
+            CONTACT_EMAIL.matches(text) -> "mailto:$text"
             else -> null
         }
     }
-
-    private val EMAIL = Regex("""[^@\s]+@[^@\s]+\.[^@\s]+""")
 
     /** "Link a club to post trail updates": an organization with no linked club, which can't apply until it has one. */
     val linkClub: AppText = AppText.named("org_link_club")
@@ -78,3 +76,6 @@ object OrganizationTexts {
     /** The note under the settings: the record is public, so its contact must be the organization's. */
     val publicNote: AppText = AppText.named("org_public_note")
 }
+
+/** An email address as [OrganizationTexts.contactLink] tells one: kept out of the object, whose fields Compose reads as stable. */
+private val CONTACT_EMAIL = Regex("""[^@\s]+@[^@\s]+\.[^@\s]+""")

@@ -28,7 +28,6 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ClubEventKind
-import io.github.solcott.activitytracker.lexicon.app.ClubKind
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipView
 import io.github.solcott.activitytracker.lexicon.app.ClubTrailKind
@@ -171,15 +170,16 @@ class TrailStewardViews(
                 .filter { row -> rolesOf(row).any { it in ClubRole.TRAIL_POSTERS } }
                 .map { it[ClubMembers.clubDid] to it[ClubMembers.memberDid] }
                 .toSet()
-        // Only an organization not taken down is shown as a report's club (segments/trail-reports).
+        // Only a club acting for an organization, not taken down, is shown as a report's club (segments/trail-reports): an organization
+        // club,
+        // or the club an organization account counts as linked to its staff, as clients offer posting as either ([orgsActedForBy]).
+        val acting = orgsActedForBy(posters.map { it.first }.distinct()).keys
         val organizations =
-            Clubs.select(Clubs.did)
-                .where {
-                    (Clubs.did inList posters.map { it.first }.distinct()) and
-                        (Clubs.kind inList listOf(ClubKind.ORGANIZATION, ClubKind.LAND_MANAGER)) and
-                        clubNotTakenDown(Clubs.did)
+            acting
+                .toList()
+                .inChunks { chunk ->
+                    Clubs.select(Clubs.did).where { (Clubs.did inList chunk) and clubNotTakenDown(Clubs.did) }.map { it[Clubs.did] }
                 }
-                .map { it[Clubs.did] }
                 .toSet()
         val shown = named.filter { (_, club, author) -> club to author in posters && club in organizations }
         val clubs = trailClubViews(shown.map { it.second })

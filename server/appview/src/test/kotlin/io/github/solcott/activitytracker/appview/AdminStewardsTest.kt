@@ -159,6 +159,22 @@ class AdminStewardsTest : AdminTestBase() {
     }
 
     @Test
+    fun aStagedBoundary_sNameIsClampedToItsLexiconGraphemes(): Unit = runBlocking {
+        val long = "Salt Lake " + "x".repeat(200)
+        boundaries.put(
+            importer,
+            PutBoundaries.Input(
+                "us-ut-counties",
+                revision = "r1",
+                title = "Utah County Boundaries",
+                license = "CC-BY-4.0",
+                boundaries = listOf(Boundary("slco", name = long, kind = "county", geometry = square(-112.2, 40.4, 0.5))),
+            ),
+        )
+        assertEquals(long.take(Boundary.MAX_NAME_GRAPHEMES), boundaries.search("salt lake").single().name)
+    }
+
+    @Test
     fun anOperatorPicksAStagedBoundaryForALandManager() =
         adminTest({ stewardsSite() }) { http ->
             draperApplied()

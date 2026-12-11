@@ -14,6 +14,15 @@ import kotlin.time.Instant
 /** [kind] as a reader treats it: absent or unknown reads as [ClubKind.CLUB]. */
 fun ClubKind.of(kind: String?): String = kind?.takeIf { it in all } ?: CLUB
 
+/**
+ * The kinds that make a club an organization (clubs/trail-stewards, clubs/organization-accounts): a trail organization or a land manager.
+ * Every reader of a club's kind (the apps, the AppView's grants and organization views) asks this one set.
+ */
+val ClubKind.organizationKinds: Set<String>
+    get() = ORGANIZATION_KINDS
+
+private val ORGANIZATION_KINDS = setOf(ClubKind.ORGANIZATION, ClubKind.LAND_MANAGER)
+
 /** The role keys clubs made here start with (design D2). Other apps' clubs may name others. */
 object ClubRole {
     const val OWNER = "owner"
@@ -46,7 +55,7 @@ object ClubRole {
  * absent or unknown kind read as a club.
  */
 val ClubViewBasic.isOrganization: Boolean
-    get() = ClubKind.of(kind) != ClubKind.CLUB
+    get() = ClubKind.of(kind) in ClubKind.organizationKinds
 
 /** Whether this club acts for an organization: one itself, or staff linked to an organization account (clubs/organization-accounts). */
 val ClubViewBasic.actsForOrganization: Boolean

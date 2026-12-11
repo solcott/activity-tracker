@@ -110,6 +110,23 @@ class BoundaryDatasetsTest {
     }
 
     @Test
+    fun aBoundaryOfManyIslandsThatNeverFitsIsSkippedNotLoopedOn() {
+        // Simplifying never drops a ring, so 40 islands stay over a 500-character limit however coarse the tolerance.
+        val islands = (0 until 40).joinToString(",", "[", "]") { square(-112.0 + it * 0.1, 40.0, 0.01) }
+        val read =
+            readBoundaries(
+                counties,
+                sequenceOf(
+                    feature(""""NAME":"ISLES","FIPS_STR":"1"""", """{"type":"MultiPolygon","coordinates":$islands}"""),
+                    feature(""""NAME":"SMALL","FIPS_STR":"2"""", """{"type":"Polygon","coordinates":${square(-111.0, 41.0, 0.5)}}"""),
+                ),
+                maxGeometry = 500,
+            )
+        assertEquals(listOf("2"), read.boundaries.map { it.key })
+        assertEquals(listOf("boundary 1: over 500 characters however simplified"), read.skipped)
+    }
+
+    @Test
     fun aDatasetIsStagedInBatchesUnderOneRevisionThenFinished() = runTest {
         val fake = FakeServices()
         fake.on(Nsid.IMPORTER_PUT_BOUNDARIES) { json("""{"rejected":[{"id":"k3","reason":"Not a valid Polygon or MultiPolygon"}]}""") }

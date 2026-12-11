@@ -147,6 +147,7 @@ fun OrganizationSettingsPresenter(
  * What the form changes from [record], by name in the form's order. With no record stored, a declared organization names its kind (saving
  * it makes the organization) and each other field that isn't blank; undeclared, nothing.
  */
+@Suppress("LongParameterList") // The stored record and each field of the form.
 private fun organizationChanges(
     record: OrganizationRecord?,
     declared: Boolean,

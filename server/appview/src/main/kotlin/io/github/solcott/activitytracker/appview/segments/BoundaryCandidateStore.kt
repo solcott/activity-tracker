@@ -4,11 +4,13 @@ import io.github.solcott.activitytracker.appview.api.invalidRequest
 import io.github.solcott.activitytracker.appview.db.BoundaryCandidates
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.Boundary as StagedBoundary
 import io.github.solcott.activitytracker.lexicon.app.FinishBoundaries
 import io.github.solcott.activitytracker.lexicon.app.PutBoundaries
 import io.github.solcott.activitytracker.lexicon.app.SegmentCandidateRejection
 import io.github.solcott.activitytracker.lexicon.app.SegmentCandidates
+import io.github.solcott.activitytracker.lexicon.app.clampText
 import kotlin.time.Clock
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.and
@@ -59,12 +61,12 @@ class BoundaryCandidateStore(private val db: Database, private val importer: Did
         requireRun(input.dataset, input.revision)
         if (input.boundaries.size > MAX_BATCH) invalidRequest("At most $MAX_BATCH boundaries per call, not ${input.boundaries.size}")
         val title =
-            input.title.trim().takeIf { it.isNotEmpty() && it.length <= MAX_TEXT }
-                ?: invalidRequest("A title must be 1 to $MAX_TEXT characters")
+            input.title.trim().takeIf { it.isNotEmpty() && it.length <= MAX_TITLE }
+                ?: invalidRequest("A title must be 1 to $MAX_TITLE characters")
         val license =
             input.license.trim().takeIf { it.isNotEmpty() && it.length <= MAX_LICENSE }
                 ?: invalidRequest("A licence must be 1 to $MAX_LICENSE characters")
-        val attribution = input.attribution?.trim()?.takeIf { it.isNotEmpty() }?.take(MAX_TEXT)
+        val attribution = input.attribution?.trim()?.takeIf { it.isNotEmpty() }?.take(MAX_ATTRIBUTION)
         val rejected = mutableListOf<SegmentCandidateRejection>()
         val valid = linkedMapOf<String, Valid>()
         for (boundary in input.boundaries) {
@@ -83,7 +85,7 @@ class BoundaryCandidateStore(private val db: Database, private val importer: Did
                         it[dataset] = input.dataset
                         it[key] = boundary.key
                         it[revision] = input.revision
-                        it[name] = boundary.name.trim()
+                        it[name] = ActivityRecord.clampText(boundary.name.trim(), StagedBoundary.MAX_NAME_GRAPHEMES).trimEnd()
                         it[kind] = boundary.kind.take(MAX_KIND)
                         it[geometry] = boundary.geometry
                         it[minLat] = box.minLat
@@ -143,8 +145,8 @@ class BoundaryCandidateStore(private val db: Database, private val importer: Did
     /** Why [boundary] can't be staged before its geometry is parsed, or null. */
     private fun refusalOf(boundary: StagedBoundary): String? =
         when {
-            !KEY_PATTERN.matches(boundary.key) -> "A key must be 1 to 64 of letters, digits and -"
-            boundary.name.isBlank() || boundary.name.length > MAX_TEXT -> "A name must be 1 to $MAX_TEXT characters"
+            !KEY_PATTERN.matches(boundary.key) -> "A key must be 1 to $MAX_KEY of letters, digits and -"
+            boundary.name.isBlank() || boundary.name.length > MAX_NAME -> "A name must be 1 to $MAX_NAME characters"
             boundary.geometry.length > MAX_GEOMETRY -> "The geometry is over $MAX_GEOMETRY characters"
             else -> null
         }
@@ -171,22 +173,24 @@ class BoundaryCandidateStore(private val db: Database, private val importer: Did
 
     private fun requireRun(dataset: String, revision: String) {
         if (!SegmentCandidates.ID_PATTERN.matches(dataset)) invalidRequest("A dataset must be 1 to 64 of a-z, 0-9 and -")
-        if (revision.isEmpty() || revision.length > SegmentCandidates.MAX_REVISION_LENGTH) {
-            invalidRequest("A revision must be 1 to ${SegmentCandidates.MAX_REVISION_LENGTH} characters")
+        if (revision.isEmpty() || revision.length > PutBoundaries.MAX_REVISION_LENGTH) {
+            invalidRequest("A revision must be 1 to ${PutBoundaries.MAX_REVISION_LENGTH} characters")
         }
     }
 
     private companion object {
-        /** `putBoundaries#boundaries`' maxLength. */
-        const val MAX_BATCH = 100
-        const val MAX_KEY = 64
-        const val MAX_KIND = 32
-        const val MAX_TEXT = 1000
-        const val MAX_LICENSE = 64
-        /** `importer.defs#boundary.geometry`'s maxLength. */
-        const val MAX_GEOMETRY = 2_000_000
+        // The lexicon's limits (`importer.putBoundaries`, `importer.defs#boundary`); a name is also clamped to its maxGraphemes when
+        // stored.
+        const val MAX_BATCH = PutBoundaries.MAX_BOUNDARIES
+        const val MAX_TITLE = PutBoundaries.MAX_TITLE_LENGTH
+        const val MAX_LICENSE = PutBoundaries.MAX_LICENSE_LENGTH
+        const val MAX_ATTRIBUTION = PutBoundaries.MAX_ATTRIBUTION_LENGTH
+        const val MAX_KEY = StagedBoundary.MAX_KEY_LENGTH
+        const val MAX_NAME = StagedBoundary.MAX_NAME_LENGTH
+        const val MAX_KIND = StagedBoundary.MAX_KIND_LENGTH
+        const val MAX_GEOMETRY = StagedBoundary.MAX_GEOMETRY_LENGTH
         const val SEARCH_LIMIT = 20
-        val KEY_PATTERN = Regex("[A-Za-z0-9-]{1,64}")
+        val KEY_PATTERN = Regex("[A-Za-z0-9-]{1,$MAX_KEY}")
         val CHOICE_COLUMNS =
             with(BoundaryCandidates) {
                 listOf(dataset, key, name, kind, minLat, minLng, maxLat, maxLng, datasetTitle, license, attribution)

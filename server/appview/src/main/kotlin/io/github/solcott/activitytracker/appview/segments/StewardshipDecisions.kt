@@ -8,6 +8,8 @@ import io.github.solcott.activitytracker.appview.db.Stewardships
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.db.width
 import io.github.solcott.activitytracker.appview.decodeStringList
+import io.github.solcott.activitytracker.lexicon.Handle
+import io.github.solcott.activitytracker.lexicon.app.Boundary as BoundaryCandidate
 import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipApplicationRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipState
 import io.github.solcott.activitytracker.lexicon.app.GrantRole
@@ -106,7 +108,7 @@ class StewardshipDecisions(private val db: Database, private val domains: ClubDo
         val clubRow = Clubs.select(Clubs.handle, Clubs.kind).where { Clubs.did eq club }.singleOrNull()
         val application = StewardshipApplications.selectAll().where { StewardshipApplications.clubDid eq club }.singleOrNull()
         val decision = Stewardships.selectAll().where { Stewardships.orgDid eq org }.singleOrNull()
-        val handle = clubRow?.get(Clubs.handle) ?: INVALID_HANDLE
+        val handle = clubRow?.get(Clubs.handle) ?: Handle.INVALID.value
         val identity = orgIdentitiesOf(listOf(org))[org]
         val orgHandle = identity?.handle ?: handle
         return StewardshipEntry(
@@ -187,6 +189,9 @@ class StewardshipDecisions(private val db: Database, private val domains: ClubDo
         if (role == GrantRole.LAND_MANAGER && identity.kind != OrganizationKind.LAND_MANAGER) {
             return@tx StewardshipDecision.Refused("not-land-manager", "${identity.did} isn't a land manager.")
         }
+        if (boundary != null && boundary.length > BoundaryCandidate.MAX_GEOMETRY_LENGTH) {
+            return@tx StewardshipDecision.Refused("invalid", "The boundary is over ${BoundaryCandidate.MAX_GEOMETRY_LENGTH} characters.")
+        }
         val shape = boundary?.let {
             Boundary.of(it) ?: return@tx StewardshipDecision.Refused("invalid", "The boundary isn't a valid polygon.")
         }
@@ -225,6 +230,7 @@ class StewardshipDecisions(private val db: Database, private val domains: ClubDo
             it[domainFailingSince] = null
         }
         replaceSubjects(identity.did, chosen)
+        forgetBoundaries(identity.did)
         StewardshipDecision.Done
     }
 
@@ -319,6 +325,7 @@ class StewardshipDecisions(private val db: Database, private val domains: ClubDo
             it[domainFailingSince] = previous?.get(Stewardships.domainFailingSince)
         }
         replaceSubjects(org, emptyList())
+        forgetBoundaries(org)
         StewardshipDecision.Done
     }
 
@@ -342,8 +349,6 @@ class StewardshipDecisions(private val db: Database, private val domains: ClubDo
         val MAX_SUBJECTS = ClubStewardshipApplicationRecord.MAX_SUBJECTS
     }
 }
-
-private const val INVALID_HANDLE = "handle.invalid"
 
 /** How many subjects outside the application a refusal names. */
 private const val NAMED_OUTSIDE = 3

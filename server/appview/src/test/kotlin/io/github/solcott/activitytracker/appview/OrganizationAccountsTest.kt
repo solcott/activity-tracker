@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.appview.segments.autoClassOf
 import io.github.solcott.activitytracker.appview.segments.grantStanding
 import io.github.solcott.activitytracker.appview.segments.orgClassesOf
 import io.github.solcott.activitytracker.appview.segments.recordStewardDomain
+import io.github.solcott.activitytracker.appview.segments.stewardedSubjects
 import io.github.solcott.activitytracker.appview.segments.stewardshipStanding
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -298,6 +299,38 @@ class OrganizationAccountsTest : StewardTestBase() {
         val shown = runBlocking { clubs.club(Did("did:plc:stranger"), GetClub.Params(staff)).club.stewardship }
         assertEquals(GrantRole.LAND_MANAGER, shown?.role, "everyone sees what the grant is for")
         assertEquals("Salt Lake County", shown?.boundaryName)
+    }
+
+    @Test
+    fun aBoundaryWithManyTrailsInItsBoxTestsThemAPageAtATimeUpToTheLimit() {
+        val more = (1..6).map { "3ka$it" }
+        more.forEach { activeSegment(it) }
+        val box = boxOf()
+        linkedLandManager()
+        assertEquals(StewardshipDecision.Done, approveLandManager(boundary = polygon(box)))
+        val active = assertNotNull(clubStanding()?.active)
+        fun subjects(limit: Int, page: Int) = runBlocking { db.tx { stewardedSubjects(active, null, limit = limit, page = page) } }
+        val all = (more.map { segmentUri(it, importer) } + seg + other).sorted()
+        assertEquals(all.take(3), subjects(limit = 3, page = 2), "the first held, by URI, and no more than the limit")
+        assertEquals(all, subjects(limit = 100, page = 2), "every page tested until the candidates run out")
+        assertEquals(all, subjects(limit = 100, page = 200))
+        // A boundary with a gap across every line's middle holds none of them, however many pages it reads.
+        val midLat = (box.minLat + box.maxLat) / 2
+        val south = StewardBox(box.minLat, box.minLng, midLat - 2000, box.maxLng)
+        val north = StewardBox(midLat + 2000, box.minLng, box.maxLat, box.maxLng)
+        assertEquals(StewardshipDecision.Done, approveLandManager(boundary = rings(listOf(ring(south), ring(north)))))
+        val gapped = assertNotNull(clubStanding()?.active)
+        assertEquals(emptyList(), runBlocking { db.tx { stewardedSubjects(gapped, null, limit = 3, page = 2) } })
+    }
+
+    @Test
+    fun aBoundary_sBoxRoundsOutwardsBelowZero() {
+        // West of Greenwich and south of the equator, truncating would round each minimum up and cut the polygon's edge off.
+        val shape =
+            assertNotNull(
+                Boundary.of("""{"type":"Polygon","coordinates":[[[-1.00000005,-2.00000005],[1,-2],[1,1],[-1.00000005,-2.00000005]]]}"""),
+            )
+        assertEquals(StewardBox(-20_000_001, -10_000_001, 10_000_000, 10_000_000), shape.box)
     }
 
     @Test
