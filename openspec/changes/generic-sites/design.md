@@ -55,16 +55,16 @@ The user picked one record for the cleaner end state.
 
 Each kind has a settings entry: radius bounds and default, duplicate distance, activation threshold, proposed-expiry days, which sports may visit, the visit rule, and whether athletes may create sites of that kind.
 
-The AppView owns them. The apps need only the radius bounds and default for creation, so those go into `:core-model` beside the other shared sport tables, and a test checks the two copies agree.
+The AppView owns them. The apps need only the radius bounds and default for creation. Those live once in `:core-lexicon` (`SiteKind.radiusOf`, beside the generated `SiteKind` constants), which both the apps and the AppView already depend on; the AppView doesn't depend on `:core-model`, so this keeps one copy and needs no agreement test.
 
-For `dive`, the settings are today's constants: 25-500 m (default 100), 50 m duplicates, 3 athletes, 180 days, sport `dive` excluding pool and indoor, entry position, athletes may create.
+For `dive`, the settings are today's constants: 25-500 m (default 100), 50 m duplicates, 3 athletes, 180 days, sport `dive` excluding pool sessions (`pool` and `poolApnea`), entry position, athletes may create.
 
 ### 3. One set of `site` tables
 
 A migration:
 - renames `dive_sites`, `dive_site_cells`, `dive_site_creations` and `dive_site_visits` to `sites`, `site_cells`, `site_creations` and `site_visits`
 - adds `kind` (backfilled `dive`) and `collection` (backfilled `app.activitytracker.feed.diveSite`) to `sites`
-- makes the dive-only visit columns (`min_temperature`, `visibility_cm`, `max_depth_cm`, `dive_tier`) nullable, documented as dive-only
+- leaves the dive-only visit columns (`min_temperature`, `visibility_cm`, `max_depth_cm`) empty for other kinds; `dive_tier`, the tier conditions are served at, stays NOT NULL and holds the visit's own tier for a site that isn't a dive site
 
 Renaming keeps every row and index, and avoids a copy. The migration number is the next free one after `main` has the `fix-imported-segment-paths` migration (V109).
 
@@ -117,6 +117,7 @@ Proposals stored under the old URI are re-keyed to the new one when the move is 
 | `importer.checkSites` (`kind`) | `importer.checkDiveSites` |
 
 - Views become `siteView`, `siteViewBasic` (with `kind`), `siteViewerState` and `siteRegularEntry`. `diveSiteConditions` and `diveSiteMonth` keep their names because they are dive-only.
+- `siteView.record` is always a `feed.site`. An unmoved `feed.diveSite` is served as a `feed.site` of kind `dive` with the same fields, under its old URI and CID, so clients read one record shape. Rows indexed before this change hold the `feed.diveSite` JSON and are read the same way.
 - The activity view gains `site`. `club.thread` gains a `#site` embed (a strongRef to a `feed.site`), and `club.defs` a `threadSiteEmbed`.
 - Old queries, the activity view's `diveSite` and the `#diveSite` embed keep being served for released apps. A later change removes them. New apps use only the new ones.
 - `feed.segmentNameProposal.segment` may name a `feed.site`.

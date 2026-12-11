@@ -22,7 +22,7 @@ Each kind SHALL have its own settings: radius bounds and default, duplicate dist
 
 #### Scenario: Dive settings
 - **WHEN** the AppView checks a dive site
-- **THEN** it applies a radius of 25 m to 500 m (100 m by default), a 50 m duplicate distance, 3 athletes to become active, 180 days to archive, sport `dive` except pool and indoor sessions, the entry-position visit rule, and athlete creation allowed
+- **THEN** it applies a radius of 25 m to 500 m (100 m by default), a 50 m duplicate distance, 3 athletes to become active, 180 days to archive, sport `dive` except pool sessions (`pool` and `poolApnea`), the entry-position visit rule, and athlete creation allowed
 
 ### Requirement: The record allows every kind's radius
 The `feed.site` schema SHALL accept a radius of 10 m to 5000 m, so any kind's bounds fit within it. The AppView SHALL enforce each kind's own bounds when indexing, and the apps SHALL offer only the kind's bounds when creating a site.

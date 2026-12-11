@@ -7,7 +7,7 @@ How dives are matched to dive sites from athletes' private segment tracks, who m
 ## ADDED Requirements
 
 ### Requirement: Visits come only from usable segment tracks
-The AppView SHALL match an activity to sites only from its athlete's usable segment track, only while that athlete's segment matching is on, and only to sites whose kind admits the activity's sport (`sites/site-kinds`): for `dive`, activities of sport `dive` that aren't pool or indoor sessions. It SHALL NOT read positions from anywhere else.
+The AppView SHALL match an activity to sites only from its athlete's usable segment track, only while that athlete's segment matching is on, and only to sites whose kind admits the activity's sport (`sites/site-kinds`): for `dive`, activities of sport `dive` that aren't pool sessions (`pool` or `poolApnea`). It SHALL NOT read positions from anywhere else.
 
 #### Scenario: Matching off
 - **WHEN** an athlete with segment matching off imports a dive at an active site
