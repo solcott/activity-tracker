@@ -39,6 +39,8 @@ data class SettingsState(
     val segmentMatching: Boolean? = null,
     /** Whether new activities start shown in club feeds (clubs/club-feed); null while it's unknown (not read yet, or unreadable). */
     val clubsShownByDefault: Boolean? = null,
+    /** Organization's row summary (clubs/organization-accounts): its kind, or "Not an organization"; null until the profile is read. */
+    val organization: AppText? = null,
     /**
      * Sensors' row summary, the sensors paired on this phone (record/sensors); null where the phone reads none (desktop and web), which
      * leaves the row and its search entry out.

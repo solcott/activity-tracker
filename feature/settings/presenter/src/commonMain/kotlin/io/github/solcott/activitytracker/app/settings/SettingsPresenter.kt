@@ -80,6 +80,7 @@ fun SettingsPresenter(
             hidesRouteEnds = (privacySettings?.hideEndsMeters ?: 0) > 0,
             segmentMatching = segments?.isOn,
             clubsShownByDefault = clubChoices?.let { !it.hideByDefault },
+            organization = profile?.let { OrganizationSettingsTexts.summary(it.organization?.kind, known = true) },
             sensors = if (sensorHub.isSupported) SensorsTexts.summary(paired) else null,
             canModerate = canModerate,
             displayName = profile?.displayName,

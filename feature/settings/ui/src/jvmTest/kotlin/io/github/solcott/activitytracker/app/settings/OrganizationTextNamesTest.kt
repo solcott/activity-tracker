@@ -1,0 +1,54 @@
+package io.github.solcott.activitytracker.app.settings
+
+import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.OrganizationTexts
+import io.github.solcott.activitytracker.composeApp.resources.Res
+import io.github.solcott.activitytracker.composeApp.resources.allStringResources
+import kotlin.test.Test
+import kotlin.test.assertTrue
+
+/**
+ * Every string organization settings can choose exists (clubs/organization-accounts, dev/shared-display-text): the names aren't typed
+ * resources, so the compiler can't say when one is missing.
+ */
+class OrganizationTextNamesTest {
+    @Test
+    fun everyOrganizationTextNamesAString() {
+        val texts = OrganizationSettingsTexts
+        val chosen =
+            listOf(
+                texts.title,
+                texts.intro,
+                texts.declare,
+                texts.kindLabel,
+                texts.about,
+                texts.contact,
+                texts.clubLabel,
+                texts.clubNone,
+                texts.clubHelp,
+                texts.noClubs,
+                texts.save,
+                texts.undeclare,
+                texts.undeclareTitle,
+                texts.undeclareBody,
+                texts.undeclareConfirm,
+                texts.publicNote,
+                OrganizationTexts.linkClub,
+                OrganizationTexts.waitingForClub,
+                OrganizationTexts.latestUpdates,
+                OrganizationTexts.postsThrough("SLCo Parks Trails"),
+            ) +
+                texts.kinds.flatMap { listOf(texts.kind(it), texts.kindHelp(it)) } +
+                listOfNotNull(texts.summary(null, known = true)) +
+                texts.kinds.mapNotNull { texts.summary(it, known = true) }
+        val missing = chosen.flatMap(::names).distinct().filterNot { it in Res.allStringResources }
+        assertTrue(missing.isEmpty(), "No string for $missing")
+    }
+
+    private fun names(text: AppText): List<String> =
+        when (text) {
+            is AppText.Named -> listOf(text.name) + text.args.flatMap(::names)
+            is AppText.Plural -> listOf(text.name) + text.args.flatMap(::names)
+            else -> emptyList()
+        }
+}

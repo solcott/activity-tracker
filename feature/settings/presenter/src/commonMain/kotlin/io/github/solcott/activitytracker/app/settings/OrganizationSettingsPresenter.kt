@@ -1,0 +1,130 @@
+package io.github.solcott.activitytracker.app.settings
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import com.slack.circuit.codegen.annotations.CircuitInject
+import com.slack.circuit.retained.rememberRetained
+import com.slack.circuit.runtime.Navigator
+import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.launchAction
+import io.github.solcott.activitytracker.app.rememberReload
+import io.github.solcott.activitytracker.app.rememberSingleFlight
+import io.github.solcott.activitytracker.data.clubs.ClubRepository
+import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.outcomeFlow
+import io.github.solcott.activitytracker.data.profile.OrganizationRepository
+import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.app.OrganizationKind
+import io.github.solcott.activitytracker.lexicon.app.OrganizationRecord
+import io.github.solcott.activitytracker.lexicon.app.viewerOwnsOrAdmins
+import io.github.solcott.activitytracker.lexicon.graphemeCount
+import io.github.solcott.activitytracker.textfield.rememberTextFieldState
+import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
+import io.github.solcott.uistate.circuit.produceRetainedContentState
+import kotlinx.collections.immutable.toImmutableList
+
+/** What the load read, kept to seed the form once and to know which club the record named before a save. */
+private data class Stored(val record: OrganizationRecord?)
+
+@CircuitInject(OrganizationSettingsScreen::class, SessionScope::class)
+@Composable
+fun OrganizationSettingsPresenter(
+    navigator: Navigator,
+    organizations: OrganizationRepository,
+    clubs: ClubRepository,
+): OrganizationSettingsState {
+    val reload = rememberReload()
+    val flights = rememberSingleFlight()
+    var error by rememberRetained { mutableStateOf<UiError?>(null) }
+    var stored by rememberRetained { mutableStateOf<Stored?>(null) }
+    var declared by rememberSaveable { mutableStateOf(false) }
+    var kind by rememberSaveable { mutableStateOf(OrganizationKind.TRAIL_ORGANIZATION) }
+    var club by rememberSaveable { mutableStateOf<String?>(null) }
+    var confirming by rememberSaveable { mutableStateOf(false) }
+    val about = rememberTextFieldState()
+    val contact = rememberTextFieldState()
+
+    val content =
+        produceRetainedContentState(OrganizationSettingsLoad(), reload.key) {
+            outcomeFlow {
+                val record = organizations.own()
+                val mine =
+                    clubs
+                        .myClubs()
+                        .filter { it.viewerOwnsOrAdmins }
+                        .map { OrganizationClubChoice(it.did.value, it.displayName.ifBlank { it.handle.value }, it.avatar) }
+                // The form starts from what's stored the first time only, so a reload never undoes typing.
+                if (stored == null) {
+                    stored = Stored(record)
+                    record?.let {
+                        declared = true
+                        kind = it.kind.takeIf { k -> k in OrganizationKind.all } ?: OrganizationKind.TRAIL_ORGANIZATION
+                        club = it.club?.value
+                        about.setTextAndPlaceCursorAtEnd(it.about.orEmpty())
+                        contact.setTextAndPlaceCursorAtEnd(it.contact.orEmpty())
+                    }
+                }
+                OrganizationSettingsLoad(declared = record != null, clubs = mine.toImmutableList())
+            }
+        }
+    val aboutText = about.text.toString()
+    val contactText = contact.text.toString()
+    val textsFit =
+        graphemeCount(aboutText.trim()) <= OrganizationRecord.MAX_ABOUT_GRAPHEMES &&
+            graphemeCount(contactText.trim()) <= OrganizationRecord.MAX_CONTACT_GRAPHEMES
+    val saving = flights.isRunning(OrganizationSettingsEvent.Save) || flights.isRunning(OrganizationSettingsEvent.ConfirmUndeclare)
+
+    return OrganizationSettingsState(
+        content = content,
+        declared = declared,
+        stored = stored?.record != null,
+        kind = kind,
+        about = about,
+        contact = contact,
+        club = club,
+        textsFit = textsFit,
+        saving = saving,
+        error = error,
+        confirmingUndeclare = confirming,
+    ) { event ->
+        when (event) {
+            OrganizationSettingsEvent.Back -> navigator.pop()
+            OrganizationSettingsEvent.Retry -> reload.retry()
+            OrganizationSettingsEvent.Declare -> declared = true
+            is OrganizationSettingsEvent.KindChanged -> kind = event.kind
+            is OrganizationSettingsEvent.ClubChanged -> club = event.club
+            OrganizationSettingsEvent.Save -> {
+                if (!declared || !textsFit) return@OrganizationSettingsState
+                error = null
+                flights.launchAction(OrganizationSettingsEvent.Save, UiError.Kind.SaveOrganization, { error = it }) {
+                    val self = organizations.self
+                    val before = stored?.record?.club
+                    val chosen = club?.let(::Did)
+                    organizations.save(kind, aboutText, contactText, chosen)
+                    stored = Stored(organizations.own())
+                    // The link counts once both sides name each other: name the account in the chosen club's profile, and stop the club
+                    // it named before from naming it.
+                    if (before != null && before != chosen) clubs.unnameOrganization(before, self)
+                    chosen?.let { clubs.nameOrganization(it, self) }
+                }
+            }
+            OrganizationSettingsEvent.Undeclare -> confirming = true
+            OrganizationSettingsEvent.DismissUndeclare -> confirming = false
+            OrganizationSettingsEvent.ConfirmUndeclare -> {
+                confirming = false
+                error = null
+                flights.launchAction(OrganizationSettingsEvent.ConfirmUndeclare, UiError.Kind.Undeclare, { error = it }) {
+                    val before = stored?.record?.club
+                    organizations.undeclare()
+                    stored = Stored(null)
+                    declared = false
+                    club = null
+                    before?.let { clubs.unnameOrganization(it, organizations.self) }
+                }
+            }
+        }
+    }
+}
