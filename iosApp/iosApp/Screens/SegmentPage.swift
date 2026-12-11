@@ -52,7 +52,12 @@ struct SegmentPage: View {
         return List {
             RefreshStatusView(state: state.content, errorKind: .LoadSegment, showsProgress: state.showsRefreshProgress, retry: retry)
                 .listStatusRow()
-            // Who looks after it (segments/trail-updates).
+            // Who manages and looks after it (clubs/organization-accounts, segments/trail-updates).
+            if let landManager = state.landManager {
+                Section {
+                    StewardLineView(line: landManager) { send(SegmentEvent.OpenClub(did: $0)) }
+                }
+            }
             if let steward = state.steward {
                 Section {
                     StewardLineView(line: steward) { send(SegmentEvent.OpenClub(did: $0)) }

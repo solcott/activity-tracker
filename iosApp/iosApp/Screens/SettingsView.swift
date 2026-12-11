@@ -66,6 +66,10 @@ struct SettingsView: View {
                 .settingsClubs,
                 summary: ClubsSettingsTexts.shared.summary(showByDefault: state.clubsShownByDefault),
                 opens: SettingsRows.clubs)
+            row(
+                OrganizationSettingsTexts.shared.title,
+                summary: state.organization,
+                opens: SettingsRows.organization)
         } header: {
             SectionHeader(Text(.settingsSectionPrivacy))
         }
@@ -207,6 +211,10 @@ struct SettingsView: View {
         AppListRow(Text(title), summary: summary.map { Text($0) }, selected: layout.marks(page), opens: { open(page) })
     }
 
+    private func row(_ title: any AppText, summary: (any AppText)? = nil, opens page: any SettingsPage) -> some View {
+        AppListRow(Text(title), summary: summary.map { Text($0) }, selected: layout.marks(page), opens: { open(page) })
+    }
+
     private func open(_ page: any SettingsPage) {
         state.eventSink(SettingsEvent.Open(page: page))
     }
@@ -219,6 +227,7 @@ enum SettingsRows {
     static var privacyZones: any SettingsPage { SettingsPackage.PrivacyZonesScreen.shared }
     static var segmentsAndGroups: any SettingsPage { SettingsPackage.SegmentsAndGroupsScreen.shared }
     static var clubs: any SettingsPage { SettingsPackage.ClubsSettingsScreen.shared }
+    static var organization: any SettingsPage { SettingsPackage.OrganizationSettingsScreen.shared }
     static var trainingZones: any SettingsPage { SettingsPackage.TrainingZonesScreen.shared }
     static var gear: any SettingsPage { GearListScreen.shared }
     static var sensors: any SettingsPage { SensorsScreen.shared }

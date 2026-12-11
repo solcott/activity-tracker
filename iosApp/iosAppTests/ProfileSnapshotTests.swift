@@ -14,7 +14,8 @@ struct ProfileSnapshotTests {
     nonisolated private static let variants = [
         "following", "requested", "followPending", "muted", "blocked", "blockedOnBluesky", "ownApproving", "ownShared", "details",
         "followsYou",
-        "ownDetails", "labeled", "warned", "hidden", "actionFailed", "goals", "ownGoals",
+        "ownDetails", "labeled", "warned", "hidden", "actionFailed", "goals", "ownGoals", "organization",
+        "organizationWaiting",
     ]
 
     @Test(arguments: samples + variants)

@@ -15,7 +15,7 @@ struct ClubStewardSnapshotTests {
         "rider", "stewardAbout", "empty", "sheetClosed", "sheetOpen", "sheetPicking", "sheetNeedsSignIn",
     ]
     nonisolated private static let sheets = ["sheetClosed", "sheetOpen", "sheetPicking", "sheetNeedsSignIn"]
-    nonisolated private static let applicationSamples = ["blank", "loaded", "submitting", "needsSignIn", "failed"]
+    nonisolated private static let applicationSamples = ["blank", "loaded", "submitting", "needsSignIn", "failed", "landManager"]
 
     @Test(arguments: trailsSamples + trailsVariants)
     func ourTrails(sample: String) throws {

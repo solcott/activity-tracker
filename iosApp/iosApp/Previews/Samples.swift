@@ -25,6 +25,10 @@
         static var segmentsAndGroups: [String: SegmentsAndGroupsState] { SettingsPackage.SegmentsAndGroupsSamples.shared.all }
         static var clubsSettings: [String: ClubsSettingsState] { SettingsPackage.ClubsSettingsSamples.shared.all }
         static var clubsSettingsVariants: [String: ClubsSettingsState] { SettingsPackage.ClubsSettingsSamples.shared.variants }
+        static var organizationSettings: [String: OrganizationSettingsState] { SettingsPackage.OrganizationSettingsSamples.shared.all }
+        static var organizationSettingsVariants: [String: OrganizationSettingsState] {
+            SettingsPackage.OrganizationSettingsSamples.shared.variants
+        }
         static var account: [String: AccountState] { SettingsPackage.AccountSamples.shared.all }
         static var accountVariants: [String: AccountState] { SettingsPackage.AccountSamples.shared.variants }
         static var leave: [String: LeaveState] { SettingsPackage.LeaveSamples.shared.all }

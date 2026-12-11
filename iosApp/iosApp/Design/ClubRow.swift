@@ -181,13 +181,14 @@ struct ClubBadges: View {
     let visibility: (any AppText)?
     let steward: (any AppText)?
     let domain: String?
+    var organizationClass: String?
 
     var body: some View {
         if visibility != nil || steward != nil || domain != nil {
             FlowRow(spacing: 6, lineSpacing: 4) {
                 if let visibility { MarkBadge(text: visibility) }
                 if let steward { MarkBadge(text: steward) }
-                if let domain { DomainBadge(domain: domain) }
+                if let domain { DomainBadge(domain: domain, organizationClass: organizationClass) }
             }
         }
     }

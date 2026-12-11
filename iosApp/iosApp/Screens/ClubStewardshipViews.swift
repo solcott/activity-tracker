@@ -24,6 +24,7 @@ struct ClubStewardshipSection: View {
                         send(ClubSettingsEvent.OpenDomainSetup.shared)
                     })
             }
+            AppItemRow(Text(section.organizationTitle), lines: [Text(section.organizationLine)])
             AppItemRow(
                 Text(texts.trailsTitle), lines: [Text(section.trailsLine(zone: clock.kotlinZone))],
                 leading: { EmptyView() },
@@ -133,6 +134,7 @@ struct StewardshipApplicationView: View {
     @State private var about: TextFieldModel
     @State private var relationship: TextFieldModel
     @State private var contact: TextFieldModel
+    @State private var jurisdiction: TextFieldModel
     @State private var areaMap = SegmentsMapMemory()
 
     init(state: StewardshipApplicationState) {
@@ -141,6 +143,7 @@ struct StewardshipApplicationView: View {
         _about = State(initialValue: TextFieldModel(state.about))
         _relationship = State(initialValue: TextFieldModel(state.relationship))
         _contact = State(initialValue: TextFieldModel(state.contact))
+        _jurisdiction = State(initialValue: TextFieldModel(state.jurisdiction))
     }
 
     var body: some View {
@@ -149,42 +152,15 @@ struct StewardshipApplicationView: View {
                 ClubSignInRows(signingIn: state.signingIn) { send(StewardshipApplicationEvent.SignInAsClub.shared) }
             }
             FormErrorSection(state.error)
-            Section {
-                AppTextField(label: .stewardApplySearch, model: search, state: state.search, layout: .row)
-                    .textInputAutocapitalization(.never)
-                trailRows(state.shownResults)
-            } header: {
-                SectionHeader(.stewardApplyTrails)
-            }
-            let picked = state.shownPicked
-            if !picked.isEmpty {
+            if state.landManager {
+                // A land manager names its jurisdiction in place of trails; operators set its boundary (clubs/organization-accounts).
                 Section {
-                    trailRows(picked)
+                    AppTextField(label: state.jurisdictionLabel, model: jurisdiction, state: state.jurisdiction, layout: .row)
+                } footer: {
+                    Text(state.jurisdictionHelp)
                 }
-            }
-            Section {
-                SegmentsMapView(
-                    map: state.areaMap, camera: nil, memory: areaMap,
-                    onViewport: { send(StewardshipApplicationEvent.ViewportChanged(viewport: $0)) }, onSelect: { _ in }
-                )
-                .frame(height: 220)
-                .listRowInsets(EdgeInsets())
-                HStack {
-                    Text(state.areaLine).font(.subheadline).foregroundStyle(.secondary)
-                    Spacer()
-                    if state.area != nil {
-                        Button {
-                            send(StewardshipApplicationEvent.ClearArea.shared)
-                        } label: {
-                            Text(.stewardClearArea)
-                        }
-                        .buttonStyle(.borderless)
-                    }
-                    AppSecondaryButton(.stewardUseArea, small: true) { send(StewardshipApplicationEvent.UseArea.shared) }
-                        .disabled(state.viewport == nil)
-                }
-            } header: {
-                SectionHeader(.stewardApplyArea)
+            } else {
+                trailSections
             }
             Section {
                 AppTextField(label: .stewardApplyAbout, model: about, state: state.about, layout: .multiline)
@@ -198,6 +174,47 @@ struct StewardshipApplicationView: View {
         .disabled(state.submitting)
         .saveBar(publishes: state) { send(StewardshipApplicationEvent.Submit.shared) }
         .pageTitle(Text(.stewardApplyTitle), subtitle: state.clubName.isEmpty ? nil : Text(verbatim: state.clubName))
+    }
+
+    /// Trails (the search, its results, the trails added) and Area, which a steward's application asks for.
+    @ViewBuilder private var trailSections: some View {
+        Section {
+            AppTextField(label: .stewardApplySearch, model: search, state: state.search, layout: .row)
+                .textInputAutocapitalization(.never)
+            trailRows(state.shownResults)
+        } header: {
+            SectionHeader(.stewardApplyTrails)
+        }
+        let picked = state.shownPicked
+        if !picked.isEmpty {
+            Section {
+                trailRows(picked)
+            }
+        }
+        Section {
+            SegmentsMapView(
+                map: state.areaMap, camera: nil, memory: areaMap,
+                onViewport: { send(StewardshipApplicationEvent.ViewportChanged(viewport: $0)) }, onSelect: { _ in }
+            )
+            .frame(height: 220)
+            .listRowInsets(EdgeInsets())
+            HStack {
+                Text(state.areaLine).font(.subheadline).foregroundStyle(.secondary)
+                Spacer()
+                if state.area != nil {
+                    Button {
+                        send(StewardshipApplicationEvent.ClearArea.shared)
+                    } label: {
+                        Text(.stewardClearArea)
+                    }
+                    .buttonStyle(.borderless)
+                }
+                AppSecondaryButton(.stewardUseArea, small: true) { send(StewardshipApplicationEvent.UseArea.shared) }
+                    .disabled(state.viewport == nil)
+            }
+        } header: {
+            SectionHeader(.stewardApplyArea)
+        }
     }
 
     /// Trails as rows, each ticked while added; a tap adds or removes it.

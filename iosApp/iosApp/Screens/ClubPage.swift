@@ -469,7 +469,21 @@ struct ClubPage: View {
                     Text(line).font(.subheadline).foregroundStyle(.secondary)
                 }
                 // The visibility badge, an approved steward's "Steward of 14 trails" and its verified domain (clubs/trail-stewards).
-                ClubBadges(visibility: ClubTexts.shared.visibility(club: club), steward: state.stewardBadge, domain: state.domain)
+                ClubBadges(
+                    visibility: ClubTexts.shared.visibility(club: club),
+                    steward: state.stewardBadge,
+                    domain: state.domain,
+                    organizationClass: state.organizationClass
+                )
+                // "Staff of Salt Lake County ✓ slco.gov" for a club linked to an organization account (clubs/organization-accounts).
+                if let staff = state.staffOf {
+                    FlowRow(spacing: 6, lineSpacing: 4) {
+                        Text(staff).font(.subheadline)
+                        if let domain = state.staffOfDomain {
+                            DomainBadge(domain: domain, organizationClass: state.staffOfClass)
+                        }
+                    }
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -9065,6 +9065,28 @@
         }
       }
     },
+    "create_club_kind_landManager" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Land manager"
+          }
+        }
+      }
+    },
+    "create_club_kind_landManager_help" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A city, county, state or federal agency that manages land. Once approved, it posts the status of trails in its jurisdiction."
+          }
+        }
+      }
+    },
     "create_club_kind_organization" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12475,6 +12497,17 @@
         }
       }
     },
+    "domain_badge_description_class" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verified domain %1$@, %2$@"
+          }
+        }
+      }
+    },
     "duplicate_action_combine" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14488,6 +14521,17 @@
         }
       }
     },
+    "error_load_organization" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load your organization"
+          }
+        }
+      }
+    },
     "error_load_path" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -15126,6 +15170,17 @@
         }
       }
     },
+    "error_save_organization" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't save your organization"
+          }
+        }
+      }
+    },
     "error_save_privacy_zones" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -15419,6 +15474,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't turn on events"
+          }
+        }
+      }
+    },
+    "error_undeclare" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't stop being an organization"
           }
         }
       }
@@ -28194,6 +28260,336 @@
         }
       }
     },
+    "org_class_education" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Education"
+          }
+        }
+      }
+    },
+    "org_class_government" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Government"
+          }
+        }
+      }
+    },
+    "org_kind_land_manager" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Land manager"
+          }
+        }
+      }
+    },
+    "org_kind_trail_organization" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trail organization"
+          }
+        }
+      }
+    },
+    "org_land_manager_for" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Land manager for %1$@"
+          }
+        }
+      }
+    },
+    "org_latest_updates" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Latest updates"
+          }
+        }
+      }
+    },
+    "org_link_club" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link a club to post trail updates"
+          }
+        }
+      }
+    },
+    "org_posts_through" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posts trail updates through %1$@"
+          }
+        }
+      }
+    },
+    "org_public_note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "These details are public, as every profile is. Give the organization's own contact, never a personal one."
+          }
+        }
+      }
+    },
+    "org_settings_about" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About"
+          }
+        }
+      }
+    },
+    "org_settings_club" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Club"
+          }
+        }
+      }
+    },
+    "org_settings_club_help" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The club whose staff post this organization's trail updates. Only clubs you own or administer are listed, and this names the organization in the club's profile too."
+          }
+        }
+      }
+    },
+    "org_settings_club_none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        }
+      }
+    },
+    "org_settings_contact" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contact"
+          }
+        }
+      }
+    },
+    "org_settings_declare" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Make this account an organization"
+          }
+        }
+      }
+    },
+    "org_settings_intro" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trail organizations and land managers post trail status through a club their staff belong to. Once an operator approves it, its updates show as the organization's."
+          }
+        }
+      }
+    },
+    "org_settings_kind" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kind"
+          }
+        }
+      }
+    },
+    "org_settings_kind_land_manager_help" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A city, county, state or federal agency that manages land, such as a parks department."
+          }
+        }
+      }
+    },
+    "org_settings_kind_trail_organization_help" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Looks after trails, such as a volunteer trail alliance."
+          }
+        }
+      }
+    },
+    "org_settings_no_clubs" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create a club for your staff first: it posts the updates."
+          }
+        }
+      }
+    },
+    "org_settings_save" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save"
+          }
+        }
+      }
+    },
+    "org_settings_summary_none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not an organization"
+          }
+        }
+      }
+    },
+    "org_settings_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Organization"
+          }
+        }
+      }
+    },
+    "org_settings_undeclare" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop being an organization"
+          }
+        }
+      }
+    },
+    "org_settings_undeclare_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The account shows as an athlete again, and any club link and approval it has ends at once."
+          }
+        }
+      }
+    },
+    "org_settings_undeclare_confirm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop"
+          }
+        }
+      }
+    },
+    "org_settings_undeclare_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop being an organization?"
+          }
+        }
+      }
+    },
+    "org_staff_of" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Staff of %1$@"
+          }
+        }
+      }
+    },
+    "org_trail_steward" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trail steward"
+          }
+        }
+      }
+    },
+    "org_waiting_for_club" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for that club to name this organization in its profile"
+          }
+        }
+      }
+    },
     "page_aerobic_effect" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -38380,6 +38776,17 @@
         }
       }
     },
+    "steward_apply_as_land_manager" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As a land manager"
+          }
+        }
+      }
+    },
     "steward_apply_contact" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -38387,6 +38794,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Contact for the app's operators"
+          }
+        }
+      }
+    },
+    "steward_apply_jurisdiction" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jurisdiction"
+          }
+        }
+      }
+    },
+    "steward_apply_jurisdiction_help" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The land you manage, such as Salt Lake County. The app's operators confirm its boundary when they approve."
           }
         }
       }
@@ -38754,6 +39183,28 @@
         }
       }
     },
+    "steward_managed_by" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Managed by %1$@"
+          }
+        }
+      }
+    },
+    "steward_managed_by_verified" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Managed by %1$@, verified domain %2$@"
+          }
+        }
+      }
+    },
     "steward_no_date" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -38875,6 +39326,17 @@
         }
       }
     },
+    "steward_org_unlinked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not linked: choose this club in the organization account's Organization settings"
+          }
+        }
+      }
+    },
     "steward_per" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -38930,6 +39392,17 @@
         }
       }
     },
+    "steward_posted_by" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "posted by %1$@"
+          }
+        }
+      }
+    },
     "steward_posters_line" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -38959,6 +39432,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Answer each question, within its limit, to submit"
+          }
+        }
+      }
+    },
+    "steward_publish_needs_jurisdiction" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name your jurisdiction"
           }
         }
       }
@@ -39205,6 +39689,17 @@
         }
       }
     },
+    "steward_unlinked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lapsed: no linked club"
+          }
+        }
+      }
+    },
     "steward_until" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -39256,6 +39751,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "waiting"
+          }
+        }
+      }
+    },
+    "steward_waiting_for_club" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting: the app's operators confirm the new club"
           }
         }
       }

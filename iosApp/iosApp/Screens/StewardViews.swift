@@ -4,7 +4,8 @@ import SwiftUI
 // line under the name, and what it adds to the Conditions card. What each says is Kotlin's (`TrailStewardTexts`, `StewardLine`,
 // `StewardCard`).
 
-/// "Looked after by Draper Trail Alliance" with the club's avatar and domain badge; one element to VoiceOver, opening the club.
+/// "Looked after by Draper Trail Alliance" (or a land manager's "Managed by Salt Lake County") with the organization's avatar and domain badge;
+/// one element to VoiceOver, opening the club.
 struct StewardLineView: View {
     let line: StewardLine
     let open: (String) -> Void
@@ -17,7 +18,7 @@ struct StewardLineView: View {
                 ClubAvatar(did: line.club, name: line.name, avatar: line.avatar, size: 24)
                 Text(line.text).font(.subheadline).foregroundStyle(.primary)
                 if let domain = line.domain {
-                    DomainBadge(domain: domain)
+                    DomainBadge(domain: domain, organizationClass: line.organizationClass)
                 }
             }
         }

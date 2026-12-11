@@ -166,6 +166,9 @@ struct PathPage: View {
                     profile.listRowSeparator(.hidden).leadUnless(state.conditions != nil || state.profileChart == nil)
                 }
                 // Who looks after it (segments/trail-updates), under the sign.
+                if let landManager = state.landManager {
+                    StewardLineView(line: landManager) { send(PathEvent.OpenClub(did: $0)) }.listStatusRow()
+                }
                 if let steward = state.steward {
                     StewardLineView(line: steward) { send(PathEvent.OpenClub(did: $0)) }.listStatusRow()
                 }
