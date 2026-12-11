@@ -25,6 +25,7 @@ import io.github.solcott.activitytracker.appview.todayUtc
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.CheckDiveSite
 import io.github.solcott.activitytracker.lexicon.app.CheckDiveSites
 import io.github.solcott.activitytracker.lexicon.app.CheckSite
@@ -474,6 +475,9 @@ internal fun ResultRow.siteViewBasic(): SiteViewBasic =
  */
 internal fun SiteViewBasic.asDiveSiteBasic(): DiveSiteViewBasic? =
     if (kind == SiteKind.DIVE) DiveSiteViewBasic(uri, name = name, status = status) else null
+
+/** [view] with the [site] its activity visited, and the same site as the dive-named `diveSite` released apps read. */
+internal fun ActivityView.withSite(site: SiteViewBasic?): ActivityView = copy(site = site, diveSite = site?.asDiveSiteBasic())
 
 /** A page of the activity rows of [site]'s visits [viewer] may see, newest first, keyed on (started_at, uri). */
 internal fun JdbcTransaction.siteVisitRows(viewer: Did?, site: String, limit: Int, cursor: String?): List<ResultRow> =

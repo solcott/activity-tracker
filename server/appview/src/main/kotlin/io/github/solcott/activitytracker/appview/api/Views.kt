@@ -666,12 +666,11 @@ class Views(
                     details = details[uri],
                     labels = labels[uri],
                     group = partners[uri],
-                    site = sites[uri],
-                    diveSite = sites[uri]?.asDiveSiteBasic(),
                     clubEvent = clubEvents[uri],
                     goalsMet = goalsMet[uri],
                 )
                 .withGearOnly(gear[uri])
+                .withSite(sites[uri])
         }
     }
 
