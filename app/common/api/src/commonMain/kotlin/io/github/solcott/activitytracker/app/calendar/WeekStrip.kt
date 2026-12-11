@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.calendar
 
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.DateText
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.DatePeriod
@@ -55,7 +56,7 @@ object WeekStrip {
     }
 
     /** [day]'s weekday in full: "Saturday". */
-    fun weekdayName(day: LocalDate): AppText = AppText.named("weekday_long_${day.dayOfWeek.isoDayNumber}")
+    fun weekdayName(day: LocalDate): AppText = DateText.weekdayLong(day)
 
     private const val DAYS_PER_WEEK = 7
 }

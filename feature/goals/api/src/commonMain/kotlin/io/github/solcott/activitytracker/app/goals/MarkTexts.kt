@@ -12,7 +12,8 @@ import io.github.solcott.activitytracker.lexicon.app.GoalState
 import io.github.solcott.activitytracker.lexicon.app.GoalView
 import io.github.solcott.activitytracker.lexicon.app.MarkSubject
 import io.github.solcott.activitytracker.lexicon.app.goalDate
-import io.github.solcott.activitytracker.lexicon.app.markLowerIsBetter
+import io.github.solcott.activitytracker.lexicon.app.markCanSayWhenMet
+import io.github.solcott.activitytracker.lexicon.app.markReached
 import kotlin.math.abs
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -79,9 +80,8 @@ object MarkTexts {
 
     /** What's left to the target, or null once reached. */
     private fun left(subject: String?, period: GoalPeriodView): Long? {
-        val gap = period.value.toLong() - period.target.toLong()
-        val short = if (markLowerIsBetter(subject)) gap > 0 else gap < 0
-        return abs(gap).takeIf { short && period.outcome != GoalOutcome.MET }
+        val reached = markReached(subject, period.value.toLong(), period.target.toLong())
+        return abs(period.value.toLong() - period.target.toLong()).takeIf { !reached && period.outcome != GoalOutcome.MET }
     }
 
     /** The Marks card's line: the progress and the date to reach it by, "Best 4:05 · 5 s to go · by Jan 31". */
@@ -148,6 +148,6 @@ object MarkTexts {
     /** Under a distance time's target: "Counts runs saved from now on". */
     val countsFromNow: AppText = AppText.named("goal_mark_counts_from_now")
 
-    /** Whether a mark of [subject] may say when it's met: a segment time or distance time, never an FTP. */
-    fun canSayWhenMet(subject: String?): Boolean = subject == MarkSubject.SEGMENT_TIME || subject == MarkSubject.DISTANCE_TIME
+    /** Whether a mark of [subject] may say when it's met ([markCanSayWhenMet]): a segment time or distance time, never an FTP. */
+    fun canSayWhenMet(subject: String?): Boolean = markCanSayWhenMet(subject)
 }

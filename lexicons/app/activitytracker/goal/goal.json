@@ -57,7 +57,7 @@
             "description": "The first dates of the repeating goal's periods the athlete skipped: counted as neither met nor missed.",
             "items": { "type": "string", "maxLength": 10 }
           },
-          "sayWhenMet": { "type": "boolean", "description": "Whether each met period of a volume, sessions or event goal, or a segmentTime or distanceTime mark, marks the activity that met it (goals/goal-met-marks): the first, in start order, whose running total reached the target. The mark names only the kind, measure and period, and is served with the activity to whoever may see it (app.activitytracker.feed.defs#goalMet). Absent or false: off. Writers set it only when true." },
+          "sayWhenMet": { "type": "boolean", "description": "Whether each met period of a volume, sessions or event goal, or a segmentTime or distanceTime mark, marks the activity that met it (goals/goal-met-marks): the first, in start order, whose running total reached the target; for an event, its fastest qualifying activity. The mark names only the kind, measure and period, and is served with the activity to whoever may see it (app.activitytracker.feed.defs#goalMet). Absent or false: off. Writers set it only when true." },
           "endedAt": { "type": "string", "format": "datetime", "description": "When the athlete ended it. Absent: it is current." },
           "createdAt": { "type": "string", "format": "datetime" }
         }

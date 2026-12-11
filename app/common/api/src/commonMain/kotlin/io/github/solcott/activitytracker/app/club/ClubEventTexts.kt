@@ -59,8 +59,7 @@ object ClubEventTexts {
             weekday = DateText.weekdayShort(weekday),
             day = day,
             month = DateText.monthShort(month),
-            phrase =
-                AppText.named("club_event_date_phrase", AppText.named("weekday_long_$weekday"), AppText.named("month_long_$month"), day),
+            phrase = AppText.named("club_event_date_phrase", DateText.weekdayLong(local.date), AppText.named("month_long_$month"), day),
         )
     }
 
@@ -142,7 +141,7 @@ object ClubEventTexts {
     /** A series card's repeat line, "Every Tuesday", or null for a one-off. */
     fun seriesEvery(event: ClubEventView): AppText? {
         event.seriesId ?: return null
-        return AppText.named("club_event_series_every", AppText.named("weekday_long_${local(event).dayOfWeek.isoDayNumber}"))
+        return AppText.named("club_event_series_every", DateText.weekdayLong(local(event).date))
     }
 
     /** "7 more dates", the series card's link to its dates; null when no other date is listed. */

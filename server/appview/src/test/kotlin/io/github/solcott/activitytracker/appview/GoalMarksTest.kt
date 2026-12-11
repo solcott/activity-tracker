@@ -138,6 +138,26 @@ class GoalMarksTest : SegmentTestBase() {
     }
 
     @Test
+    fun anFtpCountsCyclingsOverrideAndNoOtherSports() = testApplication {
+        start()
+        put(
+            alice,
+            Nsid.ACTOR_PRIVATE_DETAILS,
+            "self",
+            """{"details":{"training":{"history":[{"threshold":"functionalThresholdPower","value":280,""" +
+                """"setAt":"2026-11-01T00:00:00Z"}],"sports":[""" +
+                """{"sport":"ride","functionalThresholdPower":300,"setAt":{"functionalThresholdPower":"2026-11-05T00:00:00Z"}},""" +
+                """{"sport":"run","functionalThresholdPower":350,"setAt":{"functionalThresholdPower":"2026-11-09T00:00:00Z"}}]}}}""",
+            Visibility.SELF,
+        )
+        markGoal("""{"subject":"ftp"}""", target = 290)
+        val own = client.current(alice)
+        assertEquals(listOf(280, 300), own.attempts.orEmpty().map { it.value })
+        assertEquals(300, own.value)
+        assertEquals(GoalOutcome.MET, own.outcome)
+    }
+
+    @Test
     fun aDistanceTimeCountsBestEffortsAtTheViewersTier() = testApplication {
         start()
         follow(bob, alice)
@@ -151,7 +171,8 @@ class GoalMarksTest : SegmentTestBase() {
         )
         markGoal("""{"subject":"distanceTime","distance":5000}""", target = 1300)
         assertEquals(1290, client.current(alice).value)
-        assertEquals(mapOf("3kr" to "distanceTime"), marks())
+        // The mark goes with the activity to whoever sees it, so a best effort only an Only me details record lists marks nothing.
+        assertEquals(emptyMap(), marks())
         assertTrue(client.current(bob).attempts.orEmpty().isEmpty())
     }
 

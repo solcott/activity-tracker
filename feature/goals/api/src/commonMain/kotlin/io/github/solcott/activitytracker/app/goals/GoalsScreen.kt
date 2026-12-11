@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.app.calendar.WeekStrip
 import io.github.solcott.activitytracker.app.chart.LineChart
 import io.github.solcott.activitytracker.app.chart.PeriodBarChart
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.GoalMetText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -34,7 +35,6 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.number
 
 /** An athlete's Goals page (goals/goals-page); [actor] is a DID or handle. Only the athlete's own page offers New goal and its menus. */
@@ -211,10 +211,9 @@ data class GoalsState(
     fun weekStripSpoken(week: GoalWeek): AppText = AppText.count("goal_days_counted", week.countedDays.size)
 
     /** A weekly row's bar: its value as a share of the target, and even pace's. */
-    fun share(goal: GoalView): Double =
-        goal.current?.let { if (it.target > 0) (it.value.toDouble() / it.target).coerceIn(0.0, 1.0) else 0.0 } ?: 0.0
+    fun share(goal: GoalView): Double = GoalTexts.share(goal)
 
-    fun paceShare(goal: GoalView): Double? = goal.current?.let { GoalTexts.paceShare(it, today) }
+    fun paceShare(goal: GoalView): Double? = GoalTexts.paceShare(goal, today)
 
     /** A mark's trailing figure on its card: its best, or a dash with none (goals/goal-marks). */
     fun markFigure(goal: GoalView): AppText = MarkTexts.figure(goal)
@@ -229,7 +228,7 @@ data class GoalsState(
     fun saidSo(goal: GoalView): AppText? =
         markedBy(goal)?.let { by ->
             val day = goalDate(by.startedOn) ?: return@let null
-            AppText.named("goal_said_so", AppText.named("weekday_long_${day.dayOfWeek.isoDayNumber}"), markSport(by))
+            AppText.named("goal_said_so", DateText.weekdayLong(day), markSport(by))
         }
 
     /**

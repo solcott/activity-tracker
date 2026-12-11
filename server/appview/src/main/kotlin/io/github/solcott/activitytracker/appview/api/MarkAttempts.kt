@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.appview.db.ActivityBestEfforts
 import io.github.solcott.activitytracker.appview.db.AthleteFtp
 import io.github.solcott.activitytracker.appview.db.SegmentEfforts
 import io.github.solcott.activitytracker.appview.db.Segments
+import io.github.solcott.activitytracker.appview.segments.plausibleEffort
 import io.github.solcott.activitytracker.appview.segments.visibleEfforts
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
@@ -13,8 +14,10 @@ import io.github.solcott.activitytracker.lexicon.app.GoalMark
 import io.github.solcott.activitytracker.lexicon.app.MarkAttempt
 import io.github.solcott.activitytracker.lexicon.app.MarkSubject
 import io.github.solcott.activitytracker.lexicon.app.SegmentChoice
+import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.goalDate
+import io.github.solcott.activitytracker.lexicon.app.maxSpeedMmPerS
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -33,10 +36,18 @@ import org.jetbrains.exposed.v1.jdbc.select
  * [author]'s attempts at [mark] that [viewer] may see, from [since] (every one when null), each its day, value and the activity it came
  * from (goals/goal-marks): efforts on the mark's segment that [SegmentPlace.usesVisibleTo] admits; the best efforts at its distance of runs
  * that count for the viewer ([goalCounted]), each at a tier they're admitted to; or FTP entries at tiers they're admitted to, which name no
- * activity. Met marks (`index/GoalMarks.kt`) and the athlete's own preview read them with the athlete as the viewer.
+ * activity. Met marks (`index/GoalMarks.kt`) and the athlete's own preview read them with the athlete as the viewer; a met mark is served
+ * to everyone who sees its activity, so it reads only attempts at their activity's own tier ([activityTier]), never one a narrower Map or
+ * Pace/Speed tier holds. An effort faster than its segment's boards rank ([plausibleEffort]), or a best effort faster than a run's cap, is
+ * a GPS glitch or a drive and never counts.
  */
-internal fun JdbcTransaction.markAttempts(author: String, viewer: Did, mark: GoalMark, since: LocalDate?): List<MarkAttempt> =
-    markAttempts(author, viewer, mark.subject, mark.segment?.uri?.value, mark.distance, since)
+internal fun JdbcTransaction.markAttempts(
+    author: String,
+    viewer: Did,
+    mark: GoalMark,
+    since: LocalDate?,
+    activityTier: Boolean = false,
+): List<MarkAttempt> = markAttempts(author, viewer, mark.subject, mark.segment?.uri?.value, mark.distance, since, activityTier)
 
 /** [markAttempts] of a mark of [subject] on [segment] or over [distance]. */
 @Suppress("LongParameterList") // The athlete, the viewer, and the mark's parts.
@@ -47,10 +58,11 @@ internal fun JdbcTransaction.markAttempts(
     segment: String?,
     distance: Int?,
     since: LocalDate?,
+    activityTier: Boolean = false,
 ): List<MarkAttempt> =
     when (subject) {
-        MarkSubject.SEGMENT_TIME -> segment?.let { segmentAttempts(author, viewer, it, since) }.orEmpty()
-        MarkSubject.DISTANCE_TIME -> distance?.let { distanceAttempts(author, viewer, it, since) }.orEmpty()
+        MarkSubject.SEGMENT_TIME -> segment?.let { segmentAttempts(author, viewer, it, since, activityTier) }.orEmpty()
+        MarkSubject.DISTANCE_TIME -> distance?.let { distanceAttempts(author, viewer, it, since, activityTier) }.orEmpty()
         MarkSubject.FTP -> ftpAttempts(author, viewer, since)
         else -> emptyList()
     }
@@ -74,16 +86,33 @@ internal fun JdbcTransaction.segmentsWithEfforts(athlete: Did): List<SegmentChoi
         }
 }
 
+/** The fewest whole seconds a run may cover [distance] meters in at the run boards' speed cap ([SegmentSportGroup.maxSpeedMmPerS]). */
+private fun fastestRunSeconds(distance: Int): Int {
+    val cap = SegmentSportGroup.maxSpeedMmPerS(SegmentSportGroup.RUN).toLong()
+    return ((distance.toLong() * MM_PER_M + cap - 1) / cap).toInt()
+}
+
+private const val MM_PER_M = 1_000L
+
 // getMarkPreview#segments maxLength.
 private const val MAX_SEGMENT_CHOICES = 50
 
-private fun JdbcTransaction.segmentAttempts(author: String, viewer: Did, segment: String, since: LocalDate?): List<MarkAttempt> =
+@Suppress("LongParameterList") // The athlete, the viewer, the segment, and the attempts' first day and tier.
+private fun JdbcTransaction.segmentAttempts(
+    author: String,
+    viewer: Did,
+    segment: String,
+    since: LocalDate?,
+    activityTier: Boolean,
+): List<MarkAttempt> =
     visibleEfforts()
         .select(SegmentEfforts.startedOn, SegmentEfforts.elapsedS, SegmentEfforts.activityUri)
         .where {
             (SegmentEfforts.authorDid eq author) and
                 (SegmentEfforts.segmentUri eq segment) and
                 SegmentPlace.usesVisibleTo(viewer) and
+                plausibleEffort() and
+                (if (activityTier) SegmentEfforts.visibility eq Activities.visibility else Op.TRUE) and
                 (since?.let { SegmentEfforts.startedOn greaterEq it.toString() } ?: Op.TRUE)
         }
         .mapNotNull { row ->
@@ -91,13 +120,22 @@ private fun JdbcTransaction.segmentAttempts(author: String, viewer: Did, segment
         }
 
 /** Each counted run's fastest time at [distance] among the tiers the viewer is admitted to, as it may be listed at several. */
-private fun JdbcTransaction.distanceAttempts(author: String, viewer: Did, distance: Int, since: LocalDate?): List<MarkAttempt> =
+@Suppress("LongParameterList") // The athlete, the viewer, the distance, and the attempts' first day and tier.
+private fun JdbcTransaction.distanceAttempts(
+    author: String,
+    viewer: Did,
+    distance: Int,
+    since: LocalDate?,
+    activityTier: Boolean,
+): List<MarkAttempt> =
     ActivityBestEfforts.join(Activities, JoinType.INNER, ActivityBestEfforts.activityUri, Activities.uri)
         .select(ActivityBestEfforts.activityUri, ActivityBestEfforts.seconds, Activities.startedOn)
         .where {
             goalCounted(author, viewer) and
                 (Activities.sport eq Sport.RUN) and
                 (ActivityBestEfforts.distance eq distance) and
+                (ActivityBestEfforts.seconds greaterEq fastestRunSeconds(distance)) and
+                (if (activityTier) ActivityBestEfforts.visibility eq Activities.visibility else Op.TRUE) and
                 ActivityBestEfforts.rowsVisibleTo(viewer) and
                 (since?.let { Activities.startedOn greaterEq it.toEpochDays() } ?: Op.TRUE)
         }

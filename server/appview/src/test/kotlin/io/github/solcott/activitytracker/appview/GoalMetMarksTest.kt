@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.appview.labels.LabelStore
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.XrpcQuery
+import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.GetActivity
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivities
 import io.github.solcott.activitytracker.lexicon.app.GetGoal
@@ -204,6 +205,67 @@ class GoalMetMarksTest : GearTestBase() {
         val row = runBlocking { db.tx { GoalMetMarks.selectAll().single() } }
         assertEquals(null, row[GoalMetMarks.measure])
         assertEquals(null, row[GoalMetMarks.every])
+    }
+
+    @Test
+    fun aRaceMarksTheFastestTryTheGoalPageShows() = testApplication {
+        start()
+        put(
+            Nsid.GOAL_GOAL,
+            Visibility.SELF,
+            "3krace",
+            """{"kind":"event","name":"Salt Lake Marathon","sports":["run"],"sayWhenMet":true,""" +
+                """"event":{"date":"2026-12-06","distance":42195,"time":12600},"createdAt":"2026-11-01T12:00:00Z"}""",
+        )
+        // Both qualify; the later one is faster, so it carries the mark and its time is the page's.
+        activity("3rfirst", sport = "run", start = "2026-12-06T06:00:00Z", elapsed = 12_500, stats = """"distance":42300,""")
+        activity("3rfast", sport = "run", start = "2026-12-06T14:00:00Z", elapsed = 12_100, stats = """"distance":42200,""")
+        assertEquals(mapOf("2026-12-06" to "3rfast"), marks())
+        val uri = "at://$alice/${Nsid.GOAL_GOAL}/3krace".encodeURLParameter()
+        val current = client.ok(GetGoal.method, "uri=$uri&today=2026-12-13", alice).goal.current!!
+        assertEquals(12_100, current.eventTime)
+        assertEquals(activityUri("3rfast"), current.metBy?.uri?.value)
+    }
+
+    @Test
+    fun anActivityCarriesAtMostTheLexiconsGoalsMet() = testApplication {
+        start()
+        // Volume of each measure and sessions, each every week, month and year and once over December: 16 marks that read apart, and a
+        // race on the same day, a 17th.
+        val spans =
+            listOf(
+                """every":"week","start":"2026-11-02""",
+                """every":"month","start":"2026-11-01""",
+                """every":"year","start":"2026-01-01""",
+            )
+        val measures = listOf("distance", "movingTime", "elevationGain")
+        var n = 0
+        fun goal(fields: String) =
+            put(
+                Nsid.GOAL_GOAL,
+                Visibility.SELF,
+                "3kg${n++}",
+                """{$fields,"sayWhenMet":true,"targets":[{"from":"2026-01-01","value":1}],"createdAt":"2025-12-01T12:00:00Z"}""",
+            )
+        for (span in spans) {
+            measures.forEach { goal(""""kind":"volume","measure":"$it","$span"""") }
+            goal(""""kind":"sessions","$span"""")
+        }
+        measures.forEach { goal(""""kind":"volume","measure":"$it","start":"2026-12-01","end":"2026-12-31"""") }
+        goal(""""kind":"sessions","start":"2026-12-01","end":"2026-12-31"""")
+        put(
+            Nsid.GOAL_GOAL,
+            Visibility.SELF,
+            "3krace",
+            """{"kind":"event","sports":["run"],"sayWhenMet":true,"event":{"date":"2026-12-07","distance":1000},""" +
+                """"createdAt":"2026-11-01T12:00:00Z"}""",
+        )
+        val stats = """"distance":20000,"movingTime":3600,"elevationGain":300,"""
+        activity("3rbig", sport = "run", start = "2026-12-07T07:00:00Z", stats = stats)
+        assertEquals(17, runBlocking { db.tx { GoalMetMarks.selectAll().count() } })
+        val served = client.activityOf("3rbig", alice).goalsMet.orEmpty()
+        assertEquals(ActivityView.MAX_GOALS_MET, served.size)
+        assertEquals(served.distinct(), served)
     }
 
     @Test

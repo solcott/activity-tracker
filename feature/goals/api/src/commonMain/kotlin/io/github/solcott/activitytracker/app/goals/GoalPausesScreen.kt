@@ -9,10 +9,10 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.units.UnitSystem
-import io.github.solcott.activitytracker.lexicon.app.GoalKind
 import io.github.solcott.activitytracker.lexicon.app.GoalState
 import io.github.solcott.activitytracker.lexicon.app.GoalView
 import io.github.solcott.activitytracker.lexicon.app.goalDate
+import io.github.solcott.activitytracker.lexicon.app.neverPauses
 import io.github.solcott.activitytracker.lexicon.app.repeats
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import io.github.solcott.uistate.ContentState
@@ -31,9 +31,9 @@ import kotlinx.datetime.LocalDate
 val GoalView.listedForPause: Boolean
     get() = state == GoalState.ACTIVE || state == GoalState.UPCOMING
 
-/** Whether a goal can be paused from the sheet: listed, and not an event. */
+/** Whether a goal can be paused from the sheet: listed, and not an event or a mark ([neverPauses]). */
 val GoalView.pausable: Boolean
-    get() = listedForPause && record.kind != GoalKind.EVENT
+    get() = listedForPause && !record.neverPauses
 
 @Immutable
 data class GoalPausesState(

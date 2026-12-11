@@ -4,8 +4,7 @@ import io.github.solcott.activitytracker.lexicon.app.GoalEvery
 import io.github.solcott.activitytracker.lexicon.app.GoalKind
 import io.github.solcott.activitytracker.lexicon.app.GoalMeasure
 import io.github.solcott.activitytracker.lexicon.app.GoalMet
-import io.github.solcott.activitytracker.lexicon.app.MarkSubject
-import kotlinx.collections.immutable.persistentSetOf
+import io.github.solcott.activitytracker.lexicon.app.markCanSayWhenMet
 
 /**
  * The words of a goal met mark (goals/goal-met-marks), which the feed card, the activity page's story and the goal form all show: how often
@@ -20,7 +19,7 @@ object GoalMetText {
         when (mark.kind) {
             GoalKind.EVENT -> AppText.named("goal_met_event")
             // A mark reads as its subject alone, never its segment or distance (goals/goal-marks).
-            GoalKind.MARK -> AppText.named(mark.subject?.takeIf { it in MARKED_SUBJECTS }?.let { "goal_met_mark_$it" } ?: "goal_met")
+            GoalKind.MARK -> AppText.named(mark.subject?.takeIf(::markCanSayWhenMet)?.let { "goal_met_mark_$it" } ?: "goal_met")
             else -> spanOrEvery(mark)
         }
 
@@ -40,9 +39,6 @@ object GoalMetText {
      */
     fun of(kind: String, measure: String?, every: String?, subject: String? = null): AppText =
         of(GoalMet(kind = kind, measure = measure, every = every, subject = subject))
-
-    /** The mark subjects a met mark names: an FTP's entries name no activity. */
-    private val MARKED_SUBJECTS = persistentSetOf(MarkSubject.SEGMENT_TIME, MarkSubject.DISTANCE_TIME)
 
     /** A feed card's line: one mark's words, "2 goals met" for more, or none. */
     fun line(marks: List<GoalMet>?): AppText? {

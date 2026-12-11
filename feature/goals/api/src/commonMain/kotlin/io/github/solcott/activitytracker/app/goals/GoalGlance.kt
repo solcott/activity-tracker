@@ -68,10 +68,9 @@ data class GoalGlance(
     /** Whether a tile or row draws its bar: never a mark's, whose best isn't a share of its target. */
     fun showsBar(goal: GoalView): Boolean = !goal.isMark
 
-    fun share(goal: GoalView): Double =
-        goal.current?.let { if (it.target > 0) (it.value.toDouble() / it.target).coerceIn(0.0, 1.0) else 0.0 } ?: 0.0
+    fun share(goal: GoalView): Double = GoalTexts.share(goal)
 
-    fun paceShare(goal: GoalView): Double? = goal.current?.let { GoalTexts.paceShare(it, today) }
+    fun paceShare(goal: GoalView): Double? = GoalTexts.paceShare(goal, today)
 
     /** A sessions goal's tile marks its sessions: how many it needs, at most [MAX_MARKS], and how many are done. */
     fun marks(goal: GoalView): Int = goal.current?.target?.takeIf { goal.isSessions && it <= MAX_MARKS } ?: 0

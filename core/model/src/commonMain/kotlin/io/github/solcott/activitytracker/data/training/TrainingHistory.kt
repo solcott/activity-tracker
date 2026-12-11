@@ -5,6 +5,8 @@ import io.github.solcott.activitytracker.lexicon.app.ThresholdEntry
 import io.github.solcott.activitytracker.lexicon.app.TrainingDetails
 import io.github.solcott.activitytracker.lexicon.app.TrainingSetAt
 import io.github.solcott.activitytracker.lexicon.app.defaults
+import io.github.solcott.activitytracker.lexicon.app.thresholdSetAt
+import io.github.solcott.activitytracker.lexicon.app.thresholdValue
 import kotlin.time.Instant
 
 /**
@@ -104,27 +106,9 @@ object TrainingHistory {
         history.sortedWith(compareBy(nullsFirst()) { it.setAt }).takeLast(TrainingDetails.MAX_HISTORY)
 
     /** [training]'s value for [key]; null when unset, or when [key]'s sport has no override. */
-    fun value(training: TrainingDetails, key: Key): Long? {
-        if (key.sport == null) return ThresholdUpdates.value(training, key.threshold)
-        val override = training.override(key.sport)
-        return when {
-            override == null -> null
-            key.threshold == Threshold.THRESHOLD_SPEED -> override.thresholdSpeed
-            else -> ThresholdUpdates.sportValue(override, key.threshold)
-        }
-    }
+    fun value(training: TrainingDetails, key: Key): Long? = training.thresholdValue(key.threshold, key.sport)
 
-    private fun setAt(training: TrainingDetails, key: Key): Instant? {
-        val times = (if (key.sport == null) training.setAt else training.override(key.sport)?.setAt) ?: return null
-        return when (key.threshold) {
-            Threshold.FUNCTIONAL_THRESHOLD_POWER -> times.functionalThresholdPower
-            Threshold.MAX_HEART_RATE -> times.maxHeartRate
-            Threshold.THRESHOLD_HEART_RATE -> times.thresholdHeartRate
-            Threshold.RESTING_HEART_RATE -> times.restingHeartRate
-            Threshold.THRESHOLD_SPEED -> times.thresholdSpeed
-            else -> null
-        }
-    }
+    private fun setAt(training: TrainingDetails, key: Key): Instant? = training.thresholdSetAt(key.threshold, key.sport)
 
     /** [training] with [key] set to [value], taking effect at [setAt]; null clears them. A sport without an override is left alone. */
     private fun withValue(training: TrainingDetails, key: Key, value: Long?, setAt: Instant?): TrainingDetails {

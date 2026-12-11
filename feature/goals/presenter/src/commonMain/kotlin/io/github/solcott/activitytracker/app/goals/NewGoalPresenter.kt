@@ -138,7 +138,8 @@ fun NewGoalPresenter(
             sayWhenMet = record.sayWhenMet == true
             record.mark?.let { mark ->
                 subject = mark.subject
-                segment = mark.segment?.let { MarkSegment(it.uri.value, it.cid.value, record.name.orEmpty()) }
+                // The record names no segment: its name is looked up below ([named]).
+                segment = mark.segment?.let { MarkSegment(it.uri.value, it.cid.value, name = "") }
                 distance = mark.distance ?: DEFAULT_MARK_DISTANCE
             }
             target.setTextAndPlaceCursorAtEnd(GoalFormTexts.typedTarget(record, units))
@@ -167,11 +168,7 @@ fun NewGoalPresenter(
         produceState(emptyList<MarkSegment>(), isMark) {
             if (!isMark || !stars.canUse) return@produceState
             val refs = (stars.starredOutcome() as? Outcome.Data)?.data.orEmpty().take(MAX_STARRED_CHOICES)
-            value = refs.mapNotNull { star ->
-                runSuspendCatching { segmentRepository.segmentLookup(star.segment.uri).dataOrNull() }
-                    .getOrNull()
-                    ?.let { MarkSegment(it.uri.value, it.cid.value, it.name ?: it.record.name) }
-            }
+            value = refs.mapNotNull { star -> segmentRepository.markSegment(star.segment.uri) }
         }
     // Their best for the mark as it stands and the segments they have efforts on, asked again as the subject, segment or distance changes.
     val preview by
@@ -188,20 +185,25 @@ fun NewGoalPresenter(
                 }
                     .getOrNull()
         }
-    val segments =
-        (listOfNotNull(segment.takeIf { presetSegment != null }) +
-                starred +
-                preview?.segments.orEmpty().map { MarkSegment(it.uri.value, it.cid.value, it.name) })
-            .distinctBy { it.uri }
-            .toImmutableList()
+    // A changed goal's segment, whose record keeps no name, as the AppView names it now.
+    val named by
+        produceState<MarkSegment?>(null, segment?.uri) {
+            value = null
+            val unnamed = segment?.takeIf { it.name.isEmpty() } ?: return@produceState
+            value = segmentRepository.markSegment(AtUri(unnamed.uri))
+        }
+    val offered = starred + preview?.segments.orEmpty().map { MarkSegment(it.uri.value, it.cid.value, it.name) }
+    // The chosen segment with its live name once known, always among the choices so every picker shows it: first when it's the preset
+    // one or none of the others.
+    val chosenSegment = segment?.let { chosen ->
+        named?.takeIf { it.uri == chosen.uri } ?: offered.firstOrNull { it.uri == chosen.uri } ?: chosen
+    }
+    val leading = chosenSegment?.takeIf { it.name.isNotEmpty() && (presetSegment != null || offered.none { o -> o.uri == it.uri }) }
+    val segments = (listOfNotNull(leading) + offered).distinctBy { it.uri }.toImmutableList()
     LaunchedEffect(presetSegment) {
         if (presetSegment == null || segment != null) return@LaunchedEffect
-        runSuspendCatching { segmentRepository.segmentLookup(AtUri(presetSegment)).dataOrNull() }
-            .getOrNull()
-            ?.let { segment = MarkSegment(it.uri.value, it.cid.value, it.name ?: it.record.name) }
+        segmentRepository.markSegment(AtUri(presetSegment))?.let { segment = it }
     }
-    // A changed goal's segment shows its live name once the list has it.
-    val chosenSegment = segment?.let { chosen -> segments.firstOrNull { it.uri == chosen.uri } ?: chosen }
     val saving = flights.isRunning(NewGoalEvent.Save)
 
     return NewGoalState(
@@ -270,6 +272,13 @@ fun NewGoalPresenter(
         }
     }
 }
+
+/** The segment at [uri] as a mark's choice, with its current name; null when it can't be read. */
+private suspend fun SegmentRepository.markSegment(uri: AtUri): MarkSegment? = runSuspendCatching {
+    segmentLookup(uri).dataOrNull()
+}
+    .getOrNull()
+    ?.let { MarkSegment(it.uri.value, it.cid.value, it.name ?: it.record.name) }
 
 /** How many starred segments the form looks up. */
 private const val MAX_STARRED_CHOICES = 20

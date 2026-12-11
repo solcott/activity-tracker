@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.lexicon.app.BestEffort
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.Threshold
 import io.github.solcott.activitytracker.lexicon.app.TrainingDetails
+import io.github.solcott.activitytracker.lexicon.app.thresholdValues
 import kotlin.time.Instant
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
@@ -57,8 +58,8 @@ internal fun JdbcTransaction.deleteDetailsBestEfforts(activity: AtUri, origin: S
 
 /**
  * Replaces [author]'s FTP entries from [placement]'s origin with those of [training] (goals/goal-marks): its history entries of FTP for no
- * sport or cycling, and its current FTP at its `setAt`, at most [MAX_FTP_ENTRIES], all of them dropped when [training] is null. Nothing
- * else of the training, or of the details holding it, is kept.
+ * sport or cycling, and the current FTP of its defaults and of its cycling override, each at its `setAt`, at most [MAX_FTP_ENTRIES], all of
+ * them dropped when [training] is null. Nothing else of the training, or of the details holding it, is kept.
  */
 internal fun JdbcTransaction.replaceFtp(author: Did, placement: Placement, training: TrainingDetails?) {
     AthleteFtp.deleteWhere { (authorDid eq author.value) and (origin eq placement.origin) }
@@ -80,17 +81,18 @@ internal fun JdbcTransaction.deleteFtp(author: Did, origin: String) {
 /** An FTP entry: [watts] set at [setAt]. */
 internal data class FtpEntry(val watts: Int, val setAt: Instant)
 
-/** [training]'s FTP entries, oldest first, each in the lexicon's range, the newest [MAX_FTP_ENTRIES] kept. */
+/**
+ * [training]'s FTP entries, oldest first: every value the defaults' FTP and cycling's override have had ([thresholdValues]), each in the
+ * lexicon's range (judged before it becomes an `Int`, so a crafted value can't wrap into it), the newest [MAX_FTP_ENTRIES] kept.
+ */
 internal fun ftpEntries(training: TrainingDetails?): List<FtpEntry> {
     if (training == null) return emptyList()
-    val history =
-        training.history
-            .filter { it.threshold == Threshold.FUNCTIONAL_THRESHOLD_POWER && (it.sport == null || it.sport == Sport.RIDE) }
-            .mapNotNull { entry -> entry.setAt?.let { FtpEntry(entry.value.toInt(), it) } }
-    val current =
-        training.functionalThresholdPower?.let { watts -> training.setAt?.functionalThresholdPower?.let { FtpEntry(watts.toInt(), it) } }
-    return (history + listOfNotNull(current))
-        .filter { it.watts in 1..TrainingDetails.MAX_FUNCTIONAL_THRESHOLD_POWER }
+    val values =
+        training.thresholdValues(Threshold.FUNCTIONAL_THRESHOLD_POWER) +
+            training.thresholdValues(Threshold.FUNCTIONAL_THRESHOLD_POWER, Sport.RIDE)
+    return values
+        .filter { it.value in 1L..TrainingDetails.MAX_FUNCTIONAL_THRESHOLD_POWER }
+        .map { FtpEntry(it.value.toInt(), it.setAt) }
         .distinct()
         .sortedBy { it.setAt }
         .takeLast(MAX_FTP_ENTRIES)

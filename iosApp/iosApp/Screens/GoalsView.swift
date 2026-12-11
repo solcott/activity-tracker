@@ -184,6 +184,17 @@ struct GoalsView: View {
         }
     }
 
+    /// An event's or a mark's name over its line, filling the row's width up to what trails it.
+    private func nameAndLine(_ goal: GoalView) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(state.name(goal: goal)).foregroundStyle(Color(.label))
+            if let line = state.line(goal: goal) {
+                Text(line).font(.subheadline).foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     /// An event: its date block, name and line ("Under 3:30 · 21 weeks to go").
     private func eventRow(_ goal: GoalView) -> some View {
         Button {
@@ -191,13 +202,7 @@ struct GoalsView: View {
         } label: {
             HStack(spacing: 12) {
                 GoalDateBlock(month: state.eventMonth(goal: goal), day: state.eventDay(goal: goal))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(state.name(goal: goal)).foregroundStyle(Color(.label))
-                    if let line = state.line(goal: goal) {
-                        Text(line).font(.subheadline).foregroundStyle(.secondary)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                nameAndLine(goal)
                 if state.isOwn { GoalAudience(visibility: goal.visibility) }
             }
             .foregroundStyle(Color(.label))
@@ -210,13 +215,7 @@ struct GoalsView: View {
             open(goal)
         } label: {
             HStack(spacing: 8) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(state.name(goal: goal)).foregroundStyle(Color(.label))
-                    if let line = state.line(goal: goal) {
-                        Text(line).font(.subheadline).foregroundStyle(.secondary)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                nameAndLine(goal)
                 Text(state.markFigure(goal: goal)).font(.subheadline.weight(.semibold))
                 if state.isMet(goal: goal) {
                     Image(AppIcon.check).font(.subheadline).foregroundStyle(Color.accentColor)

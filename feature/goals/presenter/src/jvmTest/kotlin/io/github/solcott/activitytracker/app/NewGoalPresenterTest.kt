@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.lexicon.app.MarkSubject
 import io.github.solcott.activitytracker.lexicon.app.SegmentChoice
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.uistate.hasLoaded
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -81,6 +82,22 @@ class NewGoalPresenterTest {
             assertEquals(MarkSubject.SEGMENT_TIME, form.subject)
             assertEquals("Hill", form.segment?.name)
             assertEquals(hill, form.segments.first().uri)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun editingAMarkNamesItsSegmentAndOffersIt() = runTest {
+        fixture.ownSegments["3khill"] = "active"
+        val hill = "at://${fixture.did.value}/${Nsid.FEED_SEGMENT}/3khill"
+        val mark = TestGoals.mark(owner = fixture.did.value)
+        val record = mark.record.copy(mark = mark.record.mark?.copy(segment = StrongRef(AtUri(hill), Cid("bafyseg"))))
+        fixture.servedGoals += mark.copy(record = record)
+        test(screen = NewGoalScreen(uri = mark.uri.value)) { _ ->
+            // Named as the segment is, never as the goal ("Ridge Trail under 4:00"), and among the picker's choices.
+            val form = awaitUntil { it.segment?.name == "Hill" }
+            assertEquals(hill, form.segment?.uri)
+            assertTrue(form.segments.any { it.uri == hill })
             cancelAndIgnoreRemainingEvents()
         }
     }

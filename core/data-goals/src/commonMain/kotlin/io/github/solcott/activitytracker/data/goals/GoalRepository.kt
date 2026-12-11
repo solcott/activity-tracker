@@ -17,7 +17,6 @@ import io.github.solcott.activitytracker.lexicon.app.GetGoal
 import io.github.solcott.activitytracker.lexicon.app.GetGoalHistoryPreview
 import io.github.solcott.activitytracker.lexicon.app.GetGoals
 import io.github.solcott.activitytracker.lexicon.app.GetMarkPreview
-import io.github.solcott.activitytracker.lexicon.app.GoalKind
 import io.github.solcott.activitytracker.lexicon.app.GoalOutcome
 import io.github.solcott.activitytracker.lexicon.app.GoalProgress
 import io.github.solcott.activitytracker.lexicon.app.GoalRecord
@@ -26,6 +25,7 @@ import io.github.solcott.activitytracker.lexicon.app.GoalView
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.goalPeriodStart
 import io.github.solcott.activitytracker.lexicon.app.known
+import io.github.solcott.activitytracker.lexicon.app.neverPauses
 import io.github.solcott.activitytracker.lexicon.app.skipped
 import io.github.solcott.activitytracker.lexicon.decodeOrNull
 import io.github.solcott.activitytracker.lexicon.encodeToJsonObject
@@ -176,13 +176,13 @@ class GoalRepository(private val clients: SessionClients, private val clock: Clo
 
     /**
      * Pauses each of [goals] from [from] (today by default) until [until] (none: until resumed), with the athlete's private [note]. Events
-     * never pause, so they're skipped. A note needs the `self` space: a session that can't write it there is refused before anything is
-     * queued.
+     * and marks never pause ([neverPauses]), so they're skipped. A note needs the `self` space: a session that can't write it there is
+     * refused before anything is queued.
      */
     suspend fun pause(goals: List<GoalView>, from: LocalDate = today(), until: LocalDate? = null, note: String? = null) {
         val text = note?.trim()?.ifEmpty { null }
         if (text != null) clients.requireSpacesFor(Visibility.SELF, Nsid.GOAL_PAUSE_NOTE)
-        for (goal in goals.filter { it.record.kind != GoalKind.EVENT }) {
+        for (goal in goals.filterNot { it.record.neverPauses }) {
             change(goal, GoalChange.Pause(from.toString(), until?.toString(), text))
         }
     }

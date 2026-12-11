@@ -24,6 +24,9 @@ object DateText {
     /** A weekday's short name, [isoDay] from 1 for Monday: "Sat". */
     fun weekdayShort(isoDay: Int): AppText = AppText.named("weekday_short_$isoDay")
 
+    /** [date]'s weekday in full: "Saturday". */
+    fun weekdayLong(date: LocalDate): AppText = AppText.named("weekday_long_${date.dayOfWeek.isoDayNumber}")
+
     /** [date] with its weekday and no year, as an event's day reads: "Sat, Dec 6". */
     fun weekdayDate(date: LocalDate): AppText =
         AppText.named(

@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.appview.segments
 import io.github.solcott.activitytracker.appview.db.SegmentBoardEfforts
 import io.github.solcott.activitytracker.appview.db.SegmentEfforts
 import io.github.solcott.activitytracker.appview.db.Segments
+import io.github.solcott.activitytracker.appview.index.rederiveGoalMarks
 import io.github.solcott.activitytracker.lexicon.app.SegmentElevationSource
 import io.github.solcott.activitytracker.location.ElevationGain
 import io.github.solcott.activitytracker.location.GainLoss
@@ -72,7 +73,13 @@ private fun altitudeAt(piece: List<TimedPoint>, t: Double): Double? {
  * Deletes the efforts [where] selects and recomputes the effort elevation of every segment they were on, so a segment's aggregate never
  * outlives the efforts it came from (segments/segment-elevation). Every effort delete goes through here or [rewriteEfforts].
  */
-internal fun JdbcTransaction.deleteEfforts(where: SegmentEfforts.() -> Op<Boolean>) = rewriteEfforts(where) { emptyList() }
+internal fun JdbcTransaction.deleteEfforts(where: SegmentEfforts.() -> Op<Boolean>) {
+    val authors =
+        SegmentEfforts.select(SegmentEfforts.authorDid).where { SegmentEfforts.where() }.withDistinct().map { it[SegmentEfforts.authorDid] }
+    rewriteEfforts(where) { emptyList() }
+    // A segment time goal's met mark goes with the efforts it came from (goals/goal-marks): matching turned off, a track or segment gone.
+    authors.forEach { rederiveGoalMarks(it) }
+}
 
 /**
  * Replaces the efforts [where] selects with those [insert] writes, which returns the segments they're on, and recomputes the effort

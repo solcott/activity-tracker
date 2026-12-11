@@ -444,7 +444,9 @@ class Indexer(
      * then whatever no record names any more (its copies waiting in [RecordShadows], rows held by its origin, and what `self`'s tracks and
      * invites derived).
      */
-    suspend fun dropSpace(space: SpaceUri) = db.tx {
+    suspend fun dropSpace(space: SpaceUri) = db.tx { deferringGoalMarks(clock) { dropSpaceRows(space) } }
+
+    private fun JdbcTransaction.dropSpaceRows(space: SpaceUri) {
         val placement = Placement.of(space)
         for (collection in spaceCollections(space.skey)) {
             spaceRkeys(space, collection).forEach { delete(collection, AtUri.of(space.authority, collection, it), placement) }
@@ -455,7 +457,7 @@ class Indexer(
             dropSegmentTracks(space.authority)
             dropInvitesOf(space.authority)
         }
-        // Held goals and activities went with the space's origin above, past the deletes' own rederives.
+        // Held goals and activities went with the space's origin above, past the deletes' own (deferred) rederives.
         rederiveGoalMarks(space.authority.value, clock)
     }
 
@@ -513,11 +515,13 @@ class Indexer(
             val activity = effortActivity(collection, uri)
             val before = activity?.let { matchInputs(it) }
             val statDays = if (collection == Nsid.FEED_ACTIVITY) statDaysOf(uri.value) else null
-            pairingOwnActivity(collection, author, uri) { upsert(collection, author, uri, cid, record, placement) }
-            if (activity != null) activityChanged(activity, before, segmentJobs, now)
-            if (statDays != null) recomputeStatTotals(author.value, statDays + statDaysOf(uri.value))
-            // An activity or goal decides which activity a met goal marks (goals/goal-met-marks).
-            if (collection in GOAL_MARK_INPUTS) rederiveGoalMarks(author.value, clock)
+            deferringGoalMarks(clock) {
+                pairingOwnActivity(collection, author, uri) { upsert(collection, author, uri, cid, record, placement) }
+                if (activity != null) activityChanged(activity, before, segmentJobs, now)
+                if (statDays != null) recomputeStatTotals(author.value, statDays + statDaysOf(uri.value))
+                // An activity or goal decides which activity a met goal marks (goals/goal-met-marks).
+                if (collection in GOAL_MARK_INPUTS) rederiveGoalMarks(author.value, clock)
+            }
         }
         return firstSight
     }
@@ -685,6 +689,11 @@ class Indexer(
      */
     private fun JdbcTransaction.delete(collection: String, uri: AtUri, placement: Placement) {
         if (collection in SEGMENT_COLLECTIONS) return deleteSegments(collection, uri)
+        deferringGoalMarks(clock) { deleteCounted(collection, uri, placement) }
+    }
+
+    /** [delete] of a record that isn't a segment, its efforts' and its goal marks' rederives deferred to the end. */
+    private fun JdbcTransaction.deleteCounted(collection: String, uri: AtUri, placement: Placement) {
         val activity = effortActivity(collection, uri)
         val before = activity?.let { matchInputs(it) }
         val statDays = if (collection == Nsid.FEED_ACTIVITY) statDaysOf(uri.value) else null

@@ -51,6 +51,22 @@ val GoalMark.known: Boolean
 /** Whether a mark of [subject] is reached by going under its target (a time) rather than over it (an FTP). */
 fun markLowerIsBetter(subject: String?): Boolean = subject != MarkSubject.FTP
 
+/** Whether [value] reaches a mark of [subject]'s [target]: at or under it for a time, at or over it for an FTP. */
+fun markReached(subject: String?, value: Long, target: Long): Boolean = if (markLowerIsBetter(subject)) value <= target else value >= target
+
+/**
+ * A mark of [subject]'s best among [attempts]: the fastest time, or for an FTP the latest entry (the last of the latest day's, in the order
+ * given); null with none.
+ */
+fun markBest(subject: String?, attempts: List<MarkAttempt>): Long? =
+    if (markLowerIsBetter(subject)) attempts.minOfOrNull { it.value } else attempts.sortedBy { it.day }.lastOrNull()?.value
+
+/**
+ * Whether a mark of [subject] may say when it's met (goals/goal-marks, goals/goal-met-marks): a segment time or distance time, whose
+ * attempts each name the activity they came from, never an FTP, whose entries name none.
+ */
+fun markCanSayWhenMet(subject: String?): Boolean = subject == MarkSubject.SEGMENT_TIME || subject == MarkSubject.DISTANCE_TIME
+
 private val GoalRecord.hasPeriods: Boolean
     get() =
         if (every != null) {
@@ -94,9 +110,16 @@ fun GoalRecord.targetFor(periodStart: LocalDate): Int? {
     return all.lastOrNull { goalDate(it.from)?.let { from -> from <= periodStart } == true }?.value ?: all.firstOrNull()?.value
 }
 
+/**
+ * Whether the goal never pauses: an event, which is one day, and a mark, whose span is one period with no Pause or skip to resume it from
+ * (goals/goal-marks).
+ */
+val GoalRecord.neverPauses: Boolean
+    get() = kind == GoalKind.EVENT || kind == GoalKind.MARK
+
 /** Whether [day] falls in one of the goal's pauses: from its first date until (not including) its `until`, or on while it has none. */
 fun GoalRecord.pausedOn(day: LocalDate): Boolean =
-    kind != GoalKind.EVENT &&
+    !neverPauses &&
         pauses.orEmpty().any { pause ->
             val from = goalDate(pause.from) ?: return@any false
             val until = goalDate(pause.until)
@@ -105,7 +128,7 @@ fun GoalRecord.pausedOn(day: LocalDate): Boolean =
 
 /** The pause holding [day], if any. */
 fun GoalRecord.pauseOn(day: LocalDate): GoalPause? =
-    if (kind == GoalKind.EVENT) {
+    if (neverPauses) {
         null
     } else {
         pauses.orEmpty().lastOrNull { pause ->
@@ -121,8 +144,15 @@ fun GoalRecord.skipped(periodStart: LocalDate): Boolean = skips.orEmpty().any { 
 /** What one day counted toward a goal: [value] (meters, seconds or activities, by kind and measure) from [activities] activities. */
 data class GoalDay(val value: Long, val activities: Int)
 
-/** An activity on an event's date that may meet it: its meters and elapsed seconds. */
-data class GoalEventTry(val distance: Long?, val elapsed: Long?)
+/**
+ * An activity on an event's date that may meet it: its meters, elapsed seconds and its AT-URI ([key]; the AppView's met marks need it,
+ * progress never serves it).
+ */
+data class GoalEventTry(val distance: Long?, val elapsed: Long?, val key: String? = null) {
+    /** Whether this try meets [event]: it covered the event's distance, within its time when it names one. */
+    fun meets(event: GoalEvent): Boolean =
+        (distance ?: 0) >= (event.distance ?: 0) && (event.time == null || (elapsed != null && elapsed <= event.time))
+}
 
 /**
  * One attempt at a mark (goals/goal-marks): its local [day], its [value] (seconds of an effort or a run's best, or an FTP's watts) and the
@@ -315,14 +345,24 @@ class GoalProgress(
         )
     }
 
+    /**
+     * The try a met event's page shows the time of, and its met mark goes on (goals/goal-met-marks): the fastest that meets it, the first
+     * given of equally fast ones; null before its date, while none has, and for a goal that isn't a known event.
+     */
+    val eventMetBy: GoalEventTry?
+        get() {
+            val dated = goal.kind == GoalKind.EVENT && goal.known && goalDate(goal.event?.date)?.let { it <= today } == true
+            val event = goal.event?.takeIf { dated } ?: return null
+            return tries.filter { it.meets(event) }.minWithOrNull(compareBy(nullsLast()) { it.elapsed })
+        }
+
     private fun eventPeriod(): GoalPeriodView {
         val event = requireNotNull(goal.event)
         val date = requireNotNull(goalDate(event.date))
         val distance = event.distance ?: 0
-        val meeting = tries.filter {
-            (it.distance ?: 0) >= distance && (event.time == null || (it.elapsed != null && it.elapsed <= event.time))
-        }
-        val met = date <= today && meeting.isNotEmpty()
+        val meeting = tries.filter { it.meets(event) }
+        val fastest = eventMetBy
+        val met = fastest != null
         return GoalPeriodView(
             start = date.toString(),
             end = date.toString(),
@@ -335,7 +375,7 @@ class GoalProgress(
                     date == today -> GoalOutcome.IN_PROGRESS
                     else -> GoalOutcome.MISSED
                 },
-            eventTime = if (met) meeting.mapNotNull { it.elapsed }.minOrNull()?.clampToInt() else null,
+            eventTime = fastest?.elapsed?.clampToInt(),
         )
     }
 
@@ -350,8 +390,7 @@ class GoalProgress(
         get() {
             if (goal.kind != GoalKind.MARK || !goal.known) return null
             val target = goal.targets.orEmpty().lastOrNull()?.value ?: return null
-            val lower = markLowerIsBetter(goal.mark?.subject)
-            return markAttempts.firstOrNull { if (lower) it.value <= target else it.value >= target }
+            return markAttempts.firstOrNull { markReached(goal.mark?.subject, it.value, target.toLong()) }
         }
 
     /** A mark as one period over its span: its best (the fastest time, or the latest FTP) against its latest target, and its attempts. */
@@ -360,12 +399,7 @@ class GoalProgress(
         val end = goalDate(goal.end)
         val target = goal.targets.orEmpty().last().value
         val counted = markAttempts
-        val best =
-            when {
-                counted.isEmpty() -> 0L
-                markLowerIsBetter(goal.mark?.subject) -> counted.minOf { it.value }
-                else -> counted.last().value
-            }
+        val best = markBest(goal.mark?.subject, counted) ?: 0L
         val outcome =
             when {
                 markMetBy != null -> GoalOutcome.MET
@@ -429,10 +463,11 @@ fun GoalRecord.unskipping(periodStart: LocalDate): GoalRecord =
 
 /**
  * The record paused from [from] until [until] (none: until resumed). A pause already in effect on [from] ends there instead, and pauses
- * starting within the new one are replaced by it, so pauses never overlap. An event never pauses: it's returned unchanged.
+ * starting within the new one are replaced by it, so pauses never overlap. An event or a mark never pauses ([neverPauses]): it's returned
+ * unchanged.
  */
 fun GoalRecord.pausing(from: LocalDate, until: LocalDate? = null): GoalRecord {
-    if (kind == GoalKind.EVENT || (until != null && until <= from)) return this
+    if (neverPauses || (until != null && until <= from)) return this
     val kept =
         pauses.orEmpty().mapNotNull { pause ->
             val start = goalDate(pause.from) ?: return@mapNotNull null

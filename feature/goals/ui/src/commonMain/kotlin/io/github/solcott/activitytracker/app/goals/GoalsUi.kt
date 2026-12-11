@@ -256,12 +256,7 @@ private fun EventRow(state: GoalsState, goal: GoalView) {
     GoalCardRow(onClick = { state.eventSink(GoalsEvent.Open(goal.uri.value)) }) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             GoalDateBlock(state.eventMonth(goal), state.eventDay(goal))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(state.name(goal).string(), style = MaterialTheme.typography.bodyLarge)
-                state.line(goal)?.let {
-                    Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
+            GoalNameAndLine(state, goal)
             if (state.isOwn) GoalAudience(goal.visibility)
         }
     }
@@ -272,12 +267,7 @@ private fun EventRow(state: GoalsState, goal: GoalView) {
 private fun MarkRow(state: GoalsState, goal: GoalView) {
     GoalCardRow(onClick = { state.eventSink(GoalsEvent.Open(goal.uri.value)) }) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(state.name(goal).string(), style = MaterialTheme.typography.bodyLarge)
-                state.line(goal)?.let {
-                    Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
+            GoalNameAndLine(state, goal)
             Text(state.markFigure(goal).string(), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
             if (state.isMet(goal)) PlatformIcon(AppIcon.Check, contentDescription = null, Modifier.size(18.dp))
             if (state.isOwn) GoalAudience(goal.visibility)

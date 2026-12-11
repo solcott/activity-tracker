@@ -22,7 +22,7 @@ A goal SHALL have a Say when it's met setting, off by default. Only a volume, se
 - **THEN** the goal offers no Say when it's met setting
 
 ### Requirement: Which activity carries the mark
-For a met period of a volume or sessions goal, the marked activity SHALL be the first, by start time, whose running total of the period reached the period's target, counting as the athlete's own progress counts (`goals/goal-progress`), Only me activities included. For a met event goal it SHALL be the first activity on its date that met it. For a met segment time or distance time mark it SHALL be the activity of the first attempt that met it, counting every attempt of the athlete's. A missed, skipped or paused period SHALL mark nothing.
+For a met period of a volume or sessions goal, the marked activity SHALL be the first, by start time, whose running total of the period reached the period's target, counting as the athlete's own progress counts (`goals/goal-progress`), Only me activities included. For a met event goal it SHALL be the fastest activity on its date that met it, whose time the goal page shows (the first of them on a tie). For a met segment time or distance time mark it SHALL be the activity of the first attempt that met it, counting the athlete's attempts at their activity's own tier: an attempt a narrower Map or Pace/Speed tier holds, or an implausibly fast one, SHALL NOT count, since the mark is served with the activity. A missed, skipped or paused period SHALL mark nothing.
 
 #### Scenario: The run that crossed the line
 - **WHEN** the athlete with "Run 40 km a week" runs 15 km Monday, 15 km Wednesday and 12 km Friday

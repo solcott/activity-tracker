@@ -10,6 +10,9 @@ import io.github.solcott.activitytracker.lexicon.app.GoalTarget
 import io.github.solcott.activitytracker.lexicon.app.MarkAttempt
 import io.github.solcott.activitytracker.lexicon.app.MarkSubject
 import io.github.solcott.activitytracker.lexicon.app.known
+import io.github.solcott.activitytracker.lexicon.app.markBest
+import io.github.solcott.activitytracker.lexicon.app.markCanSayWhenMet
+import io.github.solcott.activitytracker.lexicon.app.markReached
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -55,6 +58,22 @@ class MarkProgressTest {
         assertEquals(238, current.value)
         assertEquals("at://ride/2026-12-09", progress.markMetBy?.key)
         assertEquals(listOf(245, 238), current.attempts!!.map { it.value })
+    }
+
+    @Test
+    fun aMarksRulesReadOneWayEverywhere() {
+        assertTrue(markReached(MarkSubject.SEGMENT_TIME, value = 240, target = 240))
+        assertFalse(markReached(MarkSubject.DISTANCE_TIME, value = 241, target = 240))
+        assertTrue(markReached(MarkSubject.FTP, value = 260, target = 250))
+        assertFalse(markReached(MarkSubject.FTP, value = 249, target = 250))
+        val ftp = listOf(MarkAttempt(day("2026-12-09"), 270), MarkAttempt(day("2026-12-03"), 280), MarkAttempt(day("2026-12-09"), 265))
+        assertEquals(265, markBest(MarkSubject.FTP, ftp), "an FTP's best is its latest entry")
+        assertEquals(238, markBest(MarkSubject.SEGMENT_TIME, tries("2026-12-03" to 245, "2026-12-09" to 238)))
+        assertNull(markBest(MarkSubject.SEGMENT_TIME, emptyList()))
+        assertTrue(markCanSayWhenMet(MarkSubject.SEGMENT_TIME))
+        assertTrue(markCanSayWhenMet(MarkSubject.DISTANCE_TIME))
+        assertFalse(markCanSayWhenMet(MarkSubject.FTP))
+        assertFalse(markCanSayWhenMet(null))
     }
 
     @Test

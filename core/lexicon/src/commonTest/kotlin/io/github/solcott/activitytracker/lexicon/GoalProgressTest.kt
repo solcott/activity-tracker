@@ -190,6 +190,23 @@ class GoalProgressTest {
     }
 
     @Test
+    fun aRaceIsMetByItsFastestTryWhoseTimeItShows() {
+        val event = GoalEvent(date = "2027-05-03", distance = 42_195, time = 12_600)
+        val goal = GoalRecord(kind = GoalKind.EVENT, createdAt = created, event = event)
+        val tries =
+            listOf(
+                GoalEventTry(42_300, 12_500, key = "at://first"),
+                GoalEventTry(41_000, 11_000, key = "at://short"),
+                GoalEventTry(42_200, 12_100, key = "at://fast"),
+            )
+        assertEquals(listOf(true, false, true), tries.map { it.meets(event) })
+        val progress = GoalProgress(goal, day("2027-05-03"), emptyMap(), tries)
+        assertEquals("at://fast", progress.eventMetBy?.key)
+        assertEquals(12_100, progress.current?.eventTime)
+        assertNull(GoalProgress(goal, day("2027-05-02"), emptyMap(), tries).eventMetBy, "a race isn't met before its day")
+    }
+
+    @Test
     fun aKindFromANewerVersionHasNoProgress() {
         val goal = GoalRecord(kind = "mark", createdAt = created)
         assertFalse(goal.known)

@@ -19,7 +19,7 @@ import io.github.solcott.activitytracker.lexicon.app.GoalPeriodView
 import io.github.solcott.activitytracker.lexicon.app.GoalRecord
 import io.github.solcott.activitytracker.lexicon.app.GoalView
 import io.github.solcott.activitytracker.lexicon.app.goalDate
-import io.github.solcott.activitytracker.lexicon.app.markLowerIsBetter
+import io.github.solcott.activitytracker.lexicon.app.markReached
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.LocalDate
@@ -160,8 +160,7 @@ object GoalCharts {
     /** The first attempt that reached the target, as the AppView judges a met mark; null while none has. */
     private fun metIndex(goal: GoalView, values: List<Int>): Int? {
         val target = goal.current?.target ?: return null
-        val lower = markLowerIsBetter(goal.record.mark?.subject)
-        return values.indexOfFirst { if (lower) it <= target else it >= target }.takeIf { it >= 0 }
+        return values.indexOfFirst { markReached(goal.record.mark?.subject, it.toLong(), target.toLong()) }.takeIf { it >= 0 }
     }
 
     /** Room above and below a mark's attempts and target, as a share of their spread. */
