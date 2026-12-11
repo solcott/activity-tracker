@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
+import io.github.solcott.activitytracker.data.clubs.ClubSignIn
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.outcomeFlow
 import io.github.solcott.activitytracker.data.profile.OrganizationRepository
@@ -35,6 +36,7 @@ fun OrganizationSettingsPresenter(
     navigator: Navigator,
     organizations: OrganizationRepository,
     clubs: ClubRepository,
+    signIn: ClubSignIn,
 ): OrganizationSettingsState {
     val reload = rememberReload()
     val flights = rememberSingleFlight()
@@ -77,6 +79,8 @@ fun OrganizationSettingsPresenter(
             graphemeCount(contactText.trim()) <= OrganizationRecord.MAX_CONTACT_GRAPHEMES
     val saving = flights.isRunning(OrganizationSettingsEvent.Save) || flights.isRunning(OrganizationSettingsEvent.ConfirmUndeclare)
 
+    val links = rememberOrganizationClubLinks(organizations.self, clubs, signIn, flights) { error = it }
+
     return OrganizationSettingsState(
         content = content,
         declared = declared,
@@ -89,6 +93,8 @@ fun OrganizationSettingsPresenter(
         saving = saving,
         error = error,
         confirmingUndeclare = confirming,
+        clubNotices = links.notices(content.data.clubs.associate { it.did to it.name }),
+        signingInAsClub = links.busy,
     ) { event ->
         when (event) {
             OrganizationSettingsEvent.Back -> navigator.pop()
@@ -100,17 +106,15 @@ fun OrganizationSettingsPresenter(
                 if (!declared || !textsFit) return@OrganizationSettingsState
                 error = null
                 flights.launchAction(OrganizationSettingsEvent.Save, UiError.Kind.SaveOrganization, { error = it }) {
-                    val self = organizations.self
                     val before = stored?.record?.club
                     val chosen = club?.let(::Did)
                     organizations.save(kind, aboutText, contactText, chosen)
                     stored = Stored(organizations.own())
-                    // The link counts once both sides name each other: name the account in the chosen club's profile, and stop the club
-                    // it named before from naming it.
-                    if (before != null && before != chosen) clubs.unnameOrganization(before, self)
-                    chosen?.let { clubs.nameOrganization(it, self) }
+                    links.saved(chosen, left = before)
                 }
             }
+            is OrganizationSettingsEvent.SignInAsClub -> links.signIn(Did(event.club))
+            is OrganizationSettingsEvent.RetryClub -> links.retry(Did(event.club))
             OrganizationSettingsEvent.Undeclare -> confirming = true
             OrganizationSettingsEvent.DismissUndeclare -> confirming = false
             OrganizationSettingsEvent.ConfirmUndeclare -> {
@@ -122,7 +126,7 @@ fun OrganizationSettingsPresenter(
                     stored = Stored(null)
                     declared = false
                     club = null
-                    before?.let { clubs.unnameOrganization(it, organizations.self) }
+                    links.ended(before)
                 }
             }
         }

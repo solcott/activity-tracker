@@ -46,7 +46,7 @@ struct SettingsPagesSnapshotTests {
         assertAppSnapshot(of: NavigationStack { OrganizationSettingsView(state: state) }, named: sample)
     }
 
-    @Test(arguments: ["notDeclared", "noClubChosen", "noClubs", "saveFailed", "confirmingUndeclare"])
+    @Test(arguments: ["notDeclared", "noClubChosen", "noClubs", "saveFailed", "confirmingUndeclare", "clubOwed"])
     func organizationSettingsVariants(sample: String) throws {
         let state = try #require(Samples.organizationSettingsVariants[sample])
         assertAppSnapshot(of: NavigationStack { OrganizationSettingsView(state: state) }, named: sample)
@@ -67,7 +67,7 @@ struct SettingsPagesSnapshotTests {
         #expect(Set(Samples.organizationSettings.keys) == ["loaded", "loading", "failed", "refreshing", "refreshFailed"])
         #expect(
             Set(Samples.organizationSettingsVariants.keys) == [
-                "notDeclared", "noClubChosen", "noClubs", "saveFailed", "confirmingUndeclare",
+                "notDeclared", "noClubChosen", "noClubs", "saveFailed", "confirmingUndeclare", "clubOwed",
             ])
     }
 

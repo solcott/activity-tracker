@@ -39,6 +39,12 @@ class OrganizationTextNamesTest {
                 OrganizationTexts.postsThrough("SLCo Parks Trails"),
             ) +
                 texts.kinds.flatMap { listOf(texts.kind(it), texts.kindHelp(it)) } +
+                OrganizationClubNotice.Reason.entries.flatMap { reason ->
+                    listOf(true, false).flatMap { linking ->
+                        val notice = OrganizationClubNotice("did:plc:club", "SLCo Parks Trails", linking, reason)
+                        listOfNotNull(notice.text, notice.help, notice.action)
+                    }
+                } +
                 listOfNotNull(texts.summary(null, known = true)) +
                 texts.kinds.mapNotNull { texts.summary(it, known = true) }
         val missing = chosen.flatMap(::names).distinct().filterNot { it in Res.allStringResources }

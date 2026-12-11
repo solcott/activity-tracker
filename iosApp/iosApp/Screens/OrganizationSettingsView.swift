@@ -49,6 +49,9 @@ struct OrganizationSettingsView: View {
                 }
             }
             FormErrorSection(state.error)
+            ForEach(state.clubNotices.elements(as: OrganizationClubNotice.self), id: \.club) { notice in
+                clubNotice(notice)
+            }
             if state.declared {
                 Section {
                     ChoiceStripRow(
@@ -82,6 +85,31 @@ struct OrganizationSettingsView: View {
                         .disabled(state.saving)
                     }
                 }
+            }
+        }
+    }
+
+    /// A club whose own profile didn't follow the save: what it still says, why, and Sign in as the club or Try again when either fixes
+    /// it (clubs/organization-accounts), as the Compose page's banner.
+    private func clubNotice(_ notice: OrganizationClubNotice) -> some View {
+        Section {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(notice.text)
+                if let help = notice.help {
+                    Text(help).font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+            if let action = notice.action {
+                Button {
+                    send(
+                        notice.offersSignIn
+                            ? OrganizationSettingsEvent.SignInAsClub(club: notice.club)
+                            : OrganizationSettingsEvent.RetryClub(club: notice.club)
+                    )
+                } label: {
+                    Text(action)
+                }
+                .disabled(state.signingInAsClub)
             }
         }
     }

@@ -19,11 +19,14 @@ import io.github.solcott.activitytracker.app.text.ExplanationText
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog
+import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
+import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDestructiveButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.errorItem
 import io.github.solcott.activitytracker.app.ui.string
@@ -60,6 +63,9 @@ fun OrganizationSettingsUi(state: OrganizationSettingsState, modifier: Modifier 
             )
         }
         errorItem(state.error)
+        state.clubNotices.forEach { notice ->
+            item(key = "club-${notice.club}") { ClubNotice(notice, busy = state.signingInAsClub, onEvent = state.eventSink) }
+        }
         if (!state.declared) {
             item(key = "declare") {
                 AppButton({ state.eventSink(OrganizationSettingsEvent.Declare) }) { Text(texts.declare.string()) }
@@ -80,6 +86,38 @@ fun OrganizationSettingsUi(state: OrganizationSettingsState, modifier: Modifier 
             stringResource(Res.string.action_cancel),
             onDismiss = { state.eventSink(OrganizationSettingsEvent.DismissUndeclare) },
         )
+    }
+}
+
+/**
+ * A club whose own profile didn't follow the save: what it still says, why, and Sign in as the club or Try again when either fixes it
+ * (clubs/organization-accounts).
+ */
+@Composable
+private fun ClubNotice(notice: OrganizationClubNotice, busy: Boolean, onEvent: (OrganizationSettingsEvent) -> Unit) {
+    val label = notice.action?.string()
+    AppBanner(
+        AppBannerTone.Info,
+        Modifier.padding(bottom = 12.dp),
+        action =
+            label?.let {
+                {
+                    AppTextButton(
+                        {
+                            onEvent(
+                                if (notice.offersSignIn) OrganizationSettingsEvent.SignInAsClub(notice.club)
+                                else OrganizationSettingsEvent.RetryClub(notice.club),
+                            )
+                        },
+                        enabled = !busy,
+                    ) {
+                        Text(it)
+                    }
+                }
+            },
+    ) {
+        Text(notice.text.string())
+        notice.help?.let { Text(it.string(), style = MaterialTheme.typography.bodySmall) }
     }
 }
 

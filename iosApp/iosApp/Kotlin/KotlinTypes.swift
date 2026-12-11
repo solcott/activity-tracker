@@ -95,6 +95,7 @@ typealias OrganizationSettingsState = SettingsPackage.OrganizationSettingsState
 typealias OrganizationSettingsEvent = SettingsPackage.OrganizationSettingsEvent
 typealias OrganizationSettingsTexts = SettingsPackage.OrganizationSettingsTexts
 typealias OrganizationClubChoice = SettingsPackage.OrganizationClubChoice
+typealias OrganizationClubNotice = SettingsPackage.OrganizationClubNotice
 typealias ClubFeedChoiceRow = SettingsPackage.ClubFeedChoiceRow
 typealias CalendarFeedFields = SettingsPackage.CalendarFeedFields
 typealias CalendarFeedEvent = SettingsPackage.CalendarFeedEvent

@@ -39,6 +39,10 @@ An organization account SHALL be able to name one club in its record, and that c
 - **WHEN** @slco.gov is linked to SLCo Parks Trails and another club names @slco.gov
 - **THEN** the second claim doesn't count
 
+#### Scenario: The club's side can't be written
+- **WHEN** @slco.gov saves SLCo Parks Trails as its club, or stops naming it, on a device holding no sign-in as that club, or the club's profile write fails, or the club has no profile
+- **THEN** the organization's record still saves, and Organization settings says the club's profile doesn't match yet, offering Sign in as the club (then writing it) or Retry where either fixes it, rather than reporting the save as failed
+
 ### Requirement: Grants need a club
 An organization SHALL hold a stewardship or land-manager grant only when it is a club or has a counted link to one. An individual organization without a link SHALL be offered linking a club in place of applying.
 

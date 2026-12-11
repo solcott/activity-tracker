@@ -1600,6 +1600,11 @@
     <string name="org_settings_undeclare_title">Stop being an organization?</string>
     <string name="org_settings_undeclare_body">The account shows as an athlete again, and any club link and approval it has ends at once.</string>
     <string name="org_settings_undeclare_confirm">Stop</string>
+    <string name="org_settings_club_owed_link">Saved. %1$s doesn't name this organization yet</string>
+    <string name="org_settings_club_owed_unlink">Saved. %1$s still names this organization</string>
+    <string name="org_settings_club_owed_sign_in">Sign in as the club on this device to update its profile</string>
+    <string name="org_settings_club_owed_failed">Couldn't update the club's profile</string>
+    <string name="org_settings_club_no_profile">Saved. %1$s has no club profile to name this organization in</string>
     <string name="steward_org_unlinked">Not linked: choose this club in the organization account's Organization settings</string>
     <string name="steward_apply_jurisdiction">Jurisdiction</string>
     <string name="steward_apply_jurisdiction_help">The land you manage, such as Salt Lake County. The app's operators confirm its boundary when they approve.</string>

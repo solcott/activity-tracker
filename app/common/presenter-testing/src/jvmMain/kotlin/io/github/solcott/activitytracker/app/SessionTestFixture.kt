@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.data.activity.RejectedChanges
 import io.github.solcott.activitytracker.data.activity.SharePrefsRepository
 import io.github.solcott.activitytracker.data.activity.UploadQueue
 import io.github.solcott.activitytracker.data.auth.AccountMarks
+import io.github.solcott.activitytracker.data.auth.AuthBrowser
 import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.auth.LeaveJob
 import io.github.solcott.activitytracker.data.auth.testAccountCleanups
@@ -25,11 +26,14 @@ import io.github.solcott.activitytracker.data.clubs.ClubEventRepository
 import io.github.solcott.activitytracker.data.clubs.ClubModerationRepository
 import io.github.solcott.activitytracker.data.clubs.ClubPrefsRepository
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
+import io.github.solcott.activitytracker.data.clubs.ClubSignIn
 import io.github.solcott.activitytracker.data.clubs.GroupSessionStore
+import io.github.solcott.activitytracker.data.clubs.testClubConfig
 import io.github.solcott.activitytracker.data.clubs.testClubEventRepository
 import io.github.solcott.activitytracker.data.clubs.testClubModerationRepository
 import io.github.solcott.activitytracker.data.clubs.testClubRepository
 import io.github.solcott.activitytracker.data.clubs.testClubSessions
+import io.github.solcott.activitytracker.data.clubs.testClubSignIns
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.export.DataExporter
@@ -310,6 +314,9 @@ class SessionTestFixture {
 
     /** Whether the group host fails `querySubjects`. */
     var failClubReports = false
+
+    /** The URLs a club sign-in opened in the browser, in order. */
+    val clubSignInsOpened = mutableListOf<String>()
 
     /** The club sessions [repos] share among the club repositories; set by [repos]. */
     lateinit var clubSessions: GroupSessionStore
@@ -908,6 +915,8 @@ class SessionTestFixture {
         val goals: GoalRepository,
         /** Alice's organization declaration (clubs/organization-accounts), queued through the outbox. */
         val organizations: OrganizationRepository,
+        /** Signing in as a club at `host.test`, kept in [clubSessions]; the browser it opens records each URL in [clubSignInsOpened]. */
+        val clubSignIn: ClubSignIn,
     ) {
 
         /** The gear picker's producer, as Metro injects it into the record, manual entry, import and edit presenters. */
@@ -1038,6 +1047,11 @@ class SessionTestFixture {
             SharePrefsRepository(clients, Clock.System, zones.selfRecords, zones.formy),
             GoalRepository(clients, Clock.System, zones.goalSaves),
             OrganizationRepository(clients, zones.writer, zones.outbox, Clock.System),
+            ClubSignIn(
+                checkNotNull(manager.restore()) { "signed in" },
+                testClubSignIns(db, http, testClubConfig(), clubSessions),
+                AuthBrowser { clubSignInsOpened += it },
+            ),
         )
     }
 

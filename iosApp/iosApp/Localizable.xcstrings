@@ -28392,6 +28392,17 @@
         }
       }
     },
+    "org_settings_club_no_profile" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved. %1$@ has no club profile to name this organization in"
+          }
+        }
+      }
+    },
     "org_settings_club_none" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -28399,6 +28410,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "None"
+          }
+        }
+      }
+    },
+    "org_settings_club_owed_failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't update the club's profile"
+          }
+        }
+      }
+    },
+    "org_settings_club_owed_link" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved. %1$@ doesn't name this organization yet"
+          }
+        }
+      }
+    },
+    "org_settings_club_owed_sign_in" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in as the club on this device to update its profile"
+          }
+        }
+      }
+    },
+    "org_settings_club_owed_unlink" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved. %1$@ still names this organization"
           }
         }
       }

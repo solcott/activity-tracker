@@ -541,17 +541,29 @@ class ClubRepository(
 
     /**
      * Names [org] as the organization account [club] is staff of in its profile (clubs/organization-accounts), or, with null, names none;
-     * the link counts once the account's own record names the club too. Leaves a club with no profile, or one already saying so, as it is.
+     * the link counts once the account's own record names the club too, and the AppView hears of a change at once. Leaves a profile already
+     * saying so as it is. False when the club has no profile to name it in; [GroupSessionRefusedException] when this device holds no
+     * session as the club.
      */
-    suspend fun nameOrganization(club: Did, org: Did?) {
-        val profile = editableProfile(club).profile ?: return
-        if (profile.org != org) setProfile(club, profile.copy(org = org))
+    suspend fun nameOrganization(club: Did, org: Did?): Boolean {
+        val profile = editableProfile(club).profile ?: return false
+        if (profile.org != org) {
+            setProfile(club, profile.copy(org = org))
+            notifyAppView(club)
+        }
+        return true
     }
 
-    /** Stops [club]'s profile naming [org], when it does: the organization chose another club or none. */
+    /**
+     * Stops [club]'s profile naming [org], when it does: the organization chose another club or none. A club with no profile names no one,
+     * so there is nothing to do; [GroupSessionRefusedException] when this device holds no session as the club.
+     */
     suspend fun unnameOrganization(club: Did, org: Did) {
         val profile = editableProfile(club).profile ?: return
-        if (profile.org == org) setProfile(club, profile.copy(org = null))
+        if (profile.org == org) {
+            setProfile(club, profile.copy(org = null))
+            notifyAppView(club)
+        }
     }
 
     suspend fun setRole(club: Did, key: String, role: RoleRecord) =

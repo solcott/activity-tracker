@@ -2,10 +2,12 @@ package io.github.solcott.activitytracker.app
 
 import androidx.compose.runtime.Composable
 import com.slack.circuit.test.FakeNavigator
+import io.github.solcott.activitytracker.app.settings.OrganizationClubNotice
 import io.github.solcott.activitytracker.app.settings.OrganizationSettingsEvent
 import io.github.solcott.activitytracker.app.settings.OrganizationSettingsPresenter
 import io.github.solcott.activitytracker.app.settings.OrganizationSettingsScreen
 import io.github.solcott.activitytracker.app.settings.OrganizationSettingsState
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.OrganizationTexts
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.app.OrganizationKind
@@ -25,7 +27,9 @@ class OrganizationSettingsPresenterTest {
 
     private suspend fun presenter(): @Composable () -> OrganizationSettingsState {
         val repos = fixture.repos()
-        return { OrganizationSettingsPresenter(FakeNavigator(OrganizationSettingsScreen), repos.organizations, repos.clubs) }
+        return {
+            OrganizationSettingsPresenter(FakeNavigator(OrganizationSettingsScreen), repos.organizations, repos.clubs, repos.clubSignIn)
+        }
     }
 
     private fun stored(): OrganizationRecord? =
@@ -35,7 +39,7 @@ class OrganizationSettingsPresenterTest {
     fun backPops() = runTest {
         val repos = fixture.repos()
         val navigator = FakeNavigator(OrganizationSettingsScreen)
-        presenterTestOf({ OrganizationSettingsPresenter(navigator, repos.organizations, repos.clubs) }) {
+        presenterTestOf({ OrganizationSettingsPresenter(navigator, repos.organizations, repos.clubs, repos.clubSignIn) }) {
             awaitItem().eventSink(OrganizationSettingsEvent.Back)
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
@@ -106,6 +110,69 @@ class OrganizationSettingsPresenterTest {
             declared.eventSink(OrganizationSettingsEvent.Save)
             awaitUntil { it.stored && !it.saving }
             assertEquals(1, fixture.putRecords.count { it["${'$'}type"].toString().contains("actor.organization") })
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /**
+     * Linking a club this device holds no session as saves the organization's side and says the club's is owed, offering Sign in as the
+     * club, instead of failing the save (clubs/organization-accounts).
+     */
+    @Test
+    fun aClubThisDeviceCantWriteAsIsOwedNotFailed() = runTest {
+        presenterTestOf(presenter()) {
+            awaitUntil { it.content.hasLoaded }.eventSink(OrganizationSettingsEvent.Declare)
+            awaitUntil { it.declared }.eventSink(OrganizationSettingsEvent.ClubChanged(SessionTestFixture.CLUB.value))
+            awaitUntil { it.club == SessionTestFixture.CLUB.value && it.canSave }.eventSink(OrganizationSettingsEvent.Save)
+            val saved = awaitUntil { it.stored && !it.saving && it.clubNotices.isNotEmpty() }
+            assertNull(saved.error, "the organization's side saved")
+            assertEquals(SessionTestFixture.CLUB, stored()?.club)
+            val notice = saved.clubNotices.single()
+            assertEquals(SessionTestFixture.CLUB.value, notice.club)
+            assertTrue(notice.linking)
+            assertEquals(OrganizationClubNotice.Reason.NoSession, notice.reason)
+            assertTrue(notice.offersSignIn)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /**
+     * With a session as the club whose write fails (the fake group host serves no club profile), the organization's side still saves and
+     * the notice offers Try again, which writes the club's side once more.
+     */
+    @Test
+    fun aClubWriteThatFailsOffersTryAgain() = runTest {
+        val make = presenter()
+        fixture.actAsClub()
+        presenterTestOf(make) {
+            awaitUntil { it.content.hasLoaded }.eventSink(OrganizationSettingsEvent.Declare)
+            awaitUntil { it.declared }.eventSink(OrganizationSettingsEvent.ClubChanged(SessionTestFixture.CLUB.value))
+            awaitUntil { it.club == SessionTestFixture.CLUB.value && it.canSave }.eventSink(OrganizationSettingsEvent.Save)
+            val saved = awaitUntil { it.stored && !it.saving && it.clubNotices.isNotEmpty() }
+            assertNull(saved.error, "the organization's side saved")
+            val notice = saved.clubNotices.single()
+            assertEquals(OrganizationClubNotice.Reason.Failed, notice.reason)
+            assertTrue(notice.offersRetry)
+            assertFalse(notice.offersSignIn)
+            assertEquals("action_retry", (notice.action as AppText.Named).name)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** Ending the organization while its club can't be written as says the club still names it. */
+    @Test
+    fun undeclaringOwesTheClubsStop() = runTest {
+        fixture.organizationRecord =
+            """{"${'$'}type":"app.activitytracker.actor.organization","kind":"landManager","club":"${SessionTestFixture.CLUB.value}",""" +
+                """"createdAt":"2026-01-01T00:00:00Z"}"""
+        presenterTestOf(presenter()) {
+            awaitUntil { it.content.hasLoaded && it.stored }.eventSink(OrganizationSettingsEvent.Undeclare)
+            awaitUntil { it.confirmingUndeclare }.eventSink(OrganizationSettingsEvent.ConfirmUndeclare)
+            val ended = awaitUntil { !it.declared && !it.saving && it.clubNotices.isNotEmpty() }
+            assertNull(fixture.organizationRecord)
+            val notice = ended.clubNotices.single()
+            assertFalse(notice.linking)
+            assertEquals(OrganizationClubNotice.Reason.NoSession, notice.reason)
             cancelAndIgnoreRemainingEvents()
         }
     }

@@ -39,7 +39,10 @@ object OrganizationSettingsSamples {
                 if (content.data.declared) declared().copy(content = content) else OrganizationSettingsState(content = content)
             }
 
-    /** Beyond [all]: not an organization yet, one with no club chosen, no clubs to choose, a failed save, and asking before stopping. */
+    /**
+     * Beyond [all]: not an organization yet, one with no club chosen, no clubs to choose, a failed save, asking before stopping, and after
+     * a save whose clubs' own profiles didn't follow: the chosen club needing a sign-in as it and the club left still naming it.
+     */
     val variants: Map<String, OrganizationSettingsState>
         get() =
             mapOf(
@@ -48,5 +51,24 @@ object OrganizationSettingsSamples {
                 "noClubs" to declared(load.copy(clubs = persistentListOf())).copy(club = null),
                 "saveFailed" to declared().copy(error = UiError(UiError.Kind.SaveOrganization, DataError.Network)),
                 "confirmingUndeclare" to declared().copy(confirmingUndeclare = true),
+                "clubOwed" to
+                    declared()
+                        .copy(
+                            clubNotices =
+                                persistentListOf(
+                                    OrganizationClubNotice(
+                                        "did:plc:lonepeak",
+                                        "Lone Peak Runners",
+                                        linking = false,
+                                        reason = OrganizationClubNotice.Reason.Failed,
+                                    ),
+                                    OrganizationClubNotice(
+                                        "did:plc:slcoparkstrails",
+                                        "SLCo Parks Trails",
+                                        linking = true,
+                                        reason = OrganizationClubNotice.Reason.NoSession,
+                                    ),
+                                ),
+                        ),
             )
 }

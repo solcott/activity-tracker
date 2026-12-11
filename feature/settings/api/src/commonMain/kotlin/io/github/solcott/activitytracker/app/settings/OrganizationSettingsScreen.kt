@@ -27,6 +27,68 @@ import kotlinx.collections.immutable.toImmutableList
 /** A club the athlete owns or administers, which the organization may name as the club that posts its trail updates. */
 @Immutable data class OrganizationClubChoice(val did: String, val name: String, val avatar: String? = null)
 
+/**
+ * A club whose own profile didn't follow a save (clubs/organization-accounts): the link counts only once both sides name each other, and
+ * the club's side is written as the club, which needs a session as it on this device. [linking] is whether its profile should name this
+ * organization (the club chosen) or stop naming it (the club left, or the organization ended). One sign-in runs at a time, so only the
+ * first notice needing one offers it ([signInHere]).
+ */
+@Immutable
+data class OrganizationClubNotice(
+    val club: String,
+    val name: String,
+    val linking: Boolean,
+    val reason: OrganizationClubNotice.Reason,
+    /** Whether this is the club a sign-in is for now: one at a time, the first that needs it. */
+    val signInHere: Boolean = true,
+) {
+    enum class Reason {
+        /** This device holds no session as the club: Sign in as the club, then the page writes it. */
+        NoSession,
+
+        /** The club has no profile to name the organization in. */
+        NoProfile,
+
+        /** The write failed: Try again. */
+        Failed,
+    }
+
+    /** What the notice says. */
+    val text: AppText
+        get() =
+            when (reason) {
+                Reason.NoProfile -> AppText.named("org_settings_club_no_profile", AppText.written(name))
+                else ->
+                    AppText.named(if (linking) "org_settings_club_owed_link" else "org_settings_club_owed_unlink", AppText.written(name))
+            }
+
+    /** Why it's owed and what fixes it, under [text]; null for a club with no profile, which nothing here fixes. */
+    val help: AppText?
+        get() =
+            when (reason) {
+                Reason.NoSession -> AppText.named("org_settings_club_owed_sign_in")
+                Reason.Failed -> AppText.named("org_settings_club_owed_failed")
+                Reason.NoProfile -> null
+            }
+
+    /** Whether the notice offers Sign in as the club. */
+    val offersSignIn: Boolean
+        get() = reason == Reason.NoSession && signInHere
+
+    /** Whether the notice offers Try again. */
+    val offersRetry: Boolean
+        get() = reason == Reason.Failed
+
+    /** The notice's button: Sign in as the club or Try again; null when it has none. */
+    val action: AppText?
+        get() =
+            when (reason) {
+                Reason.NoSession -> AppText.named("club_sign_in_as").takeIf { signInHere }
+                Reason.Failed -> AppText.named("action_retry")
+                Reason.NoProfile -> null
+            }
+}
+
 /** What the page loads: whether the account declares itself an organization, and the clubs it may link. */
 @Immutable
 data class OrganizationSettingsLoad(
@@ -52,6 +114,10 @@ data class OrganizationSettingsState(
     val error: UiError? = null,
     /** Set while Stop being an organization asks first. */
     val confirmingUndeclare: Boolean = false,
+    /** The clubs whose own profiles didn't follow the last save, each with what fixes it. */
+    val clubNotices: ImmutableList<OrganizationClubNotice> = persistentListOf(),
+    /** Set while the browser signs in as a club for a notice. */
+    val signingInAsClub: Boolean = false,
     val eventSink: (OrganizationSettingsEvent) -> Unit = {},
 ) : CircuitUiState {
     /** The clubs the athlete may link, typed for Swift (dev/ios-swift-interop). */
@@ -107,6 +173,12 @@ sealed interface OrganizationSettingsEvent {
     data object ConfirmUndeclare : OrganizationSettingsEvent
 
     data object DismissUndeclare : OrganizationSettingsEvent
+
+    /** Signs in as a notice's club (`OrganizationClubNotice.offersSignIn`), then writes its side. */
+    data class SignInAsClub(val club: String) : OrganizationSettingsEvent
+
+    /** Writes a notice's club's side again (`OrganizationClubNotice.offersRetry`). */
+    data class RetryClub(val club: String) : OrganizationSettingsEvent
 }
 
 /** What Settings → Organization says. */
