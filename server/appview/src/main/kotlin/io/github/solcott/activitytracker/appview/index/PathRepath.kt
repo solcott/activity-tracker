@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.appview.db.PathMembers
 import io.github.solcott.activitytracker.appview.db.PathRepaths
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.ops.drainBatches
+import io.github.solcott.activitytracker.appview.segments.UriLocks
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
@@ -27,22 +28,34 @@ internal fun JdbcTransaction.pathsNaming(segments: List<String>): Map<String, Se
         .mapValues { it.value.toSet() }
 
 /**
- * Works out again the paths of the segments [PathRepaths] lists, [batch] at a time, each batch in its own transaction, removing them as it
- * goes, until none is left (segments/segment-paths): a migration lists every run segment once, so this runs once and resumes where it
- * stopped. Logs and returns how many it repathed.
+ * Works out again the paths of the segments [PathRepaths] lists, [batch] at a time, each batch in its own transaction under [locks] for its
+ * segments, removing them as it goes, until none is left (segments/segment-paths): a migration lists every run segment once, so this runs
+ * once and resumes where it stopped. The locks keep a batch from interleaving with Jetstream indexing one of its segments, which rewrites
+ * the same `path_segments` rows. Logs and returns how many it repathed.
  */
-internal suspend fun repathPending(db: Database, batch: Int = REPATH_BATCH): Int =
+internal suspend fun repathPending(db: Database, locks: UriLocks = NO_LOCKS, batch: Int = REPATH_BATCH): Int =
     drainBatches(batch) {
-            db.tx {
-                val pending =
-                    PathRepaths.select(PathRepaths.segmentUri).orderBy(PathRepaths.segmentUri).limit(batch).map {
-                        it[PathRepaths.segmentUri]
-                    }
-                repathSegments(pending.toSet())
-                if (pending.isNotEmpty()) PathRepaths.deleteWhere { segmentUri inList pending }
-                pending.size
+            val pending = db.tx {
+                PathRepaths.select(PathRepaths.segmentUri).orderBy(PathRepaths.segmentUri).limit(batch).map {
+                    it[PathRepaths.segmentUri]
+                }
             }
+            if (pending.isNotEmpty()) {
+                locks.on(pending) {
+                    db.tx {
+                        repathSegments(pending.toSet())
+                        PathRepaths.deleteWhere { segmentUri inList pending }
+                    }
+                }
+            }
+            pending.size
         }
         .also { if (it > 0) log.info("Worked out the paths of {} segments again", it) }
+
+/** No locks: for tests, where nothing indexes alongside. */
+private val NO_LOCKS =
+    object : UriLocks {
+        override suspend fun <T> on(uris: Collection<String>, block: suspend () -> T): T = block()
+    }
 
 private const val REPATH_BATCH = 500

@@ -342,7 +342,7 @@ private fun Application.startWorkers(supervisor: WorkerSupervisor, lock: Deferre
         }
         // Segments are put on their paths once again under the rules for named segments and excused features (segments/segment-paths).
         supervisor.oneOff(WorkerNames.PATH_REPATH) {
-            repathPending(db)
+            repathPending(db, indexer.recordLocks)
             it.success()
         }
         // Activities indexed before club stats get their club sport and their athletes' totals (clubs/club-stats); indexing keeps them

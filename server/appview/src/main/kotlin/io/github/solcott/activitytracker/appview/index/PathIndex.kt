@@ -179,12 +179,16 @@ private fun JdbcTransaction.segmentsIn(cells: Collection<Long>): Set<String> =
  * segment in it lies on those [PathOverlap] picks among them (a lift on none).
  */
 internal fun JdbcTransaction.repathSegments(uris: Set<String>) {
-    for (chunk in uris.chunked(IN_LIST_CHUNK)) {
-        PathSegments.deleteWhere { segmentUri inList chunk }
+    // In URI order, each segment's row locked before its paths are rewritten: two transactions repathing one segment (a path's indexing,
+    // a segment's, the path-repath one-off) then take turns, and the second deletes what the first inserted instead of colliding with it.
+    for (chunk in uris.sorted().chunked(IN_LIST_CHUNK)) {
         val segments =
             Segments.select(Segments.uri, Segments.authorDid, Segments.kind, Segments.sport, Segments.line)
                 .where { (Segments.uri inList chunk) and (Segments.kind eq SegmentKind.RUN) }
+                .orderBy(Segments.uri)
+                .forUpdate()
                 .toList()
+        PathSegments.deleteWhere { segmentUri inList chunk }
         // Each segment is tested only against the paths sharing one of its own cells, as [repathSegment] tests one: a batch spread over
         // a region would otherwise test every segment against every path in it.
         val cellsOf =
@@ -221,6 +225,8 @@ internal fun JdbcTransaction.repathSegments(uris: Set<String>) {
  */
 @Suppress("LongParameterList") // The segment as indexed.
 internal fun JdbcTransaction.repathSegment(uri: String, author: String, kind: String, sport: String, line: List<GeoPoint>) {
+    // Its row locked first, as [repathSegments] locks them, so a concurrent repath of it waits rather than colliding.
+    Segments.select(Segments.uri).where { Segments.uri eq uri }.forUpdate().toList()
     PathSegments.deleteWhere { segmentUri eq uri }
     if (kind != SegmentKind.RUN) return
     val near = candidatesIn(SegmentCells.cellsOf(line))
