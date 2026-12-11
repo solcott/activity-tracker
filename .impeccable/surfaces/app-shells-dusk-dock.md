@@ -53,3 +53,13 @@ Sketch: `.impeccable/mocks/decision/android-shell-bar-details.html` (not committ
 - **The pill moves as Material's own (3A):** the old one fades as the new one grows in place.
 - **The tablet rail is Expressive's 96dp collapsed rail with a 56dp Add (4B).**
 - **The rail carries no week (5A):** the card at the feed's top is the week.
+
+## iOS round (ios-shell-dock, 2026-12-11)
+Sketch: `.impeccable/mocks/decision/ios-shell-dock-details.html` (not committed). Verdict:
+- **No folded form (1 removed):** the tab bar doesn't minimize on scroll, so the accessory never folds inline; it stays the full pill.
+- **Recording: time, distance and Pause (2B),** Music's mini-player pattern; a tap elsewhere opens Record.
+- **Before iOS 26 no pill (3B):** Add stays in the feed's navigation bar and the week is the card's alone.
+- **The accessory is the feed's (4B):** it shows on Feed only. (While a recording runs it shows on every tab, as a mini player does: the recording isn't the feed's.)
+- **iPad's Your clubs rows carry unread discussion counts (5B).**
+- **iPad's sidebar opens with an Add activity row (6B),** beside the accessory on Feed.
+- **The sidebar and Settings' split follow the content's width (7A):** no new rule.

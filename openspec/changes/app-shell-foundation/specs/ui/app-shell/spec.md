@@ -62,7 +62,7 @@ A screen reader SHALL read the Your week card as one element: the week's dates, 
 - **THEN** it reads "Your week, Dec 8 to 14: 1 hour 10 minutes, 8.7 miles, 2 activities. Active Monday and Wednesday."
 
 ### Requirement: Add is the shell's action
-Each shell SHALL offer Add beside its navigation on every tab, offering Record where the device can record, Manual activity and Import a file, in that order; desktop and the web have no Record. A choice SHALL open its screen on the current tab's stack. While its shell offers Add, the feed SHALL NOT draw an Add of its own, nor Android's Record button.
+Android's and desktop's shells SHALL offer Add beside their navigation on every tab, and iOS's where its shell places it (the feed's accessory, the iPad sidebar), offering Record where the device can record, Manual activity and Import a file, in that order; desktop and the web have no Record. A choice SHALL open its screen on the current tab's stack. While its shell offers Add, the feed SHALL NOT draw an Add of its own, nor Android's Record button.
 
 #### Scenario: Add from Clubs
 - **WHEN** the athlete, on a club's page, chooses Add then Manual activity
