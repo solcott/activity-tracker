@@ -200,6 +200,8 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.GoalHistorySummary
       - io.github.solcott.activitytracker.lexicon.app.GoalKind
       - io.github.solcott.activitytracker.lexicon.app.GoalMeasure
+      - io.github.solcott.activitytracker.lexicon.app.GoalMet
+      - io.github.solcott.activitytracker.lexicon.app.GoalMetBy
       - io.github.solcott.activitytracker.lexicon.app.GoalOutcome
       - io.github.solcott.activitytracker.lexicon.app.GoalPause
       - io.github.solcott.activitytracker.lexicon.app.GoalPeriodView

@@ -46,7 +46,19 @@
           "description": "The dates in the period with an activity that counted. Served to the goal's athlete only.",
           "items": { "type": "string", "maxLength": 10 }
         },
-        "eventTime": { "type": "integer", "description": "For a met event, the elapsed seconds of the activity that met it." }
+        "eventTime": { "type": "integer", "description": "For a met event, the elapsed seconds of the activity that met it." },
+        "metBy": { "type": "ref", "ref": "#metBy", "description": "For a met period of a goal with sayWhenMet, the activity that shows its mark (goals/goal-met-marks). Served to the goal's athlete only." }
+      }
+    },
+    "metBy": {
+      "type": "object",
+      "description": "The activity a met period's mark shows on.",
+      "required": ["uri", "startedOn"],
+      "properties": {
+        "uri": { "type": "string", "format": "at-uri" },
+        "title": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "The activity's title, when it has one." },
+        "sport": { "type": "string", "maxLength": 16, "description": "Its club sport (app.activitytracker.club.getClubStats#sport values)." },
+        "startedOn": { "type": "string", "maxLength": 10, "description": "Its local start date." }
       }
     },
     "dayValue": {

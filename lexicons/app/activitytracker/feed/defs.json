@@ -69,11 +69,27 @@
           "items": { "type": "ref", "ref": "app.activitytracker.moderation.defs#label" },
           "description": "Labels on the activity, which apply to each of its photos too; the author's account labels are on author. Absent when there are none."
         },
+        "goalsMet": {
+          "type": "array",
+          "maxLength": 16,
+          "description": "The goals this activity met whose athlete chose to say so (goals/goal-met-marks), one per distinct kind, measure and period. Served with the activity to every viewer it is served to, whatever the goals' own visibility. Absent when there are none.",
+          "items": { "type": "ref", "ref": "#goalMet" }
+        },
         "sharedFrom": {
           "type": "ref",
           "ref": "#sharedFrom",
           "description": "Present when this is another app's space.for-my.activity record from the athlete's repo (feed/formy-activities), shown because none of the athlete's own activities is the same workout. Then uri is that record's AT-URI, record holds only what the shared record holds (startedAt the start of its day in UTC when it gives only the day, sharedFrom.dateOnly, and elapsedTime its moving time, or 0, when it gives none), and the view has no likes, comments, details, gear, group, recordings or members. Served only to clients that send the shared-activities feature header."
         }
+      }
+    },
+    "goalMet": {
+      "type": "object",
+      "description": "A goal an activity met, named only by its kind, measure and period: never its name, sports, target, progress, dates or URI. Clients read it as \"Weekly distance goal met\".",
+      "required": ["kind"],
+      "properties": {
+        "kind": { "type": "string", "maxLength": 32, "knownValues": ["volume", "sessions", "event"] },
+        "measure": { "type": "string", "maxLength": 32, "knownValues": ["distance", "movingTime", "elevationGain"], "description": "A volume goal's measure. Absent for other kinds." },
+        "every": { "type": "string", "maxLength": 16, "knownValues": ["week", "month", "year"], "description": "How often it repeats. Absent for a one-span goal or an event." }
       }
     },
     "sharedFrom": {

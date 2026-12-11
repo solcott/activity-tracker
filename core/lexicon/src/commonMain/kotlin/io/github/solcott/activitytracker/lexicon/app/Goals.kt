@@ -110,6 +110,22 @@ data class GoalDay(val value: Long, val activities: Int)
 /** An activity on an event's date that may meet it: its meters and elapsed seconds. */
 data class GoalEventTry(val distance: Long?, val elapsed: Long?)
 
+/** An activity counted toward a period (goals/goal-met-marks): its [key] (its AT-URI) and what it adds, in meters, seconds or 1. */
+data class GoalStep(val key: String, val amount: Long)
+
+/**
+ * The activity a met period's mark goes on (goals/goal-met-marks): the first of [steps], in start order, whose running total reaches
+ * [target], or null when the total never does.
+ */
+fun goalCrossing(steps: List<GoalStep>, target: Int): String? {
+    var total = 0L
+    for (step in steps) {
+        total += step.amount.coerceAtLeast(0)
+        if (total >= target) return step.key
+    }
+    return null
+}
+
 /**
  * A goal's progress for one viewer (goals/goal-progress), derived from [days], the totals of the activities that count for that viewer by
  * local start date (paused days included: they're taken out here), and for an event [tries], the activities of its sport on its date.

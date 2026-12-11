@@ -1896,6 +1896,10 @@
       "kotlin": "GoalHistorySummary",
       "reason": "Named for the goal it belongs to."
     },
+    "app.activitytracker.goal.defs#metBy": {
+      "kotlin": "GoalMetBy",
+      "reason": "Named for the goal it belongs to; MetBy alone says nothing in the shared package."
+    },
     "app.activitytracker.goal.defs#periodView": {
       "kotlin": "GoalPeriodView",
       "reason": "Named for the goal it belongs to.",
@@ -1920,7 +1924,9 @@
           "constants": "GoalEvery",
           "reason": "How often a goal repeats, named for what it is."
         }
-      }
+      },
+      "keepUnknownFields": true,
+      "reason": "Keeps the fields a newer client adds, so editing, pausing or skipping a goal here drops nothing (goals/goal-met-marks)."
     },
     "app.activitytracker.goal.goal#event": {
       "kotlin": "GoalEvent",

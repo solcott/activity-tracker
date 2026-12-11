@@ -11,7 +11,9 @@ import io.github.solcott.activitytracker.lexicon.app.GoalPause
 import io.github.solcott.activitytracker.lexicon.app.GoalProgress
 import io.github.solcott.activitytracker.lexicon.app.GoalRecord
 import io.github.solcott.activitytracker.lexicon.app.GoalState
+import io.github.solcott.activitytracker.lexicon.app.GoalStep
 import io.github.solcott.activitytracker.lexicon.app.GoalTarget
+import io.github.solcott.activitytracker.lexicon.app.goalCrossing
 import io.github.solcott.activitytracker.lexicon.app.goalPeriodStart
 import io.github.solcott.activitytracker.lexicon.app.known
 import kotlin.test.Test
@@ -198,5 +200,29 @@ class GoalProgressTest {
     fun historyPreviewTotalsTheLastWeeks() {
         val days = km("2026-11-30" to 36_000, "2026-11-24" to 41_000)
         assertEquals(listOf(41_000, 36_000), GoalProgress.history(GoalEvery.WEEK, day("2026-12-09"), 2, days))
+    }
+
+    @Test
+    fun theRunThatCrossedTheLineCarriesTheMark() {
+        val week = listOf(GoalStep("mon", 15_000), GoalStep("wed", 15_000), GoalStep("fri", 12_000))
+        assertEquals("fri", goalCrossing(week, 40_000))
+    }
+
+    @Test
+    fun anEarlierRunMovesTheMark() {
+        val week = listOf(GoalStep("mon", 15_000), GoalStep("tue", 20_000), GoalStep("wed", 15_000), GoalStep("fri", 12_000))
+        assertEquals("wed", goalCrossing(week, 40_000))
+    }
+
+    @Test
+    fun aSessionsGoalIsMetByItsLastSession() {
+        val week = listOf(GoalStep("a", 1), GoalStep("b", 1), GoalStep("c", 1), GoalStep("d", 1))
+        assertEquals("c", goalCrossing(week, 3))
+    }
+
+    @Test
+    fun aPeriodNeverMetMarksNothing() {
+        assertNull(goalCrossing(listOf(GoalStep("mon", 15_000), GoalStep("wed", 12_000)), 40_000))
+        assertNull(goalCrossing(emptyList(), 1))
     }
 }
