@@ -13,8 +13,8 @@
           "kind": {
             "type": "string",
             "maxLength": 32,
-            "knownValues": ["volume", "sessions", "event"],
-            "description": "What the goal counts: a total of measure (volume), a number of activities (sessions), or a dated event. Readers list a kind they don't know as a goal from a newer version, with no progress, and keep it when they rewrite the record."
+            "knownValues": ["volume", "sessions", "event", "mark"],
+            "description": "What the goal counts: a total of measure (volume), a number of activities (sessions), a dated event, or a best to reach (mark, goals/goal-marks). Readers list a kind they don't know as a goal from a newer version, with no progress, and keep it when they rewrite the record."
           },
           "name": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "The event's name, such as Salt Lake Marathon. Optional for other kinds, whose name readers build from their fields." },
           "sports": {
@@ -36,11 +36,12 @@
             "description": "How often a volume or sessions goal repeats: calendar weeks from Monday, months or years. Absent: it covers one span, from start to end."
           },
           "start": { "type": "string", "maxLength": 10, "description": "The first date it counts. For a repeating goal, the period holding it is its first." },
-          "end": { "type": "string", "maxLength": 10, "description": "The last date a one-span goal counts. Absent on a repeating goal." },
+          "end": { "type": "string", "maxLength": 10, "description": "The last date a one-span goal counts, and a mark's date to reach it by. Absent on a repeating goal, and on a mark with no such date." },
+          "mark": { "type": "ref", "ref": "#mark", "description": "A mark goal's subject: what it measures and on what." },
           "targets": {
             "type": "array",
             "maxLength": 100,
-            "description": "The target and the changes to it, oldest first. A period counts against the latest target whose from is on or before the period's first date (else the first target), so a changed target applies from its period on. Meters, seconds or activities, by kind and measure.",
+            "description": "The target and the changes to it, oldest first. A period counts against the latest target whose from is on or before the period's first date (else the first target), so a changed target applies from its period on. A mark counts its whole span against the latest target. Meters, seconds, activities or watts, by kind, measure and subject.",
             "items": { "type": "ref", "ref": "#target" }
           },
           "event": { "type": "ref", "ref": "#event", "description": "An event goal's date, distance and target time." },
@@ -56,10 +57,24 @@
             "description": "The first dates of the repeating goal's periods the athlete skipped: counted as neither met nor missed.",
             "items": { "type": "string", "maxLength": 10 }
           },
-          "sayWhenMet": { "type": "boolean", "description": "Whether each met period of a volume, sessions or event goal marks the activity that met it (goals/goal-met-marks): the first, in start order, whose running total reached the target. The mark names only the kind, measure and period, and is served with the activity to whoever may see it (app.activitytracker.feed.defs#goalMet). Absent or false: off. Writers set it only when true." },
+          "sayWhenMet": { "type": "boolean", "description": "Whether each met period of a volume, sessions or event goal, or a segmentTime or distanceTime mark, marks the activity that met it (goals/goal-met-marks): the first, in start order, whose running total reached the target. The mark names only the kind, measure and period, and is served with the activity to whoever may see it (app.activitytracker.feed.defs#goalMet). Absent or false: off. Writers set it only when true." },
           "endedAt": { "type": "string", "format": "datetime", "description": "When the athlete ended it. Absent: it is current." },
           "createdAt": { "type": "string", "format": "datetime" }
         }
+      }
+    },
+    "mark": {
+      "type": "object",
+      "required": ["subject"],
+      "properties": {
+        "subject": {
+          "type": "string",
+          "maxLength": 32,
+          "knownValues": ["segmentTime", "ftp", "distanceTime"],
+          "description": "What the mark measures: the seconds of an effort on segment (segmentTime), the watts of an FTP for cycling or no sport (ftp), or a run's fastest elapsed seconds over distance (distanceTime). Readers list a subject they don't know as a goal from a newer version, with no value, and keep it when they rewrite the record."
+        },
+        "segment": { "type": "ref", "ref": "com.atproto.repo.strongRef", "description": "A segmentTime mark's app.activitytracker.feed.segment." },
+        "distance": { "type": "integer", "minimum": 1, "description": "A distanceTime mark's meters: one of 400, 1000, 1609, 5000, 10000, 21098 or 42195." }
       }
     },
     "target": {
@@ -67,7 +82,7 @@
       "required": ["from", "value"],
       "properties": {
         "from": { "type": "string", "maxLength": 10, "description": "The date it applies from." },
-        "value": { "type": "integer", "minimum": 1, "description": "Meters, seconds or activities." }
+        "value": { "type": "integer", "minimum": 1, "description": "Meters, seconds, activities or watts." }
       }
     },
     "event": {

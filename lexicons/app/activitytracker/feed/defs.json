@@ -89,12 +89,22 @@
     },
     "goalMet": {
       "type": "object",
-      "description": "A goal an activity met, named only by its kind, measure and period: never its name, sports, target, progress, dates or URI. Clients read it as \"Weekly distance goal met\".",
+      "description": "A goal an activity met, named only by its kind, measure and period, or a mark's subject: never its name, sports, target, progress, dates, segment, distance or URI. Clients read it as \"Weekly distance goal met\" or \"Segment time goal met\".",
       "required": ["kind"],
       "properties": {
-        "kind": { "type": "string", "maxLength": 32, "knownValues": ["volume", "sessions", "event"] },
+        "kind": { "type": "string", "maxLength": 32, "knownValues": ["volume", "sessions", "event", "mark"] },
         "measure": { "type": "string", "maxLength": 32, "knownValues": ["distance", "movingTime", "elevationGain"], "description": "A volume goal's measure. Absent for other kinds." },
+        "subject": { "type": "string", "maxLength": 32, "knownValues": ["segmentTime", "distanceTime"], "description": "A mark's subject. Absent for other kinds." },
         "every": { "type": "string", "maxLength": 16, "knownValues": ["week", "month", "year"], "description": "How often it repeats. Absent for a one-span goal or an event." }
+      }
+    },
+    "bestEffort": {
+      "type": "object",
+      "description": "An activity's fastest elapsed time over one standard distance.",
+      "required": ["distance", "seconds"],
+      "properties": {
+        "distance": { "type": "integer", "minimum": 1, "description": "Meters: 400, 1000, 1609, 5000, 10000, 21098 or 42195." },
+        "seconds": { "type": "integer", "minimum": 1 }
       }
     },
     "sharedFrom": {

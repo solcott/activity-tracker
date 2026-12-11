@@ -27,6 +27,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.ActorGearItem
       - io.github.solcott.activitytracker.lexicon.app.AspectRatio
       - io.github.solcott.activitytracker.lexicon.app.AthleteSpaceType
+      - io.github.solcott.activitytracker.lexicon.app.BestEffort
       - io.github.solcott.activitytracker.lexicon.app.BlockRecord
       - io.github.solcott.activitytracker.lexicon.app.BlockSource
       - io.github.solcott.activitytracker.lexicon.app.Boundary
@@ -174,6 +175,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.GetHandoffs
       - io.github.solcott.activitytracker.lexicon.app.GetImportBatch
       - io.github.solcott.activitytracker.lexicon.app.GetLikes
+      - io.github.solcott.activitytracker.lexicon.app.GetMarkPreview
       - io.github.solcott.activitytracker.lexicon.app.GetMembers
       - io.github.solcott.activitytracker.lexicon.app.GetModerationRole
       - io.github.solcott.activitytracker.lexicon.app.GetMutes
@@ -202,11 +204,13 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.GetTrailPhotos
       - io.github.solcott.activitytracker.lexicon.app.GetTrailReports
       - io.github.solcott.activitytracker.lexicon.app.GetUpcomingEvents
+      - io.github.solcott.activitytracker.lexicon.app.GoalAttempt
       - io.github.solcott.activitytracker.lexicon.app.GoalDayValue
       - io.github.solcott.activitytracker.lexicon.app.GoalEvent
       - io.github.solcott.activitytracker.lexicon.app.GoalEvery
       - io.github.solcott.activitytracker.lexicon.app.GoalHistorySummary
       - io.github.solcott.activitytracker.lexicon.app.GoalKind
+      - io.github.solcott.activitytracker.lexicon.app.GoalMark
       - io.github.solcott.activitytracker.lexicon.app.GoalMeasure
       - io.github.solcott.activitytracker.lexicon.app.GoalMet
       - io.github.solcott.activitytracker.lexicon.app.GoalMetBy
@@ -242,6 +246,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.Length
       - io.github.solcott.activitytracker.lexicon.app.LikeRecord
       - io.github.solcott.activitytracker.lexicon.app.Location
+      - io.github.solcott.activitytracker.lexicon.app.MarkSubject
       - io.github.solcott.activitytracker.lexicon.app.MayorEntry
       - io.github.solcott.activitytracker.lexicon.app.MayorPeriod
       - io.github.solcott.activitytracker.lexicon.app.MemberView
@@ -311,6 +316,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.SegmentCandidate
       - io.github.solcott.activitytracker.lexicon.app.SegmentCandidateCheck
       - io.github.solcott.activitytracker.lexicon.app.SegmentCandidateRejection
+      - io.github.solcott.activitytracker.lexicon.app.SegmentChoice
       - io.github.solcott.activitytracker.lexicon.app.SegmentClimbs
       - io.github.solcott.activitytracker.lexicon.app.SegmentElevationSource
       - io.github.solcott.activitytracker.lexicon.app.SegmentKind

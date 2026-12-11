@@ -198,6 +198,15 @@ object DetailCategory {
                 { it.lapSpeeds != null },
             ),
             SummaryField(
+                "bestEfforts",
+                SPEED,
+                { it.bestEfforts != null },
+                { it.copy(bestEfforts = null) },
+                { d, r -> d.copy(bestEfforts = r.bestEfforts) },
+                { r, d -> d.bestEfforts?.let { r.copy(bestEfforts = it) } ?: r },
+                { it.bestEfforts != null },
+            ),
+            SummaryField(
                 "depthProfile",
                 DIVE,
                 { it.depthProfile != null },

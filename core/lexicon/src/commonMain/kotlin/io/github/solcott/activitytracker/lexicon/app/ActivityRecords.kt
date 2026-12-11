@@ -12,6 +12,13 @@ import io.github.solcott.activitytracker.lexicon.graphemeEnds
 val ActivityRecord.Companion.MAX_PREVIEW: Int
     get() = ActivityRecord.MAX_LAP_SPEEDS
 
+/**
+ * The standard distances an activity's [ActivityRecord.bestEfforts] cover and a distance time goal names, in meters (goals/goal-marks): 400
+ * m, 1 km, 1 mile, 5 km, 10 km, half marathon and marathon.
+ */
+val ActivityRecord.Companion.BEST_EFFORT_DISTANCES: List<Int>
+    get() = listOf(400, 1_000, 1_609, 5_000, 10_000, 21_098, 42_195)
+
 /** Minutes east of UTC: UTC−12:00 to UTC+14:00, the lexicon's `minimum` for [ActivityRecord.utcOffset]. */
 val ActivityRecord.Companion.MIN_UTC_OFFSET: Int
     get() = -720

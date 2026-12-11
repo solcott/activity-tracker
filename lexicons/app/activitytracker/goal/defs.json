@@ -33,7 +33,7 @@
       "properties": {
         "start": { "type": "string", "maxLength": 10 },
         "end": { "type": "string", "maxLength": 10 },
-        "target": { "type": "integer", "description": "The target this period counts against: meters, seconds or activities. For an event, its distance (0 without one)." },
+        "target": { "type": "integer", "description": "The target this period counts against: meters, seconds, activities or watts. For an event, its distance (0 without one)." },
         "value": { "type": "integer", "description": "What the period counted for the viewer: only activities and detail categories the viewer may see." },
         "outcome": {
           "type": "string",
@@ -47,7 +47,17 @@
           "items": { "type": "string", "maxLength": 10 }
         },
         "eventTime": { "type": "integer", "description": "For a met event, the elapsed seconds of the activity that met it." },
-        "metBy": { "type": "ref", "ref": "#metBy", "description": "For a met period of a goal with sayWhenMet, the activity that shows its mark (goals/goal-met-marks). Served to the goal's athlete only." }
+        "metBy": { "type": "ref", "ref": "#metBy", "description": "For a met period of a goal with sayWhenMet, the activity that shows its mark (goals/goal-met-marks). Served to the goal's athlete only." },
+        "attempts": { "type": "array", "maxLength": 200, "items": { "type": "ref", "ref": "#attempt" }, "description": "For a mark, the attempts counted for the viewer since its start, oldest first, at most the 200 latest: only efforts, FTP entries and runs the viewer may see (goals/goal-marks). value is the best (fastest, or the latest FTP), 0 with none." }
+      }
+    },
+    "attempt": {
+      "type": "object",
+      "description": "One attempt at a mark: the date and the seconds or watts. Never the activity it came from.",
+      "required": ["day", "value"],
+      "properties": {
+        "day": { "type": "string", "maxLength": 10 },
+        "value": { "type": "integer", "minimum": 0 }
       }
     },
     "metBy": {

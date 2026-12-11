@@ -1,0 +1,40 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.goal.getMarkPreview",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "For the new goal form's mark fields (goals/goals-page): the viewer's own best for a mark subject over all their attempts, and the segments they have efforts on, most recent first. Counts all the viewer's own efforts, FTP entries and runs. Requires auth; served for the viewer alone.",
+      "parameters": {
+        "type": "params",
+        "required": ["subject"],
+        "properties": {
+          "subject": { "type": "string", "maxLength": 32, "knownValues": ["segmentTime", "ftp", "distanceTime"] },
+          "segment": { "type": "string", "format": "at-uri", "description": "A segmentTime mark's segment." },
+          "distance": { "type": "integer", "minimum": 1, "description": "A distanceTime mark's meters." }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["segments"],
+          "properties": {
+            "best": { "type": "integer", "minimum": 0, "description": "The viewer's best: fastest seconds, or the latest FTP in watts. Absent with no attempt, or for a segmentTime without segment." },
+            "segments": { "type": "array", "maxLength": 50, "items": { "type": "ref", "ref": "#segmentChoice" }, "description": "The segments the viewer has efforts on, most recent effort first, at most 50." }
+          }
+        }
+      }
+    },
+    "segmentChoice": {
+      "type": "object",
+      "required": ["uri", "cid", "name"],
+      "properties": {
+        "uri": { "type": "string", "format": "at-uri" },
+        "cid": { "type": "string", "format": "cid" },
+        "name": { "type": "string", "description": "The segment's current name." },
+        "sport": { "type": "string", "maxLength": 32 }
+      }
+    }
+  }
+}

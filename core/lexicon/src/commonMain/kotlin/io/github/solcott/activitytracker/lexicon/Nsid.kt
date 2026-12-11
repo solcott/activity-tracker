@@ -160,7 +160,10 @@ object Nsid {
     const val NAMESPACE = "app.activitytracker"
 
     const val ACTOR_PROFILE = ProfileRecord.TYPE
-    /** A record kept only in an athlete's tier space ([SPACE_ATHLETE]), so it never reaches the firehose and isn't indexed. */
+    /**
+     * A record kept only in an athlete's tier space ([SPACE_ATHLETE]), so it never reaches the firehose; the AppView indexes its FTP
+     * entries alone from each tier, for mark goals (goals/goal-marks).
+     */
     const val ACTOR_PRIVATE_DETAILS = PrivateDetailsRecord.TYPE
     /**
      * A record kept only in an athlete's `self` tier space ([SPACE_ATHLETE]): the visibilities new activities start with. Never indexed.

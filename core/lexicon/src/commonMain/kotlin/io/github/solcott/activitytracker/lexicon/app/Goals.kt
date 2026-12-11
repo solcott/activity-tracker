@@ -34,8 +34,22 @@ val GoalRecord.known: Boolean
             GoalKind.VOLUME -> measure in GoalMeasure.all && !targets.isNullOrEmpty() && hasPeriods
             GoalKind.SESSIONS -> !targets.isNullOrEmpty() && hasPeriods
             GoalKind.EVENT -> goalDate(event?.date) != null
+            GoalKind.MARK -> !targets.isNullOrEmpty() && mark?.known == true
             else -> false
         }
+
+/** Whether a mark's subject is one this version counts, with what it needs: a segment, or one of the standard distances. */
+val GoalMark.known: Boolean
+    get() =
+        when (subject) {
+            MarkSubject.SEGMENT_TIME -> segment != null
+            MarkSubject.FTP -> true
+            MarkSubject.DISTANCE_TIME -> distance in ActivityRecord.BEST_EFFORT_DISTANCES
+            else -> false
+        }
+
+/** Whether a mark of [subject] is reached by going under its target (a time) rather than over it (an FTP). */
+fun markLowerIsBetter(subject: String?): Boolean = subject != MarkSubject.FTP
 
 private val GoalRecord.hasPeriods: Boolean
     get() =
@@ -110,6 +124,12 @@ data class GoalDay(val value: Long, val activities: Int)
 /** An activity on an event's date that may meet it: its meters and elapsed seconds. */
 data class GoalEventTry(val distance: Long?, val elapsed: Long?)
 
+/**
+ * One attempt at a mark (goals/goal-marks): its local [day], its [value] (seconds of an effort or a run's best, or an FTP's watts) and the
+ * AT-URI of the activity it came from ([key]; none for an FTP entry). Attempts on one day keep the order they're given in.
+ */
+data class MarkAttempt(val day: LocalDate, val value: Long, val key: String? = null)
+
 /** An activity counted toward a period (goals/goal-met-marks): its [key] (its AT-URI) and what it adds, in meters, seconds or 1. */
 data class GoalStep(val key: String, val amount: Long)
 
@@ -136,6 +156,7 @@ class GoalProgress(
     val today: LocalDate,
     private val days: Map<LocalDate, GoalDay>,
     private val tries: List<GoalEventTry> = emptyList(),
+    private val attempts: List<MarkAttempt> = emptyList(),
 ) {
     /** Whether the goal counts today: upcoming before its start, paused on a paused date, ended once ended or past its end. */
     val state: String
@@ -213,7 +234,7 @@ class GoalProgress(
     /** A one-span goal of a week or more: its running total by day from its start to today (or its end), else null. */
     val series: List<GoalDayValue>?
         get() {
-            if (goal.repeats || goal.kind == GoalKind.EVENT || !goal.known) return null
+            if (goal.repeats || goal.kind in DATED_KINDS || !goal.known) return null
             val start = goalDate(goal.start) ?: return null
             val end = goalDate(goal.end) ?: return null
             if (start.daysUntil(end) < WEEK_DAYS) return null
@@ -234,6 +255,7 @@ class GoalProgress(
     private fun derive(): List<GoalPeriodView> =
         when {
             goal.kind == GoalKind.EVENT -> listOf(eventPeriod())
+            goal.kind == GoalKind.MARK -> listOf(markPeriod())
             goal.repeats -> repeatingPeriods()
             else -> listOf(spanPeriod())
         }
@@ -317,9 +339,57 @@ class GoalProgress(
         )
     }
 
+    /** A mark's attempts that count: from its start to its date to reach it by (or ending) and today, oldest first. */
+    private val markAttempts: List<MarkAttempt> by lazy {
+        val last = listOfNotNull(today, goalDate(goal.end), goal.endedOn).min()
+        attempts.filter { it.day >= goal.firstDay && it.day <= last }.sortedBy { it.day }
+    }
+
+    /** The first attempt that reached a mark's target, or null while none has (goals/goal-marks, goals/goal-met-marks). */
+    val markMetBy: MarkAttempt?
+        get() {
+            if (goal.kind != GoalKind.MARK || !goal.known) return null
+            val target = goal.targets.orEmpty().lastOrNull()?.value ?: return null
+            val lower = markLowerIsBetter(goal.mark?.subject)
+            return markAttempts.firstOrNull { if (lower) it.value <= target else it.value >= target }
+        }
+
+    /** A mark as one period over its span: its best (the fastest time, or the latest FTP) against its latest target, and its attempts. */
+    private fun markPeriod(): GoalPeriodView {
+        val start = goal.firstDay
+        val end = goalDate(goal.end)
+        val target = goal.targets.orEmpty().last().value
+        val counted = markAttempts
+        val best =
+            when {
+                counted.isEmpty() -> 0L
+                markLowerIsBetter(goal.mark?.subject) -> counted.minOf { it.value }
+                else -> counted.last().value
+            }
+        val outcome =
+            when {
+                markMetBy != null -> GoalOutcome.MET
+                start > today -> GoalOutcome.UPCOMING
+                goal.endedOn != null || (end != null && end < today) -> GoalOutcome.MISSED
+                else -> GoalOutcome.IN_PROGRESS
+            }
+        return GoalPeriodView(
+            start = start.toString(),
+            end = (end ?: maxOf(start, today)).toString(),
+            target = target,
+            value = best.clampToInt(),
+            outcome = outcome,
+            attempts =
+                counted.takeLast(GoalPeriodView.MAX_ATTEMPTS).map { GoalAttempt(day = it.day.toString(), value = it.value.clampToInt()) },
+        )
+    }
+
     companion object {
         private const val PER_MILLE = 1000
         private const val WEEK_DAYS = 6
+
+        /** Kinds dated by one day or a deadline, which never chart a running total by day. */
+        private val DATED_KINDS = setOf(GoalKind.EVENT, GoalKind.MARK)
 
         /**
          * What a repeating goal of the viewer's own would have counted in each of the [count] periods before the one holding [today],

@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityDetailsRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.BestEffort
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.DetailsView
 import io.github.solcott.activitytracker.lexicon.app.GetActivityStreams
@@ -163,6 +164,18 @@ class DetailCategoryTest {
         val follower = effectiveRecord(stored, listOf(details.getValue(Visibility.FOLLOWERS)))
         assertEquals(listOf(3_300L, 3_400L), follower.lapSpeeds)
         assertNull(follower.depthProfile)
+    }
+
+    @Test
+    fun bestEffortsGoWithANarrowerPaceAndSpeed() {
+        val run = RIDE.copy(bestEfforts = listOf(BestEffort(distance = 5_000, seconds = 1_290)))
+        val categories = DetailCategory.all.associateWith { Visibility.PUBLIC } + (DetailCategory.SPEED to Visibility.SELF)
+        assertNull(DetailCategory.recordFor(run, Visibility.PUBLIC, categories).bestEfforts)
+        val details = DetailCategory.detailsFor(run, URI, Visibility.PUBLIC, categories)
+        assertEquals(listOf(BestEffort(distance = 5_000, seconds = 1_290)), details.getValue(Visibility.SELF).bestEfforts)
+        // Kept with the activity when Pace/Speed is as wide as it.
+        val public = DetailCategory.all.associateWith { Visibility.PUBLIC }
+        assertEquals(run.bestEfforts, DetailCategory.recordFor(run, Visibility.PUBLIC, public).bestEfforts)
     }
 
     @Test

@@ -46,6 +46,12 @@
             "items": { "type": "integer", "minimum": 0 },
             "description": "Millimeters per second: the laps' speeds, as on app.activitytracker.feed.activity, when the speed category is narrower than the activity."
           },
+          "bestEfforts": {
+            "type": "array",
+            "maxLength": 7,
+            "items": { "type": "ref", "ref": "app.activitytracker.feed.defs#bestEffort" },
+            "description": "The fastest elapsed seconds over each standard distance the activity covers (400 m, 1 km, 1 mile, 5 km, 10 km, half marathon, marathon), for distance time goals (goals/goal-marks). The client works it out from the distance and time streams when it records, imports, combines or trims. Its detail category is speed."
+          },
           "depthProfile": {
             "type": "array",
             "maxLength": 60,

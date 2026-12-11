@@ -87,14 +87,21 @@ class MirrorCheck(
             is LexType.Record -> {
                 compareObject(id, type.record, serializer.descriptor, typed = true)
                 checkRecordType(id, type, serializer)
-                if (override?.keepUnknownFields == true) {
-                    if (kotlin.memberProperties.any { it.name == UNKNOWN_FIELDS }) used += "$id:keepUnknownFields"
-                    else finding(id, null, "overridden to keep unknown fields, but ${kotlin.qualifiedName} has no $UNKNOWN_FIELDS")
-                }
+                checkKeepsUnknown(id, override, kotlin)
             }
-            is LexType.Obj -> compareObject(id, type, serializer.descriptor, typed = true)
+            is LexType.Obj -> {
+                compareObject(id, type, serializer.descriptor, typed = true)
+                checkKeepsUnknown(id, override, kotlin)
+            }
             else -> Unit
         }
+    }
+
+    /** A record or object overridden to keep unknown fields must have them (a goal's `#mark` keeps a newer client's, goals/goal-marks). */
+    private fun checkKeepsUnknown(id: DefId, override: DefOverride?, kotlin: KClass<*>) {
+        if (override?.keepUnknownFields != true) return
+        if (kotlin.memberProperties.any { it.name == UNKNOWN_FIELDS }) used += "$id:keepUnknownFields"
+        else finding(id, null, "overridden to keep unknown fields, but ${kotlin.qualifiedName} has no $UNKNOWN_FIELDS")
     }
 
     private fun byConvention(id: DefId, type: LexType): KClass<*>? =

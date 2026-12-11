@@ -108,6 +108,12 @@
             "items": { "type": "integer", "minimum": 0 },
             "description": "Millimeters per second: each active lap's average speed, in order (rest laps left out), at most 60, for the feed card's splits (feed/feed-cards). The client writes it from the activity's laps. Its detail category is speed."
           },
+          "bestEfforts": {
+            "type": "array",
+            "maxLength": 7,
+            "items": { "type": "ref", "ref": "app.activitytracker.feed.defs#bestEffort" },
+            "description": "The fastest elapsed seconds over each standard distance the activity covers (400 m, 1 km, 1 mile, 5 km, 10 km, half marathon, marathon), for distance time goals (goals/goal-marks). The client works it out from the distance and time streams when it records, imports, combines or trims. Its detail category is speed."
+          },
           "depthProfile": {
             "type": "array",
             "maxLength": 60,

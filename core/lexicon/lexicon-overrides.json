@@ -2004,6 +2004,10 @@
       "kotlin": "GearMount",
       "reason": "Named for the gear it holds, as every gear type is."
     },
+    "app.activitytracker.goal.defs#attempt": {
+      "kotlin": "GoalAttempt",
+      "reason": "Named for the goal it belongs to; Attempt alone says nothing in the shared package."
+    },
     "app.activitytracker.goal.defs#dayValue": {
       "kotlin": "GoalDayValue",
       "reason": "Named for the goal it belongs to; DayValue alone says nothing in the shared package."
@@ -2055,6 +2059,17 @@
     "app.activitytracker.goal.goal#event": {
       "kotlin": "GoalEvent",
       "reason": "Named for the goal it belongs to; Event alone clashes with other namespaces' events."
+    },
+    "app.activitytracker.goal.goal#mark": {
+      "kotlin": "GoalMark",
+      "reason": "Named for the goal it belongs to; Mark alone says nothing in the shared package. Keeps the fields a newer client adds to a mark, so editing one here drops nothing (goals/goal-marks).",
+      "fields": {
+        "subject": {
+          "constants": "MarkSubject",
+          "reason": "A mark's subjects, named for what they are."
+        }
+      },
+      "keepUnknownFields": true
     },
     "app.activitytracker.goal.goal#pause": {
       "kotlin": "GoalPause",

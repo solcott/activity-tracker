@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.lexicon
 import io.github.solcott.activitytracker.lexicon.app.ActivityDefaultsRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityDetailsRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
+import io.github.solcott.activitytracker.lexicon.app.BestEffort
 import io.github.solcott.activitytracker.lexicon.app.CardPreview
 import io.github.solcott.activitytracker.lexicon.app.DefaultVisibilities
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
@@ -82,6 +83,7 @@ class DetailRecordsSerializationTest {
                 calories = 700,
                 lapSpeeds = listOf(3_300, 3_400),
                 depthProfile = listOf(0, 1_200, 0),
+                bestEfforts = listOf(BestEffort(distance = 1_000, seconds = 230)),
             )
         val json = AtJson.encodeToJsonElement(ActivityDetailsRecord.serializer(), record).jsonObject
         assertEquals(Nsid.FEED_ACTIVITY_DETAILS, json["\$type"]?.jsonPrimitive?.content)
