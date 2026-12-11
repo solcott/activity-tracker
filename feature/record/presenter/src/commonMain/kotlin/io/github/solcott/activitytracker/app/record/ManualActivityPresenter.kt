@@ -8,6 +8,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
+import io.github.solcott.activitytracker.activityfile.TimeZones
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.edit.ActivityTextLimits
@@ -21,6 +22,7 @@ import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.units.DistanceFieldValue
 import io.github.solcott.activitytracker.data.units.UnitConversions
+import io.github.solcott.activitytracker.data.units.UnitFactors.SECONDS_PER_MINUTE
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.data.units.parseDecimal
@@ -30,6 +32,8 @@ import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.collections.immutable.toImmutableSet
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.offsetAt
 
 @CircuitInject(ManualActivityScreen::class, SessionScope::class)
 @Composable
@@ -123,14 +127,19 @@ private fun manualDraft(
     temperature: CharSequence,
     units: UnitSystem,
     clock: Clock,
-): ActivityDraft =
-    ActivityDraft(
+    zone: TimeZone = TimeZones.device(),
+): ActivityDraft {
+    val startedAt = clock.now() - minutes.minutes
+    return ActivityDraft(
         type = type,
         title = title.toString().ifBlank { null },
         description = null,
-        startedAt = clock.now() - minutes.minutes,
+        startedAt = startedAt,
+        // The device's offset at the start, so the AppView dates it by the athlete's day rather than UTC's, as a recording is.
+        utcOffsetMinutes = zone.offsetAt(startedAt).totalSeconds / SECONDS_PER_MINUTE,
         elapsed = minutes.minutes,
         movingSeconds = (minutes * 60).toLong(),
         distanceMeters = DistanceFieldValue.parse(distance.toString(), units),
         avgTemperatureCelsius = parseDecimal(temperature.toString())?.let { UnitConversions.fromTemperatureUnit(it, units) },
     )
+}

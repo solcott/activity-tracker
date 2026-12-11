@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import com.slack.circuit.test.FakeNavigator
+import io.github.solcott.activitytracker.activityfile.TimeZones
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.record.ActivityTypeEvent
 import io.github.solcott.activitytracker.app.record.ManualActivityEvent
@@ -31,6 +32,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.offsetAt
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
@@ -77,6 +79,17 @@ class ManualActivityPresenterTest {
     fun descriptionIsSavedTrimmed() = runTest {
         val record = saveWithDescription("  Easy spin along the river.\n")
         assertEquals("Easy spin along the river.", record.getValue("description").jsonPrimitive.content)
+    }
+
+    @Test
+    fun anEntryCarriesTheDevicesUtcOffsetAtItsStart() = runTest {
+        val record = saveWithDescription("")
+        val startedAt = Instant.parse(record.getValue("startedAt").jsonPrimitive.content)
+        // So the AppView dates an evening entry by the athlete's day, not UTC's.
+        assertEquals(
+            TimeZones.device().offsetAt(startedAt).totalSeconds / 60L,
+            record.getValue("utcOffset").jsonPrimitive.long,
+        )
     }
 
     @Test
