@@ -26,6 +26,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * The athlete's goals (goals/goal-records, goals/goal-pauses): written through the outbox where their visibility says, read from the
@@ -126,6 +127,31 @@ class GoalRepositoryTest {
         val stored = storedAt(Visibility.SELF)!!
         assertEquals(listOf("2026-12-07"), stored.skips)
         assertEquals(listOf(GoalPause(from = "2026-12-20")), stored.pauses)
+    }
+
+    @Test
+    fun sayWhenMetTurnsOnAndOffOnTheGoalAsStored() = runTest {
+        // A newer client added a field: turning the switch keeps it.
+        val withExtra = weekly.copy(unknownFields = JsonObject(mapOf("colour" to JsonPrimitive("teal"))))
+        store(Visibility.FOLLOWERS, withExtra)
+        val repository = goals()
+        repository.setSayWhenMet(view(Visibility.FOLLOWERS), on = true)
+        send()
+        assertEquals(withExtra.copy(sayWhenMet = true), storedAt(Visibility.FOLLOWERS))
+        assertEquals(JsonPrimitive("teal"), pds.stored.getValue(Visibility.FOLLOWERS).getValue("${Nsid.GOAL_GOAL}/$rkey")["colour"])
+
+        repository.setSayWhenMet(view(Visibility.FOLLOWERS), on = false)
+        send()
+        assertNull(storedAt(Visibility.FOLLOWERS)!!.sayWhenMet, "off writes nothing")
+        assertEquals(setOf(Visibility.FOLLOWERS), pds.placesOf(Nsid.GOAL_GOAL, rkey))
+    }
+
+    @Test
+    fun anEditedGoalKeepsItsSwitch() = runTest {
+        store(Visibility.SELF)
+        goals().edit(view(Visibility.SELF), weekly.copy(name = "Run more", sayWhenMet = true))
+        send()
+        assertEquals(true, storedAt(Visibility.SELF)!!.sayWhenMet)
     }
 
     @Test

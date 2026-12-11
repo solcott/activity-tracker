@@ -52,6 +52,9 @@ sealed interface GoalChange {
     /** Counting again from [on]; the pause's note goes. */
     @Serializable @SerialName("resume") data class Resume(val on: String) : GoalChange
 
+    /** Say when it's met turned [on] or off (goals/goal-met-marks). */
+    @Serializable @SerialName("sayWhenMet") data class SayWhenMet(val on: Boolean) : GoalChange
+
     /** Ended at [at]: it stops counting new periods and keeps its history. */
     @Serializable @SerialName("end") data class End(val at: Instant) : GoalChange
 
@@ -75,6 +78,7 @@ fun GoalChange.applyTo(record: GoalRecord): GoalRecord? =
         is GoalChange.Skip -> goalDate(period)?.let { if (undo) record.unskipping(it) else record.skipping(it) } ?: record
         is GoalChange.Pause -> goalDate(from)?.let { record.pausing(it, goalDate(until)) } ?: record
         is GoalChange.Resume -> goalDate(on)?.let { record.resuming(it) } ?: record
+        is GoalChange.SayWhenMet -> record.copy(sayWhenMet = on.takeIf { it })
         is GoalChange.End -> record.copy(endedAt = record.endedAt ?: at)
         GoalChange.Delete -> null
         GoalChange.Move -> record

@@ -175,6 +175,9 @@ class GoalRepository(private val clients: SessionClients, private val clock: Clo
     }
 
     /** Counts [goal] again from [on] (today by default). */
+    /** Turns Say when it's met [on] or off for [goal] (goals/goal-met-marks); the AppView marks or unmarks its past periods too. */
+    suspend fun setSayWhenMet(goal: GoalView, on: Boolean) = change(goal, GoalChange.SayWhenMet(on))
+
     suspend fun resume(goal: GoalView, on: LocalDate = today()) = change(goal, GoalChange.Resume(on.toString()))
 
     /** Ends [goal] now: it keeps its history and stops counting new periods. */
