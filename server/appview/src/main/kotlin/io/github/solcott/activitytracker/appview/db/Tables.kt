@@ -553,6 +553,11 @@ object Paths : BoxedLineTable("paths") {
     /** Its record's `trail` (segments/trail-attributes), AtJson-encoded and cleaned; null when nothing is known. */
     val trail = text("trail").nullable()
     /**
+     * Its record's credits for pieces of [lines] from other sources (segments/segment-paths), AtJson-encoded, only those naming pieces
+     * [lines] holds and none an earlier one names; null when none.
+     */
+    val credits = text("credits").nullable()
+    /**
      * Whether terrain covered every piece of [lines] when last sampled (segments/path-profile); false until then, and when a piece wasn't
      * covered, so tiles added later are tried again.
      */

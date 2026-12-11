@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetPath
 import io.github.solcott.activitytracker.lexicon.app.GetPaths
 import io.github.solcott.activitytracker.lexicon.app.GetSegment
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentLines
+import io.github.solcott.activitytracker.lexicon.app.PathCredit
 import io.github.solcott.activitytracker.lexicon.app.PathOneWay
 import io.github.solcott.activitytracker.lexicon.app.SearchPathNames
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
@@ -120,6 +121,56 @@ class SegmentPathsTest : SegmentTestBase() {
         assertEquals(emptyList(), client.pathsOf("3ka"))
         assertEquals(emptyList(), client.xrpcOk(GetPaths.method, mapOf("uris" to pathUri("anns", bob))).paths)
         assertEquals("NotFound", client.xrpcError(GetPath.method, mapOf("uri" to pathUri("river")), viewer = carol))
+    }
+
+    /** A path of Ann's and Hogback whose record holds [credits], JSON. */
+    private fun creditedPath(credits: String) = pathJson(anns, hogback).dropLast(1) + ",\"credits\":$credits}"
+
+    private fun usfs(vararg pieces: Int) =
+        """{"pieces":${pieces.joinToString(",", "[", "]")},"source":"agency","license":"PDDL-1.0","attribution":"USDA Forest Service"}"""
+
+    @Test
+    fun aPathsCreditsAreServedInItsView() = testApplication {
+        application { appView(config, db, verifier) }
+        commit(importer, Nsid.FEED_PATH, "anns", creditedPath("[${usfs(1)}]"))
+        val view = client.xrpcOk(GetPath.method, mapOf("uri" to pathUri("anns")), viewer = carol).path
+        assertEquals(
+            listOf(PathCredit(listOf(1), source = "agency", license = "PDDL-1.0", attribution = "USDA Forest Service")),
+            view.credits,
+        )
+        assertEquals("osm", view.source, "the path's own credit stays its own")
+        assertEquals(view.credits, client.xrpcOk(GetPaths.method, mapOf("uris" to pathUri("anns"))).paths.single().credits)
+    }
+
+    @Test
+    fun aCreditForAPieceThePathLacksIsDroppedAlone() = testApplication {
+        application { appView(config, db, verifier) }
+        commit(importer, Nsid.FEED_PATH, "anns", creditedPath("[${usfs(5)},${usfs(1)},${usfs(1)},${usfs(0, 0)}]"))
+        val view = client.xrpcOk(GetPath.method, mapOf("uri" to pathUri("anns")), viewer = carol).path
+        assertEquals(listOf(listOf(1)), view.credits?.map { it.pieces }, "piece 5 doesn't exist, piece 1 is credited once, 0 twice in one")
+        assertEquals(2, view.lines.size, "the path itself is indexed")
+    }
+
+    @Test
+    fun aCreditWithAnOverlongAttributionKeepsItsSource() = testApplication {
+        application { appView(config, db, verifier) }
+        val long = """{"pieces":[1],"source":"agency","license":"PDDL-1.0","attribution":"${"x".repeat(1_200)}"}"""
+        commit(importer, Nsid.FEED_PATH, "anns", creditedPath("[$long]"))
+        val credit = client.xrpcOk(GetPath.method, mapOf("uri" to pathUri("anns")), viewer = carol).path.credits?.single()
+        assertEquals(PathCredit(listOf(1), source = "agency", license = "PDDL-1.0"), credit)
+    }
+
+    @Test
+    fun aRewriteReplacesThePathsCredits() = testApplication {
+        application { appView(config, db, verifier) }
+        commit(importer, Nsid.FEED_PATH, "anns", creditedPath("[${usfs(1)}]"))
+        commit(importer, Nsid.FEED_PATH, "anns", pathJson(anns, hogback))
+        assertNull(client.xrpcOk(GetPath.method, mapOf("uri" to pathUri("anns")), viewer = carol).path.credits, "a record without credits")
+        commit(importer, Nsid.FEED_PATH, "anns", creditedPath("[${usfs(0)}]"))
+        assertEquals(
+            listOf(listOf(0)),
+            client.xrpcOk(GetPath.method, mapOf("uri" to pathUri("anns")), viewer = carol).path.credits?.map { it.pieces },
+        )
     }
 
     @Test

@@ -23,6 +23,7 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.MAX_PIECE_CHARS
 import io.github.solcott.activitytracker.lexicon.app.OfficialFeatures
+import io.github.solcott.activitytracker.lexicon.app.PathCredit
 import io.github.solcott.activitytracker.lexicon.app.PathKind
 import io.github.solcott.activitytracker.lexicon.app.PathRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
@@ -32,6 +33,7 @@ import io.github.solcott.activitytracker.location.PathOverlap
 import io.github.solcott.activitytracker.location.SegmentCells
 import io.github.solcott.activitytracker.location.SegmentGeometry
 import kotlin.math.roundToLong
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonObject
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
@@ -89,6 +91,7 @@ internal fun JdbcTransaction.upsertPath(
         it[Paths.attribution] = attribution
         it[Paths.sports] = sports
         it[Paths.trail] = TrailAttributesSanitizer.encoded(record.trail)
+        it[credits] = PathCredits.encoded(record.credits, pieces.size)
         it[indexedAt] = now
         Paths.media.write(it, record.description?.let(::validDescription), record.photo?.let(::validPhoto))
     }
@@ -239,3 +242,34 @@ internal fun JdbcTransaction.unpathSegments(uris: List<String>) {
 /** A [Paths.lines] value as its pieces; a piece that no longer decodes is left out. */
 internal fun piecesOf(lines: String): List<List<GeoPoint>> =
     lines.split('\n').mapNotNull { SegmentGeometry.decodePolyline(it)?.takeIf { p -> p.size >= 2 } }
+
+/** A path's credits for pieces from other sources (segments/segment-paths), as [Paths.credits] stores them. */
+internal object PathCredits {
+    private val serializer = ListSerializer(PathCredit.serializer())
+
+    /**
+     * [credits] cleaned for a path of [pieces] line pieces: each kept only when every piece it names is one of them and no earlier credit
+     * names it, its licence bounded and its attribution dropped when out of bounds, as the path's own; encoded, or null when none is left.
+     */
+    fun encoded(credits: List<PathCredit>?, pieces: Int): String? {
+        val named = mutableSetOf<Int>()
+        val kept =
+            credits.orEmpty().mapNotNull { credit ->
+                val own = credit.pieces.toSet()
+                val valid = own.isNotEmpty() && own.size == credit.pieces.size && own.all { it in 0 until pieces && it !in named }
+                if (!valid) return@mapNotNull null
+                named += own
+                credit.copy(
+                    source = credit.source.take(MAX_TOKEN_LENGTH),
+                    license = credit.license.take(MAX_TOKEN_LENGTH),
+                    // Kept without an attribution that doesn't fit, as the path's own is, so its pieces stay credited to their source.
+                    attribution = runCatching { validAttribution(credit.attribution) }.getOrNull(),
+                )
+            }
+        return kept.ifEmpty { null }?.let { AtJson.encodeToString(serializer, it) }
+    }
+
+    /** The credits [encoded] stored; empty for none, or for a value that no longer reads. */
+    fun decoded(stored: String?): List<PathCredit> =
+        stored?.let { runCatching { AtJson.decodeFromString(serializer, it) }.getOrNull() }.orEmpty()
+}
