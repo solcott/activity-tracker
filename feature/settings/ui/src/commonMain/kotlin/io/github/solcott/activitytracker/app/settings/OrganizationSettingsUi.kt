@@ -3,7 +3,6 @@ package io.github.solcott.activitytracker.app.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,19 +15,23 @@ import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.text.ExplanationText
-import io.github.solcott.activitytracker.app.ui.ListScreen
+import io.github.solcott.activitytracker.app.ui.ChangesSaveBar
+import io.github.solcott.activitytracker.app.ui.DiscardChangesDialog
+import io.github.solcott.activitytracker.app.ui.EditFormScaffold
+import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppDestructiveButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
+import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
-import io.github.solcott.activitytracker.app.ui.errorItem
+import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_cancel
@@ -38,42 +41,35 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Settings → Organization (clubs/organization-accounts): what an organization is, then Make this account an organization or its card of
- * kind and club strips with About and Contact, the note that it's public, Save, and Stop being an organization.
+ * kind and club strips, any club notices under it, About and Contact with the note that they're public, and Stop being an organization in a
+ * card of its own at the end. Save is in [ChangesSaveBar] naming what changed (DESIGN.md "Save bar"); Back asks before dropping changes.
  */
 @CircuitInject(OrganizationSettingsScreen::class, SessionScope::class)
 @Composable
 fun OrganizationSettingsUi(state: OrganizationSettingsState, modifier: Modifier = Modifier) {
     val retry = { state.eventSink(OrganizationSettingsEvent.Retry) }
     val texts = OrganizationSettingsTexts
-    ListScreen(
+    EditFormScaffold(
         title = texts.title.string(),
         onBack = { state.eventSink(OrganizationSettingsEvent.Back) },
         content = state.content,
-        errorKind = UiError.Kind.LoadOrganization,
+        loadError = UiError.Kind.LoadOrganization,
         onRetry = retry,
+        showsSaveBar = state.showsSaveBar,
+        saveBar = { inPane -> ChangesSaveBar(state, onSave = { state.eventSink(OrganizationSettingsEvent.Save) }, inPane = inPane) },
         modifier = modifier,
-    ) { _ ->
-        item(key = "refresh") { RefreshStatus(state.content, UiError.Kind.LoadOrganization, onRetry = retry) }
-        item(key = "intro") {
-            Text(
-                texts.intro.string(),
-                Modifier.padding(bottom = 12.dp),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        errorItem(state.error)
-        state.clubNotices.forEach { notice ->
-            item(key = "club-${notice.club}") { ClubNotice(notice, busy = state.signingInAsClub, onEvent = state.eventSink) }
-        }
+        sidePane = false,
+    ) {
+        RefreshStatus(state.content, UiError.Kind.LoadOrganization, onRetry = retry)
+        Text(texts.intro.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        state.error?.let { ErrorText(it) }
         if (!state.declared) {
-            item(key = "declare") {
-                AppButton({ state.eventSink(OrganizationSettingsEvent.Declare) }) { Text(texts.declare.string()) }
-            }
+            AppButton({ state.eventSink(OrganizationSettingsEvent.Declare) }) { Text(texts.declare.string()) }
         } else {
-            item(key = "form") { OrganizationForm(state) }
+            OrganizationForm(state)
         }
     }
+    DiscardChangesDialog(state)
     if (state.confirmingUndeclare) {
         AppAlertDialog(
             texts.undeclareTitle.string(),
@@ -98,7 +94,6 @@ private fun ClubNotice(notice: OrganizationClubNotice, busy: Boolean, onEvent: (
     val label = notice.action?.string()
     AppBanner(
         AppBannerTone.Info,
-        Modifier.padding(bottom = 12.dp),
         action =
             label?.let {
                 {
@@ -121,7 +116,10 @@ private fun ClubNotice(notice: OrganizationClubNotice, busy: Boolean, onEvent: (
     }
 }
 
-/** The kind and club strips, About and Contact, the public note, Save, and Stop being an organization while one is stored. */
+/**
+ * The kind and club strips, then the notices of clubs whose profiles didn't follow (beside the Club strip they're about), About and Contact
+ * with the public note, and Stop being an organization in its own card while one is stored.
+ */
 @Composable
 private fun OrganizationForm(state: OrganizationSettingsState) {
     val texts = OrganizationSettingsTexts
@@ -129,50 +127,47 @@ private fun OrganizationForm(state: OrganizationSettingsState) {
     fun toggle(strip: String) {
         open = if (open == strip) null else strip
     }
+    SettingsCard(null) {
+        ChoiceStrip(
+            texts.kindLabel.string(),
+            texts.kind(state.kind).string(),
+            texts.kindOptions,
+            state.kind,
+            enabled = !state.saving,
+            isOpen = open == "kind",
+            onToggle = { toggle("kind") },
+            onSelect = { state.eventSink(OrganizationSettingsEvent.KindChanged(it)) },
+        )
+        AppStripDivider()
+        ChoiceStrip(
+            texts.clubLabel.string(),
+            state.clubName.string(),
+            state.clubOptions,
+            state.clubKey,
+            enabled = !state.saving,
+            isOpen = open == "club",
+            onToggle = { toggle("club") },
+            onSelect = { state.eventSink(OrganizationSettingsEvent.ClubChanged(texts.clubOf(it))) },
+            note = if (state.clubs.isEmpty()) texts.noClubs else state.linkNote,
+            explanation = ExplanationText(texts.clubHelp),
+        )
+    }
+    state.clubNotices.forEach { notice -> ClubNotice(notice, busy = state.signingInAsClub, onEvent = state.eventSink) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SettingsCard(null) {
-            ChoiceStrip(
-                texts.kindLabel.string(),
-                texts.kind(state.kind).string(),
-                texts.kindOptions,
-                state.kind,
-                enabled = !state.saving,
-                isOpen = open == "kind",
-                onToggle = { toggle("kind") },
-                onSelect = { state.eventSink(OrganizationSettingsEvent.KindChanged(it)) },
-            )
-            AppStripDivider()
-            ChoiceStrip(
-                texts.clubLabel.string(),
-                state.clubName.string(),
-                state.clubOptions,
-                state.clubKey,
-                enabled = !state.saving,
-                isOpen = open == "club",
-                onToggle = { toggle("club") },
-                onSelect = { state.eventSink(OrganizationSettingsEvent.ClubChanged(texts.clubOf(it))) },
-                note = if (state.clubs.isEmpty()) texts.noClubs else state.linkNote,
-                explanation = ExplanationText(texts.clubHelp),
-            )
-        }
-        AppTextField(
-            state.about,
-            Modifier.fillMaxWidth(),
-            label = texts.about.string(),
-            enabled = !state.saving,
-        )
-        AppTextField(
-            state.contact,
-            Modifier.fillMaxWidth(),
-            label = texts.contact.string(),
-            enabled = !state.saving,
-        )
+        AppTextField(state.about, Modifier.fillMaxWidth(), label = texts.about.string(), enabled = !state.saving)
+        AppTextField(state.contact, Modifier.fillMaxWidth(), label = texts.contact.string(), enabled = !state.saving)
         AppSectionFooter(texts.publicNote.string())
-        AppButton({ state.eventSink(OrganizationSettingsEvent.Save) }, enabled = state.canSave) { Text(texts.save.string()) }
-        if (state.stored) {
-            AppDestructiveButton({ state.eventSink(OrganizationSettingsEvent.Undeclare) }, enabled = !state.saving) {
-                Text(texts.undeclare.string())
-            }
+    }
+    if (state.stored) {
+        AppStripCard {
+            AppListRow(
+                texts.undeclare.string(),
+                summary = texts.undeclareLine.string(),
+                onClick = { state.eventSink(OrganizationSettingsEvent.Undeclare) },
+                enabled = !state.saving,
+                placement = HighlightPlacement.Fill,
+                destructive = true,
+            )
         }
     }
 }

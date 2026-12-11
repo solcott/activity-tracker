@@ -9,9 +9,11 @@ import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.edit.rememberDiscardGuard
 import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.clubs.ClubSignIn
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -25,6 +27,8 @@ import io.github.solcott.activitytracker.lexicon.graphemeCount
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
 import io.github.solcott.uistate.circuit.produceRetainedContentState
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
 /** What the load read, kept to seed the form once and to know which club the record named before a save. */
@@ -39,6 +43,7 @@ fun OrganizationSettingsPresenter(
     signIn: ClubSignIn,
 ): OrganizationSettingsState {
     val reload = rememberReload()
+    val discard = rememberDiscardGuard(navigator)
     val flights = rememberSingleFlight()
     var error by rememberRetained { mutableStateOf<UiError?>(null) }
     var stored by rememberRetained { mutableStateOf<Stored?>(null) }
@@ -79,6 +84,7 @@ fun OrganizationSettingsPresenter(
             graphemeCount(contactText.trim()) <= OrganizationRecord.MAX_CONTACT_GRAPHEMES
     val saving = flights.isRunning(OrganizationSettingsEvent.Save) || flights.isRunning(OrganizationSettingsEvent.ConfirmUndeclare)
 
+    val changes = organizationChanges(stored?.record, declared, kind, club, aboutText.trim(), contactText.trim())
     val links = rememberOrganizationClubLinks(organizations.self, clubs, signIn, flights) { error = it }
 
     return OrganizationSettingsState(
@@ -92,12 +98,16 @@ fun OrganizationSettingsPresenter(
         textsFit = textsFit,
         saving = saving,
         error = error,
+        changes = changes,
+        confirmDiscard = discard.confirming,
         confirmingUndeclare = confirming,
         clubNotices = links.notices(content.data.clubs.associate { it.did to it.name }),
         signingInAsClub = links.busy,
     ) { event ->
         when (event) {
-            OrganizationSettingsEvent.Back -> navigator.pop()
+            OrganizationSettingsEvent.Back -> discard.back(changes.isNotEmpty(), saving = saving)
+            OrganizationSettingsEvent.Discard -> discard.discard()
+            OrganizationSettingsEvent.KeepEditing -> discard.keepEditing()
             OrganizationSettingsEvent.Retry -> reload.retry()
             OrganizationSettingsEvent.Declare -> declared = true
             is OrganizationSettingsEvent.KindChanged -> kind = event.kind
@@ -131,4 +141,27 @@ fun OrganizationSettingsPresenter(
             }
         }
     }
+}
+
+/**
+ * What the form changes from [record], by name in the form's order. With no record stored, a declared organization names its kind (saving
+ * it makes the organization) and each other field that isn't blank; undeclared, nothing.
+ */
+private fun organizationChanges(
+    record: OrganizationRecord?,
+    declared: Boolean,
+    kind: String,
+    club: String?,
+    about: String,
+    contact: String,
+): ImmutableList<AppText> {
+    if (!declared) return persistentListOf()
+    val texts = OrganizationSettingsTexts
+    return listOfNotNull(
+            texts.kindLabel.takeIf { record == null || record.kind != kind },
+            texts.clubLabel.takeIf { record?.club?.value != club },
+            texts.about.takeIf { record?.about.orEmpty().trim() != about },
+            texts.contact.takeIf { record?.contact.orEmpty().trim() != contact },
+        )
+        .toImmutableList()
 }

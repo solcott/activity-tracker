@@ -32,6 +32,14 @@ object OrganizationSettingsSamples {
             club = "did:plc:slcoparkstrails",
         )
 
+    private fun edited() =
+        declared()
+            .copy(
+                club = "did:plc:lonepeak",
+                contact = textFieldStateOf("parks@slco.gov"),
+                changes = persistentListOf(OrganizationSettingsTexts.clubLabel, OrganizationSettingsTexts.contact),
+            )
+
     val all: Map<String, OrganizationSettingsState>
         get() =
             contentSamples(OrganizationSettingsLoad(), load) { content ->
@@ -40,13 +48,16 @@ object OrganizationSettingsSamples {
             }
 
     /**
-     * Beyond [all]: not an organization yet, one with no club chosen, no clubs to choose, a failed save, asking before stopping, and after
-     * a save whose clubs' own profiles didn't follow: the chosen club needing a sign-in as it and the club left still naming it.
+     * Beyond [all]: not an organization yet, one with its contact and club changed (the save bar naming them), asking before dropping those
+     * changes, one with no club chosen, no clubs to choose, a failed save, asking before stopping, and after a save whose clubs' own
+     * profiles didn't follow: the chosen club needing a sign-in as it and the club left still naming it.
      */
     val variants: Map<String, OrganizationSettingsState>
         get() =
             mapOf(
                 "notDeclared" to OrganizationSettingsState(content = ContentStates.loaded(load.copy(declared = false))),
+                "edited" to edited(),
+                "confirmingDiscard" to edited().copy(confirmDiscard = true),
                 "noClubChosen" to declared().copy(club = null),
                 "noClubs" to declared(load.copy(clubs = persistentListOf())).copy(club = null),
                 "saveFailed" to declared().copy(error = UiError(UiError.Kind.SaveOrganization, DataError.Network)),

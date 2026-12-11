@@ -3,6 +3,9 @@ package io.github.solcott.activitytracker.app.settings
 import androidx.compose.runtime.Immutable
 import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.serialization.CircuitSerializable
+import io.github.solcott.activitytracker.app.ChangeTexts
+import io.github.solcott.activitytracker.app.DiscardsChanges
+import io.github.solcott.activitytracker.app.SavesChanges
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.ChoiceOption
@@ -13,14 +16,15 @@ import io.github.solcott.activitytracker.lexicon.app.OrganizationRecord
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import io.github.solcott.uistate.ContentState
+import io.github.solcott.uistate.hasLoaded
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
 /**
  * Settings → Organization (clubs/organization-accounts): whether this account is an organization, its kind, about and contact, and the club
- * whose staff post its trail updates. Saving writes the public `actor.organization` record through the outbox; Stop being an organization
- * deletes it.
+ * whose staff post its trail updates. Saving, from the save bar naming what changed (DESIGN.md "Save bar"), writes the public
+ * `actor.organization` record through the outbox; Stop being an organization deletes it. Back asks before dropping changes.
  */
 @CircuitSerializable(SessionScope::class) data object OrganizationSettingsScreen : SettingsPage
 
@@ -110,8 +114,15 @@ data class OrganizationSettingsState(
     val club: String? = null,
     /** Whether the about and contact fit, read in the presenter's composition so typing publishes it. */
     val textsFit: Boolean = true,
-    val saving: Boolean = false,
+    override val saving: Boolean = false,
     val error: UiError? = null,
+    /**
+     * What's unsaved, by name, in the form's order: the kind, the club, About and Contact that differ from the stored record. A record not
+     * yet stored names its kind, since saving it makes the organization.
+     */
+    val changes: ImmutableList<AppText> = persistentListOf(),
+    /** Asking whether to drop [changes] before leaving. */
+    override val confirmDiscard: Boolean = false,
     /** Set while Stop being an organization asks first. */
     val confirmingUndeclare: Boolean = false,
     /** The clubs whose own profiles didn't follow the last save, each with what fixes it. */
@@ -119,7 +130,23 @@ data class OrganizationSettingsState(
     /** Set while the browser signs in as a club for a notice. */
     val signingInAsClub: Boolean = false,
     val eventSink: (OrganizationSettingsEvent) -> Unit = {},
-) : CircuitUiState {
+) : CircuitUiState, SavesChanges, DiscardsChanges {
+    override fun back() = eventSink(OrganizationSettingsEvent.Back)
+
+    override fun discard() = eventSink(OrganizationSettingsEvent.Discard)
+
+    override fun keepEditing() = eventSink(OrganizationSettingsEvent.KeepEditing)
+
+    /** Whether the save bar shows: the account is an organization in the form and the stored record has loaded. */
+    val showsSaveBar: Boolean
+        get() = declared && content.hasLoaded
+
+    override val changesTitle: AppText
+        get() = ChangeTexts.title(changes.size)
+
+    override val changesLine: AppText
+        get() = ChangeTexts.line(changes)
+
     /** The clubs the athlete may link, typed for Swift (dev/ios-swift-interop). */
     val clubs: ImmutableList<OrganizationClubChoice>
         get() = content.data.clubs
@@ -147,13 +174,20 @@ data class OrganizationSettingsState(
     val linkNote: AppText?
         get() = OrganizationTexts.linkClub.takeIf { declared && club == null }
 
-    /** Whether Save is offered: an organization whose texts fit, nothing saving. */
-    val canSave: Boolean
-        get() = declared && textsFit && !saving
+    /** Whether Save can be pressed: the record has loaded, something changed, the texts fit, and nothing is saving. */
+    override val canSave: Boolean
+        get() = ChangeTexts.canSave(content.hasLoaded, changes.isNotEmpty(), declared && textsFit, saving)
 }
 
 sealed interface OrganizationSettingsEvent {
+    /** Leaves, or asks first ([OrganizationSettingsState.confirmDiscard]) when there are unsaved changes. */
     data object Back : OrganizationSettingsEvent
+
+    /** Leaves without saving, from the question. */
+    data object Discard : OrganizationSettingsEvent
+
+    /** Back to the form, from the question. */
+    data object KeepEditing : OrganizationSettingsEvent
 
     data object Retry : OrganizationSettingsEvent
 
@@ -193,8 +227,8 @@ object OrganizationSettingsTexts {
     val clubNone: AppText = AppText.named("org_settings_club_none")
     val clubHelp: AppText = AppText.named("org_settings_club_help")
     val noClubs: AppText = AppText.named("org_settings_no_clubs")
-    val save: AppText = AppText.named("org_settings_save")
     val undeclare: AppText = AppText.named("org_settings_undeclare")
+    val undeclareLine: AppText = AppText.named("org_settings_undeclare_line")
     val undeclareTitle: AppText = AppText.named("org_settings_undeclare_title")
     val undeclareBody: AppText = AppText.named("org_settings_undeclare_body")
     val undeclareConfirm: AppText = AppText.named("org_settings_undeclare_confirm")

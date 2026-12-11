@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.app.settings.OrganizationSettingsEvent
 import io.github.solcott.activitytracker.app.settings.OrganizationSettingsPresenter
 import io.github.solcott.activitytracker.app.settings.OrganizationSettingsScreen
 import io.github.solcott.activitytracker.app.settings.OrganizationSettingsState
+import io.github.solcott.activitytracker.app.settings.OrganizationSettingsTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.OrganizationTexts
 import io.github.solcott.activitytracker.lexicon.AtJson
@@ -67,6 +68,47 @@ class OrganizationSettingsPresenterTest {
             assertEquals("Salt Lake County Parks", record.about)
             assertEquals("trails@slco.gov", record.contact)
             assertNull(record.club)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /**
+     * The save bar names what differs from the stored record, in the form's order, and nothing once saved; Back with changes asks first,
+     * and Discard leaves.
+     */
+    @Test
+    fun theBarNamesChangesAndBackAsks() = runTest {
+        fixture.organizationRecord =
+            """{"${'$'}type":"app.activitytracker.actor.organization","kind":"landManager","createdAt":"2026-01-01T00:00:00Z","about":"Parks"}"""
+        val repos = fixture.repos()
+        val navigator = FakeNavigator(OrganizationSettingsScreen)
+        presenterTestOf({ OrganizationSettingsPresenter(navigator, repos.organizations, repos.clubs, repos.clubSignIn) }) {
+            val loaded = awaitUntil { it.content.hasLoaded && it.declared }
+            assertTrue(loaded.changes.isEmpty())
+            assertFalse(loaded.canSave, "nothing changed")
+            loaded.contact.edit { replace(0, length, "trails@slco.gov") }
+            loaded.eventSink(OrganizationSettingsEvent.KindChanged(OrganizationKind.TRAIL_ORGANIZATION))
+            val changed = awaitUntil { it.changes.size == 2 }
+            assertEquals(listOf(OrganizationSettingsTexts.kindLabel, OrganizationSettingsTexts.contact), changed.changes.toList())
+            assertTrue(changed.canSave)
+            changed.eventSink(OrganizationSettingsEvent.Back)
+            awaitUntil { it.confirmDiscard }.eventSink(OrganizationSettingsEvent.KeepEditing)
+            awaitUntil { !it.confirmDiscard }.eventSink(OrganizationSettingsEvent.Save)
+            awaitUntil { it.changes.isEmpty() && !it.saving && stored()?.contact == "trails@slco.gov" }
+                .eventSink(OrganizationSettingsEvent.Back)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** Declaring names the kind, since saving it makes the organization. */
+    @Test
+    fun declaringNamesTheKind() = runTest {
+        presenterTestOf(presenter()) {
+            awaitUntil { it.content.hasLoaded }.eventSink(OrganizationSettingsEvent.Declare)
+            val declared = awaitUntil { it.declared }
+            assertEquals(listOf(OrganizationSettingsTexts.kindLabel), declared.changes.toList())
+            assertTrue(declared.showsSaveBar)
             cancelAndIgnoreRemainingEvents()
         }
     }

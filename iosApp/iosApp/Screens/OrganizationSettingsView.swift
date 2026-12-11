@@ -1,8 +1,9 @@
 import SwiftUI
 
 /// Settings → Organization (clubs/organization-accounts), drawn from the states `OrganizationSettingsPresenter` publishes: what an
-/// organization is, then Make this account an organization or the kind and club strips with About and Contact, the note that it's
-/// public, Save, and Stop being an organization. The words and when each is offered are Kotlin's (`OrganizationSettingsTexts`,
+/// organization is, then Make this account an organization or the kind and club strips, any club notices beside them, About and Contact
+/// with the note that it's public, and Stop being an organization in a section of its own. Save is in a bottom `SaveBar` naming what
+/// changed, and leaving with changes asks first (`unsavedEditor`). The words and when each is offered are Kotlin's (`OrganizationSettingsTexts`,
 /// `OrganizationSettingsState`), shared with the Compose page.
 struct OrganizationSettingsView: View {
     let state: OrganizationSettingsState
@@ -18,10 +19,12 @@ struct OrganizationSettingsView: View {
     }
 
     var body: some View {
+        // Read so that each keystroke redraws the save bar, whose lines and condition read the Kotlin fields SwiftUI doesn't observe.
+        let _ = (about.text, contact.text)
         ContentStateView(state.content, errorKind: .LoadOrganization, retry: { send(OrganizationSettingsEvent.Retry.shared) }) {
-            form
+            form.saveBar(changes: state, shown: state.showsSaveBar) { send(OrganizationSettingsEvent.Save.shared) }
         }
-        .pageTitle(Text(OrganizationSettingsTexts.shared.title))
+        .unsavedEditor(title: Text(OrganizationSettingsTexts.shared.title), form: state)
         .alert(
             Text(OrganizationSettingsTexts.shared.undeclareTitle),
             isPresented: .shown(state.confirmingUndeclare) { send(OrganizationSettingsEvent.DismissUndeclare.shared) }
@@ -49,9 +52,6 @@ struct OrganizationSettingsView: View {
                 }
             }
             FormErrorSection(state.error)
-            ForEach(state.clubNotices.elements(as: OrganizationClubNotice.self), id: \.club) { notice in
-                clubNotice(notice)
-            }
             if state.declared {
                 Section {
                     ChoiceStripRow(
@@ -66,22 +66,25 @@ struct OrganizationSettingsView: View {
                         note: state.clubs.elements(as: OrganizationClubChoice.self).isEmpty ? texts.noClubs : state.linkNote
                     ) { send(OrganizationSettingsEvent.ClubChanged(club: texts.clubOf(key: $0))) }
                 }
+                ForEach(state.clubNotices.elements(as: OrganizationClubNotice.self), id: \.club) { notice in
+                    clubNotice(notice)
+                }
                 Section {
                     AppTextField(label: texts.about, model: about, state: state.about, layout: .multiline)
                     AppTextField(label: texts.contact, model: contact, state: state.contact, layout: .row)
                 } footer: {
                     Text(texts.publicNote)
                 }
-                Section {
-                    AppButton(texts.save) { send(OrganizationSettingsEvent.Save.shared) }
-                        .disabled(!state.canSave)
-                    if state.stored {
+                if state.stored {
+                    Section {
                         Button(role: .destructive) {
                             send(OrganizationSettingsEvent.Undeclare.shared)
                         } label: {
-                            Text(texts.undeclare)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(texts.undeclare)
+                                Text(texts.undeclareLine).font(.footnote).foregroundStyle(Color.secondary)
+                            }
                         }
-                        .buttonStyle(.bordered)
                         .disabled(state.saving)
                     }
                 }
