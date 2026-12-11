@@ -2,12 +2,12 @@
 
 ## Why
 
-Android's shell is Material's bottom bar under 600dp and its rail above: correct, and plain. The chosen direction (`.impeccable/surfaces/app-shells-dusk-dock.md`, mocks `shell-e-final.html` and `shell-e-dark.html`) gives phones F's attached dusk bar, whose top edge is the athlete's week, with the violet Add above it, and tablets D's attached dusk rail with Add at its top.
+Android's shell is Material's bottom bar under 600dp and its rail above: correct, and plain. The chosen direction (`.impeccable/surfaces/app-shells-dusk-dock.md`, mocks `shell-e-final.html` and `shell-e-dark.html`) gives phones F's attached dusk bar with the violet Add above it, and tablets D's attached dusk rail with Add at its top.
 
 ## What Changes
 
-- **Phones (under 600dp): an attached dusk bar that carries the week.** Material's navigation bar on dusk: Feed, Search, Clubs and You (the avatar), the selected one a violet pill. Its top edge is seven 4dp segments, one per day of this week: violet for a day with activity, white for today, faint for the rest. The violet Add is an extended FAB above the bar at the right, opening Record, Manual activity and Import a file.
-- **Tablets and mid-width windows (from 600dp): the attached dusk rail.** Full height on dusk, Add at its top as a violet FAB, then the destinations with labels, the selected one a violet pill; the avatar as You.
+- **Phones (under 600dp): an attached dusk bar.** Material's navigation bar on dusk: Feed, Search, Clubs and You (the avatar), the selected one a violet pill that grows in place as Material's own does. The violet Add is an extended FAB above the bar at the right, opening Record, Manual activity and Import a file as Expressive's FAB menu (`app-shell-foundation`); it hides while the feed scrolls down and returns on any scroll up.
+- **Tablets and mid-width windows (from 600dp): the attached dusk rail.** Material 3 Expressive's 96dp collapsed rail, full height on dusk, Add at its top as a 56dp violet FAB, then the destinations with labels, the selected one a violet pill; the avatar as You.
 - **No shadows** on the bar or rail; the FAB keeps Material's own elevation.
 - **Full-screen flows hide the bar and rail** as they hide them today; the keyboard hides the bar.
 - **Edge to edge**: the bar's dusk runs under the gesture bar, the rail inside the display cutout.
@@ -15,7 +15,7 @@ Android's shell is Material's bottom bar under 600dp and its rail above: correct
 
 ## Design round
 
-The direction is chosen. This change's round settles Android's details before its specs: the week edge's segments (height, gaps, whether it's tappable), Add's shrink on scroll, the pill's motion between destinations, the rail's width and Add's size, and whether the rail carries the week too. Sketches under `.impeccable/mocks/decision/android-shell-bar-*.html`, uncommitted. Tasks open with the brief and end with the finish review, the verdict in the brief, screenshot references updated and DESIGN.md's Navigation updated.
+Settled (2026-12-11, sketch `.impeccable/mocks/decision/android-shell-bar-details.html`, verdict in the surface brief): no week edge on the bar, since the Your week card carries the week; Add hides on scroll down (2C); Material's own pill motion (3A); the 96dp Expressive rail with a 56dp Add (4B); no week on the rail (5A). Tasks open with the brief and end with the finish review, the verdict in the brief, screenshot references updated and DESIGN.md's Navigation updated.
 
 ## Capabilities
 
@@ -23,14 +23,9 @@ The direction is chosen. This change's round settles Android's details before it
 - None.
 
 ### Modified Capabilities
-- `ui/app-shell`: Android's bar with the week edge, and the rail.
-- `ui/window-layout`: the shell's widths on Android (the bar under 600dp, the rail from 600dp).
+- `ui/app-shell`: Android's dusk bar and Add on phones, and the dusk rail on tablets.
 
 ## Impact
 
-- **UI:** `AppShell.kt` (the dusk bar with its week edge and the dusk rail, from Material's `NavigationBar` and `NavigationRail` with shell colours), the Android screenshot tests' references.
-- **Depends on** `app-shell-foundation` and `athlete-week-summary` (the week edge). Runs alongside `ios-shell-dock` and `desktop-shell-dock`.
-- **Open questions:**
-  1. Does Add shrink to its icon on scroll?
-  2. Is the week edge tappable (opening Goals or the week), or only a mark?
-  3. Does the tablet rail carry the week too?
+- **UI:** `AppShell.kt` (the dusk bar and the dusk rail, from Material's `NavigationBar` and `NavigationRail` with shell colours), the Android screenshot tests' references.
+- **Depends on** `app-shell-foundation` (colours, `ShellAddFab`, the avatar). Runs alongside `ios-shell-dock` and `desktop-shell-dock`.

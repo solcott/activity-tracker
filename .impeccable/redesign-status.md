@@ -77,7 +77,7 @@ The shells around the signed-in screens: the web's website frame, then the app s
 | 1 | `web-shell` | The web's header, each page's heading in the sky over the ranges, the scroll-away, the footer | done: archived as `archive/2026-12-11-web-shell`, spec `ui/web-shell` (`surfaces/lcott-activitytracker-app-nav-appshell-kt-dc85e572.md`) |
 | 2 | `athlete-week-summary` | The signed-in athlete's this week and last week, per day, from the device; goals' This week moves onto it | not started (no UI) |
 | 3 | `app-shell-foundation` | Shell colours (dusk, violet, the week's bars) in Compose and SwiftUI, the Your week card, Add as the shell's action, the avatar as You, DESIGN.md's App shells | direction chosen: E · Floating dusk dock (`surfaces/app-shells-dusk-dock.md`); proposal only |
-| 4 | `android-shell-bar` | Phones: F's dusk bar with the week along its top edge and Add above it; tablets: D's dusk rail with Add at its top | direction chosen; proposal only |
+| 4 | `android-shell-bar` | Phones: F's dusk bar with Add above it; tablets: D's 96dp dusk rail with Add at its top | details settled; planned in full |
 | 4 | `ios-shell-dock` | The tab bar's accessory (the week and Add, the live recording), a search tab, iPad's sidebar with Your clubs | direction chosen; proposal only |
 | 4 | `desktop-shell-dock` | The inset dusk sidebar panel with Your clubs, a unified toolbar with search and Add, a real menu bar, shortcuts, the remembered window | direction chosen; proposal only |
 | 5 | `feed-side-column` | The wide feed's side column on every platform; on the web, content under the heading and filters in the header | not started |

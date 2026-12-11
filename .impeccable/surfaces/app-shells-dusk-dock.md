@@ -20,11 +20,11 @@ Constraints:
 - **Chosen: E, with D's attached dusk rail on Android tablets and F's attached dusk bar on Android phones** (the phone change made after seeing the dark mocks). Mocks: `.impeccable/mocks/decision/shell-e-final.html` and `shell-e-dark.html` (the chosen shells, light and dark), `shell-e-dock.html` (and `shell-d-hero.html` for the tablet rail); working material, not committed.
 
 ## Direction contract
-THESIS: Navigation is a dusk dock with the violet Add beside it, floating off the edge on iOS and desktop and attached on Android, where its edge carries the week; the page stays light and opens on the athlete's week. It refuses a plain edge-to-edge bar and a full-width colour band at the top.
+THESIS: Navigation is a dusk dock with the violet Add beside it, floating off the edge on iOS and desktop and attached on Android; the page stays light and opens on the athlete's week. It refuses a plain edge-to-edge bar and a full-width colour band at the top.
 OWN-WORLD: Dusk #2B2140 for navigation grounds and the Your week card; Ridgeline Violet #5B3FC4 for the selected destination (a solid pill on dusk) and for Add; Near range #B9A8FF and #9C86F0 for past days' bars, white for today; light page ground #FAFAFA; Inter on Compose, SF on iOS.
 STORY: The athlete opens a tab, sees where they are (the violet pill), sees their week (the card), and adds or records from the Add beside the dock, on every platform in the same place relative to the navigation.
 FIRST VIEWPORT, per platform:
-- **Android phone:** the large title ("Feed") with filters and the avatar; the Your week card (Time, Distance, Activities, seven day bars with today white); F's attached dusk navigation bar at the foot: Feed, Search, Clubs and You (the avatar), the selected one a violet pill; its top edge is the week, seven 4dp segments (days with activity violet, today white, the rest faint); the violet Add as an extended FAB above the bar at the right.
+- **Android phone:** the large title ("Feed") with filters and the avatar; the Your week card (Time, Distance, Activities, seven day bars with today white); F's attached dusk navigation bar at the foot: Feed, Search, Clubs and You (the avatar), the selected one a violet pill (the week edge F mocked along its top was dropped in android-shell-bar's round); the violet Add as an extended FAB above the bar at the right.
 - **Android tablet (from 600dp):** D's attached full-height dusk rail: the violet Add at its top, then the destinations, the selected one a violet pill; the Your week card spans the content's top (numbers left, bars right).
 - **iPhone:** Apple's Liquid Glass tab bar with Search as its own tab and the avatar as You; above it, the tab bar's bottom accessory as a dusk pill: this week's time, the mini bars and Add (it becomes the live recording while one runs). The Your week card heads the feed. Before iOS 26 the accessory is a safe-area bar above the tab bar.
 - **iPad:** sidebar-adaptable tabs: the system sidebar with the destinations and a Your clubs section; the Your week card spans the content's top.
@@ -43,7 +43,13 @@ Sketch: `.impeccable/mocks/decision/app-shell-foundation-pieces.html` (not commi
 - Only the feed gets the card in this change; the web keeps its week for the side column and the sky.
 
 ## Open for the per-platform rounds
-- Does the Android phone's Add shrink to its icon on scroll (Material's extended FAB behaviour)?
-- The week edge on the phone bar: does tapping it open the week, and does the tablet rail get the same edge?
 - Desktop window chrome: draw into the title bar (a library such as Jewel's decorated window) or keep the OS title bar above the toolbar?
 - Clubs' and You's first pages: whether they get a card of their own in the Your week slot (D's idea) or only the feed has one.
+
+## Android round (android-shell-bar, 2026-12-11)
+Sketch: `.impeccable/mocks/decision/android-shell-bar-details.html` (not committed). Verdict:
+- **No week edge.** The seven segments along the phone bar's top are dropped; the bar is plain dusk, and the week shows only in the Your week card.
+- **Add hides on scroll down (2C)** and comes back on any scroll up.
+- **The pill moves as Material's own (3A):** the old one fades as the new one grows in place.
+- **The tablet rail is Expressive's 96dp collapsed rail with a 56dp Add (4B).**
+- **The rail carries no week (5A):** the card at the feed's top is the week.
