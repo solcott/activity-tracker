@@ -56,6 +56,7 @@ import io.github.solcott.activitytracker.app.text.DiveText
 import io.github.solcott.activitytracker.app.text.DomainText
 import io.github.solcott.activitytracker.app.text.DurationText
 import io.github.solcott.activitytracker.app.text.ErrorTexts
+import io.github.solcott.activitytracker.app.text.GoalMetText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.StartText
 import io.github.solcott.activitytracker.app.text.StatText
@@ -86,6 +87,7 @@ import io.github.solcott.activitytracker.lexicon.app.GearMainTotal
 import io.github.solcott.activitytracker.lexicon.app.GearTotals
 import io.github.solcott.activitytracker.lexicon.app.GearType
 import io.github.solcott.activitytracker.lexicon.app.Gender
+import io.github.solcott.activitytracker.lexicon.app.GoalMet
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardScope
 import io.github.solcott.activitytracker.lexicon.app.NotRanked
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
@@ -332,6 +334,21 @@ class SharedTextNamesTest {
                     AppText.paragraphs(listOf(AppText.written("One."), AppText.written("Two."))),
                     LabelText.bullet,
                 )
+        assertAllExist(texts)
+    }
+
+    @Test
+    fun everyGoalMetMarkNamesAString() {
+        val kinds =
+            listOf("volume" to "distance", "volume" to "movingTime", "volume" to "elevationGain", "sessions" to null, "event" to null)
+        val marks = kinds.flatMap { (kind, measure) ->
+            listOf("week", "month", "year", null).map { GoalMet(kind = kind, measure = measure, every = it) }
+        }
+        val texts =
+            marks.map(GoalMetText::of) +
+                GoalMetText.of(GoalMet(kind = "mark")) +
+                GoalMetText.of(GoalMet(kind = "volume", measure = "pace", every = "week")) +
+                listOfNotNull(GoalMetText.line(marks.take(2)))
         assertAllExist(texts)
     }
 

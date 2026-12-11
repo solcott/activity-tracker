@@ -59,6 +59,7 @@ enum AppIcon: CaseIterable {
     case filter
     case crown
     case trophy
+    case goalMet
     case segment
     case repost
     case series
@@ -129,6 +130,7 @@ enum AppIcon: CaseIterable {
         case .filter: "line.3.horizontal.decrease.circle"
         case .crown: "crown.fill"
         case .trophy: "trophy.fill"
+        case .goalMet: "flag.fill"
         case .segment: "mountain.2.fill"
         case .repost: "arrow.2.squarepath"
         case .series: "repeat"

@@ -2942,6 +2942,46 @@
         <item quantity="one">%1$d segment</item>
         <item quantity="other">%1$d segments</item>
     </plurals>
+    <!-- A goal met mark (goals/goal-met-marks): how often the goal repeats, its measure and "goal met", never its numbers. -->
+    <string name="goal_met_week_distance">Weekly distance goal met</string>
+    <string name="goal_met_week_movingTime">Weekly moving time goal met</string>
+    <string name="goal_met_week_elevationGain">Weekly elevation gain goal met</string>
+    <string name="goal_met_week_sessions">Weekly sessions goal met</string>
+    <string name="goal_met_month_distance">Monthly distance goal met</string>
+    <string name="goal_met_month_movingTime">Monthly moving time goal met</string>
+    <string name="goal_met_month_elevationGain">Monthly elevation gain goal met</string>
+    <string name="goal_met_month_sessions">Monthly sessions goal met</string>
+    <string name="goal_met_year_distance">Yearly distance goal met</string>
+    <string name="goal_met_year_movingTime">Yearly moving time goal met</string>
+    <string name="goal_met_year_elevationGain">Yearly elevation gain goal met</string>
+    <string name="goal_met_year_sessions">Yearly sessions goal met</string>
+    <string name="goal_met_span_distance">Distance goal met</string>
+    <string name="goal_met_span_movingTime">Moving time goal met</string>
+    <string name="goal_met_span_elevationGain">Elevation gain goal met</string>
+    <string name="goal_met_span_sessions">Sessions goal met</string>
+    <string name="goal_met_event">Event goal met</string>
+    <string name="goal_met">Goal met</string>
+    <!-- This week naming the activity that shows a met goal's mark, to its athlete alone (goals/goal-met-marks): what each club sport's activity is called. -->
+    <string name="goal_mark_sport_ride">ride</string>
+    <string name="goal_mark_sport_eBike">e-bike ride</string>
+    <string name="goal_mark_sport_run">run</string>
+    <string name="goal_mark_sport_swim">swim</string>
+    <string name="goal_mark_sport_hike">hike</string>
+    <string name="goal_mark_sport_paddle">paddle</string>
+    <string name="goal_mark_sport_nordic">ski</string>
+    <string name="goal_mark_sport_alpine">ski day</string>
+    <string name="goal_mark_sport_other">activity</string>
+    <string name="goal_said_so">%1$s’s %2$s said so</string>
+    <string name="goal_mark_shows">“%1$s” shows on %2$s to whoever can see that %3$s. The goal and its numbers stay %4$s.</string>
+    <string name="goal_mark_untitled">it</string>
+    <!-- The goal form's and a goal page's switch (goals/goal-met-marks). -->
+    <string name="goal_say_when_met">Say when it’s met</string>
+    <string name="goal_say_when_met_form_line">The activity that meets it says “%1$s”, never the numbers.</string>
+    <string name="goal_say_when_met_page_line">On the activity that meets it, without numbers. Changing it applies to every met period, past ones included.</string>
+    <plurals name="goal_met_count">
+        <item quantity="one">%1$d goal met</item>
+        <item quantity="other">%1$d goals met</item>
+    </plurals>
     <!-- The section bar over a page's sections: where the one in view is, and the button listing them all. -->
     <string name="section_place">Section %1$s of %2$s</string>
     <string name="section_menu">Sections</string>

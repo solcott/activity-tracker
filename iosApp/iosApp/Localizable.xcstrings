@@ -21440,6 +21440,127 @@
         }
       }
     },
+    "goal_mark_shows" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” shows on %2$@ to whoever can see that %3$@. The goal and its numbers stay %4$@."
+          }
+        }
+      }
+    },
+    "goal_mark_sport_alpine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ski day"
+          }
+        }
+      }
+    },
+    "goal_mark_sport_eBike" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "e-bike ride"
+          }
+        }
+      }
+    },
+    "goal_mark_sport_hike" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hike"
+          }
+        }
+      }
+    },
+    "goal_mark_sport_nordic" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ski"
+          }
+        }
+      }
+    },
+    "goal_mark_sport_other" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "activity"
+          }
+        }
+      }
+    },
+    "goal_mark_sport_paddle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "paddle"
+          }
+        }
+      }
+    },
+    "goal_mark_sport_ride" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ride"
+          }
+        }
+      }
+    },
+    "goal_mark_sport_run" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "run"
+          }
+        }
+      }
+    },
+    "goal_mark_sport_swim" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "swim"
+          }
+        }
+      }
+    },
+    "goal_mark_untitled" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it"
+          }
+        }
+      }
+    },
     "goal_measure_distance" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21484,6 +21605,149 @@
         }
       }
     },
+    "goal_met" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goal met"
+          }
+        }
+      }
+    },
+    "goal_met_count" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ goal met"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ goals met"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "goal_met_event" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Event goal met"
+          }
+        }
+      }
+    },
+    "goal_met_month_distance" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monthly distance goal met"
+          }
+        }
+      }
+    },
+    "goal_met_month_elevationGain" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monthly elevation gain goal met"
+          }
+        }
+      }
+    },
+    "goal_met_month_movingTime" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monthly moving time goal met"
+          }
+        }
+      }
+    },
+    "goal_met_month_sessions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monthly sessions goal met"
+          }
+        }
+      }
+    },
+    "goal_met_span_distance" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Distance goal met"
+          }
+        }
+      }
+    },
+    "goal_met_span_elevationGain" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elevation gain goal met"
+          }
+        }
+      }
+    },
+    "goal_met_span_movingTime" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moving time goal met"
+          }
+        }
+      }
+    },
+    "goal_met_span_sessions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessions goal met"
+          }
+        }
+      }
+    },
     "goal_met_times" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21513,6 +21777,94 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "goal_met_week_distance" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weekly distance goal met"
+          }
+        }
+      }
+    },
+    "goal_met_week_elevationGain" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weekly elevation gain goal met"
+          }
+        }
+      }
+    },
+    "goal_met_week_movingTime" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weekly moving time goal met"
+          }
+        }
+      }
+    },
+    "goal_met_week_sessions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weekly sessions goal met"
+          }
+        }
+      }
+    },
+    "goal_met_year_distance" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yearly distance goal met"
+          }
+        }
+      }
+    },
+    "goal_met_year_elevationGain" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yearly elevation gain goal met"
+          }
+        }
+      }
+    },
+    "goal_met_year_movingTime" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yearly moving time goal met"
+          }
+        }
+      }
+    },
+    "goal_met_year_sessions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yearly sessions goal met"
           }
         }
       }
@@ -22012,6 +22364,17 @@
         }
       }
     },
+    "goal_said_so" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@’s %2$@ said so"
+          }
+        }
+      }
+    },
     "goal_save_waiting" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -22019,6 +22382,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your change is saved here and will be sent when you're back online."
+          }
+        }
+      }
+    },
+    "goal_say_when_met" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Say when it’s met"
+          }
+        }
+      }
+    },
+    "goal_say_when_met_form_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The activity that meets it says “%1$@”, never the numbers."
+          }
+        }
+      }
+    },
+    "goal_say_when_met_page_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On the activity that meets it, without numbers. Changing it applies to every met period, past ones included."
           }
         }
       }

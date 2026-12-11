@@ -102,6 +102,12 @@ internal object MaterialIcons {
             )
         }
 
+    /** A flag (Material's Flag), a goal met. */
+    val Flag: ImageVector =
+        materialIcon("Filled.Flag") {
+            addPath(PathParser().parsePathString("M14.4,6L14,4H5v17h2v-7h5.6l0.4,2h7V6z").toNodes(), fill = SolidColor(Color.Black))
+        }
+
     /** Mountains (Material's Landscape), segments ridden. */
     val Landscape: ImageVector =
         materialIcon("Filled.Landscape") {

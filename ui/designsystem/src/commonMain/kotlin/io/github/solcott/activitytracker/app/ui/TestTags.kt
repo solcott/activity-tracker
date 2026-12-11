@@ -25,6 +25,9 @@ object TestTags {
 
     /** A card's action row (feed/feed-cards): Like with its count, and the comment count that opens the Comments screen. */
     const val CARD_LIKE = "cardLike"
+
+    /** An activity card's line naming the goals it met, after its figures. */
+    const val CARD_GOALS_MET = "cardGoalsMet"
     const val CARD_COMMENTS = "cardComments"
 
     /** A card's mosaic photo, by its index among the activity's media: [cardMosaicPhoto]. */

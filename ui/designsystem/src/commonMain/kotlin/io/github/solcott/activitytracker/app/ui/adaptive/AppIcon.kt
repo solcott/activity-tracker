@@ -129,6 +129,8 @@ enum class AppIcon(
     Crown(MaterialIcons.Crown, "crown.fill"),
     /** A personal record, in the logbook panel's story. */
     Trophy(MaterialIcons.EmojiEvents, "trophy.fill"),
+    /** A goal met, in the logbook panel's story and under a card's figures (goals/goal-met-marks). */
+    GoalMet(MaterialIcons.Flag, "flag.fill"),
     /** Segments ridden, in the logbook panel's story. */
     Segment(MaterialIcons.Landscape, "mountain.2.fill"),
     Repost(MaterialIcons.Repeat, "arrow.2.squarepath"),
