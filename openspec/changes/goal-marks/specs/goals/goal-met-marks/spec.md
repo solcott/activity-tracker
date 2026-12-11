@@ -1,0 +1,67 @@
+# Spec Delta
+
+## MODIFIED Requirements
+
+### Requirement: Say when it's met
+A goal SHALL have a Say when it's met setting, off by default. Only a volume, sessions or event goal, or a segment time or distance time mark (`goals/goal-marks`), SHALL offer it; an FTP mark SHALL NOT. While it is on, the goal's met periods SHALL each mark one activity, past periods included. Turning it off SHALL remove every mark of that goal from the next read.
+
+#### Scenario: Off by default
+- **WHEN** the athlete adds "Run 40 km a week" without touching Say when it's met
+- **THEN** no activity is ever marked for it
+
+#### Scenario: Turning it off
+- **WHEN** the athlete turns Say when it's met off on a goal that marked six runs
+- **THEN** none of those runs shows the mark from the next read
+
+#### Scenario: No switch for FTP
+- **WHEN** the athlete sets "FTP 260 W"
+- **THEN** the goal offers no Say when it's met setting
+
+### Requirement: Which activity carries the mark
+For a met period of a volume or sessions goal, the marked activity SHALL be the first, by start time, whose running total of the period reached the period's target, counting as the athlete's own progress counts (`goals/goal-progress`), Only me activities included. For a met event goal it SHALL be the first activity on its date that met it. For a met segment time or distance time mark it SHALL be the activity of the first attempt that met it, counting every attempt of the athlete's. A missed, skipped or paused period SHALL mark nothing.
+
+#### Scenario: The run that crossed the line
+- **WHEN** the athlete with "Run 40 km a week" runs 15 km Monday, 15 km Wednesday and 12 km Friday
+- **THEN** Friday's run carries the mark, and Monday's and Wednesday's don't
+
+#### Scenario: A skipped week
+- **WHEN** the athlete skipped a week in which they ran 45 km
+- **THEN** no run that week carries the mark
+
+#### Scenario: Race day
+- **WHEN** the athlete runs the Salt Lake Marathon within its target time on its date
+- **THEN** that run carries the event goal's mark
+
+#### Scenario: The ride that beat the time
+- **WHEN** the athlete with "Ridge Trail under 4:00" and Say when it's met on rides it in 3:58 on Dec 9
+- **THEN** that ride carries the mark
+
+### Requirement: Marks follow the athlete's activities
+A mark SHALL be derived again whenever what decides it changes: an activity of the athlete is added, imported, edited, combined, deleted or taken down, their segment efforts or an activity's best efforts change, or the goal's target, pauses, skips or setting change. A mark SHALL move to the activity that now crosses the target, and SHALL go when its period is no longer met.
+
+#### Scenario: Deleting the run before
+- **WHEN** the athlete deletes Wednesday's 15 km run from a week Friday's run met
+- **THEN** Friday's run no longer carries the mark, since the week is now 27 of 40 km
+
+#### Scenario: Importing an earlier run
+- **WHEN** the athlete imports a 20 km run on Tuesday of a week Friday's run met
+- **THEN** Wednesday's run carries the mark instead of Friday's
+
+#### Scenario: Trimming the ride that beat the time
+- **WHEN** the athlete trims the ride whose 3:58 effort met "Ridge Trail under 4:00", and the segment no longer matches it
+- **THEN** the ride no longer carries the mark, and the goal is in progress again
+
+### Requirement: What a mark says
+A mark SHALL read as how often the goal repeats, its measure and "goal met" ("Weekly distance goal met"). A goal of one span SHALL leave out how often, a sessions goal SHALL use "sessions" as its measure, an event goal SHALL read "Event goal met", and a mark goal SHALL read as its subject alone ("Segment time goal met", "Distance time goal met"), never naming the segment or the distance.
+
+#### Scenario: Weekly distance
+- **WHEN** an activity met "Run 40 km a week"
+- **THEN** its mark reads "Weekly distance goal met"
+
+#### Scenario: Other periods and kinds
+- **WHEN** activities met "Ride 10 hours a month", "Run 3 times a week", "Ride 600 km in December" and the Salt Lake Marathon goal
+- **THEN** their marks read "Monthly moving time goal met", "Weekly sessions goal met", "Distance goal met" and "Event goal met"
+
+#### Scenario: A segment time
+- **WHEN** a ride met "Ridge Trail under 4:00"
+- **THEN** its mark reads "Segment time goal met", with no segment name or time
