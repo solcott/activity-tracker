@@ -93,6 +93,12 @@ class ManualActivityPresenterTest {
     }
 
     @Test
+    fun titleIsSaved() = runTest {
+        val record = saveWithDescription("", title = "Goal walk run")
+        assertEquals("Goal walk run", record.getValue("title").jsonPrimitive.content)
+    }
+
+    @Test
     fun blankDescriptionSavesNone() = runTest {
         val record = saveWithDescription("  \n ")
         assertFalse("description" in record, "a blank description leaves the field out")
@@ -163,8 +169,8 @@ class ManualActivityPresenterTest {
         assertEquals(1, record.getValue("media").jsonArray.size)
     }
 
-    /** Saves a 30-minute entry with [description] and returns the record put. */
-    private suspend fun saveWithDescription(description: String): JsonObject {
+    /** Saves a 30-minute entry with [description] (and [title]) and returns the record put. */
+    private suspend fun saveWithDescription(description: String, title: String = ""): JsonObject {
         val repos = fixture.repos(defaultUnits = UnitSystem.Metric)
         val navigator = FakeNavigator(ManualActivityScreen)
         presenterTestOf({
@@ -179,6 +185,7 @@ class ManualActivityPresenterTest {
             )
         }) {
             val initial = awaitItem()
+            initial.title.setTextAndPlaceCursorAtEnd(title)
             initial.details.description.setTextAndPlaceCursorAtEnd(description)
             initial.durationMinutes.setTextAndPlaceCursorAtEnd("30")
             initial.eventSink(ManualActivityEvent.Save)
