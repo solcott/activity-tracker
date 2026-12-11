@@ -28282,6 +28282,39 @@
         }
       }
     },
+    "org_club_waiting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ doesn't list this organization yet"
+          }
+        }
+      }
+    },
+    "org_club_waiting_help" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your trail updates show here once the club's page lists this organization too."
+          }
+        }
+      }
+    },
+    "org_club_waiting_unnamed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your club doesn't list this organization yet"
+          }
+        }
+      }
+    },
     "org_kind_land_manager" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -28310,18 +28343,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Land manager for %1$@"
-          }
-        }
-      }
-    },
-    "org_latest_updates" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Latest updates"
+            "value" : "Manages trails in %1$@"
           }
         }
       }
@@ -28333,6 +28355,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Link a club to post trail updates"
+          }
+        }
+      }
+    },
+    "org_open_settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open settings"
           }
         }
       }
@@ -28387,7 +28420,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The club whose staff post this organization's trail updates. Only clubs you own or administer are listed, and this names the organization in the club's profile too."
+            "value" : "The club your staff post trail updates from. Only clubs you own or administer are listed. Choosing one also lists this organization on the club's page."
           }
         }
       }
@@ -28398,7 +28431,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Saved. %1$@ has no club profile to name this organization in"
+            "value" : "Saved. %1$@ has no club page to list this organization on"
           }
         }
       }
@@ -28420,7 +28453,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Couldn't update the club's profile"
+            "value" : "Couldn't update the club's page"
           }
         }
       }
@@ -28431,7 +28464,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Saved. %1$@ doesn't name this organization yet"
+            "value" : "Saved. %1$@'s page doesn't list this organization yet"
           }
         }
       }
@@ -28442,7 +28475,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sign in as the club on this device to update its profile"
+            "value" : "Sign in as the club on this device to update its page"
           }
         }
       }
@@ -28453,7 +28486,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Saved. %1$@ still names this organization"
+            "value" : "Saved. %1$@'s page still lists this organization"
           }
         }
       }
@@ -28486,7 +28519,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Trail organizations and land managers post trail status through a club their staff belong to. Once an operator approves it, its updates show as the organization's."
+            "value" : "Your staff post trail updates through a club you run. Once the app's operators approve that club, its updates show under this organization's name."
           }
         }
       }
@@ -28530,18 +28563,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Create a club for your staff first: it posts the updates."
-          }
-        }
-      }
-    },
-    "org_settings_save" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Save"
+            "value" : "You don't run a club yet. Create one for your staff: trail updates are posted from it."
           }
         }
       }
@@ -28585,7 +28607,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The account shows as an athlete again, and any club link and approval it has ends at once."
+            "value" : "This account shows as an athlete again. Its club link and any approval end right away."
           }
         }
       }
@@ -28596,7 +28618,18 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stop"
+            "value" : "Stop being an organization"
+          }
+        }
+      }
+    },
+    "org_settings_undeclare_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This account shows as an athlete again and its club link ends"
           }
         }
       }
@@ -28623,6 +28656,17 @@
         }
       }
     },
+    "org_tab_updates" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updates"
+          }
+        }
+      }
+    },
     "org_trail_steward" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -28634,13 +28678,13 @@
         }
       }
     },
-    "org_waiting_for_club" : {
+    "org_updates_empty" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Waiting for that club to name this organization in its profile"
+            "value" : "No trail updates yet"
           }
         }
       }
@@ -31072,6 +31116,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Edit profile"
+          }
+        }
+      }
+    },
+    "profile_edit_organization" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit organization"
           }
         }
       }
@@ -39387,7 +39442,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not linked: choose this club in the organization account's Organization settings"
+            "value" : "Not linked yet: sign in as the organization and choose this club in Settings → Organization"
           }
         }
       }

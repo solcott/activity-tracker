@@ -69,4 +69,13 @@ class OrganizationTextsTest {
             OrganizationTexts.grant(OrganizationGrant(GrantRole.STEWARD, trailCount = 14), "Draper Trail Alliance"),
         )
     }
+
+    @Test
+    fun aContactOpensWhenItsAnEmailOrWebAddress() {
+        assertEquals("mailto:trails@slco.gov", OrganizationTexts.contactLink(" trails@slco.gov "))
+        assertEquals("https://slco.org/trails", OrganizationTexts.contactLink("https://slco.org/trails"))
+        assertEquals(null, OrganizationTexts.contactLink("801-555-0100"))
+        assertEquals(null, OrganizationTexts.contactLink("Call the parks office"))
+        assertEquals(null, OrganizationTexts.contactLink("https://slco.org/a b"))
+    }
 }
