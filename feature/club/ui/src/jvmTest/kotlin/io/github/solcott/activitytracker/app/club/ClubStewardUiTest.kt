@@ -111,6 +111,19 @@ class ClubStewardUiTest {
         }
     }
 
+    /** A club linked to an organization opens it from Manage club's Organization row (clubs/organization-accounts). */
+    @Test
+    fun theOrganizationRowOpensTheOrganization() {
+        val events = mutableListOf<ClubSettingsEvent>()
+        val approved = ClubSettingsSamples.variants.getValue("stewardship-approved").copy(eventSink = { events += it })
+        show({ ClubSettingsUi(approved) }) {
+            val row = hasText("Staff of Salt Lake County Parks")
+            onNode(hasScrollToIndexAction()).performScrollToNode(row)
+            onNode(row).performClick()
+        }
+        assertEquals(ClubSettingsEvent.OpenOrganization, events.last())
+    }
+
     @Test
     fun theDomainSheetChecksThenUsesTheDomain() {
         val events = mutableListOf<ClubSettingsEvent>()

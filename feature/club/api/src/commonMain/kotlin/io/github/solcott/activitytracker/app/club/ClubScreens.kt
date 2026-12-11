@@ -388,6 +388,10 @@ data class ClubState(
     val staffOfClass: String?
         get() = content.data?.basic?.staffOf?.organizationClass
 
+    /** What opens the organization the club is staff for, from its [staffOf] line: its profile, as a member's does; null without one. */
+    val openStaffOf: ClubEvent?
+        get() = content.data?.basic?.staffOf?.let { ClubEvent.OpenMember(it.did.value) }
+
     /** The domain badge a member's compact identity row shows: only beside an approved steward's badge, unlike the full header. */
     val compactDomain: String?
         get() = stewardBadge?.let { domain }

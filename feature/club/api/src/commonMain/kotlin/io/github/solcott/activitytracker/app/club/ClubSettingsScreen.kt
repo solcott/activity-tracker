@@ -430,6 +430,9 @@ sealed interface ClubSettingsEvent {
     /** Opens the domain setup sheet from Your domain. */
     data object OpenDomainSetup : ClubSettingsEvent
 
+    /** Opens the organization the club is staff of, from the Organization strip (clubs/organization-accounts). */
+    data object OpenOrganization : ClubSettingsEvent
+
     data object CloseDomainSetup : ClubSettingsEvent
 
     /** Checks whether the typed domain points at the club yet. */

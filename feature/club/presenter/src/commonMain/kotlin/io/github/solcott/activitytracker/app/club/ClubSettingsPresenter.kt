@@ -13,6 +13,7 @@ import com.slack.circuit.runtime.popUntil
 import io.github.solcott.activitytracker.app.OptimisticSetting
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.launchAction
+import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.rememberOptimisticSetting
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
@@ -323,6 +324,7 @@ fun ClubSettingsPresenter(
         stewardship = stewardship,
     ) { event ->
         when (event) {
+            ClubSettingsEvent.OpenOrganization -> stewardship?.staffOf?.let { navigator.goTo(ProfileScreen(it.did.value)) }
             ClubSettingsEvent.OpenDomainSetup -> {
                 domainSetupOpen = true
                 domainError = null

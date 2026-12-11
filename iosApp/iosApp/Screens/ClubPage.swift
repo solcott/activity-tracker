@@ -477,12 +477,18 @@ struct ClubPage: View {
                 )
                 // "Staff of Salt Lake County ✓ slco.gov" for a club linked to an organization account (clubs/organization-accounts).
                 if let staff = state.staffOf {
-                    FlowRow(spacing: 6, lineSpacing: 4) {
-                        Text(staff).font(.subheadline)
-                        if let domain = state.staffOfDomain {
-                            DomainBadge(domain: domain, organizationClass: state.staffOfClass)
+                    Button {
+                        if let open = state.openStaffOf { send(open) }
+                    } label: {
+                        FlowRow(spacing: 6, lineSpacing: 4) {
+                            Text(staff).font(.subheadline).foregroundStyle(.tint)
+                            if let domain = state.staffOfDomain {
+                                DomainBadge(domain: domain, organizationClass: state.staffOfClass)
+                            }
                         }
                     }
+                    .buttonStyle(.plain)
+                    .disabled(state.openStaffOf == nil)
                 }
             }
         }

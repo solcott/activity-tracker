@@ -24,7 +24,15 @@ struct ClubStewardshipSection: View {
                         send(ClubSettingsEvent.OpenDomainSetup.shared)
                     })
             }
-            AppItemRow(Text(section.organizationTitle), lines: [Text(section.organizationLine)])
+            if section.staffOf != nil {
+                AppListRow(
+                    Text(section.organizationTitle), summary: Text(section.organizationLine),
+                    opens: {
+                        send(ClubSettingsEvent.OpenOrganization.shared)
+                    })
+            } else {
+                AppItemRow(Text(section.organizationTitle), lines: [Text(section.organizationLine)])
+            }
             AppItemRow(
                 Text(texts.trailsTitle), lines: [Text(section.trailsLine(zone: clock.kotlinZone))],
                 leading: { EmptyView() },

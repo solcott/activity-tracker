@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.club
 
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +31,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -407,8 +409,15 @@ private fun Header(club: ClubView, state: ClubState) {
             )
             // "Staff of Salt Lake County ✓ slco.gov" for a club linked to an organization account.
             state.staffOf?.let { staff ->
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(staff.string(), style = MaterialTheme.typography.bodyMedium)
+                val open = state.openStaffOf
+                FlowRow(
+                    Modifier.then(
+                        if (open == null) Modifier else Modifier.clickable(role = Role.Button) { state.eventSink(open) },
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(staff.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
                     state.staffOfDomain?.let { DomainBadge(it, organizationClass = state.staffOfClass) }
                 }
             }

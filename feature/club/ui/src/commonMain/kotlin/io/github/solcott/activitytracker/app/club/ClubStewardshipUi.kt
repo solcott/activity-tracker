@@ -64,7 +64,9 @@ internal fun LazyListScope.stewardship(state: ClubSettingsState) {
                 AppListRow(
                     section.organizationTitle.string(),
                     summary = section.organizationLine.string(),
+                    onClick = section.staffOf?.let { { send(ClubSettingsEvent.OpenOrganization) } },
                     placement = HighlightPlacement.Fill,
+                    trailing = { if (section.staffOf != null) PlatformIcon(AppIcon.Chevron, null) },
                 )
                 AppStripDivider()
                 TrailsStrip(section, onApply = { send(ClubSettingsEvent.ApplyToSteward) })
