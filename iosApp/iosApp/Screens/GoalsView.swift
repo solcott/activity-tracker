@@ -1,0 +1,231 @@
+import SwiftUI
+
+/// The athlete's Goals page (goals/goals-page), drawn from the states `GoalsPresenter` publishes as the shared `GoalsUi` lays it out: This
+/// week (the kicker and sentence, the week strip, a row per weekly goal over its bar, a skipped one dimmed with Undo, and the last weeks as
+/// bars), then a section per kind of longer goal (a span with its running total against even pace, or its bar; an event with its date
+/// block), and the paused goals folded into one strip. With no goals it offers a goal of each kind. New goal and Pause goals are the bar's.
+/// Every word, figure and chart is Kotlin's (`GoalsState`, `GoalTexts`, `GoalCharts`).
+struct GoalsView: View {
+    let state: GoalsState
+    @State private var pausedOpen = false
+
+    var body: some View {
+        ContentStateView(state.content, as: GoalsPage.self, errorKind: .LoadGoals, retry: { send(GoalsEvent.Retry.shared) }) { page in
+            list(page)
+        }
+        .pageTitle(Text(state.title)) { actions }
+    }
+
+    private func list(_ page: GoalsPage) -> some View {
+        List {
+            RefreshStatusView(state: state.content, errorKind: .LoadGoals) { send(GoalsEvent.Retry.shared) }.listStatusRow()
+            ListErrorRow(state.error)
+            if page.isEmpty {
+                empty
+            } else {
+                if let week = page.week {
+                    Section { weekCard(page, week) }
+                }
+                ForEach(page.cards.elements(as: GoalCard.self), id: \.kind) { card in
+                    Section {
+                        ForEach(card.goals.elements(as: GoalView.self), id: \.uri.value) { goal in
+                            if card.kind == .Events { eventRow(goal) } else { longerRow(page, goal) }
+                        }
+                    } header: {
+                        SectionHeader(Text(state.cardTitle(card: card)))
+                    }
+                }
+                let paused = page.paused.elements(as: GoalView.self)
+                if !paused.isEmpty {
+                    Section {
+                        DisclosureGroup(isExpanded: $pausedOpen) {
+                            ForEach(paused, id: \.uri.value) { goal in
+                                Button {
+                                    open(goal)
+                                } label: {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(state.name(goal: goal)).foregroundStyle(Color(.label))
+                                        Text(GoalTexts.shared.paused(until: goal.pausedUntil)).font(.subheadline).foregroundStyle(
+                                            .secondary)
+                                    }
+                                    .foregroundStyle(Color(.label))
+                                }
+                            }
+                        } label: {
+                            StripLabel(Text(.goalPausedStrip), summary: state.pausedLine(page: page).map { Text($0) })
+                        }
+                    }
+                }
+            }
+        }
+        .listStyle(.insetGrouped)
+        .pullToRefresh(refreshing: refreshing(state.content, .LoadGoals)) { send(GoalsEvent.Refresh.shared) }
+    }
+
+    /// This week: the kicker, the sentence, the week strip (own page only), a row per weekly goal and the last weeks as bars.
+    private func weekCard(_ page: GoalsPage, _ week: GoalWeek) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 4) {
+                GoalKicker(text: state.weekKicker(week: week))
+                Text(state.weekSentence(week: week)).font(.title3.weight(.semibold))
+            }
+            if state.showsWeekStrip {
+                WeekStrip(
+                    days: state.weekDays(week: week).elements(as: WeekDay.self),
+                    spoken: AppStrings.string(state.weekStripSpoken(week: week)), onDay: { _ in })
+            }
+            VStack(spacing: 14) {
+                ForEach(week.goals.elements(as: GoalView.self), id: \.uri.value) { goal in weekRow(goal) }
+            }
+            if let bars = state.recentBars(page: page) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(bars.spoken).font(.caption).foregroundStyle(.secondary)
+                    PeriodBars(chart: bars, height: 56, labelled: false)
+                }
+                // The last 8 weeks on the tile tone, set apart from this week's rows above.
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
+        }
+        .padding(.vertical, 8)
+    }
+
+    /// A weekly goal: its name and figure (with a check once met) over its bar, opening its page; skipped, it's dimmed with Skipped this
+    /// week and Undo.
+    private func weekRow(_ goal: GoalView) -> some View {
+        let skipped = state.isSetAside(goal: goal)
+        return VStack(spacing: 6) {
+            HStack(spacing: 8) {
+                HStack(spacing: 8) {
+                    Text(state.name(goal: goal)).frame(maxWidth: .infinity, alignment: .leading).opacity(skipped ? 0.55 : 1)
+                    if let badge = state.setAsideBadge(goal: goal) {
+                        Text(badge).font(.caption).foregroundStyle(.secondary)
+                    } else {
+                        if let progress = state.progress(goal: goal) {
+                            Text(progress).font(.subheadline.weight(.semibold))
+                        }
+                        if state.isMet(goal: goal) {
+                            Image(AppIcon.check).font(.subheadline).foregroundStyle(Color.accentColor)
+                        }
+                    }
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(state.spoken(goal: goal)))
+                if state.offersUndoSkip(goal: goal) {
+                    AppTextButton(.goalUndo) { send(GoalsEvent.Skip(uri: goal.uri.value, undo: true)) }
+                }
+            }
+            GoalBar(
+                share: state.share(goal: goal), pace: skipped ? nil : state.paceShare(goal: goal), dimmed: skipped)
+        }
+        // A weekly goal shows only in this card, so its row is the way to its page; Undo keeps its own tap.
+        .contentShape(Rectangle())
+        .onTapGesture { open(goal) }
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { open(goal) }
+        .buttonStyle(.borderless)
+    }
+
+    /// A longer goal's running total on the page.
+    private static let paceHeight: CGFloat = 96
+
+    /// A longer goal: its name, its line ("248 km · 3 days ahead"), and its chart once its running total loads, else its bar.
+    private func longerRow(_ page: GoalsPage, _ goal: GoalView) -> some View {
+        let dimmed = state.isPaused(goal: goal)
+        return Button {
+            open(goal)
+        } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    Text(state.name(goal: goal)).foregroundStyle(Color(.label)).frame(maxWidth: .infinity, alignment: .leading)
+                    if state.isOwn { GoalAudience(visibility: goal.visibility) }
+                }
+                if let line = state.line(goal: goal) {
+                    Text(line).font(.subheadline).foregroundStyle(.secondary)
+                }
+                if let chart = state.paceChart(page: page, goal: goal) {
+                    LineChartView(chart: chart, height: Self.paceHeight, interactive: false)
+                } else if state.chartsTotal(page: page, goal: goal) {
+                    // A chart still loading keeps its height, so the card doesn't jump when it arrives.
+                    GoalBar(share: state.share(goal: goal), pace: state.paceShare(goal: goal), dimmed: dimmed)
+                        .frame(maxWidth: .infinity, minHeight: Self.paceHeight, alignment: .bottomLeading)
+                } else if goal.current != nil {
+                    GoalBar(share: state.share(goal: goal), pace: state.paceShare(goal: goal), dimmed: dimmed)
+                }
+            }
+            .foregroundStyle(Color(.label))
+            .opacity(dimmed ? 0.55 : 1)
+            .padding(.vertical, 4)
+        }
+    }
+
+    /// An event: its date block, name and line ("Under 3:30 · 21 weeks to go").
+    private func eventRow(_ goal: GoalView) -> some View {
+        Button {
+            open(goal)
+        } label: {
+            HStack(spacing: 12) {
+                GoalDateBlock(month: state.eventMonth(goal: goal), day: state.eventDay(goal: goal))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(state.name(goal: goal)).foregroundStyle(Color(.label))
+                    if let line = state.line(goal: goal) {
+                        Text(line).font(.subheadline).foregroundStyle(.secondary)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if state.isOwn { GoalAudience(visibility: goal.visibility) }
+            }
+            .foregroundStyle(Color(.label))
+        }
+    }
+
+    /// Set your first goal: the line saying goals count as activities come in and stay Only me, then a row per kind with its example.
+    @ViewBuilder private var empty: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(GoalTexts.shared.emptyTitle).font(.title2.weight(.semibold))
+            Text(GoalTexts.shared.emptyLine).foregroundStyle(.secondary)
+        }
+        .listStatusRow()
+        Section {
+            ForEach(GoalsPackage.goalKinds.elements(as: String.self), id: \.self) { kind in
+                if state.offersNew {
+                    AppListRow(Text(state.kindName(kind: kind)), summary: Text(state.kindExample(kind: kind))) {
+                        send(GoalsEvent.New(kind: kind))
+                    }
+                } else {
+                    AppListRow(Text(state.kindName(kind: kind)), summary: Text(state.kindExample(kind: kind)))
+                }
+            }
+        }
+    }
+
+    /// New goal, and a menu holding Pause goals, as the shared page's bar has them.
+    @ViewBuilder private var actions: some View {
+        if state.offersNew {
+            AppIconButton(.add, label: .goalNew) { send(GoalsEvent.New(kind: nil)) }
+        }
+        if let page = state.content.data as? GoalsPage, state.offersPauseSeveral(page: page) {
+            Menu {
+                Button(.goalPausesTitle) { send(GoalsEvent.PauseSeveral.shared) }
+            } label: {
+                AppIconLabel(.more)
+            }
+            .accessibilityLabel(Text(.goalMore))
+        }
+    }
+
+    private func open(_ goal: GoalView) {
+        send(GoalsEvent.Open(uri: goal.uri.value))
+    }
+
+    private func send(_ event: any GoalsEvent) {
+        state.eventSink(event)
+    }
+}
+
+#if DEBUG
+    #Preview("Goals") {
+        SamplePages(Samples.goals.merging(Samples.goalsVariants) { a, _ in a }) { state in NavigationStack { GoalsView(state: state) } }
+    }
+#endif

@@ -1,0 +1,434 @@
+package io.github.solcott.activitytracker.app.goals
+
+import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.fixtures.ContentStates
+import io.github.solcott.activitytracker.app.fixtures.Fixed
+import io.github.solcott.activitytracker.app.fixtures.SampleKind
+import io.github.solcott.activitytracker.app.fixtures.contentSamples
+import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.lexicon.Cid
+import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.GoalDayValue
+import io.github.solcott.activitytracker.lexicon.app.GoalEvent
+import io.github.solcott.activitytracker.lexicon.app.GoalEvery
+import io.github.solcott.activitytracker.lexicon.app.GoalHistorySummary
+import io.github.solcott.activitytracker.lexicon.app.GoalKind
+import io.github.solcott.activitytracker.lexicon.app.GoalMeasure
+import io.github.solcott.activitytracker.lexicon.app.GoalOutcome
+import io.github.solcott.activitytracker.lexicon.app.GoalPeriodView
+import io.github.solcott.activitytracker.lexicon.app.GoalRecord
+import io.github.solcott.activitytracker.lexicon.app.GoalState
+import io.github.solcott.activitytracker.lexicon.app.GoalTarget
+import io.github.solcott.activitytracker.lexicon.app.GoalView
+import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.repeats
+import io.github.solcott.activitytracker.textfield.textFieldStateOf
+import io.github.solcott.dataresult.DataError
+import io.github.solcott.uistate.ContentState
+import kotlin.time.Instant
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
+
+/** The goals the screens' samples show, on the spec's Thursday, December 10, 2026 (goals/goals-page). */
+object GoalFixtures {
+    /** Thursday, in the week of Monday Dec 7 to Sunday Dec 13. */
+    val today = LocalDate(2026, 12, 10)
+    val weekStart = LocalDate(2026, 12, 7)
+    val weekEnd = LocalDate(2026, 12, 13)
+
+    /** What a weekly 40 km goal would have counted in the athlete's last 8 weeks, for the new goal form. */
+    val formHistory = persistentListOf(31_000, 44_000, 38_000, 41_000, 29_000, 46_000, 35_000, 40_000)
+    private val created = Instant.parse("2026-09-14T12:00:00Z")
+
+    fun uri(rkey: String) = Fixed.uri(Fixed.ALICE, Nsid.GOAL_GOAL, rkey)
+
+    private fun weekly(kind: String, target: Int, measure: String? = GoalMeasure.DISTANCE) =
+        GoalRecord(
+            kind = kind,
+            createdAt = created,
+            sports = listOf(Sport.RUN),
+            measure = measure,
+            every = GoalEvery.WEEK,
+            start = "2026-09-14",
+            targets = listOf(GoalTarget(from = "2026-09-14", value = target)),
+        )
+
+    private fun week(value: Int, target: Int, outcome: String = GoalOutcome.IN_PROGRESS, days: List<String> = emptyList()) =
+        GoalPeriodView(
+            start = weekStart.toString(),
+            end = weekEnd.toString(),
+            target = target,
+            value = value,
+            outcome = outcome,
+            countedDays = days,
+        )
+
+    /** "Run 40 km a week", 22 km in on Thursday. */
+    val runDistance =
+        GoalView(
+            uri = uri("3kgoalkm"),
+            cid = Cid("bafygoalkm"),
+            record = weekly(GoalKind.VOLUME, 40_000),
+            state = GoalState.ACTIVE,
+            visibility = Visibility.SELF,
+            current = week(22_000, 40_000, days = listOf("2026-12-07", "2026-12-09")),
+            run = 3,
+        )
+
+    /** "3 runs a week", 2 in. */
+    val runSessions =
+        GoalView(
+            uri = uri("3kgoalruns"),
+            cid = Cid("bafygoalruns"),
+            record = weekly(GoalKind.SESSIONS, 3, measure = null),
+            state = GoalState.ACTIVE,
+            visibility = Visibility.FOLLOWERS,
+            current = week(2, 3, days = listOf("2026-12-07", "2026-12-09")),
+        )
+
+    /** "Ride 600 km in December", 248 km in on the 10th. */
+    val december =
+        GoalView(
+            uri = uri("3kgoaldec"),
+            cid = Cid("bafygoaldec"),
+            record =
+                GoalRecord(
+                    kind = GoalKind.VOLUME,
+                    createdAt = created,
+                    sports = listOf(Sport.RIDE),
+                    measure = GoalMeasure.DISTANCE,
+                    start = "2026-12-01",
+                    end = "2026-12-31",
+                    targets = listOf(GoalTarget(from = "2026-12-01", value = 600_000)),
+                ),
+            state = GoalState.ACTIVE,
+            visibility = Visibility.SELF,
+            current =
+                GoalPeriodView(
+                    start = "2026-12-01",
+                    end = "2026-12-31",
+                    target = 600_000,
+                    value = 248_000,
+                    outcome = GoalOutcome.IN_PROGRESS,
+                ),
+        )
+
+    /** A marathon on May 2, 2027, in 3:30:00. */
+    val marathon =
+        GoalView(
+            uri = uri("3kgoalmara"),
+            cid = Cid("bafygoalmara"),
+            record =
+                GoalRecord(
+                    kind = GoalKind.EVENT,
+                    createdAt = created,
+                    name = "Salt Lake Marathon",
+                    sports = listOf(Sport.RUN),
+                    start = "2026-09-14",
+                    event = GoalEvent(date = "2027-05-02", distance = 42_195, time = 12_600),
+                ),
+            state = GoalState.ACTIVE,
+            visibility = Visibility.PUBLIC,
+        )
+
+    /** "Climb 100,000 m in 2027", paused until resumed. */
+    val climb =
+        GoalView(
+            uri = uri("3kgoalclimb"),
+            cid = Cid("bafygoalclimb"),
+            record =
+                GoalRecord(
+                    kind = GoalKind.VOLUME,
+                    createdAt = created,
+                    name = "Climb 100,000 m in 2027",
+                    measure = GoalMeasure.ELEVATION_GAIN,
+                    start = "2027-01-01",
+                    end = "2027-12-31",
+                    targets = listOf(GoalTarget(from = "2027-01-01", value = 100_000)),
+                ),
+            state = GoalState.PAUSED,
+            visibility = Visibility.SELF,
+        )
+
+    /** The last 8 weeks of [runDistance], this one last: met 6 times. */
+    val recentWeeks =
+        listOf(41_000, 44_000, 36_000, 40_500, 42_000, 47_000, 40_000, 22_000)
+            .mapIndexed { i, value ->
+                val start = weekStart.plus(DatePeriod(days = (i - 7) * 7))
+                GoalPeriodView(
+                    start = start.toString(),
+                    end = start.plus(DatePeriod(days = 6)).toString(),
+                    target = 40_000,
+                    value = value,
+                    outcome =
+                        when {
+                            i == 7 -> GoalOutcome.IN_PROGRESS
+                            value >= 40_000 -> GoalOutcome.MET
+                            else -> GoalOutcome.MISSED
+                        },
+                )
+            }
+            .toImmutableList()
+
+    /** Twelve weeks of [runDistance], oldest first: seven met of nine counted, two skipped, one paused, three in a row. */
+    val history =
+        listOf(
+                42_000 to GoalOutcome.MET,
+                30_000 to GoalOutcome.MISSED,
+                0 to GoalOutcome.SKIPPED,
+                41_000 to GoalOutcome.MET,
+                44_000 to GoalOutcome.MET,
+                0 to GoalOutcome.PAUSED,
+                33_000 to GoalOutcome.SKIPPED,
+                40_500 to GoalOutcome.MET,
+                36_000 to GoalOutcome.MISSED,
+                42_000 to GoalOutcome.MET,
+                47_000 to GoalOutcome.MET,
+                40_000 to GoalOutcome.MET,
+            )
+            .mapIndexed { i, (value, outcome) ->
+                val start = weekStart.plus(DatePeriod(days = (i - 12) * 7))
+                GoalPeriodView(
+                    start.toString(),
+                    end = start.plus(DatePeriod(days = 6)).toString(),
+                    target = 40_000,
+                    value = value,
+                    outcome = outcome,
+                )
+            }
+            .plus(listOfNotNull(runDistance.current))
+            .toImmutableList()
+
+    val summary =
+        GoalHistorySummary(counted = 9, met = 7, skipped = 2, paused = 1, average = 40_700, best = 47_000, bestStart = "2026-11-23")
+
+    /** December's running total by day. */
+    val decemberSeries =
+        listOf(0, 32_000, 32_000, 71_000, 71_000, 118_000, 160_000, 160_000, 204_000, 248_000)
+            .mapIndexed { i, value ->
+                GoalDayValue(LocalDate(2026, 12, i + 1).toString(), value = value)
+            }
+            .toImmutableList()
+}
+
+/** The feed's goal tiles and the profile's Goals card: two weekly goals and December's, the athlete's own when [isOwn]. */
+fun goalGlance(isOwn: Boolean = true): GoalGlance =
+    GoalGlance(
+        persistentListOf(GoalFixtures.runDistance, GoalFixtures.runSessions, GoalFixtures.december),
+        isOwn = isOwn,
+        today = GoalFixtures.today,
+        units = UnitSystem.Metric,
+    )
+
+object GoalsSamples {
+    private val page =
+        GoalsPage.of(
+                listOf(
+                    GoalFixtures.runDistance,
+                    GoalFixtures.runSessions,
+                    GoalFixtures.december,
+                    GoalFixtures.marathon,
+                    GoalFixtures.climb,
+                ),
+                GoalFixtures.today,
+            )
+            .let {
+                it.copy(
+                    week = it.week?.copy(recent = GoalFixtures.recentWeeks.toImmutableList()),
+                    // December's running total has loaded, so its card draws the pace chart.
+                    series = persistentListOf(GoalSeries(GoalFixtures.december.uri.value, GoalFixtures.decemberSeries)),
+                )
+            }
+
+    private fun state(content: ContentState<GoalsPage?>, isOwn: Boolean = true) =
+        GoalsState(content = content, isOwn = isOwn, units = UnitSystem.Metric, today = GoalFixtures.today)
+
+    val loaded: GoalsState
+        get() = state(ContentStates.loaded(page))
+
+    val all: Map<String, GoalsState>
+        get() =
+            contentSamples<GoalsPage?, GoalsState>(null, page) { state(it) } +
+                (SampleKind.EMPTY to state(ContentStates.loaded(GoalsPage.of(emptyList(), GoalFixtures.today))))
+
+    /** Beyond [all]: a skipped week, someone else's page, and a skip that failed. */
+    val variants: Map<String, GoalsState>
+        get() {
+            val skipped = GoalFixtures.runDistance.copy(current = GoalFixtures.runDistance.current?.copy(outcome = GoalOutcome.SKIPPED))
+            return mapOf(
+                "skipped" to
+                    state(
+                        ContentStates.loaded(
+                            page.copy(week = page.week?.copy(goals = persistentListOf(skipped, GoalFixtures.runSessions))),
+                        ),
+                    ),
+                "others" to state(ContentStates.loaded(page), isOwn = false),
+                "skipFailed" to loaded.copy(error = UiError(UiError.Kind.SaveGoal, DataError.Network)),
+                // Every weekly goal paused until Dec 24: the card still opens on a sentence.
+                "allPaused" to
+                    state(
+                        ContentStates.loaded(
+                            page.copy(
+                                week =
+                                    page.week?.copy(
+                                        goals =
+                                            persistentListOf(GoalFixtures.runDistance, GoalFixtures.runSessions)
+                                                .map { goal ->
+                                                    goal.copy(
+                                                        state = GoalState.PAUSED,
+                                                        pausedUntil = "2026-12-24",
+                                                        current = goal.current?.copy(outcome = GoalOutcome.PAUSED),
+                                                    )
+                                                }
+                                                .toImmutableList(),
+                                    ),
+                            ),
+                        ),
+                    ),
+            )
+        }
+}
+
+object GoalDetailSamples {
+    private val weekly = GoalHistory(GoalFixtures.runDistance, GoalFixtures.history.toImmutableList(), GoalFixtures.summary)
+    private val span = GoalHistory(GoalFixtures.december, series = GoalFixtures.decemberSeries.toImmutableList())
+
+    private fun state(content: ContentState<GoalHistory?>, isOwn: Boolean = true) =
+        GoalDetailState(content = content, isOwn = isOwn, units = UnitSystem.Metric, today = GoalFixtures.today)
+
+    val loaded: GoalDetailState
+        get() = state(ContentStates.loaded(weekly))
+
+    val all: Map<String, GoalDetailState>
+        get() = contentSamples<GoalHistory?, GoalDetailState>(null, weekly) { state(it) }
+
+    /** Beyond [all]: a one-span goal, someone else's goal, the Pause or skip list, the question before ending, and a change waiting. */
+    val variants: Map<String, GoalDetailState>
+        get() =
+            mapOf(
+                "span" to state(ContentStates.loaded(span)),
+                "others" to state(ContentStates.loaded(weekly), isOwn = false),
+                "choosingPause" to loaded.copy(choosingPause = true, pauseUntil = LocalDate(2027, 1, 4)),
+                "confirmingEnd" to loaded.copy(confirmingEnd = true),
+                "saveWaiting" to state(ContentStates.loaded(weekly.copy(saveWaiting = true))),
+                // Made on Thursday: no week has finished, so History says when the first one ends.
+                "firstWeek" to
+                    state(
+                        ContentStates.loaded(
+                            GoalHistory(
+                                GoalFixtures.runDistance.copy(
+                                    record = GoalFixtures.runDistance.record.copy(start = "2026-12-10"),
+                                    run = null,
+                                ),
+                                periods = listOfNotNull(GoalFixtures.runDistance.current).toImmutableList(),
+                            ),
+                        ),
+                    ),
+            )
+}
+
+object NewGoalSamples {
+    private fun state(
+        target: String = "40",
+        kind: String = GoalKind.VOLUME,
+        isNew: Boolean = true,
+        incomplete: Boolean = false,
+    ): NewGoalState {
+        val fields =
+            GoalFormFields(
+                kind = kind,
+                sports = persistentListOf(Sport.RUN),
+                measure = GoalMeasure.DISTANCE,
+                span = GoalSpan.Repeating,
+                every = GoalEvery.WEEK,
+                start = null,
+                end = null,
+                eventDate = LocalDate(2027, 5, 2).takeIf { kind == GoalKind.EVENT },
+                target = target,
+                eventDistance = if (kind == GoalKind.EVENT) "42.2" else "",
+                eventTime = if (kind == GoalKind.EVENT) "3:30:00" else "",
+                name = "",
+            )
+        return NewGoalState(
+            content = ContentStates.loaded(Unit),
+            isNew = isNew,
+            kind = kind,
+            sports = persistentListOf(Sport.RUN),
+            measure = GoalMeasure.DISTANCE,
+            span = GoalSpan.Repeating,
+            every = GoalEvery.WEEK,
+            start = null,
+            end = null,
+            eventDate = fields.eventDate,
+            target = textFieldStateOf(target),
+            eventDistance = textFieldStateOf(fields.eventDistance),
+            eventTime = textFieldStateOf(fields.eventTime),
+            name = textFieldStateOf(),
+            visibility = Visibility.SELF,
+            units = UnitSystem.Metric,
+            draft = GoalFormTexts.record(fields, UnitSystem.Metric, GoalFixtures.today, Fixed.NOW),
+            history = GoalFixtures.formHistory.takeIf { kind != GoalKind.EVENT } ?: persistentListOf(),
+            incomplete = incomplete,
+            edited = target.isNotEmpty(),
+        )
+    }
+
+    val loaded: NewGoalState
+        get() = state()
+
+    val all: Map<String, NewGoalState>
+        get() =
+            mapOf(
+                SampleKind.LOADING to state().copy(content = ContentStates.loading(Unit)),
+                SampleKind.FAILED to state().copy(content = ContentStates.failed(Unit)),
+                SampleKind.LOADED to state(),
+                SampleKind.INVALID to state(target = "", incomplete = true),
+            )
+
+    /** Beyond [all]: a blank form, an event, changing a goal, saving, a save that failed, and the question before dropping it. */
+    val variants: Map<String, NewGoalState>
+        get() =
+            mapOf(
+                "blank" to state(target = ""),
+                "event" to state(kind = GoalKind.EVENT),
+                "change" to state(isNew = false),
+                "saving" to state().copy(saving = true),
+                "saveFailed" to state().copy(error = UiError(UiError.Kind.SaveGoal, DataError.Network)),
+                "confirmDiscard" to state().copy(confirmDiscard = true),
+            )
+}
+
+object GoalPausesSamples {
+    private val list =
+        GoalPauseList(persistentListOf(GoalFixtures.runDistance, GoalFixtures.runSessions, GoalFixtures.december, GoalFixtures.marathon))
+
+    // As the presenter starts: the repeating goals ticked, December and the event not.
+    private fun state(content: ContentState<GoalPauseList?>, chosen: List<GoalView> = list.goals.filter { it.record.repeats }) =
+        GoalPausesState(
+            content = content,
+            chosen = chosen.map { it.uri.value }.toImmutableList(),
+            note = textFieldStateOf(),
+            units = UnitSystem.Metric,
+            today = GoalFixtures.today,
+        )
+
+    val loaded: GoalPausesState
+        get() = state(ContentStates.loaded(list))
+
+    val all: Map<String, GoalPausesState>
+        get() = contentSamples<GoalPauseList?, GoalPausesState>(null, list) { state(it) }
+
+    /** Beyond [all]: one goal unticked with a date and a note, and a pause that failed. */
+    val variants: Map<String, GoalPausesState>
+        get() =
+            mapOf(
+                "until" to
+                    state(ContentStates.loaded(list), chosen = list.goals.take(2))
+                        .copy(until = LocalDate(2027, 1, 4), note = textFieldStateOf("Knee")),
+                "pauseFailed" to loaded.copy(error = UiError(UiError.Kind.SaveGoal, DataError.Network)),
+            )
+}

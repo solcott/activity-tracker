@@ -1,0 +1,237 @@
+package io.github.solcott.activitytracker.app.goals
+
+import androidx.compose.runtime.Immutable
+import com.slack.circuit.runtime.CircuitUiState
+import com.slack.circuit.runtime.screen.Screen
+import com.slack.circuit.serialization.CircuitSerializable
+import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.chart.LineChart
+import io.github.solcott.activitytracker.app.chart.PeriodBarChart
+import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.DateText
+import io.github.solcott.activitytracker.app.text.LabelText
+import io.github.solcott.activitytracker.app.text.LabeledText
+import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.lexicon.app.GoalDayValue
+import io.github.solcott.activitytracker.lexicon.app.GoalHistorySummary
+import io.github.solcott.activitytracker.lexicon.app.GoalOutcome
+import io.github.solcott.activitytracker.lexicon.app.GoalPeriodView
+import io.github.solcott.activitytracker.lexicon.app.GoalState
+import io.github.solcott.activitytracker.lexicon.app.GoalView
+import io.github.solcott.activitytracker.lexicon.app.goalDate
+import io.github.solcott.activitytracker.lexicon.app.goalPeriodEnd
+import io.github.solcott.activitytracker.lexicon.app.goalPeriodStart
+import io.github.solcott.activitytracker.lexicon.app.repeats
+import io.github.solcott.uistate.ContentState
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.datetime.LocalDate
+
+/** One goal's page (goals/goals-page), at [uri]. */
+@CircuitSerializable(SessionScope::class) data class GoalDetailScreen(val uri: String) : Screen
+
+/** A goal with its history as the page shows it. */
+@Immutable
+data class GoalHistory(
+    val goal: GoalView,
+    /** A repeating goal's past periods, oldest first, this one last. */
+    val periods: ImmutableList<GoalPeriodView> = persistentListOf(),
+    val summary: GoalHistorySummary? = null,
+    /** A one-span goal's or event's running total by day. */
+    val series: ImmutableList<GoalDayValue> = persistentListOf(),
+    /** A change to it is queued and not sent yet. */
+    val saveWaiting: Boolean = false,
+)
+
+/** What the Pause or skip strip offers. */
+enum class GoalPauseChoice {
+    KeepCounting,
+    Skip,
+    Pause,
+}
+
+/** One choice of the Pause or skip list, which Swift reads as the enum. */
+@Immutable data class GoalPauseOption(val choice: GoalPauseChoice, val label: AppText, val help: AppText?)
+
+@Immutable
+@Suppress("TooManyFunctions") // One per line of the page the two UIs show.
+data class GoalDetailState(
+    val content: ContentState<GoalHistory?>,
+    val isOwn: Boolean,
+    val units: UnitSystem,
+    val today: LocalDate,
+    /** The Pause or skip list is open. */
+    val choosingPause: Boolean = false,
+    /** The Until date Pause shows; null for until resumed. */
+    val pauseUntil: LocalDate? = null,
+    /** The Who sees it list is open. */
+    val choosingVisibility: Boolean = false,
+    /** Asking whether to end the goal. */
+    val confirmingEnd: Boolean = false,
+    val saving: Boolean = false,
+    val error: UiError? = null,
+    val eventSink: (GoalDetailEvent) -> Unit = {},
+) : CircuitUiState {
+    /** The strips and End: only the athlete's own goal. */
+    val offersChanges: Boolean
+        get() = isOwn
+
+    /** The pause's Until date as its row shows it; null while unset. */
+    val pauseUntilShown: AppText?
+        get() = pauseUntil?.let { DateText.of(it) }
+
+    fun name(detail: GoalHistory): AppText = GoalTexts.name(detail.goal.record, units)
+
+    fun kicker(detail: GoalHistory): AppText = GoalTexts.kicker(detail.goal.record)
+
+    fun progress(detail: GoalHistory): AppText? = detail.goal.current?.let { GoalTexts.progress(detail.goal.record, it, units) }
+
+    /** Whether this period's bar is dimmed: the goal is paused or this period skipped. */
+    fun isDimmed(detail: GoalHistory): Boolean = detail.goal.isPaused || detail.goal.isSkipped
+
+    /** This period's bar: the share of the target reached, and where even pace stands on it today. */
+    fun share(detail: GoalHistory): Double =
+        detail.goal.current?.let { if (it.target > 0) (it.value.toDouble() / it.target).coerceIn(0.0, 1.0) else 0.0 } ?: 0.0
+
+    fun paceShare(detail: GoalHistory): Double? = detail.goal.current?.let { GoalTexts.paceShare(it, today) }
+
+    /** Whether the history is bars (a repeating goal) or a cumulative chart. */
+    fun showsBars(detail: GoalHistory): Boolean = detail.goal.record.repeats
+
+    /** The history's headline, "Met 7 of 9 counted", over [headlineDetail]. */
+    fun headline(detail: GoalHistory): AppText? = GoalTexts.historyHeadline(detail.summary)
+
+    /** The muted line under the headline: "2 skipped · 1 paused · 3 in a row". */
+    fun headlineDetail(detail: GoalHistory): AppText? = GoalTexts.historyDetail(detail.summary, detail.goal.run)
+
+    /** The figures under the chart as stat blocks: average, best and when it started, those it has. */
+    fun figures(detail: GoalHistory): List<LabeledText> = GoalTexts.figures(detail.goal.record, detail.summary, today, units)
+
+    /** Whether a repeating goal has a finished period to draw; until then History says when the first one ends. */
+    fun hasFinishedPeriod(detail: GoalHistory): Boolean = detail.periods.any { it.outcome != GoalOutcome.IN_PROGRESS }
+
+    /** A repeating goal with no finished period: "Your first week ends Sun, Dec 13", in place of bars that would be empty. */
+    fun firstPeriodLine(detail: GoalHistory): AppText? =
+        goalDate(detail.goal.current?.end)
+            ?.takeIf { showsBars(detail) && !hasFinishedPeriod(detail) }
+            ?.let { GoalTexts.firstPeriodEnds(detail.goal.record.every, it) }
+
+    /**
+     * This period's heading, the period itself: "This week · Dec 7–13", "This month · Dec 2026", or a span's dates; "This period" without
+     * dates.
+     */
+    fun periodTitle(detail: GoalHistory): AppText {
+        val period = detail.goal.current
+        val start = goalDate(period?.start)
+        val end = goalDate(period?.end)
+        val fallback = AppText.named("goal_this_period")
+        if (start == null || end == null) return fallback
+        val dates = GoalTexts.dates(start, end)
+        val every = detail.goal.record.every
+        return if (detail.goal.record.repeats) AppText.dotted(AppText.Named("goal_this_$every", fallback = fallback), dates) else dates
+    }
+
+    /** The skipped and paused periods listed under the bars, with what was done in them: "Skipped · Nov 30–Dec 6 · 14 km". */
+    fun setAside(detail: GoalHistory): List<AppText> =
+        detail.periods
+            .filter { it.outcome == GoalOutcome.SKIPPED || it.outcome == GoalOutcome.PAUSED }
+            .mapNotNull { period ->
+                val start = goalDate(period.start) ?: return@mapNotNull null
+                val end = goalDate(period.end) ?: return@mapNotNull null
+                val done = period.value.takeIf { it > 0 }?.let { GoalTexts.value(detail.goal.record, it.toLong(), units) }
+                AppText.dotted(listOfNotNull(AppText.named("goal_outcome_${period.outcome}"), GoalTexts.dates(start, end), done))
+            }
+
+    /** What a screen reader says for the history bars. */
+    fun historyChart(detail: GoalHistory): AppText? =
+        if (showsBars(detail)) {
+            detail.periods.takeIf { it.isNotEmpty() }?.let { GoalTexts.recentChart(detail.goal.record, it, units) }
+        } else {
+            GoalTexts.paceChart(detail.goal, today, units)
+        }
+
+    /** A repeating goal's periods as bars. */
+    fun bars(detail: GoalHistory): PeriodBarChart? =
+        detail.periods.takeIf { hasFinishedPeriod(detail) }?.let { GoalCharts.bars(detail.goal.record, it, units, today) }
+
+    /** A one-span goal's running total against even pace. */
+    fun paceChart(detail: GoalHistory): LineChart? = GoalCharts.pace(detail.goal, detail.series, today, units)
+
+    /** This period's line: what's left and the days to go, or that it's skipped or paused. */
+    fun periodLine(detail: GoalHistory): AppText? {
+        val goal = detail.goal
+        if (goal.isPaused || goal.isSkipped) return pauseSummary(detail)
+        return goal.current?.end?.let(::goalDate)?.let { GoalTexts.weekSentence(listOf(goal), today, it, units) }
+    }
+
+    /** The legend under the bars, in this order: Met, Missed, Skipped, Paused. */
+    val legend: List<AppText>
+        get() = listOf("met", "missed", "skipped", "paused").map { AppText.named("goal_legend_$it") }
+
+    /** Who sees it's summary. */
+    fun visibility(detail: GoalHistory): AppText = LabelText.visibility(detail.goal.visibility ?: "self")
+
+    /** The Pause or skip strip's summary: "Counting", "Skipped this week", "Paused until Jan 4". */
+    fun pauseSummary(detail: GoalHistory): AppText =
+        when {
+            detail.goal.state == GoalState.PAUSED -> GoalTexts.paused(detail.goal.pausedUntil)
+            detail.goal.isSkipped -> GoalTexts.skipped(detail.goal.record.every)
+            else -> AppText.named("goal_counting")
+        }
+
+    /** The Pause or skip list: Keep counting, Skip (repeating goals only, naming the period), Pause. */
+    fun pauseOptions(detail: GoalHistory): List<GoalPauseOption> {
+        val every = detail.goal.record.every
+        val skip =
+            every
+                ?.takeIf { detail.goal.record.repeats }
+                ?.let {
+                    val start = goalPeriodStart(it, today)
+                    GoalPauseOption(GoalPauseChoice.Skip, GoalTexts.skipChoice(it), GoalTexts.skipHelp(it, start, goalPeriodEnd(it, start)))
+                }
+        return listOfNotNull(
+            GoalPauseOption(GoalPauseChoice.KeepCounting, AppText.named("goal_keep_counting"), null),
+            skip,
+            GoalPauseOption(GoalPauseChoice.Pause, AppText.named("goal_pause"), AppText.named("goal_pause_help")),
+        )
+    }
+
+    /** Which choice shows as chosen. */
+    fun pauseChoice(detail: GoalHistory): GoalPauseChoice =
+        when {
+            detail.goal.state == GoalState.PAUSED -> GoalPauseChoice.Pause
+            detail.goal.isSkipped -> GoalPauseChoice.Skip
+            else -> GoalPauseChoice.KeepCounting
+        }
+}
+
+sealed interface GoalDetailEvent {
+    data object Back : GoalDetailEvent
+
+    data object Retry : GoalDetailEvent
+
+    data object Refresh : GoalDetailEvent
+
+    data object ChoosePause : GoalDetailEvent
+
+    /** Keeps counting (resumes, or undoes this period's skip), skips this period, or pauses until [GoalDetailState.pauseUntil]. */
+    data class PauseChosen(val choice: GoalPauseChoice) : GoalDetailEvent
+
+    data class PauseUntilChanged(val until: LocalDate?) : GoalDetailEvent
+
+    data object ChooseVisibility : GoalDetailEvent
+
+    data class VisibilityChosen(val visibility: String) : GoalDetailEvent
+
+    /** Change the goal: opens its form. */
+    data object Edit : GoalDetailEvent
+
+    data object End : GoalDetailEvent
+
+    data object ConfirmEnd : GoalDetailEvent
+
+    data object Dismiss : GoalDetailEvent
+
+    data object DismissError : GoalDetailEvent
+}

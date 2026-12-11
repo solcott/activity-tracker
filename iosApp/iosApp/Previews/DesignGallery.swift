@@ -582,6 +582,26 @@
             }
         }
 
+        /// A goal's charts (goals/goals-page): a weekly goal's period bars with every kind of bar and their legend's swatches, and a
+        /// one-span goal's running total against its dashed even pace, with Today marked.
+        static var goalCharts: some View {
+            List {
+                if let detail = Samples.goalDetail["loaded"], let history = detail.content.data as? GoalHistory,
+                    let bars = detail.bars(detail: history)
+                {
+                    PeriodBars(chart: bars, height: 120)
+                    HStack(spacing: 12) {
+                        ForEach([PeriodBarKind.Met, .Missed, .Skipped, .Paused, .Current], id: \.self) { PeriodBarSwatch(kind: $0) }
+                    }
+                }
+                if let detail = Samples.goalDetailVariants["span"], let history = detail.content.data as? GoalHistory,
+                    let pace = detail.paceChart(detail: history)
+                {
+                    LineChartView(chart: pace, height: 160)
+                }
+            }
+        }
+
         /// An activity card's lines: a run's pace with the faster pace at the top, and a ride's heart rate, each its average dashed.
         static var activityCharts: some View {
             List {

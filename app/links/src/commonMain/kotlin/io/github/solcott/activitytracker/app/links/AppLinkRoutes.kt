@@ -31,6 +31,10 @@ import io.github.solcott.activitytracker.app.gear.GearCollectionScreen
 import io.github.solcott.activitytracker.app.gear.GearListScreen
 import io.github.solcott.activitytracker.app.gear.GearScreen
 import io.github.solcott.activitytracker.app.gear.IgnoredSensorsScreen
+import io.github.solcott.activitytracker.app.goals.GoalDetailScreen
+import io.github.solcott.activitytracker.app.goals.GoalPausesScreen
+import io.github.solcott.activitytracker.app.goals.GoalsScreen
+import io.github.solcott.activitytracker.app.goals.NewGoalScreen
 import io.github.solcott.activitytracker.app.inbox.InboxScreen
 import io.github.solcott.activitytracker.app.invites.AcceptInviteScreen
 import io.github.solcott.activitytracker.app.invites.AddPeopleScreen
@@ -147,7 +151,14 @@ object AppLinkRoutes {
             DIVE_SITE -> place(rest, Nsid.FEED_DIVE_SITE, resolve) { uri, tail -> diveSite(uri, tail) }
             STARRED_SEGMENTS -> you(StarredSegmentsScreen).takeIf { rest.isEmpty() }
             // The Inbox's own path, and the old Follow requests one, which it replaced (graph/people-inbox).
-            YOU -> you(InboxScreen).takeIf { rest == listOf(INBOX) }
+            YOU ->
+                when (rest) {
+                    listOf(INBOX) -> you(InboxScreen)
+                    // The athlete's own goal forms, over their Goals page (goals/goals-page).
+                    listOf(GOALS, NEW) -> LinkPlan(LinkTab.You, listOf(GoalsScreen(viewer), NewGoalScreen()))
+                    listOf(GOALS, PAUSE) -> LinkPlan(LinkTab.You, listOf(GoalsScreen(viewer), GoalPausesScreen))
+                    else -> null
+                }
             FOLLOW_REQUESTS -> you(InboxScreen).takeIf { rest.isEmpty() }
             INVITES -> invites(rest, resolve)
             EDIT_PROFILE -> you(EditProfileScreen).takeIf { rest.isEmpty() }
@@ -213,7 +224,7 @@ object AppLinkRoutes {
         }
 
     /** [screen]'s canonical link, or null for a screen no link opens ([excluded]) or one holding a URI of another collection. */
-    @Suppress("CyclomaticComplexMethod")
+    @Suppress("CyclomaticComplexMethod", "LongMethod") // One branch per screen.
     fun linkOf(screen: Screen): AppLink? =
         when (screen) {
             FeedScreen -> AppLink.of()
@@ -253,6 +264,11 @@ object AppLinkRoutes {
                 if (AtUri.parseOrNull(screen.subject)?.collection == Nsid.FEED_POST) owned(screen.subject, Nsid.FEED_POST, POST, COMMENTS)
                 else activity(screen.subject, COMMENTS)
             is GearScreen -> owned(screen.uri, Nsid.GEAR_ITEM, GEAR)
+            is GoalsScreen -> AppLink.of(PROFILE, screen.actor, GOALS)
+            is GoalDetailScreen -> owned(screen.uri, Nsid.GOAL_GOAL, GOAL)
+            // The kind it opened at is how it was reached; the link opens the form at its first kind.
+            is NewGoalScreen -> screen.uri?.let { owned(it, Nsid.GOAL_GOAL, GOAL, EDIT) } ?: AppLink.of(YOU, GOALS, NEW)
+            GoalPausesScreen -> AppLink.of(YOU, GOALS, PAUSE)
             is ImportBatchScreen -> AppLink.of(PROFILE, screen.actor, BATCH, screen.batch)
             is SegmentScreen -> placed(screen.uri, Nsid.FEED_SEGMENT, SEGMENT, query = mapOf(BOARD to screen.board))
             is SegmentMapScreen -> placed(screen.uri, Nsid.FEED_SEGMENT, SEGMENT, MAP)
@@ -313,6 +329,7 @@ object AppLinkRoutes {
         val tab = if (own) LinkTab.You else LinkTab.Current
         val profile = ProfileScreen(did ?: actor)
         val tail = rest.drop(1)
+        if (tail == listOf(GOALS)) return LinkPlan(tab, listOfNotNull(profile.takeUnless { own }, GoalsScreen(did ?: actor)))
         FollowListKind.entries
             .firstOrNull { tail == listOf(it.segment) }
             ?.let { kind ->
@@ -327,10 +344,21 @@ object AppLinkRoutes {
                 ACTIVITY -> activityChain(AtUri.of(Did(did), Nsid.FEED_ACTIVITY, rkey).value, after, own)
                 POST -> postChain(AtUri.of(Did(did), Nsid.FEED_POST, rkey).value, after)
                 GEAR -> listOf(GearScreen(AtUri.of(Did(did), Nsid.GEAR_ITEM, rkey).value)).takeIf { after.isEmpty() }
+                GOAL -> goalChain(did, AtUri.of(Did(did), Nsid.GOAL_GOAL, rkey).value, after, own)
                 BATCH -> listOf(ImportBatchScreen(did, rkey)).takeIf { after.isEmpty() }
                 else -> null
             }
         return chain?.let { LinkPlan(LinkTab.Current, it) }
+    }
+
+    /** A goal's page over its athlete's Goals page, and its form for its owner (anyone else's link to the form opens the goal). */
+    private fun goalChain(did: String, uri: String, tail: List<String>, own: Boolean): List<Screen>? {
+        val base = listOf(GoalsScreen(did), GoalDetailScreen(uri))
+        return when (tail) {
+            emptyList<String>() -> base
+            listOf(EDIT) -> if (own) base + NewGoalScreen(uri = uri) else base
+            else -> null
+        }
     }
 
     private fun activityChain(uri: String, tail: List<String>, own: Boolean): List<Screen>? {
@@ -572,6 +600,9 @@ object AppLinkRoutes {
     private const val ACTIVITY = "activity"
     private const val POST = "post"
     private const val GEAR = "gear"
+    private const val GOAL = "goal"
+    private const val GOALS = "goals"
+    private const val PAUSE = "pause"
     private const val BATCH = "batch"
     private const val MAP = "map"
     private const val MEDIA = "media"

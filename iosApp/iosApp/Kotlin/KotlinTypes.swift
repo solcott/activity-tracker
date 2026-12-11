@@ -12,6 +12,7 @@ import FeatureEditApi
 import FeatureFeedApi
 import FeatureFeedfilterApi
 import FeatureGearApi
+import FeatureGoalsApi
 import FeatureInboxApi
 import FeatureInvitesApi
 import FeatureLoginApi
@@ -177,6 +178,35 @@ typealias IgnoredSensorsState = GearPackage.IgnoredSensorsState
 typealias IgnoredSensorsEvent = GearPackage.IgnoredSensorsEvent
 typealias LinkedSensor = GearPackage.LinkedSensor
 typealias LinkedSensorTexts = GearPackage.LinkedSensorTexts
+// Goals (goals/goals-page): the athlete's goals, one goal's history, the goal form and Pause goals, and the feed's and profile's glance.
+typealias GoalsPackage = ExportedKotlinPackages.io.github.solcott.activitytracker.app.goals
+typealias GoalsScreen = GoalsPackage.GoalsScreen
+typealias GoalsState = GoalsPackage.GoalsState
+typealias GoalsEvent = GoalsPackage.GoalsEvent
+typealias GoalsPage = GoalsPackage.GoalsPage
+typealias GoalWeek = GoalsPackage.GoalWeek
+typealias GoalCard = GoalsPackage.GoalCard
+typealias GoalCardKind = GoalsPackage.GoalCardKind
+typealias GoalDetailScreen = GoalsPackage.GoalDetailScreen
+typealias GoalDetailState = GoalsPackage.GoalDetailState
+typealias GoalDetailEvent = GoalsPackage.GoalDetailEvent
+typealias GoalHistory = GoalsPackage.GoalHistory
+typealias GoalPauseChoice = GoalsPackage.GoalPauseChoice
+typealias GoalPauseOption = GoalsPackage.GoalPauseOption
+typealias NewGoalScreen = GoalsPackage.NewGoalScreen
+typealias NewGoalState = GoalsPackage.NewGoalState
+typealias NewGoalEvent = GoalsPackage.NewGoalEvent
+typealias GoalSpan = GoalsPackage.GoalSpan
+typealias GoalPausesScreen = GoalsPackage.GoalPausesScreen
+typealias GoalPausesState = GoalsPackage.GoalPausesState
+typealias GoalPausesEvent = GoalsPackage.GoalPausesEvent
+typealias GoalPauseList = GoalsPackage.GoalPauseList
+typealias GoalGlance = GoalsPackage.GoalGlance
+typealias GoalTexts = GoalsPackage.GoalTexts
+typealias GoalView = ExportedKotlinPackages.io.github.solcott.activitytracker.lexicon.app.GoalView
+typealias PeriodBarChart = AppPackage.chart.PeriodBarChart
+typealias PeriodBar = AppPackage.chart.PeriodBar
+typealias PeriodBarKind = AppPackage.chart.PeriodBarKind
 typealias ProfilePackage = ExportedKotlinPackages.io.github.solcott.activitytracker.app.profile
 typealias BlockListScreen = ProfilePackage.BlockListScreen
 typealias BlockListState = ProfilePackage.BlockListState

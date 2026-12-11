@@ -1,0 +1,195 @@
+package io.github.solcott.activitytracker.app.goals
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.slack.circuit.codegen.annotations.CircuitInject
+import com.slack.circuit.retained.rememberRetained
+import com.slack.circuit.runtime.Navigator
+import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.edit.rememberDiscardGuard
+import io.github.solcott.activitytracker.app.formContent
+import io.github.solcott.activitytracker.app.launchAction
+import io.github.solcott.activitytracker.app.readyFormContent
+import io.github.solcott.activitytracker.app.rememberFormSeed
+import io.github.solcott.activitytracker.app.rememberReload
+import io.github.solcott.activitytracker.app.rememberSingleFlight
+import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.goals.GoalRepository
+import io.github.solcott.activitytracker.data.units.UnitConversions
+import io.github.solcott.activitytracker.data.units.UnitsRepository
+import io.github.solcott.activitytracker.data.units.formatClock
+import io.github.solcott.activitytracker.data.units.formatDecimal
+import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.app.GoalEvery
+import io.github.solcott.activitytracker.lexicon.app.GoalKind
+import io.github.solcott.activitytracker.lexicon.app.GoalMeasure
+import io.github.solcott.activitytracker.lexicon.app.GoalView
+import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.goalDate
+import io.github.solcott.activitytracker.lexicon.app.repeats
+import io.github.solcott.activitytracker.textfield.rememberTextFieldState
+import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
+import io.github.solcott.dataresult.mapData
+import io.github.solcott.uistate.circuit.produceRetainedContentState
+import kotlin.time.Clock
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.datetime.LocalDate
+
+/**
+ * The new goal form (goals/goals-page), or Change the goal for [NewGoalScreen.uri]. The record is built from the fields as typed
+ * ([GoalFormTexts.record]); a repeating volume or sessions goal compares its target with the athlete's last 8 periods, read again as the
+ * kind, measure, period and sports change. Add goal queues the goal at Only me unless the athlete chose otherwise, and leaves.
+ */
+@CircuitInject(NewGoalScreen::class, SessionScope::class)
+@Composable
+@Suppress("CyclomaticComplexMethod", "LongMethod") // One branch per field's event.
+fun NewGoalPresenter(
+    screen: NewGoalScreen,
+    navigator: Navigator,
+    goals: GoalRepository,
+    unitsRepository: UnitsRepository,
+    clock: Clock,
+): NewGoalState {
+    val uri = screen.uri?.let(::AtUri)
+    val reload = rememberReload()
+    val units by unitsRepository.units.collectAsState()
+    val today = remember { goals.today() }
+    val loaded =
+        produceRetainedContentState<GoalView?>(null, reload.key) {
+            uri?.let { goals.goalOutcome(it).map { outcome -> outcome.mapData { it.goal } } } ?: emptyFlow()
+        }
+    var kind by rememberRetained { mutableStateOf(screen.kind?.takeIf { it in goalKinds } ?: GoalKind.VOLUME) }
+    var sports by rememberRetained { mutableStateOf(emptyList<String>()) }
+    var measure by rememberRetained { mutableStateOf(GoalMeasure.DISTANCE) }
+    var span by rememberRetained { mutableStateOf(GoalSpan.Repeating) }
+    var every by rememberRetained { mutableStateOf(GoalEvery.WEEK) }
+    var start by rememberRetained { mutableStateOf<LocalDate?>(null) }
+    var end by rememberRetained { mutableStateOf<LocalDate?>(null) }
+    var eventDate by rememberRetained { mutableStateOf<LocalDate?>(null) }
+    var visibility by rememberRetained { mutableStateOf(Visibility.SELF) }
+    val target = rememberTextFieldState()
+    val eventDistance = rememberTextFieldState()
+    val eventTime = rememberTextFieldState()
+    val name = rememberTextFieldState()
+    var incomplete by rememberRetained { mutableStateOf(false) }
+    var error by rememberRetained { mutableStateOf<UiError?>(null) }
+    val flights = rememberSingleFlight()
+    val discard = rememberDiscardGuard(navigator)
+
+    fun fields() =
+        GoalFormFields(
+            kind = kind,
+            sports = sports.toImmutableList(),
+            measure = measure,
+            span = span,
+            every = every,
+            start = start,
+            end = end,
+            eventDate = eventDate,
+            target = target.text.toString(),
+            eventDistance = eventDistance.text.toString(),
+            eventTime = eventTime.text.toString(),
+            name = name.text.toString(),
+        )
+
+    // What the form is compared with for Cancel: the goal as read once seeded, or a new goal's blank form as first composed.
+    val blank = rememberRetained { fields() to visibility }
+    var seedValues by rememberRetained { mutableStateOf<Pair<GoalFormFields, String>?>(null) }
+    val seed =
+        rememberFormSeed(loaded) { goal ->
+            val record = goal.record
+            kind = record.kind
+            sports = record.sports.orEmpty()
+            measure = record.measure ?: GoalMeasure.DISTANCE
+            span = if (record.repeats || record.kind == GoalKind.EVENT) GoalSpan.Repeating else GoalSpan.Once
+            every = record.every ?: GoalEvery.WEEK
+            start = goalDate(record.start)
+            end = goalDate(record.end)
+            eventDate = goalDate(record.event?.date)
+            visibility = goal.visibility ?: Visibility.SELF
+            target.setTextAndPlaceCursorAtEnd(GoalFormTexts.typedTarget(record, units))
+            eventDistance.setTextAndPlaceCursorAtEnd(
+                record.event?.distance?.let { formatDecimal(UnitConversions.toDistanceUnit(it.toDouble(), units), 1) }.orEmpty(),
+            )
+            eventTime.setTextAndPlaceCursorAtEnd(record.event?.time?.let { formatClock(it.toLong()) }.orEmpty())
+            name.setTextAndPlaceCursorAtEnd(record.name.orEmpty())
+            seedValues = fields() to visibility
+        }
+    val current = fields()
+    val draft = GoalFormTexts.record(current, units, today, clock.now(), seed?.record)
+    val edited = (current to visibility) != (seedValues ?: blank)
+    val compares = kind != GoalKind.EVENT && span == GoalSpan.Repeating
+    val history by
+        produceState(emptyList<Int>(), compares, kind, measure, every, sports) {
+            value = emptyList()
+            if (!compares) return@produceState
+            value =
+                runSuspendCatching { goals.historyPreview(kind, measure.takeIf { kind == GoalKind.VOLUME }, every, sports) }
+                    .getOrDefault(emptyList())
+        }
+    val saving = flights.isRunning(NewGoalEvent.Save)
+
+    return NewGoalState(
+        content = if (uri == null) readyFormContent() else loaded.formContent(seeded = seed != null),
+        isNew = uri == null,
+        kind = kind,
+        sports = sports.toImmutableList(),
+        measure = measure,
+        span = span,
+        every = every,
+        start = start,
+        end = end,
+        eventDate = eventDate,
+        target = target,
+        eventDistance = eventDistance,
+        eventTime = eventTime,
+        name = name,
+        visibility = visibility,
+        units = units,
+        draft = draft,
+        history = (if (compares) history else emptyList()).toImmutableList(),
+        incomplete = incomplete && draft == null,
+        saving = saving,
+        confirmDiscard = discard.confirming,
+        edited = edited,
+        error = error,
+    ) { event ->
+        when (event) {
+            NewGoalEvent.Back -> discard.back(edited, saving = saving)
+            NewGoalEvent.Discard -> discard.discard()
+            NewGoalEvent.KeepEditing -> discard.keepEditing()
+            NewGoalEvent.Retry -> reload.retry()
+            is NewGoalEvent.KindChosen -> if (uri == null) kind = event.kind
+            is NewGoalEvent.SportToggled -> sports = if (event.sport in sports) sports - event.sport else sports + event.sport
+            is NewGoalEvent.MeasureChosen -> measure = event.measure
+            is NewGoalEvent.SpanChosen -> span = event.span
+            is NewGoalEvent.EveryChosen -> every = event.every
+            is NewGoalEvent.StartChanged -> start = event.date
+            is NewGoalEvent.EndChanged -> end = event.date
+            is NewGoalEvent.EventDateChanged -> eventDate = event.date
+            is NewGoalEvent.VisibilityChosen -> visibility = event.visibility
+            NewGoalEvent.Save -> {
+                val record = draft
+                if (record == null) {
+                    incomplete = true
+                    return@NewGoalState
+                }
+                error = null
+                flights.launchAction(NewGoalEvent.Save, UiError.Kind.SaveGoal, { error = it }) {
+                    val goal = seed
+                    if (goal == null) goals.add(record, visibility) else goals.edit(goal, record, visibility)
+                    navigator.pop()
+                }
+            }
+            NewGoalEvent.DismissError -> error = null
+        }
+    }
+}
