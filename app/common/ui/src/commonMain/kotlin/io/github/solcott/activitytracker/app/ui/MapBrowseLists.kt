@@ -29,7 +29,7 @@ import io.github.solcott.uistate.ContentState
 import io.github.solcott.uistate.PagedState
 import kotlinx.collections.immutable.ImmutableList
 
-// The lists a map browse screen shows under its header (segments/segment-browse, dive-sites/site-browse), and where they're scrolled.
+// The lists a map browse screen shows under its header (segments/segment-browse, sites/site-browse), and where they're scrolled.
 
 /** The [area]'s list once loaded: its refresh status over the screen's [rows] of it (ui/content-loading). */
 @Composable

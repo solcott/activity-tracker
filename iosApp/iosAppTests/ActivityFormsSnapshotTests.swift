@@ -4,7 +4,7 @@ import Testing
 @testable import ActivityTracker
 
 /// The activity forms and the dive site form in each of their sample states, and the gear and type sheets, against their references
-/// (feed/activity-visibility, dive-sites/site-creation, dev/ios-snapshot-tests). Each form is recorded tall enough for all of it. The
+/// (feed/activity-visibility, sites/site-creation, dev/ios-snapshot-tests). Each form is recorded tall enough for all of it. The
 /// samples hold no reachable picture URL, so a saved photo is its placeholder, and outside a session the dive site's map is its sketch.
 /// The alerts and sheets present over the form, so the forms' samples show the form under them; the alerts' words are
 /// `ActivityFormsTextTests`', and the sheets are recorded on their own.

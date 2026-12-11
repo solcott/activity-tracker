@@ -26,7 +26,7 @@ internal fun canCreateSegment(own: Boolean, ownRoute: OwnRoute, record: Activity
     own && ownRoute.track != null && ownRoute.zonesRead && SegmentSport.of(record.sport, record.subSport) != null
 
 /**
- * Whether the viewer can create a dive site from [record] (dive-sites/site-creation): it's [own], a dive outside a pool, its track has a
+ * Whether the viewer can create a dive site from [record] (sites/site-creation): it's [own], a dive outside a pool, its track has a
  * position and their privacy zones were read, and it visits no live site ([site], as `activityView.site`). Whether its entry may be public
  * the create screen says.
  */

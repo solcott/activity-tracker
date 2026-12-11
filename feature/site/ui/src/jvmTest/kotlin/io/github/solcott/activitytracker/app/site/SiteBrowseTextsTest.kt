@@ -12,7 +12,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** The card a selected dive site pins, its row's line and distance, and the list's heading (dive-sites/site-browse). */
+/** The card a selected dive site pins, its row's line and distance, and the list's heading (sites/site-browse). */
 class SiteBrowseTextsTest {
     private val units = UnitSystem.Metric
 

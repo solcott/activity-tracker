@@ -18,7 +18,7 @@ import kotlinx.collections.immutable.persistentListOf
 
 /**
  * The Search tab: find other athletes of this app by display name, handle or DID, or, in [SearchMode.Segments], browse and search segments
- * (segments/segment-browse), or, in [SearchMode.DiveSites], dive sites (dive-sites/site-browse).
+ * (segments/segment-browse), or, in [SearchMode.DiveSites], dive sites (sites/site-browse).
  */
 @CircuitSerializable(SessionScope::class) data object AthleteSearchScreen : Screen
 

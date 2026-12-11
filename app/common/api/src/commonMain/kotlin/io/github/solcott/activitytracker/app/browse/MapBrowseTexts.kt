@@ -8,7 +8,7 @@ import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.formatDecimal
 
 /**
- * What every map browse screen says alike (segments/segment-browse, dive-sites/site-browse, dev/shared-display-text), for the shared and
+ * What every map browse screen says alike (segments/segment-browse, sites/site-browse, dev/shared-display-text), for the shared and
  * the native UI. What each lists and its messages are the feature's own (`SegmentBrowseTexts`, `SiteBrowseTexts`).
  */
 object MapBrowseTexts {

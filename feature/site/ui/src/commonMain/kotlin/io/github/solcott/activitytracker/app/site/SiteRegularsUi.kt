@@ -23,7 +23,7 @@ import io.github.solcott.activitytracker.lexicon.app.SiteRegularEntry
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * A dive site's Regulars board (dive-sites/site-regulars): the scope and period above the entries, each with its rank, diver, visits and
+ * A dive site's Regulars board (sites/site-regulars): the scope and period above the entries, each with its rank, diver, visits and
  * the date they reached that count, the viewer's own marked; the viewer's own place pinned under the list when it isn't among those loaded.
  * Tapping an entry opens the profile. What it offers and says is `SiteRegularsTexts`' and the state's.
  */

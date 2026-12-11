@@ -16,7 +16,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
 
-/** `handoff` (segments/segment-handoffs, dive-sites/site-handoffs): pending handoffs republished under their ids, never twice. */
+/** `handoff` (segments/segment-handoffs, sites/site-handoffs): pending handoffs republished under their ids, never twice. */
 class HandoffTest {
     private val fake = FakeServices()
     private val clients = Clients(fake.http, fake.settings)

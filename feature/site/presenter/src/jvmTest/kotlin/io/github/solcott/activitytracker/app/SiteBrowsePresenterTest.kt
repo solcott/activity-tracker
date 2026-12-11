@@ -52,7 +52,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 
-/** Dive site browse (dive-sites/site-browse): where it opens, the area's sites nearest first, and name search with its scope. */
+/** Dive site browse (sites/site-browse): where it opens, the area's sites nearest first, and name search with its scope. */
 class SiteBrowsePresenterTest {
     private val alice = Did("did:plc:alice")
     private val carol = Did("did:plc:carol")

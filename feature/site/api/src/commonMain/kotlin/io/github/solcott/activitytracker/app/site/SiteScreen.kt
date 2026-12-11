@@ -45,10 +45,10 @@ data class SiteState(
     val content: ContentState<SiteView?> = ContentState(null),
     /** The site's radius as a closed precision-5 polyline around its centre, as the maps draw routes; null until loaded. */
     val outline: String? = null,
-    /** The site's conditions (dive-sites/site-conditions); null while loading, when it has none, or when they failed to load. */
+    /** The site's conditions (sites/site-conditions); null while loading, when it has none, or when they failed to load. */
     val conditions: DiveSiteConditions? = null,
     /**
-     * The all-time leader of the Regulars board and the viewer's own entry (dive-sites/site-regulars); null until it loads, or for a site
+     * The all-time leader of the Regulars board and the viewer's own entry (sites/site-regulars); null until it loads, or for a site
      * that isn't active.
      */
     val regulars: RegularsSummary? = null,
@@ -107,7 +107,7 @@ data class SiteState(
     fun conditionFigures(units: UnitSystem): List<SignFigure> = SitePageTexts.conditionFigures(conditions, units)
 
     /**
-     * The photo strip (dive-sites/site-records): the newest photos from the dives loaded so far, at most [MAX_PHOTOS], leaving out any
+     * The photo strip (sites/site-records): the newest photos from the dives loaded so far, at most [MAX_PHOTOS], leaving out any
      * whose dive a label blurs; empty when there are none.
      */
     val photos: ImmutableList<SitePhoto>

@@ -4,7 +4,7 @@ import Testing
 @testable import ActivityTracker
 
 /// Starred segments, a segment's leaderboard and Mayors, and a dive site's Regulars in each of their sample states, against their
-/// references (segments/segment-favorites, segments/segment-leaderboards, segments/segment-mayors, dive-sites/site-regulars,
+/// references (segments/segment-favorites, segments/segment-leaderboards, segments/segment-mayors, sites/site-regulars,
 /// dev/ios-snapshot-tests). The samples hold no picture URLs, so avatars are their initials.
 @MainActor
 @Suite(.enabled(if: Snapshots.comparesHere, Snapshots.skipped))

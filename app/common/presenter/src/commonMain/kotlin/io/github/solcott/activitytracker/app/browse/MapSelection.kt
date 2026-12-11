@@ -12,7 +12,7 @@ import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.toE7
 
 /**
- * A map of many lines and a list that share a selection (segments/segment-browse, segments/path-page, dive-sites/site-browse): the map's
+ * A map of many lines and a list that share a selection (segments/segment-browse, segments/path-page, sites/site-browse): the map's
  * area, the row selected on either, and where the map was last sent. Hovering is each UI's own. A presenter holds one in `rememberRetained`
  * and hands it the events that only change it.
  */

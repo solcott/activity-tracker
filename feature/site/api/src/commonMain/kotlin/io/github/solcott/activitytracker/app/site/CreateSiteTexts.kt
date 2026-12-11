@@ -6,7 +6,7 @@ import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.units.UnitSystem
 
 /**
- * What the dive site form says (dive-sites/site-creation, dev/shared-display-text), chosen here for the shared and the native form; what it
+ * What the dive site form says (sites/site-creation, dev/shared-display-text), chosen here for the shared and the native form; what it
  * shares with the segment form is [CreatePlaceTexts].
  */
 object CreateSiteTexts {

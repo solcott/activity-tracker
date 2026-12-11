@@ -32,7 +32,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
 
 /**
- * A row of a list that shares a selection with a map of lines (segments/segment-browse, segments/path-page, dive-sites/site-browse): its
+ * A row of a list that shares a selection with a map of lines (segments/segment-browse, segments/path-page, sites/site-browse): its
  * [rating]'s swatch when it is rated, beside its [name]'s first line, then under the name its [details] line and an [extra] line when
  * given, a [closed] line in the error colour when riders say it's closed, and [trailing] at its end (a Trail row's leader). It's marked
  * while [selected] or under the mouse pointer (here or on its line: [hover] holds its [key]), and a mouse over it puts its [key] in

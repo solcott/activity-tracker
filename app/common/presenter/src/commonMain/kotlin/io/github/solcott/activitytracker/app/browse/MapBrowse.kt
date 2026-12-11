@@ -44,7 +44,7 @@ val LATE_LOCATION_LIMIT = 30.seconds
 private const val ARRIVED_DEGREES = 0.001
 
 /**
- * What a map browse screen keeps between compositions (segments/segment-browse, dive-sites/site-browse): the map's area and where it was
+ * What a map browse screen keeps between compositions (segments/segment-browse, sites/site-browse): the map's area and where it was
  * sent and the item tapped on the map ([MapSelection]), how browsing started, the name search's scope, and the area's retry key. Moving the
  * map doesn't restart a name search, which read its area when it began ([nameViewport]). A presenter holds one in `rememberRetained`,
  * starts it with [locate], and publishes it as its state's [MapBrowseState] ([state]), whose [MapBrowseEvent]s it handles alone

@@ -11,7 +11,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.collections.immutable.persistentListOf
 
-/** The heading, the distance parts and the pinned card's figures map browse shows (segments/segment-browse, dive-sites/site-browse). */
+/** The heading, the distance parts and the pinned card's figures map browse shows (segments/segment-browse, sites/site-browse). */
 class MapBrowseTextsTest {
     @Test
     fun theHeadingCountsAnAreaAndNamesResults() {

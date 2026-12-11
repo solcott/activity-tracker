@@ -7,7 +7,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.quietLink
 import io.github.solcott.activitytracker.app.ui.string
 
 /**
- * The dive's site on its page (dive-sites/site-visits): the site it visits, by its current name and its status unless active, opening the
+ * The dive's site on its page (sites/site-visits): the site it visits, by its current name and its status unless active, opening the
  * site's page; or the logbook's own site text when it visits none the viewer may see; nothing for neither.
  */
 @Composable

@@ -13,7 +13,7 @@ import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.update
 
-/** `feed.searchDiveSiteNames` (dive-sites/site-records): sites found by their current name, ranked, then nearest first. */
+/** `feed.searchDiveSiteNames` (sites/site-records): sites found by their current name, ranked, then nearest first. */
 class SiteNameSearchTest : SiteTestBase() {
     private fun activate(vararg rkeys: String) = rkeys.forEach { rkey -> setSiteStatus(siteUri(rkey), SegmentStatus.ACTIVE) }
 

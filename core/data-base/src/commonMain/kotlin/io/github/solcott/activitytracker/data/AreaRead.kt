@@ -2,7 +2,7 @@ package io.github.solcott.activitytracker.data
 
 import io.github.solcott.uistate.Page
 
-/** The most items one browse area holds (segments/segment-browse, dive-sites/site-browse). */
+/** The most items one browse area holds (segments/segment-browse, sites/site-browse). */
 const val AREA_CAP = 300
 
 /** The most search requests one area makes, since a page may hold none with a cursor. */

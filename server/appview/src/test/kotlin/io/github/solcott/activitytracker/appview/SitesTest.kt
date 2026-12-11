@@ -16,7 +16,7 @@ import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 
-/** Indexing dive sites (dive-sites/site-records) and matching dives to them (dive-sites/site-visits). */
+/** Indexing dive sites (sites/site-records) and matching dives to them (sites/site-visits). */
 class SitesTest : SiteTestBase() {
     // Records
 

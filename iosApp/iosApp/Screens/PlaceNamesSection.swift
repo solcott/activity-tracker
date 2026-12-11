@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A place's community names in a list (segments/segment-names, dive-sites/site-names), for a dive site's page and a segment's alike:
+/// A place's community names in a list (segments/segment-names, sites/site-names), for a dive site's page and a segment's alike:
 /// Propose a name when the viewer may propose, the open proposals with who proposed each and their totals, votes for and against on
 /// others' (shown chosen when the viewer gave one, disabled with why when this session can't vote), Edit and Delete on the viewer's own,
 /// why the last vote or deletion failed, and the name history behind a disclosure. Every word, and what a tap sends, is Kotlin's

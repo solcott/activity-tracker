@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A dive site's Regulars board (dive-sites/site-regulars), drawn from the states `SiteRegularsPresenter` publishes, a page at a
+/// A dive site's Regulars board (sites/site-regulars), drawn from the states `SiteRegularsPresenter` publishes, a page at a
 /// time: the scope as a segmented choice and the window as a filter menu, each diver with their rank, picture, name, the day they reached
 /// their count and their dives, opening their profile, the viewer's own marked, and the viewer's own place pinned at the bottom when it
 /// isn't among those loaded. What each choice

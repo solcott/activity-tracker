@@ -12,7 +12,7 @@ import kotlin.time.Instant
 import kotlinx.serialization.json.Json
 
 /**
- * The dive-site pass and `extract-sites` (dive-sites/site-import): on [OsmBuilder] data, and end to end on `dive-sites.osm.pbf`. After
+ * The dive-site pass and `extract-sites` (sites/site-import): on [OsmBuilder] data, and end to end on `dive-sites.osm.pbf`. After
  * editing `dive-sites.osm`, rebuild its PBF and review the diff:
  * ```bash
  * cd server/segment-importer/src/test/resources

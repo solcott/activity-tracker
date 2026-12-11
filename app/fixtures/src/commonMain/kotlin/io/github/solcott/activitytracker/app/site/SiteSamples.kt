@@ -121,7 +121,7 @@ object SiteSamples {
     const val PROPOSED = "proposed"
 
     /**
-     * A site the community renamed (dive-sites/site-names): its history, Bob's open proposal with the viewer's vote for it, and Alice's
+     * A site the community renamed (sites/site-names): its history, Bob's open proposal with the viewer's vote for it, and Alice's
      * own; Alice may vote.
      */
     val renamed: SiteState

@@ -27,7 +27,7 @@ import io.github.solcott.activitytracker.lexicon.app.SiteView
 import io.github.solcott.activitytracker.lexicon.app.currentName
 
 /**
- * Dive sites around a place and sites found by name (dive-sites/site-browse), laid out by [MapBrowseLayout] as segment browse is. It has no
+ * Dive sites around a place and sites found by name (sites/site-browse), laid out by [MapBrowseLayout] as segment browse is. It has no
  * bar of its own: the Search tab hosts it. The site under a mouse pointer, in a row or on the map, is this UI's own: highlighted on the map
  * and marked in the list while it's there.
  */

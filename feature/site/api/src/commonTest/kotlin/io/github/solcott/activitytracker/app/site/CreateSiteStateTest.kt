@@ -4,7 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** The radius range both UIs' sliders read from the state (dive-sites/site-creation), the lexicon's bounds on a site's radius. */
+/** The radius range both UIs' sliders read from the state (sites/site-creation), the lexicon's bounds on a site's radius. */
 class CreateSiteStateTest {
     @Test
     fun theRadiusRunsFromTheLexiconsMinimumToItsMaximum() {

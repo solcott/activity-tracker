@@ -11,7 +11,7 @@ import io.github.solcott.activitytracker.lexicon.app.SiteView
 import io.github.solcott.activitytracker.lexicon.app.currentName
 import kotlinx.collections.immutable.toImmutableList
 
-/** What dive site browse says (dive-sites/site-browse, dev/shared-display-text), chosen here for the shared and the native UI. */
+/** What dive site browse says (sites/site-browse, dev/shared-display-text), chosen here for the shared and the native UI. */
 object SiteBrowseTexts {
     val searchLabel: AppText = AppText.named("dive_site_browse_search_label")
 

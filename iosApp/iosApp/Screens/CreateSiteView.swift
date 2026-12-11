@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Creating a dive site from the athlete's own dive (dive-sites/site-creation; DESIGN.md "Save bar"), a grouped form over the states
+/// Creating a dive site from the athlete's own dive (sites/site-creation; DESIGN.md "Save bar"), a grouped form over the states
 /// `CreateSitePresenter` publishes: the site's outline on the native map (`CreateSiteState.routeMap`, no start or end) in a card,
 /// any sites it duplicates to open, the allowance reached and a failed check or publish above the strips, then Radius (open at first,
 /// with its slider), Name and Who sees it as disclosure rows opened from `state.openStrip`, and Publish in the bottom `SaveBar` saying

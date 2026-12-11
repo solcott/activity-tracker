@@ -35,7 +35,7 @@ import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.update
 
-/** The dive-site queries (dive-sites/site-records, site-visits, site-conditions, site-regulars, site-names), end to end over HTTP. */
+/** The dive-site queries (sites/site-records, site-visits, site-conditions, site-regulars, site-names), end to end over HTTP. */
 class SiteQueriesTest : SiteTestBase() {
     private val withImporter = config.copy(segmentImporter = Did(importer))
 

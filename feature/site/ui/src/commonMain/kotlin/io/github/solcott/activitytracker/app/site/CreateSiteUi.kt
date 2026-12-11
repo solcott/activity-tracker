@@ -37,7 +37,7 @@ import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Creating a dive site from one's own dive (dive-sites/site-creation; DESIGN.md "Save bar"): the site's ring on a map card, any notice
+ * Creating a dive site from one's own dive (sites/site-creation; DESIGN.md "Save bar"): the site's ring on a map card, any notice
  * above the strips, then Radius (open at first, with its slider), Name and Who sees it, and Publish in the bar at the thumb saying what
  * goes public (wide, atop the side pane beside the form); or why this dive can't give one.
  */

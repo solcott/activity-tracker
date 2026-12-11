@@ -136,7 +136,7 @@ private fun SiteMap(state: SiteState, coveredBottom: Dp, modifier: Modifier = Mo
     }
 }
 
-/** The sheet under the sign, in the order dive-sites/site-records gives; a part with nothing to show is left out. */
+/** The sheet under the sign, in the order sites/site-records gives; a part with nothing to show is left out. */
 @Composable
 private fun SheetList(
     state: SiteState,
@@ -169,7 +169,7 @@ private fun SheetList(
 }
 
 /**
- * The Conditions card (dive-sites/site-conditions): water, visibility and typical depth as Stat Blocks, how many dives they come from, and
+ * The Conditions card (sites/site-conditions): water, visibility and typical depth as Stat Blocks, how many dives they come from, and
  * a row per month when more than one month has dives, else the ranges; "No conditions yet" without any.
  */
 @Composable
@@ -284,7 +284,7 @@ private fun Strips(state: SiteState, site: SiteView, modifier: Modifier = Modifi
 }
 
 /**
- * The conditions in detail (dive-sites/site-conditions): how many dives they come from, then a row per month (month, water, visibility,
+ * The conditions in detail (sites/site-conditions): how many dives they come from, then a row per month (month, water, visibility,
  * dives) when more than one month has dives, else the ranges.
  */
 @Composable

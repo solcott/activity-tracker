@@ -494,7 +494,7 @@ class SegmentTrackTest {
         assertTrue(runCatching { store.setExcluded(uri, true) }.isFailure)
     }
 
-    // Trackless dives (dive-sites/site-visits)
+    // Trackless dives (sites/site-visits)
 
     private fun tracklessDive(entry: DivePosition?, exit: DivePosition?): ActivityDraft {
         val dive =

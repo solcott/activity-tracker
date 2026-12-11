@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A dive site's page (DESIGN.md "Place page"; dive-sites/site-records, site-conditions, site-regulars, site-names), drawn from the states
+/// A dive site's page (DESIGN.md "Place page"; sites/site-records, site-conditions, site-regulars, site-names), drawn from the states
 /// `SitePresenter` publishes, laid out as the segment page is (ui/card-pages): its centre and radius on the native route map filling
 /// the page, and over it a sheet (`MapSheetLayout`) headed by the site's place sign (`PlacePageLayout`, `PlaceSignView`: navy with the diver-down flag, "Dive
 /// site", its name and status, Deepest, Dives and Water, and "originally" its old name), on a wider window the sign and the list in a
@@ -100,7 +100,7 @@ struct SitePage: View {
     }
 }
 
-/// The Conditions card (dive-sites/site-conditions): water, visibility and typical depth as Stat Blocks, then how many dives they come
+/// The Conditions card (sites/site-conditions): water, visibility and typical depth as Stat Blocks, then how many dives they come
 /// from and a row per month when more than one month has dives, else the ranges; "No conditions yet" without any.
 private struct SiteConditionsSection: View {
     let state: SiteState
@@ -220,7 +220,7 @@ private struct SiteStrips: View {
     }
 }
 
-/// The conditions' detail under their figures (dive-sites/site-conditions): how many dives they come from, then a row per month (month, water, visibility,
+/// The conditions' detail under their figures (sites/site-conditions): how many dives they come from, then a row per month (month, water, visibility,
 /// dives) when more than one month has dives, else the ranges.
 private struct SiteConditionsDetail: View {
     let conditions: DiveSiteConditions

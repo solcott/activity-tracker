@@ -15,7 +15,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.collections.immutable.persistentListOf
 
-/** What a dive site's Regulars board offers and says (dive-sites/site-regulars, dev/shared-display-text). */
+/** What a dive site's Regulars board offers and says (sites/site-regulars, dev/shared-display-text). */
 class SiteRegularsTextsTest {
     private val bob = ProfileViewBasic(did = Did("did:plc:bob"), handle = Handle("bob.test"), displayName = null, avatar = null)
 

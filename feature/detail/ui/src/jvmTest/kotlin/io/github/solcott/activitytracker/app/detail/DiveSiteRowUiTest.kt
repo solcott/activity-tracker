@@ -15,7 +15,7 @@ import io.github.solcott.activitytracker.lexicon.app.Sport
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** The dive page's site (dive-sites/site-visits): the visited site, opening it, or the logbook's own site text when none is visible. */
+/** The dive page's site (sites/site-visits): the visited site, opening it, or the logbook's own site text when none is visible. */
 @OptIn(ExperimentalTestApi::class)
 class DiveSiteRowUiTest {
     private fun page(site: SiteViewBasic?, events: MutableList<ActivityDetailEvent>) =

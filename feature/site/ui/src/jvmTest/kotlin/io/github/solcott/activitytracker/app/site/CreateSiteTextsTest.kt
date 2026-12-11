@@ -10,7 +10,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** What the dive site form's strips and publish bar say (dive-sites/site-creation, dev/shared-display-text). */
+/** What the dive site form's strips and publish bar say (sites/site-creation, dev/shared-display-text). */
 class CreateSiteTextsTest {
     private val loaded = CreateSiteSamples.all.getValue(SampleKind.LOADED)
     private val unnamed = CreateSiteSamples.all.getValue(SampleKind.INVALID)

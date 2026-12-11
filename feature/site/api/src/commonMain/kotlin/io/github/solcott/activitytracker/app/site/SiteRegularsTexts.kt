@@ -7,7 +7,7 @@ import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.lexicon.app.RegularsPeriod
 import io.github.solcott.activitytracker.lexicon.app.SiteRegularEntry
 
-/** What a dive site's Regulars board offers and says (dive-sites/site-regulars, dev/shared-display-text). */
+/** What a dive site's Regulars board offers and says (sites/site-regulars, dev/shared-display-text). */
 object SiteRegularsTexts {
     /** All time, This year or Last year, a [RegularsPeriod] value [chosen]. */
     fun period(chosen: String): BoardChoice =

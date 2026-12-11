@@ -25,7 +25,7 @@ import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 
-/** Handing off a removed active dive site to the segment importer (dive-sites/site-handoffs). */
+/** Handing off a removed active dive site to the segment importer (sites/site-handoffs). */
 class SiteHandoffsTest : SiteTestBase() {
     private val views = SiteViews(db, AvatarUrls("https://appview.test"), segmentImporter = Did(importer))
     private val importerViews = SegmentCandidateViews(db, Did(importer), indexer.segmentJobs)

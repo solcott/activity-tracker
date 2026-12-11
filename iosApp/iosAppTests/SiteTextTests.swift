@@ -3,8 +3,8 @@ import Testing
 
 @testable import ActivityTracker
 
-/// What the dive site page and a place's names say, and how the native map frames a route (dive-sites/site-records,
-/// dive-sites/site-names, dev/shared-display-text, ui/ios-design-system). The rules are Kotlin's, with their own tests; these hold that
+/// What the dive site page and a place's names say, and how the native map frames a route (sites/site-records,
+/// sites/site-names, dev/shared-display-text, ui/ios-design-system). The rules are Kotlin's, with their own tests; these hold that
 /// Swift reads each on the shared samples, typed, and the catalog words each as the shared page does.
 @MainActor
 struct SiteTextTests {

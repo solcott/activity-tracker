@@ -3,7 +3,7 @@ import Testing
 
 @testable import ActivityTracker
 
-/// The dive site page in each of its sample states against their references (dive-sites/site-records, dive-sites/site-names,
+/// The dive site page in each of its sample states against their references (sites/site-records, sites/site-names,
 /// dev/ios-snapshot-tests), on the samples' clock. Snapshots run outside a session, so the map draws the site's outline as the line
 /// preview and loads no tiles (`\.liveMaps`); the samples hold no picture URLs, so pictures are their placeholders. Their words are
 /// `SiteTextTests`'.

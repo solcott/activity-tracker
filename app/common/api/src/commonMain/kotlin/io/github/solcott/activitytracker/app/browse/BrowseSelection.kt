@@ -18,7 +18,7 @@ sealed interface BrowseMark {
 }
 
 /**
- * The card a map browse screen pins over its list while a row is selected (segments/segment-browse, dive-sites/site-browse): its [mark] and
+ * The card a map browse screen pins over its list while a row is selected (segments/segment-browse, sites/site-browse): its [mark] and
  * [name], a [line] saying what it is, up to three [figures] (value over label), and the filled action's [openLabel], which opens it as a
  * second tap on its row does.
  */

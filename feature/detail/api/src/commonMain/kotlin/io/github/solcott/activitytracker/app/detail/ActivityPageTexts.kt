@@ -129,7 +129,7 @@ object ActivityPageTexts {
         )
 
     /**
-     * The dive's site (dive-sites/site-visits): the site it visits, by its current name and its status unless active, which opens its page
+     * The dive's site (sites/site-visits): the site it visits, by its current name and its status unless active, which opens its page
      * ([opensDiveSite]); or the logbook's own site text when it visits none the viewer may see; null for neither.
      */
     fun diveSite(activity: ActivityView): AppText? {

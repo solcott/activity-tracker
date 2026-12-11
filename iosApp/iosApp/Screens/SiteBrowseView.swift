@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Dive site browse (dive-sites/site-browse), drawn from the states `SiteBrowsePresenter` publishes: the search box, This area and
+/// Dive site browse (sites/site-browse), drawn from the states `SiteBrowsePresenter` publishes: the search box, This area and
 /// Everywhere while a name is searched over the map's area, the sites' outlines on the native map (`SegmentsMapView`, which draws each
 /// outline as a closed line and selects the one nearest a tap), and the list: the area's sites nearest first, or the name results page by
 /// page, or why there is nothing to list yet. It lays out and behaves as segment browse does (`MapBrowse.swift`). What it lists and says is

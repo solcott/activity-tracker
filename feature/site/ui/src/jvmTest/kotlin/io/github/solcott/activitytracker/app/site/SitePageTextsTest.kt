@@ -15,7 +15,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** What a dive site's page says in the trail page's anatomy, for both UIs (dive-sites/site-records, dev/shared-display-text). */
+/** What a dive site's page says in the trail page's anatomy, for both UIs (sites/site-records, dev/shared-display-text). */
 class SitePageTextsTest {
     private val site = checkNotNull(SiteSamples.loaded.site)
     private val conditions = fakeDiveSiteConditions()

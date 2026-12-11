@@ -14,7 +14,7 @@ struct AthleteSearchView: View {
     /// Where segment browse's map was left, kept with this page, so switching modes back and forth reopens it there, as the shared tab
     /// does; its query and lists are kept by the host with this page's record.
     @State private var browseMap = SegmentsMapMemory()
-    /// Where dive site browse's map was left, kept the same way (dive-sites/site-browse).
+    /// Where dive site browse's map was left, kept the same way (sites/site-browse).
     @State private var sitesMap = SegmentsMapMemory()
     @Environment(\.hostRecord) private var record
     @Environment(\.clock) private var clock

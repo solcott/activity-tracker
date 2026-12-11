@@ -21,7 +21,7 @@ import io.github.solcott.uistate.PagedState
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
-/** Dive site browse (dive-sites/site-browse): an area's sites on a map, name results, and the states before either. */
+/** Dive site browse (sites/site-browse): an area's sites on a map, name results, and the states before either. */
 object SiteBrowseSamples {
     private fun osmSite(rkey: String, name: String, lat: Int, lng: Int) =
         fakeDiveSite(
@@ -115,7 +115,7 @@ object SiteBrowseSamples {
 
 private fun SiteBrowseState.withBrowse(change: MapBrowseState.() -> MapBrowseState) = copy(browse = browse.change())
 
-/** OpenStreetMap sites' radius, as the importer gives them (dive-sites/site-import). */
+/** OpenStreetMap sites' radius, as the importer gives them (sites/site-import). */
 private const val OSM_RADIUS = 150
 
 /** The Strait of Gubal: where the samples' map is centred. */

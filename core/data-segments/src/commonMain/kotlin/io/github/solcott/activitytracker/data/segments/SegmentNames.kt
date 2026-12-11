@@ -265,7 +265,7 @@ class SegmentNames(
         vote(place, listed, direction, embed.viewerVote)
     }
 
-    /** A dive site [view] with this session's [changes] to its names laid over it, as for a segment (dive-sites/site-names). */
+    /** A dive site [view] with this session's [changes] to its names laid over it, as for a segment (sites/site-names). */
     fun applyTo(view: SiteView): SiteView =
         changes.value[view.uri.value]?.let { changed ->
             val (proposals, canPropose) = applyNameChanges(view.nameProposals, view.viewer?.canProposeName, changed, clients.did.value)

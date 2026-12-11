@@ -36,7 +36,7 @@ data class UiError(val kind: Kind, val reason: DataError? = null) {
         LoadDiveSiteDives,
         LoadRegulars,
 
-        /** The dive sites in the browse map's area (dive-sites/site-browse). */
+        /** The dive sites in the browse map's area (sites/site-browse). */
         LoadAreaDiveSites,
         SearchDiveSites,
 

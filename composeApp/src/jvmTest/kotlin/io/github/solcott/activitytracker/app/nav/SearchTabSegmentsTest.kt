@@ -107,7 +107,7 @@ class SearchTabSegmentsTest {
         onNodeWithText("browse 1").assertExists()
         assertEquals(1, created, "the same browse screen, not a new one")
 
-        // Dive sites mode shows its own browse screen, which opens on the tab the same way (dive-sites/site-browse).
+        // Dive sites mode shows its own browse screen, which opens on the tab the same way (sites/site-browse).
         onNodeWithText("Dive sites").performClick()
         onNodeWithText("sites 2").performClick()
         onNodeWithText("profile").assertExists()

@@ -4,7 +4,7 @@ import Testing
 @testable import ActivityTracker
 
 /// The enlarged segment map, segment and dive site browse, the Trail page and Accept invite in each of their sample states against their references
-/// (segments/segment-map-viewer, segments/segment-browse, segments/path-page, dive-sites/site-browse, feed/activity-invites, dev/ios-snapshot-tests). Snapshots run outside a session,
+/// (segments/segment-map-viewer, segments/segment-browse, segments/path-page, sites/site-browse, feed/activity-invites, dev/ios-snapshot-tests). Snapshots run outside a session,
 /// so every map draws its stand-in and loads no tiles (`\.liveMaps`).
 @MainActor
 @Suite(.enabled(if: Snapshots.comparesHere, Snapshots.skipped))
@@ -83,7 +83,7 @@ struct InteractiveMapsSnapshotTests {
         }
     }
 
-    /// Dive site browse, held the same way (dive-sites/site-browse).
+    /// Dive site browse, held the same way (sites/site-browse).
     private func sitesBrowse(_ state: SiteBrowseState) -> some View {
         NavigationStack {
             SiteBrowseView(state: state, memory: SegmentsMapMemory()).navigationBarTitleDisplayMode(.inline)

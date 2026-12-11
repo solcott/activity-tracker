@@ -43,7 +43,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlinx.coroutines.test.runTest
 
-/** The dive site screen (dive-sites) and its Regulars board (dive-sites/site-regulars). */
+/** The dive site screen (dive-sites) and its Regulars board (sites/site-regulars). */
 class SitePresenterTest {
     private val alice = Did("did:plc:alice")
     private val uri = "at://did:plc:carol/${Nsid.FEED_DIVE_SITE}/3ksite"

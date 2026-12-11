@@ -15,7 +15,7 @@ import io.github.solcott.activitytracker.lexicon.app.SiteRegularEntry
 import io.github.solcott.activitytracker.lexicon.app.SiteView
 
 /**
- * What a dive site's page says in the trail page's anatomy (dive-sites/site-records, dive-sites/site-conditions, dev/shared-display-text):
+ * What a dive site's page says in the trail page's anatomy (sites/site-records, sites/site-conditions, dev/shared-display-text):
  * the status line over the name, the figures card, the Your dives card and each strip's title and summary. Both UIs ask it.
  */
 object SitePageTexts {
@@ -23,7 +23,7 @@ object SitePageTexts {
     fun eyebrow(site: SiteView): AppText = PlaceTexts.withStatus(AppText.named("dive_site_kind"), site.status)
 
     /**
-     * The dive sign's figures in [units] (dive-sites/site-records): Deepest (the [conditions]' greatest depth), Dives (their count) and
+     * The dive sign's figures in [units] (sites/site-records): Deepest (the [conditions]' greatest depth), Dives (their count) and
      * Water (their median temperature), each left out when unknown.
      */
     fun signFigures(conditions: DiveSiteConditions?, units: UnitSystem): List<SignFigure> =
@@ -34,7 +34,7 @@ object SitePageTexts {
         )
 
     /**
-     * The Conditions card's figures in [units] (dive-sites/site-conditions): the median water temperature, visibility and typical depth,
+     * The Conditions card's figures in [units] (sites/site-conditions): the median water temperature, visibility and typical depth,
      * each left out when no dive recorded it; empty without [conditions].
      */
     fun conditionFigures(conditions: DiveSiteConditions?, units: UnitSystem): List<SignFigure> =

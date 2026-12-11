@@ -18,7 +18,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
 /**
- * Dive sites around a place on a map and in a list, and sites found by name (dive-sites/site-browse). The Search tab shows it as its Dive
+ * Dive sites around a place on a map and in a list, and sites found by name (sites/site-browse). The Search tab shows it as its Dive
  * sites mode. Web has no map, so it finds sites by name only.
  */
 @CircuitSerializable(SessionScope::class) data object SiteBrowseScreen : Screen

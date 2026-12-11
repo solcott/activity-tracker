@@ -131,7 +131,7 @@ data class ActivityDetailPage(
     /** A segment was just published from this activity; it shows once the AppView has processed it. */
     val segmentCreated: Boolean = false,
     /**
-     * The owner can create a dive site from the dive (dive-sites/site-creation): its track has a position, their privacy zones were read,
+     * The owner can create a dive site from the dive (sites/site-creation): its track has a position, their privacy zones were read,
      * and it visits no live site.
      */
     val canCreateDiveSite: Boolean = false,

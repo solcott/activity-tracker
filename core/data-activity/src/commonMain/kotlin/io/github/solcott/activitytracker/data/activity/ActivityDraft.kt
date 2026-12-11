@@ -65,7 +65,7 @@ data class ActivityDraft(
     val gpx: ByteArray? = null,
     /**
      * A trackless dive's surface fixes (its entry, then its exit), kept in [gpx] and matched to dive sites through its segment track
-     * (dive-sites/site-visits); empty for anything with a [route].
+     * (sites/site-visits); empty for anything with a [route].
      */
     val surfaceFixes: List<LocationSample> = emptyList(),
     /** Per-sample data for charts, published as the activity's streams record. */

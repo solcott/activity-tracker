@@ -99,7 +99,7 @@ internal fun siteNameParams(q: String, box: MapViewport?, viewport: MapViewport?
         cursor = cursor,
     )
 
-/** The area's sites, nearest the viewport's centre first (dive-sites/site-browse). */
+/** The area's sites, nearest the viewport's centre first (sites/site-browse). */
 internal fun siteAreaOf(found: List<SiteView>, viewport: MapViewport, capped: Boolean): SiteArea {
     val centre = pointE7(viewport.centerLat, viewport.centerLng)
     return SiteArea(

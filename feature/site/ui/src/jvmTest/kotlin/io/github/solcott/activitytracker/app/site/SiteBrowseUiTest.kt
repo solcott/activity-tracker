@@ -33,7 +33,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Dive site browse (dive-sites/site-browse): the area's sites, the zoom limit, name results and their scope. */
+/** Dive site browse (sites/site-browse): the area's sites, the zoom limit, name results and their scope. */
 @OptIn(ExperimentalTestApi::class)
 class SiteBrowseUiTest {
     @Test

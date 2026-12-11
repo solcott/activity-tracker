@@ -3,7 +3,7 @@ import Testing
 @testable import ActivityTracker
 
 /// What Starred segments and the three boards say and offer natively, as Kotlin chooses it for both UIs (segments/segment-favorites,
-/// segments/segment-leaderboards, segments/segment-mayors, dive-sites/site-regulars, dev/shared-display-text), on the shared samples.
+/// segments/segment-leaderboards, segments/segment-mayors, sites/site-regulars, dev/shared-display-text), on the shared samples.
 @MainActor
 struct SegmentListsTextTests {
     private func read(_ text: any AppText) -> String { AppStrings.string(text) }
