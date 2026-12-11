@@ -38,8 +38,9 @@ import kotlinx.collections.immutable.toImmutableList
 @CircuitSerializable(SessionScope::class) data class PathScreen(val uri: String, val sport: String? = null) : Screen
 
 /**
- * The Trail page's content: the path, its segment groups, longest first, its data's [credit], and [sectioned], the groups as the list shows
- * them when the path has sections (sections holding two or more of them, and the rest); empty when it has none; and its terrain [profile].
+ * The Trail page's content: the path, its segment groups, longest first, its data's [credit] and the [otherCredits] of pieces from other
+ * sources, and [sectioned], the groups as the list shows them when the path has sections (sections holding two or more of them, and the
+ * rest); empty when it has none; and its terrain [profile].
  */
 @Immutable
 data class PathContent(
@@ -51,6 +52,8 @@ data class PathContent(
     val profile: PathProfile? = null,
     /** Each listed segment's leaderboard leader and the viewer's place (segments/path-page); a segment with none isn't in it. */
     val leaders: ImmutableList<GetPath.SegmentLeader> = persistentListOf(),
+    /** The credits of its line's pieces from other sources than its own (segments/path-page), each once and none equal to [credit]. */
+    val otherCredits: ImmutableList<SegmentCredit> = persistentListOf(),
 ) {
     /** [group]'s shown segment's leader, or null when its board has none (a lift, a proposed segment, no one on it). */
     fun leaderOf(group: SegmentGroupRow): GetPath.SegmentLeader? = leaders.firstOrNull { it.segment == group.shown.uri }
@@ -246,6 +249,10 @@ data class PathState(
     /** Who to credit for the path's line, as a segment page credits its line. */
     val credit: SegmentCredit?
         get() = content.data.credit
+
+    /** Every credit the sheet ends with, in order: [credit], then the other sources' (segments/path-page). Swift reads it as an array. */
+    val credits: List<SegmentCredit>
+        get() = listOfNotNull(content.data.credit) + content.data.otherCredits
 
     /** The segment groups listed: of [sport] when one is chosen, as the search and filters leave them. Swift reads it as an array. */
     val groups: List<SegmentGroupRow>

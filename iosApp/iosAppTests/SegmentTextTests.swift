@@ -125,4 +125,12 @@ struct SegmentTextTests {
         #expect(read(card.closedLine(uri: row.uri)) == "Closed by Draper City")
         #expect(read(card.official?.title) == "Closed by Draper City")
     }
+
+    @Test func aStretchFromAnotherSourceIsCreditedAfterThePathsOwn() throws {
+        let state = try #require(Samples.path["agencyStretch"])
+        let lines = state.credits.map { SegmentCreditTexts.shared.lines(credit: $0).map { AppStrings.string($0.text) }.joined(separator: " ") }
+        #expect(lines.count == 2)
+        #expect(lines.first?.contains("OpenStreetMap") == true)
+        #expect(lines.last?.contains("Draper City GIS Division") == true)
+    }
 }

@@ -209,8 +209,12 @@ struct PathPage: View {
                 }
                 // The data credit ends the sheet, as a segment page's does (segments/path-page): plain footnotes, as the photo's and
                 // text's credit; the boxed chip is for over the map.
-                if let credit = state.credit {
-                    VStack(alignment: .leading, spacing: 2) { CreditLines(credit: credit, compact: true) }.listStatusRow()
+                // The path's own source first, then each other source of its pieces.
+                if !state.credits.isEmpty {
+                    VStack(alignment: .leading, spacing: 2) {
+                        ForEach(Array(state.credits.enumerated()), id: \.offset) { _, credit in CreditLines(credit: credit, compact: true) }
+                    }
+                    .listStatusRow()
                 }
             }
             .listStyle(.plain)

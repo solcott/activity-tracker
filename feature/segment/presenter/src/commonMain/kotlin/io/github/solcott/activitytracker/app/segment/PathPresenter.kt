@@ -236,13 +236,21 @@ internal fun contentOf(output: GetPath.Output, sport: String?): PathContent {
         SegmentGroupRow.of(listed, sport)
             .sortedWith(compareByDescending<SegmentGroupRow> { it.shown.distanceMeters }.thenBy { it.shown.currentName })
     val path = output.path
+    val credit = creditOf(path.source, path.license, path.attribution)
     return PathContent(
         path,
         groups.toImmutableList(),
-        creditOf(path.source, path.license, path.attribution),
+        credit,
         itemsOf(groups, output.sections, sport),
         PathProfile.of(output.profile, path.lines),
         output.leaders.toImmutableList(),
+        // Each other source once, after the path's own (segments/path-page).
+        path.credits
+            .orEmpty()
+            .mapNotNull { creditOf(it.source, it.license, it.attribution) }
+            .distinct()
+            .filter { it != credit }
+            .toImmutableList(),
     )
 }
 

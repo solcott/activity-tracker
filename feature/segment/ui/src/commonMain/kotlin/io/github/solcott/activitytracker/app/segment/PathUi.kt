@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -238,13 +239,17 @@ private fun PathList(
                 }
             }
         }
-        // The data credit ends the sheet, as a segment page's does (segments/path-page).
-        state.credit?.let { credit ->
-            item(key = "credit") {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
-                    CreditLines(SegmentCreditTexts.lines(credit).toImmutableList())
-                }
-            }
+        // The data credit ends the sheet, as a segment page's does (segments/path-page): the path's own source, then its pieces' others.
+        creditItem(state.credits)
+    }
+}
+
+/** The data credits that end the sheet, one after another, when there are any. */
+private fun LazyListScope.creditItem(credits: List<SegmentCredit>) {
+    if (credits.isEmpty()) return
+    item(key = "credit") {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+            credits.forEach { CreditLines(SegmentCreditTexts.lines(it).toImmutableList()) }
         }
     }
 }

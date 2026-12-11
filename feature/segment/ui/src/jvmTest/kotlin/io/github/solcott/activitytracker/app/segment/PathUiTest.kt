@@ -29,12 +29,22 @@ import io.github.solcott.activitytracker.app.ui.theme.UiPlatform
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
 /** The Trail page (segments/path-page): what it says, and a selection shared with the map as browse's is. */
 @OptIn(ExperimentalTestApi::class)
 class PathUiTest {
+    @Test
+    fun aStretchFromAnotherSourceIsCreditedAfterThePathsOwn() = runComposeUiTest {
+        setContent { AppPreview { PathUi(PathSamples.agencyStretch) } }
+        onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Draper City GIS Division", substring = true))
+        val osm = onNodeWithText("© OpenStreetMap contributors", substring = true).fetchSemanticsNode().positionInRoot.y
+        val draper = onNodeWithText("Draper City GIS Division", substring = true).fetchSemanticsNode().positionInRoot.y
+        assertTrue(osm < draper, "OpenStreetMap first, then Draper")
+    }
+
     @Test
     fun theTrailSaysWhatItIsAndListsItsSegmentGroups() = runComposeUiTest {
         setContent { AppPreview { PathUi(PathSamples.loaded) } }
