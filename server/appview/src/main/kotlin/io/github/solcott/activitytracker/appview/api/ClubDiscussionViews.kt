@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.EMBED_ACTIVITY
 import io.github.solcott.activitytracker.appview.index.EMBED_DIVE_SITE
 import io.github.solcott.activitytracker.appview.index.EMBED_SEGMENT
+import io.github.solcott.activitytracker.appview.index.EMBED_SITE
 import io.github.solcott.activitytracker.appview.index.FACETS
 import io.github.solcott.activitytracker.appview.index.IMAGES
 import io.github.solcott.activitytracker.lexicon.AtJson
@@ -194,14 +195,16 @@ class ClubDiscussionViews(
                 .orEmpty()
         val activities = with(views) { hydrate(activityRows, viewer) }.associateBy { it.uri.value }
         val segments = byKind[EMBED_SEGMENT]?.let { segmentsAmong(it, viewer) }.orEmpty()
-        val sites = byKind[EMBED_DIVE_SITE]?.let { sitesAmong(it, viewer) }.orEmpty()
+        val sites = (byKind[EMBED_SITE].orEmpty() + byKind[EMBED_DIVE_SITE].orEmpty()).let { sitesAmong(it, viewer) }
         return named.associate { row ->
             val uri = row[ClubThreads.embedUri]
             val view =
                 when (row[ClubThreads.embedKind]) {
                     EMBED_ACTIVITY -> activities[uri]?.let { ClubThreadEmbedView.Activity(it) }
                     EMBED_SEGMENT -> segments[uri]?.let { ClubThreadEmbedView.Segment(it) }
-                    EMBED_DIVE_SITE -> sites[uri]?.let { ClubThreadEmbedView.DiveSite(it) }
+                    EMBED_SITE -> sites[uri]?.let { ClubThreadEmbedView.Site(it) }
+                    // A released app's embed of a dive site, served as it reads it while the site is still of kind dive.
+                    EMBED_DIVE_SITE -> sites[uri]?.asDiveSiteBasic()?.let { ClubThreadEmbedView.DiveSite(it) }
                     else -> null
                 }
             row[ClubThreads.uri] to (view ?: ClubThreadEmbedView.Unavailable())

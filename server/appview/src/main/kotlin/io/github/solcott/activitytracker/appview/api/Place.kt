@@ -1,18 +1,18 @@
 package io.github.solcott.activitytracker.appview.api
 
 import io.github.solcott.activitytracker.appview.db.ActivityTierRow
-import io.github.solcott.activitytracker.appview.db.DiveSiteCreations
-import io.github.solcott.activitytracker.appview.db.DiveSiteVisits
-import io.github.solcott.activitytracker.appview.db.DiveSites
 import io.github.solcott.activitytracker.appview.db.PathSegments
 import io.github.solcott.activitytracker.appview.db.Paths
 import io.github.solcott.activitytracker.appview.db.SegmentCreations
 import io.github.solcott.activitytracker.appview.db.SegmentEfforts
 import io.github.solcott.activitytracker.appview.db.Segments
+import io.github.solcott.activitytracker.appview.db.SiteCreations
+import io.github.solcott.activitytracker.appview.db.SiteVisits
+import io.github.solcott.activitytracker.appview.db.Sites
 import io.github.solcott.activitytracker.appview.db.inChunks
 import io.github.solcott.activitytracker.appview.index.CREATION_WINDOW_MS
-import io.github.solcott.activitytracker.appview.index.DAILY_DIVE_SITE_LIMIT
 import io.github.solcott.activitytracker.appview.index.DAILY_SEGMENT_LIMIT
+import io.github.solcott.activitytracker.appview.index.DAILY_SITE_LIMIT
 import io.github.solcott.activitytracker.appview.segments.isImporter
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
@@ -32,8 +32,8 @@ import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.select
 
-// The rules segments and dive sites share as places athletes create, ride or dive, and search lists (segments/segment-records,
-// dive-sites/site-records): which are served to a viewer, which search lists to them, and NotFound for one that isn't served.
+// The rules segments and sites share as places athletes create, ride or visit, and search lists (segments/segment-records,
+// sites/site-records): which are served to a viewer, which search lists to them, and NotFound for one that isn't served.
 
 /**
  * A log of each creator's new places, for the daily limit of [dailyLimit] per [CREATION_WINDOW_MS] ([countCreation]): the [author], the new
@@ -49,7 +49,7 @@ internal class Creations(
 )
 
 /**
- * A table of places and the columns the shared rules read. [uses] is its table of uses (efforts on a segment, visits to a dive site), each
+ * A table of places and the columns the shared rules read. [uses] is its table of uses (efforts on a segment, visits to a site), each
  * naming its place in [usePlace]; [used] is whether an athlete has a use of the outer query's place, which lists a proposed place to them;
  * [notFound] is the error a place that isn't served answers; [creations] logs new ones for the daily limit. The table is [uri]'s.
  */
@@ -89,29 +89,29 @@ internal val SegmentPlace =
             Creations(SegmentCreations.authorDid, SegmentCreations.segmentUri, SegmentCreations.createdAt, DAILY_SEGMENT_LIMIT, "segments"),
     )
 
-internal val DiveSitePlace =
+internal val SitePlace =
     Place(
-        DiveSites.uri,
-        DiveSites.cid,
-        DiveSites.authorDid,
-        DiveSites.status,
-        DiveSiteVisits,
-        DiveSiteVisits.siteUri,
+        Sites.uri,
+        Sites.cid,
+        Sites.authorDid,
+        Sites.status,
+        SiteVisits,
+        SiteVisits.siteUri,
         used = { athlete ->
             exists(
-                DiveSiteVisits.select(DiveSiteVisits.activityUri).where {
-                    (DiveSiteVisits.siteUri eq DiveSites.uri) and (DiveSiteVisits.authorDid eq athlete)
+                SiteVisits.select(SiteVisits.activityUri).where {
+                    (SiteVisits.siteUri eq Sites.uri) and (SiteVisits.authorDid eq athlete)
                 },
             )
         },
-        notFound = { notFound("Dive site not found") },
+        notFound = { notFound("Site not found") },
         creations =
             Creations(
-                DiveSiteCreations.authorDid,
-                DiveSiteCreations.siteUri,
-                DiveSiteCreations.createdAt,
-                DAILY_DIVE_SITE_LIMIT,
-                "dive sites",
+                SiteCreations.authorDid,
+                SiteCreations.siteUri,
+                SiteCreations.createdAt,
+                DAILY_SITE_LIMIT,
+                "sites",
             ),
     )
 
@@ -138,10 +138,10 @@ internal fun Place.servedTo(viewer: Did?): Op<Boolean> = served(viewer, author, 
 
 /**
  * Uses of this kind of place ([Place.uses], joined to their activity in `activities`) that [viewer] may see on a board, a list or a count
- * (segments/segment-efforts, segment-leaderboards, dive-sites/site-visits): admitted to the use's tier and to its activity's row
- * ([visibleTo]), neither the activity nor its athlete hidden from them by a label ([unhidden], as feeds leave them out; their own
- * excepted), on a place served to them ([servedTo]). Every effort, leaderboard, Mayors board, Regulars board and visit list or count goes
- * through it; [viewerSets] checks the viewer's follows and blocks as sets ([visibleTo]).
+ * (segments/segment-efforts, segment-leaderboards, sites/site-visits): admitted to the use's tier and to its activity's row ([visibleTo]),
+ * neither the activity nor its athlete hidden from them by a label ([unhidden], as feeds leave them out; their own excepted), on a place
+ * served to them ([servedTo]). Every effort, leaderboard, Mayors board, Regulars board and visit list or count goes through it;
+ * [viewerSets] checks the viewer's follows and blocks as sets ([visibleTo]).
  */
 internal fun Place.usesVisibleTo(viewer: Did?, viewerSets: Boolean = false): Op<Boolean> =
     uses.rowsVisibleTo(viewer, viewerSets) and

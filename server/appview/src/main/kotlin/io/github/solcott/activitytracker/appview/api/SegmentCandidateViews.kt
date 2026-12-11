@@ -216,6 +216,7 @@ class SegmentCandidateViews(
                         lat = row[SubjectHandoffs.latE7],
                         lng = row[SubjectHandoffs.lngE7],
                         radius = row[SubjectHandoffs.radiusM],
+                        siteKind = row[SubjectHandoffs.siteKind],
                     )
                 }
         }

@@ -1,6 +1,6 @@
 package io.github.solcott.activitytracker.appview
 
-import io.github.solcott.activitytracker.appview.db.DiveSites
+import io.github.solcott.activitytracker.appview.db.Sites
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.lexicon.app.SearchDiveSiteNames
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
@@ -14,11 +14,11 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.update
 
 /** `feed.searchDiveSiteNames` (dive-sites/site-records): sites found by their current name, ranked, then nearest first. */
-class DiveSiteNameSearchTest : DiveSiteTestBase() {
+class SiteNameSearchTest : SiteTestBase() {
     private fun activate(vararg rkeys: String) = rkeys.forEach { rkey -> setSiteStatus(siteUri(rkey), SegmentStatus.ACTIVE) }
 
     private fun rename(rkey: String, name: String) = runBlocking {
-        db.tx { DiveSites.update({ DiveSites.uri eq siteUri(rkey) }) { it[DiveSites.currentName] = name } }
+        db.tx { Sites.update({ Sites.uri eq siteUri(rkey) }) { it[Sites.currentName] = name } }
     }
 
     private fun e7(value: Double) = "${(value * 1e7).roundToInt()}"

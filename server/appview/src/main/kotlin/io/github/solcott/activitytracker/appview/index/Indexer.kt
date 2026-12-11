@@ -38,9 +38,6 @@ import io.github.solcott.activitytracker.appview.db.ClubTrailUpdates
 import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.CommentHides
 import io.github.solcott.activitytracker.appview.db.Comments
-import io.github.solcott.activitytracker.appview.db.DiveSiteCreations
-import io.github.solcott.activitytracker.appview.db.DiveSiteVisits
-import io.github.solcott.activitytracker.appview.db.DiveSites
 import io.github.solcott.activitytracker.appview.db.FollowApprovals
 import io.github.solcott.activitytracker.appview.db.Follows
 import io.github.solcott.activitytracker.appview.db.FormyActivities
@@ -70,6 +67,10 @@ import io.github.solcott.activitytracker.appview.db.SegmentNameProposals
 import io.github.solcott.activitytracker.appview.db.SegmentNameVotes
 import io.github.solcott.activitytracker.appview.db.SegmentTracks
 import io.github.solcott.activitytracker.appview.db.Segments
+import io.github.solcott.activitytracker.appview.db.SiteCreations
+import io.github.solcott.activitytracker.appview.db.SiteMoves
+import io.github.solcott.activitytracker.appview.db.SiteVisits
+import io.github.solcott.activitytracker.appview.db.Sites
 import io.github.solcott.activitytracker.appview.db.SpaceSync
 import io.github.solcott.activitytracker.appview.db.StewardshipApplications
 import io.github.solcott.activitytracker.appview.db.StewardshipSubjects
@@ -597,9 +598,10 @@ class Indexer(
                 if (placement.origin == Origins.REPO) upsertSegment(json, author, uri, cid, segmentJobs, now, segmentImporter)
             }
 
-            // Public: from the repo only (spaceCollections never lists it).
+            // Public: from the repo only (spaceCollections never lists them). A dive site not yet moved is a site of kind dive.
+            Nsid.FEED_SITE,
             Nsid.FEED_DIVE_SITE -> {
-                if (placement.origin == Origins.REPO) upsertDiveSite(json, author, uri, cid, segmentJobs, now, segmentImporter)
+                if (placement.origin == Origins.REPO) upsertSite(json, author, uri, cid, segmentJobs, now, segmentImporter)
             }
 
             // Public, and only the segment importer's: from its repo only (segments/segment-paths).
@@ -762,8 +764,9 @@ class Indexer(
                 if (placement.origin == Origins.REPO) deletePath(uri)
             }
 
+            Nsid.FEED_SITE,
             Nsid.FEED_DIVE_SITE -> {
-                if (placement.origin == Origins.REPO) deleteDiveSite(uri, segmentJobs, clock.now().toEpochMilliseconds(), segmentImporter)
+                if (placement.origin == Origins.REPO) deleteSite(uri, segmentJobs, clock.now().toEpochMilliseconds(), segmentImporter)
             }
 
             Nsid.FEED_SEGMENT_NAME_VOTE -> {
@@ -875,7 +878,7 @@ class Indexer(
         deleteTrailDetailsBy(did)
         deleteTrailReportsBy(did)
         deleteSegmentsBy(did, segmentJobs, clock.now().toEpochMilliseconds(), segmentImporter)
-        deleteDiveSitesBy(did, segmentJobs, clock.now().toEpochMilliseconds(), segmentImporter)
+        deleteSitesBy(did, segmentJobs, clock.now().toEpochMilliseconds(), segmentImporter)
         deletePathsBy(did)
         deleteClubRowsOf(did)
         // A DID may hold LIKE's wildcards (a did:web's percent-encoded port), so the prefix is matched literally.
@@ -964,7 +967,7 @@ class Indexer(
                 SELF_PREFS.flatMap { it.accountRows } +
                 listOf(
                     AccountRows(SegmentCreations, SegmentCreations.authorDid),
-                    AccountRows(DiveSiteCreations, DiveSiteCreations.authorDid),
+                    AccountRows(SiteCreations, SiteCreations.authorDid),
                     // Its block backfill's failures (dev/worker-telemetry).
                     AccountRows(BskyBlockBackfillFailures, BskyBlockBackfillFailures.did),
                     // Organization accounts (clubs/organization-accounts): the declaration and an operator's class on it.
@@ -982,7 +985,7 @@ class Indexer(
                 Actors to "deleteActor (last)",
                 SegmentTracks to "dropSegmentTracks",
                 SegmentEfforts to "dropSegmentTracks (dropSegmentUseOf)",
-                DiveSiteVisits to "dropSegmentTracks (dropSegmentUseOf)",
+                SiteVisits to "dropSegmentTracks (dropSegmentUseOf)",
                 SegmentCandidateRiders to "dropSegmentTracks (dropSegmentUseOf)",
                 ActivityGroupPairs to "dropSegmentTracks (dropPairsOf)",
                 ActivityInvites to "dropInvitesOfAccount",
@@ -994,7 +997,8 @@ class Indexer(
                 TrailReports to "deleteTrailReportsBy",
                 TrailReportBlobs to "deleteTrailReportsBy",
                 Segments to "deleteSegmentsBy",
-                DiveSites to "deleteDiveSitesBy",
+                Sites to "deleteSitesBy",
+                SiteMoves to "deleteSitesBy",
                 Paths to "deletePathsBy",
                 PathSectionMedia to "deletePathsBy",
                 ActivityStreamFetchFailures to "dropOrphanedStreamData",

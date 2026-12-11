@@ -1,8 +1,8 @@
 package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.api.AvatarUrls
-import io.github.solcott.activitytracker.appview.api.DiveSiteViews
 import io.github.solcott.activitytracker.appview.api.SegmentCandidateViews
+import io.github.solcott.activitytracker.appview.api.SiteViews
 import io.github.solcott.activitytracker.appview.api.XrpcError
 import io.github.solcott.activitytracker.appview.db.SegmentNameProposals
 import io.github.solcott.activitytracker.appview.db.SubjectHandoffs
@@ -26,8 +26,8 @@ import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 
 /** Handing off a removed active dive site to the segment importer (dive-sites/site-handoffs). */
-class SiteHandoffsTest : DiveSiteTestBase() {
-    private val views = DiveSiteViews(db, AvatarUrls("https://appview.test"), segmentImporter = Did(importer))
+class SiteHandoffsTest : SiteTestBase() {
+    private val views = SiteViews(db, AvatarUrls("https://appview.test"), segmentImporter = Did(importer))
     private val importerViews = SegmentCandidateViews(db, Did(importer), indexer.segmentJobs)
     private val blueHole = siteUri("3ks")
 
@@ -56,7 +56,7 @@ class SiteHandoffsTest : DiveSiteTestBase() {
 
     private fun pending() = runBlocking { importerViews.handoffs(Did(importer), GetHandoffs.Params()).handoffs }
 
-    private fun lookUp(uri: String) = runBlocking { views.site(null, GetDiveSite.Params(AtUri(uri))).site }
+    private fun lookUp(uri: String) = runBlocking { views.diveSite(null, GetDiveSite.Params(AtUri(uri))).site }
 
     @Test
     fun anActiveSiteRemovedWithItsCreatorsAccountIsHandedOff() {

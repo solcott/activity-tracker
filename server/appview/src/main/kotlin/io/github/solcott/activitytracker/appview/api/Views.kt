@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.appview.db.eqIfGiven
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.MAX_DEVICE_LENGTH
 import io.github.solcott.activitytracker.appview.index.formyCoreDeletesOf
+import io.github.solcott.activitytracker.appview.index.movedSiteUri
 import io.github.solcott.activitytracker.appview.net.FormyClients
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -47,6 +48,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetPost
 import io.github.solcott.activitytracker.lexicon.app.GetQuotes
 import io.github.solcott.activitytracker.lexicon.app.GetReposts
 import io.github.solcott.activitytracker.lexicon.app.GetSharedCoreDeletes
+import io.github.solcott.activitytracker.lexicon.app.GetSiteVisits
 import io.github.solcott.activitytracker.lexicon.app.GetTimeline
 import io.github.solcott.activitytracker.lexicon.app.Paging
 import io.github.solcott.activitytracker.lexicon.app.ProfileView
@@ -346,13 +348,24 @@ class Views(
         GetGearActivities.Output(hydrate(rows, viewer), cursor = next)
     }
 
-    /** A dive site's visits [viewer] may see, newest first, as their dives (dive-sites/site-visits). `NotFound` for a site not served. */
-    suspend fun diveSiteDives(viewer: Did?, params: GetDiveSiteDives.Params): GetDiveSiteDives.Output = db.tx {
-        requireServedPlace(DiveSitePlace, viewer, params.site.value)
-        val pageSize = Paging.clamp(params.limit, max = GetDiveSiteDives.MAX_LIMIT, default = Paging.DEFAULT_LIMIT)
-        val rows = diveSiteDiveRows(viewer, params.site.value, pageSize, params.cursor)
+    /**
+     * A site's visits [viewer] may see, newest first, as their activities (sites/site-visits); a moved dive site's old URI finds its
+     * `feed.site`. `NotFound` for a site not served.
+     */
+    suspend fun siteVisits(viewer: Did?, params: GetSiteVisits.Params): GetSiteVisits.Output = db.tx {
+        val site = movedSiteUri(params.site.value)
+        requireServedPlace(SitePlace, viewer, site)
+        val pageSize = Paging.clamp(params.limit, max = GetSiteVisits.MAX_LIMIT, default = Paging.DEFAULT_LIMIT)
+        val rows = siteVisitRows(viewer, site, pageSize, params.cursor)
         val next = nextCursor(rows, pageSize) { cursorOf(it[Activities.startedAt], it[Activities.uri]) }
-        GetDiveSiteDives.Output(hydrate(rows, viewer), cursor = next)
+        GetSiteVisits.Output(hydrate(rows, viewer), cursor = next)
+    }
+
+    /** [siteVisits] under the dive-named query released apps call, for a site of kind dive only. */
+    suspend fun diveSiteDives(viewer: Did?, params: GetDiveSiteDives.Params): GetDiveSiteDives.Output {
+        db.tx { requireDiveKind(params.site.value) }
+        val visits = siteVisits(viewer, GetSiteVisits.Params(site = params.site, limit = params.limit, cursor = params.cursor))
+        return GetDiveSiteDives.Output(visits.visits, cursor = visits.cursor)
     }
 
     /** The activity alone; its comments come from [comments]. `comments` is still written, empty, for clients from before that. */
@@ -616,7 +629,7 @@ class Views(
         val gear = gearOf(uris, viewer, mediaUrls, mediaViewer)
         val labels = labelViews(rows.associate { it[Activities.uri] to it[Activities.cid] })
         val partners = partnersOf(uris, viewer, avatars)
-        val diveSites = diveSitesOf(uris, viewer)
+        val sites = sitesOf(uris, viewer)
         val clubEvents = viewer?.let { clubEventsOf(uris, it) }.orEmpty()
         // Served wherever its activity is, whatever its goal's tier: these rows are already ones the viewer may see.
         val goalsMet = goalMetMarksOf(uris)
@@ -653,7 +666,8 @@ class Views(
                     details = details[uri],
                     labels = labels[uri],
                     group = partners[uri],
-                    diveSite = diveSites[uri],
+                    site = sites[uri],
+                    diveSite = sites[uri]?.asDiveSiteBasic(),
                     clubEvent = clubEvents[uri],
                     goalsMet = goalsMet[uri],
                 )

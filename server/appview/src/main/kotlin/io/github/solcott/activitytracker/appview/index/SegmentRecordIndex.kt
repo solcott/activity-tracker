@@ -66,8 +66,8 @@ internal val LIVE_STATUSES = listOf(SegmentStatus.PROPOSED, SegmentStatus.ACTIVE
 
 /**
  * The status of [author]'s segment or dive site that duplicates nothing: `active` for the segment [importer]'s, whose public trails and
- * sites need no riders or divers to be listed (segments/segment-records, dive-sites/site-records), else `proposed` until enough athletes
- * ride or dive it.
+ * sites need no riders or divers to be listed (segments/segment-records, sites/site-records), else `proposed` until enough athletes ride or
+ * dive it.
  */
 internal fun liveStatus(author: String, importer: Did?): String =
     if (importer.isImporter(author)) SegmentStatus.ACTIVE else SegmentStatus.PROPOSED

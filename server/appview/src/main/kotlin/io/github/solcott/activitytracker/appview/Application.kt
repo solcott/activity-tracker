@@ -18,7 +18,6 @@ import io.github.solcott.activitytracker.appview.api.ClubEventViews
 import io.github.solcott.activitytracker.appview.api.ClubImageUrls
 import io.github.solcott.activitytracker.appview.api.ClubStatsViews
 import io.github.solcott.activitytracker.appview.api.ClubViews
-import io.github.solcott.activitytracker.appview.api.DiveSiteViews
 import io.github.solcott.activitytracker.appview.api.GoalViews
 import io.github.solcott.activitytracker.appview.api.GraphViews
 import io.github.solcott.activitytracker.appview.api.InviteViews
@@ -32,6 +31,7 @@ import io.github.solcott.activitytracker.appview.api.PrivateMediaTokens
 import io.github.solcott.activitytracker.appview.api.ResolvingPdsLookup
 import io.github.solcott.activitytracker.appview.api.SegmentCandidateViews
 import io.github.solcott.activitytracker.appview.api.SegmentViews
+import io.github.solcott.activitytracker.appview.api.SiteViews
 import io.github.solcott.activitytracker.appview.api.SpaceAccess
 import io.github.solcott.activitytracker.appview.api.SpaceBlobs
 import io.github.solcott.activitytracker.appview.api.StreamSource
@@ -41,7 +41,6 @@ import io.github.solcott.activitytracker.appview.api.avatarRoutes
 import io.github.solcott.activitytracker.appview.api.boundaryCandidateRoutes
 import io.github.solcott.activitytracker.appview.api.clubImageRoutes
 import io.github.solcott.activitytracker.appview.api.clubRoutes
-import io.github.solcott.activitytracker.appview.api.diveSiteRoutes
 import io.github.solcott.activitytracker.appview.api.goalRoutes
 import io.github.solcott.activitytracker.appview.api.mediaRoutes
 import io.github.solcott.activitytracker.appview.api.moderationRoutes
@@ -49,6 +48,7 @@ import io.github.solcott.activitytracker.appview.api.placeRoutes
 import io.github.solcott.activitytracker.appview.api.readinessRoutes
 import io.github.solcott.activitytracker.appview.api.segmentCandidateRoutes
 import io.github.solcott.activitytracker.appview.api.segmentRoutes
+import io.github.solcott.activitytracker.appview.api.siteRoutes
 import io.github.solcott.activitytracker.appview.api.spaceSyncRoutes
 import io.github.solcott.activitytracker.appview.api.wellKnownRoutes
 import io.github.solcott.activitytracker.appview.api.xrpcRoutes
@@ -578,7 +578,7 @@ private fun Route.publicRoutes(
     )
     segmentCandidateRoutes(SegmentCandidateViews(db, config.segmentImporter, segmentJobs), verifier)
     boundaryCandidateRoutes(BoundaryCandidateStore(db, config.segmentImporter), verifier)
-    diveSiteRoutes(DiveSiteViews(db, avatars, segmentImporter = config.segmentImporter, names = config.segmentNames), verifier)
+    siteRoutes(SiteViews(db, avatars, segmentImporter = config.segmentImporter, names = config.segmentNames), verifier)
     moderationRoutes(ModeratorSubjects(db, views, avatars, ozone, ModerationAccessLog(db)), verifier)
     spaceSyncRoutes(syncer, registrations, verifier, clubs)
     avatarRoutes(db, pds)

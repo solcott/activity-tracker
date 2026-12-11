@@ -1,20 +1,21 @@
-@file:Suppress("TooManyFunctions") // Staging, linking, releasing and resolving handoffs of segments and dive sites.
+@file:Suppress("TooManyFunctions") // Staging, linking, releasing and resolving handoffs of segments and sites.
 
 package io.github.solcott.activitytracker.appview.index
 
-import io.github.solcott.activitytracker.appview.api.DiveSitePlace
 import io.github.solcott.activitytracker.appview.api.Place
 import io.github.solcott.activitytracker.appview.api.SegmentPlace
+import io.github.solcott.activitytracker.appview.api.SitePlace
 import io.github.solcott.activitytracker.appview.api.takenDownByLabel
-import io.github.solcott.activitytracker.appview.db.DiveSites
 import io.github.solcott.activitytracker.appview.db.HandoffKind
 import io.github.solcott.activitytracker.appview.db.SegmentNameProposals
 import io.github.solcott.activitytracker.appview.db.Segments
+import io.github.solcott.activitytracker.appview.db.Sites
 import io.github.solcott.activitytracker.appview.db.SubjectHandoffs
 import io.github.solcott.activitytracker.appview.db.TrailDetailSuggestions
 import io.github.solcott.activitytracker.appview.segments.PROPOSAL_KINDS
-import io.github.solcott.activitytracker.appview.segments.isDiveSiteUri
+import io.github.solcott.activitytracker.appview.segments.SITE_COLLECTIONS
 import io.github.solcott.activitytracker.appview.segments.isImporter
+import io.github.solcott.activitytracker.appview.segments.isSiteUri
 import io.github.solcott.activitytracker.appview.segments.keepAdoptedProposals
 import io.github.solcott.activitytracker.appview.segments.recomputeCurrentName
 import io.github.solcott.activitytracker.appview.segments.recomputeTrailCommunity
@@ -22,6 +23,8 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
+import io.github.solcott.activitytracker.lexicon.app.SiteKind
+import io.github.solcott.activitytracker.lexicon.app.of
 import io.github.solcott.activitytracker.location.SegmentGeometry
 import io.github.solcott.activitytracker.location.pointE7
 import java.security.MessageDigest
@@ -40,7 +43,7 @@ import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 import org.jetbrains.exposed.v1.jdbc.upsert
 
-// Handoffs (segments/segment-handoffs, dive-sites/site-handoffs): an active segment or dive site the segment importer didn't create
+// Handoffs (segments/segment-handoffs, sites/site-handoffs): an active segment or site the segment importer didn't create
 // outlives its record, so the importer can republish it and its riders' efforts, divers' visits and adopted names come back.
 
 private const val HANDOFF_ID_PREFIX = "handoff-"
@@ -68,19 +71,21 @@ internal fun JdbcTransaction.stageSegmentHandoffs(uris: List<String>, importer: 
         handoff[SubjectHandoffs.latE7] = null
         handoff[SubjectHandoffs.lngE7] = null
         handoff[SubjectHandoffs.radiusM] = null
+        handoff[SubjectHandoffs.siteKind] = null
         handoff[SubjectHandoffs.originalName] = row[Segments.name]
     }
 
-/** [stageSegmentHandoffs] for dive sites about to be removed: active, not the [importer]'s, not taken down. */
+/** [stageSegmentHandoffs] for sites about to be removed: active, not the [importer]'s, not taken down; each keeps its kind. */
 internal fun JdbcTransaction.stageSiteHandoffs(uris: List<String>, importer: Did?, now: Long): Set<String> =
-    stageHandoffs(DiveSitePlace, HandoffKind.SITE, uris, importer, now) { handoff, row ->
+    stageHandoffs(SitePlace, HandoffKind.SITE, uris, importer, now) { handoff, row ->
         handoff[SubjectHandoffs.sport] = null
         handoff[SubjectHandoffs.segmentKind] = null
         handoff[SubjectHandoffs.line] = null
-        handoff[SubjectHandoffs.latE7] = row[DiveSites.latE7]
-        handoff[SubjectHandoffs.lngE7] = row[DiveSites.lngE7]
-        handoff[SubjectHandoffs.radiusM] = row[DiveSites.radiusM]
-        handoff[SubjectHandoffs.originalName] = row[DiveSites.name]
+        handoff[SubjectHandoffs.latE7] = row[Sites.latE7]
+        handoff[SubjectHandoffs.lngE7] = row[Sites.lngE7]
+        handoff[SubjectHandoffs.radiusM] = row[Sites.radiusM]
+        handoff[SubjectHandoffs.siteKind] = row[Sites.kind]
+        handoff[SubjectHandoffs.originalName] = row[Sites.name]
     }
 
 /**
@@ -147,9 +152,9 @@ internal fun JdbcTransaction.releaseHandoffsOf(removed: List<String>, staged: Se
         }
 }
 
-/** Of [uris], the segments and dive sites carrying `!takedown` on their record or their creator's account ([takenDownByLabel]). */
+/** Of [uris], the segments and sites carrying `!takedown` on their record or their creator's account ([takenDownByLabel]). */
 private fun JdbcTransaction.takenDown(uris: List<String>): Set<String> =
-    listOf(SegmentPlace, DiveSitePlace)
+    listOf(SegmentPlace, SitePlace)
         .flatMap { place ->
             place.table
                 .select(place.uri)
@@ -192,7 +197,7 @@ private fun JdbcTransaction.moveNames(from: String, to: String) {
     SegmentNameProposals.update({ SegmentNameProposals.segmentUri eq from }) { it[segmentUri] = to }
     recomputeCurrentName(to)
     TrailDetailSuggestions.update({ TrailDetailSuggestions.segmentUri eq from }) { it[segmentUri] = to }
-    if (!isDiveSiteUri(to)) recomputeTrailCommunity(to)
+    if (!isSiteUri(to)) recomputeTrailCommunity(to)
 }
 
 /**
@@ -207,11 +212,12 @@ internal fun JdbcTransaction.handoffOnIndex(uri: AtUri, author: Did, importer: D
     val handoff = rkey?.let { id ->
         SubjectHandoffs.select(SubjectHandoffs.oldUri, SubjectHandoffs.kind).where { SubjectHandoffs.id eq id }.firstOrNull()
     }
-    val expected = handoff?.let { if (it[SubjectHandoffs.kind] == HandoffKind.SITE) Nsid.FEED_DIVE_SITE else Nsid.FEED_SEGMENT }
-    if (handoff != null && uri.collection == expected) linkHandoff(handoff[SubjectHandoffs.oldUri], duplicateOf ?: uri.value)
+    // A site is republished as a feed.site of its kind; an importer from before sites had kinds republished a feed.diveSite.
+    val expected = handoff?.let { if (it[SubjectHandoffs.kind] == HandoffKind.SITE) SITE_COLLECTIONS else setOf(Nsid.FEED_SEGMENT) }
+    if (handoff != null && uri.collection in expected.orEmpty()) linkHandoff(handoff[SubjectHandoffs.oldUri], duplicateOf ?: uri.value)
 }
 
-/** Whether [uri], the importer's record, republishes a handoff: a site indexed under one is active at once (dive-sites/site-handoffs). */
+/** Whether [uri], the importer's record, republishes a handoff: a site indexed under one is active at once (sites/site-handoffs). */
 internal fun JdbcTransaction.isHandoffRecord(uri: AtUri, author: Did, importer: Did?): Boolean {
     val rkey = uri.rkey ?: return false
     return importer.isImporter(author) && SubjectHandoffs.select(SubjectHandoffs.id).where { SubjectHandoffs.id eq rkey }.any()
@@ -258,7 +264,8 @@ internal fun JdbcTransaction.linkCoveredHandoffs() {
                     else -> {
                         val lat = row[SubjectHandoffs.latE7]
                         val lng = row[SubjectHandoffs.lngE7]
-                        if (lat == null || lng == null) null else diveSiteDuplicatesOf(pointE7(lat, lng)).firstOrNull()
+                        val kind = SiteKind.of(row[SubjectHandoffs.siteKind])
+                        if (lat == null || lng == null) null else siteDuplicatesOf(pointE7(lat, lng), kind).firstOrNull()
                     }
                 }
             if (covering != null) linkHandoff(row[SubjectHandoffs.oldUri], covering)

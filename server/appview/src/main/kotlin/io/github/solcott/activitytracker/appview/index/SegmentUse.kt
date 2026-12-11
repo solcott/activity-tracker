@@ -1,8 +1,8 @@
 package io.github.solcott.activitytracker.appview.index
 
-import io.github.solcott.activitytracker.appview.db.DiveSiteVisits
 import io.github.solcott.activitytracker.appview.db.SegmentCandidateRiders
 import io.github.solcott.activitytracker.appview.db.SegmentEfforts
+import io.github.solcott.activitytracker.appview.db.SiteVisits
 import io.github.solcott.activitytracker.appview.segments.deleteCandidateRiders
 import io.github.solcott.activitytracker.appview.segments.deleteEfforts
 import io.github.solcott.activitytracker.lexicon.Did
@@ -43,10 +43,10 @@ internal fun JdbcTransaction.dropSegmentUseOfTracks(uris: Collection<String>) {
  */
 private fun JdbcTransaction.dropSegmentUse(
     efforts: SegmentEfforts.() -> Op<Boolean>,
-    visits: DiveSiteVisits.() -> Op<Boolean>,
+    visits: SiteVisits.() -> Op<Boolean>,
     riders: SegmentCandidateRiders.() -> Op<Boolean>,
 ) {
     deleteEfforts(efforts)
-    DiveSiteVisits.deleteWhere { visits() }
+    SiteVisits.deleteWhere { visits() }
     deleteCandidateRiders(riders)
 }

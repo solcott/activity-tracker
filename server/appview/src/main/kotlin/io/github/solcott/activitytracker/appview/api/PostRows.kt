@@ -1,10 +1,10 @@
 package io.github.solcott.activitytracker.appview.api
 
-import io.github.solcott.activitytracker.appview.db.DiveSites
 import io.github.solcott.activitytracker.appview.db.PostQuoteChains
 import io.github.solcott.activitytracker.appview.db.Posts
 import io.github.solcott.activitytracker.appview.db.SegmentNameProposals
 import io.github.solcott.activitytracker.appview.db.Segments
+import io.github.solcott.activitytracker.appview.db.Sites
 import io.github.solcott.activitytracker.appview.segments.listedProposalTo
 import io.github.solcott.activitytracker.lexicon.Did
 import org.jetbrains.exposed.v1.core.Column
@@ -88,7 +88,7 @@ internal fun proposalPlaceServed(reader: Expression<String>?): Op<Boolean> =
         },
     ) or
         exists(
-            DiveSites.select(DiveSites.uri).where {
-                (DiveSites.uri eq SegmentNameProposals.segmentUri) and served(reader, DiveSites.authorDid, DiveSites.uri, DiveSites.cid)
+            Sites.select(Sites.uri).where {
+                (Sites.uri eq SegmentNameProposals.segmentUri) and served(reader, Sites.authorDid, Sites.uri, Sites.cid)
             },
         )

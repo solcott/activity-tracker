@@ -4,12 +4,12 @@ package io.github.solcott.activitytracker.appview.segments
 
 import io.github.solcott.activitytracker.appview.api.labelledOnRecordOrAuthor
 import io.github.solcott.activitytracker.appview.api.served
-import io.github.solcott.activitytracker.appview.db.DiveSiteVisits
-import io.github.solcott.activitytracker.appview.db.DiveSites
 import io.github.solcott.activitytracker.appview.db.SegmentEfforts
 import io.github.solcott.activitytracker.appview.db.SegmentNameProposals
 import io.github.solcott.activitytracker.appview.db.SegmentNameVotes
 import io.github.solcott.activitytracker.appview.db.Segments
+import io.github.solcott.activitytracker.appview.db.SiteVisits
+import io.github.solcott.activitytracker.appview.db.Sites
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -137,8 +137,8 @@ private fun notLabelled(value: String): Op<Boolean> =
     not(labelledOnRecordOrAuthor(value, SegmentNameProposals.uri, SegmentNameProposals.proposerDid, SegmentNameProposals.cid))
 
 /**
- * What a name proposal names (dive-sites/site-names): a segment, whose locals are the athletes with efforts on it, or a dive site, whose
- * locals are the athletes with visits to it. Every naming rule reads its locals through here, so both follow `segments/segment-names`.
+ * What a name proposal names (sites/site-names): a segment, whose locals are the athletes with efforts on it, or a dive site, whose locals
+ * are the athletes with visits to it. Every naming rule reads its locals through here, so both follow `segments/segment-names`.
  */
 internal sealed interface NamedPlace {
     val uri: String
@@ -148,7 +148,7 @@ internal sealed interface NamedPlace {
     data class DiveSite(override val uri: String) : NamedPlace
 
     companion object {
-        fun of(uri: String): NamedPlace = if (isDiveSiteUri(uri)) DiveSite(uri) else Segment(uri)
+        fun of(uri: String): NamedPlace = if (isSiteUri(uri)) DiveSite(uri) else Segment(uri)
     }
 }
 
@@ -161,8 +161,7 @@ internal fun JdbcTransaction.nameable(place: NamedPlace): Boolean =
                 .firstOrNull()
                 ?.let { it[Segments.status] == SegmentStatus.ACTIVE && SegmentKind.isRanked(it[Segments.kind]) } == true
         is NamedPlace.DiveSite ->
-            DiveSites.select(DiveSites.status).where { DiveSites.uri eq place.uri }.firstOrNull()?.get(DiveSites.status) ==
-                SegmentStatus.ACTIVE
+            Sites.select(Sites.status).where { Sites.uri eq place.uri }.firstOrNull()?.get(Sites.status) == SegmentStatus.ACTIVE
     }
 
 /** How many distinct athletes have efforts on (visits to) [place] dated [since] or later, of every visibility: adoption's denominator. */
@@ -171,8 +170,8 @@ internal fun JdbcTransaction.recentLocals(place: NamedPlace, since: String): Lon
         is NamedPlace.Segment ->
             SegmentEfforts.select(SegmentEfforts.authorDid).where { effortsOnSince(place.uri, since) }.withDistinct().count()
         is NamedPlace.DiveSite ->
-            DiveSiteVisits.select(DiveSiteVisits.authorDid)
-                .where { (DiveSiteVisits.siteUri eq place.uri) and (DiveSiteVisits.startedOn greaterEq since) }
+            SiteVisits.select(SiteVisits.authorDid)
+                .where { (SiteVisits.siteUri eq place.uri) and (SiteVisits.startedOn greaterEq since) }
                 .withDistinct()
                 .count()
     }
@@ -186,9 +185,9 @@ internal fun effortsOnSince(segment: String, since: String): Op<Boolean> =
  * every visibility.
  */
 internal fun JdbcTransaction.proposerDays(segment: String, did: String): Long =
-    if (isDiveSiteUri(segment))
-        DiveSiteVisits.select(DiveSiteVisits.startedOn)
-            .where { (DiveSiteVisits.siteUri eq segment) and (DiveSiteVisits.authorDid eq did) }
+    if (isSiteUri(segment))
+        SiteVisits.select(SiteVisits.startedOn)
+            .where { (SiteVisits.siteUri eq segment) and (SiteVisits.authorDid eq did) }
             .withDistinct()
             .count()
     else
@@ -202,11 +201,11 @@ internal fun JdbcTransaction.proposerDays(segment: String, did: String): Long =
 internal fun JdbcTransaction.ridersAmong(segment: String, dids: Collection<String>): Set<String> =
     if (dids.isEmpty()) {
         emptySet()
-    } else if (isDiveSiteUri(segment)) {
-        DiveSiteVisits.select(DiveSiteVisits.authorDid)
-            .where { (DiveSiteVisits.siteUri eq segment) and (DiveSiteVisits.authorDid inList dids) }
+    } else if (isSiteUri(segment)) {
+        SiteVisits.select(SiteVisits.authorDid)
+            .where { (SiteVisits.siteUri eq segment) and (SiteVisits.authorDid inList dids) }
             .withDistinct()
-            .map { it[DiveSiteVisits.authorDid] }
+            .map { it[SiteVisits.authorDid] }
             .toSet()
     } else {
         SegmentEfforts.select(SegmentEfforts.authorDid)
@@ -218,14 +217,14 @@ internal fun JdbcTransaction.ridersAmong(segment: String, dids: Collection<Strin
 
 /** Of [subjects] (segments and dive sites), those [did] has an effort or visit on, of any visibility: [ridersAmong] for one athlete. */
 internal fun JdbcTransaction.riddenBy(did: String, subjects: Collection<String>): Set<String> {
-    val (sites, segments) = subjects.partition(::isDiveSiteUri)
+    val (sites, segments) = subjects.partition(::isSiteUri)
     val visited =
         if (sites.isEmpty()) emptyList()
         else
-            DiveSiteVisits.select(DiveSiteVisits.siteUri)
-                .where { (DiveSiteVisits.authorDid eq did) and (DiveSiteVisits.siteUri inList sites) }
+            SiteVisits.select(SiteVisits.siteUri)
+                .where { (SiteVisits.authorDid eq did) and (SiteVisits.siteUri inList sites) }
                 .withDistinct()
-                .map { it[DiveSiteVisits.siteUri] }
+                .map { it[SiteVisits.siteUri] }
     val ridden =
         if (segments.isEmpty()) emptyList()
         else
@@ -250,8 +249,7 @@ internal fun JdbcTransaction.openProposalOf(segment: String, did: String): Strin
 internal fun JdbcTransaction.nameTaken(segment: String, name: String, except: String? = null): Boolean {
     val key = name.trim().lowercase()
     val current =
-        if (isDiveSiteUri(segment))
-            DiveSites.select(DiveSites.currentName).where { DiveSites.uri eq segment }.firstOrNull()?.get(DiveSites.currentName)
+        if (isSiteUri(segment)) Sites.select(Sites.currentName).where { Sites.uri eq segment }.firstOrNull()?.get(Sites.currentName)
         else Segments.select(Segments.currentName).where { Segments.uri eq segment }.firstOrNull()?.get(Segments.currentName)
     if (current?.trim()?.lowercase() == key) return true
     return SegmentNameProposals.select(SegmentNameProposals.uri, SegmentNameProposals.name)
@@ -301,9 +299,9 @@ internal fun JdbcTransaction.recomputeCurrentName(segment: String) {
             .orderBy(SegmentNameProposals.closedAt to SortOrder.DESC, SegmentNameProposals.uri to SortOrder.DESC)
             .firstOrNull()
             ?.get(SegmentNameProposals.name)
-    if (isDiveSiteUri(segment)) {
-        val name = adopted ?: DiveSites.select(DiveSites.name).where { DiveSites.uri eq segment }.firstOrNull()?.get(DiveSites.name)
-        if (name != null) DiveSites.update({ (DiveSites.uri eq segment) and not(DiveSites.currentName eq name) }) { it[currentName] = name }
+    if (isSiteUri(segment)) {
+        val name = adopted ?: Sites.select(Sites.name).where { Sites.uri eq segment }.firstOrNull()?.get(Sites.name)
+        if (name != null) Sites.update({ (Sites.uri eq segment) and not(Sites.currentName eq name) }) { it[currentName] = name }
     } else {
         // An operator's pinned name in effect beats every adopted one (segments/segment-pins).
         val name =
@@ -314,8 +312,14 @@ internal fun JdbcTransaction.recomputeCurrentName(segment: String) {
     }
 }
 
-/** Whether [uri] names a `feed.diveSite`, which name proposals may name as well as a segment (dive-sites/site-names). */
-internal fun isDiveSiteUri(uri: String): Boolean = runCatching { AtUri(uri).collection == Nsid.FEED_DIVE_SITE }.getOrDefault(false)
+/**
+ * Whether [uri] names a site, which name proposals may name as well as a segment (sites/site-names): a `feed.site`, or a `feed.diveSite`
+ * not yet moved.
+ */
+internal fun isSiteUri(uri: String): Boolean = runCatching { AtUri(uri).collection in SITE_COLLECTIONS }.getOrDefault(false)
+
+/** The collections a site's record may be in (sites/site-moves). */
+internal val SITE_COLLECTIONS = setOf(Nsid.FEED_SITE, Nsid.FEED_DIVE_SITE)
 
 /**
  * After labels changed on [subjects] (record URIs and account DIDs): recomputes the current name of every segment with an adopted proposal

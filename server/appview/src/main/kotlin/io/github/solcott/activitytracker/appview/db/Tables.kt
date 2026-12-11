@@ -648,10 +648,11 @@ object SegmentCellIndex : Table("segment_cells") {
 }
 
 /**
- * A dive site (`feed.diveSite`, dive-sites/site-records), indexed from its creator's repo only. [status] is derived here and never read
- * from the record; [currentName] is what every view serves (dive-sites/site-names), [name] the record's, the original.
+ * A site of a known [kind] (`feed.site`, or a `feed.diveSite` not yet moved, as kind dive; sites/site-records), indexed from its creator's
+ * repo only. [status] is derived here and never read from the record; [currentName] is what every view serves (sites/site-names), [name]
+ * the record's, the original. [record] holds it as a `feed.site`, whichever [collection] it was read from.
  */
-object DiveSites : Table("dive_sites") {
+object Sites : Table("sites") {
     val uri = varchar("uri", 512)
     val cid = varchar("cid", 255)
     val authorDid = varchar("author_did", 255)
@@ -671,29 +672,44 @@ object DiveSites : Table("dive_sites") {
     /** When the site was first indexed, never changed by an edit: which of two sites came first. */
     val firstIndexedAt = long("first_indexed_at")
     val indexedAt = long("indexed_at")
+    /** A known `feed.defs#siteKind` (sites/site-kinds): sites of other kinds aren't indexed. */
+    val kind = varchar("kind", 32)
+    /** The collection the record was read from: `feed.site`, or a `feed.diveSite` not yet moved (sites/site-moves). */
+    val collection = varchar("collection", 128)
     override val primaryKey = PrimaryKey(uri)
 }
 
-/** The cells (`SegmentCells`) a dive site's radius touches. */
-object DiveSiteCells : Table("dive_site_cells") {
+/**
+ * A `feed.diveSite` moved to a `feed.site` under the same rkey (sites/site-moves): [oldUri], which every lookup resolves to [newUri]. The
+ * old record's later delete removes nothing.
+ */
+object SiteMoves : Table("site_moves") {
+    val oldUri = varchar("old_uri", 512)
+    val newUri = varchar("new_uri", 512)
+    val movedAt = long("moved_at")
+    override val primaryKey = PrimaryKey(oldUri)
+}
+
+/** The cells (`SegmentCells`) a site's radius touches. */
+object SiteCells : Table("site_cells") {
     val cell = long("cell")
     val siteUri = varchar("site_uri", 512)
     override val primaryKey = PrimaryKey(cell, siteUri)
 }
 
-/** A creator's new dive sites, for the daily limit; a delete doesn't touch it. */
-object DiveSiteCreations : Table("dive_site_creations") {
+/** A creator's new sites of every kind, for the daily limit; a delete doesn't touch it, and a move isn't new. */
+object SiteCreations : Table("site_creations") {
     val authorDid = varchar("author_did", 255)
     val siteUri = varchar("site_uri", 512)
     val createdAt = long("created_at")
 }
 
 /**
- * A dive's visit to a dive site (dive-sites/site-visits), matched from its usable segment track: derived private data, served only to
- * viewers admitted to [visibility], the narrowest of the activity's and its Map category's. The dive's conditions are copied with
- * [diveTier], its Dive category's tier, and served only to viewers admitted to that too. At most one per dive.
+ * An activity's visit to a site (sites/site-visits), matched from its usable segment track: derived private data, served only to viewers
+ * admitted to [visibility], the narrowest of the activity's and its Map category's. The dive's conditions are copied with [diveTier], its
+ * Dive category's tier, and served only to viewers admitted to that too. At most one per activity.
  */
-object DiveSiteVisits : Table("dive_site_visits"), ActivityTierRow {
+object SiteVisits : Table("site_visits"), ActivityTierRow {
     override val activityUri = varchar("activity_uri", 512)
     val siteUri = varchar("site_uri", 512)
     val trackUri = varchar("track_uri", 512)
@@ -707,6 +723,10 @@ object DiveSiteVisits : Table("dive_site_visits"), ActivityTierRow {
     val visibilityCm = long("visibility_cm").nullable()
     /** Centimeters. */
     val maxDepthCm = long("max_depth_cm").nullable()
+    /**
+     * The tier the conditions are served at: a dive's Dive category tier. A visit to a site of any other kind has no conditions, and this
+     * is its own [visibility].
+     */
     val diveTier = varchar("dive_tier", 16)
     override val primaryKey = PrimaryKey(activityUri)
 }
@@ -818,10 +838,10 @@ object SegmentCandidateRows : BoxedLineTable("segment_candidates") {
 }
 
 /**
- * A removed active segment or dive site the segment importer didn't create (segments/segment-handoffs, dive-sites/site-handoffs), kept so
- * the importer can republish it under [id]. Holds only what its record held: a segment's [sport], [segmentKind] and [line], or a site's
- * centre and [radiusM], and its [originalName]. Its adopted names stay in [SegmentNameProposals] under [oldUri] until [successorUri] takes
- * them. Nothing about who rode or dived it.
+ * A removed active segment or site the segment importer didn't create (segments/segment-handoffs, sites/site-handoffs), kept so the
+ * importer can republish it under [id]. Holds only what its record held: a segment's [sport], [segmentKind] and [line], or a site's centre
+ * and [radiusM], and its [originalName]. Its adopted names stay in [SegmentNameProposals] under [oldUri] until [successorUri] takes them.
+ * Nothing about who rode or dived it.
  */
 object SubjectHandoffs : Table("subject_handoffs") {
     /** Derived from [oldUri] alone (`handoffId`), so staging the same removal again finds the same row. */
@@ -835,6 +855,8 @@ object SubjectHandoffs : Table("subject_handoffs") {
     val latE7 = integer("lat_e7").nullable()
     val lngE7 = integer("lng_e7").nullable()
     val radiusM = integer("radius_m").nullable()
+    /** A site's kind; null for a segment, and for a site handed off before sites had kinds, which was a dive site. */
+    val siteKind = varchar("site_kind", 32).nullable()
     val originalName = varchar("original_name", 1000)
     /** The live subject that took over: the importer's copy, or a live duplicate. Null while the handoff is pending. */
     val successorUri = varchar("successor_uri", 512).nullable()

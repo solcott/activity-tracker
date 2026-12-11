@@ -1,25 +1,37 @@
 package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.api.SpaceBlobs
-import io.github.solcott.activitytracker.appview.db.DiveSiteVisits
-import io.github.solcott.activitytracker.appview.db.DiveSites
+import io.github.solcott.activitytracker.appview.db.SiteVisits
+import io.github.solcott.activitytracker.appview.db.Sites
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.segments.SegmentMatcher
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcBytes
+import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.ktor.client.HttpClient
+import io.ktor.client.request.header
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
 import kotlin.math.roundToInt
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.KSerializer
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 
 /** Shared setup for the dive-site tests: sites and dives laid out in meters east and north of the segment tests' origin. */
-open class DiveSiteTestBase : SegmentTestBase() {
+open class SiteTestBase : SegmentTestBase() {
     protected fun siteUri(rkey: String, did: String = alice) = "at://$did/${Nsid.FEED_DIVE_SITE}/$rkey"
 
     @Suppress("LongParameterList")
@@ -83,28 +95,46 @@ open class DiveSiteTestBase : SegmentTestBase() {
         track(rkey, listOf(listOf(east to north)), did)
     }
 
+    /** POSTs [body] to the procedure [nsid] as [viewer] (none when null): its response, and its output when it answered 200. */
+    protected suspend fun <I, O> HttpClient.procedure(
+        nsid: String,
+        input: KSerializer<I>,
+        body: I,
+        output: KSerializer<O>,
+        viewer: String?,
+    ): Pair<HttpResponse, O?> {
+        val response =
+            post("/xrpc/$nsid") {
+                viewer?.let { header(HttpHeaders.Authorization, "Bearer ${keys.getValue(it).serviceJwt(it, service, nsid)}") }
+                contentType(ContentType.Application.Json)
+                setBody(AtJson.encodeToString(input, body))
+            }
+        val text = response.bodyAsText()
+        return response to if (response.status == HttpStatusCode.OK) AtJson.decodeFromString(output, text) else null
+    }
+
     protected fun siteStatus(uri: String): String? = runBlocking {
-        db.tx { DiveSites.selectAll().where { DiveSites.uri eq uri }.firstOrNull()?.get(DiveSites.status) }
+        db.tx { Sites.selectAll().where { Sites.uri eq uri }.firstOrNull()?.get(Sites.status) }
     }
 
     protected fun duplicateOf(uri: String): String? = runBlocking {
-        db.tx { DiveSites.selectAll().where { DiveSites.uri eq uri }.firstOrNull()?.get(DiveSites.duplicateOf) }
+        db.tx { Sites.selectAll().where { Sites.uri eq uri }.firstOrNull()?.get(Sites.duplicateOf) }
     }
 
     protected fun setSiteStatus(uri: String, status: String) = runBlocking {
-        db.tx { DiveSites.update({ DiveSites.uri eq uri }) { it[DiveSites.status] = status } }
+        db.tx { Sites.update({ Sites.uri eq uri }) { it[Sites.status] = status } }
     }
 
     protected data class Visit(val activity: String, val site: String, val visibility: String, val diveTier: String)
 
     protected fun visits(): List<Visit> = runBlocking {
         db.tx {
-            DiveSiteVisits.selectAll().orderBy(DiveSiteVisits.activityUri to SortOrder.ASC).map {
+            SiteVisits.selectAll().orderBy(SiteVisits.activityUri to SortOrder.ASC).map {
                 Visit(
-                    it[DiveSiteVisits.activityUri],
-                    it[DiveSiteVisits.siteUri],
-                    it[DiveSiteVisits.visibility],
-                    it[DiveSiteVisits.diveTier],
+                    it[SiteVisits.activityUri],
+                    it[SiteVisits.siteUri],
+                    it[SiteVisits.visibility],
+                    it[SiteVisits.diveTier],
                 )
             }
         }

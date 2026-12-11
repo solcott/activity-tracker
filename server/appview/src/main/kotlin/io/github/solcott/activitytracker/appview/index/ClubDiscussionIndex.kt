@@ -106,6 +106,7 @@ private fun embedKindOf(embed: ClubThreadEmbed): String =
     when (embed) {
         is ClubThreadEmbed.Activity -> EMBED_ACTIVITY
         is ClubThreadEmbed.Segment -> EMBED_SEGMENT
+        is ClubThreadEmbed.Site -> EMBED_SITE
         is ClubThreadEmbed.DiveSite -> EMBED_DIVE_SITE
         is ClubThreadEmbed.Unknown -> EMBED_UNKNOWN
     }
@@ -114,6 +115,7 @@ private fun embedUriOf(embed: ClubThreadEmbed?): String? =
     when (embed) {
         is ClubThreadEmbed.Activity -> embed.subject.uri.value
         is ClubThreadEmbed.Segment -> embed.subject.uri.value
+        is ClubThreadEmbed.Site -> embed.subject.uri.value
         is ClubThreadEmbed.DiveSite -> embed.subject.uri.value
         is ClubThreadEmbed.Unknown,
         null -> null
@@ -218,6 +220,9 @@ internal fun JdbcTransaction.deleteClubDiscussionRowsOf(did: Did) {
 internal const val EMBED_ACTIVITY = "activity"
 internal const val EMBED_SEGMENT = "segment"
 internal const val EMBED_DIVE_SITE = "diveSite"
+
+/** A `#site` embed (sites/site-records): a site of any kind. */
+internal const val EMBED_SITE = "site"
 internal const val EMBED_UNKNOWN = "unknown"
 
 internal val FACETS = ListSerializer(RichTextFacet.serializer())

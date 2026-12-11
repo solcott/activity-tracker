@@ -1,19 +1,19 @@
 package io.github.solcott.activitytracker.appview.api
 
-import io.github.solcott.activitytracker.appview.db.DiveSites
 import io.github.solcott.activitytracker.appview.db.Posts
 import io.github.solcott.activitytracker.appview.db.SegmentNameProposals
 import io.github.solcott.activitytracker.appview.db.SegmentNameVotes
 import io.github.solcott.activitytracker.appview.db.Segments
+import io.github.solcott.activitytracker.appview.db.SiteMoves
+import io.github.solcott.activitytracker.appview.db.Sites
 import io.github.solcott.activitytracker.appview.segments.ProposalState
 import io.github.solcott.activitytracker.appview.segments.Tally
-import io.github.solcott.activitytracker.appview.segments.isDiveSiteUri
+import io.github.solcott.activitytracker.appview.segments.isSiteUri
 import io.github.solcott.activitytracker.appview.segments.riddenBy
 import io.github.solcott.activitytracker.appview.segments.tallies
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
-import io.github.solcott.activitytracker.lexicon.app.DiveSiteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.PostEmbedView
 import io.github.solcott.activitytracker.lexicon.app.PostProposalStatus
 import io.github.solcott.activitytracker.lexicon.app.PostView
@@ -21,6 +21,7 @@ import io.github.solcott.activitytracker.lexicon.app.QuotedPost
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameViewerVote
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameVoteDirection
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewBasic
+import io.github.solcott.activitytracker.lexicon.app.SiteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import kotlin.time.Instant
@@ -136,17 +137,27 @@ private fun JdbcTransaction.proposalEmbeds(rows: List<ResultRow>, viewer: Did?):
 /** Brief views of the segments among [subjects] served to [viewer], by URI. */
 internal fun segmentsAmong(subjects: Collection<String>, viewer: Did?): Map<String, SegmentViewBasic> =
     Segments.selectAll()
-        .where { (Segments.uri inList subjects.filterNot(::isDiveSiteUri)) and SegmentPlace.servedTo(viewer) }
+        .where { (Segments.uri inList subjects.filterNot(::isSiteUri)) and SegmentPlace.servedTo(viewer) }
         .associate { it[Segments.uri] to it.segmentViewBasic() }
 
-/** Brief views of the dive sites among [subjects] served to [viewer], by URI. */
-internal fun sitesAmong(subjects: Collection<String>, viewer: Did?): Map<String, DiveSiteViewBasic> =
-    DiveSites.selectAll()
-        .where { (DiveSites.uri inList subjects.filter(::isDiveSiteUri)) and DiveSitePlace.servedTo(viewer) }
-        .associate {
-            it[DiveSites.uri] to
-                DiveSiteViewBasic(AtUri(it[DiveSites.uri]), name = it[DiveSites.currentName], status = it[DiveSites.status])
-        }
+/**
+ * Brief views of the sites among [subjects] served to [viewer], by the URI asked for: a moved `feed.diveSite`'s URI finds the `feed.site`
+ * it moved to (sites/site-moves).
+ */
+internal fun sitesAmong(subjects: Collection<String>, viewer: Did?): Map<String, SiteViewBasic> {
+    val asked = subjects.filter(::isSiteUri)
+    if (asked.isEmpty()) return emptyMap()
+    val moved =
+        SiteMoves.select(SiteMoves.oldUri, SiteMoves.newUri)
+            .where { SiteMoves.oldUri inList asked }
+            .associate { it[SiteMoves.oldUri] to it[SiteMoves.newUri] }
+    val current = asked.associateWith { moved[it] ?: it }
+    val views =
+        Sites.selectAll()
+            .where { (Sites.uri inList current.values.toSet()) and SitePlace.servedTo(viewer) }
+            .associate { it[Sites.uri] to it.siteViewBasic() }
+    return current.mapNotNull { (uri, now) -> views[now]?.let { uri to it } }.toMap()
+}
 
 /**
  * The embed of a post sharing [proposal]: live totals ([openTallies]) while it's open, its final ones once closed, and the viewer's vote
@@ -157,7 +168,7 @@ private fun proposalEmbed(
     openTallies: Map<String, Tally>,
     own: Map<String, ResultRow>,
     segment: SegmentViewBasic?,
-    site: DiveSiteViewBasic?,
+    site: SiteViewBasic?,
 ): PostEmbedView.Proposal {
     val uri = proposal[SegmentNameProposals.uri]
     val cid = proposal[SegmentNameProposals.cid]
@@ -174,7 +185,8 @@ private fun proposalEmbed(
         up = tally.up,
         down = tally.down,
         segment = segment,
-        diveSite = site,
+        site = site,
+        diveSite = site?.asDiveSiteBasic(),
         viewerVote =
             vote?.let {
                 SegmentNameViewerVote(

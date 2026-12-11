@@ -1,11 +1,10 @@
 package io.github.solcott.activitytracker.appview
 
-import io.github.solcott.activitytracker.appview.db.DiveSites
+import io.github.solcott.activitytracker.appview.db.Sites
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.labels.LabelStore
 import io.github.solcott.activitytracker.appview.segments.SegmentNameRules
 import io.github.solcott.activitytracker.appview.segments.SegmentNaming
-import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
@@ -22,16 +21,7 @@ import io.github.solcott.activitytracker.lexicon.app.SearchDiveSites
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.currentName
-import io.ktor.client.HttpClient
-import io.ktor.client.request.header
-import io.ktor.client.request.post
-import io.ktor.client.request.setBody
-import io.ktor.client.statement.HttpResponse
-import io.ktor.client.statement.bodyAsText
-import io.ktor.http.ContentType
-import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
-import io.ktor.http.contentType
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import kotlin.math.roundToInt
@@ -42,38 +32,20 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.KSerializer
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.update
 
 /** The dive-site queries (dive-sites/site-records, site-visits, site-conditions, site-regulars, site-names), end to end over HTTP. */
-class DiveSiteQueriesTest : DiveSiteTestBase() {
+class SiteQueriesTest : SiteTestBase() {
     private val withImporter = config.copy(segmentImporter = Did(importer))
 
     private fun ApplicationTestBuilder.serve() = application { appView(withImporter, db, verifier) }
 
     private fun activate(uri: String) = runBlocking {
-        db.tx { DiveSites.update({ DiveSites.uri eq uri }) { it[DiveSites.status] = SegmentStatus.ACTIVE } }
+        db.tx { Sites.update({ Sites.uri eq uri }) { it[Sites.status] = SegmentStatus.ACTIVE } }
     }
 
     private fun e7(east: Double, north: Double) = at(east, north).let { (it.lat * 1e7).roundToInt() to (it.lng * 1e7).roundToInt() }
-
-    private suspend fun <I, O> HttpClient.procedure(
-        nsid: String,
-        input: KSerializer<I>,
-        body: I,
-        output: KSerializer<O>,
-        viewer: String?,
-    ): Pair<HttpResponse, O?> {
-        val response =
-            post("/xrpc/$nsid") {
-                viewer?.let { header(HttpHeaders.Authorization, "Bearer ${keys.getValue(it).serviceJwt(it, service, nsid)}") }
-                contentType(ContentType.Application.Json)
-                setBody(AtJson.encodeToString(input, body))
-            }
-        val text = response.bodyAsText()
-        return response to if (response.status == HttpStatusCode.OK) AtJson.decodeFromString(output, text) else null
-    }
 
     // Records and search
 

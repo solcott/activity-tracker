@@ -27,6 +27,8 @@ import io.github.solcott.activitytracker.lexicon.app.CheckDiveSite
 import io.github.solcott.activitytracker.lexicon.app.CheckDiveSites
 import io.github.solcott.activitytracker.lexicon.app.CheckSegment
 import io.github.solcott.activitytracker.lexicon.app.CheckSegmentCandidates
+import io.github.solcott.activitytracker.lexicon.app.CheckSite
+import io.github.solcott.activitytracker.lexicon.app.CheckSites
 import io.github.solcott.activitytracker.lexicon.app.FinishBoundaries
 import io.github.solcott.activitytracker.lexicon.app.FinishSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.GetActivity
@@ -84,6 +86,10 @@ import io.github.solcott.activitytracker.lexicon.app.GetSegmentLeaderboard
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentLines
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentMayors
 import io.github.solcott.activitytracker.lexicon.app.GetSharedCoreDeletes
+import io.github.solcott.activitytracker.lexicon.app.GetSite
+import io.github.solcott.activitytracker.lexicon.app.GetSiteConditions
+import io.github.solcott.activitytracker.lexicon.app.GetSiteRegulars
+import io.github.solcott.activitytracker.lexicon.app.GetSiteVisits
 import io.github.solcott.activitytracker.lexicon.app.GetSubject
 import io.github.solcott.activitytracker.lexicon.app.GetThread
 import io.github.solcott.activitytracker.lexicon.app.GetThreads
@@ -104,6 +110,8 @@ import io.github.solcott.activitytracker.lexicon.app.SearchPathNames
 import io.github.solcott.activitytracker.lexicon.app.SearchPlaces
 import io.github.solcott.activitytracker.lexicon.app.SearchSegmentNames
 import io.github.solcott.activitytracker.lexicon.app.SearchSegments
+import io.github.solcott.activitytracker.lexicon.app.SearchSiteNames
+import io.github.solcott.activitytracker.lexicon.app.SearchSites
 import io.github.solcott.activitytracker.lexicon.atproto.ManagedSpace
 import io.github.solcott.activitytracker.lexicon.atproto.Space
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUpdate
@@ -162,6 +170,7 @@ fun Route.xrpcRoutes(
     xrpcQuery(GetGear.method, verifier) { params, viewer -> views.gear(viewer, params) }
     xrpcQuery(GetActorGear.method, verifier) { params, viewer -> views.actorGear(viewer, params) }
     xrpcQuery(GetGearActivities.method, verifier) { params, viewer -> views.gearActivities(viewer, params) }
+    xrpcQuery(GetSiteVisits.method, verifier) { params, viewer -> views.siteVisits(viewer, params) }
     xrpcQuery(GetDiveSiteDives.method, verifier) { params, viewer -> views.diveSiteDives(viewer, params) }
     xrpcViewerQuery(SearchActors.method, verifier) { params, viewer -> search.search(viewer, params) }
     xrpcQuery(GetFollowers.method, verifier) { params, viewer -> graph.followers(viewer, params) }
@@ -244,17 +253,24 @@ fun Route.segmentRoutes(segments: SegmentViews, verifier: ServiceAuthVerifier) {
 }
 
 /**
- * Dive sites and what's derived from their visits ([DiveSiteViews]; the dive-sites capabilities). `checkDiveSite` and the importer's
- * `checkDiveSites` write nothing.
+ * Sites and what's derived from their visits ([SiteViews]; the sites capabilities). `checkSite` and the importer's `checkSites` write
+ * nothing. The dive-named queries are aliases released apps and importers still call, for sites of kind dive (sites/site-moves).
  */
-fun Route.diveSiteRoutes(sites: DiveSiteViews, verifier: ServiceAuthVerifier) {
-    xrpcQuery(GetDiveSite.method, verifier) { params, viewer -> sites.site(viewer, params) }
-    xrpcQuery(SearchDiveSites.method, verifier) { params, viewer -> sites.search(viewer, params) }
-    xrpcQuery(SearchDiveSiteNames.method, verifier) { params, viewer -> sites.searchNames(viewer, params) }
-    xrpcQuery(GetDiveSiteConditions.method, verifier) { params, viewer -> sites.conditions(viewer, params) }
-    xrpcQuery(GetDiveSiteRegulars.method, verifier) { params, viewer -> sites.regulars(viewer, params) }
-    xrpcProcedure(CheckDiveSite.method, verifier) { input, caller -> sites.check(caller, input) }
-    xrpcProcedure(CheckDiveSites.method, verifier) { input, caller -> sites.checkImported(caller, input) }
+fun Route.siteRoutes(sites: SiteViews, verifier: ServiceAuthVerifier) {
+    xrpcQuery(GetSite.method, verifier) { params, viewer -> sites.site(viewer, params) }
+    xrpcQuery(SearchSites.method, verifier) { params, viewer -> sites.search(viewer, params) }
+    xrpcQuery(SearchSiteNames.method, verifier) { params, viewer -> sites.searchNames(viewer, params) }
+    xrpcQuery(GetSiteConditions.method, verifier) { params, viewer -> sites.conditions(viewer, params) }
+    xrpcQuery(GetSiteRegulars.method, verifier) { params, viewer -> sites.regulars(viewer, params) }
+    xrpcProcedure(CheckSite.method, verifier) { input, caller -> sites.check(caller, input) }
+    xrpcProcedure(CheckSites.method, verifier) { input, caller -> sites.checkImported(caller, input) }
+    xrpcQuery(GetDiveSite.method, verifier) { params, viewer -> sites.diveSite(viewer, params) }
+    xrpcQuery(SearchDiveSites.method, verifier) { params, viewer -> sites.searchDive(viewer, params) }
+    xrpcQuery(SearchDiveSiteNames.method, verifier) { params, viewer -> sites.searchDiveNames(viewer, params) }
+    xrpcQuery(GetDiveSiteConditions.method, verifier) { params, viewer -> sites.diveConditions(viewer, params) }
+    xrpcQuery(GetDiveSiteRegulars.method, verifier) { params, viewer -> sites.diveRegulars(viewer, params) }
+    xrpcProcedure(CheckDiveSite.method, verifier) { input, caller -> sites.checkDive(caller, input) }
+    xrpcProcedure(CheckDiveSites.method, verifier) { input, caller -> sites.checkImportedDive(caller, input) }
 }
 
 /**

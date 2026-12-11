@@ -3,9 +3,6 @@ package io.github.solcott.activitytracker.appview.segments
 import io.github.solcott.activitytracker.appview.api.SpaceBlobs
 import io.github.solcott.activitytracker.appview.api.combinedIntoOf
 import io.github.solcott.activitytracker.appview.db.Activities
-import io.github.solcott.activitytracker.appview.db.DiveSiteCells
-import io.github.solcott.activitytracker.appview.db.DiveSiteVisits
-import io.github.solcott.activitytracker.appview.db.DiveSites
 import io.github.solcott.activitytracker.appview.db.SegmentCandidateCells
 import io.github.solcott.activitytracker.appview.db.SegmentCandidateRiders
 import io.github.solcott.activitytracker.appview.db.SegmentCandidateRows
@@ -15,16 +12,21 @@ import io.github.solcott.activitytracker.appview.db.SegmentJobFailures
 import io.github.solcott.activitytracker.appview.db.SegmentTrackCells
 import io.github.solcott.activitytracker.appview.db.SegmentTracks
 import io.github.solcott.activitytracker.appview.db.Segments
+import io.github.solcott.activitytracker.appview.db.SiteCells
+import io.github.solcott.activitytracker.appview.db.SiteVisits
+import io.github.solcott.activitytracker.appview.db.Sites
 import io.github.solcott.activitytracker.appview.db.activityOfTrack
 import io.github.solcott.activitytracker.appview.db.groupableTracks
 import io.github.solcott.activitytracker.appview.db.heldSegmentTracks
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.db.usableSegmentTracks
 import io.github.solcott.activitytracker.appview.index.LIVE_STATUSES
+import io.github.solcott.activitytracker.appview.index.SiteKinds
+import io.github.solcott.activitytracker.appview.index.VisitRule
 import io.github.solcott.activitytracker.appview.index.dropPairsOfActivities
 import io.github.solcott.activitytracker.appview.index.dropSegmentUseOfActivity
 import io.github.solcott.activitytracker.appview.index.dropSegmentUseOfTracks
-import io.github.solcott.activitytracker.appview.index.recheckDiveSiteDuplicatesOf
+import io.github.solcott.activitytracker.appview.index.recheckSiteDuplicatesOf
 import io.github.solcott.activitytracker.appview.index.replaceCells
 import io.github.solcott.activitytracker.appview.index.siteCentre
 import io.github.solcott.activitytracker.appview.ops.RoundGuard
@@ -40,8 +42,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentSport
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import io.github.solcott.activitytracker.lexicon.app.SegmentTrackData
-import io.github.solcott.activitytracker.lexicon.app.Sport
-import io.github.solcott.activitytracker.lexicon.app.SubSport
+import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.passTolerance
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.github.solcott.activitytracker.location.GainLoss
@@ -217,13 +218,13 @@ class SegmentMatcher(
     }
 
     /**
-     * The same one-off backfill for dive sites (dive-sites/site-records): makes the importer's proposed sites active, those indexed before
-     * its sites started active. Indexing makes its new ones active ([liveStatus]), so later passes find none. Exposed for tests.
+     * The same one-off backfill for dive sites (sites/site-records): makes the importer's proposed sites active, those indexed before its
+     * sites started active. Indexing makes its new ones active ([liveStatus]), so later passes find none. Exposed for tests.
      */
     suspend fun activateImporterSites() {
         val importer = segmentImporter ?: return
         db.tx {
-            DiveSites.update({ (DiveSites.authorDid eq importer.value) and (DiveSites.status eq SegmentStatus.PROPOSED) }) {
+            Sites.update({ (Sites.authorDid eq importer.value) and (Sites.status eq SegmentStatus.PROPOSED) }) {
                 it[status] = SegmentStatus.ACTIVE
             }
         }
@@ -242,21 +243,25 @@ class SegmentMatcher(
     }
 
     /**
-     * The status pass's dive-site step (dive-sites/site-records): promotes every proposed site already visited by enough athletes, then
-     * archives those still proposed [ARCHIVE_AFTER] after they were first indexed, which keep their visits but get no new ones, and checks
-     * again the sites that duplicated them.
+     * The status pass's site step (sites/site-records): promotes every proposed site already visited by enough athletes, then archives
+     * those still proposed their kind's archive delay (180 days for dive sites) after they were first indexed, which keep their visits but
+     * get no new ones, and checks again the sites that duplicated them.
      */
     private fun JdbcTransaction.updateSiteStatuses(now: Long) {
-        promoteSites(DiveSites.select(DiveSites.uri).where { DiveSites.status eq SegmentStatus.PROPOSED }.map { it[DiveSites.uri] })
+        promoteSites(Sites.select(Sites.uri).where { Sites.status eq SegmentStatus.PROPOSED }.map { it[Sites.uri] })
         val stale =
-            DiveSites.select(DiveSites.uri)
-                .where {
-                    (DiveSites.status eq SegmentStatus.PROPOSED) and (DiveSites.firstIndexedAt less now - ARCHIVE_AFTER.inWholeMilliseconds)
-                }
-                .map { it[DiveSites.uri] }
+            SiteKinds.all.flatMap { kind ->
+                Sites.select(Sites.uri)
+                    .where {
+                        (Sites.kind eq kind.kind) and
+                            (Sites.status eq SegmentStatus.PROPOSED) and
+                            (Sites.firstIndexedAt less now - kind.archiveAfter.inWholeMilliseconds)
+                    }
+                    .map { it[Sites.uri] }
+            }
         if (stale.isEmpty()) return
-        DiveSites.update({ DiveSites.uri inList stale }) { it[status] = SegmentStatus.ARCHIVED }
-        recheckDiveSiteDuplicatesOf(stale, jobs, now, segmentImporter)
+        Sites.update({ Sites.uri inList stale }) { it[status] = SegmentStatus.ARCHIVED }
+        recheckSiteDuplicatesOf(stale, jobs, now, segmentImporter)
     }
 
     /** The naming pass ([SegmentNaming]), run after each status pass. Exposed for tests. */
@@ -397,8 +402,8 @@ class SegmentMatcher(
         val dataCid: String,
         /** The sport group its activity can match segments of; null for a dive, which matches only dive sites. */
         val group: SegmentSport.Grouped?,
-        /** Its activity is a dive that can visit dive sites (dive-sites/site-visits). */
-        val dive: Boolean,
+        /** The site kinds its activity may visit (sites/site-visits, [SiteKinds.visitedBy]); empty when none. */
+        val siteKinds: List<String>,
         val segments: Boolean,
         val grouping: Boolean,
     )
@@ -471,13 +476,21 @@ class SegmentMatcher(
                 ?: return none(activity)
         if (combinedIntoOf(listOf(activity)).isNotEmpty()) return none(activity)
         val group = SegmentSport.of(row[Activities.sport], row[Activities.subSport])
-        val dive = visitsSites(row[Activities.sport], row[Activities.subSport])
-        if (group == null && !dive) return none(activity)
+        val siteKinds = SiteKinds.visitedBy(row[Activities.sport], row[Activities.subSport])
+        if (group == null && siteKinds.isEmpty()) return none(activity)
         val segments = !usableSegmentTracks().andWhere { SegmentTracks.uri eq trackUri }.empty()
         // A dive has no sport group, so nothing to pair; it's read only for dive sites, under segment matching.
         val grouping = group != null && !groupableTracks().andWhere { SegmentTracks.uri eq trackUri }.empty()
         if (group == null && !segments) return none(activity)
-        return TrackToMatch(Did(track[SegmentTracks.authorDid]), activity, track[SegmentTracks.dataCid], group, dive, segments, grouping)
+        return TrackToMatch(
+            Did(track[SegmentTracks.authorDid]),
+            activity,
+            track[SegmentTracks.dataCid],
+            group,
+            siteKinds,
+            segments,
+            grouping,
+        )
     }
 
     /**
@@ -629,76 +642,105 @@ class SegmentMatcher(
     }
 
     /**
-     * Replaces [track]'s activity's visit (dive-sites/site-visits) with one to the live site whose centre is nearest its entry, the first
-     * position of its first piece, among those whose radius contains it; none when no site does, or [track] isn't a dive. The visit keeps
-     * the dive's local date, its tier (the narrowest of the activity's and its Map category's) and its conditions with its Dive category's
-     * tier. Promotes the site it now visits.
+     * Replaces [track]'s activity's visit (sites/site-visits) with one to the live site, of a kind it may visit, whose centre is nearest
+     * its entry (the first position of its first piece; every kind's visit rule is [VisitRule.ENTRY]), among those whose radius contains
+     * it; none when no site does, or its activity may visit no kind. The visit keeps the activity's local date, its tier (the narrowest of
+     * the activity's and its Map category's) and, for a dive site, the dive's conditions with its Dive category's tier. Promotes the site
+     * it now visits.
      */
     private fun JdbcTransaction.replaceVisit(trackUri: String, track: TrackToMatch, pieces: List<List<TimedPoint>>) {
-        DiveSiteVisits.deleteWhere { activityUri eq track.activity }
+        SiteVisits.deleteWhere { activityUri eq track.activity }
         val entry = pieces.firstOrNull { it.isNotEmpty() }?.first()?.point
-        if (!track.dive || entry == null) return
+        if (track.siteKinds.isEmpty() || entry == null) return
         val site =
-            DiveSites.join(DiveSiteCells, JoinType.INNER, DiveSites.uri, DiveSiteCells.siteUri)
-                .select(DiveSites.uri, DiveSites.latE7, DiveSites.lngE7, DiveSites.radiusM, DiveSites.firstIndexedAt)
-                .where { (DiveSiteCells.cell eq SegmentCells.cellOf(entry.lat, entry.lng)) and (DiveSites.status inList LIVE_STATUSES) }
+            Sites.join(SiteCells, JoinType.INNER, Sites.uri, SiteCells.siteUri)
+                .select(Sites.uri, Sites.kind, Sites.latE7, Sites.lngE7, Sites.radiusM, Sites.firstIndexedAt)
+                .where {
+                    (SiteCells.cell eq SegmentCells.cellOf(entry.lat, entry.lng)) and
+                        (Sites.status inList LIVE_STATUSES) and
+                        (Sites.kind inList track.siteKinds)
+                }
                 .map { it to SegmentGeometry.distanceMeters(it.siteCentre(), entry) }
-                .filter { (row, distance) -> distance <= row[DiveSites.radiusM] }
-                .minWithOrNull(compareBy({ it.second }, { it.first[DiveSites.firstIndexedAt] }, { it.first[DiveSites.uri] }))
-                ?.first
-                ?.get(DiveSites.uri) ?: return
+                .filter { (row, distance) -> distance <= row[Sites.radiusM] }
+                .minWithOrNull(compareBy({ it.second }, { it.first[Sites.firstIndexedAt] }, { it.first[Sites.uri] }))
+                ?.first ?: return
         val activity = Activities.selectAll().where { Activities.uri eq track.activity }.first()
-        val tiers = visitTiers(activityTiers(activity))
-        DiveSiteVisits.insert {
+        val tiers = visitTiers(activityTiers(activity), site[Sites.kind])
+        SiteVisits.insert {
             it[activityUri] = track.activity
-            it[siteUri] = site
-            it[DiveSiteVisits.trackUri] = trackUri
+            it[siteUri] = site[Sites.uri]
+            it[SiteVisits.trackUri] = trackUri
             it[authorDid] = track.author.value
             it[startedOn] = startedOn(activity)
             tiers(it)
         }
-        promoteSites(listOf(site))
+        promoteSites(listOf(site[Sites.uri]))
     }
 
     /**
-     * Sets a dive-site visit's tiered columns from [activity], as written and as re-tiered: its tier (the narrowest of the activity's and
-     * its Map category's), and the dive's conditions from every held tier with its Dive category's tier, the only tier they're served at.
+     * Sets a site visit's tiered columns from [activity], as written and as re-tiered: its tier (the narrowest of the activity's and its
+     * Map category's), and, for a visit to a site of [kind] dive, the dive's conditions from every held tier with its Dive category's tier,
+     * the only tier they're served at. A visit to a site of any other kind has no conditions, and its own tier stands for theirs.
      */
-    private fun visitTiers(activity: ActivityTiers): (UpdateBuilder<*>) -> Unit {
-        val conditions = activity.exactRecord.dive ?: ActivityDive()
+    private fun visitTiers(activity: ActivityTiers, kind: String): (UpdateBuilder<*>) -> Unit {
         val visitTier = activity.narrowestOf(DetailCategory.MAP)
+        if (kind != SiteKind.DIVE) {
+            return {
+                it[SiteVisits.visibility] = visitTier
+                it[SiteVisits.minTemperature] = null
+                it[SiteVisits.visibilityCm] = null
+                it[SiteVisits.maxDepthCm] = null
+                it[SiteVisits.diveTier] = visitTier
+            }
+        }
+        val conditions = activity.exactRecord.dive ?: ActivityDive()
         val diveTier = activity.narrowestOf(DetailCategory.DIVE)
         return {
-            it[DiveSiteVisits.visibility] = visitTier
-            it[DiveSiteVisits.minTemperature] = conditions.minTemperature
-            it[DiveSiteVisits.visibilityCm] = conditions.visibility
-            it[DiveSiteVisits.maxDepthCm] = conditions.maxDepth
-            it[DiveSiteVisits.diveTier] = diveTier
+            it[SiteVisits.visibility] = visitTier
+            it[SiteVisits.minTemperature] = conditions.minTemperature
+            it[SiteVisits.visibilityCm] = conditions.visibility
+            it[SiteVisits.maxDepthCm] = conditions.maxDepth
+            it[SiteVisits.diveTier] = diveTier
         }
     }
 
-    /** Queues a `track` job for each usable dive track sharing a cell with the dive site at [siteUri], unless it's no longer live. */
+    /**
+     * Queues a `track` job for each usable track, of a sport the site's kind admits, sharing a cell with the site at [siteUri], unless it's
+     * no longer live.
+     */
     private suspend fun matchSite(siteUri: String) {
         val now = clock.now().toEpochMilliseconds()
         db.tx {
-            val live =
-                DiveSites.select(DiveSites.uri).where { (DiveSites.uri eq siteUri) and (DiveSites.status inList LIVE_STATUSES) }.any()
-            if (!live) return@tx
+            val kind =
+                Sites.select(Sites.kind)
+                    .where { (Sites.uri eq siteUri) and (Sites.status inList LIVE_STATUSES) }
+                    .firstOrNull()
+                    ?.get(Sites.kind)
+                    ?.let(SiteKinds::of) ?: return@tx
             enqueueTracksIn(
-                DiveSiteCells.select(DiveSiteCells.cell).where { DiveSiteCells.siteUri eq siteUri }.map { it[DiveSiteCells.cell] },
+                SiteCells.select(SiteCells.cell).where { SiteCells.siteUri eq siteUri }.map { it[SiteCells.cell] },
                 now,
                 exists(
                     Activities.select(Activities.uri).where {
-                        (Activities.uri eq SegmentTracks.activityUri) and (Activities.sport eq Sport.DIVE)
+                        (Activities.uri eq SegmentTracks.activityUri) and (Activities.sport inList kind.sports)
                     },
                 ),
             )
         }
     }
 
-    /** Makes each of [uris] that is a proposed dive site active once visits to it come from [activeAthletes] distinct athletes. */
-    private fun JdbcTransaction.promoteSites(uris: Collection<String>) =
-        promoteBy(uris, DiveSites.uri, DiveSites.status, DiveSiteVisits.siteUri, DiveSiteVisits.authorDid, activeAthletes)
+    /**
+     * Makes each of [uris] that is a proposed site active once visits to it come from enough distinct athletes: its kind's count, else
+     * [activeAthletes].
+     */
+    private fun JdbcTransaction.promoteSites(uris: Collection<String>) {
+        if (uris.isEmpty()) return
+        val byKind = Sites.select(Sites.uri, Sites.kind).where { Sites.uri inList uris }.groupBy({ it[Sites.kind] }, { it[Sites.uri] })
+        for ((kind, its) in byKind) {
+            val athletes = SiteKinds.of(kind)?.activeAthletes ?: activeAthletes
+            promoteBy(its, Sites.uri, Sites.status, SiteVisits.siteUri, SiteVisits.authorDid, athletes)
+        }
+    }
 
     /** Queues a `track` job for each usable track sharing a cell with the segment at [segmentUri], unless it's no longer live. */
     private suspend fun matchSegment(segmentUri: String) {
@@ -757,9 +799,15 @@ class SegmentMatcher(
         val visibility = effortVisibility(tiers)
         SegmentEfforts.update({ SegmentEfforts.activityUri eq activity }) { it[SegmentEfforts.visibility] = visibility }
         refreshBoardEfforts(BoardScope.Activity(activity))
-        if (!DiveSiteVisits.select(DiveSiteVisits.activityUri).where { DiveSiteVisits.activityUri eq activity }.empty()) {
-            val visits = visitTiers(tiers)
-            DiveSiteVisits.update({ DiveSiteVisits.activityUri eq activity }) { visits(it) }
+        val visited =
+            SiteVisits.join(Sites, JoinType.INNER, SiteVisits.siteUri, Sites.uri)
+                .select(Sites.kind)
+                .where { SiteVisits.activityUri eq activity }
+                .firstOrNull()
+                ?.get(Sites.kind)
+        if (visited != null) {
+            val visits = visitTiers(tiers, visited)
+            SiteVisits.update({ SiteVisits.activityUri eq activity }) { visits(it) }
         }
         retierPairs(tiers)
     }
@@ -833,7 +881,3 @@ internal suspend fun SpaceBlobs.segmentTrackPiecesOf(
         null
     }
 }
-
-/** Whether an activity of [sport] and [subSport] visits dive sites: a dive that isn't a pool session (dive-sites/site-visits). */
-internal fun visitsSites(sport: String, subSport: String?): Boolean =
-    sport == Sport.DIVE && subSport != SubSport.POOL_APNEA && subSport != SubSport.POOL

@@ -9,7 +9,6 @@ import io.github.solcott.activitytracker.appview.db.Blocks
 import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.CommentHides
 import io.github.solcott.activitytracker.appview.db.Comments
-import io.github.solcott.activitytracker.appview.db.DiveSites
 import io.github.solcott.activitytracker.appview.db.FollowApprovals
 import io.github.solcott.activitytracker.appview.db.Follows
 import io.github.solcott.activitytracker.appview.db.FormyActivities
@@ -24,6 +23,7 @@ import io.github.solcott.activitytracker.appview.db.RecordShadows
 import io.github.solcott.activitytracker.appview.db.Reposts
 import io.github.solcott.activitytracker.appview.db.SegmentNameProposals
 import io.github.solcott.activitytracker.appview.db.Segments
+import io.github.solcott.activitytracker.appview.db.Sites
 import io.github.solcott.activitytracker.appview.db.TrailDetailSuggestions
 import io.github.solcott.activitytracker.appview.db.TrailReports
 import io.github.solcott.activitytracker.appview.db.likeStartsWith
@@ -130,7 +130,9 @@ private val REPO_HOLDINGS: Map<String, HoldingsOf> =
         Nsid.FEED_SEGMENT_NAME_PROPOSAL to byUri(SegmentNameProposals.uri, SegmentNameProposals.cid),
         Nsid.FEED_TRAIL_DETAIL_SUGGESTION to byUri(TrailDetailSuggestions.uri, TrailDetailSuggestions.cid),
         Nsid.FEED_TRAIL_REPORT to byUri(TrailReports.uri, TrailReports.cid),
-        Nsid.FEED_DIVE_SITE to byUri(DiveSites.uri, DiveSites.cid),
+        // A site row's URI names its collection: a feed.site, or a feed.diveSite not yet moved (sites/site-moves).
+        Nsid.FEED_SITE to byUri(Sites.uri, Sites.cid),
+        Nsid.FEED_DIVE_SITE to byUri(Sites.uri, Sites.cid),
         Nsid.FEED_PATH to byUri(Paths.uri, Paths.cid),
         // Shared activities (feed/formy-activities), from the repo only.
         Nsid.FORMY_ACTIVITY to byUri(FormyActivities.uri, FormyActivities.cid),

@@ -193,7 +193,7 @@ object ClubThreads : Table("club_threads") {
     val facets = text("facets").nullable()
     /** The kept photos (`boundedPhotos`) as a JSON array of `#image`; null for none. */
     val images = text("images").nullable()
-    /** `activity`, `segment`, `diveSite`, or `unknown` for an embed this AppView can't show; null for none. */
+    /** `activity`, `segment`, `site`, `diveSite`, or `unknown` for an embed this AppView can't show; null for none. */
     val embedKind = varchar("embed_kind", 16).nullable()
     val embedUri = varchar("embed_uri", 512).nullable()
     /** As the record gives it, capped at [indexedAt]. */

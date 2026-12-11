@@ -1,0 +1,67 @@
+package io.github.solcott.activitytracker.appview.index
+
+import io.github.solcott.activitytracker.lexicon.app.SiteKind
+import io.github.solcott.activitytracker.lexicon.app.SiteRadius
+import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.SubSport
+import io.github.solcott.activitytracker.lexicon.app.radiusOf
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
+
+/** How an activity is placed against a site to visit it (sites/site-visits). */
+internal enum class VisitRule {
+    /** By the activity's entry: the first position of its segment track's first piece, within the site's radius. */
+    ENTRY,
+}
+
+/**
+ * One site kind's settings (sites/site-kinds), which every rule about its sites reads: its [radius] bounds (shared with the apps through
+ * [SiteKind.radiusOf]), the [duplicateMeters] within which a new centre duplicates a live site of the same kind, how many distinct visiting
+ * athletes make a proposed site active ([activeAthletes]; null for the matcher's configured count), how long one stays proposed before it
+ * is archived ([archiveAfter]), which activities may visit it (of [sports], but not [excludedSubSports]) and by which [rule], and whether
+ * athletes may create sites of it ([athletesCreate]).
+ */
+internal data class SiteKindSettings(
+    val kind: String,
+    val radius: SiteRadius,
+    val duplicateMeters: Int,
+    val activeAthletes: Int?,
+    val archiveAfter: Duration,
+    val sports: Set<String>,
+    val excludedSubSports: Set<String>,
+    val rule: VisitRule,
+    val athletesCreate: Boolean,
+) {
+    /** Whether an activity of [sport] and [subSport] may visit a site of this kind. */
+    fun visitedBy(sport: String, subSport: String?): Boolean = sport in sports && subSport !in excludedSubSports
+}
+
+/** The kinds this AppView knows, and their settings. A site of any other kind isn't indexed or served (sites/site-kinds). */
+internal object SiteKinds {
+    /**
+     * A dive site: 25 to 500 m (100 by default), a 50 m duplicate distance, the matcher's count of divers (3 by default) to become active,
+     * 180 days to archive, dives but not pool sessions, by entry position, and athletes may create them.
+     */
+    val DIVE =
+        SiteKindSettings(
+            kind = SiteKind.DIVE,
+            radius = requireNotNull(SiteKind.radiusOf(SiteKind.DIVE)),
+            duplicateMeters = 50,
+            activeAthletes = null,
+            archiveAfter = 180.days,
+            sports = setOf(Sport.DIVE),
+            excludedSubSports = setOf(SubSport.POOL_APNEA, SubSport.POOL),
+            rule = VisitRule.ENTRY,
+            athletesCreate = true,
+        )
+
+    val all: List<SiteKindSettings> = listOf(DIVE)
+
+    private val byKind = all.associateBy { it.kind }
+
+    /** [kind]'s settings, or null for a kind this AppView doesn't know. */
+    fun of(kind: String?): SiteKindSettings? = byKind[kind]
+
+    /** The kinds whose sites an activity of [sport] and [subSport] may visit; empty when none. */
+    fun visitedBy(sport: String, subSport: String?): List<String> = all.filter { it.visitedBy(sport, subSport) }.map { it.kind }
+}

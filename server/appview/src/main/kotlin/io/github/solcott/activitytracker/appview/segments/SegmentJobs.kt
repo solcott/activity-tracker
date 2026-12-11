@@ -200,7 +200,7 @@ class SegmentJobs(
     /** Recompute the visibility of an activity's efforts from its indexed record, details and streams. */
     fun enqueueTiers(activityUri: String, now: Long) = enqueue(TIERS, activityUri, now)
 
-    /** Match a new or moved dive site against the usable dive tracks that pass near it (dive-sites/site-visits). */
+    /** Match a new or moved dive site against the usable dive tracks that pass near it (sites/site-visits). */
     fun enqueueSite(siteUri: String, now: Long) = enqueue(SITE, siteUri, now)
 
     /**
