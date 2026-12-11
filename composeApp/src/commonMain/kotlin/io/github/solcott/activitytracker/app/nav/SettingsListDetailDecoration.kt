@@ -41,6 +41,7 @@ import io.github.solcott.activitytracker.app.settings.SettingsPage
 import io.github.solcott.activitytracker.app.settings.SettingsPane
 import io.github.solcott.activitytracker.app.settings.SettingsScreen
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalIsPaneRoot
+import io.github.solcott.activitytracker.app.ui.adaptive.LocalWebChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 
 /** The signed-in app's decoration: [SettingsListDetailDecoration] around the gesture navigation one (Android's predictive back). */
@@ -140,11 +141,16 @@ private fun ListAndDetail(
         value = BothPanes,
         listPane = {
             AnimatedPane(Modifier.preferredWidth(LIST_PANE_WIDTH)) {
-                OnScreen { CompositionLocalProvider(LocalSettingsPane provides pane, content = list) }
+                OnScreen { CompositionLocalProvider(LocalSettingsPane provides pane, LocalWebChrome provides null, content = list) }
             }
         },
         detailPane = {
-            AnimatedPane { OnScreen { CompositionLocalProvider(LocalIsPaneRoot provides detailIsPaneRoot, content = detail) } }
+            AnimatedPane {
+                OnScreen {
+                    // Beside the list, plain bars in both panes: a sky over half the window would read as the whole page's (ui/web-shell).
+                    CompositionLocalProvider(LocalIsPaneRoot provides detailIsPaneRoot, LocalWebChrome provides null, content = detail)
+                }
+            }
         },
     )
 }

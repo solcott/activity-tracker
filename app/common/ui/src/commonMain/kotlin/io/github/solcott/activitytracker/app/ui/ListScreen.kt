@@ -6,9 +6,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.width
@@ -23,12 +26,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
+import io.github.solcott.activitytracker.app.ui.adaptive.LocalWebChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
+import io.github.solcott.activitytracker.app.ui.adaptive.WebChromeFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.uistate.ContentState
 
@@ -167,6 +173,9 @@ private fun ListScaffold(
 /** How far the list must be under the bar before the header takes the bar's scrolled colour, as Material's bar does. */
 private const val SCROLLED_UNDER = 0.01f
 
+/** The web footer's item key, apart from any page's own. */
+private const val WEB_FOOTER = "web-shell-footer"
+
 @Composable
 private fun ListBody(
     listState: LazyListState,
@@ -175,12 +184,24 @@ private fun ListBody(
     verticalPadding: Dp,
     items: LazyListScope.() -> Unit,
 ) {
+    val footer = LocalWebChrome.current != null
     ReadableList(listState, Modifier.fillMaxSize(), padding, minSidePadding = if (edgeToEdge) 0.dp else 16.dp) { listPadding ->
+        val direction = LocalLayoutDirection.current
         LazyColumn(
             Modifier.fillMaxSize(),
             state = listState,
-            contentPadding = listPadding + PaddingValues(vertical = verticalPadding),
-            content = items,
-        )
+            // In the web shell the site's footer closes the list, so no gap under it (ui/web-shell).
+            contentPadding = listPadding + PaddingValues(top = verticalPadding, bottom = if (footer) 0.dp else verticalPadding),
+        ) {
+            items()
+            if (footer) {
+                item(key = WEB_FOOTER) {
+                    Column {
+                        Spacer(Modifier.height(verticalPadding))
+                        WebChromeFooter(sidePadding = listPadding.calculateStartPadding(direction))
+                    }
+                }
+            }
+        }
     }
 }

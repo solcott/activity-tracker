@@ -28,28 +28,37 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.slack.circuit.backstack.SaveableBackStack
 import com.slack.circuit.runtime.Navigator
+import io.github.solcott.activitytracker.app.settings.AccountScreen
+import io.github.solcott.activitytracker.app.settings.SettingsScreen
+import io.github.solcott.activitytracker.app.ui.adaptive.LocalWebChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.WebChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
+import io.github.solcott.activitytracker.app.ui.theme.UiPlatform
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.app_name
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * The signed-in app's navigation chrome around [content] (the navigable screens): Material's navigation bar on phones and narrow windows,
- * its rail on tablets and mid-width windows; and a sidebar on wide desktop and web windows. Full-screen flows
+ * its rail on tablets and mid-width windows; a sidebar on wide desktop windows; and on the web, a website's header at every width
+ * ([WebHeader]), whose violet sky each page's heading continues ([LocalWebChrome]). Full-screen flows
  * ([TopLevelDestination.showsNavigation]) hide it.
  *
  * Choosing a tab swaps in its back stack (saving the current one), so each tab keeps its place. Choosing the current tab again goes back to
@@ -71,14 +80,37 @@ fun AppShell(
 
     // Moves (rather than recreates) the screens when a resize swaps the layout.
     val screens = remember(content) { movableContentOf(content) }
+    val footerSelect by rememberUpdatedState(select)
+    val footerNavigator by rememberUpdatedState(navigator)
+    val chrome = remember {
+        WebChrome(
+            footer = {
+                WebFooter(
+                    footerSelect,
+                    openSettings = {
+                        footerSelect(TopLevelDestination.You)
+                        footerNavigator.goTo(SettingsScreen)
+                    },
+                    // The export is on Account, under Settings.
+                    openExport = {
+                        footerSelect(TopLevelDestination.You)
+                        footerNavigator.goTo(SettingsScreen)
+                        footerNavigator.goTo(AccountScreen)
+                    },
+                )
+            },
+        )
+    }
     BoxWithConstraints(modifier.fillMaxSize()) {
         val style =
             when {
                 !showNavigation -> null
+                platform == UiPlatform.Web -> NavigationStyle.Website
                 maxWidth < COMPACT_MAX -> NavigationStyle.Bar
                 platform.hasPointer && maxWidth >= SIDEBAR_MIN -> NavigationStyle.Sidebar
                 else -> NavigationStyle.Rail
             }
+        val compact = maxWidth < COMPACT_MAX
         when (style) {
             null -> screens(Modifier.fillMaxSize())
             NavigationStyle.Bar ->
@@ -108,6 +140,17 @@ fun AppShell(
                     }
                     screens(Modifier.weight(1f).consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start)))
                 }
+            NavigationStyle.Website ->
+                Column(Modifier.fillMaxSize()) {
+                    // Over the page, so its shadow falls on the content passing under it.
+                    WebHeader(current, select, navigator, chrome, compact = compact, Modifier.zIndex(1f))
+                    CompositionLocalProvider(LocalWebChrome provides chrome) {
+                        screens(
+                            Modifier.weight(1f)
+                                .consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+                        )
+                    }
+                }
             NavigationStyle.Sidebar ->
                 Row(Modifier.fillMaxSize()) {
                     Sidebar(current, select)
@@ -122,6 +165,8 @@ private enum class NavigationStyle {
     Bar,
     Rail,
     Sidebar,
+    /** The web's website shell: a pinned header over pages whose headings sit in its violet sky (ui/web-shell). */
+    Website,
 }
 
 /** Material's navigation bar. */

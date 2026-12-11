@@ -58,6 +58,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
+import io.github.solcott.activitytracker.app.ui.adaptive.LocalWebChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
 import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
@@ -117,7 +118,8 @@ fun FeedUi(state: FeedState, modifier: Modifier = Modifier) {
                     if (platform.hasPointer) {
                         AppIconButton(AppIcon.Refresh, stringResource(Res.string.feed_refresh), { state.eventSink(FeedEvent.Refresh) })
                     }
-                    AddActivityMenu(state)
+                    // The web shell's bar has Add activity of its own (ui/web-shell).
+                    if (LocalWebChrome.current == null) AddActivityMenu(state)
                 },
             )
         },
