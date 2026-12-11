@@ -239,13 +239,18 @@ object ProfileSamples {
                     ),
                 "actionFailed" to loaded.copy(error = UiError(UiError.Kind.UpdateFollow, DataError.Network)),
                 // An organization account (clubs/organization-accounts): a verified county land manager, linked to the club that posts its
-                // trail updates, its latest ones listed; and its own page while the club it named doesn't name it back.
+                // trail updates, its latest ones listed; one with no updates yet; and its own page while the club it named doesn't name it
+                // back.
                 "organization" to
                     state(ContentStates.loaded(organizationProfile))
                         .copy(
                             activities = ContentStates.loaded(persistentListOf()),
                             organizationUpdates = ClubTrailsSamples.latestRows,
+                            organizationUpdatesLoaded = true,
                         ),
+                "organizationNoUpdates" to
+                    state(ContentStates.loaded(organizationProfile))
+                        .copy(activities = ContentStates.loaded(persistentListOf()), organizationUpdatesLoaded = true),
                 "organizationWaiting" to
                     own.copy(
                         content =
@@ -260,6 +265,8 @@ object ProfileSamples {
                                 ),
                             ),
                         activities = ContentStates.loaded(persistentListOf()),
+                        organizationUpdatesLoaded = true,
+                        claimedClubName = "SLCo Parks Trails",
                     ),
             )
         }

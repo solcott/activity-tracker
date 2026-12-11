@@ -69,6 +69,21 @@ struct ProfilePage: View {
         RefreshStatusView(state: state.content, errorKind: .LoadProfile, showsProgress: state.blocking, retry: retry)
             .listStatusRow()
         ListErrorRow(state.error)
+        if let organization = state.organization {
+            // An organization's page has a header of its own (clubs/organization-accounts).
+            Section {
+                OrganizationHeader(state: state, profile: profile, organization: organization)
+                ProfileCounts(state: state, send: send)
+            }
+            OrganizationSections(state: state, organization: organization)
+            actions
+        } else {
+            athleteHeader(profile)
+        }
+    }
+
+    /// An athlete's header: who they are, the counts, their goals, the actions and the About card.
+    @ViewBuilder private func athleteHeader(_ profile: ProfileView) -> some View {
         Section {
             ProfileHeader(state: state, profile: profile)
             ProfileCounts(state: state, send: send)
@@ -78,31 +93,16 @@ struct ProfilePage: View {
                 goals: state.goals, onAll: { send(ProfileEvent.OpenGoals.shared) }, onGoal: { send(ProfileEvent.OpenGoal(uri: $0)) })
         }
         actions
-        organizationUpdates
         ProfileAbout(state: state)
     }
 
-    /// An organization's latest trail updates (clubs/organization-accounts), as Our trails draws its rows, each opening its trail.
-    @ViewBuilder private var organizationUpdates: some View {
-        let rows = state.organizationUpdates.elements(as: ClubTrailRow.self)
-        if !rows.isEmpty {
-            Section {
-                ForEach(rows, id: \.uri) { row in
-                    ClubTrailRowView(row: row, canPost: false, open: { send(ProfileEvent.OpenTrail(row: row)) }, changeStatus: {})
-                }
-            } header: {
-                Text(state.organizationUpdatesTitle)
-            }
-        }
-    }
-
-    /// The Activities and Posts choice and the chosen list.
+    /// The page's tabs (an athlete's Activities and Posts, an organization's Updates and Posts) and the chosen list.
     @ViewBuilder private var lists: some View {
         ProfileTabPicker(state: state, send: send)
-        if state.tab == .Posts {
-            ProfilePosts(state: state, send: send)
-        } else {
-            activities
+        switch state.shownTab {
+        case .Posts: ProfilePosts(state: state, send: send)
+        case .Updates: OrganizationUpdatesSection(state: state)
+        default: activities
         }
     }
 
@@ -242,44 +242,6 @@ struct ProfilePage: View {
     }
 }
 
-/// An organization account's section (clubs/organization-accounts), as the shared profile draws it: its kind with its verified domain and
-/// class, its grant ("Land manager for Salt Lake County · 212 trails"), what it's about, its contact, and the club that posts its trail
-/// updates, which opens the club.
-struct ProfileOrganizationCard: View {
-    let organization: ProfileOrganization
-    let openClub: (String) -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            FlowRow(spacing: 6, lineSpacing: 4) {
-                Text(organization.kind).font(.headline)
-                if let domain = organization.domain {
-                    DomainBadge(domain: domain, organizationClass: organization.organizationClass)
-                }
-            }
-            if let grant = organization.grant {
-                Text(grant).font(.subheadline)
-            }
-            if let about = organization.about {
-                Text(verbatim: about).font(.subheadline)
-            }
-            if let contact = organization.contact {
-                Text(verbatim: contact).font(.footnote).foregroundStyle(.secondary)
-            }
-            if let line = organization.clubLine {
-                if let club = organization.club {
-                    AppTextButton(line) { openClub(club) }
-                } else {
-                    Text(line).font(.footnote).foregroundStyle(.secondary)
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .appCardBackground()
-    }
-}
-
 /// A profile's header: the avatar beside the athlete's name over their handle and the badges saying what's between you, the labels'
 /// notices, the bio and the sports they list.
 struct ProfileHeader: View {
@@ -304,9 +266,6 @@ struct ProfileHeader: View {
             notices
             if let bio = state.bio {
                 Text(verbatim: bio)
-            }
-            if let organization = state.organization {
-                ProfileOrganizationCard(organization: organization) { state.eventSink(ProfileEvent.OpenClub(did: $0)) }
             }
             sports
         }

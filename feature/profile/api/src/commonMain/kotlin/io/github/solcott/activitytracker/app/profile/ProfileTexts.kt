@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.LabelText
+import io.github.solcott.activitytracker.app.text.OrganizationTexts
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.app.visibility.AudienceIcon
 import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
@@ -21,7 +22,9 @@ import io.github.solcott.activitytracker.lexicon.app.TrainingDetails
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import kotlin.math.roundToLong
 import kotlin.time.Instant
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
@@ -200,13 +203,14 @@ object ProfileTexts {
         profile.sports.orEmpty().map { ProfileSport(ActivityType(it), LabelText.sport(it)) }
 
     /** The counts under the header: activities, then followers and following, which open their lists. */
-    fun counts(profile: ProfileView): List<ProfileCount> =
-        listOf(
+    fun counts(profile: ProfileView, activities: Boolean = true): List<ProfileCount> =
+        listOfNotNull(
             ProfileCount(
-                AppText.whole(profile.activitiesCount ?: 0L),
-                countLabel("profile_count_activities", profile.activitiesCount),
-                null,
-            ),
+                    AppText.whole(profile.activitiesCount ?: 0L),
+                    countLabel("profile_count_activities", profile.activitiesCount),
+                    null,
+                )
+                .takeIf { activities },
             ProfileCount(
                 AppText.whole(profile.followersCount ?: 0L),
                 countLabel("profile_count_followers", profile.followersCount),
@@ -288,7 +292,9 @@ object ProfileTexts {
             }
         return listOfNotNull(
             ProfileEntry(AppText.named("profile_edit"), ProfileEvent.EditProfile),
-            ProfileEntry(AppText.named("starred_segments_title"), ProfileEvent.OpenStarredSegments),
+            // An organization edits its kind, about, contact and club in Settings; it has no starred segments to list.
+            ProfileEntry(AppText.named("profile_edit_organization"), ProfileEvent.OpenOrganizationSettings).takeIf { state.isOrganization },
+            ProfileEntry(AppText.named("starred_segments_title"), ProfileEvent.OpenStarredSegments).takeUnless { state.isOrganization },
             ProfileEntry(inbox, ProfileEvent.OpenInbox).takeIf { state.showsInbox },
         )
     }
@@ -331,12 +337,23 @@ object ProfileTexts {
 
     /** A list's name in the Activities and Posts choice (feed/posts). */
     fun tab(tab: ProfileTab): AppText =
-        AppText.named(
-            when (tab) {
-                ProfileTab.Activities -> "profile_tab_activities"
-                ProfileTab.Posts -> "profile_tab_posts"
-            },
-        )
+        when (tab) {
+            ProfileTab.Activities -> AppText.named("profile_tab_activities")
+            ProfileTab.Posts -> AppText.named("profile_tab_posts")
+            ProfileTab.Updates -> OrganizationTexts.updatesTab
+        }
+
+    /**
+     * The tabs a page offers by the account's [organizationKind] (null for an athlete): an athlete's Activities and Posts; a trail
+     * organization's and a land manager's Updates and Posts. A later kind adds its own lead tab here, before Posts.
+     */
+    fun tabs(organizationKind: String?): ImmutableList<ProfileTabOption> =
+        when (organizationKind) {
+                null -> listOf(ProfileTab.Activities, ProfileTab.Posts)
+                else -> listOf(ProfileTab.Updates, ProfileTab.Posts)
+            }
+            .map { ProfileTabOption(it, tab(it)) }
+            .toImmutableList()
 
     /** What Posts says when the athlete has none the viewer may see. */
     val postsEmpty: AppText

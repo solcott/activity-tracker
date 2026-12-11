@@ -35,6 +35,7 @@ import io.github.solcott.activitytracker.app.report.rememberReporting
 import io.github.solcott.activitytracker.app.segment.PathScreen
 import io.github.solcott.activitytracker.app.segment.SegmentScreen
 import io.github.solcott.activitytracker.app.segment.StarredSegmentsScreen
+import io.github.solcott.activitytracker.app.settings.OrganizationSettingsScreen
 import io.github.solcott.activitytracker.app.settings.SettingsScreen
 import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
@@ -215,6 +216,15 @@ fun ProfilePresenter(
                     ?.let { trails -> trails.map { ClubStewardTexts.row(it, clock.now(), TimeZones.device()) } }
             }
         }
+    // On the organization's own page, the name of the club its record names while that club doesn't name it back: one the athlete owns or
+    // administers, as Settings → Organization only offers those. Best effort; the notice says "Your club" without it.
+    val claimed = profile?.organization?.clubClaimed?.takeIf { isSelf }
+    val claimedClubName =
+        rememberRetainedExtra(claimed, reload.key, enabled = claimed != null, clearOnFailure = true) {
+            claimed
+                ?.let { did -> runSuspendCatching { clubs.myClubs() }.getOrNull()?.firstOrNull { it.did == did } }
+                ?.let { it.displayName.ifBlank { it.handle.value } }
+        }
     return ProfileState(
         content = header.mapContent { profile },
         activities = items,
@@ -238,6 +248,8 @@ fun ProfilePresenter(
         quote = quoting.fields,
         goals = glance,
         organizationUpdates = organizationUpdates.orEmpty().toImmutableList(),
+        organizationUpdatesLoaded = linkedClub == null || organizationUpdates != null,
+        claimedClubName = claimedClubName,
     ) { event ->
         when (event) {
             ProfileEvent.Back -> {
@@ -301,6 +313,10 @@ fun ProfilePresenter(
 
             ProfileEvent.OpenSettings -> {
                 navigator.goTo(SettingsScreen)
+            }
+
+            ProfileEvent.OpenOrganizationSettings -> {
+                if (isSelf) navigator.goTo(OrganizationSettingsScreen)
             }
 
             is ProfileEvent.OpenClub -> {

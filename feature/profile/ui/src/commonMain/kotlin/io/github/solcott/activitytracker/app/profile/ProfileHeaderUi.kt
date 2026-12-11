@@ -43,7 +43,6 @@ import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.ui.ActivityTypeIcon
 import io.github.solcott.activitytracker.app.ui.AudienceMark
 import io.github.solcott.activitytracker.app.ui.Avatar
-import io.github.solcott.activitytracker.app.ui.DomainBadge
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
@@ -52,7 +51,6 @@ import io.github.solcott.activitytracker.app.ui.ModerationNotice
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.StatusBadge
 import io.github.solcott.activitytracker.app.ui.adaptive.AppAddRow
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
@@ -61,7 +59,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
@@ -76,11 +73,16 @@ import kotlinx.collections.immutable.toImmutableList
 
 /**
  * The profile's header: who the athlete is (avatar, name, handle and what's between you), the labels' notices, their bio and sports, the
- * counts, one row of actions, an organization's latest trail updates, and the details this viewer may see in the About card.
+ * counts, one row of actions, and the details this viewer may see in the About card; an organization's page draws [OrganizationHeader].
  */
 @Composable
 internal fun ProfileHeader(state: ProfileState, retry: () -> Unit, modifier: Modifier = Modifier) {
     val profile = state.profile ?: return
+    // An organization's page has a header of its own (clubs/organization-accounts).
+    state.organization?.let { org ->
+        OrganizationHeader(state, org, retry, modifier)
+        return
+    }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         // The activities show their own refresh below; the header's shows here only when they don't.
         RefreshStatus(state.content, UiError.Kind.LoadProfile, retry, showProgress = state.blocking)
@@ -88,7 +90,6 @@ internal fun ProfileHeader(state: ProfileState, retry: () -> Unit, modifier: Mod
         Identity(state, profile)
         ModerationNotice(ModerationDecision.of(profile.labels, null, state.isSelf), state.isSelf)
         state.bio?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
-        state.organization?.let { org -> OrganizationSection(org, onOpenClub = { state.eventSink(ProfileEvent.OpenClub(it)) }) }
         Sports(state.sports.toImmutableList(), onAdd = { state.eventSink(ProfileEvent.EditProfile) }.takeIf { state.offersAddSports })
         Counts(state.counts.toImmutableList(), state.eventSink)
         if (state.goals.showsAny) {
@@ -99,53 +100,17 @@ internal fun ProfileHeader(state: ProfileState, retry: () -> Unit, modifier: Mod
             )
         }
         ProfileActionsRow(state)
-        if (state.organizationUpdates.isNotEmpty()) OrganizationUpdates(state)
         About(state)
     }
 }
 
 /**
- * An organization account's section (clubs/organization-accounts): its kind with its verified domain and class, its grant ("Land manager
- * for Salt Lake County · 212 trails"), what it's about, its contact, and the club that posts its trail updates, which opens the club.
- */
-@Composable
-private fun OrganizationSection(org: ProfileOrganization, onOpenClub: (String) -> Unit) {
-    AppCard {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            FlexBox(
-                config = {
-                    wrap(FlexWrap.Wrap)
-                    gap(6.dp)
-                },
-            ) {
-                Text(org.kind.string(), style = MaterialTheme.typography.titleSmall)
-                org.domain?.let { DomainBadge(it, organizationClass = org.organizationClass) }
-            }
-            org.grant?.let { Text(it.string(), style = MaterialTheme.typography.bodyMedium) }
-            org.about?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-            org.contact?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            org.clubLine?.let { line ->
-                val club = org.club
-                if (club != null) {
-                    AppTextButton(onClick = { onOpenClub(club) }) { Text(line.string()) }
-                } else {
-                    Text(line.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        }
-    }
-}
-
-/**
  * An organization's latest trail updates (clubs/organization-accounts): each trail's name over what changed and when, with its status
- * badge, opening the trail. One stop for a screen reader per row, its sentence.
+ * badge, opening the trail: the Updates tab's card, which the tab names. One stop for a screen reader per row, its sentence.
  */
 @Composable
-private fun OrganizationUpdates(state: ProfileState) {
-    Column {
-        AppSectionHeader(state.organizationUpdatesTitle.string())
+internal fun OrganizationUpdates(state: ProfileState, modifier: Modifier = Modifier) {
+    Column(modifier) {
         AppStripCard(state.organizationUpdates) { _, row ->
             val description = row.spoken.string()
             AppListRow(
@@ -158,7 +123,12 @@ private fun OrganizationUpdates(state: ProfileState) {
                         contentDescription = description
                         onClick { state.eventSink(ProfileEvent.OpenTrail(row)).let { true } }
                     },
-                trailing = { StatusBadge(row.statusMark) },
+                trailing = {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        StatusBadge(row.statusMark)
+                        PlatformIcon(AppIcon.Chevron, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                },
             )
         }
     }
@@ -272,7 +242,7 @@ internal fun SportPill(
  * following open their lists.
  */
 @Composable
-private fun Counts(counts: ImmutableList<ProfileCount>, eventSink: (ProfileEvent) -> Unit) {
+internal fun Counts(counts: ImmutableList<ProfileCount>, eventSink: (ProfileEvent) -> Unit) {
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
         counts.forEachIndexed { index, count ->
             if (index > 0)

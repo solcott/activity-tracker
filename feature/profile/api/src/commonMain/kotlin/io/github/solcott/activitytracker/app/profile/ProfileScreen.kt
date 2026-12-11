@@ -88,6 +88,13 @@ data class ProfileState(
      * athlete, an organization with no linked club, and until they load.
      */
     val organizationUpdates: ImmutableList<ClubTrailRow> = persistentListOf(),
+    /** Whether [organizationUpdates] have been read (or there's no club to read them from), so Updates can say there are none. */
+    val organizationUpdatesLoaded: Boolean = false,
+    /**
+     * On the organization's own page, the name of the club its record names while that club doesn't name it back, for the notice; null
+     * otherwise, and while unknown.
+     */
+    val claimedClubName: String? = null,
     /** The quote sheet and the delete confirmation for posts on the Posts tab (feed/quote-posts). */
     val quote: QuoteFields = QuoteFields(),
     /** The athlete's goals in progress this viewer may see, as the Goals card under the counts (goals/goals-page). */
@@ -202,32 +209,54 @@ data class ProfileState(
     val approvesFollowers: Boolean
         get() = profile?.followPolicy == FollowPolicy.APPROVE
 
-    /** The sports the athlete lists, as chips under the bio. */
+    /** The sports the athlete lists, as chips under the bio; none on an organization's page. */
     val sports: List<ProfileSport>
-        get() = profile?.let(ProfileTexts::sports).orEmpty()
+        get() = profile?.takeUnless { isOrganization }?.let(ProfileTexts::sports).orEmpty()
 
     /**
      * The owner's "Add sports" in place of the sports, which opens Edit profile (DESIGN.md "Read and edit"): only on their own profile with
      * none.
      */
     val offersAddSports: Boolean
-        get() = isSelf && profile != null && sports.isEmpty()
+        get() = isSelf && profile != null && !isOrganization && sports.isEmpty()
 
     /** The owner's "Add details" in the About card while it holds only when they joined: only on their own profile. */
     val offersAddDetails: Boolean
         get() = isSelf && profile?.let { !ProfileTexts.hasAboutDetails(it.details) } == true
 
-    /** The heading over [organizationUpdates]: "Latest updates". */
-    val organizationUpdatesTitle: AppText
-        get() = OrganizationTexts.latestUpdates
+    /** Whether this is an organization's page (clubs/organization-accounts), laid out as one: no sports, activity count or Activities. */
+    val isOrganization: Boolean
+        get() = profile?.organization != null
+
+    /** The tabs below the header, as the account's kind picks them ([ProfileTexts.tabs]). */
+    val tabs: ImmutableList<ProfileTabOption>
+        get() = ProfileTexts.tabs(profile?.organization?.kind)
+
+    /** The tab showing: the chosen one when the page offers it, else the page's first (an organization opens on Updates). */
+    val shownTab: ProfileTab
+        get() = tabs.firstOrNull { it.tab == tab }?.tab ?: tabs.first().tab
+
+    /** Updates has loaded with none to show. */
+    val organizationUpdatesEmpty: Boolean
+        get() = organizationUpdatesLoaded && organizationUpdates.isEmpty()
+
+    /**
+     * The owner's notice on its organization page while the club its record names doesn't name it back, naming that club; null for anyone
+     * else, a linked organization and an athlete.
+     */
+    val organizationWaiting: AppText?
+        get() {
+            val org = profile?.organization ?: return null
+            return OrganizationTexts.clubWaiting(claimedClubName).takeIf { isSelf && org.club == null && org.clubClaimed != null }
+        }
 
     /** The organization section under the bio, for an account that declares itself one (clubs/organization-accounts); null otherwise. */
     val organization: ProfileOrganization?
         get() = profile?.let { p -> p.organization?.let { ProfileOrganization.of(it, p.shownName) } }
 
-    /** The counts under the header. */
+    /** The counts under the header: an organization's leave out its activities. */
     val counts: List<ProfileCount>
-        get() = profile?.let(ProfileTexts::counts).orEmpty()
+        get() = profile?.let { ProfileTexts.counts(it, activities = !isOrganization) }.orEmpty()
 
     /** The labels' notices over the header: a warning, the athlete's own note that their media is blurred, or a takedown. */
     fun notices(): List<NoticeText> =
@@ -236,9 +265,9 @@ data class ProfileState(
 
 /**
  * An organization account's section on its profile (clubs/organization-accounts): its [kind] ("Land manager"), its verified [domain] with
- * its [organizationClass], what it's [about] and its [contact], its [grant] ("Land manager for Salt Lake County · 212 trails"), and the
- * club that posts its trail updates ([club], its DID, named in [clubLine]); or, with none linked, [clubLine] says it's waiting for the club
- * it named.
+ * its [organizationClass], what it's [about] and its [contact] (opening [contactLink] when it's an email address or web link), its [grant]
+ * ("Manages trails in Salt Lake County · 212 trails"), and the club that posts its trail updates ([club], its DID, with its [clubName] and
+ * [clubAvatar], said in [clubLine]); with no club linked, none of the three.
  */
 @Immutable
 data class ProfileOrganization(
@@ -250,7 +279,13 @@ data class ProfileOrganization(
     val grant: AppText?,
     val club: String?,
     val clubLine: AppText?,
+    val clubName: String? = null,
+    val clubAvatar: String? = null,
 ) {
+    /** Where [contact] opens, or null when it shows as written. */
+    val contactLink: String?
+        get() = contact?.let(OrganizationTexts::contactLink)
+
     companion object {
         /** [org]'s section, its grant line naming the organization as [name] when its jurisdiction has none. */
         fun of(org: OrganizationProfile, name: String): ProfileOrganization =
@@ -262,18 +297,24 @@ data class ProfileOrganization(
                 contact = org.contact,
                 grant = org.grant?.let { OrganizationTexts.grant(it, name) },
                 club = org.club?.did?.value,
-                clubLine =
-                    org.club?.let { OrganizationTexts.postsThrough(it.displayName) }
-                        ?: org.clubClaimed?.let { OrganizationTexts.waitingForClub },
+                clubLine = org.club?.let { OrganizationTexts.postsThrough(it.displayName) },
+                clubName = org.club?.displayName,
+                clubAvatar = org.club?.avatar,
             )
     }
 }
 
-/** The lists a profile switches between below its header. */
+/** The lists a profile switches between below its header: an athlete's Activities and Posts, an organization's kind's (Updates first). */
 enum class ProfileTab {
     Activities,
     Posts,
+
+    /** An organization's trail updates (clubs/organization-accounts). */
+    Updates,
 }
+
+/** One of a page's tabs, with what it says; a class so Swift can read a list of them (dev/ios-swift-interop). */
+@Immutable data class ProfileTabOption(val tab: ProfileTab, val label: AppText)
 
 /** Immutable, so a [ProfileEntry] carrying one is stable. */
 @Immutable
@@ -321,6 +362,9 @@ sealed interface ProfileEvent {
     data object OpenInbox : ProfileEvent
 
     data object OpenSettings : ProfileEvent
+
+    /** The organization's own Settings → Organization; ignored on anyone else's page. */
+    data object OpenOrganizationSettings : ProfileEvent
 
     /** The athlete's own starred segments; ignored on anyone else's profile. */
     data object OpenStarredSegments : ProfileEvent

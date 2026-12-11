@@ -596,6 +596,16 @@ A trail organization keeps its trails from **Our trails**, one more view on its 
 
 **The One Authority Rule.** Conditions say who said so: a steward's word is a band with its source, never mixed into riders' reports or a second conditions card, and a status is set by the Open / Closed control alone.
 
+### Organization page
+An organization account (clubs/organization-accounts) draws the profile screen in its own layout (`OrganizationHeader`, `OrganizationHeaderUi.kt`; iOS `OrganizationHeader.swift`), never the athlete header with a badge:
+- **Identity:** the 80px avatar beside the name over the handle, then the kind as a `MarkBadge` and the verified domain as a `DomainBadge` in one wrapping row, then one muted grant line ("Manages trails in Salt Lake County · 212 trails", or "Trail steward · 14 trails").
+- **The club it posts through:** a strip card of one row, the club's 36px avatar, "Posts trail updates through …" and a chevron, opening the club.
+- **Then:** About, the contact as an inline link (a `mailto:` for an email, the address for a web link, plain muted text otherwise, flush with About), the follower counts, and Follow, or Edit profile and Edit organization for the owner.
+- **Tabs by kind:** `ProfileTexts.tabs(kind)` picks them, so a new kind adds its lead tab there and no layout changes. Trail organizations and land managers show Updates and Posts, opening on Updates, whose rows are the Trail stewards board's (name over a muted line, the status badge, a chevron) and whose empty state says "No trail updates yet".
+- **Left off:** the activity count, the Activities tab, sports, starred segments, goals and the athlete details card.
+- **The owner's notice:** while the club it names doesn't list it back, an Info banner under the identity names the club ("SLCo Parks Trails doesn't list this organization yet", the help line under it) with Open settings, which opens Settings → Organization.
+- **Its club:** the club page's "Staff of …" line and Manage club's Organization row both open the organization.
+
 ### Club row
 Every list of clubs (Your clubs, Discover and club search, the Inbox's club invites) draws a club one way (`ClubRow` in `:app-common-ui`; `ClubRow` in `iosApp/iosApp/Design`), over `ClubRowTexts` (`rowLine`, `rowBadge`, `rowLabel`) in `:app-common-api`:
 - **Identity:** a 40px avatar in a rounded square (12px corners), so a club never reads as a person's round avatar; its picture over the club's initial on a quiet tone picked from its DID (sage, sand, slate or clay, never violet or amber). Then the name in semibold, up to two lines.

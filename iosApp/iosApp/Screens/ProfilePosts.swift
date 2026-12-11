@@ -1,16 +1,16 @@
 import SwiftUI
 
-/// The profile's choice between the athlete's activities and their posts (feed/posts), under the actions while their lists show, in
-/// `ProfileTexts.tab`'s words.
+/// The profile's tabs (feed/posts; an organization's by its kind, clubs/organization-accounts), under the actions while their lists show,
+/// as Kotlin's `ProfileState.tabs` gives them.
 struct ProfileTabPicker: View {
     let state: ProfileState
     let send: (any ProfileEvent) -> Void
 
     var body: some View {
         if state.showsActivities {
-            Picker(selection: Binding(get: { state.tab }, set: { send(ProfileEvent.SelectTab(tab: $0)) })) {
-                ForEach([ProfileTab.Activities, ProfileTab.Posts], id: \.self) { tab in
-                    Text(ProfileTexts.shared.tab(tab: tab)).tag(tab)
+            Picker(selection: Binding(get: { state.shownTab }, set: { send(ProfileEvent.SelectTab(tab: $0)) })) {
+                ForEach(state.tabs.elements(as: ProfileTabOption.self), id: \.tab) { option in
+                    Text(option.label).tag(option.tab)
                 }
             } label: {
                 EmptyView()

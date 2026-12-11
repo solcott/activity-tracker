@@ -156,7 +156,7 @@ private fun ColumnProfile(
     listState: LazyListState,
     motion: ProfileLayoutMotion?,
 ) {
-    LoadMoreAtEnd(listState, state.tab == ProfileTab.Posts && state.posts.canLoadMore) { state.eventSink(ProfileEvent.LoadMorePosts) }
+    LoadMoreAtEnd(listState, state.shownTab == ProfileTab.Posts && state.posts.canLoadMore) { state.eventSink(ProfileEvent.LoadMorePosts) }
     ReadableList(listState, Modifier.fillMaxSize(), contentPadding) { listPadding ->
         LazyColumn(
             Modifier.fillMaxSize(),
@@ -184,7 +184,7 @@ private fun PanedProfile(
     listState: LazyListState,
     motion: ProfileLayoutMotion?,
 ) {
-    LoadMoreAtEnd(listState, state.tab == ProfileTab.Posts && state.posts.canLoadMore) { state.eventSink(ProfileEvent.LoadMorePosts) }
+    LoadMoreAtEnd(listState, state.shownTab == ProfileTab.Posts && state.posts.canLoadMore) { state.eventSink(ProfileEvent.LoadMorePosts) }
     val padding = contentPadding + PaddingValues(16.dp)
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
         Box(Modifier.width(SidePaneWidth).fillMaxHeight()) {
@@ -207,21 +207,26 @@ private fun PanedProfile(
     }
 }
 
-/** The Activities and Posts choice and the chosen list, none while the viewer blocks the athlete. */
+/**
+ * The page's tabs ([ProfileState.tabs]: an athlete's Activities and Posts, an organization's Updates and Posts) and the chosen list, none
+ * while the viewer blocks the account.
+ */
 private fun LazyListScope.profileLists(state: ProfileState, retry: () -> Unit, motion: ProfileLayoutMotion?) {
+    val tabs = state.tabs
     if (state.showsActivities) {
         item(key = TABS_KEY) {
             AppSegmentedControl(
-                labels = ProfileTab.entries.map { ProfileTexts.tab(it).string() }.toImmutableList(),
-                selected = state.tab.ordinal,
-                onSelect = { state.eventSink(ProfileEvent.SelectTab(ProfileTab.entries[it])) },
+                labels = tabs.map { it.label.string() }.toImmutableList(),
+                selected = tabs.indexOfFirst { it.tab == state.shownTab },
+                onSelect = { state.eventSink(ProfileEvent.SelectTab(tabs[it].tab)) },
                 modifier = motion.modifierFor(MotionKeys.TABS).fillMaxWidth(),
             )
         }
     }
-    when (state.tab) {
+    when (state.shownTab) {
         ProfileTab.Activities -> activitiesSection(state, retry, motion)
         ProfileTab.Posts -> postsSection(state, motion)
+        ProfileTab.Updates -> updatesSection(state)
     }
 }
 

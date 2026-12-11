@@ -58,4 +58,6 @@ private fun ProfileOrganizations(@PreviewParameter(ProfileOrganizationVariants::
 }
 
 class ProfileOrganizationVariants :
-    OtherSamples<ProfileState>(ProfileSamples.variants.filterKeys { it in setOf("organization", "organizationWaiting") })
+    OtherSamples<ProfileState>(
+        ProfileSamples.variants.filterKeys { it in setOf("organization", "organizationNoUpdates", "organizationWaiting") },
+    )

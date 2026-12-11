@@ -387,6 +387,7 @@ typealias AppText = TextPackage.AppText
 typealias TextSource = TextPackage.TextSource
 typealias StatText = TextPackage.StatText
 typealias LabelText = TextPackage.LabelText
+typealias OrganizationTexts = TextPackage.OrganizationTexts
 typealias ErrorTexts = TextPackage.ErrorTexts
 typealias ChoiceOption = TextPackage.ChoiceOption
 typealias ExplanationText = TextPackage.ExplanationText
@@ -619,6 +620,7 @@ typealias PostQuotesScreen = PostPackage.PostQuotesScreen
 typealias PostQuotesState = PostPackage.PostQuotesState
 typealias PostQuotesEvent = PostPackage.PostQuotesEvent
 typealias ProfileTab = ProfilePackage.ProfileTab
+typealias ProfileTabOption = ProfilePackage.ProfileTabOption
 
 // The report sheet and the place-name sheet (ios-native-report-sheet): sheet sub-screens a native page shows (`reporting(_:)`,
 // `placeNames(_:)`), their carriers, and what they say.
