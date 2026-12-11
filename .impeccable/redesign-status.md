@@ -70,16 +70,23 @@ New features whose screens went through a decision round:
 
 Each change's proposal names the iOS views for its screens.
 
-The web's website frame (web only; Android, desktop and iOS keep their shells), in this order:
+The shells around the signed-in screens: the web's website frame, then the app shells (Android, iOS, desktop), in this order. Rows with the same number can run side by side.
 
-| Change | What | Status |
-|---|---|---|
-| `web-shell` | The header, each page's heading in the sky over the ranges, the scroll-away, the footer | direction chosen: Heading in the sky, layered violet ranges with eased peaks, a pinned header that takes the title (`surfaces/lcott-activitytracker-app-nav-appshell-kt-dc85e572.md`); built, tests and DESIGN.md left |
-| `web-feed-side-column` | The feed's side column (Your week, Your clubs, Find athletes), content under the heading, filters in the header | not started |
-| `web-settings-sky` | One sky over Settings' split, pane headers, the split at the page's width | not started |
-| `web-footer-everywhere` | The footer on loading, error, empty and custom pages; the About column | not started |
-| `web-live-ranges` | Ranges from this week and last week, a label per peak, the grow-in | not started |
-| `web-signed-out-site` | The header signed out and a front page around sign-in | not started |
+| # | Change | What | Status |
+|---|---|---|---|
+| 1 | `web-shell` | The web's header, each page's heading in the sky over the ranges, the scroll-away, the footer | built and checked; archive it next, so `ui/web-shell` exists (`surfaces/lcott-activitytracker-app-nav-appshell-kt-dc85e572.md`) |
+| 2 | `athlete-week-summary` | The signed-in athlete's this week and last week, per day, from the device; goals' This week moves onto it | not started (no UI) |
+| 3 | `app-shell-foundation` | Shell colours (dusk, violet, the week's bars) in Compose and SwiftUI, the Your week card, Add as the shell's action, the avatar as You, DESIGN.md's App shells | direction chosen: E · Floating dusk dock (`surfaces/app-shells-dusk-dock.md`); proposal only |
+| 4 | `android-shell-bar` | Phones: F's dusk bar with the week along its top edge and Add above it; tablets: D's dusk rail with Add at its top | direction chosen; proposal only |
+| 4 | `ios-shell-dock` | The tab bar's accessory (the week and Add, the live recording), a search tab, iPad's sidebar with Your clubs | direction chosen; proposal only |
+| 4 | `desktop-shell-dock` | The inset dusk sidebar panel with Your clubs, a unified toolbar with search and Add, a real menu bar, shortcuts, the remembered window | direction chosen; proposal only |
+| 5 | `feed-side-column` | The wide feed's side column on every platform; on the web, content under the heading and filters in the header | not started |
+| 6 | `settings-split-heading` | One heading over Settings' split: the web's sky, one bar on Android tablets and desktop | not started |
+| 7 | `web-live-ranges` | The web's ranges from this week and last week, a label per peak, the grow-in | not started |
+| 8 | `web-footer-everywhere` | The web's footer on loading, error, empty and custom pages; the About column | not started |
+| 9 | `web-signed-out-site` | The web's header signed out and a front page around sign-in | not started |
+
+Why this order: the week's data comes first because the card, the Android bar's edge, the iOS accessory, the side column and the web's ranges all read it. The foundation's shared pieces come before the three platforms so they draw one card and one Add. The side column and the Settings heading wait for the finished navigation they sit beside. The web-only phases last: they change nothing on the apps.
 
 ## From the 2026-12-08 app critique
 
