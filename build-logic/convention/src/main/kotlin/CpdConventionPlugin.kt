@@ -53,15 +53,20 @@ class CpdConventionPlugin : Plugin<Project> {
             val fail = providers.gradleProperty("cpd.fail").map(String::toBoolean).getOrElse(false)
             group = "verification"
             description = "Reports $language code duplicated across the repo (PMD CPD)."
-            this.pmdClasspath = pmdClasspath
-            this.language = language
-            minimumTokenCount = providers.gradleProperty("cpd.minTokens").map(String::toInt).getOrElse(DEFAULT_MIN_TOKENS)
-            encoding = Charsets.UTF_8.name()
-            failOnError = true
-            failOnViolation = fail
+            // Every property, because without the plugin's apply none has a convention.
+            this.pmdClasspath.setFrom(pmdClasspath)
+            this.language.set(language)
+            minimumTokenCount.set(providers.gradleProperty("cpd.minTokens").map(String::toInt).orElse(DEFAULT_MIN_TOKENS))
+            encoding.set(Charsets.UTF_8.name())
+            failOnError.set(true)
+            failOnViolation.set(fail)
             ignoreFailures = !fail
-            skipBlocks = false
-            skipBlocksPattern = ""
+            ignoreAnnotations.set(false)
+            ignoreIdentifiers.set(false)
+            ignoreLiterals.set(false)
+            skipDuplicateFiles.set(false)
+            skipBlocks.set(false)
+            skipBlocksPattern.set("")
             source(fileTree(layout.projectDirectory, sources))
             val reportsDir = layout.buildDirectory.dir("reports/cpd")
             // Every report needs a location, required or not; the plugin's apply would otherwise set them.
@@ -71,6 +76,7 @@ class CpdConventionPlugin : Plugin<Project> {
                 text.outputLocation.set(reportsDir.map { it.file("$report.txt") })
                 xml.required.set(true)
                 xml.outputLocation.set(reportsDir.map { it.file("$report.xml") })
+                xml.encoding.set(encoding)
                 csv.required.set(false)
                 vs.required.set(false)
             }

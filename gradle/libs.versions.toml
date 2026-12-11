@@ -18,7 +18,7 @@ ktfmt = "0.29.0"
 sortDependencies = "0.21.0"
 # PMD's copy-paste detector (root cpdCheck) and the Gradle plugin whose Cpd task runs it.
 pmd = "7.30.0"
-cpd = "3.5"
+cpd = "4.0"
 
 #noinspection UnusedVersionCatalogEntry
 android-compileSdk = "37.2"
