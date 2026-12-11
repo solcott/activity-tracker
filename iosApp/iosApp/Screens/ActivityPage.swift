@@ -649,6 +649,7 @@ private struct ActivitySections {
                 SectionHeader(Text(texts.segmentsHeading))
             }
         }
+        SitesReachedSection(page: page)
         let lifts = page.lifts.elements(as: LiftRides.self)
         if !lifts.isEmpty {
             Section {
@@ -992,3 +993,25 @@ struct EffortSpanBar: View {
             .environment(\.clock, Samples.clock)
     }
 #endif
+
+/// The summits and passes the activity reached (sites/summits), after its segments, as the shared `SitesReachedCard`: a place row per
+/// site in the order reached, with its granite mark, its name, what it is and how far in, and its elevation trailing; a row opens the site.
+private struct SitesReachedSection: View {
+    let page: ActivityDetailPage
+    @Environment(\.stats) private var stats
+
+    var body: some View {
+        let rows = SitesReachedTexts.shared.rows(activity: page.activity, units: stats.units)
+        if !rows.isEmpty {
+            Section {
+                ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                    PlaceRow(
+                        mark: .summit(pass: row.pass), name: Text(row.name), line: Text(row.line), value: row.elevation,
+                        opens: { page.eventSink(ActivityDetailEvent.OpenSite(uri: row.uri)) })
+                }
+            } header: {
+                SectionHeader(Text(SitesReachedTexts.shared.title))
+            }
+        }
+    }
+}

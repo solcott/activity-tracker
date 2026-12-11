@@ -1,9 +1,11 @@
 import SwiftUI
 
-/// What leads a place row or a selection's card (DESIGN.md "Place row"): a trail's rating swatch, a dive site's violet ring, or nothing.
+/// What leads a place row or a selection's card (DESIGN.md "Place row"): a trail's rating swatch, a dive site's violet ring, a summit's or
+/// pass's granite swatch, or nothing.
 enum PlaceMark {
     case rating(TrailRating?)
     case site
+    case summit(pass: Bool)
     case none
 
     /// The mark a Kotlin selection names: its site ring, or its line's rating.
@@ -16,6 +18,13 @@ enum PlaceMark {
         case .rating(let rating): RatingSwatch(rating: rating)
         // As wide as a swatch, so a dive site's name lines up with a trail's.
         case .site: Circle().strokeBorder(Color.accentColor, lineWidth: 2).frame(width: 12, height: 12).frame(width: 20)
+        case .summit(let pass):
+            SummitGlyph(pass: pass)
+                .fill(PlaceSignStyle.summit.ink)
+                .frame(width: 17.5, height: 10)
+                .frame(width: 22, height: 22)
+                .background(PlaceSignStyle.summit.panel, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                .accessibilityHidden(true)
         case .none: EmptyView()
         }
     }
