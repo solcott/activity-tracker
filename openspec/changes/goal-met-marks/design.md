@@ -32,7 +32,7 @@ The goal record gains an optional boolean `sayWhenMet`. Clients write it only wh
 
 ### 2. Marks are stored in a derived table, `goal_met_marks`
 
-A new table holds one row per met period of an opted-in goal: `goal_uri`, `author_did`, `period_start`, `activity_uri`, and the three served fields `kind`, `measure` (null for sessions and event), `every` (null for one span and event). It is indexed on `activity_uri` for `hydrate` and on `author_did` for rederiving. A Flyway migration adds it. Its number is the next free one when this lands: main holds V109 and V111 and add-goals took V110, so it's likely V112, but check against main first.
+A new table holds one row per met period of an opted-in goal: `goal_uri`, `author_did`, `period_start`, `activity_uri`, and the three served fields `goal_kind`, `goal_measure` (null for sessions and event), `goal_every` (null for one span and event). `every` alone is a reserved word in H2. It is indexed on `activity_uri` for `hydrate` and on `author_did` for rederiving. A Flyway migration adds it. Its number is the next free one when this lands: main holds V109 and V111, add-goals took V110, and the account-types change holds V112, so it's V113.
 
 *Alternative:* derive marks inside `hydrate`. Rejected: a feed page spans many authors, and deciding which activity crossed a target needs the author's whole period, Only me activities included, which `hydrate`'s viewer-scoped reads never see. That would mean computing each author's progress on every feed read.
 
@@ -43,11 +43,11 @@ A new table holds one row per met period of an opted-in goal: `goal_uri`, `autho
 - the goal index paths: upsert and delete, so the switch, targets, pauses and skips are all covered;
 - applying or removing a takedown label on an activity.
 
-For each opted-in goal it reuses add-goals' counting with the athlete as the viewer (`counted(author, Did(author))`, so Only me counts and recordings, members and taken-down activities don't), feeds `GoalProgress`, and keeps the met periods. For each met period it reads that period's counted activities in start order and walks the running total to the first activity that reaches the period's target. An event goal takes the first `GoalEventTry` that met it, which `eventTries` then needs to return along with its URI.
+For each opted-in goal it counts as add-goals does, with the athlete as the viewer (`goalCounted(author, author)`, shared with `GoalViews`, so Only me counts and recordings, members and taken-down activities don't), feeds `GoalProgress`, and keeps the met periods. For each met period it walks that period's counted activities in start order to the first whose running total reaches the target. For a met event it takes the first activity on its date and of its sport that met it, found in the same activity read, so `eventTries` stays as it is.
 
-The walk lives in `GoalProgress`'s package as a pure function over `(activity, startedAt, amount)` lists, so `GoalProgressTest` covers it without a database.
+The walk lives beside `GoalProgress` as a pure function (`goalCrossing`), so `GoalProgressTest` covers it without a database.
 
-*Alternative:* a background worker that rederives from a dirty set. Rejected for now: one athlete's goals are bounded (`MAX_GOALS`) and their day totals come from one grouped query, so the work is small. A bulk import is the worst case and already runs in one transaction per batch, so rederive once per author per batch, not once per row.
+*Alternative:* a background worker rederiving from a dirty set, or rederiving once per import batch. Rejected for now: rederive runs per write, as club stat totals do, and for an athlete with no opted-in goal it costs one indexed read of their goals. With one, it's one read of their counted activities since their earliest such goal. `GoalMetMarksTest` bounds a 3-year weekly goal's rederive under 2 seconds on H2.
 
 ### 4. `goalsMet` on `feed.defs#activityView`, words made on the client
 
@@ -72,8 +72,8 @@ This adds a fact the AppView derives from private data (Only me activities and g
 ## Risks / Trade-offs
 
 - [A mark on a public run tells followers the athlete reached a target that their visible runs alone don't explain, which hints that hidden activities exist] → Opt-in per goal, off by default. The switch's line says exactly what shows. No number, date or other activity is ever served.
-- [Rederiving inside indexing slows hot paths for athletes with many opted-in goals] → It's bounded by `MAX_GOALS`, uses one grouped day-totals query per author, and rederives once per author per batch. An AppView test times a 3-year weekly goal.
-- [A missed trigger leaves a stale mark, such as a label path or reindex not calling rederive] → `server-appview` tests cover each trigger in the spec's "Marks follow the athlete's activities". A repo reindex rederives every author it touches.
+- [Rederiving inside indexing slows hot paths for athletes with opted-in goals, above all a bulk import] → One activity read per write, bounded by the athlete's goals. An AppView test bounds a 3-year weekly goal. Batching per import is the next step if imports show it.
+- [A missed trigger leaves a stale mark, such as a label path or reindex not calling rederive] → `server-appview` tests cover each trigger in the spec's "Marks follow the athlete's activities". A repo reindex writes through the same paths, and dropping a space rederives its athlete.
 - [Turning the switch on marks years of old activities at once] → The goal page's line says it applies to past periods too (goals-page, "Say when it's met on a goal's page").
 - [Older clients] → They ignore `goalsMet` and never write `sayWhenMet`, and editing a goal on an older client keeps the field.
 
