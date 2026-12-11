@@ -123,6 +123,7 @@ object AccountTexts {
                 GrantFeature.BlocksAndMutes -> "account_feature_blocks_and_mutes"
                 GrantFeature.Gear -> "account_feature_gear"
                 GrantFeature.SegmentsAndGroups -> "account_feature_segments_and_groups"
+                GrantFeature.Goals -> "account_feature_goals"
                 GrantFeature.Leaving -> "account_feature_leaving"
             }
 

@@ -38,6 +38,7 @@ import io.github.solcott.activitytracker.data.feedstate.LocalLikes
 import io.github.solcott.activitytracker.data.gear.GearCollections
 import io.github.solcott.activitytracker.data.gear.GearDefaults
 import io.github.solcott.activitytracker.data.gear.GearSaves
+import io.github.solcott.activitytracker.data.goals.GoalSaves
 import io.github.solcott.activitytracker.data.profile.BlockRepository
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.profile.ProfileSaves
@@ -722,6 +723,8 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
         val gearDefaults: GearDefaults,
         /** Gear collections, whose changes [outbox] runs (gear/gear-collections). */
         val gearCollections: GearCollections,
+        /** Goal changes, which [outbox] runs (goals/goal-records). */
+        val goalSaves: GoalSaves,
         /** Saves of the one-record settings in `self`, which [outbox] runs (data/outbox). */
         val selfRecords: SelfRecordSaves,
         /** The for-my records' queue (feed/formy-mirror), whose operations [outbox] runs. */
@@ -768,6 +771,7 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
             val gearDefaults = GearDefaults(db, clients, Clock.System).also { kinds += it }
             val gearCollections = GearCollections(db, clients, Clock.System).also { kinds += it }
             val selfRecords = testSelfRecords(db, clients).also { kinds += it }
+            val goalSaves = GoalSaves(db, clients, Clock.System).also { kinds += it }
             val streams = PdsActivityStreamsStore(writer, clients, Clock.System, zones)
             val sources = PdsActivitySourceStore(db, writer, clients, Clock.System)
             val devices = PdsActivityDevicesStore(db, writer, clients, Clock.System)
@@ -835,6 +839,7 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
                 profileSaves,
                 gearDefaults,
                 gearCollections,
+                goalSaves,
                 selfRecords,
                 formy,
                 // Read at the start, as the app's session does, so one that knows sharing is off queues nothing for other apps.

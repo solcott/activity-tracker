@@ -104,6 +104,7 @@ activitytracker:
       - ProfileSaves
       - AthleteSpaces
       - GearSaves
+      - GoalSaves
       - GearDefaults
       - GearCollections
       - SelfRecordSaves

@@ -45,6 +45,9 @@ enum class GrantFeature {
      */
     SegmentsAndGroups,
 
+    /** Goals that aren't public and the notes on their pauses. */
+    Goals,
+
     /** Deleting the athlete's spaces, which leaving Activity Tracker needs (auth/leaving): the scope's `manage=delete`. */
     Leaving;
 
@@ -82,6 +85,7 @@ enum class GrantFeature {
                     Nsid.FEED_POST,
                 )
                 .forEach { put(it, SegmentsAndGroups) }
+            listOf(Nsid.GOAL_GOAL, Nsid.GOAL_PAUSE_NOTE).forEach { put(it, Goals) }
         }
 
         /** Every feature, for a session with no athlete-space grant at all. */

@@ -134,6 +134,8 @@ class RejectedChanges(
                 Nsid.GEAR_ITEM,
                 Nsid.GEAR_COLLECTION,
                 Nsid.GEAR_AUTO_ASSIGN -> RejectedChange.Kind.Gear
+                Nsid.GOAL_GOAL,
+                Nsid.GOAL_PAUSE_NOTE -> RejectedChange.Kind.Goal
                 Nsid.FEED_ACTIVITY_INVITE,
                 Nsid.FEED_ACTIVITY_INVITE_DECLINE -> RejectedChange.Kind.Invite
                 Nsid.ACTOR_PROFILE,

@@ -9,10 +9,10 @@ import kotlin.test.fail
 
 /**
  * Holds the data layer's domains to one order (dev/module-boundaries): a file may import another domain's declarations only from a lower
- * layer, never its own, across every domain module beneath `:core-data` (`:core-data-feedstate` up to `:core-data-units` and the eight
- * above it) and `:core-data`'s test helpers, which sit above them all. Imports are resolved against those modules' own top-level
- * declarations, since packages are split across modules (`data.activity` is also in `:core-data-base`): an import that resolves elsewhere
- * is not a domain edge.
+ * layer, never its own, across every domain module beneath `:core-data` (`:core-data-feedstate` up to `:core-data-units`, the eight above
+ * it and `:core-data-goals` on top) and `:core-data`'s test helpers, which sit above them all. Imports are resolved against those modules'
+ * own top-level declarations, since packages are split across modules (`data.activity` is also in `:core-data-base`): an import that
+ * resolves elsewhere is not a domain edge.
  */
 class DomainLayersTest {
     @Test
@@ -173,6 +173,7 @@ internal object DomainLayers {
             "divesites" to 7,
             "export" to 7,
             "gear" to 7,
+            "goals" to 8,
             "importsave" to 7,
             "invites" to 7,
             "segments" to 7,
@@ -182,7 +183,7 @@ internal object DomainLayers {
         )
 
     /** The test-support graphs' layer, which also holds `jvmMain`'s `Test*` helpers whatever their package. */
-    private const val TEST_SUPPORT = 8
+    private const val TEST_SUPPORT = 9
 
     private fun isTestSupport(path: String): Boolean = path.startsWith("jvmMain/") && path.substringAfterLast('/').startsWith("Test")
 

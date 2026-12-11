@@ -39,6 +39,8 @@ data class RejectedChange(
         FollowRequest,
         /** A gear item, collection or default. */
         Gear,
+        /** A goal: added, changed, skipped, paused, resumed, ended or deleted, named by its label. */
+        Goal,
         /** An invitation to an activity, or its answer. */
         Invite,
         /** A settings change, named by its page ([RejectedChange.label], a [SettingsPage] name). */

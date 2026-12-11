@@ -67,6 +67,7 @@ listOf(
         "core/data-feed",
         "core/data-feedstate",
         "core/data-gear",
+        "core/data-goals",
         "core/data-importsave",
         "core/data-invites",
         "core/data-moderation",
