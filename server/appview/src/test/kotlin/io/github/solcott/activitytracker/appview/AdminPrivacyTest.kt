@@ -24,6 +24,7 @@ import io.github.solcott.activitytracker.appview.ops.WorkerRegistry
 import io.github.solcott.activitytracker.appview.ops.WorkerSupervisor
 import io.github.solcott.activitytracker.appview.reindex.ReindexState
 import io.github.solcott.activitytracker.appview.reindex.RepoReindexer
+import io.github.solcott.activitytracker.appview.segments.BoundaryCandidateStore
 import io.github.solcott.activitytracker.appview.segments.ClubDomains
 import io.github.solcott.activitytracker.appview.segments.SegmentJobs
 import io.github.solcott.activitytracker.appview.segments.SegmentQueue
@@ -100,7 +101,7 @@ class AdminPrivacyTest : AdminTestBase() {
             JobQueuesPage(SegmentQueue(db, SegmentJobs(), clock), clock),
             segments.page,
             AccountsPage(db, indexer, BskyBlockBackfill(db, indexer, unusedHttp, PdsLookup { null }), reindexer, null),
-            StewardsPage(StewardshipDecisions(db, ClubDomains.ANY, clock)),
+            StewardsPage(StewardshipDecisions(db, ClubDomains.ANY, clock), BoundaryCandidateStore(db, null, clock)),
         )
 
     /** What no page may print: the marker (record content), the voter's and rider's DIDs, and the effort's elapsed time. */

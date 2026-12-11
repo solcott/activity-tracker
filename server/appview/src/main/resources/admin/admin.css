@@ -166,3 +166,8 @@ button.danger:hover { background: var(--bad-bg); }
 .sub { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
 ul.measures { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 14px; }
 ul.measures li { white-space: nowrap; }
+
+/* A land manager's boundary in the Stewards page's picker (clubs/organization-accounts): an outline drawn with no map. */
+.boundary-picked { display: flex; gap: 16px; align-items: center; margin: 8px 0; }
+.boundary-outline { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+.boundary-outline path { fill: var(--ok-bg); stroke: var(--accent); stroke-width: 1.5; stroke-linejoin: round; }

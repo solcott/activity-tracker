@@ -258,7 +258,7 @@ class AdminSite(
         const val HTMX_VERSION = "4.0.2"
 
         /** Bump with `admin/admin.css`, so browsers fetch the new one. */
-        const val CSS_VERSION = "4"
+        const val CSS_VERSION = "5"
         const val SESSION_COOKIE = "admin_session"
         const val SIGN_IN_COOKIE = "admin_signin"
         const val CSRF_FIELD = "_csrf"
