@@ -248,12 +248,16 @@ private fun ozoneOf(config: AppViewConfig, http: HttpClient, identity: IdentityR
 private fun logStartup(config: AppViewConfig, log: org.slf4j.Logger) {
     log.info("Starting AppView {} at {} as {}", config.serviceDid, config.publicUrl, config.roles.joinToString(" and ") { it.key })
     if (config.extraAudiences.isNotEmpty()) log.info("Also accepting service auth for {}", config.extraAudiences)
-    if (config.signingKey == null)
-        log.warn("APPVIEW_SIGNING_KEY isn't set: space syncing is disabled, so only public activities are served")
-    if (config.allowPrivateAddresses)
-        log.warn("APPVIEW_ALLOW_PRIVATE_ADDRESSES is set: hosts from DID documents and handles may be private addresses (local dev only)")
-    if (config.sharedDevDatabase)
-        log.warn("APPVIEW_SHARED_DEV_DATABASE is set: migrations other checkouts applied that this one lacks are ignored (local dev only)")
+    listOf(
+            (config.signingKey == null) to "APPVIEW_SIGNING_KEY isn't set: space syncing is disabled, so only public activities are served",
+            config.allowPrivateAddresses to
+                "APPVIEW_ALLOW_PRIVATE_ADDRESSES is set: hosts from DID documents and handles may be private addresses (local dev only)",
+            config.sharedDevDatabase to
+                "APPVIEW_SHARED_DEV_DATABASE is set: migrations other checkouts applied that this one lacks are ignored, though another " +
+                    "branch's newer schema can make writes fail later; reset or migrate the local database then (local dev only)",
+        )
+        .filter { (enabled, _) -> enabled }
+        .forEach { (_, message) -> log.warn(message) }
 }
 
 /** The metrics of every started worker, Jetstream's lag and each labeler's stream. */

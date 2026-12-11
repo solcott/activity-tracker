@@ -263,6 +263,9 @@ data class AppViewConfig(
 
         private fun list(value: String?): List<String> = value.orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }
 
+        /** Whether a boolean env flag is on: `true` in any case, trimmed; anything else, or unset, is off. */
+        private fun flag(value: String?): Boolean = value?.trim().equals("true", ignoreCase = true)
+
         /** A day: past it, a Jetstream instance may no longer hold the events, and reindexing the account is the tool. */
         val DEFAULT_JETSTREAM_REWIND_MAX = 24.hours
 
@@ -311,8 +314,8 @@ data class AppViewConfig(
                 terrainTiles = terrainTiles(env),
                 trailDatasetsDir = env["TRAIL_DATASETS_DIR"]?.trim()?.takeIf { it.isNotEmpty() },
                 placeSearch = PlaceSearchConfig.fromEnv(env),
-                allowPrivateAddresses = env["APPVIEW_ALLOW_PRIVATE_ADDRESSES"]?.trim().equals("true", ignoreCase = true),
-                sharedDevDatabase = env["APPVIEW_SHARED_DEV_DATABASE"]?.trim().equals("true", ignoreCase = true),
+                allowPrivateAddresses = flag(env["APPVIEW_ALLOW_PRIVATE_ADDRESSES"]),
+                sharedDevDatabase = flag(env["APPVIEW_SHARED_DEV_DATABASE"]),
                 androidPackage = env["ANDROID_APP_PACKAGE"]?.trim()?.takeIf { it.isNotEmpty() } ?: DEFAULT_ANDROID_PACKAGE,
                 androidCertSha256 = list(env["ANDROID_CERT_SHA256"]),
                 appleAppIds = list(env["APPLE_APP_IDS"]),

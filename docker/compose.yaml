@@ -73,6 +73,9 @@ services:
         condition: service_healthy
         # The server exits when its database connection drops, so a recreated plc-db (a new image pin) restarts it too.
         restart: true
+    # Also brought back when plc-db restarts outside Compose (a crash, `docker restart`, Docker Desktop restarting), which the
+    # depends_on restart above doesn't cover.
+    restart: unless-stopped
 
   pds:
     build:
@@ -310,6 +313,10 @@ services:
       JETSTREAM_URL: ws://pds:6008/xrpc/network.bsky.jetstream.subscribeEvents
       PLC_URL: http://plc:2582
       HANDLE_RESOLVER_URL: http://pds:2583
+      # As the run task sets them (server/appview/build.gradle.kts): every PDS and did:web on the local stack is a private address,
+      # and every checkout migrates this one appview-db, so another branch's migrations may be there.
+      APPVIEW_ALLOW_PRIVATE_ADDRESSES: "true"
+      APPVIEW_SHARED_DEV_DATABASE: "true"
     depends_on:
       - appview-db
       - jetstream

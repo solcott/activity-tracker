@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.flywaydb.core.Flyway
+import org.flywaydb.core.api.configuration.FluentConfiguration
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.transactions.suspendTransaction
@@ -40,20 +41,30 @@ object DatabaseFactory {
 
     /**
      * Runs the portable migrations, plus `db/vendor/<database>` (e.g. `postgresql`) for SQL only that database can run, and the Kotlin ones
-     * (backfills from record JSON). [sharedDev] is the local stack's database, which every checkout and worktree migrates: a migration
-     * applied there by another branch that this one lacks is ignored rather than failing validation, whether below this one's latest
-     * (missing) or above it (future, which Flyway ignores by default and listing patterns would otherwise undo), so each branch's AppView
-     * still starts. Production validates strictly.
+     * (backfills from record JSON).
      */
     fun migrate(dataSource: DataSource, sharedDev: Boolean = false) {
+        flyway(dataSource, sharedDev).load().migrate()
+    }
+
+    /**
+     * [migrate]'s configuration. [sharedDev] is the local stack's database, which every checkout and worktree migrates: a migration applied
+     * there by another branch that this one lacks is ignored rather than failing validation, whether below this one's latest (missing) or
+     * above it (future, which Flyway ignores by default and listing patterns would otherwise undo), and this branch's own migration below
+     * one another branch applied still runs (out of order), so each branch's AppView still starts. Production validates strictly.
+     */
+    internal fun flyway(dataSource: DataSource, sharedDev: Boolean = false): FluentConfiguration {
         val vendor = dataSource.connection.use { it.metaData.databaseProductName.lowercase() }
-        Flyway.configure()
+        return Flyway.configure()
             .dataSource(dataSource)
             .locations("classpath:db/migration", "classpath:db/vendor/$vendor")
             .javaMigrations(ActivitySummaryBackfill)
-            .apply { if (sharedDev) ignoreMigrationPatterns("*:missing", "*:future") }
-            .load()
-            .migrate()
+            .apply {
+                if (sharedDev) {
+                    ignoreMigrationPatterns("*:missing", "*:future")
+                    outOfOrder(true)
+                }
+            }
     }
 }
 
