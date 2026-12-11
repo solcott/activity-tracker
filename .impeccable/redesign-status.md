@@ -70,6 +70,17 @@ New features whose screens went through a decision round:
 
 Each change's proposal names the iOS views for its screens.
 
+The web's website frame (web only; Android, desktop and iOS keep their shells), in this order:
+
+| Change | What | Status |
+|---|---|---|
+| `web-shell` | The header, each page's heading in the sky over the ranges, the scroll-away, the footer | direction chosen: Heading in the sky, layered violet ranges with eased peaks, a pinned header that takes the title (`surfaces/lcott-activitytracker-app-nav-appshell-kt-dc85e572.md`); built, tests and DESIGN.md left |
+| `web-feed-side-column` | The feed's side column (Your week, Your clubs, Find athletes), content under the heading, filters in the header | not started |
+| `web-settings-sky` | One sky over Settings' split, pane headers, the split at the page's width | not started |
+| `web-footer-everywhere` | The footer on loading, error, empty and custom pages; the About column | not started |
+| `web-live-ranges` | Ranges from this week and last week, a label per peak, the grow-in | not started |
+| `web-signed-out-site` | The header signed out and a front page around sign-in | not started |
+
 ## From the 2026-12-08 app critique
 
 The whole-app critique (27/40) found drift between the redesigns rather than unredesigned screens. Patterns come first, then the bolder "trailhead board" pages, chosen over refining the current look.
