@@ -102,6 +102,16 @@ class PathStretchesTest {
         assertTrue(gained.all { it >= 590 }, "the 4 longest stretches, of 600 to 900 m: $gained")
     }
 
+    @Test
+    fun aLongStretchIsCutIntoPiecesThatFitARecord() {
+        // 87 km of the Forest Service's trail past the OSM one's end: cut as a path's own line is, under 40 km a piece.
+        val kept = osm("osm", "Long Trail", line(0.0, 3_000.0))
+        val path = extended(kept, listOf(agency("usfs", "Long Trail", line(0.0, 90_000.0, 5.0))), kept)
+        assertEquals(4, path.lines.size, "its own piece and the stretch in 3")
+        assertEquals(listOf(1, 2, 3), path.credits?.single()?.pieces)
+        assertTrue(path.lines.drop(1).all { PathPieces.lengthOf(listOf(it)) <= 40_000 }, "each piece within 40 km")
+    }
+
     private fun extended(path: PathEntry, absorbed: List<PathEntry>, vararg kept: PathEntry): PathEntry {
         val all = kept.toList() + absorbed
         val lines = all.associate { p -> p.id to p.lines.map { SegmentGeometry.decodePolyline(it)!! } }

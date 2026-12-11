@@ -51,19 +51,30 @@ internal object PathStretches {
         return withStretches(path, stretches)
     }
 
-    /** [path] gaining [stretches] as pieces, the longest ones while the record has room, with their credits and its new length. */
+    /**
+     * [path] gaining [stretches] as pieces, the longest ones while the record has room, with their credits and its new length. Each stretch
+     * is cut into pieces as a path's own line is ([PathPieces]), so none is too long for a record.
+     */
     private fun withStretches(path: PathEntry, stretches: List<Stretch>): PathEntry {
         if (stretches.isEmpty()) return path
-        val room = (PathRecord.MAX_LINES - path.lines.size).coerceAtLeast(0)
-        val kept = stretches.sortedByDescending { it.meters }.take(room).toSet()
-        if (kept.size < stretches.size) {
-            println("Path ${path.name}: kept ${kept.size} of ${stretches.size} stretches of trails folded into it, for want of room")
+        var room = (PathRecord.MAX_LINES - path.lines.size).coerceAtLeast(0)
+        val piecesOf = mutableMapOf<Stretch, List<String>>()
+        for (stretch in stretches.sortedByDescending { it.meters }) {
+            val pieces = PathPieces.of(stretch.points)
+            if (pieces.isEmpty() || pieces.size > room) continue
+            piecesOf[stretch] = pieces
+            room -= pieces.size
         }
-        val added = stretches.filter { it in kept }
-        val lines = path.lines + added.map { SegmentGeometry.encodePolyline(CandidateCutter.simplified(it.points)) }
+        if (piecesOf.size < stretches.size) {
+            println("Path ${path.name}: kept ${piecesOf.size} of ${stretches.size} stretches of trails folded into it, for want of room")
+        }
+        // In the order they were found, each stretch's pieces after the path's own.
+        val added = stretches.mapNotNull { stretch -> piecesOf[stretch]?.let { stretch to it } }
+        val lines = path.lines + added.flatMap { (_, pieces) -> pieces }
         val credits =
             added
-                .mapIndexed { i, stretch -> path.lines.size + i to stretch.from }
+                .flatMap { (stretch, pieces) -> pieces.map { stretch.from } }
+                .mapIndexed { i, from -> path.lines.size + i to from }
                 .filterNot { (_, from) -> sameCredit(from, path) }
                 .groupBy({ (_, from) -> Triple(from.source, from.license, from.attribution) }, { it.first })
                 .map { (credit, pieces) -> PathCredit(pieces, source = credit.first, license = credit.second, attribution = credit.third) }
