@@ -362,11 +362,11 @@ class Views(
     }
 
     /** [siteVisits] under the dive-named query released apps call, for a site of kind dive only. */
-    suspend fun diveSiteDives(viewer: Did?, params: GetDiveSiteDives.Params): GetDiveSiteDives.Output {
-        db.tx { requireDiveKind(params.site.value) }
-        val visits = siteVisits(viewer, GetSiteVisits.Params(site = params.site, limit = params.limit, cursor = params.cursor))
-        return GetDiveSiteDives.Output(visits.visits, cursor = visits.cursor)
-    }
+    suspend fun diveSiteDives(viewer: Did?, params: GetDiveSiteDives.Params): GetDiveSiteDives.Output =
+        db.diveOnly(params.site) {
+            val visits = siteVisits(viewer, GetSiteVisits.Params(site = params.site, limit = params.limit, cursor = params.cursor))
+            GetDiveSiteDives.Output(visits.visits, cursor = visits.cursor)
+        }
 
     /** The activity alone; its comments come from [comments]. `comments` is still written, empty, for clients from before that. */
     suspend fun activity(viewer: Did?, params: GetActivity.Params, features: Set<String> = emptySet()): GetActivity.Output {

@@ -20,25 +20,17 @@ struct SiteBrowseView: View {
     }
 
     var body: some View {
-        MapBrowseLayout {
-            MapBrowseHeader(browse: state.browse, query: query, searchLabel: SiteBrowseTexts.shared.searchLabel)
-        } heading: {
+        MapBrowseFrame(
+            browse: state.browse, query: query, memory: memory, searchLabel: SiteBrowseTexts.shared.searchLabel,
+            selection: state.selection(units: stats.units), openSelected: { if let open = state.openSelectedEvent { send(open) } },
+            message: { SiteBrowseTexts.shared.message(list: $0) }
+        ) {
             MapBrowseHeading(heading: state.heading)
-        } selection: {
-            MapBrowseSelection(
-                selection: state.selection(units: stats.units),
-                clear: { state.browse.eventSink(state.browse.clearSelectionEvent) },
-                open: { if let open = state.openSelectedEvent { send(open) } })
-        } map: {
-            MapBrowseMap(browse: state.browse, memory: memory)
-        } list: {
-            MapBrowseList(browse: state.browse, message: { SiteBrowseTexts.shared.message(list: $0) }) {
-                names
-            } area: {
-                area
-            }
+        } names: {
+            names
+        } area: {
+            area
         }
-        .answersLocationAsk(state.browse)
     }
 
     private var area: some View {

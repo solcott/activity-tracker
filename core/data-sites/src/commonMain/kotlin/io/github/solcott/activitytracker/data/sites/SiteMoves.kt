@@ -22,12 +22,11 @@ import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteRecord
 import io.github.solcott.activitytracker.lexicon.app.SiteRecord
-import io.github.solcott.activitytracker.lexicon.app.asSite
+import io.github.solcott.activitytracker.lexicon.app.decodeAsSiteOrNull
 import io.github.solcott.activitytracker.lexicon.atproto.ApplyWrites
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonObject
 
 /** What a queued site move is to do (sites/site-moves): move the athlete's `feed.diveSite` at [rkey] to a `feed.site` under it. */
@@ -39,7 +38,8 @@ import kotlinx.serialization.json.JsonObject
  * the dive site and the site under its rkey from the PDS, and writes in one `applyWrites` the site (every field kept, kind dive) and then
  * the dive site's delete, so the AppView takes it as a move and keeps its visits, names and Regulars under the new URI. A dive site is
  * never deleted unless the site is written beside it or already there, and a move that finds the dive site gone has nothing to do, so
- * running one again after any failure finishes it. Once every move is sent, the next session finds no dive site and queues nothing.
+ * running one again after any failure finishes it. Once every move is sent, the next session finds no dive site and queues nothing. A dive
+ * site this app can't read is left as it is and never queued, so no session reads it again: the AppView still serves it as kind dive.
  */
 @SingleIn(SessionScope::class)
 @ContributesIntoMap(SessionScope::class)
@@ -58,12 +58,12 @@ class SiteMoves(db: AppDatabase, private val clients: SessionClients, private va
     suspend fun queueOncePerSession() = once.run { queueMoves() }
 
     /**
-     * Queues a move for each of the athlete's dive sites with none queued, and sends what it can; returns the rkeys queued. A failed
-     * listing queues nothing, and the next session lists again. Never throws but for cancellation.
+     * Queues a move for each of the athlete's dive sites that decodes and has none queued, and sends what it can; returns the rkeys queued.
+     * A failed listing queues nothing, and the next session lists again. Never throws but for cancellation.
      */
     suspend fun queueMoves(): List<String> {
         val listed =
-            runSuspendCatching { clients.listOwn(Nsid.FEED_DIVE_SITE, place = null).keys }
+            runSuspendCatching { clients.listOwn(Nsid.FEED_DIVE_SITE, place = null).filterValues(::readable).keys }
                 .onFailure { log.w(it) { "Couldn't list dive sites to move" } }
                 .getOrNull() ?: return emptyList()
         val queued = payloads.pending.first().map { it.rkey }.toSet()
@@ -90,15 +90,11 @@ class SiteMoves(db: AppDatabase, private val clients: SessionClients, private va
     }
 
     private fun siteOf(value: JsonObject): SiteRecord? =
-        try {
-            AtJson.decodeFromJsonElement(DiveSiteRecord.serializer(), value).asSite()
-        } catch (e: SerializationException) {
-            log.w(e) { "Dive site doesn't decode; left as it is" }
-            null
-        } catch (e: IllegalArgumentException) {
-            log.w(e) { "Dive site doesn't decode; left as it is" }
-            null
-        }
+        DiveSiteRecord.decodeAsSiteOrNull(value).also { if (it == null) log.w { "Dive site doesn't decode; left as it is" } }
+
+    /** Whether a listed dive site decodes, so a move can write it; one that doesn't is left out of the listing. */
+    private fun readable(value: JsonObject): Boolean =
+        (DiveSiteRecord.decodeAsSiteOrNull(value) != null).also { if (!it) log.w { "Dive site doesn't decode; left as it is" } }
 
     companion object {
         const val KIND = "moveSite"

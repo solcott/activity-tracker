@@ -102,6 +102,16 @@ class SiteMovesTest {
     }
 
     @Test
+    fun aDiveSiteThatDoesntDecodeIsNeverQueued() = runTest {
+        pds.stored.getOrPut(repo) { mutableMapOf() }["${Nsid.FEED_DIVE_SITE}/3ka"] =
+            AtJson.parseToJsonElement("""{"name":"No position"}""").jsonObject
+        diveSite("3kb", "Shark Reef")
+        assertEquals(listOf("3kb"), moves().first.queueMoves())
+        assertEquals(listOf("${Nsid.FEED_DIVE_SITE}/3ka"), diveSites(), "left as it is")
+        assertEquals(emptyList(), moves().first.queueMoves(), "and not queued again at the next sign-in")
+    }
+
+    @Test
     fun aSecondSignInQueuesNothing() = runTest {
         diveSite("3ka", "Blue Hole")
         diveSite("3kb", "Shark Reef")

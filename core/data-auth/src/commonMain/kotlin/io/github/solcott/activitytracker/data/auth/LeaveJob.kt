@@ -188,7 +188,7 @@ class LeaveJob(
         val segments = statuses(uris(Nsid.FEED_SEGMENT)) { clients.appView.query(GetSegment.method, GetSegment.Params(it)).segment.status }
         // A dive site not yet moved (sites/site-moves) is still a site of theirs.
         val sites =
-            statuses(uris(Nsid.FEED_SITE) + uris(Nsid.FEED_DIVE_SITE)) {
+            statuses(Nsid.SITE_COLLECTIONS.flatMap { uris(it) }) {
                 clients.appView.query(GetSite.method, GetSite.Params(it)).site.status
             }
         SharedPlaces(

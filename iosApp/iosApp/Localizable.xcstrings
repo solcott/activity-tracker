@@ -30757,6 +30757,17 @@
         }
       }
     },
+    "post_card_site" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name for place %1$@"
+          }
+        }
+      }
+    },
     "post_hide_reposts" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -37045,6 +37056,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The combined activity is deleted, with its likes and comments. Each recording it was built from stays as an activity of its own."
+          }
+        }
+      }
+    },
+    "site_kind_place" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Place"
           }
         }
       }

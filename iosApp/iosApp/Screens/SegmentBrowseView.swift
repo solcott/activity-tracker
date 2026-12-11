@@ -21,9 +21,11 @@ struct SegmentBrowseView: View {
     }
 
     var body: some View {
-        MapBrowseLayout {
-            MapBrowseHeader(browse: state.browse, query: query, searchLabel: SegmentBrowseTexts.shared.searchLabel)
-        } heading: {
+        MapBrowseFrame(
+            browse: state.browse, query: query, memory: memory, searchLabel: SegmentBrowseTexts.shared.searchLabel,
+            selection: state.selection(units: stats.units), openSelected: { if let open = state.openSelectedEvent { send(open) } },
+            message: { SegmentBrowseTexts.shared.message(list: $0) }
+        ) {
             MapBrowseHeading(heading: state.heading) {
                 chipMenu(
                     state.sportChips, filter: SegmentBrowseTexts.shared.sportFilter, label: state.sportChipLabel,
@@ -35,21 +37,11 @@ struct SegmentBrowseView: View {
                     chipMenu(second, filter: filter, label: label, filled: state.secondRowNarrows)
                 }
             }
-        } selection: {
-            MapBrowseSelection(
-                selection: state.selection(units: stats.units),
-                clear: { state.browse.eventSink(state.browse.clearSelectionEvent) },
-                open: { if let open = state.openSelectedEvent { send(open) } })
-        } map: {
-            MapBrowseMap(browse: state.browse, memory: memory)
-        } list: {
-            MapBrowseList(browse: state.browse, message: { SegmentBrowseTexts.shared.message(list: $0) }) {
-                names
-            } area: {
-                area
-            }
+        } names: {
+            names
+        } area: {
+            area
         }
-        .answersLocationAsk(state.browse)
     }
 
     /// A row of Kotlin's `BrowseChip`s as one menu chip: the sport, or the row under it (the surface or the kind of snow), saying the

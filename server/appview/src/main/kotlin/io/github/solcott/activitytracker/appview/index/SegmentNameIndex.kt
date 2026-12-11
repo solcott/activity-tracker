@@ -3,7 +3,6 @@ package io.github.solcott.activitytracker.appview.index
 import io.github.solcott.activitytracker.appview.db.SegmentNameProposals
 import io.github.solcott.activitytracker.appview.db.SegmentNameVotes
 import io.github.solcott.activitytracker.appview.segments.NAME_PROPOSALS
-import io.github.solcott.activitytracker.appview.segments.SITE_COLLECTIONS
 import io.github.solcott.activitytracker.appview.segments.SegmentNameRules
 import io.github.solcott.activitytracker.appview.segments.deleteProposals
 import io.github.solcott.activitytracker.appview.segments.deleteProposalsBy
@@ -55,7 +54,7 @@ internal fun JdbcTransaction.upsertNameProposal(
         changed = { stored -> stored[SegmentNameProposals.name] != name && !nameTaken(segment, name, except = uri.value) },
         admit = {
             // A segment or a site of any kind (sites/site-names); mayPropose finds neither unless it's indexed.
-            require(record.segment.collection == Nsid.FEED_SEGMENT || record.segment.collection in SITE_COLLECTIONS) {
+            require(record.segment.collection == Nsid.FEED_SEGMENT || record.segment.collection in Nsid.SITE_COLLECTIONS) {
                 "a proposal for ${record.segment}"
             }
             require(mayPropose(segment, author.value, now, rules)) { "a proposer who may not propose for $segment" }

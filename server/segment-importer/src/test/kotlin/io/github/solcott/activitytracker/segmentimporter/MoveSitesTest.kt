@@ -95,13 +95,16 @@ class MoveSitesTest {
     }
 
     @Test
-    fun aKeyAlreadyHoldingASiteIsLeftAlone() = runTest {
+    fun aKeyAlreadyHoldingASiteOnlyDeletesTheDiveSite() = runTest {
         services()
         diveSite("osm-node-1", "SS Thistlegorm")
-        repo[Nsid.FEED_SITE to "osm-node-1"] = AtJson.parseToJsonElement("""{"name":"Already"}""").jsonObject
+        val site = AtJson.parseToJsonElement("""{"name":"Already"}""").jsonObject
+        repo[Nsid.FEED_SITE to "osm-node-1"] = site
         val result = moveSites(clients)
         assertEquals(listOf("osm-node-1"), result.skipped)
-        assertEquals(emptyList(), fake.commits().flatten())
+        assertEquals(emptyList(), result.moved)
+        assertEquals(listOf(listOf(Triple("delete", Nsid.FEED_DIVE_SITE, "osm-node-1"))), fake.commits())
+        assertEquals(mapOf((Nsid.FEED_SITE to "osm-node-1") to site), repo.toMap(), "the site left as it is")
     }
 
     @Test

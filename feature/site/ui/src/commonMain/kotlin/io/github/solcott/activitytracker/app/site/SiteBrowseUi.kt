@@ -7,14 +7,12 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.browse.BrowseMark
 import io.github.solcott.activitytracker.app.browse.ValueParts
 import io.github.solcott.activitytracker.app.text.AppText
-import io.github.solcott.activitytracker.app.ui.BrowseSelectionCard
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.MapBrowseAreaList
-import io.github.solcott.activitytracker.app.ui.MapBrowseHeader
+import io.github.solcott.activitytracker.app.ui.MapBrowseFrame
 import io.github.solcott.activitytracker.app.ui.MapBrowseHeading
 import io.github.solcott.activitytracker.app.ui.MapBrowseHover
 import io.github.solcott.activitytracker.app.ui.MapBrowseLayout
-import io.github.solcott.activitytracker.app.ui.MapBrowseMap
 import io.github.solcott.activitytracker.app.ui.MapBrowseNameResults
 import io.github.solcott.activitytracker.app.ui.MapBrowseRows
 import io.github.solcott.activitytracker.app.ui.PlaceRow
@@ -48,52 +46,47 @@ fun SiteBrowseUi(state: SiteBrowseState, modifier: Modifier = Modifier) {
         ) {
             state.eventSink(SiteBrowseEvent.LoadMore)
         }
-    MapBrowseLayout(
-        header = { MapBrowseHeader(browse, SiteBrowseTexts.searchLabel) },
+    MapBrowseFrame(
+        browse,
+        hover,
+        SiteBrowseTexts.searchLabel,
+        state.selection(LocalUnitSystem.current),
+        onOpenSelection = { state.openSelectedEvent?.let(state.eventSink) },
         heading = { MapBrowseHeading(state.heading) },
-        selection = {
-            BrowseSelectionCard(
-                state.selection(LocalUnitSystem.current),
-                onClear = { browse.eventSink(browse.clearSelectionEvent) },
-                onOpen = { state.openSelectedEvent?.let(state.eventSink) },
-            )
-        },
-        map = { MapBrowseMap(browse, hover, it) },
-        rows = { rowsModifier ->
-            MapBrowseRows(
-                browse,
-                message = SiteBrowseTexts::message,
-                names = {
-                    MapBrowseNameResults(
-                        browse,
-                        state.results,
-                        UiError.Kind.SearchDiveSites,
-                        onRetry = retry,
-                        noResults = SiteBrowseTexts.noResults(state),
-                        listState = listState,
-                        key = { it.uri.value },
-                    ) { site ->
-                        SiteRow(state, hover, site, away = null)
-                    }
-                },
-                area = {
-                    MapBrowseAreaList(state.area, UiError.Kind.LoadAreaDiveSites, retry, listState) { area ->
-                        mapBrowseAreaRows(
-                            area.sites,
-                            area.capped,
-                            SiteBrowseTexts.capped,
-                            SiteBrowseTexts.noneHere,
-                            key = { it.site.uri.value },
-                        ) { browsed ->
-                            SiteRow(state, hover, browsed.site, SiteBrowseTexts.awayParts(browsed.metersAway, LocalUnitSystem.current))
-                        }
-                    }
-                },
-                modifier = rowsModifier,
-            )
-        },
         modifier = modifier,
-    )
+    ) { rowsModifier ->
+        MapBrowseRows(
+            browse,
+            message = SiteBrowseTexts::message,
+            names = {
+                MapBrowseNameResults(
+                    browse,
+                    state.results,
+                    UiError.Kind.SearchDiveSites,
+                    onRetry = retry,
+                    noResults = SiteBrowseTexts.noResults(state),
+                    listState = listState,
+                    key = { it.uri.value },
+                ) { site ->
+                    SiteRow(state, hover, site, away = null)
+                }
+            },
+            area = {
+                MapBrowseAreaList(state.area, UiError.Kind.LoadAreaDiveSites, retry, listState) { area ->
+                    mapBrowseAreaRows(
+                        area.sites,
+                        area.capped,
+                        SiteBrowseTexts.capped,
+                        SiteBrowseTexts.noneHere,
+                        key = { it.site.uri.value },
+                    ) { browsed ->
+                        SiteRow(state, hover, browsed.site, SiteBrowseTexts.awayParts(browsed.metersAway, LocalUnitSystem.current))
+                    }
+                }
+            },
+            modifier = rowsModifier,
+        )
+    }
 }
 
 /**

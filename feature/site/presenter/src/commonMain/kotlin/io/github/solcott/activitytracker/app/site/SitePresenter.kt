@@ -62,9 +62,11 @@ fun SitePresenter(screen: SiteScreen, navigator: Navigator, sites: SiteRepositor
             sites.regularsPage(uri, RegularsPeriod.ALL_TIME, LeaderboardScope.EVERYONE, limit = 1)
         }
 
+    // The URI the AppView answered with: an old feed.diveSite URI (a /dive-site/ link) answers as its feed.site, and the viewer's name
+    // changes must be recorded under the URI applyTo looks them up by.
     val placeNames =
         rememberPlaceNames(
-            place = uri,
+            place = site?.uri ?: uri,
             currentName = site?.currentName.orEmpty(),
             proposals = remember(site?.nameProposals) { site?.nameProposals.orEmpty().toImmutableList() },
             canPropose = site?.viewer?.canProposeName == true,

@@ -121,4 +121,45 @@ class SiteHandoffsTest : SiteTestBase() {
         assertEquals(emptyList(), pending())
         assertEquals(siteUri("3kc", carol), lookUp(blueHole).uri.value)
     }
+
+    @Test
+    fun aMovedSitesOldUriResolvesToTheSuccessorOnceItsHandedOff() {
+        aliceActive()
+        val moved = "at://$alice/${Nsid.FEED_SITE}/3ks"
+        commit(alice, Nsid.FEED_SITE, "3ks", siteJson().replaceFirst("{", """{"kind":"dive","""))
+        commit(alice, Nsid.FEED_DIVE_SITE, "3ks", null)
+        runBlocking {
+            indexer.handle(
+                JetstreamEvent.Account(
+                    alice,
+                    "2026-10-15T12:00:00.000000Z",
+                    account = JetstreamEvent.Account.Body(alice, false, "deleted"),
+                ),
+            )
+        }
+        val handoff = pending().single()
+        assertEquals(moved, handoffs().single()[SubjectHandoffs.oldUri], "handed off under the URI it moved to")
+        commit(
+            importer,
+            Nsid.FEED_SITE,
+            handoff.id,
+            """{"kind":"dive","name":"${handoff.name}","lat":${handoff.lat},"lng":${handoff.lng},"radius":${handoff.radius},""" +
+                """"source":"athlete","license":"CC0-1.0","createdAt":"2026-10-20T00:00:00Z"}""",
+        )
+        val copy = "at://$importer/${Nsid.FEED_SITE}/${handoff.id}"
+        assertEquals(copy, lookUp(moved).uri.value)
+        assertEquals(copy, lookUp(blueHole).uri.value, "the dive site's old URI still reaches the successor")
+    }
+
+    @Test
+    fun aMovedSitesOldUriResolvesToTheSuccessorOnceTheSiteIsDeleted() {
+        aliceActive()
+        commit(alice, Nsid.FEED_SITE, "3ks", siteJson().replaceFirst("{", """{"kind":"dive","""))
+        remove(alice, Nsid.FEED_SITE, "3ks")
+        remove(alice, Nsid.FEED_DIVE_SITE, "3ks")
+        site("3kc", east = 20.0, did = carol)
+        // The importer's next poll links the pending handoff to the site that now covers it.
+        assertEquals(emptyList(), pending())
+        assertEquals(siteUri("3kc", carol), lookUp(blueHole).uri.value)
+    }
 }

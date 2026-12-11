@@ -13,7 +13,6 @@ import io.github.solcott.activitytracker.appview.db.Sites
 import io.github.solcott.activitytracker.appview.db.SubjectHandoffs
 import io.github.solcott.activitytracker.appview.db.TrailDetailSuggestions
 import io.github.solcott.activitytracker.appview.segments.PROPOSAL_KINDS
-import io.github.solcott.activitytracker.appview.segments.SITE_COLLECTIONS
 import io.github.solcott.activitytracker.appview.segments.isImporter
 import io.github.solcott.activitytracker.appview.segments.isSiteUri
 import io.github.solcott.activitytracker.appview.segments.keepAdoptedProposals
@@ -213,7 +212,7 @@ internal fun JdbcTransaction.handoffOnIndex(uri: AtUri, author: Did, importer: D
         SubjectHandoffs.select(SubjectHandoffs.oldUri, SubjectHandoffs.kind).where { SubjectHandoffs.id eq id }.firstOrNull()
     }
     // A site is republished as a feed.site of its kind; an importer from before sites had kinds republished a feed.diveSite.
-    val expected = handoff?.let { if (it[SubjectHandoffs.kind] == HandoffKind.SITE) SITE_COLLECTIONS else setOf(Nsid.FEED_SEGMENT) }
+    val expected = handoff?.let { if (it[SubjectHandoffs.kind] == HandoffKind.SITE) Nsid.SITE_COLLECTIONS else listOf(Nsid.FEED_SEGMENT) }
     if (handoff != null && uri.collection in expected.orEmpty()) linkHandoff(handoff[SubjectHandoffs.oldUri], duplicateOf ?: uri.value)
 }
 

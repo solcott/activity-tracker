@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteRadius
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.SubSport
+import io.github.solcott.activitytracker.lexicon.app.known
 import io.github.solcott.activitytracker.lexicon.app.radiusOf
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
@@ -36,7 +37,10 @@ internal data class SiteKindSettings(
     fun visitedBy(sport: String, subSport: String?): Boolean = sport in sports && subSport !in excludedSubSports
 }
 
-/** The kinds this AppView knows, and their settings. A site of any other kind isn't indexed or served (sites/site-kinds). */
+/**
+ * The kinds this AppView knows, and their settings: every kind `core/lexicon` knows ([SiteKind.known]), each of which needs settings here.
+ * A site of any other kind isn't indexed or served (sites/site-kinds).
+ */
 internal object SiteKinds {
     /**
      * A dive site: 25 to 500 m (100 by default), a 50 m duplicate distance, the matcher's count of divers (3 by default) to become active,
@@ -55,9 +59,14 @@ internal object SiteKinds {
             athletesCreate = true,
         )
 
-    val all: List<SiteKindSettings> = listOf(DIVE)
+    private val settings = listOf(DIVE).associateBy { it.kind }
+
+    val all: List<SiteKindSettings> = SiteKind.known.map { requireNotNull(settings[it]) { "no settings for the site kind $it" } }
 
     private val byKind = all.associateBy { it.kind }
+
+    /** Every kind this AppView knows. */
+    val kinds: List<String> = all.map { it.kind }
 
     /** [kind]'s settings, or null for a kind this AppView doesn't know. */
     fun of(kind: String?): SiteKindSettings? = byKind[kind]

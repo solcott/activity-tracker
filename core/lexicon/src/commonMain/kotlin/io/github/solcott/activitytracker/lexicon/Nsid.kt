@@ -341,6 +341,13 @@ object Nsid {
     const val FEED_GET_DIVE_SITE_DIVES = GetDiveSiteDives.NSID
     const val FEED_GET_DIVE_SITE_CONDITIONS = GetDiveSiteConditions.NSID
     const val FEED_GET_DIVE_SITE_REGULARS = GetDiveSiteRegulars.NSID
+
+    /**
+     * The collections a site's record may be in: a [FEED_SITE], the one new sites are written in, first, or a [FEED_DIVE_SITE] not yet
+     * moved to one (sites/site-moves).
+     */
+    val SITE_COLLECTIONS: List<String> = listOf(FEED_SITE, FEED_DIVE_SITE)
+
     /** The file an activity was imported from, kept only in the athlete's `self` tier space ([SPACE_ATHLETE]) and never indexed. */
     const val FEED_ACTIVITY_SOURCE = ActivitySourceRecord.TYPE
     /**

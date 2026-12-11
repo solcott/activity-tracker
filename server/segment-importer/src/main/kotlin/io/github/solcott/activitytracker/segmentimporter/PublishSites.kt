@@ -22,7 +22,7 @@ import kotlinx.serialization.json.JsonElement
 internal suspend fun publishSites(clients: Clients, sites: List<SiteEntry>, clock: Clock = Clock.System): PublishResult =
     publishPages(
         clients,
-        listOf(Nsid.FEED_SITE, Nsid.FEED_DIVE_SITE),
+        Nsid.SITE_COLLECTIONS,
         sites.chunked(SegmentCandidates.MAX_BATCH).asFlow(),
         { checkSites(clients, it) },
     ) {

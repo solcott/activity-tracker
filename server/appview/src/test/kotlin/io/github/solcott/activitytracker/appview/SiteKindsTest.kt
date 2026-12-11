@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.api.sitesAmong
+import io.github.solcott.activitytracker.appview.db.SegmentJobFailures
 import io.github.solcott.activitytracker.appview.db.SegmentNameProposals
 import io.github.solcott.activitytracker.appview.db.SiteCreations
 import io.github.solcott.activitytracker.appview.db.SiteMoves
@@ -14,6 +15,7 @@ import io.github.solcott.activitytracker.lexicon.app.CheckSites
 import io.github.solcott.activitytracker.lexicon.app.DiveSitePosition
 import io.github.solcott.activitytracker.lexicon.app.GetActivity
 import io.github.solcott.activitytracker.lexicon.app.GetDiveSite
+import io.github.solcott.activitytracker.lexicon.app.GetDiveSiteConditions
 import io.github.solcott.activitytracker.lexicon.app.GetDiveSiteDives
 import io.github.solcott.activitytracker.lexicon.app.GetDiveSiteRegulars
 import io.github.solcott.activitytracker.lexicon.app.GetSite
@@ -192,6 +194,7 @@ class SiteKindsTest : SiteTestBase() {
         val summit = mapOf("site" to newSiteUri("3kz", bob))
         assertEquals("NotFound", client.xrpcError(GetDiveSiteDives.method, summit))
         assertEquals("NotFound", client.xrpcError(GetDiveSiteRegulars.method, summit))
+        assertEquals("NotFound", client.xrpcError(GetDiveSiteConditions.method, summit))
         assertEquals("NotFound", client.xrpcError(GetDiveSite.method, mapOf("uri" to newSiteUri("3kz", bob))))
     }
 
@@ -234,6 +237,26 @@ class SiteKindsTest : SiteTestBase() {
         assertEquals(1, visits().size)
         site("3ks")
         assertNull(row(siteUri("3ks")), "a moved dive site isn't indexed again")
+    }
+
+    @Test
+    fun aMoveRekeysTheJobsThatGaveUpOnTheSite() {
+        site("3ks")
+        runBlocking {
+            db.tx {
+                SegmentJobFailures.insert {
+                    it[kind] = "site"
+                    it[subjectUri] = siteUri("3ks")
+                    it[attempts] = 5
+                    it[lastError] = "IllegalStateException"
+                    it[firstFailedAt] = 0
+                    it[failedAt] = 0
+                }
+            }
+        }
+        newSite("3ks")
+        val failed = runBlocking { db.tx { SegmentJobFailures.selectAll().map { it[SegmentJobFailures.subjectUri] } } }
+        assertEquals(listOf(newSiteUri("3ks")), failed)
     }
 
     @Test

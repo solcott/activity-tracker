@@ -3306,6 +3306,7 @@
     <string name="dive_site_figure_radius">Radius</string>
     <string name="dive_site_figure_dives">Dives</string>
     <string name="dive_site_figure_deepest">Deepest</string>
+    <string name="site_kind_place">Place</string>
     <string name="dive_site_figure_water">Water</string>
     <string name="dive_site_figure_visibility">Visibility</string>
     <string name="dive_site_figure_typical">Typical depth</string>
@@ -3477,6 +3478,7 @@
     <string name="post_card_unavailable">This post can't be shown in this version of the app.</string>
     <string name="post_status_open">Open for votes</string>
     <string name="post_status_adopted">Adopted</string>
+    <string name="post_card_site">Name for place %1$s</string>
     <string name="post_status_rejected">Rejected</string>
     <string name="post_status_expired">Expired</string>
     <string name="post_status_superseded">Another name was adopted</string>

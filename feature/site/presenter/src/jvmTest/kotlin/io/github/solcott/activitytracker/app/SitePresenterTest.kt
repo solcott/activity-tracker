@@ -48,6 +48,8 @@ class SitePresenterTest {
     private val alice = Did("did:plc:alice")
     private val uri = "at://did:plc:carol/${Nsid.FEED_DIVE_SITE}/3ksite"
     private val screen = SiteScreen(uri)
+    /** The URI the AppView answers with: another for a dive site moved to a `feed.site` (sites/site-moves). */
+    private var servedUri = uri
     private var failSite = false
     private var status = "active"
     private var naming = ""
@@ -72,7 +74,8 @@ class SitePresenterTest {
                         if (failSite) respond("""{"error":"NotFound","message":"Dive site not found"}""", HttpStatusCode.BadRequest, json)
                         else
                             respond(
-                                """{"site":{"uri":"$uri","cid":"bafysite","creator":{"did":"did:plc:carol","handle":"carol.test"},""" +
+                                """{"site":{"uri":"$servedUri","cid":"bafysite",""" +
+                                    """"creator":{"did":"did:plc:carol","handle":"carol.test"},""" +
                                     """"kind":"dive",""" +
                                     """"record":{"kind":"dive","name":"Blue Hole","lat":274920000,"lng":343850000,"radius":120,""" +
                                     """"source":"athlete",""" +
@@ -245,6 +248,21 @@ class SitePresenterTest {
             val sheet = awaitUntil { it.names.sheet != null }.names.sheet
             assertEquals(uri, sheet?.place)
             assertEquals("Blue Hole", sheet?.currentName)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aMovedSitesNamesAreKeptUnderTheUriTheAppViewAnswersWith() = runTest {
+        servedUri = "at://did:plc:carol/${Nsid.FEED_SITE}/3ksite"
+        naming = ""","viewer":{"canProposeName":true,"canVoteOnNames":true}"""
+        val sites = sites()
+        presenterTestOf({ SitePresenter(screen, FakeNavigator(screen), sites, names) }) {
+            val loaded = awaitUntil { it.site != null }
+            assertEquals(servedUri, loaded.site?.uri?.value)
+            loaded.names.eventSink(PlaceNameEvent.ProposeName)
+            val sheet = awaitUntil { it.names.sheet != null }.names.sheet
+            assertEquals(servedUri, sheet?.place, "not the old feed.diveSite URI the screen was opened with")
             cancelAndIgnoreRemainingEvents()
         }
     }

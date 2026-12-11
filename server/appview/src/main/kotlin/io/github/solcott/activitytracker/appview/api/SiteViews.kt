@@ -305,9 +305,11 @@ class SiteViews(
         GetSiteConditions.Output(conditionsOf(rows))
     }
 
-    /** [conditions] under the dive-named query. */
+    /** [conditions] under the dive-named query, for a site of kind dive only. */
     suspend fun diveConditions(viewer: Did?, params: GetDiveSiteConditions.Params): GetDiveSiteConditions.Output =
-        GetDiveSiteConditions.Output(conditions(viewer, GetSiteConditions.Params(params.site)).conditions)
+        db.diveOnly(params.site) {
+            GetDiveSiteConditions.Output(conditions(viewer, GetSiteConditions.Params(params.site)).conditions)
+        }
 
     /**
      * A site's Regulars board: athletes by how many of their visits to it [viewer] may see in the window, most first, then by the date each
@@ -332,25 +334,25 @@ class SiteViews(
     }
 
     /** [regulars] under the dive-named query, for a site of kind dive only. */
-    suspend fun diveRegulars(viewer: Did?, params: GetDiveSiteRegulars.Params): GetDiveSiteRegulars.Output {
-        db.tx { requireDiveKind(params.site.value) }
-        val board =
-            regulars(
-                viewer,
-                GetSiteRegulars.Params(
-                    site = params.site,
-                    period = params.period,
-                    scope = params.scope,
-                    limit = params.limit,
-                    cursor = params.cursor,
-                ),
+    suspend fun diveRegulars(viewer: Did?, params: GetDiveSiteRegulars.Params): GetDiveSiteRegulars.Output =
+        db.diveOnly(params.site) {
+            val board =
+                regulars(
+                    viewer,
+                    GetSiteRegulars.Params(
+                        site = params.site,
+                        period = params.period,
+                        scope = params.scope,
+                        limit = params.limit,
+                        cursor = params.cursor,
+                    ),
+                )
+            GetDiveSiteRegulars.Output(
+                board.entries.map { it.asDiveEntry() },
+                viewer = board.viewer?.asDiveEntry(),
+                cursor = board.cursor,
             )
-        return GetDiveSiteRegulars.Output(
-            board.entries.map { it.asDiveEntry() },
-            viewer = board.viewer?.asDiveEntry(),
-            cursor = board.cursor,
-        )
-    }
+        }
 
     /** [period]'s first local date and the first after it (each null when unbounded); `InvalidRequest` when unknown. */
     private fun regularsWindow(period: String?): DateWindow {
@@ -525,20 +527,29 @@ internal fun SiteView.asDiveSiteView(): DiveSiteView? =
         )
 
 /**
+ * [answer] for a dive-named alias of a query about the site at [site]: `NotFound` first when it's indexed (or the site it moved to is) of
+ * any kind but dive ([requireDiveKind]), since the dive-named queries answer for dive sites only (sites/site-moves).
+ */
+internal suspend fun <T> Database.diveOnly(site: AtUri, answer: suspend () -> T): T {
+    tx { requireDiveKind(site.value) }
+    return answer()
+}
+
+/**
  * `NotFound` for a site indexed at [uri] (or the site it moved to) of any kind but dive: the dive-named queries answer for dive sites only
  * (sites/site-moves). A site that isn't indexed is left to the query's own check.
  */
-internal fun JdbcTransaction.requireDiveKind(uri: String) {
+private fun JdbcTransaction.requireDiveKind(uri: String) {
     val kind = Sites.select(Sites.kind).where { Sites.uri eq movedSiteUri(uri) }.firstOrNull()?.get(Sites.kind)
     if (kind != null && kind != SiteKind.DIVE) throw notFound()
 }
 
 /** The known kinds among [kinds], every known kind when none are given; empty when every one given is unknown. */
 private fun kindsOf(kinds: List<String>?): List<String> =
-    if (kinds.isNullOrEmpty()) SiteKinds.all.map { it.kind } else kinds.filter { SiteKinds.of(it) != null }.distinct()
+    if (kinds.isNullOrEmpty()) SiteKinds.kinds else kinds.filter { it in SiteKinds.kinds }.distinct()
 
 /** Sites of a kind this AppView knows: a site of any other kind isn't served (sites/site-kinds). */
-private fun knownKinds(): Op<Boolean> = Sites.kind inList SiteKinds.all.map { it.kind }
+private fun knownKinds(): Op<Boolean> = Sites.kind inList SiteKinds.kinds
 
 private fun notFound() = notFound("Site not found")
 

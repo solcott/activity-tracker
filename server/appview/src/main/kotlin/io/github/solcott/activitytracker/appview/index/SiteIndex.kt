@@ -6,6 +6,8 @@ package io.github.solcott.activitytracker.appview.index
 
 import io.github.solcott.activitytracker.appview.api.SitePlace
 import io.github.solcott.activitytracker.appview.api.countCreation
+import io.github.solcott.activitytracker.appview.db.Labels
+import io.github.solcott.activitytracker.appview.db.SegmentJobFailures
 import io.github.solcott.activitytracker.appview.db.SegmentMatchJobs
 import io.github.solcott.activitytracker.appview.db.SegmentNameProposals
 import io.github.solcott.activitytracker.appview.db.SiteCells
@@ -41,6 +43,7 @@ import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.like
+import org.jetbrains.exposed.v1.core.not
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.select
@@ -165,8 +168,9 @@ internal fun JdbcTransaction.upsertSite(
 
 /**
  * Moves the site indexed at [from], a `feed.diveSite`, to [to], the `feed.site` its creator rewrote it as (sites/site-moves): its row,
- * cells, creation entry, visits, duplicates' links, name proposals (and so their votes and adopted names), a handoff it took over and its
- * queued jobs all take the new URI, and [from] is kept in [SiteMoves] so lookups and later records naming it resolve to [to].
+ * cells, creation entry, visits, duplicates' links, name proposals (and so their votes and adopted names), a handoff it took over, its
+ * queued jobs and the jobs that gave up on it all take the new URI, and [from] is kept in [SiteMoves] so lookups and later records naming
+ * it resolve to [to].
  */
 internal fun JdbcTransaction.moveSite(from: String, to: String, now: Long) {
     Sites.update({ Sites.uri eq from }) { it[uri] = to }
@@ -177,6 +181,7 @@ internal fun JdbcTransaction.moveSite(from: String, to: String, now: Long) {
     SegmentNameProposals.update({ SegmentNameProposals.segmentUri eq from }) { it[segmentUri] = to }
     SubjectHandoffs.update({ SubjectHandoffs.successorUri eq from }) { it[successorUri] = to }
     SiteMoves.update({ SiteMoves.newUri eq from }) { it[newUri] = to }
+    copyLabels(from, to)
     val queued =
         SegmentMatchJobs.select(SegmentMatchJobs.kind)
             .where { SegmentMatchJobs.subjectUri eq from }
@@ -191,10 +196,43 @@ internal fun JdbcTransaction.moveSite(from: String, to: String, now: Long) {
             it[attempts] = 0
         }
     }
+    rekeyJobFailures(from, to)
     SiteMoves.upsert {
         it[oldUri] = from
         it[newUri] = to
         it[movedAt] = now
+    }
+}
+
+/** Moves the jobs that gave up on [from] ([SegmentJobFailures]) to [to], each replacing one of the same kind already there. */
+private fun JdbcTransaction.rekeyJobFailures(from: String, to: String) {
+    val failed =
+        SegmentJobFailures.select(SegmentJobFailures.kind)
+            .where { SegmentJobFailures.subjectUri eq from }
+            .map {
+                it[SegmentJobFailures.kind]
+            }
+    if (failed.isEmpty()) return
+    SegmentJobFailures.deleteWhere { (subjectUri eq to) and (kind inList failed) }
+    SegmentJobFailures.update({ SegmentJobFailures.subjectUri eq from }) { it[subjectUri] = to }
+}
+
+/**
+ * Gives the site moved from [from] to [to] the labels its old record carries, so a take-down or `!hide` keeps applying after the move: at
+ * any version, since the moved record has a new CID. A label that comes in later on the old URI follows it there too (`LabelStore`).
+ */
+private fun JdbcTransaction.copyLabels(from: String, to: String) {
+    val labels = Labels.selectAll().where { Labels.uri eq from }.toList()
+    for (label in labels) {
+        Labels.upsert {
+            it[src] = label[Labels.src]
+            it[uri] = to
+            it[value] = label[Labels.value]
+            it[cid] = null
+            it[cts] = label[Labels.cts]
+            it[exp] = label[Labels.exp]
+            it[indexedAt] = label[Labels.indexedAt]
+        }
     }
 }
 
@@ -297,15 +335,18 @@ internal fun JdbcTransaction.rematchVisitsOf(sites: List<String>, jobs: SegmentJ
 
 /**
  * A deleted site: it, its cells, its visits and its name proposals, their votes and history go; its duplicates are checked again. An active
- * one the [importer] didn't create is handed off first (sites/site-handoffs), keeping its adopted names. The delete of a moved
- * `feed.diveSite`, the second half of its move, removes nothing and hands nothing off (sites/site-moves).
+ * one the [importer] didn't create is handed off first (sites/site-handoffs), keeping its adopted names and the move it came from, if any.
+ * The delete of a moved `feed.diveSite`, the second half of its move, removes nothing and hands nothing off (sites/site-moves).
  */
 internal fun JdbcTransaction.deleteSite(uri: AtUri, jobs: SegmentJobs, now: Long, importer: Did? = null) {
     if (isMovedSite(uri.value)) return
     deleteSites(listOf(uri.value), jobs, now, importer)
 }
 
-/** [author]'s sites, for a deleted account, and the moves they made. */
+/**
+ * [author]'s sites, for a deleted account, and the moves they made, but for the moves of sites that were handed off: their old URIs keep
+ * resolving through the move to the handoff's successor (sites/site-handoffs).
+ */
 internal fun JdbcTransaction.deleteSitesBy(author: Did, jobs: SegmentJobs, now: Long, importer: Did? = null) {
     deleteSites(
         Sites.select(Sites.uri).where { Sites.authorDid eq author.value }.map { it[Sites.uri] },
@@ -313,7 +354,9 @@ internal fun JdbcTransaction.deleteSitesBy(author: Did, jobs: SegmentJobs, now: 
         now,
         importer,
     )
-    SiteMoves.deleteWhere { oldUri like likeStartsWith("at://${author.value}/") }
+    val byAuthor = SiteMoves.oldUri like likeStartsWith("at://${author.value}/")
+    val handedOff = handedOff(SiteMoves.select(SiteMoves.newUri).where { byAuthor }.map { it[SiteMoves.newUri] })
+    SiteMoves.deleteWhere { byAuthor and not(newUri inList handedOff) }
 }
 
 private fun JdbcTransaction.deleteSites(uris: List<String>, jobs: SegmentJobs, now: Long, importer: Did?) {
@@ -325,7 +368,9 @@ private fun JdbcTransaction.deleteSites(uris: List<String>, jobs: SegmentJobs, n
     deleteSegmentNames(uris.filterNot { it in keep })
     SiteCells.deleteWhere { siteUri inList uris }
     Sites.deleteWhere { Sites.uri inList uris }
-    SiteMoves.deleteWhere { newUri inList uris }
+    // A handed-off site's move stays, so its old URI still finds the handoff (sites/site-moves, sites/site-handoffs).
+    val dropMoves = uris.filterNot { it in keep }
+    if (dropMoves.isNotEmpty()) SiteMoves.deleteWhere { newUri inList dropMoves }
     val promoted = recheckSiteDuplicatesOf(uris, jobs, now, importer)
     linkPromoted(promoted)
 }

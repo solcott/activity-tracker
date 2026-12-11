@@ -7,14 +7,12 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.browse.BrowseMark
 import io.github.solcott.activitytracker.app.browse.ValueParts
 import io.github.solcott.activitytracker.app.text.AppText
-import io.github.solcott.activitytracker.app.ui.BrowseSelectionCard
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.MapBrowseAreaList
-import io.github.solcott.activitytracker.app.ui.MapBrowseHeader
+import io.github.solcott.activitytracker.app.ui.MapBrowseFrame
 import io.github.solcott.activitytracker.app.ui.MapBrowseHeading
 import io.github.solcott.activitytracker.app.ui.MapBrowseHover
 import io.github.solcott.activitytracker.app.ui.MapBrowseLayout
-import io.github.solcott.activitytracker.app.ui.MapBrowseMap
 import io.github.solcott.activitytracker.app.ui.MapBrowseNameResults
 import io.github.solcott.activitytracker.app.ui.MapBrowseRows
 import io.github.solcott.activitytracker.app.ui.PlaceRow
@@ -51,59 +49,54 @@ fun SegmentBrowseUi(state: SegmentBrowseState, modifier: Modifier = Modifier) {
         ) {
             state.eventSink(SegmentBrowseEvent.LoadMore)
         }
-    MapBrowseLayout(
-        header = { MapBrowseHeader(browse, SegmentBrowseTexts.searchLabel) },
+    MapBrowseFrame(
+        browse,
+        hover,
+        SegmentBrowseTexts.searchLabel,
+        state.selection(LocalUnitSystem.current),
+        onOpenSelection = { state.openSelectedEvent?.let(state.eventSink) },
         heading = { BrowseHeading(state) },
-        selection = {
-            BrowseSelectionCard(
-                state.selection(LocalUnitSystem.current),
-                onClear = { browse.eventSink(browse.clearSelectionEvent) },
-                onOpen = { state.openSelectedEvent?.let(state.eventSink) },
-            )
-        },
-        map = { MapBrowseMap(browse, hover, it) },
-        rows = { rowsModifier ->
-            MapBrowseRows(
-                browse,
-                message = SegmentBrowseTexts::message,
-                names = {
-                    MapBrowseNameResults(
-                        browse,
-                        state.results,
-                        UiError.Kind.SearchSegments,
-                        onRetry = retry,
-                        noResults = SegmentBrowseTexts.noResults(state),
-                        listState = listState,
-                        key = { it.key.value },
-                    ) { row ->
-                        BrowseRowItem(state, hover, row, SegmentBrowseTexts.details(row, LocalUnitSystem.current), away = null)
-                    }
-                },
-                area = {
-                    MapBrowseAreaList(state.area, UiError.Kind.LoadAreaSegments, retry, listState) { area ->
-                        mapBrowseAreaRows(
-                            area.rows,
-                            area.capped,
-                            SegmentBrowseTexts.capped,
-                            SegmentBrowseTexts.noneHere,
-                            key = { it.row.key.value },
-                        ) { run ->
-                            val units = LocalUnitSystem.current
-                            BrowseRowItem(
-                                state,
-                                hover,
-                                run.row,
-                                SegmentBrowseTexts.line(run, units),
-                                SegmentBrowseTexts.awayParts(run.metersAway, units),
-                            )
-                        }
-                    }
-                },
-                modifier = rowsModifier,
-            )
-        },
         modifier = modifier,
-    )
+    ) { rowsModifier ->
+        MapBrowseRows(
+            browse,
+            message = SegmentBrowseTexts::message,
+            names = {
+                MapBrowseNameResults(
+                    browse,
+                    state.results,
+                    UiError.Kind.SearchSegments,
+                    onRetry = retry,
+                    noResults = SegmentBrowseTexts.noResults(state),
+                    listState = listState,
+                    key = { it.key.value },
+                ) { row ->
+                    BrowseRowItem(state, hover, row, SegmentBrowseTexts.details(row, LocalUnitSystem.current), away = null)
+                }
+            },
+            area = {
+                MapBrowseAreaList(state.area, UiError.Kind.LoadAreaSegments, retry, listState) { area ->
+                    mapBrowseAreaRows(
+                        area.rows,
+                        area.capped,
+                        SegmentBrowseTexts.capped,
+                        SegmentBrowseTexts.noneHere,
+                        key = { it.row.key.value },
+                    ) { run ->
+                        val units = LocalUnitSystem.current
+                        BrowseRowItem(
+                            state,
+                            hover,
+                            run.row,
+                            SegmentBrowseTexts.line(run, units),
+                            SegmentBrowseTexts.awayParts(run.metersAway, units),
+                        )
+                    }
+                }
+            },
+            modifier = rowsModifier,
+        )
+    }
 }
 
 /**

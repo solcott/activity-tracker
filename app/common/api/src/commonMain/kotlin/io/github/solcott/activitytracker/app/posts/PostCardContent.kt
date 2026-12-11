@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.posts
 
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.activitylist.CardCount
+import io.github.solcott.activitytracker.app.segment.SiteKindTexts
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DayText
@@ -19,7 +20,7 @@ import io.github.solcott.activitytracker.lexicon.app.QuotedPostEmbed
 import io.github.solcott.activitytracker.lexicon.app.ReasonRepost
 import io.github.solcott.activitytracker.lexicon.app.RepostedPostView
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameVoteDirection
-import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.visibilityOrPublic
 import kotlin.time.Instant
 import kotlinx.collections.immutable.persistentListOf
@@ -79,11 +80,14 @@ class PostCardContent(val post: PostView, val isOwn: Boolean, val viewerDid: Str
     val proposal: PostEmbedView.Proposal?
         get() = post.embed as? PostEmbedView.Proposal
 
-    /** "Name for segment Dog Hill" or "Name for dive site Blue Hole", which opens that page; null without a proposal. */
+    /**
+     * "Name for segment Dog Hill" or "Name for dive site Blue Hole" (by its site's kind, [SiteKindTexts.proposalPlace]), which opens that
+     * page; null without a proposal.
+     */
     fun place(): AppText? {
         val proposal = proposal ?: return null
         return proposal.segment?.let { AppText.named("post_card_segment", AppText.written(it.name)) }
-            ?: (proposal.site?.name ?: proposal.diveSite?.name)?.let { AppText.named("post_card_dive_site", AppText.written(it)) }
+            ?: (proposal.site?.name ?: proposal.diveSite?.name)?.let { SiteKindTexts.proposalPlace(siteKindOf(proposal), it) }
             ?: AppText.written("")
     }
 
@@ -114,9 +118,14 @@ class PostCardContent(val post: PostView, val isOwn: Boolean, val viewerDid: Str
     /** What a screen reader says for the down vote. */
     fun voteDown(): AppText = AppText.named("segment_name_vote_down", AppText.written(proposal?.name.orEmpty()))
 
-    /** The sport whose icon marks the proposal's place (feed/feed-cards): its segment's, or diving for a dive site; null without one. */
+    /**
+     * The sport whose icon marks the proposal's place (feed/feed-cards): its segment's, or its site's kind's ([SiteKindTexts.icon]); null
+     * without one, or for a site of a kind this app doesn't know.
+     */
     val placeType: ActivityType?
-        get() = proposal?.let { p -> p.segment?.let { ActivityType(it.sport) } ?: (p.site ?: p.diveSite)?.let { ActivityType(Sport.DIVE) } }
+        get() = proposal?.let { p ->
+            p.segment?.let { ActivityType(it.sport) } ?: (p.site ?: p.diveSite)?.let { SiteKindTexts.icon(siteKindOf(p)) }
+        }
 
     /** The up vote's button: "Vote for", or "Voted for" once it's the viewer's (a tap then takes it back). */
     fun voteForLabel(): AppText = AppText.named(if (votedUp) "post_voted_for" else "post_vote_for")
@@ -263,3 +272,6 @@ class PostCardContent(val post: PostView, val isOwn: Boolean, val viewerDid: Str
             )
     }
 }
+
+/** The kind of [proposal]'s site: its brief site view's, or dive for the dive-named view of an AppView from before sites had kinds. */
+private fun siteKindOf(proposal: PostEmbedView.Proposal): String = proposal.site?.kind ?: SiteKind.DIVE

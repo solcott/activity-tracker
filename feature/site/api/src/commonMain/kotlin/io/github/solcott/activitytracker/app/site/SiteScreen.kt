@@ -12,8 +12,8 @@ import io.github.solcott.activitytracker.app.moderation.Revealed
 import io.github.solcott.activitytracker.app.names.PlaceNameFields
 import io.github.solcott.activitytracker.app.names.PlaceNameTexts
 import io.github.solcott.activitytracker.app.segment.PlaceSign
-import io.github.solcott.activitytracker.app.segment.PlaceSignLook
 import io.github.solcott.activitytracker.app.segment.SignFigure
+import io.github.solcott.activitytracker.app.segment.SiteKindTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.moderation.ModerationDecision
@@ -23,7 +23,6 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteConditions
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameAdoption
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameProposalView
-import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteRegularEntry
 import io.github.solcott.activitytracker.lexicon.app.SiteView
 import io.github.solcott.activitytracker.lexicon.app.currentName
@@ -94,8 +93,8 @@ data class SiteState(
      */
     fun sign(units: UnitSystem): PlaceSign? = site?.let {
         PlaceSign(
-            look = signLookOf(it.kind),
-            kicker = kickerOf(it.kind),
+            look = SiteKindTexts.look(it.kind),
+            kicker = SiteKindTexts.kind(it.kind),
             name = it.currentName,
             status = PlaceSign.statusMark(it.status),
             figures = SitePageTexts.signFigures(conditions, units).toImmutableList(),
@@ -177,17 +176,3 @@ sealed interface SiteEvent {
     /** Opens [strip], closing the one open, or closes it when it's the one open. */
     data class ToggleStrip(val strip: SiteStrip) : SiteEvent
 }
-
-/** The sign's look for a site of [kind] (sites/site-kinds): a dive site's for `dive` and for a kind this app doesn't know yet. */
-internal fun signLookOf(kind: String): PlaceSignLook =
-    when (kind) {
-        SiteKind.DIVE -> PlaceSignLook.Dive
-        else -> PlaceSignLook.Dive
-    }
-
-/** The sign's kicker naming a site of [kind]: "Dive site" for `dive` and for a kind this app doesn't know yet. */
-internal fun kickerOf(kind: String): AppText =
-    when (kind) {
-        SiteKind.DIVE -> AppText.named("dive_site_kind")
-        else -> AppText.named("dive_site_kind")
-    }

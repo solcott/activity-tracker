@@ -1,5 +1,9 @@
 package io.github.solcott.activitytracker.lexicon.app
 
+import io.github.solcott.activitytracker.lexicon.AtJson
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.JsonElement
+
 // Helpers beside the generated SiteKind constants (feed.defs#siteKind): what both the apps and the AppView read of each kind
 // (sites/site-kinds). The AppView's other settings for a kind (duplicates, activation, archiving, visits) are its own.
 
@@ -21,6 +25,17 @@ fun SiteKind.boundsOf(kind: String): SiteRadius = RADII[kind] ?: DIVE_RADIUS
 /** Whether this build knows [kind]: the AppView indexes and serves only sites of known kinds. */
 fun SiteKind.isKnown(kind: String?): Boolean = kind in RADII
 
+/** The kinds this build knows ([isKnown]), in the lexicon's order: the AppView gives each its settings. */
+val SiteKind.known: List<String>
+    get() = all.filter { it in RADII }
+
+/** The sport whose icon marks a site of [kind] in the apps: [Sport.DIVE] for a dive site; null for a kind this build doesn't know. */
+fun SiteKind.sportOf(kind: String?): String? =
+    when (kind) {
+        SiteKind.DIVE -> Sport.DIVE
+        else -> null
+    }
+
 /** [kind] as read from a record or view: absent means [SiteKind.DIVE], for a `feed.diveSite` or a handoff kept before sites had kinds. */
 fun SiteKind.of(kind: String?): String = kind ?: SiteKind.DIVE
 
@@ -41,6 +56,19 @@ fun DiveSiteRecord.asSite(): SiteRecord =
         attribution = attribution,
         derivedFrom = derivedFrom,
     )
+
+/**
+ * The `feed.diveSite` in [json] as a site of kind dive ([asSite]), or null when it doesn't decode: what a move writes (sites/site-moves),
+ * which leaves a dive site it can't read as it is.
+ */
+fun DiveSiteRecord.Companion.decodeAsSiteOrNull(json: JsonElement): SiteRecord? =
+    try {
+        AtJson.decodeFromJsonElement(DiveSiteRecord.serializer(), json).asSite()
+    } catch (_: SerializationException) {
+        null
+    } catch (_: IllegalArgumentException) {
+        null
+    }
 
 /** A site of kind dive as the `feed.diveSite` released apps read, every field kept. */
 fun SiteRecord.asDiveSite(): DiveSiteRecord =

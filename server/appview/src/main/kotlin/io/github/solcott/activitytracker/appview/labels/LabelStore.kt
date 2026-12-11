@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.appview.labels
 import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.LabelCursors
 import io.github.solcott.activitytracker.appview.db.Labels
+import io.github.solcott.activitytracker.appview.db.SiteMoves
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.rederiveGoalMarksLabelled
 import io.github.solcott.activitytracker.appview.segments.recomputeNamesLabelled
@@ -56,7 +57,7 @@ class LabelStore(
             recomputeTrailsLabelled(subjects)
             // And on an athlete or an activity, their board efforts (segments/BoardEfforts.kt).
             refreshBoardEffortsLabelled(subjects)
-            // And on an activity, which activity its athlete's met goals mark (goals/goal-met-marks).
+            // And on an activity or a goal, which activity its athlete's met goals mark (goals/goal-met-marks).
             rederiveGoalMarksLabelled(subjects, clock)
             LabelCursors.upsert {
                 it[src] = source
@@ -85,8 +86,16 @@ class LabelStore(
             }
 
     private fun store(label: Label) {
+        storeAt(label, label.uri, label.cid)
+        // A dive site its athlete moved to feed.site keeps its moderation (sites/generic-sites): a label on the old record's URI, from a
+        // report filed before the move, applies to the site at its new one, whatever its version there.
+        val moved = SiteMoves.select(SiteMoves.newUri).where { SiteMoves.oldUri eq label.uri }.singleOrNull()?.get(SiteMoves.newUri)
+        if (moved != null) storeAt(label, moved, cid = null)
+    }
+
+    private fun storeAt(label: Label, subject: String, cid: String?) {
         val cts = runCatching { label.cts.toEpochMilliseconds() }.getOrNull() ?: return
-        val key = Labels.src eq label.src and (Labels.uri eq label.uri) and (Labels.value eq label.value)
+        val key = Labels.src eq label.src and (Labels.uri eq subject) and (Labels.value eq label.value)
         val current = Labels.select(Labels.cts).where { key }.singleOrNull()?.get(Labels.cts)
         when {
             // An older label (replayed, or out of order) never undoes a newer one.
@@ -95,9 +104,9 @@ class LabelStore(
             else ->
                 Labels.upsert {
                     it[src] = label.src
-                    it[uri] = label.uri.take(URI_LENGTH)
+                    it[uri] = subject.take(URI_LENGTH)
                     it[value] = label.value.take(VALUE_LENGTH)
-                    it[cid] = label.cid?.take(CID_LENGTH)
+                    it[Labels.cid] = cid?.take(CID_LENGTH)
                     it[Labels.cts] = cts
                     it[exp] = runCatching { label.exp?.toEpochMilliseconds() }.getOrNull()
                     it[indexedAt] = clock.now().toEpochMilliseconds()
