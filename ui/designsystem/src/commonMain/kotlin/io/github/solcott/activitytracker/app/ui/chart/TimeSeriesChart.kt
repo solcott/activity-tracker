@@ -47,11 +47,12 @@ import kotlinx.collections.immutable.toImmutableList
  * [interactive] chart shows [markerLabel] for the nearest point, in a [ChartReadout] over the chart; one that isn't (a sparkline) leaves
  * every touch to what holds it. A line read with larger values lower (a pace, a dive's depth) is given negated, on an axis chosen inverted.
  * [fillAbove] fills from the line up to the top, as a dive's depth reads. [others] are more lines on the same scale, unfilled and in their
- * own colours (another tank, or a dive's ceiling under its depth). [events] mark moments with a labelled vertical line, like a gas switch,
- * and [warnings] mark them in the error colour, labelled along the bottom, like a dive computer's alert. Every line, its fill and the
- * backdrop break, drawing nothing, into a point that follows a gap in the samples ([SeriesPoint.gapBefore]). The backdrop, and the fill of
- * a line with gaps, are [AreaUnderlay]s drawn under Vico's layers, so they cost little more than the line itself. [lineBrush] and
- * [areaBrush] paint the line and its fill across the chart instead of the theme's colour, as an elevation profile is tinted by grade
+ * own colours (another tank, or a dive's ceiling under its depth), or dashed in ink where [dashedOthers] says (a goal's even pace). [rules]
+ * mark where the chart stands now with a quiet labelled line in ink (a goal's Today). [events] mark moments with a labelled vertical line,
+ * like a gas switch, and [warnings] mark them in the error colour, labelled along the bottom, like a dive computer's alert. Every line, its
+ * fill and the backdrop break, drawing nothing, into a point that follows a gap in the samples ([SeriesPoint.gapBefore]). The backdrop, and
+ * the fill of a line with gaps, are [AreaUnderlay]s drawn under Vico's layers, so they cost little more than the line itself. [lineBrush]
+ * and [areaBrush] paint the line and its fill across the chart instead of the theme's colour, as an elevation profile is tinted by grade
  * ([GradeBands]); a line with gaps keeps its plain fill. [spans] mark stretches of x along the bottom, a selected one shaded over the chart
  * ([SeriesSpan]), and [onScrub] is told the x of the point the readout marks, and null when it goes. [breaks] are faint hatched bands where
  * the line breaks, each labelled at the top, or one label for a cluster too close to label apart ([breakCluster] for its first and last
@@ -75,7 +76,9 @@ fun TimeSeriesChart(
     backdrop: ImmutableList<SeriesPoint>? = null,
     fillAbove: Boolean = false,
     others: ImmutableList<ImmutableList<SeriesPoint>> = persistentListOf(),
+    dashedOthers: ImmutableList<Boolean> = persistentListOf(),
     events: ImmutableList<SeriesLabel> = persistentListOf(),
+    rules: ImmutableList<SeriesLabel> = persistentListOf(),
     warnings: ImmutableList<SeriesLabel> = persistentListOf(),
     lineBrush: Brush? = null,
     areaBrush: Brush? = null,
@@ -89,6 +92,8 @@ fun TimeSeriesChart(
     if (points.size < 2) return
     val colors = chartColors(FILL_ALPHA)
     val extra = remember(others) { others.filter { it.size >= 2 } }
+    val extraDashed =
+        remember(others, dashedOthers) { others.indices.filter { others[it].size >= 2 }.map { dashedOthers.getOrElse(it) { false } } }
     val behind = backdrop?.takeIf { it.size >= 2 }
     val gaps = remember(points) { gapsIn(points) }
     // A line with gaps draws its fill apart, under the line, with no area across each gap.
@@ -118,7 +123,11 @@ fun TimeSeriesChart(
             if (separateFill) AreaUnderlay(points, minY, maxY, colors.area, fromTop = fillAbove, step = step) else null
         }
     val backdropUnder = behind?.let { rememberBackdrop(it, minY, maxY) }
-    val otherLines = rememberOtherLines(remember(extra) { extra.map(::gapsIn).toImmutableList() })
+    val otherLines =
+        rememberOtherLines(
+            remember(extra) { extra.map(::gapsIn).toImmutableList() },
+            remember(extraDashed) { extraDashed.toImmutableList() },
+        )
     val frame = remember { ChartFrame() }
     val currentLabel by rememberUpdatedState(markerLabel)
     val currentScrub by rememberUpdatedState(onScrub)
@@ -163,6 +172,8 @@ fun TimeSeriesChart(
     val labelsAbove = rememberDotLabels(dots)
     val eventLine = rememberLineComponent(Fill(MaterialTheme.colorScheme.tertiary), thickness = 1.dp)
     val eventMarks = remember(events, label, eventLine) { EventMarks(events.map { EventMark(it.x, it.text) }, eventLine, label) }
+    val ruleLine = rememberLineComponent(Fill(MaterialTheme.colorScheme.onSurfaceVariant), thickness = 1.dp)
+    val ruleMarks = remember(rules, label, ruleLine) { EventMarks(rules.map { EventMark(it.x, it.text) }, ruleLine, label) }
     val warningColor = MaterialTheme.colorScheme.error
     val warningLine = rememberLineComponent(Fill(warningColor), thickness = 1.dp)
     val warningLabel = rememberTextComponent(labelStyle.copy(color = warningColor))
@@ -207,6 +218,7 @@ fun TimeSeriesChart(
                     averageLine,
                     labelsAbove,
                     eventMarks,
+                    ruleMarks,
                     warningMarks,
                     frame,
                 ) {
@@ -221,6 +233,7 @@ fun TimeSeriesChart(
                         },
                         labelsAbove.takeIf { dots.any { dot -> dot.label != null } },
                         eventMarks.takeIf { events.isNotEmpty() },
+                        ruleMarks.takeIf { rules.isNotEmpty() },
                         warningMarks.takeIf { warnings.isNotEmpty() },
                         frame,
                     )
@@ -252,13 +265,18 @@ private fun linesModel(lines: List<List<SeriesPoint>>) = LineCartesianLayerModel
 
 /** More lines, one breaking at each of [gaps], unfilled, each in the next of the theme's other colours. */
 @Composable
-private fun rememberOtherLines(gaps: ImmutableList<ImmutableList<Double>>): List<LineCartesianLayer.Line> {
+private fun rememberOtherLines(gaps: ImmutableList<ImmutableList<Double>>, dashed: ImmutableList<Boolean>): List<LineCartesianLayer.Line> {
     val palette = listOf(MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.secondary, MaterialTheme.colorScheme.error)
-    return remember(gaps, palette) {
+    val ink = MaterialTheme.colorScheme.onSurfaceVariant
+    return remember(gaps, dashed, palette, ink) {
+        var tone = 0
         gaps.mapIndexed { i, at ->
+            val isDashed = dashed.getOrElse(i) { false }
             LineCartesianLayer.Line(
-                fill = LineCartesianLayer.LineFill.single(Fill(palette[i % palette.size])),
-                stroke = LineCartesianLayer.LineStroke.Continuous(thickness = 1.5.dp, cap = StrokeCap.Round),
+                fill = LineCartesianLayer.LineFill.single(Fill(if (isDashed) ink else palette[tone++ % palette.size])),
+                stroke =
+                    if (isDashed) LineCartesianLayer.LineStroke.Dashed(thickness = 1.dp, dashLength = 4.dp, gapLength = 3.dp)
+                    else LineCartesianLayer.LineStroke.Continuous(thickness = 1.5.dp, cap = StrokeCap.Round),
                 pointConnector =
                     if (at.isEmpty()) LineCartesianLayer.PointConnector.Sharp
                     else GapConnector(LineCartesianLayer.PointConnector.Sharp, at),

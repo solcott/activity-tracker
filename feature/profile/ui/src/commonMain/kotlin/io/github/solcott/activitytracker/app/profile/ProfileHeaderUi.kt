@@ -81,6 +81,13 @@ internal fun ProfileHeader(state: ProfileState, retry: () -> Unit, modifier: Mod
         state.bio?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
         Sports(state.sports.toImmutableList(), onAdd = { state.eventSink(ProfileEvent.EditProfile) }.takeIf { state.offersAddSports })
         Counts(state.counts.toImmutableList(), state.eventSink)
+        if (state.goals.showsAny) {
+            ProfileGoalsCard(
+                state.goals,
+                onAll = { state.eventSink(ProfileEvent.OpenGoals) },
+                onGoal = { state.eventSink(ProfileEvent.OpenGoal(it)) },
+            )
+        }
         ProfileActionsRow(state)
         About(state)
     }

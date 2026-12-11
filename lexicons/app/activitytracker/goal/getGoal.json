@@ -1,0 +1,33 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.goal.getGoal",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "One goal the viewer may see, with its history counted for the viewer: a repeating goal's past periods, newest first, and its summary; a one-span or event goal's running total by day. Requires auth.",
+      "parameters": {
+        "type": "params",
+        "required": ["uri"],
+        "properties": {
+          "uri": { "type": "string", "format": "at-uri" },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 104, "default": 12, "description": "Past periods to serve." },
+          "today": { "type": "string", "maxLength": 10, "description": "The viewer's current date (YYYY-MM-DD). Ignored unless within a day of the AppView's current date in UTC." }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["goal", "periods"],
+          "properties": {
+            "goal": { "type": "ref", "ref": "app.activitytracker.goal.defs#goalView" },
+            "periods": { "type": "array", "items": { "type": "ref", "ref": "app.activitytracker.goal.defs#periodView" } },
+            "summary": { "type": "ref", "ref": "app.activitytracker.goal.defs#historySummary" },
+            "series": { "type": "array", "items": { "type": "ref", "ref": "app.activitytracker.goal.defs#dayValue" } }
+          }
+        }
+      },
+      "errors": [{ "name": "NotFound", "description": "No such goal, or the viewer may not see it." }]
+    }
+  }
+}

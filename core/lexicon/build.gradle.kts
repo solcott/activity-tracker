@@ -78,6 +78,8 @@ kotlin {
         commonMain.dependencies {
             // @Immutable on the view models the UI renders. Annotation-only, so harmless on the AppView classpath.
             api(libs.compose.runtime.annotation)
+            // Goal periods (app/Goals.kt): calendar weeks, months and years, which the AppView and clients must agree on.
+            api(libs.kotlinx.datetime)
             api(libs.kotlinx.serialization.json)
         }
         // The drift check (LexiconMirrorTest, dev/lexicon-mirror) compares the lexicons with this module's types.

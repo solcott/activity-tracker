@@ -1,0 +1,29 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.goal.getGoals",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "An athlete's goals the viewer may see, each with its current period counted for the viewer: active and upcoming first by start, then paused, then (when asked) ended, newest first. Requires auth.",
+      "parameters": {
+        "type": "params",
+        "required": ["actor"],
+        "properties": {
+          "actor": { "type": "string", "format": "at-identifier" },
+          "includeEnded": { "type": "boolean", "default": false },
+          "today": { "type": "string", "maxLength": 10, "description": "The viewer's current date (YYYY-MM-DD). Ignored unless within a day of the AppView's current date in UTC." }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["goals"],
+          "properties": {
+            "goals": { "type": "array", "maxLength": 200, "items": { "type": "ref", "ref": "app.activitytracker.goal.defs#goalView" } }
+          }
+        }
+      }
+    }
+  }
+}

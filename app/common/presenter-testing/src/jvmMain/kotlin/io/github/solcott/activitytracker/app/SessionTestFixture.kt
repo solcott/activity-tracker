@@ -42,6 +42,7 @@ import io.github.solcott.activitytracker.data.feedstate.LocalLikes
 import io.github.solcott.activitytracker.data.gear.GearCollections
 import io.github.solcott.activitytracker.data.gear.GearDefaults
 import io.github.solcott.activitytracker.data.gear.GearRepository
+import io.github.solcott.activitytracker.data.goals.GoalRepository
 import io.github.solcott.activitytracker.data.importsave.ImportSaveStore
 import io.github.solcott.activitytracker.data.importsave.ImportSaves
 import io.github.solcott.activitytracker.data.importsave.KeepNothing
@@ -76,7 +77,11 @@ import io.github.solcott.activitytracker.lexicon.app.GetActorGear
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivitiesByStart
 import io.github.solcott.activitytracker.lexicon.app.GetGear
 import io.github.solcott.activitytracker.lexicon.app.GetGearActivities
+import io.github.solcott.activitytracker.lexicon.app.GetGoal
+import io.github.solcott.activitytracker.lexicon.app.GetGoalHistoryPreview
+import io.github.solcott.activitytracker.lexicon.app.GetGoals
 import io.github.solcott.activitytracker.lexicon.app.GetImportBatch
+import io.github.solcott.activitytracker.lexicon.app.GoalView
 import io.github.solcott.activitytracker.lexicon.app.InviteView
 import io.github.solcott.activitytracker.lexicon.app.InviteeView
 import io.github.solcott.activitytracker.lexicon.app.Visibility
@@ -244,6 +249,18 @@ class SessionTestFixture {
     var gearActivities: List<ActivityView> = emptyList()
     /** The athlete's `gear.collection` records in `self`, by rkey. */
     val gearCollections = mutableMapOf<String, JsonObject>()
+
+    /** The goals the AppView serves for `getGoals`, whoever's (goals/goals-page). */
+    val servedGoals = mutableListOf<GoalView>()
+
+    /** A goal's history for `getGoal`, by URI; a goal of [servedGoals] with none is served with no history. */
+    val goalHistories = mutableMapOf<String, GetGoal.Output>()
+
+    /** What `getGoalHistoryPreview` serves, oldest first. */
+    var goalHistoryPreview: List<Int> = emptyList()
+
+    /** The `getGoals` requests the AppView answered, by actor. */
+    val goalRequests = mutableListOf<String>()
 
     /** The athlete's `gear.autoAssign` record in `self`, as JSON; null for none. */
     var gearAutoAssign: String? = null
@@ -422,6 +439,31 @@ class SessionTestFixture {
                         if (output == null) respond("""{"error":"NotFound"}""", HttpStatusCode.BadRequest, json)
                         else respond(AtJson.encodeToString(GetGear.Output.serializer(), output), headers = json)
                     }
+
+                    "/xrpc/${Nsid.GOAL_GET_GOALS}" -> {
+                        val actor = request.url.parameters["actor"].orEmpty()
+                        goalRequests += actor
+                        val goals = servedGoals.filter { it.uri.authority == actor }
+                        respond(AtJson.encodeToString(GetGoals.Output.serializer(), GetGoals.Output(goals)), headers = json)
+                    }
+
+                    "/xrpc/${Nsid.GOAL_GET_GOAL}" -> {
+                        val uri = request.url.parameters["uri"].orEmpty()
+                        val output =
+                            goalHistories[uri]
+                                ?: servedGoals.firstOrNull { it.uri.value == uri }?.let { GetGoal.Output(it, periods = emptyList()) }
+                        if (output == null) respond("""{"error":"NotFound"}""", HttpStatusCode.BadRequest, json)
+                        else respond(AtJson.encodeToString(GetGoal.Output.serializer(), output), headers = json)
+                    }
+
+                    "/xrpc/${Nsid.GOAL_GET_GOAL_HISTORY_PREVIEW}" ->
+                        respond(
+                            AtJson.encodeToString(
+                                GetGoalHistoryPreview.Output.serializer(),
+                                GetGoalHistoryPreview.Output(goalHistoryPreview),
+                            ),
+                            headers = json,
+                        )
 
                     "/xrpc/${Nsid.GEAR_GET_ACTOR_GEAR}" -> {
                         val items = actorGear
@@ -853,6 +895,8 @@ class SessionTestFixture {
         val clubModeration: ClubModerationRepository,
         /** Whether Alice shares her Public activities with other apps (feed/formy-mirror), over [sharePrefs]. */
         val sharePrefs: SharePrefsRepository,
+        /** Alice's goals (goals/goals-page), over [servedGoals] and the outbox's goal saves. */
+        val goals: GoalRepository,
     ) {
 
         /** The gear picker's producer, as Metro injects it into the record, manual entry, import and edit presenters. */
@@ -981,6 +1025,7 @@ class SessionTestFixture {
             FollowRequestsRepository(clients, zones.writer, Clock.System),
             testClubModerationRepository(session, http, sessions = clubSessions, clubs = clubs),
             SharePrefsRepository(clients, Clock.System, zones.selfRecords, zones.formy),
+            GoalRepository(clients, Clock.System, zones.goalSaves),
         )
     }
 

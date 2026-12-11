@@ -25,6 +25,7 @@ import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.gear.GearCollections
 import io.github.solcott.activitytracker.data.gear.GearDefaults
 import io.github.solcott.activitytracker.data.gear.GearSaves
+import io.github.solcott.activitytracker.data.goals.GoalSaves
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.profile.ProfileSaves
 import io.github.solcott.activitytracker.data.profile.ProfileTrainingVisibility
@@ -57,6 +58,9 @@ class TestZones(private val db: AppDatabase, private val clients: SessionClients
 
     /** Gear saves and deletes over [feed], which [outbox] then runs. */
     fun gearSaves(feed: FeedRepository): GearSaves = GearSaves(db, clients, feed.state, Clock.System).also { kinds += it }
+
+    /** Goal saves (goals/goal-records), which [outbox] then runs. */
+    val goalSaves: GoalSaves by lazy { GoalSaves(db, clients, Clock.System).also { kinds += it } }
 
     /** Gear defaults and links, whose changes [outbox] runs. */
     /** Saves of the one-record settings in `self`, which [outbox] runs. */

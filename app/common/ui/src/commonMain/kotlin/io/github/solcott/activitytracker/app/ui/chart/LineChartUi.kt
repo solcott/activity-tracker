@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.app.chart.ChartMark
 import io.github.solcott.activitytracker.app.chart.ChartTick
 import io.github.solcott.activitytracker.app.chart.LineChart
 import io.github.solcott.activitytracker.app.chart.LinePoint
@@ -51,8 +52,10 @@ fun LineChartUi(
             if (!preview && interactive) value = chart.readouts.map { it.load(zone, format) }
         }
     val dots = dots(chart)
-    val events = marks(chart, warning = false)
-    val warnings = marks(chart, warning = true)
+    val events = marks(chart) { !it.warning && !it.rule }
+    val warnings = marks(chart) { it.warning }
+    val rules = marks(chart) { it.rule && !it.warning }
+    val dashed = remember(chart) { chart.others.map { it.dashed }.toImmutableList() }
     val others = remember(chart) { chart.others.map { it.points.toSeries() }.toImmutableList() }
     val backdrop = remember(chart) { chart.backdrop.takeIf { it.isNotEmpty() }?.toSeries() }
     val tinted = chart.bands.isNotEmpty()
@@ -83,7 +86,9 @@ fun LineChartUi(
         backdrop = backdrop,
         fillAbove = chart.fillAbove,
         others = others,
+        dashedOthers = dashed,
         events = events,
+        rules = rules,
         warnings = warnings,
         lineBrush = line,
         areaBrush = area,
@@ -153,10 +158,10 @@ private fun dots(chart: LineChart): ImmutableList<SeriesDot> {
 
 /** [chart]'s marks, its warnings or the rest, with their labels read. */
 @Composable
-private fun marks(chart: LineChart, warning: Boolean): ImmutableList<SeriesLabel> {
-    val marks = chart.marks.filter { it.warning == warning }
+private fun marks(chart: LineChart, which: (ChartMark) -> Boolean): ImmutableList<SeriesLabel> {
+    val marks = chart.marks.filter(which)
     val texts = marks.map { it.label.string() }
-    return remember(chart, warning, texts) { marks.mapIndexed { i, mark -> SeriesLabel(mark.x, 0.0, texts[i]) }.toImmutableList() }
+    return remember(chart, texts) { marks.mapIndexed { i, mark -> SeriesLabel(mark.x, 0.0, texts[i]) }.toImmutableList() }
 }
 
 private fun List<LinePoint>.toSeries(): ImmutableList<SeriesPoint> = map { SeriesPoint(it.x, it.y, it.gapBefore) }.toImmutableList()

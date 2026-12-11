@@ -47,6 +47,8 @@ import io.github.solcott.activitytracker.appview.db.FormyActivities
 import io.github.solcott.activitytracker.appview.db.FormyCoreDeletes
 import io.github.solcott.activitytracker.appview.db.GearItems
 import io.github.solcott.activitytracker.appview.db.GearMountRows
+import io.github.solcott.activitytracker.appview.db.GoalPauseNotes
+import io.github.solcott.activitytracker.appview.db.Goals
 import io.github.solcott.activitytracker.appview.db.IngestFailures
 import io.github.solcott.activitytracker.appview.db.Likes
 import io.github.solcott.activitytracker.appview.db.Mutes
@@ -523,7 +525,8 @@ class Indexer(
             Nsid.FEED_ACTIVITY,
             Nsid.FEED_ACTIVITY_ZONES,
             Nsid.FEED_POST,
-            Nsid.GEAR_ITEM -> {
+            Nsid.GEAR_ITEM,
+            Nsid.GOAL_GOAL -> {
                 upsertPlaced(collection, author, uri, cid, json, placement, now)
             }
 
@@ -618,6 +621,9 @@ class Indexer(
             }
 
             // Private, so from the self space only (spaceCollections); the firehose never delivers it (indexedCollections).
+            // From self only (spaceCollections).
+            Nsid.GOAL_PAUSE_NOTE -> upsertPauseNote(author, uri, json, placement, now)
+
             Nsid.FEED_ACTIVITY_INVITE -> {
                 if (placement.origin != Origins.REPO)
                     upsertInvite(AtJson.decodeFromJsonElement(ActivityInviteRecord.serializer(), json), author, uri, now)
@@ -676,7 +682,8 @@ class Indexer(
             Nsid.FEED_ACTIVITY,
             Nsid.FEED_ACTIVITY_ZONES,
             Nsid.FEED_POST,
-            Nsid.GEAR_ITEM -> {
+            Nsid.GEAR_ITEM,
+            Nsid.GOAL_GOAL -> {
                 RecordShadows.deleteWhere { (RecordShadows.uri eq uri.value) and (origin eq placement.origin) }
                 if (heldCopy(collection, uri)?.origin != placement.origin) return
                 when (collection) {
@@ -687,6 +694,7 @@ class Indexer(
                         ActivityGear.deleteWhere { (activityUri eq uri.value) and (listedIn eq ActivityGear.SOURCE_RECORD) }
                     }
                     Nsid.GEAR_ITEM -> deleteHeldGear(uri)
+                    Nsid.GOAL_GOAL -> deleteHeldGoal(uri)
                     Nsid.FEED_POST -> Posts.deleteWhere { (Posts.uri eq uri.value) and (Posts.origin eq placement.origin) }
                     else -> ActivityZones.deleteWhere { ActivityZones.uri eq uri.value }
                 }
@@ -868,7 +876,14 @@ class Indexer(
         private val INACTIVE = setOf("takendown", "suspended", "deactivated")
 
         private val TIER_COLLECTIONS =
-            setOf(Nsid.FEED_ACTIVITY, Nsid.FEED_ACTIVITY_DETAILS, Nsid.FEED_ACTIVITY_STREAMS, Nsid.FEED_ACTIVITY_ZONES, Nsid.GEAR_ITEM)
+            setOf(
+                Nsid.FEED_ACTIVITY,
+                Nsid.FEED_ACTIVITY_DETAILS,
+                Nsid.FEED_ACTIVITY_STREAMS,
+                Nsid.FEED_ACTIVITY_ZONES,
+                Nsid.GEAR_ITEM,
+                Nsid.GOAL_GOAL,
+            )
 
         /**
          * Tables whose rows go with their author's account ([deleteActor]) and, when they have an [HeldRows.origin], with the space they
@@ -889,6 +904,9 @@ class Indexer(
                 HeldRows(ActivityGear, ActivityGear.authorDid, ActivityGear.origin),
                 // Placed by origin like activities, so deleted by record through deleteRecord's placed branch.
                 HeldRows(Posts, Posts.authorDid, Posts.origin),
+                // Goals are placed by origin like gear items; their pause notes come from self only (goals/goal-pauses).
+                HeldRows(Goals, Goals.authorDid, Goals.origin),
+                HeldRows(GoalPauseNotes, GoalPauseNotes.authorDid, GoalPauseNotes.origin, Nsid.GOAL_PAUSE_NOTE, GoalPauseNotes.uri),
             )
 
         /**
@@ -999,7 +1017,7 @@ class Indexer(
          * `self`.
          */
         private val SEGMENT_COLLECTIONS = setOf(Nsid.FEED_SEGMENT_TRACK) + SELF_PREFS.map { it.collection }
-        private val SELF_COLLECTIONS = TIER_COLLECTIONS + SEGMENT_COLLECTIONS + Nsid.FEED_ACTIVITY_INVITE
+        private val SELF_COLLECTIONS = TIER_COLLECTIONS + SEGMENT_COLLECTIONS + Nsid.FEED_ACTIVITY_INVITE + Nsid.GOAL_PAUSE_NOTE
 
         /**
          * What the AppView indexes from the athlete space with key [skey]: likes, comments, comment hides, reposts, blocks, mutes and

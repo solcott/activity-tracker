@@ -1,0 +1,198 @@
+package io.github.solcott.activitytracker.data.goals
+
+import io.github.solcott.activitytracker.data.FakeAthletePds
+import io.github.solcott.activitytracker.lexicon.AtJson
+import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.Cid
+import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.GetGoals
+import io.github.solcott.activitytracker.lexicon.app.GoalEvent
+import io.github.solcott.activitytracker.lexicon.app.GoalEvery
+import io.github.solcott.activitytracker.lexicon.app.GoalKind
+import io.github.solcott.activitytracker.lexicon.app.GoalMeasure
+import io.github.solcott.activitytracker.lexicon.app.GoalPause
+import io.github.solcott.activitytracker.lexicon.app.GoalRecord
+import io.github.solcott.activitytracker.lexicon.app.GoalState
+import io.github.solcott.activitytracker.lexicon.app.GoalTarget
+import io.github.solcott.activitytracker.lexicon.app.GoalView
+import io.github.solcott.activitytracker.lexicon.app.PauseNoteRecord
+import io.github.solcott.activitytracker.lexicon.app.Visibility
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
+import kotlinx.serialization.json.JsonObject
+
+/**
+ * The athlete's goals (goals/goal-records, goals/goal-pauses): written through the outbox where their visibility says, read from the
+ * AppView.
+ */
+class GoalRepositoryTest {
+    private val pds = FakeAthletePds()
+    private val created = Instant.parse("2026-11-01T12:00:00Z")
+    private val weekly =
+        GoalRecord(
+            kind = GoalKind.VOLUME,
+            createdAt = created,
+            name = "Run 40 km a week",
+            sports = listOf("run"),
+            measure = GoalMeasure.DISTANCE,
+            every = GoalEvery.WEEK,
+            start = "2026-11-02",
+            targets = listOf(GoalTarget(from = "2026-11-02", value = 40_000)),
+        )
+    private val rkey = "3kweekly"
+    private val uri = AtUri("at://${pds.did.value}/${Nsid.GOAL_GOAL}/$rkey")
+
+    private lateinit var session: FakeAthletePds.Session
+
+    private suspend fun goals(): GoalRepository {
+        session = pds.session()
+        return GoalRepository(session.clients, Clock.System, session.goalSaves)
+    }
+
+    /** Sends every queued write, asserting none is left. */
+    private suspend fun send() = assertEquals(0, session.outbox.drain())
+
+    private fun store(place: String, record: GoalRecord = weekly) {
+        pds.stored.getOrPut(place) { mutableMapOf() }["${Nsid.GOAL_GOAL}/$rkey"] =
+            AtJson.encodeToJsonElement(GoalRecord.serializer(), record) as JsonObject
+    }
+
+    private fun storedAt(place: String): GoalRecord? =
+        pds.stored[place]?.get("${Nsid.GOAL_GOAL}/$rkey")?.let { AtJson.decodeFromJsonElement(GoalRecord.serializer(), it) }
+
+    private fun view(visibility: String, record: GoalRecord = weekly) =
+        GoalView(uri = uri, cid = Cid("bafygoal"), record = record, state = GoalState.ACTIVE, visibility = visibility)
+
+    /** The AppView serves [views] for any `getGoals`. */
+    private fun serve(vararg views: GoalView) {
+        pds.appViewAnswers[GetGoals.NSID] = AtJson.encodeToString(GetGoals.Output.serializer(), GetGoals.Output(views.toList()))
+    }
+
+    @Test
+    fun aNewGoalStartsInOnlyMe() = runTest {
+        val added = goals().add(weekly)
+        send()
+
+        assertEquals(setOf(Visibility.SELF), pds.placesOf(Nsid.GOAL_GOAL, added.rkey!!))
+    }
+
+    @Test
+    fun aPublicGoalGoesInTheRepo() = runTest {
+        val added = goals().add(weekly, Visibility.PUBLIC)
+        send()
+
+        assertEquals(setOf(pds.repo), pds.placesOf(Nsid.GOAL_GOAL, added.rkey!!))
+    }
+
+    @Test
+    fun widenToFollowersMovesUnderTheSameRkey() = runTest {
+        store(Visibility.SELF)
+        goals().setVisibility(view(Visibility.SELF), Visibility.FOLLOWERS)
+        send()
+
+        assertEquals(setOf(Visibility.FOLLOWERS), pds.placesOf(Nsid.GOAL_GOAL, rkey))
+        assertEquals(weekly, storedAt(Visibility.FOLLOWERS))
+    }
+
+    @Test
+    fun aMoveWhoseDeleteFailsLeavesItAtTheNarrowerThenFinishes() = runTest {
+        store(Visibility.SELF)
+        val repository = goals()
+        repository.setVisibility(view(Visibility.SELF), Visibility.PUBLIC)
+        pds.failSpaceDeletes = true
+
+        assertEquals(1, session.outbox.drain())
+        // Written to its new place, still in Only me: never readable wider than the narrower copy says until the move ends.
+        assertEquals(setOf(pds.repo, Visibility.SELF), pds.placesOf(Nsid.GOAL_GOAL, rkey))
+
+        pds.failSpaceDeletes = false
+        send()
+        assertEquals(setOf(pds.repo), pds.placesOf(Nsid.GOAL_GOAL, rkey))
+    }
+
+    @Test
+    fun aSkipIsAppliedToTheGoalAsStored() = runTest {
+        // Another device paused it meanwhile: the skip keeps that pause.
+        store(Visibility.SELF, weekly.copy(pauses = listOf(GoalPause(from = "2026-12-20"))))
+        goals().skip(view(Visibility.SELF), period = LocalDate(2026, 12, 7))
+        send()
+
+        val stored = storedAt(Visibility.SELF)!!
+        assertEquals(listOf("2026-12-07"), stored.skips)
+        assertEquals(listOf(GoalPause(from = "2026-12-20")), stored.pauses)
+    }
+
+    @Test
+    fun pausingSeveralGoalsWritesTheNoteToSelfAndSkipsEvents() = runTest {
+        store(Visibility.FOLLOWERS)
+        val race =
+            GoalRecord(kind = GoalKind.EVENT, createdAt = created, name = "Salt Lake Marathon", event = GoalEvent(date = "2027-05-03"))
+        val raceView =
+            GoalView(uri = AtUri("at://${pds.did.value}/${Nsid.GOAL_GOAL}/3krace"), cid = Cid("b"), record = race, state = GoalState.ACTIVE)
+        goals().pause(listOf(view(Visibility.FOLLOWERS), raceView), LocalDate(2026, 12, 10), LocalDate(2027, 1, 4), " Shoulder ")
+        send()
+
+        assertEquals(listOf(GoalPause(from = "2026-12-10", until = "2027-01-04")), storedAt(Visibility.FOLLOWERS)!!.pauses)
+        val note = pds.stored.getValue(Visibility.SELF).getValue("${Nsid.GOAL_PAUSE_NOTE}/$rkey")
+        assertEquals("Shoulder", AtJson.decodeFromJsonElement(PauseNoteRecord.serializer(), note).note)
+        // The note is never stored where the goal is.
+        assertTrue(pds.stored.getValue(Visibility.FOLLOWERS).keys.none { it.startsWith(Nsid.GOAL_PAUSE_NOTE) })
+        assertTrue(pds.placesOf(Nsid.GOAL_GOAL, "3krace").isEmpty())
+    }
+
+    @Test
+    fun resumingDropsTheNote() = runTest {
+        store(Visibility.SELF, weekly.copy(pauses = listOf(GoalPause(from = "2026-12-01"))))
+        val repository = goals()
+        repository.pause(listOf(view(Visibility.SELF)), LocalDate(2026, 12, 1), note = "Shoulder")
+        send()
+        repository.resume(view(Visibility.SELF), LocalDate(2026, 12, 10))
+        send()
+
+        assertEquals(listOf(GoalPause(from = "2026-12-01", until = "2026-12-10")), storedAt(Visibility.SELF)!!.pauses)
+        assertNull(pds.stored.getValue(Visibility.SELF)["${Nsid.GOAL_PAUSE_NOTE}/$rkey"])
+    }
+
+    @Test
+    fun deleteRemovesTheGoalAndItsNote() = runTest {
+        store(pds.repo)
+        pds.stored.getOrPut(Visibility.SELF) { mutableMapOf() }["${Nsid.GOAL_PAUSE_NOTE}/$rkey"] =
+            AtJson.encodeToJsonElement(PauseNoteRecord.serializer(), PauseNoteRecord(note = "x", from = "2026-12-01", createdAt = created))
+                as JsonObject
+        goals().delete(view(Visibility.PUBLIC))
+        send()
+
+        assertTrue(pds.placesOf(Nsid.GOAL_GOAL, rkey).isEmpty())
+        assertTrue(pds.placesOf(Nsid.GOAL_PAUSE_NOTE, rkey).isEmpty())
+    }
+
+    @Test
+    fun ownReadsShowQueuedChangesUntilSent() = runTest {
+        serve(view(Visibility.SELF))
+        val repository = goals()
+        repository.end(view(Visibility.SELF))
+        val added = repository.add(weekly.copy(name = "Ride 600 km in December"), Visibility.FOLLOWERS)
+
+        val shown = repository.goals(pds.did.value, includeEnded = true)
+        assertEquals(listOf(added, uri), shown.map { it.uri })
+        assertEquals(GoalState.ENDED, shown.last().state)
+        assertEquals(Visibility.FOLLOWERS, shown.first().visibility)
+        // Without ended ones, the ended goal leaves the list at once.
+        assertEquals(listOf(added), repository.goals(pds.did.value).map { it.uri })
+    }
+
+    @Test
+    fun someoneElsesGoalsAreAsServed() = runTest {
+        val repository = goals()
+        repository.delete(view(Visibility.SELF))
+        serve(view(Visibility.FOLLOWERS))
+
+        assertEquals(1, repository.goals("did:plc:bob").size)
+    }
+}

@@ -25,12 +25,15 @@ import kotlinx.collections.immutable.toImmutableList
 
 /**
  * Another line on a [LineChart], on its scale and unfilled: a left/right pair's right leg, another tank, a dive's ceiling. [tone] picks its
- * colour from the chart's other colours, in order.
+ * colour from the chart's other colours, in order; a [dashed] one is a reference in ink instead (a goal's even pace), never a series.
  */
-@Immutable data class ChartLine(val points: ImmutableList<LinePoint>, val tone: Int = 0)
+@Immutable data class ChartLine(val points: ImmutableList<LinePoint>, val tone: Int = 0, val dashed: Boolean = false)
 
-/** A moment on a [LineChart]: a vertical line at [x] with its [label] (a gas switch), in the error colour when it's a [warning]. */
-@Immutable data class ChartMark(val x: Double, val label: AppText, val warning: Boolean = false)
+/**
+ * A moment on a [LineChart]: a vertical line at [x] with its [label] (a gas switch), in the error colour when it's a [warning], or a quiet
+ * [rule] in ink where the chart stands now (a goal's Today).
+ */
+@Immutable data class ChartMark(val x: Double, val label: AppText, val warning: Boolean = false, val rule: Boolean = false)
 
 /**
  * A stretch of a [LineChart]'s x, from [from] to [to], marked along its bottom in the colour of its [rating] (null unrated;
@@ -92,6 +95,10 @@ class LineChart(
     val spans: ImmutableList<ChartSpan> = persistentListOf(),
     val breaks: ImmutableList<ChartBreakMark> = persistentListOf(),
 ) {
+    /** [description], for Swift: Swift export leaves out a member named `description`, so `chart.description` there is the object's own. */
+    val spoken: AppText
+        get() = description
+
     init {
         require(points.size >= 2) { "a line needs two points" }
         require(readouts.size == points.size) { "one readout per point" }

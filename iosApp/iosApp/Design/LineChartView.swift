@@ -120,7 +120,7 @@ struct LineChartView: View, Equatable {
         }
         .frame(height: height)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(chart.description))
+        .accessibilityLabel(Text(chart.spoken))
     }
 
     private var shape: InterpolationMethod { chart.steps ? .stepEnd : .linear }
@@ -209,7 +209,7 @@ struct LineChartView: View, Equatable {
         }
     }
 
-    /// The other lines on the same scale, each in its colour.
+    /// The other lines on the same scale, each in its colour, or dashed in ink for a reference line (a goal's even pace).
     @ChartContentBuilder
     private func otherLineMarks() -> some ChartContent {
         let others: [ChartLine] = (0..<chart.otherCount).map { chart.otherAt(index: $0) }
@@ -220,8 +220,12 @@ struct LineChartView: View, Equatable {
 
     @ChartContentBuilder
     private func otherLineMarks(_ other: ChartLine, line: Int) -> some ChartContent {
-        let color: Color = ChartOtherColors.color(Int(other.tone))
-        let shape = self.shape
+        let color: Color = other.dashed ? Color(.secondaryLabel) : ChartOtherColors.color(Int(other.tone))
+        let stroke =
+            other.dashed
+            ? StrokeStyle(lineWidth: 1, lineCap: .butt, dash: [4, 3])
+            : StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round)
+        let shape = other.dashed ? InterpolationMethod.linear : self.shape
         let pieces: [[LinePoint]] = ChartPieces.of(other.points.elements(as: LinePoint.self))
         ForEach(Array(pieces.enumerated()), id: \.offset) { index, piece in
             let series = "other \(line) \(index)"
@@ -229,17 +233,18 @@ struct LineChartView: View, Equatable {
                 LineMark(x: .value("x", point.x), y: .value("y", point.y), series: .value("piece", series))
                     .interpolationMethod(shape)
                     .foregroundStyle(color)
-                    .lineStyle(StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
+                    .lineStyle(stroke)
             }
         }
     }
 
-    /// Each marked moment, labelled beside its line inside the plot: a switch at the top, a warning in red at the bottom.
+    /// Each marked moment, labelled beside its line inside the plot: a switch at the top, a warning in red at the bottom, a rule (a goal's
+    /// Today) in ink at the top.
     @ChartContentBuilder
     private func momentMarks() -> some ChartContent {
         let marks: [ChartMark] = (0..<chart.markCount).map { chart.markAt(index: $0) }
         ForEach(Array(marks.enumerated()), id: \.offset) { _, mark in
-            let color: Color = mark.warning ? Color.error : Color(.systemTeal)
+            let color: Color = mark.warning ? Color.error : mark.rule ? Color(.secondaryLabel) : Color(.systemTeal)
             let alignment: Alignment = mark.warning ? .bottom : .top
             RuleMark(x: .value("x", mark.x))
                 .foregroundStyle(color)

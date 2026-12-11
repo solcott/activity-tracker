@@ -224,6 +224,15 @@ data class UiError(val kind: Kind, val reason: DataError? = null) {
         SaveGearCollection,
         DeleteGearCollection,
 
+        /** An athlete's Goals page (goals/goals-page). */
+        LoadGoals,
+
+        /** One goal's page, or the goal the form changes. */
+        LoadGoal,
+
+        /** A goal couldn't be added, changed, skipped, paused or ended. */
+        SaveGoal,
+
         /** A mount, unmount or replace couldn't be saved (gear/gear-components). */
         SaveMount,
 

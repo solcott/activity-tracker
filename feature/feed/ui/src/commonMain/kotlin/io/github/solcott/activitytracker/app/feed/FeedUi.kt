@@ -238,6 +238,7 @@ private fun Timeline(
                     showProgress = showRefreshProgress,
                 )
             }
+            goalTiles(state)
             state.error?.let { item { ErrorText(it) } }
             if (state.askSegments) item { SegmentsPrompt(state) }
             if (state.askGroups) item { GroupsPrompt(state) }
@@ -390,5 +391,17 @@ private fun TimelineCard(state: FeedState, item: TimelineItem) {
                 reason = item.reason,
             )
         is TimelineItem.Unknown -> Unit
+    }
+}
+
+/** The athlete's goal tiles at the head of their Following feed, when they have goals in progress. */
+private fun LazyListScope.goalTiles(state: FeedState) {
+    if (!state.goals.showsAny) return
+    item(key = "goals") {
+        FeedGoalTiles(
+            state.goals,
+            onAll = { state.eventSink(FeedEvent.OpenGoals) },
+            onGoal = { state.eventSink(FeedEvent.OpenGoal(it)) },
+        )
     }
 }

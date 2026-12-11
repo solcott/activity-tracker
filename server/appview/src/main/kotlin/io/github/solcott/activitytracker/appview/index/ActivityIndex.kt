@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.appview.db.ActivityMediaBlobs
 import io.github.solcott.activitytracker.appview.db.ActivityMembers
 import io.github.solcott.activitytracker.appview.db.ActivityZones
 import io.github.solcott.activitytracker.appview.db.GearItems
+import io.github.solcott.activitytracker.appview.db.Goals
 import io.github.solcott.activitytracker.appview.db.Origins
 import io.github.solcott.activitytracker.appview.db.Posts
 import io.github.solcott.activitytracker.appview.db.RecordShadows
@@ -73,6 +74,8 @@ internal fun JdbcTransaction.upsertPlaced(
         }
     } else if (collection == Nsid.GEAR_ITEM) {
         upsertGear(author, uri, cid, json, placement, now)
+    } else if (collection == Nsid.GOAL_GOAL) {
+        upsertGoal(author, uri, cid, json, placement, now)
     } else if (collection == Nsid.FEED_POST) {
         upsertPost(author, uri, cid, json, placement, now)
     } else {
@@ -134,6 +137,11 @@ internal fun JdbcTransaction.heldCopy(collection: String, uri: AtUri): HeldCopy?
                 .where { GearItems.uri eq uri.value }
                 .singleOrNull()
                 ?.let { HeldCopy(it[GearItems.origin], it[GearItems.visibility], it[GearItems.cid], it[GearItems.record]) }
+        Nsid.GOAL_GOAL ->
+            Goals.selectAll()
+                .where { Goals.uri eq uri.value }
+                .singleOrNull()
+                ?.let { HeldCopy(it[Goals.origin], it[Goals.visibility], it[Goals.cid], it[Goals.record]) }
         Nsid.FEED_POST ->
             Posts.selectAll()
                 .where { Posts.uri eq uri.value }

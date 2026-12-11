@@ -1,0 +1,208 @@
+import SwiftUI
+
+/// A goal's page (goals/goals-page), drawn from the states `GoalDetailPresenter` publishes as the shared `GoalDetailUi` lays it out: the
+/// kicker and title (with who sees it on the athlete's own), this period (its figure, how it stands and its bar), its history (bars
+/// against the target with their legend for a repeating goal, the running total against even pace for a span) and figures, then for its
+/// owner the Who sees it and Pause or skip strips, Change the goal, and End this goal, which asks first. Every word, figure and chart is
+/// Kotlin's (`GoalDetailState`, `GoalTexts`, `GoalCharts`).
+struct GoalDetailView: View {
+    let state: GoalDetailState
+    @State private var headline = ListHeadline()
+    @State private var titleGone = false
+
+    private static let legendKinds: [PeriodBarKind] = [.Met, .Missed, .Skipped, .Paused]
+
+    var body: some View {
+        let detail = state.content.data as? GoalHistory
+        ContentStateView(state.content, as: GoalHistory.self, errorKind: .LoadGoal, retry: { send(GoalDetailEvent.Retry.shared) }) {
+            loaded in
+            list(loaded)
+        }
+        .pageTitle(detail.map { Text(state.name(detail: $0)) } ?? Text(verbatim: ""), titleShown: titleGone)
+        .alert(
+            Text(.goalEndTitle),
+            isPresented: .shown(state.confirmingEnd) { send(GoalDetailEvent.Dismiss.shared) }
+        ) {
+            Button(.goalEndConfirm, role: .destructive) { send(GoalDetailEvent.ConfirmEnd.shared) }
+            Button(.actionCancel, role: .cancel) {}
+        } message: {
+            Text(.goalEndLine)
+        }
+    }
+
+    private func list(_ detail: GoalHistory) -> some View {
+        List {
+            RefreshStatusView(state: state.content, errorKind: .LoadGoal) { send(GoalDetailEvent.Retry.shared) }.listStatusRow()
+            ListErrorRow(state.error)
+            head(detail).listStatusRow()
+            SaveWaitingSection(waiting: detail.saveWaiting, text: GoalTexts.shared.saveWaiting)
+            thisPeriod(detail)
+            history(detail)
+            if state.offersChanges {
+                strips(detail)
+                Section {
+                    Text(.goalEndLine).foregroundStyle(.secondary)
+                    Button(role: .destructive) {
+                        send(GoalDetailEvent.End.shared)
+                    } label: {
+                        Text(.goalEnd)
+                    }
+                    .buttonStyle(.bordered)
+                    .disabled(state.saving)
+                }
+            }
+        }
+        .listStyle(.insetGrouped)
+        .listHeadlineTitle($titleGone, headline)
+        .pullToRefresh(refreshing: refreshing(state.content, .LoadGoal)) { send(GoalDetailEvent.Refresh.shared) }
+    }
+
+    private func head(_ detail: GoalHistory) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            GoalKicker(text: state.kicker(detail: detail))
+            Text(state.name(detail: detail)).font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.frame(in: .global).maxY
+                } action: {
+                    headline.placed(maxY: $0)
+                }
+            if state.isOwn { GoalAudience(visibility: detail.goal.visibility) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// This period: its figure large, how it stands, and its bar.
+    @ViewBuilder private func thisPeriod(_ detail: GoalHistory) -> some View {
+        if let progress = state.progress(detail: detail) {
+            Section {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(progress).font(.title2.weight(.semibold))
+                    if let line = state.periodLine(detail: detail) {
+                        Text(line).font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    GoalBar(
+                        share: state.share(detail: detail), pace: state.paceShare(detail: detail), dimmed: state.isDimmed(detail: detail))
+                }
+                .padding(.vertical, 6)
+            } header: {
+                SectionHeader(Text(state.periodTitle(detail: detail)))
+            }
+        }
+    }
+
+    /// History: the bars with their headline, legend and set-aside periods, or the running total; then the figures.
+    @ViewBuilder private func history(_ detail: GoalHistory) -> some View {
+        let showsBars = state.showsBars(detail: detail)
+        let bars = showsBars ? state.bars(detail: detail) : nil
+        let pace = showsBars ? nil : state.paceChart(detail: detail)
+        let first = state.firstPeriodLine(detail: detail)
+        let figures = state.figures(detail: detail)
+        if bars != nil || pace != nil || first != nil || !figures.isEmpty {
+            Section {
+                // Only with something to draw, so a goal with no finished period shows no empty row.
+                if bars != nil || pace != nil || first != nil {
+                    VStack(alignment: .leading, spacing: 12) {
+                        if let first {
+                            Text(first).font(.subheadline).foregroundStyle(.secondary)
+                        }
+                        if let bars {
+                            VStack(alignment: .leading, spacing: 2) {
+                                if let headline = state.headline(detail: detail) {
+                                    Text(headline).font(.headline)
+                                }
+                                if let line = state.headlineDetail(detail: detail) {
+                                    Text(line).font(.subheadline).foregroundStyle(.secondary)
+                                }
+                            }
+                            PeriodBars(chart: bars, height: 120)
+                            legend
+                            ForEach(Array(state.setAside(detail: detail).enumerated()), id: \.offset) { _, line in
+                                Text(line).font(.subheadline).foregroundStyle(.secondary)
+                            }
+                        }
+                        if let pace {
+                            LineChartView(chart: pace, height: 160)
+                        }
+                    }
+                    .padding(.vertical, 6)
+                }
+                if !figures.isEmpty {
+                    FigureRow(figures, font: .headline).padding(.vertical, 4)
+                }
+            } header: {
+                SectionHeader(Text(.goalHistory))
+            }
+        }
+    }
+
+    /// Met, Missed, Skipped and Paused, each beside its bar's look.
+    private var legend: some View {
+        FlowRow(spacing: 16) {
+            ForEach(Array(zip(state.legend, Self.legendKinds).enumerated()), id: \.offset) { _, entry in
+                HStack(spacing: 6) {
+                    PeriodBarSwatch(kind: entry.1)
+                    Text(entry.0).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    /// Who sees it and Pause or skip, each folded to its summary, then Change the goal.
+    private func strips(_ detail: GoalHistory) -> some View {
+        Section {
+            DisclosureGroup(isExpanded: strip(state.choosingVisibility, GoalDetailEvent.ChooseVisibility.shared)) {
+                ChoiceList(
+                    Text(.goalWhoSees),
+                    options: VisibilityTexts.shared.options(approvesFollowers: false, cap: nil, cappedReason: nil),
+                    selected: detail.goal.visibility ?? "self", enabled: !state.saving
+                ) { send(GoalDetailEvent.VisibilityChosen(visibility: $0)) }
+            } label: {
+                StripLabel(Text(.goalWhoSees), summary: Text(state.visibility(detail: detail)))
+            }
+            DisclosureGroup(isExpanded: strip(state.choosingPause, GoalDetailEvent.ChoosePause.shared)) {
+                pauseChoices(detail)
+            } label: {
+                StripLabel(Text(.goalPauseOrSkip), summary: Text(state.pauseSummary(detail: detail)))
+            }
+            AppListRow(Text(.goalChange), summary: Text(.goalChangeLine)) { send(GoalDetailEvent.Edit.shared) }
+        }
+    }
+
+    /// Keep counting, Skip this week and Pause, then Pause's optional Until date.
+    @ViewBuilder private func pauseChoices(_ detail: GoalHistory) -> some View {
+        let options = state.pauseOptions(detail: detail)
+        let chosen = state.pauseChoice(detail: detail)
+        ChoiceList(
+            Text(.goalPauseOrSkip),
+            options: options.enumerated().map { index, option in
+                ChoiceOption(key: String(index), title: option.label, line: option.help, unavailable: nil)
+            },
+            selected: options.firstIndex { $0.choice == chosen }.map { String($0) } ?? "",
+            enabled: !state.saving
+        ) { key in
+            if let index = Int(key), index < options.count { send(GoalDetailEvent.PauseChosen(choice: options[index].choice)) }
+        }
+        OptionalDayRow(
+            label: .goalUntil, shown: state.pauseUntilShown, day: state.pauseUntil, chooseLabel: .goalChooseDate,
+            clearLabel: .goalClearDate,
+            pick: { send(GoalDetailEvent.PauseUntilChanged(until: $0)) },
+            clear: { send(GoalDetailEvent.PauseUntilChanged(until: nil)) }, future: true)
+    }
+
+    /// A strip's open state as Kotlin holds it: opening sends its choose event, closing Dismiss.
+    private func strip(_ open: Bool, _ choose: any GoalDetailEvent) -> Binding<Bool> {
+        Binding(get: { open }, set: { send($0 ? choose : GoalDetailEvent.Dismiss.shared) })
+    }
+
+    private func send(_ event: any GoalDetailEvent) {
+        state.eventSink(event)
+    }
+}
+
+#if DEBUG
+    #Preview("Goal") {
+        SamplePages(Samples.goalDetail.merging(Samples.goalDetailVariants) { a, _ in a }) { state in
+            NavigationStack { GoalDetailView(state: state) }
+        }
+    }
+#endif

@@ -59,6 +59,9 @@ object UploadsTexts {
             RejectedChange.Kind.Follow -> AppText.named("unsent_change_follow")
             RejectedChange.Kind.FollowRequest -> AppText.named("unsent_change_follow_request")
             RejectedChange.Kind.Gear -> AppText.named("unsent_change_gear")
+            RejectedChange.Kind.Goal ->
+                change.label?.let { AppText.named("unsent_change_goal", AppText.written(it)) }
+                    ?: AppText.named("unsent_change_goal_untitled")
             RejectedChange.Kind.Invite -> AppText.named("unsent_change_invite")
             RejectedChange.Kind.Settings ->
                 when (change.settingsPage) {

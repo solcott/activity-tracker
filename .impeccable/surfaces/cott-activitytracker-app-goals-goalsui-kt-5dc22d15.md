@@ -1,0 +1,48 @@
+---
+version: 1
+slug: "cott-activitytracker-app-goals-goalsui-kt-5dc22d15"
+primary_target: "feature/goals/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/goals/GoalsUi.kt"
+related_targets: ["feature/goals/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/goals/GoalUi.kt","feature/goals/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/goals/NewGoalUi.kt","iosApp/iosApp/Screens/GoalsView.swift","iosApp/iosApp/Screens/GoalView.swift","iosApp/iosApp/Screens/NewGoalView.swift"]
+---
+
+# Goals page, a goal's page, new goal, pause goals, feed tiles and the profile card
+
+Mode: Operate. Audience: an athlete checking where they stand this week, on a phone after an activity or on a wide screen planning the next one; followers who see a widened goal on a profile. Job: know at a glance what's left this week, how the longer goals and the next event stand against an even pace, and set, change, skip or pause a goal through one form with Save at thumb height. Constraints: Compose (Android, desktop, web) and SwiftUI each in their idiom; every behaviour in `goals/goal-records`, `goals/goal-progress`, `goals/goal-pauses`, `goals/goals-page` and the profile's Goals card; goals start Only me and progress shown to others counts only what they may see; OpenSpec change `add-goals`.
+
+## Direction contract
+
+THESIS: Goals read as what's left now, then the long view: the page opens on this week's one sentence and its days, and the longer goals each carry their own cumulative chart against an even pace; it refuses the category's grid of identical progress rings that say nothing about pace or history.
+
+OWN-WORLD: The Trailhead Board: plain grey ground, white hairline cards at 16px, kickers in small caps muted, one headline sentence per card, the week strip in ink, progress bars in the chart's violet with an ink tick at even pace, history bars violet for met, grey for missed, hatched for skipped, flat for paused, a dashed ink pace line with a Today rule, audience marks ink muted, summary strips with one ink-muted chevron, violet only on Add goal, links and the charts, never amber (kept for kudos), error red only on a failure.
+
+STORY: The athlete opens Goals, reads "18 km and 1 run to go, 3 days left", sees which days counted and that they met 40 km six of the last eight weeks, scrolls to December's ride at "3 days ahead" on its chart and the marathon's build; they open the weekly goal, skip this week for travel, and the run of met weeks carries on.
+
+FIRST VIEWPORT: Phone Goals page: bar with back and Add (+); large title Goals; the This week card: kicker "THIS WEEK · DEC 7–13", the sentence in headline size, the week strip, one row per weekly goal (name, value of target, bar with an even-pace tick), a tonal tile "Last 8 weeks · 40 km met 6 times" over eight bars; then the Distance & time card: "Ride 600 km in December", "248 km · 3 days ahead", its month chart with the dashed pace line and Today rule; Events below the fold. Phone goal page: kicker "RUN · EVERY WEEK", title "40 km a week", this week's figure and bar, the 12-week history chart with its legend, three figures, then the strips. New goal: Cancel and "New goal"; Kind strip; Goal card of fields with the history line; Who sees it on Only me; save bar "Run 40 km a week · Only me" with Add goal.
+
+FORM: What's left now with a card per kind, option C of the fused round (the dealt lead "What's left now" for This week and the profile card, "A card per kind" for the body and the feed tiles, "The build-up" for the charts), locked 2026-12-10. seed:e2b1771c389d7520
+
+FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+
+Signature interaction: the history chart and its headline are one reading: skipped and paused periods draw as their own marks and the headline counts only the periods that counted ("Met 7 of 9 counted · 2 skipped · 1 paused"), so a skip visibly keeps the run going. Motion grammar: the shared strip spring (`StripMotion`, iOS `stripMotion`) for every fold; Undo on a skip changes the row in place with no animation of its own; nothing decorative.
+
+Mockups (working material, not committed): `.impeccable/mocks/decision/goals-page-v2.html` (column C), `goals-c-states.html`, `goals-c-pause.html`, and the feed and profile in `goals-shelves.html` and `goals-now.html`. They predate the split into four changes: their met marks, Marks and Club parts belong to `goal-met-marks`, `goal-marks` and `club-goals`.
+
+## Finish review
+
+VERDICT (2026-12-10): ship after fixes. Kept as built: the This week card (one sentence, the ink week strip, violet bars with an ink even-pace tick, history bars with skipped hatched and paused flat). Fixed after the review, on both platforms:
+- The Goals page's month chart had never been drawn (the sample had no running total); it is now in the samples and reviewed, and a row whose chart is loading keeps the chart's height.
+- A goal's page with no finished period said nothing in an empty band; it now says when the first one ends.
+- This week kept no sentence when every weekly goal was paused or skipped; it now says why ("Paused until Dec 24").
+- The history headline wrapped as one run-on; it is "Met 7 of 9 counted" over a muted line of the rest. A skipped period is never shorter than 12% of the chart, set-aside periods show what was done in them, and dates drop this year.
+- The goal page's figures are stat blocks (Numbers Lead), its period section is named for the period ("This week · Dec 7–13"), and Compose's bar shows the title only once the page's own has scrolled away.
+- Missed and current bars stay apart at 3:1 on a night card; the Last 8 weeks bars sit on the tile tone.
+- New goal's fields are a card on Compose, and an incomplete form says why in the save bar alone, never in red.
+- Feed tiles are labelled with the goal's name, and the iOS row shows the next tile's edge.
+- Pause goals lists events unavailable with why, a one-span goal says pausing doesn't move its end, and the list says what a paused period counts as.
+Declined with reason: End this goal stays a red outlined button, as DESIGN.md's Destructive rule draws Block, Leave and Discard app-wide (its confirmation is the destructive dialog); the goal page keeps its kicker, which this contract and DESIGN.md's page heads ask for.
+Open: the marathon's build chart on the Events card (STORY, and goals-page's "chart of the sport's distance since the goal was set against the pace to its build") isn't built; it needs the AppView to serve an event's running total and a defined build target.
+
+Privacy walk (8.1, 2026-12-10, local stack, iOS app on iPhone 17):
+- As alice: added "Run 10 mi a week" (Only me) and "Run 20 mi a week" (Followers); this week she has a 3.74 mi Followers run (Dec 9) and a 3.0 mi Only me run (Dec 10). Her profile shows both goals at 7 of their targets, counting both runs.
+- As bob: followed alice, opened her profile. Its Goals shelf shows only "Run 20 mi a week", 4 of 20 mi; All goals shows the same single row ("16 mi to go, 3 days left"). The Only me goal and the Only me run's distance are absent from both. Bob's week strip marked no days, since counted days are served to the athlete alone, which read as nothing done; This week now shows the strip only on the athlete's own page (`GoalsState.showsWeekStrip`, both platforms).
+- Found on the way, outside goals: a manual entry carried no UTC offset, so the AppView dated a 6:46 PM entry by UTC's next day and a goal left it out until that day. `manualDraft` now writes the device's offset at the entry's start, as a recording does (`ManualActivityPresenterTest.anEntryCarriesTheDevicesUtcOffsetAtItsStart`). The AppView also syncs tier spaces only with `APPVIEW_SIGNING_KEY`, from `docker/.env`, which a worktree lacks until copied.

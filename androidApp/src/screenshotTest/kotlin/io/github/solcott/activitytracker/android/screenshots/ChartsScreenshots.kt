@@ -3,7 +3,10 @@ package io.github.solcott.activitytracker.android.screenshots
 import androidx.compose.runtime.Composable
 import com.android.tools.screenshot.PreviewTest
 import io.github.solcott.activitytracker.app.chart.LineChartSamples
+import io.github.solcott.activitytracker.app.goals.GoalDetailSamples
 import io.github.solcott.activitytracker.app.ui.chart.LineChartUi
+import io.github.solcott.activitytracker.app.ui.chart.PaceChart
+import io.github.solcott.activitytracker.app.ui.chart.PeriodBars
 import io.github.solcott.activitytracker.app.ui.chart.ZoneBar
 import io.github.solcott.activitytracker.app.ui.chart.ZoneBars
 import kotlinx.collections.immutable.persistentListOf
@@ -39,5 +42,19 @@ private fun BreakCharts() {
         // whose three close pauses share one label beside a dropout labelled on its own.
         LineChartUi(LineChartSamples.heartRate)
         LineChartUi(LineChartSamples.clustered)
+    }
+}
+
+@PreviewTest
+@PreviewComponentVariants
+@Composable
+private fun GoalCharts() {
+    ComponentPreview {
+        // A weekly goal's periods (met, missed, skipped hatched, paused flat, the current one lighter) against its target, and a span
+        // goal's running total against even pace with the Today rule (goals/goals-page).
+        val weekly = GoalDetailSamples.loaded
+        weekly.content.data?.let { detail -> weekly.bars(detail)?.let { PeriodBars(it) } }
+        val span = GoalDetailSamples.variants.getValue("span")
+        span.content.data?.let { detail -> span.paceChart(detail)?.let { PaceChart(it) } }
     }
 }

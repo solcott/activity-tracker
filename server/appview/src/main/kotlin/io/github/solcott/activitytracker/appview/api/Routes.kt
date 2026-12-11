@@ -59,6 +59,9 @@ import io.github.solcott.activitytracker.lexicon.app.GetFollowers
 import io.github.solcott.activitytracker.lexicon.app.GetFollows
 import io.github.solcott.activitytracker.lexicon.app.GetGear
 import io.github.solcott.activitytracker.lexicon.app.GetGearActivities
+import io.github.solcott.activitytracker.lexicon.app.GetGoal
+import io.github.solcott.activitytracker.lexicon.app.GetGoalHistoryPreview
+import io.github.solcott.activitytracker.lexicon.app.GetGoals
 import io.github.solcott.activitytracker.lexicon.app.GetHandoffs
 import io.github.solcott.activitytracker.lexicon.app.GetImportBatch
 import io.github.solcott.activitytracker.lexicon.app.GetLikes
@@ -205,6 +208,13 @@ fun Route.clubRoutes(
         val ics = events.ics(call.parameters["did"].orEmpty(), call.request.queryParameters["t"])
         if (ics == null) call.respond(HttpStatusCode.NotFound) else call.respondText(ics, ContentType.parse("text/calendar; charset=utf-8"))
     }
+}
+
+/** Athletes' goals with their progress counted for the caller ([GoalViews], goals/goal-progress). */
+fun Route.goalRoutes(goals: GoalViews, verifier: ServiceAuthVerifier) {
+    xrpcViewerQuery(GetGoals.method, verifier) { params, viewer -> goals.goals(viewer, params) }
+    xrpcViewerQuery(GetGoal.method, verifier) { params, viewer -> goals.goal(viewer, params) }
+    xrpcViewerQuery(GetGoalHistoryPreview.method, verifier) { params, viewer -> goals.historyPreview(viewer, params) }
 }
 
 /** Places by name for a club's home ([PlaceSearchViews], design D10), asked of the AppView's geocoder for the caller. */

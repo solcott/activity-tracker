@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.ActivityListEvent
 import io.github.solcott.activitytracker.app.feedfilter.FeedFilter
 import io.github.solcott.activitytracker.app.feedfilter.FeedFilterScreen
+import io.github.solcott.activitytracker.app.goals.GoalGlance
 import io.github.solcott.activitytracker.app.moderation.Revealed
 import io.github.solcott.activitytracker.app.posts.PostEvent
 import io.github.solcott.activitytracker.app.posts.QuoteFields
@@ -77,6 +78,8 @@ data class FeedState(
     val reporting: Reporting = Reporting(),
     /** The quote sheet and the delete confirmation for the timeline's posts (feed/quote-posts). */
     val quote: QuoteFields = QuoteFields(),
+    /** The athlete's own goals in progress, as tiles at the head of their Following feed (goals/goals-page); none on any other. */
+    val goals: GoalGlance = GoalGlance(),
     val eventSink: (FeedEvent) -> Unit,
 ) : CircuitUiState {
     /** [content]'s items: the last loaded, or none yet. */
@@ -110,6 +113,12 @@ data class FeedState(
 
 sealed interface FeedEvent {
     data object Refresh : FeedEvent
+
+    /** Your goals' heading: the Goals page. */
+    data object OpenGoals : FeedEvent
+
+    /** A goal tile: its page. */
+    data class OpenGoal(val uri: String) : FeedEvent
 
     data class SetScope(val scope: FeedScope) : FeedEvent
 

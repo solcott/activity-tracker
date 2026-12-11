@@ -28,6 +28,10 @@ import io.github.solcott.activitytracker.app.gear.GearCollectionScreen
 import io.github.solcott.activitytracker.app.gear.GearListScreen
 import io.github.solcott.activitytracker.app.gear.GearScreen
 import io.github.solcott.activitytracker.app.gear.IgnoredSensorsScreen
+import io.github.solcott.activitytracker.app.goals.GoalDetailScreen
+import io.github.solcott.activitytracker.app.goals.GoalPausesScreen
+import io.github.solcott.activitytracker.app.goals.GoalsScreen
+import io.github.solcott.activitytracker.app.goals.NewGoalScreen
 import io.github.solcott.activitytracker.app.inbox.InboxScreen
 import io.github.solcott.activitytracker.app.invites.AcceptInviteScreen
 import io.github.solcott.activitytracker.app.invites.AddPeopleScreen
@@ -121,6 +125,10 @@ val linkSamples: Map<String, LinkSample> =
             LinkSample(PostQuotesScreen("at://$BOB/${Nsid.FEED_POST}/3kpost"), "/profile/$BOB/post/3kpost/quotes"),
             LinkSample(CommentsScreen("at://$BOB/${Nsid.FEED_POST}/3kpost"), "/profile/$BOB/post/3kpost/comments"),
             LinkSample(GearScreen("at://$BOB/${Nsid.GEAR_ITEM}/3kgear"), "/profile/$BOB/gear/3kgear"),
+            LinkSample(GoalsScreen(BOB), "/profile/$BOB/goals"),
+            LinkSample(GoalDetailScreen("at://$BOB/${Nsid.GOAL_GOAL}/3kgoal"), "/profile/$BOB/goal/3kgoal"),
+            LinkSample(NewGoalScreen(), "/you/goals/new"),
+            LinkSample(GoalPausesScreen, "/you/goals/pause"),
             LinkSample(ImportBatchScreen(BOB, "3m5batch", "Bob"), "/profile/$BOB/batch/3m5batch", ImportBatchScreen(BOB, "3m5batch")),
             LinkSample(SegmentScreen(SEG, "run"), "/segment/did:plc:carol/3kseg?board=run"),
             LinkSample(SegmentMapScreen(SEG), "/segment/did:plc:carol/3kseg/map"),

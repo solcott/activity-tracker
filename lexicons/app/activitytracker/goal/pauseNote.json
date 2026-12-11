@@ -1,0 +1,20 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.goal.pauseNote",
+  "defs": {
+    "main": {
+      "type": "record",
+      "description": "The athlete's private note on a goal's latest pause, such as Shoulder (goals/goal-pauses). Lives only in the athlete's self space (app.activitytracker.space.athlete, key self), keyed by the goal's rkey, whatever the goal's own visibility. The AppView indexes it from self only and serves it only to the athlete.",
+      "key": "any",
+      "record": {
+        "type": "object",
+        "required": ["note", "from", "createdAt"],
+        "properties": {
+          "note": { "type": "string", "maxLength": 1000, "maxGraphemes": 100 },
+          "from": { "type": "string", "maxLength": 10, "description": "The first date of the pause it belongs to. A note whose pause the goal no longer holds is ignored." },
+          "createdAt": { "type": "string", "format": "datetime" }
+        }
+      }
+    }
+  }
+}

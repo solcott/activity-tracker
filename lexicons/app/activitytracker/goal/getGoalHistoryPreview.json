@@ -1,0 +1,32 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.goal.getGoalHistoryPreview",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "What a repeating volume or sessions goal of the viewer's own would have counted in each of their last periods, oldest first, so the new goal form can compare a target with their history (goals/goal-progress). Counts all the viewer's activities. Requires auth.",
+      "parameters": {
+        "type": "params",
+        "required": ["kind", "every"],
+        "properties": {
+          "kind": { "type": "string", "knownValues": ["volume", "sessions"] },
+          "measure": { "type": "string", "knownValues": ["distance", "movingTime", "elevationGain"] },
+          "every": { "type": "string", "knownValues": ["week", "month", "year"] },
+          "sports": { "type": "array", "maxLength": 16, "items": { "type": "string", "maxLength": 16 } },
+          "periods": { "type": "integer", "minimum": 1, "maximum": 12, "default": 8 },
+          "today": { "type": "string", "maxLength": 10 }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["values"],
+          "properties": {
+            "values": { "type": "array", "items": { "type": "integer" }, "description": "Each past period's total, oldest first, not counting the current one." }
+          }
+        }
+      }
+    }
+  }
+}

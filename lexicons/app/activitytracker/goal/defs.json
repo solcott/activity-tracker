@@ -1,0 +1,75 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.goal.defs",
+  "defs": {
+    "goalView": {
+      "type": "object",
+      "description": "A goal as the viewer is served it, with its current period counted for them (goals/goal-progress).",
+      "required": ["uri", "cid", "record", "state"],
+      "properties": {
+        "uri": { "type": "string", "format": "at-uri" },
+        "cid": { "type": "string", "format": "cid" },
+        "record": { "type": "ref", "ref": "app.activitytracker.goal.goal", "description": "The goal record, less its pauses' notes, which only pauseNote holds." },
+        "visibility": {
+          "type": "ref",
+          "ref": "app.activitytracker.actor.defs#visibility",
+          "description": "Who may see the goal, from where its record is stored. Served to its athlete only."
+        },
+        "state": {
+          "type": "string",
+          "knownValues": ["active", "upcoming", "paused", "ended"],
+          "description": "Whether it counts today: upcoming before its start, paused on a paused date, ended once ended or past its end."
+        },
+        "pausedUntil": { "type": "string", "maxLength": 10, "description": "While paused, the date it counts again. Absent while paused: until resumed." },
+        "pauseNote": { "type": "string", "description": "The current pause's note. Served to its athlete only." },
+        "current": { "type": "ref", "ref": "#periodView", "description": "The current (or, for an ended or past one-span goal, last) period, counted for the viewer." },
+        "run": { "type": "integer", "minimum": 0, "description": "How many periods in a row a repeating goal was met, ending with the latest that has an outcome; skipped and paused periods neither add nor break it." }
+      }
+    },
+    "periodView": {
+      "type": "object",
+      "description": "One period of a goal: a week, month or year, a one-span goal's whole span, or an event's date.",
+      "required": ["start", "end", "target", "value", "outcome"],
+      "properties": {
+        "start": { "type": "string", "maxLength": 10 },
+        "end": { "type": "string", "maxLength": 10 },
+        "target": { "type": "integer", "description": "The target this period counts against: meters, seconds or activities. For an event, its distance (0 without one)." },
+        "value": { "type": "integer", "description": "What the period counted for the viewer: only activities and detail categories the viewer may see." },
+        "outcome": {
+          "type": "string",
+          "knownValues": ["met", "missed", "skipped", "paused", "inProgress", "upcoming"],
+          "description": "A past period's outcome, or inProgress for the current one until it is met (met as soon as its value reaches the target)."
+        },
+        "elapsed": { "type": "integer", "minimum": 0, "maximum": 1000, "description": "Thousandths of the current period elapsed by today, counting today, for pace. Current period only." },
+        "countedDays": {
+          "type": "array",
+          "description": "The dates in the period with an activity that counted. Served to the goal's athlete only.",
+          "items": { "type": "string", "maxLength": 10 }
+        },
+        "eventTime": { "type": "integer", "description": "For a met event, the elapsed seconds of the activity that met it." }
+      }
+    },
+    "dayValue": {
+      "type": "object",
+      "required": ["day", "value"],
+      "properties": {
+        "day": { "type": "string", "maxLength": 10 },
+        "value": { "type": "integer", "description": "The running total counted for the viewer by the end of the day." }
+      }
+    },
+    "historySummary": {
+      "type": "object",
+      "description": "A repeating goal's history counted for the viewer: the periods with an outcome, how many met, skipped and paused, the average and the best.",
+      "required": ["counted", "met", "skipped", "paused", "average", "best"],
+      "properties": {
+        "counted": { "type": "integer", "description": "Past periods met or missed." },
+        "met": { "type": "integer" },
+        "skipped": { "type": "integer" },
+        "paused": { "type": "integer" },
+        "average": { "type": "integer", "description": "The mean value of the counted periods, rounded." },
+        "best": { "type": "integer", "description": "The highest value of any past period." },
+        "bestStart": { "type": "string", "maxLength": 10, "description": "The best period's first date." }
+      }
+    }
+  }
+}

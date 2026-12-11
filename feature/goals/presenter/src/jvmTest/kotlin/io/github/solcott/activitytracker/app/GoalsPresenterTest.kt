@@ -1,0 +1,107 @@
+package io.github.solcott.activitytracker.app
+
+import app.cash.turbine.ReceiveTurbine
+import com.slack.circuit.test.FakeNavigator
+import io.github.solcott.activitytracker.app.goals.GoalCardKind
+import io.github.solcott.activitytracker.app.goals.GoalDetailScreen
+import io.github.solcott.activitytracker.app.goals.GoalPausesScreen
+import io.github.solcott.activitytracker.app.goals.GoalTexts
+import io.github.solcott.activitytracker.app.goals.GoalsEvent
+import io.github.solcott.activitytracker.app.goals.GoalsPresenter
+import io.github.solcott.activitytracker.app.goals.GoalsScreen
+import io.github.solcott.activitytracker.app.goals.GoalsState
+import io.github.solcott.activitytracker.app.goals.NewGoalScreen
+import io.github.solcott.activitytracker.app.goals.isSkipped
+import io.github.solcott.activitytracker.lexicon.app.GoalEvery
+import io.github.solcott.activitytracker.lexicon.app.GoalKind
+import io.github.solcott.uistate.hasLoaded
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
+
+/** The Goals page (goals/goals-page): its cards, whose page it is, and a skip laid over it at once. */
+class GoalsPresenterTest {
+    private val fixture = SessionTestFixture()
+
+    private suspend fun test(
+        screen: GoalsScreen,
+        navigator: FakeNavigator = FakeNavigator(screen),
+        block: suspend ReceiveTurbine<GoalsState>.() -> Unit,
+    ) {
+        val repos = fixture.repos()
+        presenterTestOf({ GoalsPresenter(screen, navigator, repos.goals, repos.units) }, block = block)
+    }
+
+    @Test
+    fun theAthletesOwnPageLeadsWithThisWeekThenACardPerKind() = runTest {
+        fixture.servedGoals += listOf(TestGoals.weekly(), TestGoals.monthly())
+        test(GoalsScreen(fixture.did.value)) {
+            val state = awaitUntil { it.content.hasLoaded }
+            val page = state.content.data!!
+            assertTrue(state.isOwn)
+            assertTrue(state.offersNew)
+            assertEquals(listOf(TestGoals.weekly().uri), page.week?.goals?.map { it.uri })
+            assertEquals(listOf(GoalCardKind.Volume), page.cards.map { it.kind })
+            assertTrue(state.offersPauseSeveral(page))
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun anotherAthletesPageOffersNoChanges() = runTest {
+        fixture.servedGoals += TestGoals.weekly(owner = "did:plc:bob")
+        test(GoalsScreen("did:plc:bob")) {
+            val state = awaitUntil { it.content.hasLoaded }
+            assertFalse(state.isOwn)
+            assertFalse(state.offersNew)
+            assertFalse(state.offersSkip(state.content.data!!.week!!.goals.single()))
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun withNoGoalsThePageIsEmptyAndOffersEachKind() = runTest {
+        val navigator = FakeNavigator(GoalsScreen(fixture.did.value))
+        test(GoalsScreen(fixture.did.value), navigator) {
+            val state = awaitUntil { it.content.hasLoaded }
+            assertTrue(state.content.data!!.isEmpty)
+            state.eventSink(GoalsEvent.New(GoalKind.SESSIONS))
+            assertEquals(NewGoalScreen(kind = GoalKind.SESSIONS), navigator.awaitNextScreen())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun skippingThisWeekShowsAtOnceAndUndoBringsItBack() = runTest {
+        fixture.servedGoals += TestGoals.weekly()
+        test(GoalsScreen(fixture.did.value)) {
+            val state = awaitUntil { it.content.hasLoaded }
+            state.eventSink(GoalsEvent.Skip(TestGoals.weekly().uri.value))
+            val skipped = awaitUntil { it.content.data?.week?.goals?.single()?.isSkipped == true }
+            assertEquals(
+                GoalTexts.skipped(GoalEvery.WEEK),
+                skipped.weekSentence(skipped.content.data!!.week!!),
+                "a skipped goal is left out of the sentence, which says it's skipped",
+            )
+            skipped.eventSink(GoalsEvent.Skip(TestGoals.weekly().uri.value, undo = true))
+            awaitUntil { it.content.data?.week?.goals?.single()?.isSkipped == false }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aGoalOpensItsPageAndTheMenuOpensPauseGoals() = runTest {
+        fixture.servedGoals += TestGoals.weekly()
+        val navigator = FakeNavigator(GoalsScreen(fixture.did.value))
+        test(GoalsScreen(fixture.did.value), navigator) {
+            val state = awaitUntil { it.content.hasLoaded }
+            state.eventSink(GoalsEvent.Open(TestGoals.weekly().uri.value))
+            assertEquals(GoalDetailScreen(TestGoals.weekly().uri.value), navigator.awaitNextScreen())
+            state.eventSink(GoalsEvent.PauseSeveral)
+            assertEquals(GoalPausesScreen, navigator.awaitNextScreen())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+}

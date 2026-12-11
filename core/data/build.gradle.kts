@@ -21,6 +21,8 @@ kotlin {
             api(projects.coreDataFeedstate)
             // Gear and gear collections.
             api(projects.coreDataGear)
+            // Goals: their records, pauses and skips, and progress read from the AppView.
+            api(projects.coreDataGoals)
             // Imports saved in the background.
             api(projects.coreDataImportsave)
             // Activity invites.

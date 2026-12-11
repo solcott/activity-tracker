@@ -23,3 +23,11 @@ private fun FeedStates(@PreviewParameter(FeedStates::class) state: FeedState) {
 }
 
 class FeedStates : OtherSamples<FeedState>(FeedSamples.all)
+
+/** The athlete's goal tiles at the head of their Following feed (goals/goals-page). */
+@PreviewTest
+@PreviewPhoneSize
+@Composable
+private fun FeedGoals() {
+    ScreenPreview { FeedUi(FeedSamples.variants.getValue("goals")) }
+}

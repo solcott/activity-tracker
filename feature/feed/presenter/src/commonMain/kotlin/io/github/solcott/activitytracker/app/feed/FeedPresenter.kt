@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
@@ -18,6 +19,9 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.rememberActivityListEventSink
 import io.github.solcott.activitytracker.app.feedfilter.FeedFilter
 import io.github.solcott.activitytracker.app.feedfilter.FeedFilterScreen
+import io.github.solcott.activitytracker.app.goals.GoalDetailScreen
+import io.github.solcott.activitytracker.app.goals.GoalGlance
+import io.github.solcott.activitytracker.app.goals.GoalsScreen
 import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.moderation.rememberRevealed
 import io.github.solcott.activitytracker.app.posts.rememberPostEventSink
@@ -31,12 +35,14 @@ import io.github.solcott.activitytracker.app.report.blockReported
 import io.github.solcott.activitytracker.app.report.rememberReporting
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.uploads.UploadsScreen
+import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.UploadQueue
 import io.github.solcott.activitytracker.data.activity.UploadSummary
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feed.QuotePosts
+import io.github.solcott.activitytracker.data.goals.GoalRepository
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
 import io.github.solcott.activitytracker.data.profile.BlockRepository
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
@@ -44,6 +50,8 @@ import io.github.solcott.activitytracker.data.segments.GroupChoice
 import io.github.solcott.activitytracker.data.segments.GroupPrefsRepository
 import io.github.solcott.activitytracker.data.segments.SegmentNames
 import io.github.solcott.activitytracker.data.segments.SegmentPrefsRepository
+import io.github.solcott.activitytracker.data.units.UnitsRepository
+import io.github.solcott.activitytracker.lexicon.app.GoalView
 import io.github.solcott.activitytracker.lexicon.app.TimelineItem
 import io.github.solcott.activitytracker.location.LocationTracker
 import io.github.solcott.dataresult.Origin
@@ -76,6 +84,8 @@ fun FeedPresenter(
     reports: ReportRepository,
     blocks: BlockRepository,
     quotes: QuotePosts,
+    goals: GoalRepository,
+    unitsRepository: UnitsRepository,
 ): FeedState {
     val viewerDid = profiles.did.value
     // Retained, so the scope and filter survive opening an activity and coming back.
@@ -139,6 +149,15 @@ fun FeedPresenter(
         launch { askGroups = groupPrefs.shouldAsk() }
     }
 
+    // The athlete's own goals in progress head their Following feed (goals/goals-page); best effort, so a failure shows no tiles.
+    val goalChanges by goals.changes.collectAsState()
+    val units by unitsRepository.units.collectAsState()
+    val ownGoals by
+        produceState(emptyList<GoalView>(), scope, refresh.key, goalChanges) {
+            value = if (scope != FeedScope.Following) emptyList() else runSuspendCatching { goals.goals(viewerDid) }.getOrDefault(value)
+        }
+    val glance = GoalGlance(ownGoals.toImmutableList(), isOwn = true, today = goals.today(), units = units)
+
     val revealed = rememberRevealed()
     return FeedState(
         content,
@@ -155,8 +174,13 @@ fun FeedPresenter(
         askGroups = askGroups && !askSegments,
         reporting = reporting,
         quote = quoting.fields,
+        goals = glance,
     ) { event ->
         when (event) {
+            FeedEvent.OpenGoals -> navigator.goTo(GoalsScreen(viewerDid))
+
+            is FeedEvent.OpenGoal -> navigator.goTo(GoalDetailScreen(event.uri))
+
             FeedEvent.Refresh -> {
                 refresh.retry()
             }

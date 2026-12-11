@@ -56,6 +56,8 @@ object AppCollections {
                 Nsid.GEAR_AUTO_ASSIGN,
                 Nsid.GEAR_COLLECTION,
                 Nsid.GEAR_ITEM,
+                Nsid.GOAL_GOAL,
+                Nsid.GOAL_PAUSE_NOTE,
                 Nsid.GRAPH_BLOCK,
                 Nsid.GRAPH_FOLLOW,
                 Nsid.GRAPH_FOLLOW_APPROVAL,

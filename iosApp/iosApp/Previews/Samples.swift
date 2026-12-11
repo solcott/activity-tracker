@@ -188,6 +188,16 @@
         static var trailReports: [String: TrailReportsState] { SegmentPackage.TrailReportSamples.shared.reportsAll }
         static var trailReportsVariants: [String: TrailReportsState] { SegmentPackage.TrailReportSamples.shared.reportsVariants }
         static var trailPhotos: TrailPhotosState { SegmentPackage.TrailReportSamples.shared.photos }
+        /// Goals (goals/goals-page): the Goals page, a goal's history, the goal form and Pause goals in each state they show, states
+        /// beyond content loading apart, and the feed's and profile's glance.
+        static var goals: [String: GoalsState] { GoalsPackage.GoalsSamples.shared.all }
+        static var goalsVariants: [String: GoalsState] { GoalsPackage.GoalsSamples.shared.variants }
+        static var goalDetail: [String: GoalDetailState] { GoalsPackage.GoalDetailSamples.shared.all }
+        static var goalDetailVariants: [String: GoalDetailState] { GoalsPackage.GoalDetailSamples.shared.variants }
+        static var newGoal: [String: NewGoalState] { GoalsPackage.NewGoalSamples.shared.all }
+        static var newGoalVariants: [String: NewGoalState] { GoalsPackage.NewGoalSamples.shared.variants }
+        static var goalPauses: [String: GoalPausesState] { GoalsPackage.GoalPausesSamples.shared.all }
+        static var goalPausesVariants: [String: GoalPausesState] { GoalsPackage.GoalPausesSamples.shared.variants }
         /// Line charts for the design gallery: one untinted with a gap, and a segment's profile tinted by grade.
         static var plainChart: LineChart { AppPackage.chart.LineChartSamples.shared.plain }
         static var profileChart: LineChart { AppPackage.chart.LineChartSamples.shared.profile }
