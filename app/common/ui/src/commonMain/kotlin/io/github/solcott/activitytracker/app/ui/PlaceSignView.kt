@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -29,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.layout
@@ -56,15 +58,18 @@ fun PlaceSignLook.colors(): PlaceSignColors =
         PlaceSignLook.Trail -> PlaceSignColors.Trail
         PlaceSignLook.Paved -> PlaceSignColors.Paved
         PlaceSignLook.Dive -> PlaceSignColors.Dive
+        PlaceSignLook.Summit,
+        PlaceSignLook.Pass -> PlaceSignColors.Summit
     }
 
 /**
  * A place page's sign (ui/card-pages, DESIGN.md "Place sign"), heading its map sheet edge to edge: a trail sign in park brown with a routed
  * groove and the rating shapes on a cream tile, a paved sign in asphalt with white edge lines and a dashed yellow centre line between the
- * name and the figures, or a dive sign in navy with the diver-down flag. Then its kicker, name (the page's heading) and status badge, its
- * original name when renamed, and its figures as Stat Blocks, each with its detail under it. [lines] are the page's own lines under those
- * (the trails a segment lies on), drawn in the sign's ink. The top margin leaves room for the sheet's grabber. It looks the same in a dark
- * theme, where the paved and dive signs draw a hairline under them to part them from the sheet.
+ * name and the figures, a dive sign in navy with the diver-down flag, or a summit or pass sign in granite with faint engraved contour rings
+ * and a white tile holding the peak or saddle glyph over the elevation (sites/summits). Then its kicker, name (the page's heading) and
+ * status badge, its original name when renamed, and its figures as Stat Blocks, each with its detail under it. [lines] are the page's own
+ * lines under those (the trails a segment lies on), drawn in the sign's ink. The top margin leaves room for the sheet's grabber. It looks
+ * the same in a dark theme, where the paved and dive signs draw a hairline under them to part them from the sheet.
  */
 @Composable
 fun PlaceSignView(sign: PlaceSign, modifier: Modifier = Modifier, lines: @Composable ColumnScope.() -> Unit = {}) {
@@ -81,6 +86,8 @@ fun PlaceSignView(sign: PlaceSign, modifier: Modifier = Modifier, lines: @Compos
                     PlaceSignLook.Trail -> routedGroove(colors.detail)
                     PlaceSignLook.Paved -> edgeLines(colors.detail)
                     PlaceSignLook.Dive -> Unit
+                    PlaceSignLook.Summit,
+                    PlaceSignLook.Pass -> contourRings(colors.detail)
                 }
                 edge?.let { drawLine(it, Offset(0f, size.height), Offset(size.width, size.height), HAIRLINE.toPx()) }
             }
@@ -90,6 +97,7 @@ fun PlaceSignView(sign: PlaceSign, modifier: Modifier = Modifier, lines: @Compos
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MARK_GAP)) {
                 if (sign.showsRatings) RatingTile(sign.ratings, sign.ratingsLabel)
                 if (sign.showsFlag) DiveFlag()
+                if (sign.showsTile) ElevationTile(sign, colors)
                 Column(Modifier.weight(1f)) {
                     Text(sign.kicker.string(), style = MaterialTheme.typography.bodySmall, color = colors.muted)
                     Text(
@@ -166,6 +174,40 @@ private fun RatingTile(ratings: ImmutableList<SignRating>, label: AppText?) {
     }
 }
 
+/**
+ * A summit's or pass's tile, like a summit benchmark: [colors]' ink holding the peak (or a pass's saddle) glyph over the elevation and its
+ * unit in the panel's granite, read as "Elevation 3,582 m"; the glyph alone, unread (the kicker names the kind), without an elevation.
+ */
+@Composable
+private fun ElevationTile(sign: PlaceSign, colors: PlaceSignColors) {
+    val elevation = sign.elevation
+    val description = elevation?.spoken?.string()
+    Column(
+        // At least the tile's size, growing with large text rather than clipping the figure.
+        Modifier.defaultMinSize(ELEVATION_TILE, ELEVATION_TILE)
+            .background(colors.ink, RoundedCornerShape(ELEVATION_TILE_CORNER))
+            .padding(TILE_PADDING)
+            .testTag(TestTags.PLACE_SIGN_TILE)
+            .then(if (description != null) Modifier.semantics(mergeDescendants = true) { contentDescription = description } else Modifier),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        val glyph = if (elevation == null) GLYPH_ALONE else GLYPH
+        Canvas(Modifier.size(glyph * GLYPH_ASPECT, glyph)) { if (sign.showsSaddle) saddle(colors.panel) else peak(colors.panel) }
+        if (elevation != null) {
+            Text(
+                elevation.value.string(),
+                Modifier.padding(top = GLYPH_GAP),
+                color = colors.panel,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+            )
+            Text(elevation.unit.string(), color = colors.panel, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+        }
+    }
+}
+
 /** The diver-down flag: red with a white stripe from top left to bottom right, edged in white. */
 @Composable
 private fun DiveFlag() {
@@ -231,6 +273,25 @@ private fun DrawScope.routedGroove(color: Color) {
     )
 }
 
+/**
+ * The summit sign's engraved contour rings: concentric ellipses around a point beyond its bottom right corner, as a topographic map's
+ * contours ring a summit, faint enough to read as texture in the granite.
+ */
+private fun DrawScope.contourRings(color: Color) {
+    val centre = Offset(size.width * RINGS_CENTRE_X, size.height * RINGS_CENTRE_Y)
+    val step = RING_STEP.toPx()
+    val stroke = Stroke(HAIRLINE.toPx())
+    val farthest = maxOf(centre.x, size.width - centre.x) + size.height * RINGS_CENTRE_Y
+    clipRect {
+        var radius = step
+        while (radius < farthest * RINGS_REACH) {
+            val ry = radius * RING_FLATTEN
+            drawOval(color, Offset(centre.x - radius, centre.y - ry), Size(radius * 2, ry * 2), style = stroke)
+            radius += step
+        }
+    }
+}
+
 /** The paved sign's white edge lines along its top and bottom, as a road's fog lines run. */
 private fun DrawScope.edgeLines(color: Color) {
     val inset = EDGE_LINE_INSET.toPx()
@@ -248,6 +309,10 @@ private const val DIAMOND = 0.7f
 private const val DIAMOND_TURN = 45f
 private const val DOUBLE_SPREAD = 0.95f
 private const val DOUBLE_SIZE = 0.9f
+private const val RINGS_CENTRE_X = 0.85f
+private const val RINGS_CENTRE_Y = 1.2f
+private const val RINGS_REACH = 1.5f
+private const val RING_FLATTEN = 0.7f
 
 private val SIDE: Dp = 16.dp
 private val TOP: Dp = 24.dp
@@ -276,3 +341,10 @@ private val GROOVE_INSET: Dp = 6.dp
 private val GROOVE_CORNER: Dp = 16.dp
 private val EDGE_LINE: Dp = 2.dp
 private val EDGE_LINE_INSET: Dp = 5.dp
+private val ELEVATION_TILE: Dp = 56.dp
+private val ELEVATION_TILE_CORNER: Dp = 8.dp
+private val TILE_PADDING: Dp = 4.dp
+private val GLYPH: Dp = 10.dp
+private val GLYPH_ALONE: Dp = 18.dp
+private val GLYPH_GAP: Dp = 2.dp
+private val RING_STEP: Dp = 15.dp
