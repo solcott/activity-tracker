@@ -312,33 +312,38 @@ private fun PausedStrip(state: GoalsState, page: GoalsPage) {
     }
 }
 
-/** Set your first goal: the line that goals count as activities come in and stay Only me, then a strip per kind with its example. */
+/**
+ * Set your first goal: the line that goals count as activities come in and stay Only me, then a strip per kind with its example; on someone
+ * else's page, only that there are no goals to show.
+ */
 @Composable
 private fun GoalsEmpty(state: GoalsState) {
     Column(Modifier.fillMaxWidth().padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(GoalTexts.emptyTitle.string(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+            Text(state.emptyTitle.string(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
             Text(
-                GoalTexts.emptyLine.string(),
+                state.emptyLine.string(),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        AppCard {
-            Column(Modifier.padding(horizontal = 16.dp)) {
-                goalKinds.forEachIndexed { i, kind ->
-                    if (i > 0) AppStripDivider()
-                    GoalCardRow(
-                        onClick = { state.eventSink(GoalsEvent.New(kind)) },
-                        enabled = state.offersNew,
-                    ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(state.kindName(kind).string(), style = MaterialTheme.typography.bodyLarge)
-                            Text(
-                                state.kindExample(kind).string(),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+        if (state.offersKinds) {
+            AppCard {
+                Column(Modifier.padding(horizontal = 16.dp)) {
+                    goalKinds.forEachIndexed { i, kind ->
+                        if (i > 0) AppStripDivider()
+                        GoalCardRow(
+                            onClick = { state.eventSink(GoalsEvent.New(kind)) },
+                            enabled = state.offersNew,
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(state.kindName(kind).string(), style = MaterialTheme.typography.bodyLarge)
+                                Text(
+                                    state.kindExample(kind).string(),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                     }
                 }

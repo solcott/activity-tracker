@@ -11,7 +11,7 @@ import Testing
 struct GoalsSnapshotTests {
     nonisolated private static let content = ["loading", "failed", "loaded", "refreshing", "refreshFailed"]
     nonisolated private static let goalsSamples = content + ["empty"]
-    nonisolated private static let goalsVariants = ["skipped", "others", "weekMet", "skipFailed", "allPaused", "twoMarks"]
+    nonisolated private static let goalsVariants = ["skipped", "others", "othersEmpty", "weekMet", "skipFailed", "allPaused", "twoMarks"]
     nonisolated private static let detailVariants = [
         "span", "others", "choosingPause", "confirmingEnd", "saveWaiting", "firstWeek", "sayWhenMet", "mark", "ftpMark",
     ]

@@ -57,6 +57,20 @@ class GoalsUiTest {
     }
 
     @Test
+    fun someoneElsesEmptyPageOffersNoFirstGoal() = runComposeUiTest {
+        var own by mutableStateOf(true)
+        setContent {
+            AppPreview { GoalsUi(if (own) GoalsSamples.all.getValue("empty") else GoalsSamples.variants.getValue("othersEmpty")) }
+        }
+        onNodeWithText("Set your first goal").assertExists()
+        onNodeWithText("Sessions").assertExists()
+        own = false
+        onNodeWithText("No goals to show").assertExists()
+        onNodeWithText("Set your first goal").assertDoesNotExist()
+        onNodeWithText("Sessions").assertDoesNotExist()
+    }
+
+    @Test
     fun aMetWeekNamesTheRunThatSaidSoToItsAthleteAlone() = runComposeUiTest {
         var own by mutableStateOf(true)
         val events = mutableListOf<GoalsEvent>()

@@ -23684,6 +23684,28 @@
         }
       }
     },
+    "goals_empty_others_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goals shared with you show here."
+          }
+        }
+      }
+    },
+    "goals_empty_others_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No goals to show"
+          }
+        }
+      }
+    },
     "goals_empty_title" : {
       "extractionState" : "manual",
       "localizations" : {

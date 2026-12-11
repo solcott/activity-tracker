@@ -299,6 +299,20 @@ data class GoalsState(
     /** The empty page's kinds as their example goals. */
     fun kindExample(kind: String): AppText = GoalTexts.kindExample(kind, units)
 
+    /**
+     * The empty page: the athlete's own says to set a first goal and lists the kinds; anyone else's says there is nothing to show, since
+     * the goals they aren't served may still exist.
+     */
+    val emptyTitle: AppText
+        get() = if (isOwn) GoalTexts.emptyTitle else GoalTexts.othersEmptyTitle
+
+    val emptyLine: AppText
+        get() = if (isOwn) GoalTexts.emptyLine else GoalTexts.othersEmptyLine
+
+    /** Whether the empty page lists the kinds of goal to set. */
+    val offersKinds: Boolean
+        get() = isOwn
+
     fun kindName(kind: String): AppText = GoalTexts.kindName(kind)
 
     /** What a screen reader reads for the last 8 weeks tile. */

@@ -415,9 +415,11 @@ object GoalTexts {
     /** That a change to the goal hasn't reached the athlete's server yet. */
     val saveWaiting: AppText = AppText.named("goal_save_waiting")
 
-    /** The empty page's lines. */
+    /** The empty page's lines: the athlete's own, which go on to the kinds of goal, and anyone else's, who is served none. */
     val emptyTitle: AppText = AppText.named("goals_empty_title")
     val emptyLine: AppText = AppText.named("goals_empty_line")
+    val othersEmptyTitle: AppText = AppText.named("goals_empty_others_title")
+    val othersEmptyLine: AppText = AppText.named("goals_empty_others_line")
 
     /** An example per kind on the empty page: "Run 40 km a week", "Run 3 times a week", "Salt Lake Marathon on May 3". */
     fun kindName(kind: String): AppText = AppText.Named("goal_kind_$kind", fallback = newerVersion)

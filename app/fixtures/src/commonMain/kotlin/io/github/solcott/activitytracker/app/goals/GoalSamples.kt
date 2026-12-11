@@ -375,7 +375,7 @@ object GoalsSamples {
             contentSamples<GoalsPage?, GoalsState>(null, page) { state(it) } +
                 (SampleKind.EMPTY to state(ContentStates.loaded(GoalsPage.of(emptyList(), GoalFixtures.today))))
 
-    /** Beyond [all]: a skipped week, someone else's page, a met week whose run says so, and a skip that failed. */
+    /** Beyond [all]: a skipped week, someone else's page and their empty one, a met week whose run says so, and a skip that failed. */
     val variants: Map<String, GoalsState>
         get() {
             val skipped = GoalFixtures.runDistance.copy(current = GoalFixtures.runDistance.current?.copy(outcome = GoalOutcome.SKIPPED))
@@ -387,6 +387,8 @@ object GoalsSamples {
                         ),
                     ),
                 "others" to state(ContentStates.loaded(page), isOwn = false),
+                // Someone else's page with no goals served to the viewer.
+                "othersEmpty" to state(ContentStates.loaded(GoalsPage.of(emptyList(), GoalFixtures.today)), isOwn = false),
                 // The week met, and Wednesday's run says so (goals/goal-met-marks).
                 "weekMet" to
                     state(

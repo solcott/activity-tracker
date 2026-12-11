@@ -227,13 +227,21 @@ struct GoalsView: View {
         }
     }
 
-    /// Set your first goal: the line saying goals count as activities come in and stay Only me, then a row per kind with its example.
+    /// Set your first goal: the line saying goals count as activities come in and stay Only me, then a row per kind with its example; on
+    /// someone else's page, only that there are no goals to show.
     @ViewBuilder private var empty: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(GoalTexts.shared.emptyTitle).font(.title2.weight(.semibold))
-            Text(GoalTexts.shared.emptyLine).foregroundStyle(.secondary)
+            Text(state.emptyTitle).font(.title2.weight(.semibold))
+            Text(state.emptyLine).foregroundStyle(.secondary)
         }
         .listStatusRow()
+        if state.offersKinds {
+            kinds
+        }
+    }
+
+    /// A row per kind of goal with its example, opening New goal on the athlete's own page.
+    @ViewBuilder private var kinds: some View {
         Section {
             ForEach(GoalsPackage.goalKinds.elements(as: String.self), id: \.self) { kind in
                 if state.offersNew {
