@@ -29,12 +29,20 @@ fun SiteKind.isKnown(kind: String?): Boolean = kind in RADII
 val SiteKind.known: List<String>
     get() = all.filter { it in RADII }
 
-/** The sport whose icon marks a site of [kind] in the apps: [Sport.DIVE] for a dive site; null for a kind this build doesn't know. */
+/**
+ * The sport whose icon marks a site of [kind] in the apps: [Sport.DIVE] for a dive site, [Sport.MOUNTAINEERING] for a summit, [Sport.HIKE]
+ * for a pass; null for a kind this build doesn't know.
+ */
 fun SiteKind.sportOf(kind: String?): String? =
     when (kind) {
         SiteKind.DIVE -> Sport.DIVE
+        SiteKind.SUMMIT -> Sport.MOUNTAINEERING
+        SiteKind.PASS -> Sport.HIKE
         else -> null
     }
+
+/** Whether a site of [kind] carries an elevation the apps show (sites/summits): a summit or pass. */
+fun SiteKind.showsElevation(kind: String?): Boolean = kind == SiteKind.SUMMIT || kind == SiteKind.PASS
 
 /** [kind] as read from a record or view: absent means [SiteKind.DIVE], for a `feed.diveSite` or a handoff kept before sites had kinds. */
 fun SiteKind.of(kind: String?): String = kind ?: SiteKind.DIVE
@@ -91,4 +99,7 @@ private const val MAX_RECORD_RADIUS = 5000
 /** A dive site: 25 to 500 m, starting at 100 (what `feed.diveSite` allowed). */
 private val DIVE_RADIUS = SiteRadius(min = 25, max = 500, default = 100)
 
-private val RADII = mapOf(SiteKind.DIVE to DIVE_RADIUS)
+/** A summit or pass: 10 to 100 m, 30 by default (sites/summits). Only the importer publishes them. */
+private val SUMMIT_RADIUS = SiteRadius(min = 10, max = 100, default = 30)
+
+private val RADII = mapOf(SiteKind.DIVE to DIVE_RADIUS, SiteKind.SUMMIT to SUMMIT_RADIUS, SiteKind.PASS to SUMMIT_RADIUS)

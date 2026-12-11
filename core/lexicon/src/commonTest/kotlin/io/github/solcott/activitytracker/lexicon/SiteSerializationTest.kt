@@ -7,11 +7,15 @@ import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SegmentSource
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
+import io.github.solcott.activitytracker.lexicon.app.SiteReach
 import io.github.solcott.activitytracker.lexicon.app.SiteRecord
 import io.github.solcott.activitytracker.lexicon.app.SiteView
 import io.github.solcott.activitytracker.lexicon.app.SiteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SiteViewerState
+import io.github.solcott.activitytracker.lexicon.app.SiteViewerVisits
 import io.github.solcott.activitytracker.lexicon.app.currentName
+import io.github.solcott.activitytracker.lexicon.app.known
+import io.github.solcott.activitytracker.lexicon.app.radiusOf
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -56,12 +60,38 @@ class SiteSerializationTest {
         val decoded =
             AtJson.decodeFromString(
                 SiteRecord.serializer(),
-                """{"${'$'}type":"${Nsid.FEED_SITE}","kind":"summit","name":"Peak","lat":1,"lng":2,"radius":1000,"source":"osm",""" +
+                """{"${'$'}type":"${Nsid.FEED_SITE}","kind":"crag","name":"Peak","lat":1,"lng":2,"radius":1000,"source":"osm",""" +
                     """"license":"ODbL-1.0","createdAt":"2026-10-15T12:00:00Z","later":true}""",
             )
-        assertEquals("summit", decoded.kind)
+        assertEquals("crag", decoded.kind)
         assertEquals(1000, decoded.radius)
         assertNull(decoded.derivedFrom)
+    }
+
+    @Test
+    fun summitKeepsItsElevationAndReachRoundTrips() {
+        val summit = record().copy(kind = SiteKind.SUMMIT, name = "Mount Timpanogos", radius = 30, elevation = 3582)
+        val json = AtJson.encodeToJsonElement(SiteRecord.serializer(), summit).jsonObject
+        assertEquals(3582, json["elevation"]?.jsonPrimitive?.content?.toInt())
+        assertEquals(summit, AtJson.decodeFromJsonElement(SiteRecord.serializer(), json))
+        assertFalse("elevation" in AtJson.encodeToJsonElement(SiteRecord.serializer(), record()).jsonObject)
+        val reach =
+            SiteReach(
+                site = SiteViewBasic(siteUri, kind = SiteKind.SUMMIT, name = "Mount Timpanogos"),
+                reachedAfter = 6720,
+                elevation = 3582,
+            )
+        assertEquals(reach, AtJson.decodeFromString(SiteReach.serializer(), AtJson.encodeToString(SiteReach.serializer(), reach)))
+        val viewer =
+            SiteViewerState(
+                visits = SiteViewerVisits(count = 7, firstOn = "2019-07-04", latestOn = "2026-08-14", firstThisYearOn = "2026-06-22"),
+            )
+        assertEquals(
+            viewer,
+            AtJson.decodeFromString(SiteViewerState.serializer(), AtJson.encodeToString(SiteViewerState.serializer(), viewer)),
+        )
+        assertEquals(30, SiteKind.radiusOf(SiteKind.PASS)?.default)
+        assertEquals(listOf(SiteKind.DIVE, SiteKind.SUMMIT, SiteKind.PASS), SiteKind.known)
     }
 
     @Test

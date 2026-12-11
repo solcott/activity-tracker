@@ -69,6 +69,12 @@
           "ref": "#diveSiteViewBasic",
           "description": "Deprecated: read site. The dive site this dive visited, as site but only for a site of kind dive; kept for released apps until a later change removes it (sites/site-moves)."
         },
+        "sitesReached": {
+          "type": "array",
+          "items": { "type": "ref", "ref": "#siteReach" },
+          "maxLength": 50,
+          "description": "The summits and passes this activity reached (sites/summits), in the order reached, each only when the viewer may see its visit: at the narrowest of the activity's visibility and its Map category's. Absent when there are none."
+        },
         "labels": {
           "type": "array",
           "items": { "type": "ref", "ref": "app.activitytracker.moderation.defs#label" },
@@ -889,7 +895,7 @@
     "siteKind": {
       "type": "string",
       "maxLength": 32,
-      "knownValues": ["dive"],
+      "knownValues": ["dive", "summit", "pass"],
       "description": "What kind of place a site is (sites/site-kinds), which decides its radius bounds, visits, rules and look. An open enum: the AppView neither indexes nor serves a site of a kind it doesn't know, and a client shows an unknown kind as a plain place."
     },
     "siteView": {
@@ -929,14 +935,47 @@
           "items": { "type": "ref", "ref": "#segmentNameProposalView" },
           "description": "Open name proposals the viewer may see. Served by app.activitytracker.feed.getSite only."
         },
-        "viewer": { "type": "ref", "ref": "#siteViewerState" }
+        "viewer": { "type": "ref", "ref": "#siteViewerState" },
+        "visitCounts": { "type": "ref", "ref": "#siteVisitCounts", "description": "How often the site was reached, for a summit or pass (sites/summits). Served by app.activitytracker.feed.getSite only, and only while the site is active." }
       }
     },
     "siteViewerState": {
       "type": "object",
       "properties": {
         "canProposeName": { "type": "boolean", "default": false, "description": "The viewer may propose a name now (sites/site-names). Served by getSite only; absent means false." },
-        "canVoteOnNames": { "type": "boolean", "default": false, "description": "The viewer may vote on name proposals: they have a visit to the site. Served by getSite only; absent means false." }
+        "canVoteOnNames": { "type": "boolean", "default": false, "description": "The viewer may vote on name proposals: they have a visit to the site. Served by getSite only; absent means false." },
+        "visits": { "type": "ref", "ref": "#siteViewerVisits", "description": "The viewer's own visits to a summit or pass (sites/summits). Served by getSite only, to a signed-in viewer with at least one visit there; absent otherwise." }
+      }
+    },
+    "siteVisitCounts": {
+      "type": "object",
+      "description": "A summit's or pass's visits that the viewer may see, counted as its Regulars board counts them (sites/site-regulars): athletes hidden from leaderboards and activities excluded from them never count.",
+      "required": ["visits", "thisYear", "athletes"],
+      "properties": {
+        "visits": { "type": "integer", "minimum": 0, "description": "Every counted visit." },
+        "thisYear": { "type": "integer", "minimum": 0, "description": "Counted visits whose local date is in the AppView's current calendar year (UTC)." },
+        "athletes": { "type": "integer", "minimum": 0, "description": "Distinct athletes with a counted visit." }
+      }
+    },
+    "siteViewerVisits": {
+      "type": "object",
+      "description": "The viewer's own summit log for one site: every visit of theirs, whatever its visibility.",
+      "required": ["count", "firstOn", "latestOn"],
+      "properties": {
+        "count": { "type": "integer", "minimum": 1, "description": "How many of the viewer's activities reached the site." },
+        "firstOn": { "type": "string", "description": "The local date of their first visit, as YYYY-MM-DD." },
+        "latestOn": { "type": "string", "description": "The local date of their latest visit, as YYYY-MM-DD." },
+        "firstThisYearOn": { "type": "string", "description": "The local date of their first visit in the AppView's current calendar year (UTC), as YYYY-MM-DD; absent when they have none this year." }
+      }
+    },
+    "siteReach": {
+      "type": "object",
+      "description": "A summit or pass an activity reached (sites/summits).",
+      "required": ["site", "reachedAfter"],
+      "properties": {
+        "site": { "type": "ref", "ref": "#siteViewBasic" },
+        "elevation": { "type": "integer", "minimum": -500, "maximum": 9000, "description": "The site's elevation in whole metres, from its record; absent when unknown." },
+        "reachedAfter": { "type": "integer", "minimum": 0, "description": "Seconds from the start of the activity's track to when it first came within the site's radius." }
       }
     },
     "siteViewBasic": {
