@@ -99,6 +99,7 @@ object TestTags {
     /** A place sign's name, and the paved sign's centre line under it. */
     const val PLACE_SIGN_NAME = "placeSignName"
     const val PLACE_SIGN_CENTRE_LINE = "placeSignCentreLine"
+    const val PLACE_SIGN_TILE = "placeSignTile"
 
     /** The card a map browse selection pins over the list. */
     const val BROWSE_SELECTION = "browseSelection"

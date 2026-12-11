@@ -2,22 +2,29 @@ package io.github.solcott.activitytracker.app.segment
 
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.app.ui.StatusKind
 import io.github.solcott.activitytracker.app.ui.StatusMark
+import io.github.solcott.activitytracker.data.units.UnitConversions
+import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
 import io.github.solcott.activitytracker.lexicon.app.of
+import kotlin.math.roundToLong
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
 /**
  * Which sign heads a place page's sheet (ui/card-pages, DESIGN.md "Place sign"): park brown for a trail, asphalt with a centre line for a
- * paved one, navy with the diver-down flag for a dive site.
+ * paved one, navy with the diver-down flag for a dive site, granite with the elevation tile for a summit (its peak glyph) or a pass (its
+ * saddle glyph).
  */
 enum class PlaceSignLook {
     Trail,
     Paved,
-    Dive;
+    Dive,
+    Summit,
+    Pass;
 
     companion object {
         /**
@@ -36,13 +43,30 @@ enum class PlaceSignLook {
 /** A rating shape on a trail sign: a class so a list of them reaches Swift, which can't read a list of enums. */
 @Immutable data class SignRating(val rating: TrailRating)
 
+/**
+ * A summit's or pass's elevation on its sign's tile (sites/summits): the figure in the athlete's units ("3,582") over its unit ("m"), and
+ * the whole as one phrase for a screen reader ("Elevation 3,582 m").
+ */
+@Immutable
+data class SignElevation(val value: AppText, val unit: AppText, val spoken: AppText) {
+    companion object {
+        /** [meters] in [units]. */
+        fun of(meters: Int, units: UnitSystem): SignElevation {
+            val value = AppText.whole(UnitConversions.toElevationUnit(meters.toDouble(), units).roundToLong())
+            val unit = AppText.named(if (units == UnitSystem.Imperial) "place_sign_elevation_ft" else "place_sign_elevation_m")
+            return SignElevation(value, unit, AppText.named("place_sign_elevation", StatText.elevation(meters.toDouble(), units)))
+        }
+    }
+}
+
 /** A figure on a sign: its [value] over its [label], and a muted [detail] under it ("88 m loss"). */
 @Immutable data class SignFigure(val value: AppText, val label: AppText, val detail: AppText? = null)
 
 /**
  * A place's sign (ui/card-pages): its [look], the muted [kicker] line ("Ride · Intermediate"), its [name], its [status] as a status badge,
- * the [ratings] shown as shapes on a trail sign (none on the others), up to four [figures] as Stat Blocks, and its [original] name's line
- * under the name when a community name replaced it ("originally Ridge Loop").
+ * the [ratings] shown as shapes on a trail sign (none on the others), up to four [figures] as Stat Blocks, its [original] name's line under
+ * the name when a community name replaced it ("originally Ridge Loop"), and a summit's or pass's [elevation] on its tile (the tile shows
+ * its glyph alone when the elevation isn't known).
  */
 @Immutable
 data class PlaceSign(
@@ -53,7 +77,16 @@ data class PlaceSign(
     val ratings: ImmutableList<SignRating> = persistentListOf(),
     val figures: ImmutableList<SignFigure> = persistentListOf(),
     val original: AppText? = null,
+    val elevation: SignElevation? = null,
 ) {
+    /** Whether the sign leads with the elevation tile: a summit's or a pass's. */
+    val showsTile: Boolean
+        get() = look == PlaceSignLook.Summit || look == PlaceSignLook.Pass
+
+    /** Whether the tile's glyph is the pass's saddle rather than the summit's peak. */
+    val showsSaddle: Boolean
+        get() = look == PlaceSignLook.Pass
+
     /** Whether the sign leads with the diver-down flag. */
     val showsFlag: Boolean
         get() = look == PlaceSignLook.Dive

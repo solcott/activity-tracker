@@ -172,7 +172,7 @@ class SitePresenterTest {
             both.eventSink(SiteEvent.OpenDive(both.dives.items.last().uri))
             assertEquals(ActivityDetailScreen("at://did:plc:bob/${Nsid.FEED_ACTIVITY}/3kd1"), navigator.awaitNextScreen())
             both.eventSink(SiteEvent.OpenRegulars)
-            assertEquals(SiteRegularsScreen(uri, "Blue Hole"), navigator.awaitNextScreen())
+            assertEquals(SiteRegularsScreen(uri, "Blue Hole", "dive"), navigator.awaitNextScreen())
             cancelAndIgnoreRemainingEvents()
         }
     }

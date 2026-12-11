@@ -102,7 +102,8 @@ fun SitePresenter(screen: SiteScreen, navigator: Navigator, sites: SiteRepositor
             SiteEvent.LoadMoreDives -> dives.loadMore()
             SiteEvent.RetryDives -> dives.retry()
             SiteEvent.OpenOriginal -> site?.duplicateOf?.let { navigator.goTo(SiteScreen(it.value)) }
-            SiteEvent.OpenRegulars -> site?.takeIf { active }?.let { navigator.goTo(SiteRegularsScreen(it.uri.value, it.currentName)) }
+            SiteEvent.OpenRegulars ->
+                site?.takeIf { active }?.let { navigator.goTo(SiteRegularsScreen(it.uri.value, it.currentName, it.kind)) }
             is SiteEvent.OpenPhoto -> navigator.goTo(MediaGalleryScreen(event.photo.dive.value, event.photo.index))
             is SiteEvent.ToggleStrip -> openStrip = event.strip.takeIf { it != openStrip }
         }

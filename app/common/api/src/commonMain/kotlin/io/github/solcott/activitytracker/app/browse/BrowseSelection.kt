@@ -15,6 +15,9 @@ sealed interface BrowseMark {
 
     /** A dive site's outline. */
     @Immutable data object Site : BrowseMark
+
+    /** A summit's peak glyph, or with [pass] a pass's saddle, white on a granite swatch (sites/summits). */
+    @Immutable data class Summit(val pass: Boolean) : BrowseMark
 }
 
 /**

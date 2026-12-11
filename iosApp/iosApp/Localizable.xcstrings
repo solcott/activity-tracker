@@ -1024,6 +1024,39 @@
         }
       }
     },
+    "activity_site_reached_pass" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pass · %1$@ in"
+          }
+        }
+      }
+    },
+    "activity_site_reached_summit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Summit · %1$@ in"
+          }
+        }
+      }
+    },
+    "activity_sites_reached" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Summits and passes"
+          }
+        }
+      }
+    },
     "activity_visibility_badge_description" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -29888,6 +29921,17 @@
         }
       }
     },
+    "pass_site_kind" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pass"
+          }
+        }
+      }
+    },
     "past_imports_apply" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -30691,6 +30735,39 @@
         }
       }
     },
+    "place_sign_elevation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elevation %1$@"
+          }
+        }
+      }
+    },
+    "place_sign_elevation_ft" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ft"
+          }
+        }
+      }
+    },
+    "place_sign_elevation_m" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "m"
+          }
+        }
+      }
+    },
     "post_card_dive_site" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -30735,6 +30812,17 @@
         }
       }
     },
+    "post_card_pass" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name for pass %1$@"
+          }
+        }
+      }
+    },
     "post_card_proposes" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -30764,6 +30852,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Name for place %1$@"
+          }
+        }
+      }
+    },
+    "post_card_summit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name for summit %1$@"
           }
         }
       }
@@ -37071,6 +37170,39 @@
         }
       }
     },
+    "site_visits" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ visit"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ visits"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "split_activity_message" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -41302,6 +41434,160 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Skate Ski"
+          }
+        }
+      }
+    },
+    "summit_figure_athletes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Athletes"
+          }
+        }
+      }
+    },
+    "summit_figure_this_year" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This year"
+          }
+        }
+      }
+    },
+    "summit_figure_visits" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visits"
+          }
+        }
+      }
+    },
+    "summit_first_this_year" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your first this year: %1$@"
+          }
+        }
+      }
+    },
+    "summit_no_visits" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No visits here that you can see yet"
+          }
+        }
+      }
+    },
+    "summit_regulars_none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No regulars yet. Whoever comes here most leads the board."
+          }
+        }
+      }
+    },
+    "summit_site_kind" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Summit"
+          }
+        }
+      }
+    },
+    "summit_visits_heading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visits here"
+          }
+        }
+      }
+    },
+    "summit_your_first" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "First"
+          }
+        }
+      }
+    },
+    "summit_your_latest" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Latest"
+          }
+        }
+      }
+    },
+    "summit_your_passes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your crossings"
+          }
+        }
+      }
+    },
+    "summit_your_place" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your place"
+          }
+        }
+      }
+    },
+    "summit_your_summits" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your summits"
+          }
+        }
+      }
+    },
+    "summit_your_times" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Times"
           }
         }
       }

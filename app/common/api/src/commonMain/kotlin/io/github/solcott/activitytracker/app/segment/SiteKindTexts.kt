@@ -11,24 +11,31 @@ import io.github.solcott.activitytracker.lexicon.app.sportOf
  * look and keeps a dive site's.
  */
 object SiteKindTexts {
-    /** The sign's look for a site of [kind]: a dive site's, for `dive` and for a kind this app doesn't know yet. */
+    /**
+     * The sign's look for a site of [kind]: granite for a summit or pass, a dive site's for `dive` and for a kind this app doesn't know.
+     */
     fun look(kind: String): PlaceSignLook =
         when (kind) {
-            SiteKind.DIVE -> PlaceSignLook.Dive
+            SiteKind.SUMMIT -> PlaceSignLook.Summit
+            SiteKind.PASS -> PlaceSignLook.Pass
             else -> PlaceSignLook.Dive
         }
 
-    /** The word naming a site of [kind]: "Dive site", or "Place" for a kind this app doesn't know yet. */
+    /** The word naming a site of [kind]: "Dive site", "Summit", "Pass", or "Place" for a kind this app doesn't know yet. */
     fun kind(kind: String): AppText =
         when (kind) {
             SiteKind.DIVE -> AppText.named("dive_site_kind")
+            SiteKind.SUMMIT -> AppText.named("summit_site_kind")
+            SiteKind.PASS -> AppText.named("pass_site_kind")
             else -> AppText.named("site_kind_place")
         }
 
-    /** A proposal's line naming its site [name] of [kind]: "Name for dive site Blue Hole", or "Name for place …" for an unknown kind. */
+    /** A proposal's line naming its site [name] of [kind]: "Name for dive site Blue Hole", "Name for summit …", or "Name for place …". */
     fun proposalPlace(kind: String, name: String): AppText =
         when (kind) {
             SiteKind.DIVE -> AppText.named("post_card_dive_site", AppText.written(name))
+            SiteKind.SUMMIT -> AppText.named("post_card_summit", AppText.written(name))
+            SiteKind.PASS -> AppText.named("post_card_pass", AppText.written(name))
             else -> AppText.named("post_card_site", AppText.written(name))
         }
 

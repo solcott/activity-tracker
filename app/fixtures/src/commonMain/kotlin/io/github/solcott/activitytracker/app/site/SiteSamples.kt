@@ -12,6 +12,8 @@ import io.github.solcott.activitytracker.app.fixtures.fakeDiveSiteConditions
 import io.github.solcott.activitytracker.app.fixtures.fakeDiveSiteRecord
 import io.github.solcott.activitytracker.app.fixtures.fakeProfileBasic
 import io.github.solcott.activitytracker.app.fixtures.fakeRegularEntry
+import io.github.solcott.activitytracker.app.fixtures.fakeSummit
+import io.github.solcott.activitytracker.app.fixtures.fakeSummitRecord
 import io.github.solcott.activitytracker.app.fixtures.pagedSamples
 import io.github.solcott.activitytracker.app.names.PlaceNameFields
 import io.github.solcott.activitytracker.data.sites.RegularsMeta
@@ -26,9 +28,11 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentNameViewerVote
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameVoteDirection
 import io.github.solcott.activitytracker.lexicon.app.SegmentSource
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
+import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteRegularEntry
 import io.github.solcott.activitytracker.lexicon.app.SiteView
 import io.github.solcott.activitytracker.lexicon.app.SiteViewerState
+import io.github.solcott.activitytracker.lexicon.app.SiteVisitCounts
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.github.solcott.activitytracker.location.siteOutline
@@ -218,6 +222,47 @@ object SiteSamples {
     val duplicateAbout: SiteState
         get() = duplicate.copy(openStrip = SiteStrip.About)
 
+    /**
+     * An active summit (sites/summits): the granite sign with its elevation tile and its Visits, This year and Athletes, Your summits
+     * leading the sheet, and the visits worded for a summit.
+     */
+    val summit: SiteState
+        get() = state(ContentStates.loaded(fakeSummit())).copy(conditions = null, dives = PagedStates.end(persistentListOf(), Unit))
+
+    /**
+     * A proposed pass the viewer has never crossed, with no elevation known: the tile's saddle alone, no figures (counts show only once a
+     * site is active) and no Your summits card.
+     */
+    val pass: SiteState
+        get() =
+            state(
+                    ContentStates.loaded(
+                        fakeSummit(
+                                "3kpass1",
+                                fakeSummitRecord("Bald Mountain Pass", kind = SiteKind.PASS, elevation = null),
+                                visits = 0,
+                                counts = null,
+                            )
+                            .copy(status = SegmentStatus.PROPOSED),
+                    ),
+                )
+                .copy(conditions = null, regulars = null, dives = PagedStates.end(persistentListOf(), Unit))
+
+    /** An active pass the viewer has crossed twice: the saddle over its elevation, and Your crossings leading the page. */
+    val passCrossed: SiteState
+        get() =
+            state(
+                    ContentStates.loaded(
+                        fakeSummit(
+                            "3kpass2",
+                            fakeSummitRecord("Hayden Pass", kind = SiteKind.PASS, elevation = 3_247),
+                            visits = 2,
+                            counts = SiteVisitCounts(visits = 5_310, thisYear = 940, athletes = 2_105),
+                        ),
+                    ),
+                )
+                .copy(conditions = null, regulars = null, dives = PagedStates.end(persistentListOf(), Unit))
+
     /** Kept apart from [all], whose keys are the content-loading set. */
     val variants: Map<String, SiteState>
         get() =
@@ -232,6 +277,9 @@ object SiteSamples {
                 "noConditions" to noConditions,
                 "proposedAbout" to proposedAbout,
                 "duplicateAbout" to duplicateAbout,
+                "summit" to summit,
+                "pass" to pass,
+                "passCrossed" to passCrossed,
             )
 }
 

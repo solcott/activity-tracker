@@ -23,9 +23,9 @@ class SiteKindTextsTest {
 
     @Test
     fun anUnknownKindShowsAsAPlainPlace() {
-        assertEquals(AppText.named("site_kind_place"), SiteKindTexts.kind("summit"))
-        assertEquals(AppText.named("post_card_site", AppText.written("Crag")), SiteKindTexts.proposalPlace("summit", "Crag"))
-        assertNull(SiteKindTexts.icon("summit"), "no icon rather than a diver's")
-        assertEquals(PlaceSignLook.Dive, SiteKindTexts.look("summit"), "the sign has no plain look yet")
+        assertEquals(AppText.named("site_kind_place"), SiteKindTexts.kind("crag"))
+        assertEquals(AppText.named("post_card_site", AppText.written("Crag")), SiteKindTexts.proposalPlace("crag", "Crag"))
+        assertNull(SiteKindTexts.icon("crag"), "no icon rather than a diver's")
+        assertEquals(PlaceSignLook.Dive, SiteKindTexts.look("crag"), "the sign has no plain look yet")
     }
 }

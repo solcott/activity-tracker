@@ -12,13 +12,19 @@ import io.github.solcott.activitytracker.data.units.UnitFactors.CM_PER_M
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteConditions
 import io.github.solcott.activitytracker.lexicon.app.SegmentSource
+import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteRegularEntry
 import io.github.solcott.activitytracker.lexicon.app.SiteView
+import io.github.solcott.activitytracker.lexicon.app.SiteViewerVisits
+import io.github.solcott.activitytracker.lexicon.app.SiteVisitCounts
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.number
 
 /**
  * What a dive site's page says in the trail page's anatomy (sites/site-records, sites/site-conditions, dev/shared-display-text): the status
  * line over the name, the figures card, the Your dives card and each strip's title and summary. Both UIs ask it.
  */
+@Suppress("TooManyFunctions") // One per thing the page says, so both UIs ask the same.
 object SitePageTexts {
     /** The line over the name: its kind ("Dive site"), with the status of a site that isn't active ("Dive site · Proposed"). */
     fun eyebrow(site: SiteView): AppText = PlaceTexts.withStatus(SiteKindTexts.kind(site.kind), site.status)
@@ -123,6 +129,51 @@ object SitePageTexts {
 
     /** The Your dives card's title. */
     val yourDives: AppText = AppText.named("dive_site_your_dives")
+
+    /** The board card beside the top Regular for a site of [kind]: Your dives at a dive site, Your place at a summit or pass. */
+    fun yourBoardTitle(kind: String): AppText = if (kind == SiteKind.DIVE) yourDives else AppText.named("summit_your_place")
+
+    /**
+     * A summit's or pass's sign figures (sites/summits): its Visits, This year and Athletes, each left out when zero, and none without
+     * [counts] (a site that isn't active, whose counts follow Regulars).
+     */
+    fun summitFigures(counts: SiteVisitCounts?): List<SignFigure> =
+        counts
+            ?.let { c ->
+                listOfNotNull(
+                    c.visits.takeIf { it > 0 }?.let { SignFigure(AppText.whole(it), AppText.named("summit_figure_visits")) },
+                    c.thisYear.takeIf { it > 0 }?.let { SignFigure(AppText.whole(it), AppText.named("summit_figure_this_year")) },
+                    c.athletes.takeIf { it > 0 }?.let { SignFigure(AppText.whole(it), AppText.named("summit_figure_athletes")) },
+                )
+            }
+            .orEmpty()
+
+    /** The viewer's own log card's title at a site of [kind]: Your summits, or Your crossings at a pass. */
+    fun yourVisitsTitle(kind: String): AppText = AppText.named(if (kind == SiteKind.PASS) "summit_your_passes" else "summit_your_summits")
+
+    /**
+     * The viewer's own log as Stat Blocks: how many times, the month and year of the first, and the latest's date, its year left out when
+     * it is this year's (the viewer has a first this year).
+     */
+    fun yourVisitFigures(visits: SiteViewerVisits): List<SignFigure> =
+        listOf(
+            SignFigure(AppText.whole(visits.count), AppText.named("summit_your_times")),
+            SignFigure(monthYear(visits.firstOn), AppText.named("summit_your_first")),
+            SignFigure(
+                if (visits.firstThisYearOn != null) monthDay(visits.latestOn) else DateText.isoDate(visits.latestOn),
+                AppText.named("summit_your_latest"),
+            ),
+        )
+
+    /** "Your first this year: Jun 22" under the log; null when the viewer hasn't been this year. */
+    fun firstThisYear(visits: SiteViewerVisits): AppText? =
+        visits.firstThisYearOn?.let { AppText.named("summit_first_this_year", monthDay(it)) }
+
+    private fun monthDay(text: String): AppText =
+        LocalDate.Formats.ISO.parseOrNull(text)?.let { DateText.monthDay(it.month.number, it.day) } ?: AppText.written(text)
+
+    private fun monthYear(text: String): AppText =
+        LocalDate.Formats.ISO.parseOrNull(text)?.let { DateText.monthYear(it.year, it.month.number) } ?: AppText.written(text)
 
     /** The Your dives card's count ("6 dives"); null when the viewer isn't on the board. */
     fun yourDivesValue(viewer: SiteRegularEntry?): AppText? = viewer?.let(SiteRegularsTexts::visits)

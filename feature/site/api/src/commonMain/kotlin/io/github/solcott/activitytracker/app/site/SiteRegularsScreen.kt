@@ -7,24 +7,30 @@ import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.boards.BoardChoice
 import io.github.solcott.activitytracker.app.boards.RankBoardTexts
 import io.github.solcott.activitytracker.app.boards.RankBoards
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.sites.RegularsMeta
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardScope
 import io.github.solcott.activitytracker.lexicon.app.RegularsPeriod
+import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteRegularEntry
 import io.github.solcott.uistate.PagedState
 import io.github.solcott.uistate.pagedStateOf
 
 /**
- * The Regulars board of the active dive site at [uri] (sites/site-regulars), titled [name] (its current name, loaded, when null: opened by
- * link, ui/deep-links): divers by how many visits they have there.
+ * The Regulars board of the active site at [uri] (sites/site-regulars), titled [name] (its current name, loaded, when null: opened by link,
+ * ui/deep-links): athletes by how many visits they have there, counted as [kind]'s visits ("31 dives" at a dive site, "31 visits" at a
+ * summit or pass). Like [name], [kind] only says how the board was reached, so a link leaves it out and the board counts dives.
  */
-@CircuitSerializable(SessionScope::class) data class SiteRegularsScreen(val uri: String, val name: String? = null) : Screen
+@CircuitSerializable(SessionScope::class)
+data class SiteRegularsScreen(val uri: String, val name: String? = null, val kind: String? = null) : Screen
 
 @Immutable
 data class SiteRegularsState(
     val name: String,
+    /** The site's kind, which words the counts; a dive site's when the board was opened by link. */
+    val kind: String = SiteKind.DIVE,
     /** A [RegularsPeriod] value: the window the board counts. */
     val period: String = RegularsPeriod.ALL_TIME,
     /** A [LeaderboardScope] value. */
@@ -42,6 +48,9 @@ data class SiteRegularsState(
 
     val scopeChoice: BoardChoice
         get() = RankBoardTexts.scope(scope)
+
+    /** [entry]'s count, worded for the site's [kind]: "31 dives", or "31 visits" at a summit or pass. */
+    fun visits(entry: SiteRegularEntry): AppText = SiteRegularsTexts.visits(entry.visits, kind)
 
     /** Whether [entry]'s rank is drawn in the accent colour: the top regular alone. */
     fun accents(entry: SiteRegularEntry): Boolean = entry.rank == 1

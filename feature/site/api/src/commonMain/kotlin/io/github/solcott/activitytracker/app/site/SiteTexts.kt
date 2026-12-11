@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.data.units.UnitFactors.CM_PER_M
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteConditions
 import io.github.solcott.activitytracker.lexicon.app.SegmentSource
+import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteRegularEntry
 import io.github.solcott.activitytracker.lexicon.app.SiteView
 
@@ -17,6 +18,7 @@ import io.github.solcott.activitytracker.lexicon.app.SiteView
  * What a dive site's page says (sites/site-records, sites/site-conditions, sites/site-regulars, dev/shared-display-text): the site's
  * radius, creator, credit and status, its Regulars card, its conditions in the viewer's units and its dives' heading. Both UIs ask it.
  */
+@Suppress("TooManyFunctions") // One per thing the page says, so both UIs ask the same.
 object SiteTexts {
     /** "Within 30 m of its centre", in the viewer's units. */
     fun radius(site: SiteView, units: UnitSystem): AppText =
@@ -117,4 +119,13 @@ object SiteTexts {
 
     /** No dives the viewer may see. */
     val noDives: AppText = AppText.named("dive_site_no_dives")
+
+    /** The visits' heading at a site of [kind]: Dives here at a dive site, Visits here at a summit or pass. */
+    fun visitsHeading(kind: String): AppText = if (kind == SiteKind.DIVE) dives else AppText.named("summit_visits_heading")
+
+    /** No visits the viewer may see at a site of [kind]. */
+    fun noVisits(kind: String): AppText = if (kind == SiteKind.DIVE) noDives else AppText.named("summit_no_visits")
+
+    /** The Regulars card with no regulars yet at a site of [kind]. */
+    fun regularsNone(kind: String): AppText = if (kind == SiteKind.DIVE) regularsNone else AppText.named("summit_regulars_none")
 }

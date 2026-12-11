@@ -14,7 +14,13 @@ class PlaceSignColorsTest {
         return (hi + 0.05f) / (lo + 0.05f)
     }
 
-    private val signs = listOf("trail" to PlaceSignColors.Trail, "paved" to PlaceSignColors.Paved, "dive" to PlaceSignColors.Dive)
+    private val signs =
+        listOf(
+            "trail" to PlaceSignColors.Trail,
+            "paved" to PlaceSignColors.Paved,
+            "dive" to PlaceSignColors.Dive,
+            "summit" to PlaceSignColors.Summit,
+        )
 
     @Test
     fun theInkReaches7To1OnItsPanel() {
