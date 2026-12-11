@@ -12,6 +12,15 @@ Surf, Kiteboard, Windsurf and open-water Swim are tracked sports whose sessions 
 - **Privacy** as for dive sites: a visit at the narrowest of the activity's and its Map category's visibility.
 - **Not in this change:** surf, wind or tide forecasts from outside services.
 
+## Design round
+
+This change needs a design, so it goes through an Impeccable decision round (`impeccable shape`) before its design, specs and tasks are written. Its sketches go under `.impeccable/mocks/decision/water-spots-*.html`; they're working material and aren't committed.
+
+- **Surfaces:** the surf and swim spot pages: their signs, and the conditions card's and conditions form's kind-specific choices (surf size and shape, wind, water temperature, swim hazards), on Compose and iOS.
+- **Builds on** `SiteScreen` (`feature/site/ui/.../SiteUi.kt`, iOS `SitePage`) and its Conditions strip. The sign is one of the place-sign family the trailhead place pages started (park brown for a trail, navy with the diver-down flag for a dive site): the first site-kind round to run settles how a kind's sign differs, and later site-kind changes extend it rather than start again.
+- **Recorded:** the chosen direction becomes the surface brief's direction contract (`impeccable surface-brief write`, targeting `SiteUi.kt` and its iOS views), and the change's row in `.impeccable/redesign-status.md` moves from not started to mockups pending to direction chosen.
+- **Tasks:** they open with the surface brief and close with the Impeccable finish review against it (`impeccable-finish-reviewer`), its verdict recorded in the brief, and DESIGN.md updated with any new component.
+
 ## Capabilities
 
 ### New Capabilities

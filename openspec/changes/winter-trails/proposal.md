@@ -12,6 +12,15 @@ The importer reads ski pistes (alpine, nordic, skitour) but drops the other wint
 - **Season.** These candidates carry a winter season, so map browse and path filters can hide them in summer and show them in winter.
 - **Grooming and difficulty** come from `piste:grooming` and `piste:difficulty`, which the importer already reads for pistes.
 
+## Design round
+
+This change needs a design, so it goes through an Impeccable decision round (`impeccable shape`) before its design, specs and tasks are written. Its sketches go under `.impeccable/mocks/decision/winter-trails-*.html`; they're working material and aren't committed.
+
+- **Surfaces:** the new sport groups' labels and icons, the season filter in map browse and on path lists, and the snowshoe line on a path page, on Compose and iOS.
+- **Builds on** map browse (`SegmentBrowseUi.kt`, iOS `SegmentBrowseView`) and the trail page (`PathUi.kt`, iOS `PathPage`). A small round: the filter joins map browse's existing filters rather than adding a new control.
+- **Recorded:** the chosen direction becomes the surface brief's direction contract (`impeccable surface-brief write`, targeting `SegmentBrowseUi.kt` and its iOS views), and the change's row in `.impeccable/redesign-status.md` moves from not started to mockups pending to direction chosen.
+- **Tasks:** they open with the surface brief and close with the Impeccable finish review against it (`impeccable-finish-reviewer`), its verdict recorded in the brief, and DESIGN.md updated with any new component.
+
 ## Capabilities
 
 ### New Capabilities

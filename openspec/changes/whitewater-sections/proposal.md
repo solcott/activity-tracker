@@ -12,6 +12,15 @@ The importer already turns `route=canoe` into paddle segments, but whitewater pa
 - **Flow conditions.** A section linked to a USGS gauge (by OSM's gauge tag or a mapping file) shows the current flow and, when the mapping gives a runnable range, whether it's low, runnable or high. This is the first outside live data on a path page (open question 1).
 - **Efforts as usual.** A Kayak, Canoe, Whitewater or SUP activity gets efforts on a section like any paddle segment.
 
+## Design round
+
+This change needs a design, so it goes through an Impeccable decision round (`impeccable shape`) before its design, specs and tasks are written. Its sketches go under `.impeccable/mocks/decision/whitewater-sections-*.html`; they're working material and aren't committed.
+
+- **Surfaces:** a section's page (class badges, the rapids list, put-ins and take-outs, and the flow card with low, runnable or high), and the class on map browse rows, on Compose and iOS.
+- **Builds on** the trail page (`PathUi.kt`, iOS `PathPage`) and map browse (`SegmentBrowseUi.kt`, iOS `SegmentBrowseView`). The flow card sits with the trail page's one Conditions card, as official trail status does.
+- **Recorded:** the chosen direction becomes the surface brief's direction contract (`impeccable surface-brief write`, targeting `PathUi.kt` and its iOS views), and the change's row in `.impeccable/redesign-status.md` moves from not started to mockups pending to direction chosen.
+- **Tasks:** they open with the surface brief and close with the Impeccable finish review against it (`impeccable-finish-reviewer`), its verdict recorded in the brief, and DESIGN.md updated with any new component.
+
 ## Capabilities
 
 ### New Capabilities

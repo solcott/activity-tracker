@@ -20,6 +20,15 @@
   - Amenities appear on map browse at high zoom.
 - **Where they're stored** is decided in design (open question 1): importer records in the importer account's repo, like segments (public, but potentially millions), or reference data the AppView loads from the importer's output, which would be a new path into the AppView.
 
+## Design round
+
+This change needs a design, so it goes through an Impeccable decision round (`impeccable shape`) before its design, specs and tasks are written. Its sketches go under `.impeccable/mocks/decision/nearby-amenities-*.html`; they're working material and aren't committed.
+
+- **Surfaces:** amenity rows along a path or segment, their map markers and an icon per kind, and the dive centres on a dive site page, on Compose and iOS.
+- **Builds on** the trail and segment pages (`PathUi.kt`, `SegmentUi.kt`, iOS `PathPage`, `SegmentPage`) and `SiteScreen` (`feature/site/ui/.../SiteUi.kt`, iOS `SitePage`). Amenities are reference data beside the place, so they must never compete with the place's own figures.
+- **Recorded:** the chosen direction becomes the surface brief's direction contract (`impeccable surface-brief write`, targeting `PathUi.kt` and its iOS views), and the change's row in `.impeccable/redesign-status.md` moves from not started to mockups pending to direction chosen.
+- **Tasks:** they open with the surface brief and close with the Impeccable finish review against it (`impeccable-finish-reviewer`), its verdict recorded in the brief, and DESIGN.md updated with any new component.
+
 ## Capabilities
 
 ### New Capabilities

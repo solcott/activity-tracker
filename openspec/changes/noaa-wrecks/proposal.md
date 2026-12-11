@@ -11,6 +11,10 @@ OpenStreetMap maps only a fraction of the wrecks US divers visit. NOAA's Wrecks 
 - **Duplicates.** Wrecks pass through the existing duplicate rule (no live site within 50 m) through `importer.checkDiveSites`, so a wreck OSM or an athlete already has isn't added twice. A NOAA wreck near an OSM wreck of a similar name, but further than 50 m away, is reported for review instead of published (open question 2).
 - **Region presets** can opt in with a `--wrecks` flag on `scripts/segment-import.sh`.
 
+## Design round
+
+None: no screen changes. Wrecks show as ordinary dive sites, on the dive site page as it is.
+
 ## Capabilities
 
 ### New Capabilities

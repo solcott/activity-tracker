@@ -12,6 +12,15 @@ Running tracks, velodromes, BMX and pump tracks, and raceways and karting circui
 - **Motorsports.** A new `motor` segment sport group covers circuit laps from Motorsports activities. Circuits never mix with ride or run groups.
 - **Indoor tracks** (`indoor=yes`) are skipped here and left to `indoor-venues`.
 
+## Design round
+
+This change needs a design, so it goes through an Impeccable decision round (`impeccable shape`) before its design, specs and tasks are written. Its sketches go under `.impeccable/mocks/decision/lap-tracks-*.html`; they're working material and aren't committed.
+
+- **Surfaces:** the lap-track page (best laps, lap count), best-lap effort rows and leaderboard rows, and the lap-track badge on the activity page, on Compose and iOS.
+- **Builds on** the segment page and its boards (`SegmentUi.kt`, iOS `SegmentPage`, `SegmentLeaderboardScreen`). A short track's recognised-not-ranked state must read clearly apart from a ranked lap.
+- **Recorded:** the chosen direction becomes the surface brief's direction contract (`impeccable surface-brief write`, targeting `SegmentUi.kt` and its iOS views), and the change's row in `.impeccable/redesign-status.md` moves from not started to mockups pending to direction chosen.
+- **Tasks:** they open with the surface brief and close with the Impeccable finish review against it (`impeccable-finish-reviewer`), its verdict recorded in the brief, and DESIGN.md updated with any new component.
+
 ## Capabilities
 
 ### New Capabilities

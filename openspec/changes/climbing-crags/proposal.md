@@ -12,6 +12,15 @@ Climb, Bouldering and Mountaineering are tracked sports, but a climbing activity
 - **Conditions and closures.** Crag pages show the site conditions card, and official seasonal closures (raptor nesting) when an agency dataset gives them, like `segments/official-trail-status`.
 - **Not in this change:** individual routes and ticks (`climbing-route-ticks`) and climbing gyms (`indoor-venues`).
 
+## Design round
+
+This change needs a design, so it goes through an Impeccable decision round (`impeccable shape`) before its design, specs and tasks are written. Its sketches go under `.impeccable/mocks/decision/climbing-crags-*.html`; they're working material and aren't committed.
+
+- **Surfaces:** the crag page (its sign, Regulars, conditions and seasonal closures) and the Crag picker on a climbing activity in Edit activity, on Compose and iOS.
+- **Builds on** `SiteScreen` (`feature/site/ui/.../SiteUi.kt`, iOS `SitePage`), the trail page's official status for closures, and Edit activity's cards (`EditActivityUi.kt`, iOS `EditActivityView`). The sign is one of the place-sign family the trailhead place pages started (park brown for a trail, navy with the diver-down flag for a dive site): the first site-kind round to run settles how a kind's sign differs, and later site-kind changes extend it rather than start again.
+- **Recorded:** the chosen direction becomes the surface brief's direction contract (`impeccable surface-brief write`, targeting `SiteUi.kt` and its iOS views), and the change's row in `.impeccable/redesign-status.md` moves from not started to mockups pending to direction chosen.
+- **Tasks:** they open with the surface brief and close with the Impeccable finish review against it (`impeccable-finish-reviewer`), its verdict recorded in the brief, and DESIGN.md updated with any new component.
+
 ## Capabilities
 
 ### New Capabilities

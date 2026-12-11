@@ -12,6 +12,15 @@ Summits and cols are what hikers, mountain runners, ski tourers, mountaineers an
 - **Pages.** A summit or pass page uses the place sign with an elevation figure, the viewer's visits, the regulars, and "first this year" among visits the viewer may see. An activity's page lists the summits and passes it visited.
 - **Not in this change:** peak lists (14ers, Munros, Hundred Highest), badges and prominence.
 
+## Design round
+
+This change needs a design, so it goes through an Impeccable decision round (`impeccable shape`) before its design, specs and tasks are written. Its sketches go under `.impeccable/mocks/decision/peaks-and-passes-*.html`; they're working material and aren't committed.
+
+- **Surfaces:** the summit and pass page (its sign with the elevation figure, the viewer's visits, Regulars and "first this year"), and the summits and passes row on the activity page, on Compose and iOS.
+- **Builds on** `SiteScreen` (`feature/site/ui/.../SiteUi.kt`, iOS `SitePage`) and the activity page (`ActivityDetailUi.kt`, iOS `ActivityPage`). The sign is one of the place-sign family the trailhead place pages started (park brown for a trail, navy with the diver-down flag for a dive site): the first site-kind round to run settles how a kind's sign differs, and later site-kind changes extend it rather than start again.
+- **Recorded:** the chosen direction becomes the surface brief's direction contract (`impeccable surface-brief write`, targeting `SiteUi.kt` and its iOS views), and the change's row in `.impeccable/redesign-status.md` moves from not started to mockups pending to direction chosen.
+- **Tasks:** they open with the surface brief and close with the Impeccable finish review against it (`impeccable-finish-reviewer`), its verdict recorded in the brief, and DESIGN.md updated with any new component.
+
 ## Capabilities
 
 ### New Capabilities

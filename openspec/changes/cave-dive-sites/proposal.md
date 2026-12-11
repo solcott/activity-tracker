@@ -16,6 +16,15 @@ Cave and cavern diving (Florida's springs, Mexico's cenotes, European resurgence
 - **Visits are unchanged.** A dive visits a cave site by its entry position, as any dive does.
 - **Dive data.** A cave dive's page may show penetration distance when the dive file records it (open question 2).
 
+## Design round
+
+This change needs a design, so it goes through an Impeccable decision round (`impeccable shape`) before its design, specs and tasks are written. Its sketches go under `.impeccable/mocks/decision/cave-dive-sites-*.html`; they're working material and aren't committed.
+
+- **Surfaces:** the overhead warning on a cave or cavern site's sign and About, and a cave dive's penetration figure on the activity page, on Compose and iOS.
+- **Builds on** `SiteScreen` (`feature/site/ui/.../SiteUi.kt`, iOS `SitePage`) and the activity page's dive card. This is a refinement round: the warning stays inside the dive site page's identity and reads as a safety notice, not decoration.
+- **Recorded:** the chosen direction becomes the surface brief's direction contract (`impeccable surface-brief write`, targeting `SiteUi.kt` and its iOS views), and the change's row in `.impeccable/redesign-status.md` moves from not started to mockups pending to direction chosen.
+- **Tasks:** they open with the surface brief and close with the Impeccable finish review against it (`impeccable-finish-reviewer`), its verdict recorded in the brief, and DESIGN.md updated with any new component.
+
 ## Capabilities
 
 ### New Capabilities

@@ -19,7 +19,7 @@ Rounds run one group at a time, in the order below, so each locked direction can
 | Zone pages (`ZonesScreen`, `SportZonesScreen`, `TrainingZonesScreen`) | `ZonesView`, `SportZonesView`, `TrainingZonesView` | `archive/2026-12-01-design-consistency` |
 | Threshold history (`ThresholdHistoryScreen`) | `ThresholdHistoryView` | `archive/2026-12-01-design-consistency` |
 | Trail and segment pages (`SegmentScreen`, `PathScreen`) | `SegmentPage`, `PathPage` | `archive/2026-11-21-segment-trail-page-layout` |
-| Boards (`SegmentLeaderboardScreen`, `SegmentMayorsScreen`, `DiveSiteRegularsScreen`) | `SegmentLeaderboardView`, `SegmentMayorsView`, `DiveSiteRegularsView` | `archive/2026-11-23-segment-board-restyle` |
+| Boards (`SegmentLeaderboardScreen`, `SegmentMayorsScreen`, `SiteRegularsScreen`) | `SegmentLeaderboardView`, `SegmentMayorsView`, `SiteRegularsView` | `archive/2026-11-23-segment-board-restyle` |
 | Admin site (web) | n/a | `archive/2026-11-19-admin-redesign` |
 
 ## To do
@@ -31,8 +31,8 @@ Rounds run one group at a time, in the order below, so each locked direction can
 | 3 | Edit activity | `EditActivityScreen`, `TrimScreen`, `CombinePickerScreen`, `AddPeopleScreen` | `archive/2026-12-03-edit-activity-redesign` | done | Three cards by what changes, with Sport and a save bar that names the changes (`surfaces/ctivitytracker-app-edit-editactivityui-kt-65d03657.md`); finish review: ship after fixes, fixed |
 | 4 | Settings & account | `SettingsScreen`, `AccountScreen`, `ActivityDefaultsScreen`, `PrivacyZonesScreen`, `SegmentsAndGroupsScreen`, `LeaveScreen`, `LeftElsewhereScreen` | `archive/2026-12-01-settings-account-redesign` | done | Cards of strips with search (`surfaces/ctivitytracker-app-settings-settingsui-kt-419f0561.md`) |
 | 5 | Gear | `GearListScreen`, `GearScreen`, `EditGearScreen`, `GearCollectionScreen`, `EditGearCollectionScreen`, `IgnoredSensorsScreen` | `archive/2026-12-03-gear-redesign` | done | The usage ledger: the item leads with its main total, then year bars and sport rows; edit forms take Edit activity's strips and save bar (`surfaces/olcott-activitytracker-app-gear-gearui-kt-ee105fbb.md`) |
-| 6 | Map browse | `SegmentBrowseScreen`, `SegmentMapScreen`, `StarredSegmentsScreen`, `DiveSiteBrowseScreen`, `RouteMapScreen` | `archive/2026-12-03-map-browse-redesign` | done | The selected trail leads: the map over the list, a selection pins a card with its figures and Open; place rows trail their distance; the enlarged maps show figures and credit under the map (`surfaces/itytracker-app-segment-segmentbrowseui-kt-716b9a6c.md`) |
-| 7 | Places | `DiveSiteScreen`, `CreateDiveSiteScreen`, `CreateSegmentScreen`, `TrailReportsScreen`, `TrailPhotosScreen` | `archive/2026-12-04-places-redesign` | done | One summary, every part a strip: the dive site opens as the trail page (figures, two leader cards), then Conditions, Names and About as strips; the create forms are strips with a publish bar; reports are strips (`surfaces/ctivitytracker-app-divesite-divesiteui-kt-41f2884f.md`); finish review: ship with fixes, fixed |
+| 6 | Map browse | `SegmentBrowseScreen`, `SegmentMapScreen`, `StarredSegmentsScreen`, `SiteBrowseScreen`, `RouteMapScreen` | `archive/2026-12-03-map-browse-redesign` | done | The selected trail leads: the map over the list, a selection pins a card with its figures and Open; place rows trail their distance; the enlarged maps show figures and credit under the map (`surfaces/itytracker-app-segment-segmentbrowseui-kt-716b9a6c.md`) |
+| 7 | Places | `SiteScreen`, `CreateSiteScreen`, `CreateSegmentScreen`, `TrailReportsScreen`, `TrailPhotosScreen` | `archive/2026-12-04-places-redesign` | done | One summary, every part a strip: the dive site opens as the trail page (figures, two leader cards), then Conditions, Names and About as strips; the create forms are strips with a publish bar; reports are strips (`surfaces/ctivitytracker-app-divesite-divesiteui-kt-41f2884f.md`); finish review: ship with fixes, fixed |
 | 8 | People | `AthleteSearchScreen`, `FollowListScreen`, `FollowRequestsScreen`, `BlockListScreen`, `ActivityInvitesScreen`, `AcceptInviteScreen` | `archive/2026-12-01-people-redesign` | done | Lists by relationship plus one Inbox (`surfaces/tivitytracker-app-profile-followlistui-kt-f552c44b.md`); finish review: ship with fixes, fixed |
 | 9 | Sign-in & safety | `LoginScreen`, `ReportScreen`, `ModerationScreen` | `archive/2026-12-02-signin-safety-redesign` | done | Ownership first, with Create an account (`surfaces/cott-activitytracker-app-login-loginui-kt-e9d22228.md`) |
 | 10 | Clubs home & search | `ClubsHomeScreen`, `ClubSearchScreen` | `redesign-clubs-home` | done | Your clubs / Discover on a segmented control; invites in the Inbox tint; one club row |
@@ -57,6 +57,16 @@ New features whose screens went through a decision round:
 | `goal-met-marks` | A details-free "goal met" line on the activity page's story and feed cards | not started |
 | `goal-marks` | Segment time, FTP and pace goals; the Goals page's Marks card | not started |
 | `club-goals` | Goals a club sets; the Goals page's Club card and the club page's This week | not started |
+| `peaks-and-passes` | Summit and pass pages and the activity page's summits row | not started |
+| `water-spots` | Surf and swim spot pages and their kind-specific conditions | not started |
+| `cave-dive-sites` | The overhead warning on cave and cavern sites; a cave dive's penetration | not started |
+| `climbing-crags` | The crag page and the Crag picker in Edit activity | not started |
+| `climbing-route-ticks` | The route page, the tick editor, the pyramid and ticks on the activity page | not started |
+| `indoor-venues` | The venue page and the venue picker, with its one-time location ask | not started |
+| `nearby-amenities` | Amenity rows and markers along paths and segments, dive centres near a dive site | not started |
+| `whitewater-sections` | A section's class, rapids, access points and flow card | not started |
+| `winter-trails` | Snowmobile, sled and snowshoe groups and the season filter | not started |
+| `lap-tracks` | The lap-track page, best-lap rows and the activity badge | not started |
 
 Each change's proposal names the iOS views for its screens.
 

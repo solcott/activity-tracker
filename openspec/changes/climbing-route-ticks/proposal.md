@@ -12,6 +12,15 @@ For climbers, the unit of a day out is the route: what they sent, at what grade,
 - **Grades are strings.** Lexicons have no floats, so grades stay strings, with an integer sort index per system for ordering and conversion.
 - **Not in this change:** grade conversion tables beyond a sort index, topos/photos of routes, and indoor gym routes.
 
+## Design round
+
+This change needs a design, so it goes through an Impeccable decision round (`impeccable shape`) before its design, specs and tasks are written. Its sketches go under `.impeccable/mocks/decision/climbing-route-ticks-*.html`; they're working material and aren't committed.
+
+- **Surfaces:** the route page (grade, consensus grade, ascents), the tick editor on a climbing activity, the athlete's pyramid, and the ticks on the activity page, on Compose and iOS.
+- **Builds on** the crag page from `climbing-crags`, Edit activity (`EditActivityUi.kt`, iOS `EditActivityView`) and the boards (`SegmentLeaderboardScreen`). The route page and the pyramid are new screens, so this is a full round with options; it runs after `climbing-crags`' round.
+- **Recorded:** the chosen direction becomes the surface brief's direction contract (`impeccable surface-brief write`, targeting the route page and its iOS views), and the change's row in `.impeccable/redesign-status.md` moves from not started to mockups pending to direction chosen.
+- **Tasks:** they open with the surface brief and close with the Impeccable finish review against it (`impeccable-finish-reviewer`), its verdict recorded in the brief, and DESIGN.md updated with any new component.
+
 ## Capabilities
 
 ### New Capabilities
