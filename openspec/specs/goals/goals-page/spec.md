@@ -1,0 +1,80 @@
+# goals/goals-page Specification
+
+## Purpose
+
+Defines the screens for goals: the Goals page, a goal's page, the new goal form, the empty state and the goal tiles at the head of the feed, on Android, desktop, web and iOS.
+
+## Requirements
+
+### Requirement: The Goals page leads with this week
+The Goals page SHALL open with a This week card when the athlete has a weekly goal in progress:
+- a kicker with the week's dates ("THIS WEEK · DEC 7–13");
+- one sentence of what's left across the week's goals and the days left ("18 km and 1 run to go, 3 days left"), or that every weekly goal is met ("Both weekly goals met, a day to spare");
+- the week strip, marking the days with an activity that counted;
+- a row per weekly goal with its progress bar, a tick at even pace, and its value against the target, with a check once met;
+- a tile with the last 8 weeks of its first goal as bars, met in the chart colour, missed in grey and this week lighter, with how many were met.
+A skipped goal SHALL stay in the card, dimmed, with a Skipped this week badge and Undo, and SHALL be left out of the sentence.
+
+#### Scenario: Two weekly goals
+- **WHEN** on Thursday the athlete has run 22 of 40 km and 2 of 3 runs
+- **THEN** the card reads "18 km and 1 run to go, 3 days left" over the week strip, both bars and the last 8 weeks
+
+#### Scenario: A skipped goal
+- **WHEN** the athlete skipped this week of "Run 40 km a week"
+- **THEN** the sentence reads "1 run to go, 3 days left" and the 40 km row shows Skipped this week with Undo
+
+### Requirement: A card per kind for longer goals
+Under This week the Goals page SHALL show a card per kind that has a goal that isn't weekly, in this order: Distance & time (including sessions over longer periods), then Events. Each goal SHALL show its progress figure and how it stands against even pace ("3 days ahead"), and its cumulative chart against a dashed pace line with a Today rule. An event SHALL show its date block, name, target and weeks to go, and its chart of the sport's distance since the goal was set against the pace to its build. A goal that hasn't started SHALL say when it starts. Goals paused with no end date SHALL be folded into a Paused strip at the foot; a goal paused until a date SHALL stay in its card, dimmed, with "Paused until Jan 4".
+
+#### Scenario: December's ride
+- **WHEN** the athlete has "Ride 600 km in December" at 248 km on December 10
+- **THEN** the Distance & time card shows "248 km · 3 days ahead" over the month's chart
+
+#### Scenario: A goal paused without end
+- **WHEN** "Climb 100,000 m in 2027" is paused until resumed
+- **THEN** it is listed under the Paused strip, not in its card
+
+### Requirement: A goal's page
+Opening a goal SHALL show its page: the kicker (its sport and how often, "RUN · EVERY WEEK") and title, this period's progress, then its history:
+- a repeating goal: its periods as bars against a dashed target line (met, missed, skipped hatched, paused flat), with a legend and a headline ("Met 7 of 9 counted · 2 skipped · 1 paused · 3 in a row"), and the skipped and paused periods listed under it;
+- a one-span goal or an event: its cumulative chart.
+Then its average per period, its best period and when it started, then strips for Who sees it, Pause or skip and Change the goal, and last End this goal in a card of its own. Another viewer SHALL see the page without the strips and End.
+
+#### Scenario: The weekly goal's history
+- **WHEN** the athlete opens "Run 40 km a week" after twelve weeks with two skipped and one paused
+- **THEN** the chart shows twelve bars in their outcomes and the headline counts nine
+
+### Requirement: Pause or skip from a goal's page
+The Pause or skip strip SHALL open to a choice list: Keep counting, Skip this week (or month, or year, naming its dates and that the run carries on), and Pause, which shows an optional Until date. Pause several goals SHALL be offered from the Goals page's menu as a sheet (`goals/goal-pauses`).
+
+#### Scenario: Choosing Pause
+- **WHEN** the athlete chooses Pause and sets Jan 4
+- **THEN** the goal is paused until Jan 4 and the strip's summary says so
+
+### Requirement: The new goal form
+New goal SHALL be offered from the Goals page's bar. The form SHALL show the kind, then the goal's fields for that kind, then for a volume or sessions goal a line comparing the target with the athlete's last 8 periods, then Who sees it as a choice list set to Only me. It SHALL commit from the save bar, which names the goal and its audience ("Run 40 km a week · Only me") beside Add goal, and Cancel SHALL ask before dropping entered fields.
+
+#### Scenario: Adding a goal
+- **WHEN** the athlete enters Run, Distance, 40 km, Week and taps Add goal
+- **THEN** the goal is saved as Only me and appears in This week
+
+### Requirement: The empty Goals page
+With no goals, the Goals page SHALL show "Set your first goal" with a line that goals count activities as they come in and are Only me until the athlete chooses otherwise, then a strip per kind with an example ("Run 40 km a week"), each opening the new goal form at that kind.
+
+#### Scenario: First visit
+- **WHEN** an athlete with no goals opens Goals
+- **THEN** they see the kinds with examples and no This week card
+
+### Requirement: Goal tiles at the head of the feed
+The athlete's own feed SHALL open with a Your goals heading and a row of goal tiles that scrolls sideways, while they have a goal in progress: one tile per goal in progress, this week's first, each with its kind and period, its value against the target and its bar or session marks. All SHALL open the Goals page and each tile its goal. No other feed SHALL show them.
+
+#### Scenario: Feed with goals
+- **WHEN** the athlete with three goals in progress opens their feed
+- **THEN** it starts with three tiles before the first card
+
+### Requirement: Goals are native on every platform
+The goal screens SHALL be drawn with the shared Compose UI on Android, desktop and web and natively in SwiftUI on iOS, with the same order, words and taps. Wide windows SHALL keep the Goals page one readable column. Every chart SHALL be read by assistive technology as one sentence ("Last 8 weeks: 40 km met 6 times"), and every bar and tile as its goal, value and target.
+
+#### Scenario: Screen reader on This week
+- **WHEN** a screen reader reaches the last 8 weeks tile
+- **THEN** it reads "Last 8 weeks: 40 km met 6 times"
