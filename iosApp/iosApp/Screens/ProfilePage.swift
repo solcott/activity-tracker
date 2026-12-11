@@ -73,6 +73,10 @@ struct ProfilePage: View {
             ProfileHeader(state: state, profile: profile)
             ProfileCounts(state: state, send: send)
         }
+        if state.goals.showsAny {
+            ProfileGoalsCard(
+                goals: state.goals, onAll: { send(ProfileEvent.OpenGoals.shared) }, onGoal: { send(ProfileEvent.OpenGoal(uri: $0)) })
+        }
         actions
         ProfileAbout(state: state)
     }

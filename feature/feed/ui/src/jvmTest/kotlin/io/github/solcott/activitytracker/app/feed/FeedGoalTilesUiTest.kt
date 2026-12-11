@@ -1,0 +1,37 @@
+package io.github.solcott.activitytracker.app.feed
+
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.v2.runComposeUiTest
+import io.github.solcott.activitytracker.app.goals.GoalFixtures
+import io.github.solcott.activitytracker.app.ui.preview.AppPreview
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** The athlete's goal tiles at the head of their Following feed, and none without goals in progress (goals/goals-page). */
+@OptIn(ExperimentalTestApi::class)
+class FeedGoalTilesUiTest {
+    private val withGoals = FeedSamples.variants.getValue("goals")
+
+    @Test
+    fun ownGoalsHeadTheFeedAndOpen() = runComposeUiTest {
+        val events = mutableListOf<FeedEvent>()
+        setContent { AppPreview { FeedUi(withGoals.copy(eventSink = { events += it })) } }
+        onNodeWithText("Your goals").assertExists()
+        // Without the feed filter's sub-screen (composeApp's), the bar overlaps the list's first row here, so a pointer click would land on
+        // the bar: send the button's own click.
+        onNodeWithText("All goals").performSemanticsAction(SemanticsActions.OnClick)
+        onNodeWithContentDescription("Run 40 km a week", substring = true).performClick()
+        assertEquals(listOf(FeedEvent.OpenGoals, FeedEvent.OpenGoal(GoalFixtures.runDistance.uri.value)), events)
+    }
+
+    @Test
+    fun noGoalsNoTiles() = runComposeUiTest {
+        setContent { AppPreview { FeedUi(FeedSamples.loaded) } }
+        onNodeWithText("Your goals").assertDoesNotExist()
+    }
+}

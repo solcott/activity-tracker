@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -14,6 +15,9 @@ import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.SingleFlight
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.rememberActivityListEventSink
+import io.github.solcott.activitytracker.app.goals.GoalDetailScreen
+import io.github.solcott.activitytracker.app.goals.GoalGlance
+import io.github.solcott.activitytracker.app.goals.GoalsScreen
 import io.github.solcott.activitytracker.app.inbox.InboxScreen
 import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.mapContent
@@ -37,16 +41,19 @@ import io.github.solcott.activitytracker.data.feed.QuotePosts
 import io.github.solcott.activitytracker.data.feedstate.withLikeOverrides
 import io.github.solcott.activitytracker.data.feedstate.withQuoteOverrides
 import io.github.solcott.activitytracker.data.feedstate.withRepostOverrides
+import io.github.solcott.activitytracker.data.goals.GoalRepository
 import io.github.solcott.activitytracker.data.invites.ActivityInvitesRepository
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
 import io.github.solcott.activitytracker.data.profile.BlockRepository
 import io.github.solcott.activitytracker.data.profile.FollowRequestsRepository
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.segments.SegmentNames
+import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.FollowPolicy
+import io.github.solcott.activitytracker.lexicon.app.GoalView
 import io.github.solcott.activitytracker.lexicon.app.PostView
 import io.github.solcott.activitytracker.lexicon.app.ProfileView
 import io.github.solcott.dataresult.mapData
@@ -78,6 +85,8 @@ fun ProfilePresenter(
     quotes: QuotePosts,
     clubs: ClubRepository,
     clubModeration: ClubModerationRepository,
+    goals: GoalRepository,
+    unitsRepository: UnitsRepository,
 ): ProfileState {
     val reload = rememberReload()
     // The header drives the page. Retained, so coming back from an activity shows it at once; a retry reloads under it.
@@ -176,6 +185,15 @@ fun ProfilePresenter(
         rememberRetainedExtra(reload.key, enabled = isSelf, clearOnFailure = true) {
             runSuspendCatching { profiles.ownProfile() }.getOrNull()?.let { own -> own.visibility.takeUnless { own.needsSignIn } }
         }
+    // The goals this viewer may see (the AppView filters by each goal's visibility); best effort, so a failure shows no card.
+    val goalChanges by goals.changes.collectAsState()
+    val units by unitsRepository.units.collectAsState()
+    val shownGoals by
+        produceState(emptyList<GoalView>(), did, reload.key, goalChanges) {
+            value = did?.let { runSuspendCatching { goals.goals(it) }.getOrNull() } ?: value
+        }
+    val glance = GoalGlance(shownGoals.toImmutableList(), isOwn = isSelf, today = goals.today(), units = units)
+
     return ProfileState(
         content = header.mapContent { profile },
         activities = items,
@@ -197,11 +215,16 @@ fun ProfilePresenter(
         tab = tab,
         posts = shownPosts,
         quote = quoting.fields,
+        goals = glance,
     ) { event ->
         when (event) {
             ProfileEvent.Back -> {
                 navigator.pop()
             }
+
+            ProfileEvent.OpenGoals -> did?.let { navigator.goTo(GoalsScreen(it)) }
+
+            is ProfileEvent.OpenGoal -> navigator.goTo(GoalDetailScreen(event.uri))
 
             is ProfileEvent.Activity -> {
                 activityEvents(event.event)

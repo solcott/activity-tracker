@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.app.fixtures.fakeProfileBasic
 import io.github.solcott.activitytracker.app.fixtures.fakeSharedActivity
 import io.github.solcott.activitytracker.app.fixtures.fakeVotedPost
 import io.github.solcott.activitytracker.app.fixtures.pagedSamples
+import io.github.solcott.activitytracker.app.goals.goalGlance
 import io.github.solcott.activitytracker.app.people.RowFollows
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabelText
@@ -131,6 +132,9 @@ object ProfileSamples {
             fun withViewer(viewer: ProfileViewerState) = profile.copy(viewer = viewer)
             return mapOf(
                 "following" to state(ContentStates.loaded(withViewer(ProfileViewerState(following = follow)))),
+                // The Goals card (goals/goals-page): someone else's goals they may see, and the athlete's own with this week's line.
+                "goals" to loaded.copy(goals = goalGlance(isOwn = false)),
+                "ownGoals" to loaded.copy(isSelf = true, viewerDid = Fixed.ALICE.value, goals = goalGlance()),
                 "requested" to state(ContentStates.loaded(withViewer(ProfileViewerState(following = follow, followRequested = true)))),
                 "followPending" to loaded.copy(followPending = true),
                 "muted" to loaded.copy(muting = true),

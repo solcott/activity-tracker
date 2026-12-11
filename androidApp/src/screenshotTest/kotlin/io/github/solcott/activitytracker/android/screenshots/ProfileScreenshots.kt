@@ -35,7 +35,7 @@ private fun ProfileDetails(@PreviewParameter(ProfileDetailVariants::class) state
 
 class ProfileDetailVariants :
     OtherSamples<ProfileState>(
-        ProfileSamples.variants.filterKeys { it in setOf("details", "followsYou", "ownDetails", "ownApproving") },
+        ProfileSamples.variants.filterKeys { it in setOf("details", "followsYou", "ownDetails", "ownApproving", "goals", "ownGoals") },
     )
 
 /** The athlete's own list holding workouts other apps shared (feed/formy-adoption): the Bring in all banner, a tall phone to reach it. */

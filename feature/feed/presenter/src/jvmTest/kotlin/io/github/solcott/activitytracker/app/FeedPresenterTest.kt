@@ -42,12 +42,15 @@ import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.feed.FeedDiscards
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feedstate.LocalLikes
+import io.github.solcott.activitytracker.data.goals.GoalRepository
 import io.github.solcott.activitytracker.data.importsave.testImportSaves
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.segments.GroupPrefsRepository
 import io.github.solcott.activitytracker.data.segments.SegmentPrefsRepository
 import io.github.solcott.activitytracker.data.sport.RecentActivityTypes
+import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
@@ -114,6 +117,8 @@ class FeedPresenterTest {
         val rejected: RejectedChanges,
         val db: AppDatabase,
         val clients: SessionClients,
+        val goals: GoalRepository,
+        val units: UnitsRepository,
     )
 
     private suspend fun repos(http: HttpClient = this.http): Repos {
@@ -153,6 +158,8 @@ class FeedPresenterTest {
             RejectedChanges(db, clients, zones.outbox, setOf(FeedDiscards(feed, localLikes, db))),
             db,
             clients,
+            GoalRepository(clients, Clock.System, zones.goalSaves),
+            UnitsRepository(zones.profiles(), Logger, UnitSystem.Metric),
         )
     }
 
@@ -184,6 +191,8 @@ class FeedPresenterTest {
                     reports,
                     blocks,
                     quotesOf(r.db, r.clients, r.feed),
+                    r.goals,
+                    r.units,
                 )
             },
             block = block,
@@ -349,6 +358,8 @@ class FeedPresenterTest {
                             ReportRepository(clients),
                             blocksOf(db, clients, feed),
                             quotesOf(db, clients, feed),
+                            GoalRepository(clients, Clock.System, zones.goalSaves),
+                            UnitsRepository(profiles, Logger, UnitSystem.Metric),
                         )
                         .also { last = it }
                 }

@@ -6,6 +6,7 @@ import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.ActivityListEvent
+import io.github.solcott.activitytracker.app.goals.GoalGlance
 import io.github.solcott.activitytracker.app.moderation.ModerationTexts
 import io.github.solcott.activitytracker.app.moderation.NoticeText
 import io.github.solcott.activitytracker.app.moderation.Revealed
@@ -79,6 +80,8 @@ data class ProfileState(
     val posts: PagedState<PostView, Unit> = pagedStateOf(),
     /** The quote sheet and the delete confirmation for posts on the Posts tab (feed/quote-posts). */
     val quote: QuoteFields = QuoteFields(),
+    /** The athlete's goals in progress this viewer may see, as the Goals card under the counts (goals/goals-page). */
+    val goals: GoalGlance = GoalGlance(),
     val eventSink: (ProfileEvent) -> Unit = {},
 ) : CircuitUiState {
     /**
@@ -223,6 +226,12 @@ enum class ProfileTab {
 @Immutable
 sealed interface ProfileEvent {
     data object Back : ProfileEvent
+
+    /** The Goals card's heading: the athlete's Goals page. */
+    data object OpenGoals : ProfileEvent
+
+    /** A goal in the Goals card: its page. */
+    data class OpenGoal(val uri: String) : ProfileEvent
 
     data class SelectTab(val tab: ProfileTab) : ProfileEvent
 

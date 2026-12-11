@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.app.fixtures.fakeQuote
 import io.github.solcott.activitytracker.app.fixtures.fakeQuoteOfQuote
 import io.github.solcott.activitytracker.app.fixtures.fakeRepostedPost
 import io.github.solcott.activitytracker.app.fixtures.fakeUnavailableQuote
+import io.github.solcott.activitytracker.app.goals.goalGlance
 import io.github.solcott.activitytracker.app.report.Reporting
 import io.github.solcott.activitytracker.data.activity.UploadSummary
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
@@ -217,6 +218,8 @@ object FeedSamples {
         get() =
             mapOf(
                 "mine" to loaded.copy(scope = FeedScope.Mine),
+                // The athlete's goals in progress as tiles at the head of their Following feed (goals/goals-page).
+                "goals" to loaded.copy(goals = goalGlance()),
                 // The filter of the bar's own narrowed sample, which the native snapshots draw over it.
                 "emptyFiltered" to
                     empty.copy(

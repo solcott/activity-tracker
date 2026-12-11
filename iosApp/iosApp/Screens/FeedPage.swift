@@ -109,6 +109,10 @@ struct FeedPage: View {
     }
 
     @ViewBuilder private var loaded: some View {
+        if state.goals.showsAny {
+            FeedGoalTiles(
+                goals: state.goals, onAll: { send(FeedEvent.OpenGoals.shared) }, onGoal: { send(FeedEvent.OpenGoal(uri: $0)) })
+        }
         if state.askSegments {
             Section { SegmentsPrompt(send: send) }
         }

@@ -18,10 +18,13 @@ import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.feed.FeedDiscards
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feedstate.LocalLikes
+import io.github.solcott.activitytracker.data.goals.GoalRepository
 import io.github.solcott.activitytracker.data.importsave.testImportSaves
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
 import io.github.solcott.activitytracker.data.segments.GroupChoice
 import io.github.solcott.activitytracker.data.sport.RecentActivityTypes
+import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.GetTimeline
@@ -192,6 +195,8 @@ class SegmentsPromptTest {
                     ReportRepository(clients),
                     blocksOf(db, clients, feed),
                     quotesOf(db, clients, feed),
+                    goals = GoalRepository(clients, Clock.System, zones.goalSaves),
+                    unitsRepository = UnitsRepository(profiles, Logger, UnitSystem.Metric),
                 )
             },
             block = block,
