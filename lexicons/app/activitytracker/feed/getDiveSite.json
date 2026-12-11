@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "query",
-      "description": "A dive site, whatever its status, with its names and what the viewer may do with them.",
+      "description": "Deprecated: call app.activitytracker.feed.getSite. Kept for released apps, answering as it does for kind dive only, until a later change removes it (sites/site-moves). A dive site, whatever its status, with its names and what the viewer may do with them.",
       "parameters": {
         "type": "params",
         "required": ["uri"],

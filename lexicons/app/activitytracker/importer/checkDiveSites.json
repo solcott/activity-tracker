@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "procedure",
-      "description": "Checks extracted dive sites, by position, against the live (proposed or active) sites, with the duplicate test the AppView applies when indexing, and writes nothing. Lists each site given, in order. Only the AppView's configured segment importer may call it, with service auth.",
+      "description": "Deprecated: call app.activitytracker.importer.checkSites. Kept for released apps, answering as it does for kind dive only, until a later change removes it (sites/site-moves). Checks extracted dive sites, by position, against the live (proposed or active) sites, with the duplicate test the AppView applies when indexing, and writes nothing. Lists each site given, in order. Only the AppView's configured segment importer may call it, with service auth.",
       "input": {
         "encoding": "application/json",
         "schema": {

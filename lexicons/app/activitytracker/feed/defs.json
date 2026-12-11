@@ -59,10 +59,15 @@
           "description": "Other athletes' activities this one was done together with (feed/group-activities) that the viewer may see: each partner's activity at the narrowest of its visibility and its Start time and Map categories, no block either way, and no mute by the viewer. Most recently paired first. Absent when there are none."
         },
         "clubEvent": { "type": "ref", "ref": "#activityClubEvent", "description": "The club event this activity is linked to (clubs/club-events), when the viewer is a confirmed member of its club who may see the link in its Who went: no block either way, and the activity at the narrowest of its visibility and its Start time and Map categories. Absent otherwise." },
+        "site": {
+          "type": "ref",
+          "ref": "#siteViewBasic",
+          "description": "The site this activity visited (sites/site-visits), when the viewer may see the visit: at the narrowest of the activity's visibility and its Map category's. Absent otherwise; show the record's own dive.site text then, for a dive."
+        },
         "diveSite": {
           "type": "ref",
           "ref": "#diveSiteViewBasic",
-          "description": "The dive site this dive visited (dive-sites/site-visits), when the viewer may see the visit: at the narrowest of the activity's visibility and its Map category's. Absent otherwise; show the record's own dive.site text then."
+          "description": "Deprecated: read site. The dive site this dive visited, as site but only for a site of kind dive; kept for released apps until a later change removes it (sites/site-moves)."
         },
         "labels": {
           "type": "array",
@@ -770,6 +775,7 @@
     },
     "diveSiteView": {
       "type": "object",
+      "description": "Deprecated: read siteView. A site of kind dive, served by the dive-named queries released apps still call (sites/site-moves). A moved site carries its feed.site URI, and its record is served as a feed.diveSite with the same fields.",
       "required": ["uri", "cid", "creator", "record"],
       "properties": {
         "uri": { "type": "string", "format": "at-uri" },
@@ -786,7 +792,7 @@
           "type": "string",
           "maxLength": 1000,
           "maxGraphemes": 100,
-          "description": "The site's current name: its latest adopted community name still in effect (dive-sites/site-names), or record.name (its original name) when it has none."
+          "description": "The site's current name: its latest adopted community name still in effect (sites/site-names), or record.name (its original name) when it has none."
         },
         "nameHistory": {
           "type": "array",
@@ -806,12 +812,13 @@
     "diveSiteViewerState": {
       "type": "object",
       "properties": {
-        "canProposeName": { "type": "boolean", "default": false, "description": "The viewer may propose a name now (dive-sites/site-names). Served by getDiveSite only; absent means false." },
+        "canProposeName": { "type": "boolean", "default": false, "description": "The viewer may propose a name now (sites/site-names). Served by getDiveSite only; absent means false." },
         "canVoteOnNames": { "type": "boolean", "default": false, "description": "The viewer may vote on name proposals: they have a visit to the site. Served by getDiveSite only; absent means false." }
       }
     },
     "diveSiteViewBasic": {
       "type": "object",
+      "description": "Deprecated: read siteViewBasic. A site of kind dive, for released apps.",
       "required": ["uri", "name"],
       "properties": {
         "uri": { "type": "string", "format": "at-uri" },
@@ -861,6 +868,84 @@
     "diveSiteRegularEntry": {
       "type": "object",
       "description": "One athlete's place on a dive site's Regulars board (app.activitytracker.feed.getDiveSiteRegulars): how many of their visits the board counts.",
+      "required": ["rank", "athlete", "visits", "reachedOn"],
+      "properties": {
+        "rank": { "type": "integer", "minimum": 1, "description": "1 for the most visits; equal counts reached on the same date share a rank, and the next rank skips." },
+        "athlete": { "type": "ref", "ref": "app.activitytracker.actor.defs#profileViewBasic" },
+        "visits": { "type": "integer", "minimum": 1, "description": "How many of the athlete's visits the board counts." },
+        "reachedOn": { "type": "string", "description": "The local date of their latest counted visit, which reached the count, as YYYY-MM-DD." }
+      }
+    },
+    "siteKind": {
+      "type": "string",
+      "maxLength": 32,
+      "knownValues": ["dive"],
+      "description": "What kind of place a site is (sites/site-kinds), which decides its radius bounds, visits, rules and look. An open enum: the AppView neither indexes nor serves a site of a kind it doesn't know, and a client shows an unknown kind as a plain place."
+    },
+    "siteView": {
+      "type": "object",
+      "required": ["uri", "cid", "creator", "kind", "record"],
+      "properties": {
+        "uri": { "type": "string", "format": "at-uri", "description": "The site's current URI: a moved feed.diveSite is served under its feed.site's (sites/site-moves)." },
+        "cid": { "type": "string", "format": "cid" },
+        "creator": { "type": "ref", "ref": "app.activitytracker.actor.defs#profileViewBasic" },
+        "kind": { "type": "ref", "ref": "#siteKind" },
+        "record": {
+          "type": "ref",
+          "ref": "app.activitytracker.feed.site",
+          "description": "The site's record. A feed.diveSite not yet moved is served as a feed.site of kind dive with the same fields, under its own URI and CID."
+        },
+        "status": {
+          "type": "ref",
+          "ref": "#segmentStatus",
+          "description": "Derived by the AppView, never read from the record. Absent or unknown means active."
+        },
+        "duplicateOf": { "type": "string", "format": "at-uri", "description": "The earlier site this one duplicates, when status is duplicate." },
+        "name": {
+          "type": "string",
+          "maxLength": 1000,
+          "maxGraphemes": 100,
+          "description": "The site's current name: its latest adopted community name still in effect (sites/site-names), or record.name (its original name) when it has none."
+        },
+        "nameHistory": {
+          "type": "array",
+          "maxLength": 100,
+          "items": { "type": "ref", "ref": "#segmentNameAdoption" },
+          "description": "Adopted names still in effect, newest first. Served by app.activitytracker.feed.getSite only."
+        },
+        "nameProposals": {
+          "type": "array",
+          "maxLength": 100,
+          "items": { "type": "ref", "ref": "#segmentNameProposalView" },
+          "description": "Open name proposals the viewer may see. Served by app.activitytracker.feed.getSite only."
+        },
+        "viewer": { "type": "ref", "ref": "#siteViewerState" }
+      }
+    },
+    "siteViewerState": {
+      "type": "object",
+      "properties": {
+        "canProposeName": { "type": "boolean", "default": false, "description": "The viewer may propose a name now (sites/site-names). Served by getSite only; absent means false." },
+        "canVoteOnNames": { "type": "boolean", "default": false, "description": "The viewer may vote on name proposals: they have a visit to the site. Served by getSite only; absent means false." }
+      }
+    },
+    "siteViewBasic": {
+      "type": "object",
+      "required": ["uri", "kind", "name"],
+      "properties": {
+        "uri": { "type": "string", "format": "at-uri", "description": "As siteView's uri." },
+        "kind": { "type": "ref", "ref": "#siteKind" },
+        "name": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "The site's current name, as siteView's name." },
+        "status": {
+          "type": "ref",
+          "ref": "#segmentStatus",
+          "description": "As siteView's status. Absent or unknown means active."
+        }
+      }
+    },
+    "siteRegularEntry": {
+      "type": "object",
+      "description": "One athlete's place on a site's Regulars board (app.activitytracker.feed.getSiteRegulars): how many of their visits the board counts.",
       "required": ["rank", "athlete", "visits", "reachedOn"],
       "properties": {
         "rank": { "type": "integer", "minimum": 1, "description": "1 for the most visits; equal counts reached on the same date share a rank, and the next rank skips." },
@@ -1021,8 +1106,9 @@
       "description": "A shared name proposal as it stands now (segments/segment-names): its latest name, status and totals. Never says who voted, except the viewer's own vote.",
       "required": ["proposal", "name", "status", "openedAt", "up", "down"],
       "properties": {
-        "segment": { "type": "ref", "ref": "#segmentViewBasic", "description": "The segment it names, with its current name; absent when it names a dive site." },
-        "diveSite": { "type": "ref", "ref": "#diveSiteViewBasic", "description": "The dive site it names, with its current name; absent when it names a segment." },
+        "segment": { "type": "ref", "ref": "#segmentViewBasic", "description": "The segment it names, with its current name; absent when it names a site." },
+        "site": { "type": "ref", "ref": "#siteViewBasic", "description": "The site it names, with its current name; absent when it names a segment." },
+        "diveSite": { "type": "ref", "ref": "#diveSiteViewBasic", "description": "Deprecated: read site. The site it names when of kind dive, for released apps." },
         "proposal": { "type": "ref", "ref": "com.atproto.repo.strongRef", "description": "The proposal's latest version, which votes name." },
         "name": { "type": "string", "maxLength": 1000, "maxGraphemes": 100 },
         "status": {
@@ -1091,7 +1177,7 @@
     "segmentSport": { "type": "string", "maxLength": 64, "knownValues": ["ride", "run", "hike", "ski", "alpine", "nordic", "paddle"], "description": "A sport group, whose activities can match a segment or travel a path: ski is backcountry skiing and splitboarding, touring off the lifts; alpine is lift-served skiing and snowboarding, its downhill runs and the lifts between them; nordic is cross-country skiing on groomed or tracked loops." },
     "segmentSource": { "type": "string", "maxLength": 64, "knownValues": ["athlete", "osm", "agency"], "description": "Where a place's line or position came from: an athlete's activity, OpenStreetMap or a public agency's dataset." },
     "segmentKind": { "type": "string", "maxLength": 16, "knownValues": ["run", "lift"], "description": "A segment's kind: run (the default when absent), a stretch athletes travel under their own power or by gravity, or lift, a ski lift from its bottom station to its top, matched like a run but never ranked, named or counted for Mayors." },
-    "segmentStatus": { "type": "string", "maxLength": 16, "knownValues": ["proposed", "active", "duplicate", "archived"], "description": "A segment's or dive site's status, derived by the AppView: proposed until enough distinct athletes have been there, active, duplicate of an earlier one, or archived." },
+    "segmentStatus": { "type": "string", "maxLength": 16, "knownValues": ["proposed", "active", "duplicate", "archived"], "description": "A segment's or site's status, derived by the AppView: proposed until enough distinct athletes have been there, active, duplicate of an earlier one, or archived." },
     "officialTrailState": { "type": "string", "maxLength": 16, "knownValues": ["open", "closed"], "description": "Whether a trail is open or closed." },
     "segmentClimb": { "type": "string", "maxLength": 16, "knownValues": ["uphill", "downhill"], "description": "Whether a line, travelled in the direction it is drawn, climbs (uphill) or descends (downhill)." },
     "trailCondition": { "type": "string", "maxLength": 32, "knownValues": ["dry", "tacky", "wet", "muddy", "snow", "ice", "downedTree", "overgrown", "washedOut", "closed"], "description": "A trail condition tag: its surface (dry, tacky, wet, muddy, snow, ice), an obstacle (downedTree, overgrown, washedOut) or closed." },

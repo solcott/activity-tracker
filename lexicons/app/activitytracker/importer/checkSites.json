@@ -1,0 +1,40 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.importer.checkSites",
+  "defs": {
+    "main": {
+      "type": "procedure",
+      "description": "Checks extracted sites of one kind, by position, against the live (proposed or active) sites of that kind, with the duplicate test the AppView applies when indexing, and writes nothing. Lists each site given, in order. Only the AppView's configured segment importer may call it, with service auth.",
+      "input": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["kind", "sites"],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "maxLength": 32,
+              "knownValues": ["dive"],
+              "description": "A site kind (app.activitytracker.feed.defs#siteKind)."
+            },
+            "sites": { "type": "array", "maxLength": 500, "items": { "type": "ref", "ref": "app.activitytracker.importer.defs#sitePosition" } }
+          }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["sites"],
+          "properties": {
+            "sites": { "type": "array", "items": { "type": "ref", "ref": "app.activitytracker.importer.defs#duplicateCheck" } }
+          }
+        }
+      },
+      "errors": [
+        { "name": "InvalidRequest", "description": "More than 500 sites, a malformed id, an out-of-range position or an unknown kind." },
+        { "name": "NotImporter", "description": "The caller isn't the configured segment importer, or none is configured." }
+      ]
+    }
+  }
+}

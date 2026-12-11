@@ -16,6 +16,8 @@ import io.github.solcott.activitytracker.lexicon.app.CheckDiveSite
 import io.github.solcott.activitytracker.lexicon.app.CheckDiveSites
 import io.github.solcott.activitytracker.lexicon.app.CheckSegment
 import io.github.solcott.activitytracker.lexicon.app.CheckSegmentCandidates
+import io.github.solcott.activitytracker.lexicon.app.CheckSite
+import io.github.solcott.activitytracker.lexicon.app.CheckSites
 import io.github.solcott.activitytracker.lexicon.app.ClubDiscussionSpaceType
 import io.github.solcott.activitytracker.lexicon.app.ClubEventDetailsRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubPinKind
@@ -86,6 +88,10 @@ import io.github.solcott.activitytracker.lexicon.app.GetSegmentLeaderboard
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentLines
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentMayors
 import io.github.solcott.activitytracker.lexicon.app.GetSharedCoreDeletes
+import io.github.solcott.activitytracker.lexicon.app.GetSite
+import io.github.solcott.activitytracker.lexicon.app.GetSiteConditions
+import io.github.solcott.activitytracker.lexicon.app.GetSiteRegulars
+import io.github.solcott.activitytracker.lexicon.app.GetSiteVisits
 import io.github.solcott.activitytracker.lexicon.app.GetSubject
 import io.github.solcott.activitytracker.lexicon.app.GetThread
 import io.github.solcott.activitytracker.lexicon.app.GetThreads
@@ -116,12 +122,15 @@ import io.github.solcott.activitytracker.lexicon.app.SearchPathNames
 import io.github.solcott.activitytracker.lexicon.app.SearchPlaces
 import io.github.solcott.activitytracker.lexicon.app.SearchSegmentNames
 import io.github.solcott.activitytracker.lexicon.app.SearchSegments
+import io.github.solcott.activitytracker.lexicon.app.SearchSiteNames
+import io.github.solcott.activitytracker.lexicon.app.SearchSites
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameProposalRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameVoteRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentPrefsRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentStarRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentTrackRecord
+import io.github.solcott.activitytracker.lexicon.app.SiteRecord
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailSuggestionRecord
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailVoteRecord
 import io.github.solcott.activitytracker.lexicon.app.TrailReportRecord
@@ -195,6 +204,7 @@ class GeneratedNsidTest {
         assertEquals(Nsid.IMPORTER_GET_RIDDEN_SEGMENT_CANDIDATES, GetRiddenSegmentCandidates.method.nsid)
         assertEquals(Nsid.IMPORTER_CHECK_SEGMENT_CANDIDATES, CheckSegmentCandidates.method.nsid)
         assertEquals(Nsid.IMPORTER_CHECK_DIVE_SITES, CheckDiveSites.method.nsid)
+        assertEquals(Nsid.IMPORTER_CHECK_SITES, CheckSites.method.nsid)
         assertEquals(Nsid.IMPORTER_GET_HANDOFFS, GetHandoffs.method.nsid)
         assertEquals(Nsid.IMPORTER_GET_SEGMENT_LINES, GetSegmentLines.method.nsid)
         assertEquals(Nsid.MODERATION_GET_SUBJECT, GetSubject.method.nsid)
@@ -218,6 +228,7 @@ class GeneratedNsidTest {
                         Nsid.IMPORTER_GET_RIDDEN_SEGMENT_CANDIDATES,
                         Nsid.IMPORTER_CHECK_SEGMENT_CANDIDATES,
                         Nsid.IMPORTER_CHECK_DIVE_SITES,
+                        Nsid.IMPORTER_CHECK_SITES,
                         Nsid.IMPORTER_GET_HANDOFFS,
                         Nsid.IMPORTER_GET_SEGMENT_LINES,
                     ),
@@ -281,6 +292,7 @@ class GeneratedNsidTest {
                 Nsid.FEED_SEGMENT to SegmentRecord.TYPE,
                 Nsid.FEED_PATH to PathRecord.TYPE,
                 Nsid.FEED_DIVE_SITE to DiveSiteRecord.TYPE,
+                Nsid.FEED_SITE to SiteRecord.TYPE,
                 Nsid.FEED_SEGMENT_TRACK to SegmentTrackRecord.TYPE,
                 Nsid.FEED_ACTIVITY to ActivityRecord.TYPE,
                 Nsid.FEED_ACTIVITY_DETAILS to ActivityDetailsRecord.TYPE,
@@ -334,9 +346,16 @@ class GeneratedNsidTest {
                 Nsid.FEED_GET_DIVE_SITE_DIVES to GetDiveSiteDives.method.nsid,
                 Nsid.FEED_GET_DIVE_SITE_CONDITIONS to GetDiveSiteConditions.method.nsid,
                 Nsid.FEED_GET_DIVE_SITE_REGULARS to GetDiveSiteRegulars.method.nsid,
+                Nsid.FEED_GET_SITE to GetSite.method.nsid,
+                Nsid.FEED_SEARCH_SITES to SearchSites.method.nsid,
+                Nsid.FEED_SEARCH_SITE_NAMES to SearchSiteNames.method.nsid,
+                Nsid.FEED_CHECK_SITE to CheckSite.method.nsid,
+                Nsid.FEED_GET_SITE_VISITS to GetSiteVisits.method.nsid,
+                Nsid.FEED_GET_SITE_CONDITIONS to GetSiteConditions.method.nsid,
+                Nsid.FEED_GET_SITE_REGULARS to GetSiteRegulars.method.nsid,
                 Nsid.FEED_GET_ACTIVITY_STREAMS to GetActivityStreams.method.nsid,
             )
-        assertEquals(37, queries.size)
+        assertEquals(44, queries.size)
         queries.forEach { (name, nsid) -> assertEquals(name, nsid) }
         queries.values.forEach { assertTrue(it.startsWith("${Nsid.NAMESPACE}.feed."), it) }
     }

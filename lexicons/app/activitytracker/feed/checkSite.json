@@ -1,0 +1,39 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.feed.checkSite",
+  "defs": {
+    "main": {
+      "type": "procedure",
+      "description": "Checks a centre before the caller publishes it as a feed.site of a kind athletes may create: the proposed or active sites of that kind it would duplicate (centre within the kind's duplicate distance; 50 m for dive), by the same test the AppView applies when indexing, earliest indexed first, and how many more new sites, of any kind, the caller may create in the current 24 hours. Requires service auth. Writes nothing.",
+      "input": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["kind", "lat", "lng"],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "maxLength": 32,
+              "knownValues": ["dive"],
+              "description": "A site kind (app.activitytracker.feed.defs#siteKind)."
+            },
+            "lat": { "type": "integer", "minimum": -900000000, "maximum": 900000000, "description": "1e-7 degrees." },
+            "lng": { "type": "integer", "minimum": -1800000000, "maximum": 1800000000, "description": "1e-7 degrees." }
+          }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["duplicates", "remaining"],
+          "properties": {
+            "duplicates": { "type": "array", "items": { "type": "ref", "ref": "app.activitytracker.feed.defs#siteView" } },
+            "remaining": { "type": "integer", "minimum": 0, "description": "How many more new sites the caller may create in the current 24 hours." }
+          }
+        }
+      },
+      "errors": [{ "name": "InvalidRequest", "description": "The position is out of range, or the kind is unknown or one athletes may not create." }]
+    }
+  }
+}

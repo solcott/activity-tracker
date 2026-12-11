@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "query",
-      "description": "A dive site's visits the viewer may see (each at the narrowest of its activity's visibility and its Map category's), newest first, as the dives' activity views.",
+      "description": "Deprecated: call app.activitytracker.feed.getSiteVisits. Kept for released apps, answering as it does for kind dive only, until a later change removes it (sites/site-moves). A dive site's visits the viewer may see (each at the narrowest of its activity's visibility and its Map category's), newest first, as the dives' activity views.",
       "parameters": {
         "type": "params",
         "required": ["site"],

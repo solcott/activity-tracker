@@ -1,0 +1,66 @@
+package io.github.solcott.activitytracker.lexicon.app
+
+// Helpers beside the generated SiteKind constants (feed.defs#siteKind): what both the apps and the AppView read of each kind
+// (sites/site-kinds). The AppView's other settings for a kind (duplicates, activation, archiving, visits) are its own.
+
+/** A site kind's radius bounds and the radius an athlete's new site of it starts with, in meters, all within [SiteRecord.radius]'s. */
+data class SiteRadius(val min: Int, val max: Int, val default: Int) {
+    init {
+        require(min in MIN_RECORD_RADIUS..default && default <= max && max <= MAX_RECORD_RADIUS) { "radius bounds $min..$max ($default)" }
+    }
+
+    operator fun contains(radius: Int): Boolean = radius in min..max
+}
+
+/** [kind]'s radius bounds, or null for a kind this build doesn't know. */
+fun SiteKind.radiusOf(kind: String?): SiteRadius? = RADII[kind]
+
+/** [kind]'s radius bounds, or a dive site's for a kind this build doesn't know: what a screen drawing a site of [kind] uses. */
+fun SiteKind.boundsOf(kind: String): SiteRadius = RADII[kind] ?: DIVE_RADIUS
+
+/** Whether this build knows [kind]: the AppView indexes and serves only sites of known kinds. */
+fun SiteKind.isKnown(kind: String?): Boolean = kind in RADII
+
+/** [kind] as read from a record or view: absent means [SiteKind.DIVE], for a `feed.diveSite` or a handoff kept before sites had kinds. */
+fun SiteKind.of(kind: String?): String = kind ?: SiteKind.DIVE
+
+/**
+ * A `feed.diveSite` as the `feed.site` of kind dive a move writes under its rkey (sites/site-moves): every field kept. The AppView also
+ * reads an unmoved dive site this way.
+ */
+fun DiveSiteRecord.asSite(): SiteRecord =
+    SiteRecord(
+        kind = SiteKind.DIVE,
+        name = name,
+        lat = lat,
+        lng = lng,
+        radius = radius,
+        source = source,
+        license = license,
+        createdAt = createdAt,
+        attribution = attribution,
+        derivedFrom = derivedFrom,
+    )
+
+/** A site of kind dive as the `feed.diveSite` released apps read, every field kept. */
+fun SiteRecord.asDiveSite(): DiveSiteRecord =
+    DiveSiteRecord(
+        name = name,
+        lat = lat,
+        lng = lng,
+        radius = radius,
+        source = source,
+        license = license,
+        createdAt = createdAt,
+        attribution = attribution,
+        derivedFrom = derivedFrom,
+    )
+
+/** The record's radius range, in meters: the lexicon's `minimum` and `maximum` for [SiteRecord.radius]. */
+private const val MIN_RECORD_RADIUS = 10
+private const val MAX_RECORD_RADIUS = 5000
+
+/** A dive site: 25 to 500 m, starting at 100 (what `feed.diveSite` allowed). */
+private val DIVE_RADIUS = SiteRadius(min = 25, max = 500, default = 100)
+
+private val RADII = mapOf(SiteKind.DIVE to DIVE_RADIUS)

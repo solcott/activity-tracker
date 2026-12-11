@@ -6,10 +6,12 @@ import io.github.solcott.activitytracker.lexicon.app.ClubPinRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadEmbed
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadEmbedView
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadRecord
+import io.github.solcott.activitytracker.lexicon.app.ClubThreadView
 import io.github.solcott.activitytracker.lexicon.app.FacetFeature
 import io.github.solcott.activitytracker.lexicon.app.GetThread
 import io.github.solcott.activitytracker.lexicon.app.GetThreads
 import io.github.solcott.activitytracker.lexicon.app.RichTextFacet
+import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.of
 import io.github.solcott.activitytracker.lexicon.atproto.BlobRef
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
@@ -69,7 +71,7 @@ class ClubDiscussionSerializationTest {
 
     @Test
     fun embedMembersAndUnknownOnesSurviveARewrite() {
-        for (embed in listOf(ClubThreadEmbed.Segment(activity), ClubThreadEmbed.DiveSite(activity))) {
+        for (embed in listOf(ClubThreadEmbed.Segment(activity), ClubThreadEmbed.Site(activity), ClubThreadEmbed.DiveSite(activity))) {
             val record = ClubThreadRecord(title = "Shared", createdAt = at, embed = embed)
             assertEquals(
                 record,
@@ -177,6 +179,18 @@ class ClubDiscussionSerializationTest {
         assertEquals("Blue Hole", assertIs<ClubThreadEmbedView.DiveSite>(c.embed).diveSite.name)
         assertIs<ClubThreadEmbedView.Unavailable>(d.embed)
         assertIs<ClubThreadEmbedView.Unknown>(e.embed)
+        val site =
+            AtJson.decodeFromString(
+                ClubThreadView.serializer(),
+                view(
+                    "f",
+                    ""","embed":{"${'$'}type":"${Nsid.CLUB_DEFS}#threadSiteEmbed","site":""" +
+                        """{"uri":"at://did:plc:site/${Nsid.FEED_SITE}/d1","kind":"dive","name":"Blue Hole"}}""",
+                ),
+            )
+        val shared = assertIs<ClubThreadEmbedView.Site>(site.embed).site
+        assertEquals(SiteKind.DIVE, shared.kind)
+        assertEquals("Blue Hole", shared.name)
         assertNull(b.pin)
         assertEquals(0, b.replyCount)
         val reencoded = AtJson.encodeToString(GetThreads.Output.serializer(), page)

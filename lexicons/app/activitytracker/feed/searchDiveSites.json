@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "query",
-      "description": "Dive sites whose centre lies in a bounding box, oldest indexed first: active ones to everyone, proposed ones only to their creator and athletes with a visit to them, never duplicate or archived ones. Keep paging while there is a cursor.",
+      "description": "Deprecated: call app.activitytracker.feed.searchSites. Kept for released apps, answering as it does for kind dive only, until a later change removes it (sites/site-moves). Dive sites whose centre lies in a bounding box, oldest indexed first: active ones to everyone, proposed ones only to their creator and athletes with a visit to them, never duplicate or archived ones. Keep paging while there is a cursor.",
       "parameters": {
         "type": "params",
         "required": ["minLat", "minLng", "maxLat", "maxLng"],

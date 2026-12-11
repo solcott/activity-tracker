@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "A named, public dive site: a centre and a radius that consenting athletes' dives are matched to by their entry position (dive-sites/site-visits). Public: stored only in its creator's repo, never in a space; the AppView ignores a copy found in any space. The AppView indexes it only when its name is valid, its centre is a valid position and its radius is 25 to 500 m. Athletes' sites are keyed by TID; the segment importer's are keyed by the id of the extracted site they were published from.",
+      "description": "Deprecated: write app.activitytracker.feed.site of kind dive, and move existing ones to it under the same rkey (sites/site-moves). Still indexed as a site of kind dive while not moved. A named, public dive site: a centre and a radius that consenting athletes' dives are matched to by their entry position (sites/site-visits). Public: stored only in its creator's repo, never in a space; the AppView ignores a copy found in any space. The AppView indexes it only when its name is valid, its centre is a valid position and its radius is 25 to 500 m. Athletes' sites are keyed by TID; the segment importer's are keyed by the id of the extracted site they were published from.",
       "key": "any",
       "record": {
         "type": "object",

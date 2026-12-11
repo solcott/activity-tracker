@@ -22,7 +22,7 @@
     },
     "proposal": {
       "type": "object",
-      "description": "Shares a segment or dive site name proposal (segments/segment-names, dive-sites/site-names).",
+      "description": "Shares a segment or site name proposal (segments/segment-names, sites/site-names).",
       "required": ["proposal"],
       "properties": {
         "proposal": {

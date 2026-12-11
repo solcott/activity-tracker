@@ -37,6 +37,8 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.CheckDiveSites
       - io.github.solcott.activitytracker.lexicon.app.CheckSegment
       - io.github.solcott.activitytracker.lexicon.app.CheckSegmentCandidates
+      - io.github.solcott.activitytracker.lexicon.app.CheckSite
+      - io.github.solcott.activitytracker.lexicon.app.CheckSites
       - io.github.solcott.activitytracker.lexicon.app.ClubAccess
       - io.github.solcott.activitytracker.lexicon.app.ClubArea
       - io.github.solcott.activitytracker.lexicon.app.ClubDiscussionSpaceType
@@ -189,6 +191,10 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.GetSegmentLines
       - io.github.solcott.activitytracker.lexicon.app.GetSegmentMayors
       - io.github.solcott.activitytracker.lexicon.app.GetSharedCoreDeletes
+      - io.github.solcott.activitytracker.lexicon.app.GetSite
+      - io.github.solcott.activitytracker.lexicon.app.GetSiteConditions
+      - io.github.solcott.activitytracker.lexicon.app.GetSiteRegulars
+      - io.github.solcott.activitytracker.lexicon.app.GetSiteVisits
       - io.github.solcott.activitytracker.lexicon.app.GetSubject
       - io.github.solcott.activitytracker.lexicon.app.GetThread
       - io.github.solcott.activitytracker.lexicon.app.GetThreads
@@ -299,6 +305,8 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.SearchPlaces
       - io.github.solcott.activitytracker.lexicon.app.SearchSegmentNames
       - io.github.solcott.activitytracker.lexicon.app.SearchSegments
+      - io.github.solcott.activitytracker.lexicon.app.SearchSiteNames
+      - io.github.solcott.activitytracker.lexicon.app.SearchSites
       - io.github.solcott.activitytracker.lexicon.app.SegmentBoard
       - io.github.solcott.activitytracker.lexicon.app.SegmentCandidate
       - io.github.solcott.activitytracker.lexicon.app.SegmentCandidateCheck
@@ -331,6 +339,12 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.SharedCore
       - io.github.solcott.activitytracker.lexicon.app.SharedCoreDelete
       - io.github.solcott.activitytracker.lexicon.app.SharedFrom
+      - io.github.solcott.activitytracker.lexicon.app.SiteKind
+      - io.github.solcott.activitytracker.lexicon.app.SiteRecord
+      - io.github.solcott.activitytracker.lexicon.app.SiteRegularEntry
+      - io.github.solcott.activitytracker.lexicon.app.SiteView
+      - io.github.solcott.activitytracker.lexicon.app.SiteViewBasic
+      - io.github.solcott.activitytracker.lexicon.app.SiteViewerState
       - io.github.solcott.activitytracker.lexicon.app.SkiRun
       - io.github.solcott.activitytracker.lexicon.app.SourceFormat
       - io.github.solcott.activitytracker.lexicon.app.Sport

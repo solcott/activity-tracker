@@ -178,7 +178,7 @@
         },
         "embed": {
           "type": "union",
-          "refs": ["#threadActivityEmbed", "#threadSegmentEmbed", "#threadDiveSiteEmbed", "#threadEmbedUnavailable"],
+          "refs": ["#threadActivityEmbed", "#threadSegmentEmbed", "#threadSiteEmbed", "#threadDiveSiteEmbed", "#threadEmbedUnavailable"],
           "description": "What the thread shares, as the viewer may see it now, or unavailable. Absent when it shares nothing. An open union: later AppViews may add other kinds, which older clients show as unavailable."
         },
         "replyCount": { "type": "integer", "minimum": 0, "default": 0, "description": "Comments and replies the viewer is shown: what app.activitytracker.feed.getComments lists for them." },
@@ -217,9 +217,17 @@
         "segment": { "type": "ref", "ref": "app.activitytracker.feed.defs#segmentViewBasic" }
       }
     },
+    "threadSiteEmbed": {
+      "type": "object",
+      "description": "A shared site the viewer may see: from a #site embed, or a #diveSite one to clients that read site embeds.",
+      "required": ["site"],
+      "properties": {
+        "site": { "type": "ref", "ref": "app.activitytracker.feed.defs#siteViewBasic" }
+      }
+    },
     "threadDiveSiteEmbed": {
       "type": "object",
-      "description": "A shared dive site the viewer may see.",
+      "description": "Deprecated: read threadSiteEmbed. A shared site of kind dive the viewer may see, for released apps.",
       "required": ["diveSite"],
       "properties": {
         "diveSite": { "type": "ref", "ref": "app.activitytracker.feed.defs#diveSiteViewBasic" }

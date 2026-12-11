@@ -30,3 +30,7 @@ val OfficialStatus.closed: Boolean
  */
 val DiveSiteView.currentName: String
     get() = name ?: record.name
+
+/** [SiteView.name], or the original name when the AppView didn't send one. The iOS app reads it through `PlaceNameTexts.currentName`. */
+val SiteView.currentName: String
+    get() = name ?: record.name

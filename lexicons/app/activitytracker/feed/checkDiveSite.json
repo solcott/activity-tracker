@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "procedure",
-      "description": "Checks a centre before the caller publishes it as a feed.diveSite: the proposed or active sites it would duplicate (centre within 50 m), by the same test the AppView applies when indexing, earliest indexed first, and how many more new sites the caller may create in the current 24 hours. Requires service auth. Writes nothing.",
+      "description": "Deprecated: call app.activitytracker.feed.checkSite. Kept for released apps, answering as it does for kind dive only, until a later change removes it (sites/site-moves). Checks a centre before the caller publishes it as a feed.diveSite: the proposed or active sites it would duplicate (centre within 50 m), by the same test the AppView applies when indexing, earliest indexed first, and how many more new sites the caller may create in the current 24 hours. Requires service auth. Writes nothing.",
       "input": {
         "encoding": "application/json",
         "schema": {

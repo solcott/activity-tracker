@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "query",
-      "description": "A dive site's Regulars board: athletes by how many of their visits to it in a window the viewer may see, most first, leaving out athletes who hide from leaderboards and activities excluded on their segment track. Equal counts are ordered by the date each was reached, earliest first. Only active sites have one; any other status has no entries.",
+      "description": "Deprecated: call app.activitytracker.feed.getSiteRegulars. Kept for released apps, answering as it does for kind dive only, until a later change removes it (sites/site-moves). A dive site's Regulars board: athletes by how many of their visits to it in a window the viewer may see, most first, leaving out athletes who hide from leaderboards and activities excluded on their segment track. Equal counts are ordered by the date each was reached, earliest first. Only active sites have one; any other status has no entries.",
       "parameters": {
         "type": "params",
         "required": ["site"],

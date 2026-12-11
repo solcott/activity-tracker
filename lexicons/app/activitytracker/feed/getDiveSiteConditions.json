@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "query",
-      "description": "A dive site's usual conditions, aggregated over at most the 2,000 newest of its visits the viewer may see whose Dive category the viewer may also see. Each value comes only from the dives that record it. Absent conditions mean there were no such dives.",
+      "description": "Deprecated: call app.activitytracker.feed.getSiteConditions. Kept for released apps, answering as it does for kind dive only, until a later change removes it (sites/site-moves). A dive site's usual conditions, aggregated over at most the 2,000 newest of its visits the viewer may see whose Dive category the viewer may also see. Each value comes only from the dives that record it. Absent conditions mean there were no such dives.",
       "parameters": {
         "type": "params",
         "required": ["site"],

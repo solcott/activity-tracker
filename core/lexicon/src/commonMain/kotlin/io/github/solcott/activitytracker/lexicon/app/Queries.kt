@@ -107,10 +107,16 @@ object SegmentCandidates {
     const val NOT_IMPORTER = "NotImporter"
 }
 
-/** A centre within this many meters of a live site's duplicates it. */
-val CheckDiveSite.DUPLICATE_METERS: Int
+/**
+ * A centre within this many meters of a live site of its kind duplicates it (dive sites; each kind has its own distance in the AppView).
+ */
+val CheckSite.DUPLICATE_METERS: Int
     get() = 50
 
 /** At most this many of the newest visible visits are aggregated. */
 val GetDiveSiteConditions.MAX_DIVES: Int
+    get() = 2_000
+
+/** At most this many of the newest visible visits are aggregated. */
+val GetSiteConditions.MAX_DIVES: Int
     get() = 2_000

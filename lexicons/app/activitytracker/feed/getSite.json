@@ -1,0 +1,28 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.feed.getSite",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "A site of any kind, whatever its status, with its names and what the viewer may do with them. A moved feed.diveSite's URI resolves to its feed.site (sites/site-moves), whose URI the view carries.",
+      "parameters": {
+        "type": "params",
+        "required": ["uri"],
+        "properties": {
+          "uri": { "type": "string", "format": "at-uri" }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["site"],
+          "properties": {
+            "site": { "type": "ref", "ref": "app.activitytracker.feed.defs#siteView" }
+          }
+        }
+      },
+      "errors": [{ "name": "NotFound", "description": "The site isn't indexed, or isn't served: its kind is unknown, its account is suspended or taken down, or the record is." }]
+    }
+  }
+}

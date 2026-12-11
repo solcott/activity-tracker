@@ -25,7 +25,7 @@
           },
           "embed": {
             "type": "union",
-            "refs": ["#activity", "#segment", "#diveSite"],
+            "refs": ["#activity", "#segment", "#site", "#diveSite"],
             "description": "What the thread shares, at most one. An open union: later clients may add other kinds, which the AppView ignores until it knows them."
           },
           "createdAt": { "type": "string", "format": "datetime" }
@@ -48,9 +48,17 @@
         "subject": { "type": "ref", "ref": "com.atproto.repo.strongRef", "description": "The app.activitytracker.feed.segment." }
       }
     },
+    "site": {
+      "type": "object",
+      "description": "Shares a site of any kind, shown only to viewers who may see it.",
+      "required": ["subject"],
+      "properties": {
+        "subject": { "type": "ref", "ref": "com.atproto.repo.strongRef", "description": "The app.activitytracker.feed.site." }
+      }
+    },
     "diveSite": {
       "type": "object",
-      "description": "Shares a dive site, shown only to viewers who may see it.",
+      "description": "Deprecated: write site. Shares a dive site, shown only to viewers who may see it; a moved one's is served as its feed.site (sites/site-moves).",
       "required": ["subject"],
       "properties": {
         "subject": { "type": "ref", "ref": "com.atproto.repo.strongRef", "description": "The app.activitytracker.feed.diveSite." }

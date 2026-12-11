@@ -16,6 +16,8 @@ import io.github.solcott.activitytracker.lexicon.app.CheckDiveSite
 import io.github.solcott.activitytracker.lexicon.app.CheckDiveSites
 import io.github.solcott.activitytracker.lexicon.app.CheckSegment
 import io.github.solcott.activitytracker.lexicon.app.CheckSegmentCandidates
+import io.github.solcott.activitytracker.lexicon.app.CheckSite
+import io.github.solcott.activitytracker.lexicon.app.CheckSites
 import io.github.solcott.activitytracker.lexicon.app.ClubDiscussionSpaceType
 import io.github.solcott.activitytracker.lexicon.app.ClubEventDetailsRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubPinRecord
@@ -93,6 +95,10 @@ import io.github.solcott.activitytracker.lexicon.app.GetSegmentLeaderboard
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentLines
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentMayors
 import io.github.solcott.activitytracker.lexicon.app.GetSharedCoreDeletes
+import io.github.solcott.activitytracker.lexicon.app.GetSite
+import io.github.solcott.activitytracker.lexicon.app.GetSiteConditions
+import io.github.solcott.activitytracker.lexicon.app.GetSiteRegulars
+import io.github.solcott.activitytracker.lexicon.app.GetSiteVisits
 import io.github.solcott.activitytracker.lexicon.app.GetSubject
 import io.github.solcott.activitytracker.lexicon.app.GetThread
 import io.github.solcott.activitytracker.lexicon.app.GetThreads
@@ -127,6 +133,8 @@ import io.github.solcott.activitytracker.lexicon.app.SearchPathNames
 import io.github.solcott.activitytracker.lexicon.app.SearchPlaces
 import io.github.solcott.activitytracker.lexicon.app.SearchSegmentNames
 import io.github.solcott.activitytracker.lexicon.app.SearchSegments
+import io.github.solcott.activitytracker.lexicon.app.SearchSiteNames
+import io.github.solcott.activitytracker.lexicon.app.SearchSites
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameProposalRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameVoteRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentPrefsRecord
@@ -134,6 +142,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentStarRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentTrackRecord
 import io.github.solcott.activitytracker.lexicon.app.SharePrefsRecord
+import io.github.solcott.activitytracker.lexicon.app.SiteRecord
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailSuggestionRecord
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailVoteRecord
 import io.github.solcott.activitytracker.lexicon.app.TrailReportRecord
@@ -262,8 +271,8 @@ object Nsid {
     /** Query: the invitees of one of the caller's activities. */
     const val FEED_GET_ACTIVITY_INVITEES = GetActivityInvitees.NSID
     /**
-     * A proposed new name for a segment (segments/segment-names) or a [FEED_DIVE_SITE] (dive-sites/site-names), kept only in the proposer's
-     * repo and indexed from the firehose; a copy in a space is ignored.
+     * A proposed new name for a segment (segments/segment-names) or a [FEED_SITE] (sites/site-names), kept only in the proposer's repo and
+     * indexed from the firehose; a copy in a space is ignored.
      */
     const val FEED_SEGMENT_NAME_PROPOSAL = SegmentNameProposalRecord.TYPE
     /**
@@ -306,8 +315,20 @@ object Nsid {
     const val FEED_GET_PATHS = GetPaths.NSID
     const val FEED_SEARCH_PATH_NAMES = SearchPathNames.NSID
     /**
-     * A public dive site (dive-sites/site-records), kept only in its creator's repo and indexed from the firehose; a copy in a space is
-     * ignored. Renamed through [FEED_SEGMENT_NAME_PROPOSAL] and [FEED_SEGMENT_NAME_VOTE], whose subject may be a site.
+     * A public site of one kind (sites/site-records, sites/site-kinds), kept only in its creator's repo and indexed from the firehose; a
+     * copy in a space is ignored. Renamed through [FEED_SEGMENT_NAME_PROPOSAL] and [FEED_SEGMENT_NAME_VOTE], whose subject may be a site.
+     */
+    const val FEED_SITE = SiteRecord.TYPE
+    const val FEED_GET_SITE = GetSite.NSID
+    const val FEED_SEARCH_SITES = SearchSites.NSID
+    const val FEED_SEARCH_SITE_NAMES = SearchSiteNames.NSID
+    const val FEED_CHECK_SITE = CheckSite.NSID
+    const val FEED_GET_SITE_VISITS = GetSiteVisits.NSID
+    const val FEED_GET_SITE_CONDITIONS = GetSiteConditions.NSID
+    const val FEED_GET_SITE_REGULARS = GetSiteRegulars.NSID
+    /**
+     * A dive site written before sites had kinds: still indexed as a [FEED_SITE] of kind dive until its creator moves it to one under the
+     * same rkey (sites/site-moves). The dive-named queries below answer for kind dive only, kept for released apps.
      */
     const val FEED_DIVE_SITE = DiveSiteRecord.TYPE
     const val FEED_GET_DIVE_SITE = GetDiveSite.NSID
@@ -344,9 +365,11 @@ object Nsid {
     const val IMPORTER_GET_RIDDEN_SEGMENT_CANDIDATES = GetRiddenSegmentCandidates.NSID
     /** Procedure: the segment importer checks staged candidates for duplicates of live segments, writing nothing. */
     const val IMPORTER_CHECK_SEGMENT_CANDIDATES = CheckSegmentCandidates.NSID
-    /** Procedure: checks extracted dive sites for duplicates of live ones before the segment importer publishes them. */
+    /** Procedure: checks extracted sites of one kind for duplicates of live ones before the segment importer publishes them. */
+    const val IMPORTER_CHECK_SITES = CheckSites.NSID
+    /** Procedure: [IMPORTER_CHECK_SITES] for kind dive, kept for older importers. */
     const val IMPORTER_CHECK_DIVE_SITES = CheckDiveSites.NSID
-    /** Query: the segment importer lists removed active segments and dive sites to republish (segments/segment-handoffs). */
+    /** Query: the segment importer lists removed active segments and sites to republish (segments/segment-handoffs). */
     const val IMPORTER_GET_HANDOFFS = GetHandoffs.NSID
     /** Query: the segment importer lists the live segments in a box with their lines, to publish the paths they lie on. */
     const val IMPORTER_GET_SEGMENT_LINES = GetSegmentLines.NSID
@@ -599,6 +622,7 @@ object Nsid {
             FEED_SEGMENT_NAME_PROPOSAL,
             FEED_TRAIL_DETAIL_SUGGESTION,
             FEED_TRAIL_REPORT,
+            FEED_SITE,
             FEED_DIVE_SITE,
             FEED_PATH,
             GEAR_ITEM,

@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "query",
-      "description": "Dive sites whose current name contains q, ignoring case, best match first: the whole name, then names starting with q, then names with a word starting with q, then the rest; within a match, nearest the given centre first, or by name without one. Serves the sites searchDiveSites would serve the viewer. With a box, only sites whose centre lies in it. Keep paging while there is a cursor.",
+      "description": "Deprecated: call app.activitytracker.feed.searchSiteNames. Kept for released apps, answering as it does for kind dive only, until a later change removes it (sites/site-moves). Dive sites whose current name contains q, ignoring case, best match first: the whole name, then names starting with q, then names with a word starting with q, then the rest; within a match, nearest the given centre first, or by name without one. Serves the sites searchDiveSites would serve the viewer. With a box, only sites whose centre lies in it. Keep paging while there is a cursor.",
       "parameters": {
         "type": "params",
         "required": ["q"],

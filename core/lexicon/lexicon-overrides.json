@@ -392,6 +392,10 @@
       "kotlin": "ClubThreadEmbedView.DiveSite",
       "reason": "A member of the thread view's embed union, nested in it."
     },
+    "app.activitytracker.club.defs#threadSiteEmbed": {
+      "kotlin": "ClubThreadEmbedView.Site",
+      "reason": "A member of the thread view's embed union, nested in it."
+    },
     "app.activitytracker.club.defs#threadEmbedUnavailable": {
       "kotlin": "ClubThreadEmbedView.Unavailable",
       "reason": "A member of the thread view's embed union, nested in it."
@@ -561,6 +565,10 @@
     },
     "app.activitytracker.club.thread#diveSite": {
       "kotlin": "ClubThreadEmbed.DiveSite",
+      "reason": "A member of the thread's embed union, nested in it."
+    },
+    "app.activitytracker.club.thread#site": {
+      "kotlin": "ClubThreadEmbed.Site",
       "reason": "A member of the thread's embed union, nested in it."
     },
     "app.activitytracker.club.thread#segment": {
@@ -1168,6 +1176,30 @@
         }
       }
     },
+    "app.activitytracker.feed.defs#siteView": {
+      "fields": {
+        "nameHistory": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        },
+        "nameProposals": {
+          "default": true,
+          "reason": "Read as an empty list when absent, so callers never test for null."
+        }
+      }
+    },
+    "app.activitytracker.feed.defs#siteViewerState": {
+      "fields": {
+        "canProposeName": {
+          "default": true,
+          "reason": "Read as the lexicon's default, false, when absent, as the hand-written view had it."
+        },
+        "canVoteOnNames": {
+          "default": true,
+          "reason": "Read as the lexicon's default, false, when absent, as the hand-written view had it."
+        }
+      }
+    },
     "app.activitytracker.feed.defs#effortView": {
       "fields": {
         "elapsed": {
@@ -1553,6 +1585,18 @@
       "reason": "One streams record served; the convention's Part says nothing of what it is part of."
     },
     "app.activitytracker.feed.getDiveSiteRegulars": {
+      "fields": {
+        "params.period": {
+          "constants": "RegularsPeriod",
+          "reason": "Its known values, shared by every field that takes them."
+        },
+        "params.scope": {
+          "constants": "LeaderboardScope",
+          "reason": "Its known values, shared by every field that takes them."
+        }
+      }
+    },
+    "app.activitytracker.feed.getSiteRegulars": {
       "fields": {
         "params.period": {
           "constants": "RegularsPeriod",

@@ -1,0 +1,35 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.feed.site",
+  "defs": {
+    "main": {
+      "type": "record",
+      "description": "A named, public site of one kind, such as a dive site: a centre and a radius that consenting athletes' activities of the kind's sports are matched to by the kind's visit rule (sites/site-visits). Public: stored only in its creator's repo, never in a space; the AppView ignores a copy found in any space. The AppView indexes it only when it knows its kind, its name is valid, its centre is a valid position and its radius lies within its kind's bounds (sites/site-kinds; a dive site's are 25 to 500 m). A feed.diveSite rewritten as a feed.site under the same rkey in its creator's repo is a move, which keeps the site's history (sites/site-moves). Athletes' sites are keyed by TID; the segment importer's are keyed by the id of the extracted site they were published from.",
+      "key": "any",
+      "record": {
+        "type": "object",
+        "required": ["kind", "name", "lat", "lng", "radius", "source", "license", "createdAt"],
+        "properties": {
+          "kind": {
+            "type": "ref",
+            "ref": "app.activitytracker.feed.defs#siteKind",
+            "description": "What kind of place it is, which decides its rules and look. A site of a kind the AppView doesn't know isn't indexed."
+          },
+          "name": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "Not empty once trimmed." },
+          "lat": { "type": "integer", "minimum": -900000000, "maximum": 900000000, "description": "The centre's latitude in 1e-7 degrees." },
+          "lng": { "type": "integer", "minimum": -1800000000, "maximum": 1800000000, "description": "The centre's longitude in 1e-7 degrees." },
+          "radius": { "type": "integer", "minimum": 10, "maximum": 5000, "description": "Meters, within the bounds of the site's kind: an activity the kind's visit rule places within it may visit the site." },
+          "source": {
+            "type": "ref",
+            "ref": "app.activitytracker.feed.defs#segmentSource",
+            "description": "Where the site came from: an athlete's activity, OpenStreetMap or a public agency's dataset. A site whose source the AppView doesn't know isn't indexed."
+          },
+          "license": { "type": "string", "maxLength": 64, "description": "The licence of the site's data, as an SPDX identifier such as CC0-1.0 or ODbL-1.0." },
+          "attribution": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "Who to credit for the site's data. The AppView drops a blank or over-long one." },
+          "derivedFrom": { "type": "ref", "ref": "com.atproto.repo.strongRef", "description": "The activity the site was placed from, named only when that activity and its Map category are public." },
+          "createdAt": { "type": "string", "format": "datetime" }
+        }
+      }
+    }
+  }
+}
