@@ -112,6 +112,23 @@ class PathStretchesTest {
         assertTrue(path.lines.drop(1).all { PathPieces.lengthOf(listOf(it)) <= 40_000 }, "each piece within 40 km")
     }
 
+    @Test
+    fun twoPathsNeverGainOneStretch() {
+        // Beck Hollow runs on 1.5 km past its OSM trail; Peak Trail runs back 2 km from its own over that same stretch. Beck Hollow's path,
+        // first, takes the stretch; Peak Trail's gains only the 500 m left.
+        val paths =
+            folded(
+                osm("beck", "Beck Hollow Trail", line(0.0, 3_000.0)),
+                osm("peak", "Peak Trail", line(5_000.0, 11_000.0)),
+                agency("usfs-beck", "Beck Hollow", line(0.0, 4_500.0, 5.0)),
+                agency("usfs-peak", "Peak Trail", line(3_000.0, 11_000.0, 5.0)),
+            )
+        val gained = paths.associate { path -> path.id to path.lines.drop(1).sumOf { PathPieces.lengthOf(listOf(it)) } }
+        assertEquals(setOf("beck", "peak"), gained.keys)
+        assertTrue(gained.getValue("beck") in 1_400..1_600, "Beck Hollow's stretch: ${gained.getValue("beck")}")
+        assertTrue(gained.getValue("peak") in 400..600, "only what Beck Hollow's path didn't take: ${gained.getValue("peak")}")
+    }
+
     private fun extended(path: PathEntry, absorbed: List<PathEntry>, vararg kept: PathEntry): PathEntry {
         val all = kept.toList() + absorbed
         val lines = all.associate { p -> p.id to p.lines.map { SegmentGeometry.decodePolyline(it)!! } }

@@ -338,8 +338,8 @@ internal object TrailPaths {
 
     /**
      * [kept] with each path gaining the stretches of the paths [absorbed] into it that no path of [kept] follows ([PathStretches]),
-     * measured against every kept path's line, roads' too; [lines] and [boxes] hold the trails' already, and the roads' are decoded when
-     * needed.
+     * measured against every kept path's line, roads' too, and the stretches the paths before it gained; [lines] and [boxes] hold the
+     * trails' already, and the roads' are decoded when needed.
      */
     private fun stretchedInto(
         kept: List<PathEntry>,
@@ -353,8 +353,17 @@ internal object TrailPaths {
         val boxed = boxes.toMutableMap()
         fun linesOf(id: String) = decoded.getOrPut(id) { byId.getValue(id).lines.map { SegmentGeometry.decodePolyline(it).orEmpty() } }
         fun boxOf(id: String) = boxed.getOrPut(id) { PathBox.of(linesOf(id).flatten()) }
-        val others = kept.filter { path -> path.lines.isNotEmpty() && linesOf(path.id).any { it.isNotEmpty() } }
-        return kept.map { path -> PathStretches.extended(path, absorbed[path.id].orEmpty(), others, ::linesOf, ::boxOf) }
+        val others = kept.filter { path -> path.lines.isNotEmpty() && linesOf(path.id).any { it.isNotEmpty() } }.toMutableList()
+        // One path at a time, each later one measured against the stretches earlier ones gained, so two paths never take one stretch.
+        return kept.map { path ->
+            val extended = PathStretches.extended(path, absorbed[path.id].orEmpty(), others, ::linesOf, ::boxOf)
+            if (extended.lines != path.lines) {
+                decoded[path.id] = extended.lines.map { SegmentGeometry.decodePolyline(it).orEmpty() }
+                boxed[path.id] = PathBox.of(decoded.getValue(path.id).flatten())
+                if (others.none { it.id == path.id }) others += extended
+            }
+            extended
+        }
     }
 
     /**
