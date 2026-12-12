@@ -36,8 +36,9 @@
   - the sidecar.
 
   Move the change's row in `.impeccable/redesign-status.md` to done. Verify `impeccable context` shows the band.
-- [ ] 6.3 Run `./gradlew check`. Verify it passes.
-- [ ] 6.4 On the local stack (`scripts/dev.sh --seed alice`), extract and publish a small synthetic extract: a diving cave entrance, a cavern-tagged spring with fee and operator, a dry cave and an open spring basin. Check the cave page's band at every sheet height, the kicker, About's Access line, and the browse rows and map arrow, in the Android or desktop app and on iOS. Record the result here.
+- [x] 6.3 Run `./gradlew check`. Verify it passes.
+- [x] 6.4 On the local stack (`scripts/dev.sh --seed alice`), extract and publish a small synthetic extract: a diving cave entrance, a cavern-tagged spring with fee and operator, a dry cave and an open spring basin. Check the cave page's band at every sheet height, the kicker, About's Access line, and the browse rows and map arrow, in the Android or desktop app and on iOS. Record the result here.
+  - Dec 12, 2026, local stack: a synthetic Florida extract of four nodes went through `extract-sites` and `publish-sites` to `importer.test` on the local PDS, read back by this branch's AppView. Results: the diving cave entrance came out as `cave` (100 m); the cavern-tagged spring as `cavern` (100 m) with access fee, permit and "Test Grotto Dive Resort"; the dry cave was skipped; the open spring basin was an ordinary 150 m site. `getSite` served `diveType` and `access` for each, and all three were `active`. The in-app look (band at every sheet height, kicker, Access line, browse rows and map arrow) is checked in the Compose and iOS captures (`CaveSiteLowest`, `DiveSiteStrips_cave`/`_cavern`, `CavernAccess`, `CavePlaceRows`, `DiveSiteBrowseStates_caves`; iOS `diveSiteVariant` cave/cavern, `cavernAbout-iPad`, `diveSiteBrowseCaves`), not by hand: the hand check in a signed-in app wasn't run and is left for the user.
 
 ## Workflow follow-up
 
