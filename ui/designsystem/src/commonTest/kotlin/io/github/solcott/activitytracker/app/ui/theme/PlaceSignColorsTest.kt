@@ -37,4 +37,12 @@ class PlaceSignColorsTest {
             assertTrue(ratio >= 4.5f, "$name muted: $ratio")
         }
     }
+
+    @Test
+    fun theOverheadBandsLinesReach7To1() {
+        val title = contrast(PlaceSignColors.Dive.ink, PlaceSignColors.OverheadBand)
+        assertTrue(title >= 7f, "band title: $title")
+        val line = contrast(PlaceSignColors.OverheadLine, PlaceSignColors.OverheadBand)
+        assertTrue(line >= 7f, "band line: $line")
+    }
 }

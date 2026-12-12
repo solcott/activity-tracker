@@ -21,7 +21,8 @@ enum class MapSegmentRole {
 
 /**
  * One segment's line on a map of many, decoded: [uri] names it, [points] are its positions, [role] how it's drawn, [rating] the colour a
- * run takes (segments/trail-ratings; null unrated), and [trail] false for a line that isn't one (a dive site), drawn in the accent colour.
+ * run takes (segments/trail-ratings; null unrated), [trail] false for a line that isn't one (a dive site), drawn in the accent colour, and
+ * [lineArrowAt] where a cave's or cavern's line arrow stands (sites/cave-dive-sites).
  */
 @Immutable
 data class MapSegment(
@@ -30,6 +31,7 @@ data class MapSegment(
     val role: MapSegmentRole,
     val rating: TrailRating? = null,
     val trail: Boolean = true,
+    val lineArrowAt: GeoPoint? = null,
 )
 
 /** One segment's line placed on a stand-in tile, in drawing order, how it's drawn, its run's [rating] and whether it's a [trail]. */
@@ -115,12 +117,13 @@ class SegmentsMap private constructor(val drawn: ImmutableList<MapSegment>, val 
                             role,
                             line.rating.takeUnless { line.lift || !line.trail },
                             line.trail,
+                            line.lineArrowAt,
                         )
                     }
                     .sortedBy { it.role.ordinal }
             return SegmentsMap(
                 drawn.toImmutableList(),
-                lines.joinToString(";") { "${it.uri}|${it.lift}|${it.rating}|${it.trail}|${it.polyline}" } +
+                lines.joinToString(";") { "${it.uri}|${it.lift}|${it.rating}|${it.trail}|${it.lineArrowAt}|${it.polyline}" } +
                     "#$selected#${hoveredLines.sorted().joinToString(",").ifEmpty { "null" }}",
             )
         }

@@ -41,5 +41,7 @@ class PlaceSignCatalogTest {
         assertSet(PlaceSignColors.CentreLine, "PlaceSignCentreLineColor")
         assertSet(PlaceSignColors.FlagRed, "PlaceSignFlagRedColor")
         assertSet(PlaceSignColors.RatingTile, "PlaceSignRatingTileColor")
+        assertSet(PlaceSignColors.OverheadBand, "PlaceSignOverheadBandColor")
+        assertSet(PlaceSignColors.OverheadLine, "PlaceSignOverheadLineColor")
     }
 }

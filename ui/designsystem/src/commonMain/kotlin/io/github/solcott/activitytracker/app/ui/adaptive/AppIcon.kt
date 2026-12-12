@@ -80,6 +80,8 @@ enum class AppIcon(
     Public(MaterialIcons.Public, "globe"),
     /** A trail or segment riders say is closed (segments/trail-reports), drawn in the error colour beside "Closed". */
     Closed(MaterialIcons.Dangerous, "xmark.octagon.fill"),
+    /** A danger to heed, such as a cave's overhead environment, on the dive sign's band. */
+    Warning(MaterialIcons.Warning, "exclamationmark.triangle.fill"),
     /** A state that waits or a time that moved (Pending, Time changed), on a status badge. */
     Schedule(MaterialIcons.Schedule, "clock"),
     /** A thing put away (retired gear), on a status badge. */

@@ -115,6 +115,11 @@ internal fun siteAreaOf(found: List<SiteView>, viewport: MapViewport, capped: Bo
     )
 }
 
-/** [this] site as the browse map draws it: its radius as a closed outline. */
+/** [this] site as the browse map draws it: its radius as a closed outline, with the line arrow at a cave's or cavern's centre. */
 internal fun SiteView.mapOutline(): MapSegmentLine =
-    MapSegmentLine(uri.value, siteOutline(record.lat, record.lng, record.radius), trail = false)
+    MapSegmentLine(
+        uri.value,
+        siteOutline(record.lat, record.lng, record.radius),
+        trail = false,
+        lineArrowAt = SiteTexts.lineArrowAt(this),
+    )

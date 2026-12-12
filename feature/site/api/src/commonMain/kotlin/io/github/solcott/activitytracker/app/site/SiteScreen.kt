@@ -32,6 +32,7 @@ import io.github.solcott.activitytracker.lexicon.app.SiteView
 import io.github.solcott.activitytracker.lexicon.app.SiteViewerVisits
 import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.github.solcott.activitytracker.lexicon.app.showsElevation
+import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.uistate.ContentState
 import io.github.solcott.uistate.PagedState
 import io.github.solcott.uistate.pagedStateOf
@@ -101,20 +102,24 @@ data class SiteState(
     val routeMap: RouteMap?
         get() = outline?.let { RouteMap.of(it, ends = RouteEnds.HIDDEN) }
 
+    /** Where the map draws a cave's or cavern's line arrow: the site's centre; null for any other site, and until loaded. */
+    val lineArrowAt: GeoPoint?
+        get() = site?.let(SiteTexts::lineArrowAt)
+
     /** The site's open name proposals, for a UI that can't read the lexicon view's list. */
     val proposals: ImmutableList<SegmentNameProposalView>
         get() = site?.nameProposals.orEmpty().toImmutableList()
 
     /**
-     * The site's sign in [units] (sites/site-records, ui/card-pages): its kind ("Dive site"), its name and status, and a dive site's
-     * Deepest, Dives and Water, or a summit's or pass's elevation on its tile and its Visits, This year and Athletes (sites/summits); null
-     * before it loads.
+     * The site's sign in [units] (sites/site-records, ui/card-pages): its kind ("Dive site", "Cave · Dive site"), its name and status, a
+     * cave's or cavern's overhead band, and a dive site's Deepest, Dives and Water, or a summit's or pass's elevation on its tile and its
+     * Visits, This year and Athletes (sites/summits); null before it loads.
      */
     fun sign(units: UnitSystem): PlaceSign? = site?.let {
         val summit = isSummitOrPass
         PlaceSign(
             look = SiteKindTexts.look(it.kind),
-            kicker = SiteKindTexts.kind(it.kind),
+            kicker = SiteTexts.kicker(it),
             name = it.currentName,
             status = PlaceSign.statusMark(it.status),
             figures =
@@ -122,6 +127,7 @@ data class SiteState(
                     .toImmutableList(),
             original = originalName?.let(PlaceNameTexts::originally),
             elevation = it.record.elevation?.takeIf { m -> summit && m in SiteRecord.ELEVATIONS }?.let { m -> SignElevation.of(m, units) },
+            warning = SiteTexts.warning(it),
         )
     }
 

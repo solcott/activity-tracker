@@ -1,14 +1,24 @@
 package io.github.solcott.activitytracker.app.site
 
+import io.github.solcott.activitytracker.app.fixtures.fakeCaveSite
+import io.github.solcott.activitytracker.app.fixtures.fakeCavernSite
+import io.github.solcott.activitytracker.app.fixtures.fakeDiveSite
 import io.github.solcott.activitytracker.app.fixtures.fakeDiveSiteConditions
+import io.github.solcott.activitytracker.app.fixtures.fakeDiveSiteRecord
 import io.github.solcott.activitytracker.app.fixtures.fakeRegularEntry
+import io.github.solcott.activitytracker.app.fixtures.fakeSummit
+import io.github.solcott.activitytracker.app.fixtures.fakeSummitRecord
 import io.github.solcott.activitytracker.app.names.PlaceNameTexts
 import io.github.solcott.activitytracker.app.segment.PlaceSignLook
+import io.github.solcott.activitytracker.app.segment.PlaceSignWarning
 import io.github.solcott.activitytracker.app.segment.PlaceTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.app.ui.StatusKind
 import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.lexicon.app.DiveType
+import io.github.solcott.activitytracker.lexicon.app.SegmentSource
+import io.github.solcott.activitytracker.lexicon.app.SiteAccess
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -116,5 +126,63 @@ class SitePageTextsTest {
         assertEquals(AppText.named("dive_site_more_photos", AppText.whole(3)), SiteSamples.loaded.morePhotos)
         assertTrue(SiteSamples.noPhotos.photos.isEmpty())
         assertNull(SiteSamples.noPhotos.morePhotos)
+    }
+
+    @Test
+    fun aCaveOrCavernNamesItsTypeAndCarriesTheOverheadBand() {
+        val cave = fakeCaveSite()
+        val cavern = fakeCavernSite()
+        assertEquals(AppText.named("dive_site_kind_cave"), SitePageTexts.eyebrow(cave))
+        assertEquals(AppText.named("dive_site_kind_cavern"), SitePageTexts.eyebrow(cavern))
+        val title = AppText.named("dive_site_overhead_title")
+        assertEquals(PlaceSignWarning(title, AppText.named("dive_site_overhead_cave")), SiteTexts.warning(cave))
+        assertEquals(PlaceSignWarning(title, AppText.named("dive_site_overhead_cavern")), SiteTexts.warning(cavern))
+        assertEquals(
+            AppText.named("place_sign_warning_spoken", title, AppText.named("dive_site_overhead_cave")),
+            assertNotNull(SiteTexts.warning(cave)).spoken,
+        )
+        assertTrue(SiteTexts.isOverhead(cave))
+        assertNotNull(SiteTexts.lineArrowAt(cave))
+        val sign = assertNotNull(SiteSamples.variants.getValue("cave").sign(metric))
+        assertEquals(AppText.named("dive_site_kind_cave"), sign.kicker)
+        assertNotNull(sign.warning)
+        assertNull(assertNotNull(SiteSamples.loaded.sign(metric)).warning)
+    }
+
+    @Test
+    fun anUnknownTypeOrATypeOnASummitIsAnOrdinarySite() {
+        val wreck = fakeDiveSite(record = fakeDiveSiteRecord(diveType = "wreck"))
+        assertEquals(AppText.named("dive_site_kind"), SitePageTexts.eyebrow(wreck))
+        assertNull(SiteTexts.warning(wreck))
+        assertNull(SiteTexts.lineArrowAt(wreck))
+        val summit = fakeSummit(record = fakeSummitRecord().copy(diveType = DiveType.CAVE))
+        assertEquals(AppText.named("summit_site_kind"), SitePageTexts.eyebrow(summit))
+        assertNull(SiteTexts.warning(summit))
+        assertTrue(!SiteTexts.isOverhead(summit))
+    }
+
+    @Test
+    fun anImportedSitesAccessReadsEachPiecePresent() {
+        fun access(access: SiteAccess?, source: String = SegmentSource.OSM) =
+            SiteTexts.access(fakeDiveSite(record = fakeDiveSiteRecord(source = source, access = access)))
+        assertEquals(
+            AppText.named(
+                "dive_site_access",
+                AppText.dotted(
+                    AppText.named("dive_site_access_fee"),
+                    AppText.named("dive_site_access_permit"),
+                    AppText.written("Blue Grotto Dive Resort"),
+                ),
+            ),
+            SiteTexts.access(fakeCavernSite()),
+        )
+        assertEquals(
+            AppText.named("dive_site_access", AppText.written("Ginnie Springs Outdoors")),
+            access(SiteAccess(operator = "Ginnie Springs Outdoors"), SegmentSource.AGENCY),
+        )
+        assertNull(access(null))
+        assertNull(access(SiteAccess(operator = "  ")))
+        // An athlete's own word on entry rules isn't shown.
+        assertNull(access(SiteAccess(fee = true), SegmentSource.ATHLETE))
     }
 }

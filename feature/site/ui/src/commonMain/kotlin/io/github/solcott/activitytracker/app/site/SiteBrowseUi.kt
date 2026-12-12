@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.browse.BrowseMark
 import io.github.solcott.activitytracker.app.browse.ValueParts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
@@ -105,7 +104,7 @@ private fun SiteRow(state: SiteBrowseState, hover: MapBrowseHover, site: SiteVie
             onTap = { state.eventSink(state.tapRowEvent(site)) },
             onOpen = { state.eventSink(state.openEvent(site)) },
         ),
-        mark = BrowseMark.Site,
+        mark = SiteBrowseTexts.mark(site),
         value = away,
     )
 }

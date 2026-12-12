@@ -101,6 +101,15 @@ object TestTags {
     const val PLACE_SIGN_CENTRE_LINE = "placeSignCentreLine"
     const val PLACE_SIGN_TILE = "placeSignTile"
 
+    /** A dive site's ring in a place row or selection card. */
+    const val PLACE_MARK_SITE = "placeMarkSite"
+
+    /** The line arrow inside a cave's or cavern's ring. */
+    const val PLACE_MARK_LINE_ARROW = "placeMarkLineArrow"
+
+    /** A cave's or cavern's overhead band at the foot of its dive sign. */
+    const val PLACE_SIGN_WARNING = "placeSignWarning"
+
     /** The card a map browse selection pins over the list. */
     const val BROWSE_SELECTION = "browseSelection"
 
