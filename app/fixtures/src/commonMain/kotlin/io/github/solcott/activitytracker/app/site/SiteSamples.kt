@@ -9,6 +9,10 @@ import io.github.solcott.activitytracker.app.fixtures.fakeActivity
 import io.github.solcott.activitytracker.app.fixtures.fakeActivityRecord
 import io.github.solcott.activitytracker.app.fixtures.fakeCaveSite
 import io.github.solcott.activitytracker.app.fixtures.fakeCavernSite
+import io.github.solcott.activitytracker.app.fixtures.fakeCrag
+import io.github.solcott.activitytracker.app.fixtures.fakeCragClimbing
+import io.github.solcott.activitytracker.app.fixtures.fakeCragConditionsStale
+import io.github.solcott.activitytracker.app.fixtures.fakeCragRecord
 import io.github.solcott.activitytracker.app.fixtures.fakeDiveSite
 import io.github.solcott.activitytracker.app.fixtures.fakeDiveSiteConditions
 import io.github.solcott.activitytracker.app.fixtures.fakeDiveSiteRecord
@@ -18,11 +22,15 @@ import io.github.solcott.activitytracker.app.fixtures.fakeSummit
 import io.github.solcott.activitytracker.app.fixtures.fakeSummitRecord
 import io.github.solcott.activitytracker.app.fixtures.pagedSamples
 import io.github.solcott.activitytracker.app.names.PlaceNameFields
+import io.github.solcott.activitytracker.app.segment.ReportFields
 import io.github.solcott.activitytracker.data.sites.RegularsMeta
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityMediaView
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.AspectRatio
+import io.github.solcott.activitytracker.lexicon.app.ClimbingStyle
+import io.github.solcott.activitytracker.lexicon.app.OfficialStatus
+import io.github.solcott.activitytracker.lexicon.app.OfficialTrailState
 import io.github.solcott.activitytracker.lexicon.app.RegularsPeriod
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameAdoption
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameProposalView
@@ -41,8 +49,10 @@ import io.github.solcott.activitytracker.location.siteOutline
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import io.github.solcott.uistate.ContentState
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.datetime.TimeZone
 
 object SiteSamples {
     val site: SiteView = fakeDiveSite()
@@ -277,6 +287,72 @@ object SiteSamples {
                 )
                 .copy(conditions = null, regulars = null, dives = PagedStates.end(persistentListOf(), Unit))
 
+    /** [site] as a crag page shows it (sites/crags): its Conditions card from the crag's conditions, at [Fixed.NOW] in UTC. */
+    private fun cragState(site: SiteView, offersStatus: Boolean = false): SiteState =
+        state(ContentStates.loaded(site))
+            .copy(
+                conditions = null,
+                reports =
+                    ReportFields(card = CragPageTexts.card(site, Fixed.NOW, TimeZone.UTC, canWrite = true, offersStatus = offersStatus)),
+                closed = CragPageTexts.closed(site, Fixed.NOW),
+                dives = PagedStates.end(persistentListOf(), Unit),
+            )
+
+    /**
+     * Left Flank (sites/crags): the sandstone sign with its 5.10a–5.13d tile, Red River Gorge under the name, Routes, Visits and Climbers,
+     * then climbers' Seeping leading the Conditions card with Report conditions.
+     */
+    val crag: SiteState
+        get() = cragState(fakeCrag())
+
+    /** Left Flank closed for raptor nesting by the forest until August 1, its sign reading Closed, the band leading the card. */
+    val cragClosed: SiteState
+        get() =
+            cragState(
+                fakeCrag()
+                    .copy(
+                        officialStatus =
+                            OfficialStatus(
+                                OfficialTrailState.CLOSED,
+                                checkedAt = Fixed.NOW - 20.minutes,
+                                source = "Daniel Boone National Forest",
+                                reason = "Raptor nesting",
+                                until = Fixed.NOW + 60.days,
+                            ),
+                    ),
+            )
+
+    /** Bouldering at Horse Pens 40: the boulder glyph over V0–V9, Problems in place of Routes, and no area line. */
+    val boulderField: SiteState
+        get() =
+            cragState(
+                fakeCrag(
+                    "3kboulder1",
+                    fakeCragRecord(
+                        "Horse Pens 40",
+                        fakeCragClimbing(
+                            styles = listOf(ClimbingStyle.BOULDER),
+                            routes = 230,
+                            gradeMin = "V0",
+                            gradeMax = "V9",
+                            area = null,
+                        ),
+                    ),
+                ),
+            )
+
+    /** A crag with no grade and nothing reported in 14 days, which the viewer hasn't climbed: the glyph alone and the last report. */
+    val cragNoConditions: SiteState
+        get() =
+            cragState(
+                fakeCrag(
+                    "3kcrag2",
+                    fakeCragRecord("Fortress Wall", fakeCragClimbing(routes = null, gradeMin = null, gradeMax = null)),
+                    conditions = fakeCragConditionsStale(),
+                    canReport = false,
+                ),
+            )
+
     /** Kept apart from [all], whose keys are the content-loading set. */
     val variants: Map<String, SiteState>
         get() =
@@ -297,6 +373,10 @@ object SiteSamples {
                 "cave" to cave,
                 "cavern" to cavern,
                 "cavernAbout" to cavernAbout,
+                "crag" to crag,
+                "cragClosed" to cragClosed,
+                "boulderField" to boulderField,
+                "cragNoConditions" to cragNoConditions,
             )
 }
 

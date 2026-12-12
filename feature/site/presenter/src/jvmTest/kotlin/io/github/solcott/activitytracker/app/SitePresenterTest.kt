@@ -1,11 +1,14 @@
 package io.github.solcott.activitytracker.app
 
+import androidx.compose.runtime.Composable
 import co.touchlab.kermit.Logger
+import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.test.FakeNavigator
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.media.MediaGalleryScreen
 import io.github.solcott.activitytracker.app.names.PlaceNameEvent
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
+import io.github.solcott.activitytracker.app.segment.ReportEvent
 import io.github.solcott.activitytracker.app.site.SiteEvent
 import io.github.solcott.activitytracker.app.site.SitePhoto
 import io.github.solcott.activitytracker.app.site.SitePresenter
@@ -16,13 +19,26 @@ import io.github.solcott.activitytracker.app.site.SiteScreen
 import io.github.solcott.activitytracker.app.site.SiteStrip
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
+import io.github.solcott.activitytracker.data.auth.AuthBrowser
+import io.github.solcott.activitytracker.data.clubs.ClubRepository
+import io.github.solcott.activitytracker.data.clubs.ClubSignIn
+import io.github.solcott.activitytracker.data.clubs.ClubTrailRepository
+import io.github.solcott.activitytracker.data.clubs.testClubConfig
+import io.github.solcott.activitytracker.data.clubs.testClubRepository
+import io.github.solcott.activitytracker.data.clubs.testClubSessions
+import io.github.solcott.activitytracker.data.clubs.testClubSignIns
+import io.github.solcott.activitytracker.data.clubs.testClubTrailRepository
 import io.github.solcott.activitytracker.data.di.signedInTestSession
+import io.github.solcott.activitytracker.data.feed.FeedRepository
+import io.github.solcott.activitytracker.data.feedstate.LocalLikes
 import io.github.solcott.activitytracker.data.segments.SegmentNames
+import io.github.solcott.activitytracker.data.segments.SiteReports
 import io.github.solcott.activitytracker.data.sites.SiteRepository
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardScope
 import io.github.solcott.activitytracker.lexicon.app.RegularsPeriod
+import io.github.solcott.activitytracker.lexicon.app.SiteCondition
 import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.github.solcott.activitytracker.location.TrackMath
 import io.github.solcott.dataresult.DataError
@@ -53,6 +69,9 @@ class SitePresenterTest {
     private var failSite = false
     private var status = "active"
     private var naming = ""
+    /** The site's kind and anything a crag adds to its view (sites/crags). */
+    private var kind = "dive"
+    private var cragView = ""
     /** The conditions the AppView serves, as JSON; null fails the read. */
     private var conditions: String? = """{"dives":12,"medianTemperature":265,"months":[]}"""
     private var failDives = false
@@ -76,10 +95,10 @@ class SitePresenterTest {
                             respond(
                                 """{"site":{"uri":"$servedUri","cid":"bafysite",""" +
                                     """"creator":{"did":"did:plc:carol","handle":"carol.test"},""" +
-                                    """"kind":"dive",""" +
-                                    """"record":{"kind":"dive","name":"Blue Hole","lat":274920000,"lng":343850000,"radius":120,""" +
+                                    """"kind":"$kind",""" +
+                                    """"record":{"kind":"$kind","name":"Blue Hole","lat":274920000,"lng":343850000,"radius":120,""" +
                                     """"source":"athlete",""" +
-                                    """"license":"CC0-1.0","createdAt":"2026-10-01T00:00:00Z"},"status":"$status"$naming}}""",
+                                    """"license":"CC0-1.0","createdAt":"2026-10-01T00:00:00Z"},"status":"$status"$naming$cragView}}""",
                                 headers = json,
                             )
                     "/xrpc/${Nsid.FEED_GET_SITE_CONDITIONS}" ->
@@ -103,17 +122,93 @@ class SitePresenterTest {
         }
 
     private lateinit var names: SegmentNames
+    private lateinit var reports: SiteReports
+    private lateinit var clubs: ClubRepository
+    private lateinit var clubTrails: ClubTrailRepository
+    private lateinit var clubSignIn: ClubSignIn
 
     private suspend fun sites(): SiteRepository {
-        val (db, _, clients) = signedInTestSession(http, did = alice)
-        names = SegmentNames(clients, OutboxWriter(db, clients, Clock.System), OutboxProcessor(db, clients, Logger), Clock.System)
+        val session = signedInTestSession(http, did = alice)
+        val (db, manager, clients) = session
+        val writer = OutboxWriter(db, clients, Clock.System)
+        val outbox = OutboxProcessor(db, clients, Logger)
+        names = SegmentNames(clients, writer, outbox, Clock.System)
+        reports = SiteReports(clients, writer, outbox, Clock.System, FeedRepository(db, clients, LocalLikes(), Logger).state)
+        val clubSessions = testClubSessions(db)
+        clubs = testClubRepository(session, http, sessions = clubSessions)
+        clubTrails = testClubTrailRepository(session, http, sessions = clubSessions)
+        clubSignIn =
+            ClubSignIn(
+                checkNotNull(manager.restore()) { "signed in" },
+                testClubSignIns(db, http, testClubConfig(), clubSessions),
+                AuthBrowser {},
+            )
         return SiteRepository(clients)
+    }
+
+    @Composable
+    private fun present(sites: SiteRepository, navigator: Navigator = FakeNavigator(screen)) =
+        SitePresenter(screen, navigator, sites, names, reports, clubs, clubTrails, clubSignIn, Clock.System)
+
+    @Test
+    fun aCragOffersItsClimbersAReportAndPostsIt() = runTest {
+        kind = "crag"
+        cragView =
+            ""","viewer":{"canReport":true},"cragConditions":{"climbers":1,"tags":[],"photoCount":0,"lead":"dry",""" +
+                """"leadClimbers":1,"latestAt":"2026-09-30T10:00:00Z"}"""
+        val sites = sites()
+        presenterTestOf({ present(sites) }) {
+            val loaded = awaitUntil { it.reports.card != null }
+            assertTrue(loaded.isCrag)
+            val card = assertNotNull(loaded.reports.card)
+            assertTrue(card.offersReport)
+            assertFalse(card.opensReports)
+            loaded.reports.eventSink(ReportEvent.Open)
+            val open = awaitUntil { it.reports.sheet != null }
+            assertEquals(SiteCondition.all, open.reports.sheet?.surface?.map { it.value })
+            assertFalse(assertNotNull(open.reports.sheet).canPost)
+            open.reports.eventSink(ReportEvent.Toggle(SiteCondition.SEEPING))
+            val chosen = awaitUntil { it.reports.sheet?.canPost == true }
+            chosen.reports.eventSink(ReportEvent.Post)
+            // Sent twice while the first runs: one report.
+            chosen.reports.eventSink(ReportEvent.Post)
+            awaitUntil { it.reports.sheet == null }
+            assertEquals(1, reports.changes.value.values.single().posted.size)
+            assertEquals(listOf(SiteCondition.SEEPING), reports.changes.value.values.single().posted.single().conditions)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aCragTheViewerHasntClimbedOffersNoReport() = runTest {
+        kind = "crag"
+        cragView = ""","viewer":{"canReport":false},"cragConditions":{"climbers":0,"tags":[],"photoCount":0}"""
+        val sites = sites()
+        presenterTestOf({ present(sites) }) {
+            val loaded = awaitUntil { it.reports.card != null }
+            assertFalse(assertNotNull(loaded.reports.card).offersReport)
+            loaded.reports.eventSink(ReportEvent.Open)
+            testScheduler.runCurrent()
+            assertNull(mostRecentItemOr(loaded).reports.sheet)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aDiveSiteHasNoReports() = runTest {
+        val sites = sites()
+        presenterTestOf({ present(sites) }) {
+            val loaded = awaitUntil { it.site != null }
+            assertFalse(loaded.isCrag)
+            assertNull(loaded.reports.card)
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
     @Test
     fun loadsTheSiteItsOutlineConditionsTopRegularAndDives() = runTest {
         val sites = sites()
-        presenterTestOf({ SitePresenter(screen, FakeNavigator(screen), sites, names) }) {
+        presenterTestOf({ present(sites) }) {
             val state = awaitUntil { it.site != null && it.conditions != null && it.regulars != null && it.dives.items.isNotEmpty() }
             assertEquals("Blue Hole", state.site?.currentName)
             val outline = TrackMath.decodePolyline(assertNotNull<String>(state.outline))
@@ -136,7 +231,7 @@ class SitePresenterTest {
         status = "proposed"
         conditions = null
         val sites = sites()
-        presenterTestOf({ SitePresenter(screen, FakeNavigator(screen), sites, names) }) {
+        presenterTestOf({ present(sites) }) {
             val state = awaitUntil { it.site != null && it.dives.items.isNotEmpty() }
             assertNull(state.regulars)
             assertNull(state.conditions)
@@ -150,7 +245,7 @@ class SitePresenterTest {
     fun aFailedLoadIsAnErrorThatRetries() = runTest {
         failSite = true
         val sites = sites()
-        presenterTestOf({ SitePresenter(screen, FakeNavigator(screen), sites, names) }) {
+        presenterTestOf({ present(sites) }) {
             val failed = awaitUntil { it.content.errorOrNull != null }
             assertEquals(DataError.Api(listOf("Dive site not found"), code = "NotFound"), failed.content.errorOrNull)
             failSite = false
@@ -164,7 +259,7 @@ class SitePresenterTest {
     fun divesPageAndOpen() = runTest {
         val sites = sites()
         val navigator = FakeNavigator(screen)
-        presenterTestOf({ SitePresenter(screen, navigator, sites, names) }) {
+        presenterTestOf({ present(sites, navigator) }) {
             val first = awaitUntil { it.dives.items.isNotEmpty() }
             first.eventSink(SiteEvent.LoadMoreDives)
             val both = awaitUntil { it.dives.items.size == 2 }
@@ -181,7 +276,7 @@ class SitePresenterTest {
     fun aFailedDivesPageLeavesTheSite() = runTest {
         failDives = true
         val sites = sites()
-        presenterTestOf({ SitePresenter(screen, FakeNavigator(screen), sites, names) }) {
+        presenterTestOf({ present(sites) }) {
             val state = awaitUntil { it.site != null && it.dives.refresh is LoadStatus.Failed }
             assertNull(state.content.errorOrNull)
             failDives = false
@@ -194,7 +289,7 @@ class SitePresenterTest {
     @Test
     fun stripsStartClosedAndOpenOneAtATime() = runTest {
         val sites = sites()
-        presenterTestOf({ SitePresenter(screen, FakeNavigator(screen), sites, names) }) {
+        presenterTestOf({ present(sites) }) {
             val loaded = awaitUntil { it.site != null && it.conditions != null }
             assertNull(loaded.openStrip, "all closed on arrival")
             loaded.eventSink(SiteEvent.ToggleStrip(SiteStrip.About))
@@ -211,7 +306,7 @@ class SitePresenterTest {
     fun theOpenStripIsKeptAcrossOpeningADive() = runTest {
         val sites = sites()
         val navigator = FakeNavigator(screen)
-        presenterTestOf({ SitePresenter(screen, navigator, sites, names) }) {
+        presenterTestOf({ present(sites, navigator) }) {
             val loaded = awaitUntil { it.site != null && it.dives.items.isNotEmpty() }
             loaded.eventSink(SiteEvent.ToggleStrip(SiteStrip.Names))
             val open = awaitUntil { it.openStrip == SiteStrip.Names }
@@ -227,7 +322,7 @@ class SitePresenterTest {
     fun tappingAPhotoOpensItInItsDivesGallery() = runTest {
         val sites = sites()
         val navigator = FakeNavigator(screen)
-        presenterTestOf({ SitePresenter(screen, navigator, sites, names) }) {
+        presenterTestOf({ present(sites, navigator) }) {
             val loaded = awaitUntil { it.site != null && it.dives.items.isNotEmpty() }
             val photo = SitePhoto(loaded.dives.items.first().uri, index = 2, url = "https://appview.example/p.webp", alt = null)
             loaded.eventSink(SiteEvent.OpenPhoto(photo))
@@ -240,7 +335,7 @@ class SitePresenterTest {
     fun aProposalIsOfferedAndOpensTheSharedSheet() = runTest {
         naming = ""","viewer":{"canProposeName":true,"canVoteOnNames":true}"""
         val sites = sites()
-        presenterTestOf({ SitePresenter(screen, FakeNavigator(screen), sites, names) }) {
+        presenterTestOf({ present(sites) }) {
             val loaded = awaitUntil { it.site != null }
             assertTrue(loaded.canPropose)
             assertTrue(loaded.canVote)
@@ -257,7 +352,7 @@ class SitePresenterTest {
         servedUri = "at://did:plc:carol/${Nsid.FEED_SITE}/3ksite"
         naming = ""","viewer":{"canProposeName":true,"canVoteOnNames":true}"""
         val sites = sites()
-        presenterTestOf({ SitePresenter(screen, FakeNavigator(screen), sites, names) }) {
+        presenterTestOf({ present(sites) }) {
             val loaded = awaitUntil { it.site != null }
             assertEquals(servedUri, loaded.site?.uri?.value)
             loaded.names.eventSink(PlaceNameEvent.ProposeName)
