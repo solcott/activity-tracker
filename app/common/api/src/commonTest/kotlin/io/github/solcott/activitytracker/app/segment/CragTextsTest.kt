@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.app.segment
 
+import io.github.solcott.activitytracker.app.record.CragEvent
 import io.github.solcott.activitytracker.app.record.CragField
 import io.github.solcott.activitytracker.app.record.CragOption
 import io.github.solcott.activitytracker.app.record.CragSource
@@ -14,6 +15,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.collections.immutable.persistentListOf
 
 /** The crag's texts (sites/crags): Left Flank, a boulder field, and a crag OSM gives no grades or area. */
 class CragTextsTest {
@@ -85,7 +87,24 @@ class CragTextsTest {
             CragStripTexts.line(left, metric),
         )
         assertEquals(AppText.named("crag_strip_distance", StatText.distance(310.0, metric)), CragStripTexts.line(driveBy, metric))
-        assertEquals(AppText.written("Red River Gorge"), CragStripTexts.line(CragOption("at://crag/x", "X", area = "Red River Gorge"), metric))
+        assertEquals(
+            AppText.written("Red River Gorge"),
+            CragStripTexts.line(CragOption("at://crag/x", "X", area = "Red River Gorge"), metric),
+        )
         assertNull(CragStripTexts.line(CragOption("at://crag/x", "X"), metric))
+    }
+
+    @Test
+    fun theStripListsNearbyCragsThenNoneAndPicksByKey() {
+        val left = CragOption("at://crag/left", "Left Flank", distance = 40, fromTrack = true)
+        val field = CragField(nearby = persistentListOf(left), chosen = left, source = CragSource.Track)
+        val metric = UnitSystem.Metric
+        assertEquals(listOf("at://crag/left", CragStripTexts.NONE_KEY), CragStripTexts.nearby(field, metric).map { it.key })
+        assertEquals(CragStripTexts.none, CragStripTexts.nearby(field, metric).last().title)
+        assertEquals("at://crag/left", CragStripTexts.selected(field))
+        assertEquals(CragStripTexts.NONE_KEY, CragStripTexts.selected(CragField()))
+        assertEquals(CragEvent.Pick("at://crag/left"), CragStripTexts.pick("at://crag/left"))
+        assertEquals(CragEvent.Pick(null), CragStripTexts.pick(CragStripTexts.NONE_KEY))
+        assertTrue(CragStripTexts.results(field, metric).isEmpty())
     }
 }

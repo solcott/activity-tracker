@@ -65,7 +65,11 @@ class PlaceRowUiTest {
         setContent {
             AppPreview(width = null) {
                 Column {
-                    PlaceRow(AppText.written("Left Flank"), AppText.written("Sport · Trad · Crag · Red River Gorge"), mark = BrowseMark.Crag(boulder = false))
+                    PlaceRow(
+                        AppText.written("Left Flank"),
+                        AppText.written("Sport · Trad · Crag · Red River Gorge"),
+                        mark = BrowseMark.Crag(boulder = false),
+                    )
                     PlaceRow(AppText.written("Horse Pens 40"), AppText.written("Bouldering"), mark = BrowseMark.Crag(boulder = true))
                 }
             }
