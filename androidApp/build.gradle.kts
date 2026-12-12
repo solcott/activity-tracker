@@ -38,6 +38,8 @@ android {
                 implementation(projects.appFixtures)
                 featureUis.forEach { implementation(it) }
                 implementation(projects.uiDesignsystem)
+                // The shell's back stack and navigator, for AppShellScreenshots.
+                implementation(libs.circuit.foundation)
                 implementation(libs.compose.material3)
                 implementation(libs.compose.ui.tooling)
                 implementation(libs.screenshot.validation.api)
