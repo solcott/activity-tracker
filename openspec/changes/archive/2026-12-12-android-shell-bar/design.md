@@ -40,17 +40,17 @@ Material's own indicator motion is the round's 3A, and it honours the system's r
 
 On phones the shell lays `ShellAddFab` over the screens, bottom end, 16dp above the bar, inside a `Box` with the screens. It provides `LocalShellAdd`, so the feed drops its Add and Record (foundation's rule).
 
-**Hiding on scroll (2C):** the shell puts a non-consuming `NestedScrollConnection` on the screens' container. A downward scroll delta over 8dp hides Add, and any upward delta, or a scroll that reaches the end, shows it. Add slides down and fades with the theme's short motion; with reduced motion it fades.
+**Hiding on scroll (2C):** the shell puts a non-consuming `NestedScrollConnection` on the screens' container. A downward scroll delta over 8dp hides Add, and any upward delta, or a scroll that reaches the end, shows it; a new page shows it again. Add slides down and fades. Android's reduced motion (Remove animations, the animator scale at zero) makes Compose's animations instant, so it then changes at once; Compose has no other reduced-motion signal in common code.
 
-**Room at the end of lists:** the shell adds the FAB's height plus its margin (88dp) to the bottom `WindowInsets` it passes on, as `WindowInsets.navigationBars` plus a `shellFabInset`. Screens already pad their scrolling content by their insets (`ListScreen`, `ReadableList` take `AppScaffold`'s padding), so the last item scrolls clear of Add without a change per screen. A screen with its own bottom bar (a `SaveBar`, Comments' composer) is a full-screen flow or covers Add by z-order. Full-screen flows show no Add at all.
+**Room at the end of lists:** the shell provides the FAB's height plus its margin (88dp) as `LocalShellFabInset`, and `AppScaffold` adds it to the bottom of the padding it hands its content. (Insets can't carry it: the shell consumes the bar's height from them, and consumption only subtracts.) Screens already pad their scrolling content by that padding (`ListScreen`, `ReadableList` take `AppScaffold`'s padding), so the last item scrolls clear of Add without a change per screen. A screen with its own bottom bar (a `SaveBar`, Comments' composer) holds the window's foot instead: `AppScaffold` measures its bottom bar and, while it has height, tells the shell's `ShellAdd` it is covered, and Add steps aside; such a page adds no inset. Full-screen flows show no Add at all.
 
 ### The rail's Add
 
-`WideNavigationRail`'s `header` slot holds a 56dp `ShellAddFab` in its rail form. Its menu opens beside the rail, anchored to the FAB, with the items expanding to the end, as Expressive's FAB menu does from a rail.
+`WideNavigationRail`'s `header` slot holds `ShellAddRailFab`: the 56dp toggle, its menu in a popup beside the rail, level with the FAB, the FAB menu's pills expanding to the end. (`FloatingActionButtonMenu` always stacks its items above its button, which at the rail's top would leave the window, so the rail form lays the menu in a popup with no button of its own.)
 
 ### The keyboard hides the bar
 
-On phones, while `WindowInsets.isImeVisible`, the shell removes the bar and Add with no animation and stops consuming the bar's height, so the page's field pads by the keyboard's inset alone. This replaces today's `barHeight` bookkeeping for that case.
+On phones, while the keyboard's inset (`WindowInsets.ime`) is above zero (`isImeVisible` is Android-only in this Compose), the shell removes the bar and Add with no animation and stops consuming the bar's height, so the page's field pads by the keyboard's inset alone. This replaces today's `barHeight` bookkeeping for that case.
 
 ### Edge to edge
 

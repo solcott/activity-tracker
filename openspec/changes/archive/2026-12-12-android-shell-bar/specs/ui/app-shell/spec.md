@@ -21,7 +21,7 @@ Choosing another destination SHALL move the selection with Material 3's navigati
 - **THEN** Feed's pill fades while Clubs' grows in place, and Clubs' first page shows
 
 ### Requirement: Add floats above the phone's bar
-On an Android phone the shell's Add SHALL be an extended violet button labelled Add above the bar at the right, on every page that shows the bar, opening Add's choices as the FAB menu (`app-shell-foundation`). It SHALL hide while the page scrolls down and come back on any scroll up or when the page can't scroll further. Pages SHALL leave room at the end of their content so their last item can scroll clear of Add.
+On an Android phone the shell's Add SHALL be the violet Add (Material 3 Expressive's toggle FAB, read aloud as Add activity) above the bar at the right, on every page that shows the bar, opening Add's choices as the FAB menu (`app-shell-foundation`). It SHALL hide while the page scrolls down and come back on any scroll up or when the page can't scroll further. Pages SHALL leave room at the end of their content so their last item can scroll clear of Add. A page with a bottom bar of its own (a Save bar, a comment field) SHALL hold the window's foot, and Add SHALL step aside while it shows.
 
 #### Scenario: Reading the feed
 - **WHEN** the athlete scrolls down the feed

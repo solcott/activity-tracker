@@ -22,8 +22,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleFloatingActionButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -31,11 +34,18 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -44,6 +54,7 @@ import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.shell_add_close
 import io.github.solcott.activitytracker.composeApp.resources.shell_add_more
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -55,10 +66,33 @@ import org.jetbrains.compose.resources.stringResource
 class ShellAdd {
     /** Whether Add's choices are showing. */
     var expanded by mutableStateOf(false)
+
+    /**
+     * How many shown pages draw a bar of their own along the window's foot ([AppScaffold]'s bottom bar), which a floating Add would cover.
+     */
+    private var covers by mutableIntStateOf(0)
+
+    /** Whether a page's own bottom bar (a Save bar, a comment field) holds the window's foot, where Android's floating Add steps aside. */
+    val covered: Boolean
+        get() = covers > 0
+
+    internal fun cover() {
+        covers++
+    }
+
+    internal fun uncover() {
+        covers--
+    }
 }
 
 /** The shell's Add while the shell offers one: null where a page must offer its own. */
 val LocalShellAdd = staticCompositionLocalOf<ShellAdd?> { null }
+
+/**
+ * The room a page leaves under its content for the shell's floating Add (ui/app-shell): Android's phone shell gives its FAB's height and
+ * margin, so a list's last item scrolls clear of it. [AppScaffold] adds it under its content; zero where nothing floats there.
+ */
+val LocalShellFabInset = compositionLocalOf { 0.dp }
 
 @Composable fun rememberShellAdd(): ShellAdd = remember { ShellAdd() }
 
@@ -158,6 +192,81 @@ fun ShellAddSplitButton(
     }
 }
 
+/**
+ * Add at the top of Android's tablet rail (ui/app-shell): the 56dp violet toggle, its [items] opening beside it as the FAB menu's labelled
+ * pills, expanding towards the content. Choosing one, the toggle again or Back folds them away; the shell lays a [ShellAddScrim] over the
+ * page while they show. [label] names it to a screen reader ("Add activity").
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun ShellAddRailFab(label: String, items: ImmutableList<AppMenuItem>, modifier: Modifier = Modifier, add: ShellAdd = rememberShellAdd()) {
+    val colors = shellColors()
+    val close = stringResource(Res.string.shell_add_close)
+    if (add.expanded) CloseOnBack(add)
+    // The menu stays a moment after it folds, so its pills shrink away rather than vanish.
+    var menuShown by remember { mutableStateOf(false) }
+    LaunchedEffect(add.expanded) {
+        if (add.expanded) {
+            menuShown = true
+        } else {
+            delay(RAIL_MENU_LINGER_MS)
+            menuShown = false
+        }
+    }
+    Box(modifier) {
+        ToggleFloatingActionButton(
+            checked = add.expanded,
+            onCheckedChange = { add.expanded = it },
+            modifier = Modifier.semantics { contentDescription = if (add.expanded) close else label }.handCursor(),
+            containerColor = { colors.selected },
+            // Stays 56dp as it turns into the close button: the rail's width holds it.
+            containerSize = { RAIL_FAB_SIZE },
+            contentAlignment = Alignment.Center,
+        ) {
+            PlatformIcon(if (checkedProgress > HALF) AppIcon.Close else AppIcon.Add, null, tint = colors.onDusk)
+        }
+        if (menuShown) {
+            val gap = with(LocalDensity.current) { RAIL_MENU_GAP.roundToPx() }
+            Popup(popupPositionProvider = remember(gap) { BesideAnchor(gap) }) {
+                FloatingActionButtonMenu(expanded = add.expanded, button = {}, horizontalAlignment = Alignment.Start) {
+                    items.forEach { item ->
+                        FloatingActionButtonMenuItem(
+                            onClick = {
+                                add.expanded = false
+                                item.onClick()
+                            },
+                            text = { Text(item.label) },
+                            icon = { item.icon?.let { PlatformIcon(it, null, tint = colors.onDusk) } },
+                            containerColor = colors.selected,
+                            contentColor = colors.onDusk,
+                            modifier = Modifier.handCursor(),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Places a popup beside its anchor, [gap] past its end and level with its top, flipping to the start where the end has no room. */
+private class BesideAnchor(private val gap: Int) : PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize,
+    ): IntOffset {
+        val x =
+            if (layoutDirection == LayoutDirection.Ltr) {
+                anchorBounds.right + gap
+            } else {
+                anchorBounds.left - gap - popupContentSize.width
+            }
+        val y = anchorBounds.top.coerceAtMost((windowSize.height - popupContentSize.height).coerceAtLeast(0))
+        return IntOffset(x, y)
+    }
+}
+
 /** Back folds [add]'s open choices away, where the platform has a Back (Android's) and a dispatcher to hear it. */
 @Composable
 private fun CloseOnBack(add: ShellAdd) {
@@ -166,5 +275,8 @@ private fun CloseOnBack(add: ShellAdd) {
 }
 
 private const val HALF = 0.5f
+private const val RAIL_MENU_LINGER_MS = 300L
+private val RAIL_FAB_SIZE = 56.dp
+private val RAIL_MENU_GAP = 16.dp
 private const val SCRIM_ALPHA = 0.32f
 private val SPLIT_HEIGHT = 40.dp
