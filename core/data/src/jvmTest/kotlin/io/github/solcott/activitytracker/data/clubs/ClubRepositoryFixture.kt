@@ -71,6 +71,9 @@ open class ClubRepositoryFixture {
     /** XRPC errors the AppView answers, by NSID, as a 400 naming the error. */
     protected val appViewErrors = mutableMapOf<String, String>()
 
+    /** AppView answers by method and `club` parameter, ahead of [appViewAnswers]; a null answer fails that club's call with a 500. */
+    protected val clubAnswers = mutableMapOf<Pair<String, String>, String?>()
+
     /** Canned group host answers by NSID, as JSON, ahead of the fixture's own (club moderation's `org.atgrp.mod.*`). */
     protected val hostAnswers = mutableMapOf<String, String>()
 
@@ -138,6 +141,9 @@ open class ClubRepositoryFixture {
                 .orEmpty()
         when {
             refusal(method, collection) != null -> refused(refusal(method, collection).orEmpty())
+            host == "appview.test" && (method to request.url.parameters["club"].orEmpty()) in clubAnswers ->
+                clubAnswers[method to request.url.parameters["club"].orEmpty()]?.let { json(it) }
+                    ?: json("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError)
             host == "appview.test" && method in appViewAnswers -> json(appViewAnswers.getValue(method))
             host == "appview.test" && method in appViewErrors ->
                 json("""{"error":"${appViewErrors.getValue(method)}"}""", HttpStatusCode.BadRequest)
