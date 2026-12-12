@@ -1,5 +1,9 @@
 package io.github.solcott.activitytracker.app.edit
 
+import io.github.solcott.activitytracker.app.record.CragField
+import io.github.solcott.activitytracker.app.record.CragOption
+import io.github.solcott.activitytracker.app.record.CragSource
+import io.github.solcott.activitytracker.app.record.CragStripTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -48,11 +52,30 @@ class EditTextNamesTest {
                     EditActivityTexts.combineTitle,
                     EditActivityTexts.peopleTitle,
                 ) +
+                cragTexts() +
                 EditActivityTexts.categoryOptions(VisibilityFields(activity = Visibility.SELF)).flatMap {
                     listOfNotNull(it.title, it.line, it.unavailable)
                 }
         val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources || it in Res.allPluralStringResources }
         assertTrue(missing.isEmpty(), "No string for $missing")
+    }
+
+    /** The Crag strip's lines (sites/crags): each source, each option line, its headings. */
+    private fun cragTexts(): List<AppText> {
+        val track = CragOption("at://crag/left", "Left Flank", distance = 40, fromTrack = true)
+        val near = CragOption("at://crag/driveby", "Drive-By Crag", distance = 310)
+        return CragSource.entries.map { CragStripTexts.summary(CragField(chosen = track, source = it)) } +
+            CragStripTexts.summary(CragField()) +
+            listOfNotNull(
+                CragStripTexts.line(track, UnitSystem.Metric),
+                CragStripTexts.line(near, UnitSystem.Imperial),
+                CragStripTexts.title,
+                CragStripTexts.none,
+                CragStripTexts.search,
+                CragStripTexts.searchHint,
+                CragStripTexts.nearbyTitle,
+                CragStripTexts.noResults,
+            )
     }
 
     private fun names(text: AppText): List<String> =

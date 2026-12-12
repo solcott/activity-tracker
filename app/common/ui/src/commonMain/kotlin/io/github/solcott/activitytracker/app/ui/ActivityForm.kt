@@ -56,6 +56,7 @@ object ActivityFormTags {
     const val GEAR = "activity_form_gear"
     const val VISIBILITY = "activity_form_visibility"
     const val DIVE_SITE = "activity_form_dive_site"
+    const val CRAG = "activity_form_crag"
 }
 
 /**

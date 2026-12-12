@@ -10,9 +10,11 @@ import io.github.solcott.activitytracker.data.outcomeFlow
 import io.github.solcott.activitytracker.data.outcomeOf
 import io.github.solcott.activitytracker.data.readArea
 import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.app.ActivityCragView
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.CheckSite
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteConditions
+import io.github.solcott.activitytracker.lexicon.app.GetActivityCrags
 import io.github.solcott.activitytracker.lexicon.app.GetSite
 import io.github.solcott.activitytracker.lexicon.app.GetSiteConditions
 import io.github.solcott.activitytracker.lexicon.app.GetSiteRegulars
@@ -105,6 +107,14 @@ class SiteRepository(private val clients: SessionClients) {
         Page(output.sites, Unit, output.cursor)
     }
 
+    /** The crags near [activity]'s track, nearest first, with the one its time picks (sites/crags); its athlete's alone. */
+    suspend fun activityCrags(activity: AtUri): List<ActivityCragView> =
+        clients.appView.query(GetActivityCrags.method, GetActivityCrags.Params(activity)).crags
+
+    /** Up to [limit] crags whose name contains [query], best match first (sites/crags). */
+    suspend fun searchCrags(query: String, limit: Int = CRAG_SEARCH_LIMIT): List<SiteView> =
+        clients.appView.query(SearchSiteNames.method, SearchSiteNames.Params(query, kinds = listOf(SiteKind.CRAG), limit = limit)).sites
+
     /**
      * The live sites of [kind] near enough to ([lat], [lng]), in 1e-7 degrees, to duplicate it, and how many more sites the athlete may
      * create today.
@@ -120,3 +130,5 @@ class SiteRepository(private val clients: SessionClients) {
 
 /** The sites in an area, and whether there were more than [SiteRepository.areaSites] read. */
 data class AreaSites(val sites: List<SiteView>, val capped: Boolean)
+
+private const val CRAG_SEARCH_LIMIT = 10

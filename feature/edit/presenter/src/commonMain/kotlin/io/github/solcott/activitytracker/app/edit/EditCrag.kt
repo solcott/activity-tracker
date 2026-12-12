@@ -1,0 +1,116 @@
+package io.github.solcott.activitytracker.app.edit
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.slack.circuit.retained.rememberRetained
+import io.github.solcott.activitytracker.app.record.CragEvent
+import io.github.solcott.activitytracker.app.record.CragField
+import io.github.solcott.activitytracker.app.record.CragOption
+import io.github.solcott.activitytracker.app.record.CragSource
+import io.github.solcott.activitytracker.app.segment.CragTexts
+import io.github.solcott.activitytracker.atproto.runSuspendCatching
+import io.github.solcott.activitytracker.data.activity.CragChange
+import io.github.solcott.activitytracker.data.sites.SiteRepository
+import io.github.solcott.activitytracker.lexicon.app.ActivityCragView
+import io.github.solcott.activitytracker.lexicon.app.ActivityType
+import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.SiteKind
+import io.github.solcott.activitytracker.lexicon.app.SiteView
+import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
+import io.github.solcott.activitytracker.textfield.rememberTextFieldState
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.delay
+
+/** Edit activity's Crag strip (sites/crags): the field it shows, and the pick to save when the athlete changed it. */
+internal class EditCrag(val field: CragField?, val change: CragChange?)
+
+/**
+ * The Crag strip of [shown], offered while the activity is a climb ([type]): the crags near its track from `getActivityCrags`, a search
+ * over every crag by name, and the athlete's pick. Picking anything, None included, is a change from a record with no pick, since the pick
+ * then stands over whatever the track says.
+ */
+@Composable
+internal fun rememberEditCrag(shown: ActivityView?, type: ActivityType, sites: SiteRepository): EditCrag {
+    val offered = shown != null && type.sport == Sport.CLIMB
+    val uri = shown?.uri
+    // What the athlete picked here: null until they pick, a pick of null for None.
+    var picked by rememberRetained(uri) { mutableStateOf<CragChange?>(null) }
+    // Every crag the strip has shown, so a pick keeps its name once the search moves on.
+    val known = rememberRetained(uri) { mutableStateMapOf<String, CragOption>() }
+    val nearby by
+        produceState<List<ActivityCragView>?>(null, uri, offered) {
+            value = if (offered && uri != null) runSuspendCatching { sites.activityCrags(uri) }.getOrNull().orEmpty() else null
+        }
+    val query = rememberTextFieldState()
+    val trimmed = query.text.trim().toString()
+    val results by
+        produceState(emptyList<SiteView>(), trimmed, offered) {
+            if (!offered || trimmed.isEmpty()) {
+                value = emptyList()
+                return@produceState
+            }
+            delay(SEARCH_DEBOUNCE_MS)
+            value = runSuspendCatching { sites.searchCrags(trimmed) }.getOrNull().orEmpty()
+        }
+    if (!offered || shown == null) return remember { EditCrag(null, null) }
+
+    val nearbyOptions = nearby.orEmpty().map { it.option() }
+    val resultOptions = results.map { it.option(distance = null, fromTrack = false) }
+    shown.site
+        ?.takeIf { it.kind == SiteKind.CRAG }
+        ?.let { visited ->
+            known.getOrPut(visited.uri.value) {
+                CragOption(visited.uri.value, visited.name, visited.climbing?.area, boulder = CragTexts.isBoulderField(visited.climbing))
+            }
+        }
+    (nearbyOptions + resultOptions).forEach { known[it.uri] = it }
+
+    val seeded = shown.effectiveRecord().crag?.let { CragChange(it.site?.value) }
+    val pick = picked ?: seeded
+    val trackChoice = nearbyOptions.firstOrNull { it.fromTrack }
+    val chosenUri = if (pick != null) pick.site else trackChoice?.uri
+    val chosen = chosenUri?.let { known[it] ?: CragOption(it, "") }
+    val source =
+        when {
+            chosen == null -> CragSource.None
+            pick != null -> CragSource.Pick
+            else -> CragSource.Track
+        }
+    val field =
+        CragField(
+            nearby = nearbyOptions.toImmutableList(),
+            chosen = chosen,
+            source = source,
+            loading = nearby == null,
+            hasTrack = nearbyOptions.isNotEmpty(),
+            query = query,
+            results = resultOptions.toImmutableList(),
+            noResults = trimmed.isNotEmpty() && results.isEmpty(),
+        ) { event ->
+            when (event) {
+                is CragEvent.Pick -> picked = CragChange(event.uri)
+            }
+        }
+    val change = picked?.takeIf { seeded == null || it.site != seeded.site }
+    return EditCrag(field, change)
+}
+
+private fun ActivityCragView.option(): CragOption = site.option(distance, fromTrack = chosen == true)
+
+private fun SiteView.option(distance: Int?, fromTrack: Boolean): CragOption =
+    CragOption(
+        uri = uri.value,
+        name = name ?: record.name,
+        area = record.climbing?.area?.trim()?.takeIf { it.isNotEmpty() },
+        distance = distance,
+        fromTrack = fromTrack,
+        boulder = CragTexts.isBoulderField(record.climbing),
+    )
+
+private const val SEARCH_DEBOUNCE_MS = 300L

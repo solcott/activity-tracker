@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.app.DiscardsChanges
 import io.github.solcott.activitytracker.app.SavesChanges
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.record.ActivityTypeField
+import io.github.solcott.activitytracker.app.record.CragField
 import io.github.solcott.activitytracker.app.record.GearField
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.ChoiceOption
@@ -27,8 +28,8 @@ import kotlinx.collections.immutable.persistentListOf
 
 /**
  * Edits the signed-in athlete's activity at [uri] in three cards (feed/activity-visibility): About it (its sport, title, description,
- * photos, gear and a dive's site), Who sees it, and The recording (trimming, combining and adding people, which open their own screens, and
- * whether segment leaderboards rank it).
+ * photos, gear, a dive's site and a climb's crag), Who sees it, and The recording (trimming, combining and adding people, which open their
+ * own screens, and whether segment leaderboards rank it).
  */
 @CircuitSerializable(SessionScope::class) data class EditActivityScreen(val uri: String) : Screen
 
@@ -62,6 +63,8 @@ data class EditActivityState(
     val leaderboardExclusion: Boolean? = null,
     /** The gear the activity lists, as edited; null while it loads. */
     val gear: GearField? = null,
+    /** The crag a climb visits, as edited (sites/crags); null while it loads and for a sport that visits no crag. */
+    val crag: CragField? = null,
     /**
      * The title and description fit their limits ([ActivityTextLimits]). The presenter fills it from them as they change, so a new state
      * follows typing over or back under a limit (a native Save redraws only on one).

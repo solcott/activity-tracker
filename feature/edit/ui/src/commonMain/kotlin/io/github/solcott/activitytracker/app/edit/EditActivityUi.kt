@@ -25,6 +25,7 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.record.ActivityTypePicker
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabelText
+import io.github.solcott.activitytracker.app.ui.ActivityFormCragStrip
 import io.github.solcott.activitytracker.app.ui.ActivityFormDiveSiteStrip
 import io.github.solcott.activitytracker.app.ui.ActivityFormGearStrip
 import io.github.solcott.activitytracker.app.ui.ActivityFormPhotosStrip
@@ -145,6 +146,11 @@ private fun ColumnScope.Cards(state: EditActivityState) {
                 onToggle = { toggle(ActivityFormTags.TITLE) },
                 withDiveSite = false,
             )
+            // A climb's crag, after Title (sites/crags).
+            state.crag?.let {
+                AppStripDivider()
+                ActivityFormCragStrip(it, open == ActivityFormTags.CRAG, enabled, onToggle = { toggle(ActivityFormTags.CRAG) })
+            }
             AppStripDivider()
             ActivityFormPhotosStrip(details, open == ActivityFormTags.PHOTOS, enabled, onToggle = { toggle(ActivityFormTags.PHOTOS) })
             state.gear?.let {
