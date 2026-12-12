@@ -898,6 +898,21 @@
       "knownValues": ["dive", "summit", "pass"],
       "description": "What kind of place a site is (sites/site-kinds), which decides its radius bounds, visits, rules and look. An open enum: the AppView neither indexes nor serves a site of a kind it doesn't know, and a client shows an unknown kind as a plain place."
     },
+    "diveType": {
+      "type": "string",
+      "maxLength": 32,
+      "knownValues": ["cave", "cavern"],
+      "description": "What kind of dive a dive site is: cave (beyond the daylight zone) or cavern (within sight of daylight), each an overhead site. An open enum: clients read it only on dive sites, and treat an unknown value, or the field on another kind, as no type."
+    },
+    "siteAccess": {
+      "type": "object",
+      "description": "How to get into a site, each part optional (sites/site-records).",
+      "properties": {
+        "fee": { "type": "boolean", "description": "Entry costs a fee." },
+        "permit": { "type": "boolean", "description": "Entry needs a permit, or is for the operator's customers only." },
+        "operator": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "Who runs the site." }
+      }
+    },
     "siteView": {
       "type": "object",
       "required": ["uri", "cid", "creator", "kind", "record"],

@@ -117,6 +117,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.DiveSiteView
       - io.github.solcott.activitytracker.lexicon.app.DiveSiteViewBasic
       - io.github.solcott.activitytracker.lexicon.app.DiveSiteViewerState
+      - io.github.solcott.activitytracker.lexicon.app.DiveType
       - io.github.solcott.activitytracker.lexicon.app.EffortView
       - io.github.solcott.activitytracker.lexicon.app.ElevationProfile
       - io.github.solcott.activitytracker.lexicon.app.FinishBoundaries
@@ -355,6 +356,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.SharedCore
       - io.github.solcott.activitytracker.lexicon.app.SharedCoreDelete
       - io.github.solcott.activitytracker.lexicon.app.SharedFrom
+      - io.github.solcott.activitytracker.lexicon.app.SiteAccess
       - io.github.solcott.activitytracker.lexicon.app.SiteKind
       - io.github.solcott.activitytracker.lexicon.app.SiteReach
       - io.github.solcott.activitytracker.lexicon.app.SiteRecord
