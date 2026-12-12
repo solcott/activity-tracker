@@ -130,6 +130,7 @@ import io.github.solcott.activitytracker.lexicon.app.RepostRecord
 import io.github.solcott.activitytracker.lexicon.app.ResetCalendarFeed
 import io.github.solcott.activitytracker.lexicon.app.RouteTrimRecord
 import io.github.solcott.activitytracker.lexicon.app.SearchActors
+import io.github.solcott.activitytracker.lexicon.app.CheckName
 import io.github.solcott.activitytracker.lexicon.app.SearchClubs
 import io.github.solcott.activitytracker.lexicon.app.SearchDiveSiteNames
 import io.github.solcott.activitytracker.lexicon.app.SearchDiveSites
@@ -212,6 +213,7 @@ object Nsid {
     const val ACTOR_ORGANIZATION = OrganizationRecord.TYPE
     const val ACTOR_GET_PROFILE = GetProfile.NSID
     const val ACTOR_SEARCH_ACTORS = SearchActors.NSID
+    const val ACTOR_CHECK_NAME = CheckName.NSID
 
     const val FEED_ACTIVITY = ActivityRecord.TYPE
     const val FEED_LIKE = LikeRecord.TYPE
@@ -438,6 +440,12 @@ object Nsid {
      */
     const val BSKY_GRAPH_BLOCK = "app.bsky.graph.block"
 
+    /**
+     * Bluesky's public verification record, in the verifier's repo. The AppView indexes it only from operator-trusted outside verifiers
+     * (identity/outside-verifications) and never writes one.
+     */
+    const val BSKY_GRAPH_VERIFICATION = "app.bsky.graph.verification"
+
     /** Bluesky's rich text facet, which a club thread's text uses for links and tags. Not ours: its features keep Bluesky's names. */
     const val BSKY_RICHTEXT_FACET = "app.bsky.richtext.facet"
 
@@ -653,6 +661,7 @@ object Nsid {
             GRAPH_FOLLOW,
             GRAPH_FOLLOW_APPROVAL,
             BSKY_GRAPH_BLOCK,
+            BSKY_GRAPH_VERIFICATION,
             ATGRP_DECLARATION,
             FORMY_ACTIVITY,
         )

@@ -607,7 +607,8 @@
         "avatar": { "type": "string", "format": "uri" },
         "domain": { "type": "string", "format": "handle", "description": "The club's handle when it is a domain of its own that resolves back to the club (clubs/trail-stewards), shown with a domain badge. Absent otherwise." },
         "class": { "type": "string", "knownValues": ["government", "education"], "description": "The club's class while its domain verifies (clubs/organization-accounts)." },
-        "org": { "type": "ref", "ref": "app.activitytracker.actor.defs#organizationView", "description": "The organization the club acts for, while the link counts both ways: what it posts is shown as the organization's, the club named only on the detail. Absent otherwise." }
+        "org": { "type": "ref", "ref": "app.activitytracker.actor.defs#organizationView", "description": "The organization the club acts for, while the link counts both ways: what it posts is shown as the organization's, the club named only on the detail. Absent otherwise." },
+        "nameReserved": { "type": "string", "knownValues": ["name", "handle"], "description": "As profileView's. With name, displayName holds the club's handle, since a reserved name it doesn't own is withheld (identity/reserved-names). Absent otherwise." }
       }
     },
     "trailStewardship": {
