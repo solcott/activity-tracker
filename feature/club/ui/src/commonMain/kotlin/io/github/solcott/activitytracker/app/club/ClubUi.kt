@@ -93,6 +93,7 @@ import io.github.solcott.activitytracker.composeApp.resources.club_rules
 import io.github.solcott.activitytracker.composeApp.resources.club_title
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.ClubView
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
@@ -136,7 +137,7 @@ fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
                     val wide = width == WindowWidth.Expanded
                     if (wide) {
                         // On the web the site footer follows both columns, full width, once the page ends (ui/web-shell).
-                        PanesThenFooter { panes ->
+                        PanesThenFooter(persistentListOf(identityList, contentList)) { panes ->
                             Row(panes, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
                                 LazyColumn(
                                     Modifier.width(SidePaneWidth).fillMaxHeight(),

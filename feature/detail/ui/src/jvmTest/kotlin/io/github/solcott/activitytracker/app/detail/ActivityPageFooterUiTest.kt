@@ -35,9 +35,9 @@ class ActivityPageFooterUiTest {
             }
         }
         val window = onNodeWithTag(WINDOW).getUnclippedBoundsInRoot()
-        // The panes fill the window; the footer starts where they end, below it until the page scrolls on.
+        // After the panes: at the window's foot when they fit, else below it until the page scrolls on.
         val footer = onNodeWithTag(TestTags.WEB_FOOTER).getUnclippedBoundsInRoot()
-        assertTrue(footer.top >= window.bottom - 1.dp, "the footer follows the panes, at ${footer.top}")
+        assertTrue(footer.bottom >= window.bottom - 1.dp, "the footer follows the panes, ending at ${footer.bottom}")
         // Full width: the footer's band spans the window under both columns.
         assertEquals(window.left, footer.left)
         assertEquals(window.right, footer.right)

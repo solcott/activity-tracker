@@ -2,10 +2,14 @@ package io.github.solcott.activitytracker.app.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -21,6 +25,8 @@ import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.UiError
@@ -35,6 +41,7 @@ import io.github.solcott.uistate.LoadStatus
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import kotlinx.collections.immutable.persistentListOf
 
 /**
  * The web's site footer ends every framed page (ui/web-shell): at the window's foot under a short page, a loading or failed one, after the
@@ -148,8 +155,47 @@ class WebFooterPlacementUiTest {
         onNodeWithText(FOOTER).assertDoesNotExist()
     }
 
+    @Test
+    fun shortPanesLeaveTheFooterAtTheWindowsFoot() = runComposeUiTest {
+        framed { Panes(rows = 2) }
+        assertFooterAtFoot()
+    }
+
+    @Test
+    fun longPanesTakeTheWindowAndTheFooterFollowsThem() = runComposeUiTest {
+        framed { Panes(rows = 60) }
+        val footer = onNodeWithTag(TestTags.WEB_FOOTER).getUnclippedBoundsInRoot().top
+        val foot = onNodeWithTag(WINDOW).getUnclippedBoundsInRoot().bottom
+        assertTrue(footer >= foot - 1.dp, "the footer waits below the window, at $footer")
+    }
+
+    @Test
+    fun scrollingTheShortPaneKeepsTheFooterBelowUntilTheLongPaneEnds() = runComposeUiTest {
+        framed { Panes(rows = 60) }
+        repeat(3) { onNodeWithTag(SHORT_PANE).performTouchInput { swipeUp() } }
+        val footer = onNodeWithTag(TestTags.WEB_FOOTER).getUnclippedBoundsInRoot().top
+        val foot = onNodeWithTag(WINDOW).getUnclippedBoundsInRoot().bottom
+        assertTrue(footer >= foot - 1.dp, "the footer waits for the cards to end, at $footer")
+    }
+
+    /** Two columns scrolling on their own, as the activity page's pane and cards do. */
+    @Composable
+    private fun Panes(rows: Int) {
+        val pane = rememberLazyListState()
+        val cards = rememberLazyListState()
+        PanesThenFooter(persistentListOf(pane, cards)) { modifier ->
+            Row(modifier) {
+                LazyColumn(Modifier.weight(1f).fillMaxHeight().testTag(SHORT_PANE), state = pane) { item { Text("Pane") } }
+                LazyColumn(Modifier.weight(1f).fillMaxHeight(), state = cards) {
+                    items((1..rows).toList()) { Text("Card $it", Modifier.height(48.dp)) }
+                }
+            }
+        }
+    }
+
     private companion object {
         const val FOOTER = "Site footer"
         const val WINDOW = "window"
+        const val SHORT_PANE = "short-pane"
     }
 }

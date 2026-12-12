@@ -84,6 +84,7 @@ import io.github.solcott.activitytracker.app.ui.webFooterItem
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_report
 import io.github.solcott.activitytracker.data.di.SessionScope
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
@@ -196,7 +197,9 @@ private fun PanedProfile(
     LoadMoreAtEnd(listState, state.shownTab == ProfileTab.Posts && state.posts.canLoadMore) { state.eventSink(ProfileEvent.LoadMorePosts) }
     val padding = contentPadding + PaddingValues(16.dp)
     // On the web the site footer follows both columns, full width, once the page ends (ui/web-shell).
-    PanesThenFooter { panes -> PanedProfileRow(state, contentPadding, padding, retry, paneState, listState, motion, panes) }
+    PanesThenFooter(persistentListOf(paneState, listState)) { panes ->
+        PanedProfileRow(state, contentPadding, padding, retry, paneState, listState, motion, panes)
+    }
 }
 
 @Composable
