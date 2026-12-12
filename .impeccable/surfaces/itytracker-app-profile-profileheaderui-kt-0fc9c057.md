@@ -33,3 +33,14 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 Signature interaction: tapping a chip in the badge row opens a short sheet saying who says so (or why the name is hidden). Motion grammar: the platform's sheet; nothing decorative.
 
 Mockups (working material, not committed): `.impeccable/mocks/decision/add-outside-verifications-details.html`.
+
+## Finish review (Dec 12, 2026)
+
+Verdict: ship with fixes (impeccable-finish-reviewer, against this contract, DESIGN.md and the details decision mock; Compose captures from the screenshot suite, iOS from the 26.0 snapshots; no wide-window renders, which the wrapping badge row makes immaterial). The material fixes, applied once and recaptured:
+1. The paused sheet names the handle the verification was given for as well as the name ("Bluesky verified you as “Maya Lindqvist” (@maya.bsky.social)…").
+2. iOS: each chip's sheet hangs off its own button, not an `EmptyView` the badge row dropped, so a tap opens it.
+3. Each sheet is captured on its own: `IdentityMarkSheetsScreenshots` (Compose) and `ProfileSnapshotTests.identitySheet` (iOS).
+4. iOS chips take a 44-point tap (their hit shape reaches 11 points past the 22-point chip) without the row growing; Compose already widens a small clickable's hit area to the 48dp minimum.
+5. The Organization settings notice says the name "shows as" the handle: it is already withheld once saved. The field warning keeps "will show", since it shows before saving.
+
+Not taken: a Create club capture scrolled to the Name field (the warning there is covered by `ClubUiTest.aReservedNameWarnsUnderTheFieldAndCreateStaysEnabled` and the iOS `createClub-sample.reservedName` snapshot); no iOS test taps a chip to open its sheet, since the snapshot suites can't present one.

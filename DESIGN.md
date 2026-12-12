@@ -639,6 +639,7 @@ Every place people act on an activity, a post, a comment or a club thread draws 
 #### Small badges … never amber or violet
 Small badges come in two kinds, one shape per platform (a 4px corner with 6px by 2px padding and `labelMedium` text in Compose, a 6pt continuous corner on iOS), never amber, violet or a trail-sign colour:
 - **Role and label** (`MarkBadge`: Owner, Admin, Moderator, Mutual, "Follows you", PR, a count, the viewer's own answer): the quiet neutral fill (Surface Container Highest; iOS the secondary system fill) in ink muted.
+- **Identity** (`IdentityMarkBadges`, both platforms, over Kotlin's `IdentityMarks` and `VerificationTexts`; identity/outside-verifications, identity/reserved-names): `MarkBadge`s in a profile's, organization's or club's badge row, after the domain badge and before Follows you. "✓ Verified by Bluesky" (the first counted verifier, the check icon the domain badge uses); in its place, on the subject's own page while nothing counts, "Bluesky's verification paused", with no icon; then "Name reserved", with no icon, on a page whose reserved name is withheld (its title is the handle) or whose handle looks like one. Each is a button opening a short sheet: the verifiers with the name and date each verified, then what a verification is; how the pause ends; why the page shows its handle and that nothing else changes. Never naming a reservation's owner, and never a `StatusBadge`: a verification is a fact about the name, not a state of the account. Lists show nothing: a withheld name is simply the handle there.
 - **State** (`StatusBadge`: Pending, Cancelled, Time changed, Full, Retired, Banned, Proposed, Duplicate, Archived, a trail's Open and Closed): a tinted fill with a leading 14px icon, so a state reads as one. The Notice tone is the secondary container; the Alert tone, the error container, is for a closure or a failure alone (a trail's Closed, as its page's band). Which tone and icon a state takes is Kotlin's (`StatusMark`, `:app-common-api`), so the two UIs agree. A visibility badge shares the Notice fill but sits only on content items and has no icon.
 
 ### Person row
@@ -738,6 +739,8 @@ When the athlete is on a page for a reason (their session expired, the app needs
 - One notice at a time; the most specific wins.
 - A notice is ink. Only a failure takes the error colour, and a failure shows under what failed.
 - A fact about what's on the page is a notice under it too: Moderation's says who may see the subject and, for one that isn't public, that this look was recorded, or that the subject isn't under review.
+
+- A name the athlete's account or club will lose to a reservation is said before it's saved: under the name field (Create club, Edit club, Edit profile) as the field's supporting text in the warning tone, the warning glyph and muted text, never the error colour, and Create or Save stay enabled; and once saved, on Organization settings as the notice "Your name is reserved" in the intro's place, with Edit profile.
 
 **The Notice Is Ink Rule.** A notice (why the athlete is here, what a page's subject is) is a card in ink with at most one outlined action. Only a failure takes the error colour, and it shows under what failed. A notice replaces the page's intro and never moves the field or the main action.
 
