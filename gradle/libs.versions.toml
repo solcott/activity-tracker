@@ -92,6 +92,9 @@ androidx-activity = "1.13.0"
 androidx-browser = "1.10.0"
 androidx-core = "1.19.1"
 androidx-lifecycle = "2.11.1"
+# Back handling in common Compose code (the shell's Add menu closing on Back). Compose UI already ships it at runtime; this is its
+# version there, so naming it adds nothing to the app.
+navigationevent = "1.1.0"
 androidx-work = "2.12.0"
 # Android unit tests of :androidApp (the batch-save worker): Robolectric runs them on the JVM.
 androidx-test-core = "1.7.0"
@@ -207,6 +210,7 @@ compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "composeMul
 compose-ui-test = { module = "org.jetbrains.compose.ui:ui-test", version.ref = "composeMultiplatform" }
 compose-ui-tooling = { module = "org.jetbrains.compose.ui:ui-tooling", version.ref = "composeMultiplatform" }
 #noinspection UnusedVersionCatalogEntry
+navigationevent-compose = { module = "org.jetbrains.androidx.navigationevent:navigationevent-compose", version.ref = "navigationevent" }
 compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "composeMultiplatform" }
 # The two-pane list/detail layout. Deliberately without `adaptive-navigation`: its ThreePaneScaffoldNavigator would be a second
 # navigation state competing with Circuit's back stack.

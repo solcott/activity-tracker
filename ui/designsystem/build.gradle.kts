@@ -14,6 +14,8 @@ kotlin {
             api(libs.vico.multiplatform)
 
             implementation(libs.compose.material.icons.core)
+            // The shell's Add menu closes on Back (ShellAddFab).
+            implementation(libs.navigationevent.compose)
         }
     }
 }
