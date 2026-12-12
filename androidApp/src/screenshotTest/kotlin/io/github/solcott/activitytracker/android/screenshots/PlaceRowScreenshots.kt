@@ -5,12 +5,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.android.tools.screenshot.PreviewTest
 import io.github.solcott.activitytracker.app.browse.BrowseMark
+import io.github.solcott.activitytracker.app.fixtures.fakeCaveSite
+import io.github.solcott.activitytracker.app.fixtures.fakeCavernSite
 import io.github.solcott.activitytracker.app.fixtures.fakeCrag
 import io.github.solcott.activitytracker.app.fixtures.fakeCragClimbing
 import io.github.solcott.activitytracker.app.fixtures.fakeCragRecord
-import io.github.solcott.activitytracker.lexicon.app.ClimbingStyle
-import io.github.solcott.activitytracker.app.fixtures.fakeCaveSite
-import io.github.solcott.activitytracker.app.fixtures.fakeCavernSite
 import io.github.solcott.activitytracker.app.segment.SegmentBrowseSamples
 import io.github.solcott.activitytracker.app.segment.SegmentBrowseTexts
 import io.github.solcott.activitytracker.app.site.SiteBrowseSamples
@@ -23,6 +22,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.lazyCardRow
 import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.lexicon.app.ClimbingStyle
 import io.github.solcott.activitytracker.lexicon.app.currentName
 
 /**
