@@ -80,6 +80,12 @@ data class ConditionsCard(
     val ask: AppText? = null,
     /** Report conditions and Add photos are offered: the AppView says the viewer may report, and this session can write. */
     val offersReport: Boolean = false,
+    /** Whether the title opens every report (a segment's list); a crag's card has no list, so its title is a plain heading. */
+    val opensReports: Boolean = true,
+    /** Whether Add photos sits beside Report conditions; a crag's photos are added in the report sheet alone. */
+    val offersAddPhotos: Boolean = true,
+    /** Change status, for a viewer who may post for the crag's steward or land manager (sites/crags); sends [ReportEvent.OpenStatus]. */
+    val offersStatus: Boolean = false,
 ) {
     /** [tags] as a plain list, a copy, for Swift. */
     val shownTags: List<AppText>
@@ -125,6 +131,12 @@ data class ReportSheet(
     val clubs: ImmutableList<PostAsClub> = persistentListOf(),
     /** The club chosen from [clubs], by DID, or null to post as the viewer alone. */
     val asClub: String? = null,
+    /** The sheet's question: "How's the trail?", or "How was the rock?" at a crag (sites/crags). */
+    val title: AppText = AppText.named("trail_report_sheet_title"),
+    /** [surface]'s heading ("Surface"); null for a sheet with one group of tags, shown without one. */
+    val surfaceTitle: AppText? = AppText.named("trail_report_surface"),
+    /** [onTrail]'s heading ("On the trail"); the group shows only while it has tags. */
+    val onTrailTitle: AppText = AppText.named("trail_report_on_trail"),
 ) {
     /** [clubs] as a plain list, a copy, for Swift. */
     val shownClubs: List<PostAsClub>
@@ -258,6 +270,9 @@ sealed interface ReportEvent {
     data class OpenPhoto(val index: Int) : ReportEvent
 
     data object DismissError : ReportEvent
+
+    /** Opens the steward's status sheet, for a viewer who may post for the crag's steward ([ConditionsCard.offersStatus]). */
+    data object OpenStatus : ReportEvent
 }
 
 /** The words trail reports show, which both UIs resolve (segments/trail-reports); the Trail page's card is [PathConditionsTexts]. */
@@ -411,9 +426,9 @@ object TrailReportTexts {
 }
 
 /** "+12" over a full strip of [strip] photos, when [total] has more than the [shown] ones. */
-internal fun morePhotos(total: Int, shown: Int, strip: Int): AppText? =
+fun morePhotos(total: Int, shown: Int, strip: Int): AppText? =
     (total - shown).takeIf { it > 0 && shown == strip }?.let { AppText.named("trail_photos_more", AppText.whole(it)) }
 
 /** "See all 16", when [total] has more photos than the [shown] ones. */
-internal fun seeAllPhotos(total: Int, shown: Int): AppText? =
+fun seeAllPhotos(total: Int, shown: Int): AppText? =
     total.takeIf { it > shown }?.let { AppText.named("trail_photos_see_all", AppText.whole(it)) }

@@ -28,9 +28,18 @@ object OfficialStatusTexts {
     fun title(status: OfficialStatus): AppText =
         AppText.named(if (status.closed) "official_closed_by" else "official_open_per", AppText.written(status.source))
 
-    /** "Since 8:15 AM · Checked 9:00 AM", or only "Checked 9:00 AM" with no known start. */
+    /**
+     * "Since 8:15 AM · Checked 9:00 AM", or only "Checked 9:00 AM" with no known start. A closure that names its reason or end leads with
+     * them (sites/crags): "Raptor nesting · Until August 1, 2027 · Checked 9:00 AM".
+     */
     fun detail(status: OfficialStatus, now: Instant, zone: TimeZone): AppText {
         val checked = AppText.named("official_checked", moment(status.checkedAt, now, zone))
+        val until =
+            status.until?.let {
+                AppText.named("crag_closure_until", DayText.day(it.toLocalDateTime(zone).date, now.toLocalDateTime(zone).date))
+            }
+        val reason = status.reason?.takeIf { it.isNotBlank() }?.let(AppText::written)
+        if (reason != null || until != null) return AppText.dotted(listOfNotNull(reason, until, checked)) ?: checked
         val since = status.since?.let { since(it, now, zone) } ?: return checked
         return AppText.dotted(since, checked)
     }

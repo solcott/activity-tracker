@@ -47,6 +47,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
+import io.github.solcott.activitytracker.composeApp.resources.steward_change_status
 import io.github.solcott.activitytracker.composeApp.resources.trail_add_photos
 import io.github.solcott.activitytracker.composeApp.resources.trail_conditions_title
 import io.github.solcott.activitytracker.composeApp.resources.trail_report_conditions
@@ -63,7 +64,7 @@ import org.jetbrains.compose.resources.stringResource
  */
 @Suppress("CyclomaticComplexMethod") // Each part of the card shows only when the card has it.
 @Composable
-internal fun ConditionsCard(
+fun ConditionsCard(
     card: ConditionsCard,
     send: (ReportEvent) -> Unit,
     modifier: Modifier = Modifier,
@@ -72,12 +73,14 @@ internal fun ConditionsCard(
     AppCard(modifier.fillMaxWidth().testTag(CONDITIONS_CARD_TAG)) {
         // The title row is the card's header, so it fills the card on hover (DESIGN.md "Card rows"); the rest pads itself.
         Column {
+            val header = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
             Row(
-                Modifier.fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .highlight(placement = HighlightPlacement.Fill)
-                    .clickable(role = Role.Button) { send(ReportEvent.OpenReports) }
-                    .highlightInset(placement = HighlightPlacement.Fill),
+                if (card.opensReports)
+                    header
+                        .highlight(placement = HighlightPlacement.Fill)
+                        .clickable(role = Role.Button) { send(ReportEvent.OpenReports) }
+                        .highlightInset(placement = HighlightPlacement.Fill)
+                else header.padding(vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -85,7 +88,7 @@ internal fun ConditionsCard(
                 card.count?.let {
                     Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                PlatformIcon(AppIcon.Chevron, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 20.dp)
+                if (card.opensReports) PlatformIcon(AppIcon.Chevron, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 20.dp)
             }
             Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 // A trail organization's word leads (segments/trail-updates); the land manager's band stays unless the steward's lines
@@ -139,13 +142,22 @@ internal fun ConditionsCard(
                     }
                 }
                 card.ask?.let { Text(it.string(), style = MaterialTheme.typography.bodyLarge) }
-                if (card.offersReport) {
+                if (card.offersReport || card.offersStatus) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AppButton(onClick = { send(ReportEvent.Open) }, Modifier.weight(1f)) {
-                            Text(stringResource(Res.string.trail_report_conditions))
+                        if (card.offersReport) {
+                            AppButton(onClick = { send(ReportEvent.Open) }, Modifier.weight(1f)) {
+                                Text(stringResource(Res.string.trail_report_conditions))
+                            }
                         }
-                        AppSecondaryButton(onClick = { send(ReportEvent.OpenAddPhotos) }, Modifier.weight(1f)) {
-                            Text(stringResource(Res.string.trail_add_photos))
+                        if (card.offersStatus) {
+                            AppSecondaryButton(onClick = { send(ReportEvent.OpenStatus) }, Modifier.weight(1f)) {
+                                Text(stringResource(Res.string.steward_change_status))
+                            }
+                        }
+                        if (card.offersReport && card.offersAddPhotos) {
+                            AppSecondaryButton(onClick = { send(ReportEvent.OpenAddPhotos) }, Modifier.weight(1f)) {
+                                Text(stringResource(Res.string.trail_add_photos))
+                            }
                         }
                     }
                 }
@@ -159,7 +171,7 @@ internal fun ConditionsCard(
  * behind the closed icon, open one tonal step up behind the check. One element to a screen reader.
  */
 @Composable
-internal fun OfficialBand(band: OfficialStatusBand, modifier: Modifier = Modifier) {
+fun OfficialBand(band: OfficialStatusBand, modifier: Modifier = Modifier) {
     StatusBand(band.title, band.detail, band.closed, detailTinted = true, modifier = modifier.testTag(OFFICIAL_BAND_TAG))
 }
 
@@ -169,7 +181,7 @@ internal fun OfficialBand(band: OfficialStatusBand, modifier: Modifier = Modifie
  * reader.
  */
 @Composable
-internal fun StatusBand(title: AppText, detail: AppText?, closed: Boolean, detailTinted: Boolean, modifier: Modifier = Modifier) {
+fun StatusBand(title: AppText, detail: AppText?, closed: Boolean, detailTinted: Boolean, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     Surface(
         modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
@@ -221,7 +233,7 @@ private fun Lead(lead: AppText, closed: Boolean, line: AppText?, quiet: Boolean 
  * closed icon, so it reads without colour too.
  */
 @Composable
-internal fun ConditionChip(text: AppText, modifier: Modifier = Modifier, closed: Boolean = false) {
+fun ConditionChip(text: AppText, modifier: Modifier = Modifier, closed: Boolean = false) {
     val colors = MaterialTheme.colorScheme
     Surface(
         modifier,
@@ -245,7 +257,7 @@ internal fun ConditionChip(text: AppText, modifier: Modifier = Modifier, closed:
  * reveals one blurred behind its label.
  */
 @Composable
-internal fun PhotoStrip(
+fun PhotoStrip(
     photos: ImmutableList<PhotoThumb>,
     more: AppText?,
     onOpen: ((Int) -> Unit)?,
@@ -272,7 +284,7 @@ internal fun PhotoStrip(
  * drawn over it.
  */
 @Composable
-internal fun PhotoThumbTile(photo: PhotoThumb, onOpen: (() -> Unit)?, modifier: Modifier = Modifier, cover: AppText? = null) {
+fun PhotoThumbTile(photo: PhotoThumb, onOpen: (() -> Unit)?, modifier: Modifier = Modifier, cover: AppText? = null) {
     var revealed by remember(photo.url) { mutableStateOf(false) }
     BlurredMedia(
         photo.blur,
@@ -303,13 +315,13 @@ internal fun PhotoThumbTile(photo: PhotoThumb, onOpen: (() -> Unit)?, modifier: 
 }
 
 /** Where a test finds an official status band. */
-internal const val OFFICIAL_BAND_TAG = "official-band"
+const val OFFICIAL_BAND_TAG = "official-band"
 
 private val BAND_SHAPE = RoundedCornerShape(8.dp)
 
 /** Where a test finds the Conditions card. */
-internal const val CONDITIONS_CARD_TAG = "conditions-card"
+const val CONDITIONS_CARD_TAG = "conditions-card"
 
-internal val THUMB_SHAPE = RoundedCornerShape(8.dp)
+val THUMB_SHAPE = RoundedCornerShape(8.dp)
 private val CHIP_SHAPE = RoundedCornerShape(8.dp)
 private const val COVER_ALPHA = 0.45f

@@ -60,14 +60,11 @@ import io.github.solcott.activitytracker.composeApp.resources.trail_photos_from_
 import io.github.solcott.activitytracker.composeApp.resources.trail_photos_limit
 import io.github.solcott.activitytracker.composeApp.resources.trail_photos_take
 import io.github.solcott.activitytracker.composeApp.resources.trail_report_note
-import io.github.solcott.activitytracker.composeApp.resources.trail_report_on_trail
 import io.github.solcott.activitytracker.composeApp.resources.trail_report_post
 import io.github.solcott.activitytracker.composeApp.resources.trail_report_public
 import io.github.solcott.activitytracker.composeApp.resources.trail_report_share_body
 import io.github.solcott.activitytracker.composeApp.resources.trail_report_share_confirm
 import io.github.solcott.activitytracker.composeApp.resources.trail_report_share_title
-import io.github.solcott.activitytracker.composeApp.resources.trail_report_sheet_title
-import io.github.solcott.activitytracker.composeApp.resources.trail_report_surface
 import io.github.solcott.activitytracker.lexicon.app.TrailReportRecord
 import org.jetbrains.compose.resources.stringResource
 
@@ -76,7 +73,7 @@ import org.jetbrains.compose.resources.stringResource
  * open, and the question before a photo from a non-public ride is shared. [segmentName] names the segment the rides passed.
  */
 @Composable
-internal fun TrailReportSheets(fields: ReportFields, segmentName: String) {
+fun TrailReportSheets(fields: ReportFields, segmentName: String) {
     val send = fields.eventSink
     val addPhotos = fields.addPhotos
     val sheet = fields.sheet
@@ -112,11 +109,11 @@ private fun ReportSheetContent(sheet: ReportSheet, fields: ReportFields) {
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(stringResource(Res.string.trail_report_sheet_title), style = MaterialTheme.typography.headlineSmall)
+            Text(sheet.title.string(), style = MaterialTheme.typography.headlineSmall)
             Text(sheet.subtitle.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        TagToggleGroup(stringResource(Res.string.trail_report_surface), sheet.surface, { send(ReportEvent.Toggle(it)) })
-        TagToggleGroup(stringResource(Res.string.trail_report_on_trail), sheet.onTrail, { send(ReportEvent.Toggle(it)) })
+        TagToggleGroup(sheet.surfaceTitle?.string(), sheet.surface, { send(ReportEvent.Toggle(it)) })
+        if (sheet.onTrail.isNotEmpty()) TagToggleGroup(sheet.onTrailTitle.string(), sheet.onTrail, { send(ReportEvent.Toggle(it)) })
         AppTextField(
             state = sheet.note,
             label = stringResource(Res.string.trail_report_note),
@@ -183,11 +180,14 @@ private fun AddPhotosContent(add: AddPhotos, segmentName: String, send: (ReportE
                 }
             }
             if (picks.preparing) Text(stringResource(Res.string.details_preparing_photos), style = MaterialTheme.typography.bodySmall)
-            AppSectionHeader(
-                stringResource(Res.string.trail_photos_from_rides),
-                help = stringResource(Res.string.trail_photos_from_rides_detail, segmentName),
-                inset = 0.dp,
-            )
+            // A crag's report adds new photos alone, so it has no rides (sites/crags).
+            if (add.loading || add.rides.isNotEmpty()) {
+                AppSectionHeader(
+                    stringResource(Res.string.trail_photos_from_rides),
+                    help = stringResource(Res.string.trail_photos_from_rides_detail, segmentName),
+                    inset = 0.dp,
+                )
+            }
             if (add.loading) AppProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
             add.rides.forEach { ride ->
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

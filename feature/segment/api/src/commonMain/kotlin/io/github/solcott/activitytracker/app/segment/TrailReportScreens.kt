@@ -13,7 +13,6 @@ import io.github.solcott.uistate.ContentState
 import io.github.solcott.uistate.PagedState
 import io.github.solcott.uistate.pagedStateOf
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
 
 /**
  * Every report on the segment at [segment] (segments/trail-reports), titled with its [name] (loaded when absent, as from a link): the last
@@ -53,48 +52,6 @@ data class TrailReportsState(
         val next = reports.items.getOrNull(index + 1)
         return next == null || next.current != row.current
     }
-}
-
-/**
- * One report as the list shows it: under the "Last 14 days" or "Older" heading ([current]), its [author] and [age], tags, note and photos;
- * the viewer's own ([own]) offers Delete, anyone else's Report and Block.
- */
-@Immutable
-data class TrailReportRow(
-    val uri: String,
-    val cid: String,
-    val author: String,
-    val authorDid: String,
-    /** Who it is from's picture: the club's when it is [club]'s, else the author's. */
-    val avatar: String?,
-    val age: AppText,
-    val tags: ImmutableList<AppText> = persistentListOf(),
-    val note: String? = null,
-    val photos: ImmutableList<PhotoThumb> = persistentListOf(),
-    val current: Boolean = true,
-    val own: Boolean = false,
-    /** The organization it was posted for, while its author may post for it (segments/trail-reports); null for the author's own. */
-    val club: String? = null,
-    /** [club]'s DID, which gives its avatar's tone; its picture is then [avatar], drawn as a club's rounded square. */
-    val clubDid: String? = null,
-) {
-    val shownTags: List<AppText>
-        get() = tags.toList()
-
-    val shownPhotos: List<PhotoThumb>
-        get() = photos.toList()
-
-    /** The strip's title: who posted it and when ("Maya Chen · 2 days ago"). */
-    val title: AppText
-        get() = AppText.dotted(club?.let { AppText.named("trail_report_from_club", AppText.written(it)) } ?: AppText.written(author), age)
-
-    /** The strip's summary: its tags and photo count ("Muddy, Downed tree · 2 photos"); null with neither. */
-    val summary: AppText?
-        get() = TrailReportTexts.summary(this)
-
-    /** Block's confirmation, naming the report's author. */
-    val blockTitle: AppText
-        get() = BlockTexts.confirmTitle(AppText.written(author))
 }
 
 sealed interface TrailReportsEvent {

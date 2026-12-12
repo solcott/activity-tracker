@@ -28,7 +28,7 @@ import io.github.solcott.activitytracker.app.ui.string
 
 /** "Looked after by Draper Trail Alliance" with the club's avatar and domain badge; one element to a screen reader, opening the club. */
 @Composable
-internal fun StewardLineRow(line: StewardLine, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
+fun StewardLineRow(line: StewardLine, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
     val description = line.spoken.string()
     val text = line.text.string()
     Row(
@@ -57,7 +57,7 @@ internal fun StewardLineRow(line: StewardLine, onOpen: (String) -> Unit, modifie
  * disagrees), its notice with photos and byline, the tags it reported, and the next work day with Help out.
  */
 @Composable
-internal fun StewardCardBlock(card: StewardCard, onOpenWorkday: (String) -> Unit, modifier: Modifier = Modifier) {
+fun StewardCardBlock(card: StewardCard, onOpenWorkday: (String) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         card.lines.forEach { StatusLineBand(it) }
         card.notice?.let { notice ->
