@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.record
 
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.ChoiceOption
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.textfield.TextFieldState
@@ -87,6 +88,25 @@ object CragStripTexts {
             CragSource.None -> name
         }
     }
+
+    /** The key the strip's None choice is listed under. */
+    const val NONE_KEY: String = "none"
+
+    /** The key of the strip's choice: the chosen crag's URI, or [NONE_KEY]. */
+    fun selected(field: CragField): String = field.chosen?.uri ?: NONE_KEY
+
+    /** The crags near the track as choices, nearest first, then None. */
+    fun nearby(field: CragField, units: UnitSystem): List<ChoiceOption> =
+        field.nearby.map { choice(it, units) } + ChoiceOption(NONE_KEY, none)
+
+    /** The search's answers as choices. */
+    fun results(field: CragField, units: UnitSystem): List<ChoiceOption> = field.results.map { choice(it, units) }
+
+    /** The pick a choice's [key] sends: its crag, or None for [NONE_KEY]. */
+    fun pick(key: String): CragEvent = CragEvent.Pick(key.takeIf { it != NONE_KEY })
+
+    private fun choice(option: CragOption, units: UnitSystem): ChoiceOption =
+        ChoiceOption(option.uri, AppText.written(option.name), line(option, units))
 
     /** An option's line: the track's pick and its distance ("Your track · 40 m"), how far from the track it is, or its area. */
     fun line(option: CragOption, units: UnitSystem): AppText? {

@@ -137,6 +137,8 @@ data class ReportSheet(
     val surfaceTitle: AppText? = AppText.named("trail_report_surface"),
     /** [onTrail]'s heading ("On the trail"); the group shows only while it has tags. */
     val onTrailTitle: AppText = AppText.named("trail_report_on_trail"),
+    /** Whether photos can come from the viewer's own rides; a crag's report adds new photos alone (sites/crags). */
+    val offersRides: Boolean = true,
 ) {
     /** [clubs] as a plain list, a copy, for Swift. */
     val shownClubs: List<PostAsClub>

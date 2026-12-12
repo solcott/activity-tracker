@@ -95,6 +95,7 @@ fun rememberCragReportFields(
                         posting = flights.isRunning(ReportEvent.Post),
                         title = CragPageTexts.question,
                         surfaceTitle = null,
+                        offersRides = false,
                     )
                 },
         addPhotos = if (adding) AddPhotos(picked = photos.size) else null,
