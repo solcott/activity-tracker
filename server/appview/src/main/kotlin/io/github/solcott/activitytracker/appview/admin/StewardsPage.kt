@@ -44,7 +44,12 @@ import kotlinx.html.unsafe
  * ([BoundaryCandidateStore]), found by name and drawn as an outline, or pasted as GeoJSON drawn elsewhere.
  */
 @Suppress("TooManyFunctions") // One renderer per part of the page.
-class StewardsPage(private val decisions: StewardshipDecisions, private val boundaries: BoundaryCandidateStore) : AdminPage {
+class StewardsPage(
+    private val decisions: StewardshipDecisions,
+    private val boundaries: BoundaryCandidateStore,
+    /** An organization's name and counted outside verifications, the review's evidence beside its domain; none by default. */
+    private val evidence: suspend (org: String) -> OrgEvidence? = { null },
+) : AdminPage {
     override val path = "stewards"
     override val title = "Stewards"
 
@@ -65,12 +70,13 @@ class StewardsPage(private val decisions: StewardshipDecisions, private val boun
                 entry
                     ?.takeIf { admin.isOperator && it.role == GrantRole.LAND_MANAGER }
                     ?.let { pickerFor(it, call.request.queryParameters[QUERY], call.request.queryParameters[PICK]) }
+            val orgEvidence = entry?.let { evidence(it.org) }
             val now = now
             page("Stewardship") {
                 if (entry == null) p { +"No application or stewardship for ${did.ifEmpty { "(none given)" }}." }
                 else {
                     if (admin.isOperator) outcome(OUTCOME)
-                    clubPage(admin, entry, now, picker)
+                    clubPage(admin, entry, now, picker, orgEvidence)
                 }
             }
         }
@@ -154,6 +160,21 @@ class StewardsPage(private val decisions: StewardshipDecisions, private val boun
         if (e.domain != null) badge("✓ ${e.domain}", TileStatus.Ok) else badge("not verifying", TileStatus.Warn)
     }
 
+    /** Each counted outside verification as "Verified by Bluesky" and its date, the evidence beside the domain. */
+    private fun FlowContent.verifications(evidence: OrgEvidence?, now: Instant) {
+        val verified = evidence?.verifiedBy.orEmpty()
+        if (verified.isEmpty()) {
+            +"none"
+            return
+        }
+        verified.forEachIndexed { index, (verifier, at) ->
+            if (index > 0) +", "
+            badge("Verified by $verifier", TileStatus.Ok)
+            +" "
+            at(instantOfMs(at), now)
+        }
+    }
+
     private fun FlowContent.state(e: StewardshipEntry) {
         val status =
             when (e.state) {
@@ -169,10 +190,12 @@ class StewardsPage(private val decisions: StewardshipDecisions, private val boun
         badge(e.state, status)
     }
 
-    private fun FlowContent.clubPage(admin: Admin, e: StewardshipEntry, now: Instant, picker: BoundaryPicker?) {
+    @Suppress("LongParameterList") // What the page read, passed whole.
+    private fun FlowContent.clubPage(admin: Admin, e: StewardshipEntry, now: Instant, picker: BoundaryPicker?, evidence: OrgEvidence?) {
         stats {
             stat("Club") { +"${e.handle} (${e.club})" }
             stat("Domain") { domain(e) }
+            stat("Outside verification") { verifications(evidence, now) }
             stat("Organization") { +organizationOf(e) }
             stat("Class") { +(e.orgClass?.let { "${it.value} (${it.source})" } ?: "none") }
             stat("Role") { +e.role }
@@ -193,6 +216,9 @@ class StewardsPage(private val decisions: StewardshipDecisions, private val boun
         subjects(e.approvedSubjects, e.approvedArea)
         e.boundaryName?.let { name -> p { +"Boundary: $name${e.boundarySource?.let { " ($it)" }.orEmpty()}" } }
         if (!admin.isOperator) return
+        p {
+            a(href = ReservedNamesPage.reserveHref(evidence?.name ?: e.orgHandle, e.domain ?: e.org)) { +"Reserve this name" }
+        }
         picker?.let { boundaryPicker(e, it) }
         decide(admin, e, picker?.picked)
         organizationActions(admin, e)

@@ -80,11 +80,13 @@ class AccountsPage(
                     }
             val summary = AccountSummary.load(db, did)
             val runs = reindexer.runs(did)
+            val identity = IdentityAdminQueries.account(db, did.value)
             val csrf = admin.operatorCsrf
             val now = now
             page(title) {
                 lookupForm()
                 account(summary, now)
+                identity?.let { nameAndVerifications(it, now) }
                 h2 { +"Spaces" }
                 spaces(did, summary, now)
                 h2 { +"Reindex runs" }

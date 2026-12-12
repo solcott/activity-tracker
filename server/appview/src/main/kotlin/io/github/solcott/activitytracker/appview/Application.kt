@@ -56,6 +56,7 @@ import io.github.solcott.activitytracker.appview.api.xrpcRoutes
 import io.github.solcott.activitytracker.appview.auth.AppViewSigningKey
 import io.github.solcott.activitytracker.appview.auth.ServiceAuthVerifier
 import io.github.solcott.activitytracker.appview.db.DatabaseFactory
+import io.github.solcott.activitytracker.appview.identity.IdentityOperations
 import io.github.solcott.activitytracker.appview.index.HandleSweep
 import io.github.solcott.activitytracker.appview.index.HandleVerifier
 import io.github.solcott.activitytracker.appview.index.IdentityChanges
@@ -100,11 +101,13 @@ import io.github.solcott.activitytracker.appview.sync.SpaceSyncer
 import io.github.solcott.activitytracker.appview.sync.SyncOutcomes
 import io.github.solcott.activitytracker.appview.sync.SyncRegistrations
 import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
+import io.github.solcott.activitytracker.atproto.runSuspendCatching
 import io.github.solcott.activitytracker.atproto.space.SignedDelegationTokens
 import io.github.solcott.activitytracker.atproto.space.SpaceCredentials
 import io.github.solcott.activitytracker.atproto.space.SpaceMember
 import io.github.solcott.activitytracker.lexicon.ClientFeatures
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.terrain.TerrainTiles
 import io.github.solcott.activitytracker.traildatasets.StatusDatasets
 import io.ktor.client.HttpClient
@@ -187,6 +190,17 @@ fun main() {
     val blockBackfill = BskyBlockBackfill(db, indexer, guarded, pds)
     val clubs = syncer?.let { ClubDiscovery.of(db, it, indexer, outbound, pds, Did(config.serviceDid), signingKey) }
     val accounts = AccountsPage(db, indexer, blockBackfill, reindexer, syncer)
+    // Operators' outside verifier and reserved name changes (admin/account-tools): trusting a verifier reindexes its verifications alone.
+    val identityOperations =
+        IdentityOperations(
+            db,
+            reindexVerifications = { verifier, by ->
+                reindexer.request(verifier, by, resyncSpaces = false, collections = IdentityOperations.VERIFICATION_COLLECTIONS)
+            },
+        )
+    val resolveHandle: suspend (String) -> Did? = { handle ->
+        runSuspendCatching { identity.resolveHandle(Handle(handle)) }.getOrNull()
+    }
     embeddedServer(Netty, port = config.port) {
             // One worker at a time (dev/appview-roles): a second one, or the next in a rolling deploy, takes the lock once the first has
             // stopped. Only its workers wait for it; the server, probes included, is up meanwhile, so a rolling deploy can go ahead.
@@ -226,7 +240,8 @@ fun main() {
                 clubs = clubs,
                 places = PlaceSearchViews.of(config.placeSearch, outbound.http),
                 adminOAuth = health?.let { AtprotoAdminOAuth(guarded, identity) },
-                adminPages = health?.let { adminPages(config, db, indexer, it, accounts, clubDomains) }.orEmpty(),
+                adminPages =
+                    health?.let { adminPages(config, db, indexer, it, accounts, clubDomains, identityOperations, resolveHandle) }.orEmpty(),
                 adminPlacement = AdminPlacement.of(workerLock, config.flyMachineId) { WorkerLock.holderOf(db) },
                 metrics = metrics,
                 serveApi = AppViewRole.API in config.roles,

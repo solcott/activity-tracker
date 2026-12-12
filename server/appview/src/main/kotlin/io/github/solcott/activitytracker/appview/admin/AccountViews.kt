@@ -2,6 +2,7 @@
 
 package io.github.solcott.activitytracker.appview.admin
 
+import io.github.solcott.activitytracker.appview.api.NameReserved
 import io.github.solcott.activitytracker.appview.reindex.ReindexRun
 import io.github.solcott.activitytracker.appview.reindex.ReindexState
 import io.github.solcott.activitytracker.atproto.identity.isResolvableDid
@@ -259,5 +260,51 @@ private fun TBODY.row(name: String, value: FlowContent.() -> Unit) {
     tr {
         th { +name }
         td { value() }
+    }
+}
+
+/**
+ * The account's name as views show it (identity/reserved-names) and its outside verifications (identity/outside-verifications): whether a
+ * reservation withholds its name or marks its handle, which verifications count, and which are paused, with what they were given for.
+ */
+internal fun FlowContent.nameAndVerifications(identity: AccountIdentity, now: Instant) {
+    h2 { +"Name and verifications" }
+    val shown = identity.shown
+    facts {
+        row("Name", identity.name ?: "—")
+        row("Name shown") {
+            when (shown.nameReserved) {
+                NameReserved.NAME -> badge("withheld by \"${shown.reservation?.name}\"", TileStatus.Warn)
+                NameReserved.HANDLE -> badge("handle marked by \"${shown.reservation?.name}\"", TileStatus.Warn)
+                else -> +"as written"
+            }
+        }
+        shown.reservation?.let { reservation ->
+            row("Reservation") { a(href = "/admin/names/${reservation.id}") { +reservation.name } }
+        }
+    }
+    val counted = shown.verifiedBy.orEmpty()
+    val paused = shown.paused.orEmpty()
+    if (counted.isEmpty() && paused.isEmpty()) {
+        p { +"No trusted verifier verified it." }
+        return
+    }
+    dataTable(listOf("Verifier", "State", "Given for", "When")) {
+        counted.forEach { v ->
+            tr {
+                td { +v.name }
+                td { badge("counted", TileStatus.Ok) }
+                td { +"as written" }
+                timeCell(v.createdAt, now)
+            }
+        }
+        paused.forEach { v ->
+            tr {
+                td { +v.name }
+                td { badge("paused", TileStatus.Warn) }
+                td { +"${v.verifiedName} (@${v.verifiedHandle.value})" }
+                timeCell(v.createdAt, now)
+            }
+        }
     }
 }
