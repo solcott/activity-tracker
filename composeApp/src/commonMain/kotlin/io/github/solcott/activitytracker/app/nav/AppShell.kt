@@ -152,7 +152,7 @@ fun AppShell(
                         footerNavigator.goTo(AccountScreen)
                     },
                     handle = footerHandle,
-                    // The AppView's public privacy page (ui/privacy-page), linked once its text is approved; always in debug builds.
+                    // The AppView's privacy page (ui/privacy-page): in release builds while its text is approved, always in debug ones.
                     privacyUrl = "${NetworkConfigs.APPVIEW_URL}/privacy".takeIf { BuildInfo.linksPrivacyPage },
                     sourceUrl = SOURCE_URL.takeIf { BuildInfo.isDebug },
                 )

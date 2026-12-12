@@ -18,10 +18,10 @@
 
 ## 4. The privacy page
 
-- [ ] 4.1 Draft the privacy text from `.agents/rules/privacy-model.md` in plain language. Ask the user to approve or edit it before going on; record their approval and the date here. Verify the user said yes in chat.
-  - Drafted 2026-12-12 in `server/appview/src/main/resources/privacy/privacy.html` (marked Draft on the page). Waiting on the maintainer's approval; not yet given.
-- [ ] 4.2 Serve `/privacy` from the AppView as a static page (no scripts, no cookies) and set `privacyPageApproved` once approved. Note the route in `.agents/rules/appview.md`. Verify an AppView test that a signed-out GET returns the page with no `Set-Cookie`, and `scripts/check-agent-sync.sh`.
-  - The route, its CSP and `PrivacyPageTest` are done, and the rule note and `check-agent-sync.sh` pass; `PRIVACY_PAGE_APPROVED` waits on 4.1.
+- [x] 4.1 Draft the privacy text from `.agents/rules/privacy-model.md` in plain language. Ask the user to approve or edit it before going on; record their approval and the date here. Verify the user said yes in chat.
+  - Drafted 2026-12-12 in `server/appview/src/main/resources/privacy/privacy.html`. Approved as drafted by the maintainer in chat on 2026-12-12, the "we don't sell your data, show ads, or use trackers" line included; the draft notice and the bracket came out.
+- [x] 4.2 Serve `/privacy` from the AppView as a static page (no scripts, no cookies) and set `privacyPageApproved` once approved. Note the route in `.agents/rules/appview.md`. Verify an AppView test that a signed-out GET returns the page with no `Set-Cookie`, and `scripts/check-agent-sync.sh`.
+  - The route, its CSP and `PrivacyPageTest` are done, and the rule note and `check-agent-sync.sh` pass; `PRIVACY_PAGE_APPROVED` is true since 4.1's approval, so release builds link the page.
 
 ## 5. Finish
 
