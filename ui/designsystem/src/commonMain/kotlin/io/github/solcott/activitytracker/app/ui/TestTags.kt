@@ -115,4 +115,10 @@ object TestTags {
 
     /** The card of figures (and any credit) under an enlarged map. */
     const val MAP_FIGURES = "mapFigures"
+
+    /** The web sky's ranges when they draw the athlete's weeks (ui/web-shell). */
+    const val SKY_WEEK = "skyWeek"
+
+    /** The label over a peak of the web sky's week. */
+    const val SKY_DAY_LABEL = "skyDayLabel"
 }

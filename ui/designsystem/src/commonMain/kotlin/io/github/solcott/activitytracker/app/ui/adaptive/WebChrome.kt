@@ -43,6 +43,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -120,6 +121,7 @@ internal fun SkyTopBar(
     actions: @Composable RowScope.() -> Unit,
     modifier: Modifier = Modifier,
     titleShown: Boolean = true,
+    skyWeek: SkyWeek? = null,
 ) {
     val page = remember(chrome) { WebPage() }
     page.title = title
@@ -131,7 +133,7 @@ internal fun SkyTopBar(
     }
     val colors = webChromeColors()
     Layout(
-        content = { SkyContent(colors, title.takeIf { titleShown }, back, subtitle, titleMenu, titleIcon, actions) },
+        content = { SkyContent(colors, title.takeIf { titleShown }, back, subtitle, titleMenu, titleIcon, actions, skyWeek) },
         // Keyboard focus reaching its back button or actions brings the heading back, rather than focusing what has scrolled away.
         modifier.clipToBounds().onFocusChanged { if (it.hasFocus) barState?.heightOffset = 0f },
     ) { measurables, constraints ->
@@ -152,6 +154,7 @@ private fun SkyContent(
     titleMenu: ImmutableList<AppMenuItem>?,
     titleIcon: (@Composable () -> Unit)?,
     actions: @Composable RowScope.() -> Unit,
+    skyWeek: SkyWeek?,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val compact = maxWidth < WindowWidth.MEDIUM_MIN
@@ -202,7 +205,9 @@ private fun SkyContent(
                         Row(verticalAlignment = Alignment.CenterVertically, content = actions)
                     }
                 }
-                RidgeRanges(colors, Modifier.fillMaxWidth().height(if (compact) 72.dp else 120.dp))
+                val ranges = Modifier.fillMaxWidth().height(if (compact) 72.dp else 120.dp)
+                // The athlete's weeks on the feed and their own profile; the default ranges everywhere else.
+                if (skyWeek != null) WeekRanges(skyWeek, colors, compact, ranges) else RidgeRanges(colors, ranges)
             }
         }
     }
@@ -303,33 +308,40 @@ fun RidgeRanges(
  * One range: straight slopes between the points, each peak and valley rounded over [EASE] of the slopes either side, filled to the foot.
  */
 private fun DrawScope.drawRange(points: List<Offset>, color: Color) {
-    // At a fixed scale, centred and repeated across a window wider than one run, so a narrow window shows fewer peaks, not sharper ones.
-    val span = RANGE_SPAN.dp.toPx()
-    val runs = kotlin.math.ceil(size.width / span).toInt().coerceAtLeast(1)
-    val left = (size.width - span * runs) / 2
-    val p =
-        (0 until runs).flatMap { run ->
-            points.drop(if (run == 0) 0 else 1).map { Offset(left + (run * RANGE_SPAN + it.x).dp.toPx(), it.y * size.height) }
-        }
-    val path =
-        Path().apply {
-            moveTo(minOf(0f, p.first().x), size.height)
-            lineTo(minOf(0f, p.first().x), p.first().y)
-            lineTo(p.first().x, p.first().y)
-            for (i in 1 until p.lastIndex) {
-                val (a, b, c) = Triple(p[i - 1], p[i], p[i + 1])
-                val start = b + (a - b) * EASE
-                val end = b + (c - b) * EASE
-                lineTo(start.x, start.y)
-                quadraticTo(b.x, b.y, end.x, end.y)
-            }
-            lineTo(p.last().x, p.last().y)
-            lineTo(maxOf(size.width, p.last().x), p.last().y)
-            lineTo(maxOf(size.width, p.last().x), size.height)
-            close()
-        }
-    drawPath(path, color)
+    drawPath(rangePath(projected(points, size.width, size.height), size.width, size.height), color)
 }
+
+/**
+ * A run of [points] ([RANGE_SPAN]dp wide, `y` a fraction of [height]) in pixels across [width]: at a fixed scale, centred and repeated
+ * across a window wider than one run, so a narrow window shows fewer peaks, not sharper ones.
+ */
+internal fun Density.projected(points: List<Offset>, width: Float, height: Float): List<Offset> {
+    val span = RANGE_SPAN.dp.toPx()
+    val runs = kotlin.math.ceil(width / span).toInt().coerceAtLeast(1)
+    val left = (width - span * runs) / 2
+    return (0 until runs).flatMap { run ->
+        points.drop(if (run == 0) 0 else 1).map { Offset(left + (run * RANGE_SPAN + it.x).dp.toPx(), it.y * height) }
+    }
+}
+
+/** A range's outline through [p] (pixels), each peak and valley rounded over [EASE] of the slopes either side, closed along the foot. */
+internal fun rangePath(p: List<Offset>, width: Float, height: Float): Path =
+    Path().apply {
+        moveTo(minOf(0f, p.first().x), height)
+        lineTo(minOf(0f, p.first().x), p.first().y)
+        lineTo(p.first().x, p.first().y)
+        for (i in 1 until p.lastIndex) {
+            val (a, b, c) = Triple(p[i - 1], p[i], p[i + 1])
+            val start = b + (a - b) * EASE
+            val end = b + (c - b) * EASE
+            lineTo(start.x, start.y)
+            quadraticTo(b.x, b.y, end.x, end.y)
+        }
+        lineTo(p.last().x, p.last().y)
+        lineTo(maxOf(width, p.last().x), p.last().y)
+        lineTo(maxOf(width, p.last().x), height)
+        close()
+    }
 
 /** The sky's heading in a wide window: 40px, tracked in a little, as the approved web sketch sets it. */
 private val SKY_HEADING = 40.sp
