@@ -28,6 +28,9 @@ scripts/segment-import.sh us-utah --all           # a region with a preset (scri
 ./gradlew :server-segment-importer:run --args="move-sites"   # once, after the AppView that reads feed.site is deployed: move every feed.diveSite to a feed.site of kind dive under the same key (safe to re-run)
 scripts/segment-import.sh us-florida --sites      # also extract and publish the region's OSM dive sites, summits and passes (from the whole extract), with a US preset's GNIS_STATE summits; segment-fetch.sh downloads the state's GNIS file
 scripts/segment-import.sh eg-red-sea --sites-only   # only the dive sites, cut to the preset's SITES_BBOX
+scripts/segment-import.sh <coastal-us-region> --sites --wrecks   # also NOAA's named charted wrecks OSM lacks, as agency dive sites credited to NOAA (ENC Direct; AWOIS is retired), no deeper than the preset's WRECKS_MAX_DEPTH (60 m unless set); near-name ones go to build/segment-import/<region>-sites-wreck-review.tsv for review
+scripts/noaa-wrecks-fetch.sh "-76.5 34 -75 35.5" build/nc-wrecks.geojsonl   # just fetch NOAA's named or noted wreck points in a box, per chart band
+./gradlew :server-segment-importer:run --args="extract-sites nc.osm.pbf --region us-north-carolina --out build/nc-sites.ndjson --wrecks build/nc-wrecks.geojsonl --wrecks-max-depth 100"   # the same as one step
 ./gradlew :server-segment-importer:run --args="handoff"   # republish active segments and sites their creators deleted or left behind (sites as feed.site of their kind)
 scripts/segment-fetch.sh us-utah                  # just download a preset region's inputs into build/segment-import/<region>/
 scripts/segment-dataset-probe.sh <layer-url>      # a public ArcGIS layer's fields, coded values, count, geometry and licence text, for writing a mapping file
