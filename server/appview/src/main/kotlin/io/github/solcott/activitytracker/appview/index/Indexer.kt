@@ -56,6 +56,7 @@ import io.github.solcott.activitytracker.appview.db.Mutes
 import io.github.solcott.activitytracker.appview.db.OrgClasses
 import io.github.solcott.activitytracker.appview.db.Organizations
 import io.github.solcott.activitytracker.appview.db.Origins
+import io.github.solcott.activitytracker.appview.db.OutsideVerifications
 import io.github.solcott.activitytracker.appview.db.PathSectionMedia
 import io.github.solcott.activitytracker.appview.db.Paths
 import io.github.solcott.activitytracker.appview.db.Posts
@@ -199,6 +200,7 @@ class Indexer(
 
     /** Bluesky blocks, from Jetstream here and from athletes' repos through `BskyBlockBackfill`. */
     val bskyBlocks = BskyBlockIndex(db, clock)
+    private val outsideVerifications = OutsideVerificationIndex(db, clock)
 
     /** The segment matcher's queue, which indexing fills in the transaction of each change that calls for a match. */
     val segmentJobs = SegmentJobs(terrain)
@@ -338,6 +340,15 @@ class Indexer(
                 when {
                     guard?.invoke() == false -> RepoWriteResult.HELD
                     bskyBlocks.put(author, uri, record) -> RepoWriteResult.WRITTEN
+                    else -> RepoWriteResult.INVALID
+                }
+            }
+        } else if (collection == Nsid.BSKY_GRAPH_VERIFICATION) {
+            // Before ensureActor: every account on the network may write these, and only trusted verifiers' are kept.
+            lockedOn(uri) {
+                when {
+                    guard?.invoke() == false -> RepoWriteResult.HELD
+                    outsideVerifications.put(author, uri, record) -> RepoWriteResult.WRITTEN
                     else -> RepoWriteResult.INVALID
                 }
             }
@@ -967,6 +978,14 @@ class Indexer(
                 // Goals are placed by origin like gear items; their pause notes come from self only (goals/goal-pauses).
                 HeldRows(Goals, Goals.authorDid, Goals.origin),
                 HeldRows(GoalPauseNotes, GoalPauseNotes.authorDid, GoalPauseNotes.origin, Nsid.GOAL_PAUSE_NOTE, GoalPauseNotes.uri),
+                // Trusted outside verifiers' public records (identity/outside-verifications), from the repo only.
+                HeldRows(
+                    OutsideVerifications,
+                    OutsideVerifications.verifierDid,
+                    origin = null,
+                    Nsid.BSKY_GRAPH_VERIFICATION,
+                    OutsideVerifications.uri,
+                ),
             )
 
         /**

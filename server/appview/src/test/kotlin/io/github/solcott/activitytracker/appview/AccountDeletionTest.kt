@@ -63,6 +63,8 @@ class AccountDeletionTest {
                 "admin_sessions" to "an admin's own sign-in, which expires",
                 "admin_actions" to "the admin audit log, kept for its retention",
                 "repo_reindexes" to "an operator's runs, identifiers and counts only, pruned after 90 days (admin/repo-reindex)",
+                "trusted_verifiers" to
+                    "operator data: an outside verifier the operator trusts, not the account's (identity/outside-verifications)",
             )
     }
 }

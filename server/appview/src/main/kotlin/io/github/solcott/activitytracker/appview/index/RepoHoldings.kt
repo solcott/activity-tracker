@@ -17,6 +17,7 @@ import io.github.solcott.activitytracker.appview.db.Goals
 import io.github.solcott.activitytracker.appview.db.Likes
 import io.github.solcott.activitytracker.appview.db.Organizations
 import io.github.solcott.activitytracker.appview.db.Origins
+import io.github.solcott.activitytracker.appview.db.OutsideVerifications
 import io.github.solcott.activitytracker.appview.db.Paths
 import io.github.solcott.activitytracker.appview.db.Posts
 import io.github.solcott.activitytracker.appview.db.RecordShadows
@@ -140,6 +141,8 @@ private val REPO_HOLDINGS: Map<String, HoldingsOf> =
         Nsid.GRAPH_FOLLOW_APPROVAL to byUri(FollowApprovals.uri),
         // The app's blocks come from interactions spaces, Bluesky's from the repo; their URIs' collections tell them apart.
         Nsid.BSKY_GRAPH_BLOCK to byUri(Blocks.uri, origin = Blocks.origin),
+        // Trusted outside verifiers' verifications (identity/outside-verifications), from the repo only.
+        Nsid.BSKY_GRAPH_VERIFICATION to byUri(OutsideVerifications.uri),
         // Never stored: a known club stands for its declaration.
         Nsid.ATGRP_DECLARATION to
             { author, _ ->
