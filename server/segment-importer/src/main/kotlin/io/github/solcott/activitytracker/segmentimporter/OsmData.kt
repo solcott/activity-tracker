@@ -168,16 +168,16 @@ internal object DiveSiteRadius {
 }
 
 /**
- * How to get into a site, from its OSM tags (sites/site-import): a fee when `fee=yes` or `fee` holds an amount; a permit when `access` is
- * `permit`, `private` or `customers`; the operator from `operator`, trimmed, when it fits the record's 100 graphemes. Null when none
- * applies.
+ * How to get into a site, from its OSM tags (sites/site-import): a fee when `fee=yes` or `fee` holds an amount above zero; a permit when
+ * `access` is `permit`, `private` or `customers`; the operator from `operator`, trimmed, when it fits the record's 100 graphemes. Null when
+ * none applies.
  */
 internal object SiteAccessTags {
     private val PERMIT = setOf("permit", "private", "customers")
-    private val DIGIT = Regex("""\d""")
+    private val AMOUNT = Regex("""\d+(?:[.,]\d+)?""")
 
     fun of(tags: Map<String, String>): SiteAccess? {
-        val fee = tags["fee"]?.trim()?.lowercase()?.let { it == "yes" || DIGIT.containsMatchIn(it) } == true
+        val fee = tags["fee"]?.trim()?.lowercase()?.let { it == "yes" || charges(it) } == true
         val permit = tags["access"]?.split(';')?.any { it.trim() in PERMIT } == true
         val operator =
             tags["operator"]?.trim()?.takeIf {
@@ -186,6 +186,10 @@ internal object SiteAccessTags {
         return if (!fee && !permit && operator == null) null
         else SiteAccess(fee = fee.takeIf { it }, permit = permit.takeIf { it }, operator = operator)
     }
+
+    /** Whether a `fee` value names an amount above zero: "USD 15" does, "0" and "0.00 USD" don't. */
+    private fun charges(value: String): Boolean =
+        AMOUNT.findAll(value).any { amount -> amount.value.replace(',', '.').toDoubleOrNull()?.let { it > 0.0 } == true }
 }
 
 /** A named OSM summit or pass node (sites/summits): its [kind], position, and elevation in whole metres when its `ele` gives one. */
