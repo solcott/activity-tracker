@@ -9,3 +9,10 @@ internal expect fun graphemeEnds(text: String): List<Int>
 
 /** How many grapheme clusters [text] holds: what a lexicon's `maxGraphemes` counts, as the AppView counts it. */
 fun graphemeCount(text: String): Int = graphemeEnds(text).size
+
+/**
+ * Whether [text] fits a lexicon string's limits: `maxLength` counts UTF-8 bytes and `maxGraphemes` grapheme clusters, as the AppView counts
+ * them.
+ */
+fun textFits(text: String, maxBytes: Int, maxGraphemes: Int): Boolean =
+    text.encodeToByteArray().size <= maxBytes && graphemeCount(text) <= maxGraphemes

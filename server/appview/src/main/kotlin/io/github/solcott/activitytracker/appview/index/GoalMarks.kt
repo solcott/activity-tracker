@@ -1,8 +1,8 @@
 package io.github.solcott.activitytracker.appview.index
 
+import io.github.solcott.activitytracker.appview.TODAY_SPREAD_DAYS
 import io.github.solcott.activitytracker.appview.api.CountedActivity
 import io.github.solcott.activitytracker.appview.api.LabelValues
-import io.github.solcott.activitytracker.appview.api.TODAY_SPREAD_DAYS
 import io.github.solcott.activitytracker.appview.api.countedActivities
 import io.github.solcott.activitytracker.appview.api.eventTries
 import io.github.solcott.activitytracker.appview.api.firstCountedDay
@@ -11,10 +11,10 @@ import io.github.solcott.activitytracker.appview.api.goalDays
 import io.github.solcott.activitytracker.appview.api.labelled
 import io.github.solcott.activitytracker.appview.api.markAttempts
 import io.github.solcott.activitytracker.appview.api.ofSports
-import io.github.solcott.activitytracker.appview.api.utcToday
 import io.github.solcott.activitytracker.appview.db.GoalMetMarks
 import io.github.solcott.activitytracker.appview.db.Goals
 import io.github.solcott.activitytracker.appview.segments.lockBoardAuthors
+import io.github.solcott.activitytracker.appview.todayUtc
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
@@ -33,6 +33,7 @@ import kotlin.time.Clock
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
+import kotlinx.datetime.toKotlinLocalDate
 import kotlinx.serialization.SerializationException
 import org.jetbrains.exposed.v1.core.Key
 import org.jetbrains.exposed.v1.core.and
@@ -110,7 +111,7 @@ private fun JdbcTransaction.rederiveNow(author: String, clock: Clock) {
     if (goals.isEmpty()) return
     // The latest today of any time zone, so the athlete's today counts wherever they are; a period ahead of theirs is never met, so it
     // marks nothing.
-    val today = utcToday(clock).plus(DatePeriod(days = TODAY_SPREAD_DAYS))
+    val today = clock.todayUtc().toKotlinLocalDate().plus(DatePeriod(days = TODAY_SPREAD_DAYS))
     val (marked, counted) = goals.partition { (_, record) -> record.kind == GoalKind.MARK }
     val since = counted.minOfOrNull { (_, record) -> record.firstMarkedDay() }
     val activities = since?.let { countedActivities(author, Did(author), it, today) }.orEmpty()

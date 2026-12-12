@@ -58,6 +58,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetClubFeed
 import io.github.solcott.activitytracker.lexicon.app.GetClubGoal
 import io.github.solcott.activitytracker.lexicon.app.GetClubGoals
 import io.github.solcott.activitytracker.lexicon.app.GetClubLeaderboard
+import io.github.solcott.activitytracker.lexicon.app.GetClubSpanTotals
 import io.github.solcott.activitytracker.lexicon.app.GetClubStats
 import io.github.solcott.activitytracker.lexicon.app.GetClubTrails
 import io.github.solcott.activitytracker.lexicon.app.GetClubViews
@@ -470,6 +471,7 @@ object Nsid {
     const val CLUB_GET_CLUB_LEADERBOARD = GetClubLeaderboard.NSID
     const val CLUB_GET_CLUB_GOALS = GetClubGoals.NSID
     const val CLUB_GET_CLUB_GOAL = GetClubGoal.NSID
+    const val CLUB_GET_CLUB_SPAN_TOTALS = GetClubSpanTotals.NSID
     /** Procedure: a club exists or changed, so the AppView syncs it and asks to join it as a reader. */
     const val CLUB_NOTIFY_CLUB = NotifyClub.NSID
     /** Space type: a club's own details beside its `org.atgrp.meta` ([CLUB_PROFILE]), key `self`. */

@@ -1,6 +1,8 @@
 package io.github.solcott.activitytracker.segmentimporter
 
+import io.github.solcott.activitytracker.lexicon.app.ELEVATIONS
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
+import io.github.solcott.activitytracker.lexicon.app.SiteRecord
 import io.github.solcott.activitytracker.location.E7_PER_DEGREE
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.SegmentGeometry
@@ -142,11 +144,7 @@ internal data class OsmPeak(val id: Long, val name: String, val kind: String, va
  * read as plain metres and rounded; one with units ("11749 ft") or out of the lexicon's range is left out.
  */
 internal object PeakTags {
-    /** Every summit's and pass's radius, in meters: the kinds' default. */
-    const val RADIUS_M = 30
-
     private val SUMMITS = setOf("peak", "volcano")
-    private val ELEVATIONS = -500..9000
 
     /** Whether [tags] may make a summit or pass, before its name and, for a saddle, its ways are checked: the reader keeps these nodes. */
     fun mayBePeak(tags: Map<String, String>): Boolean =
@@ -164,10 +162,16 @@ internal object PeakTags {
             else -> null
         }
 
-    /** The `ele` tag in whole metres, or null when it isn't a plain number in range. */
-    fun elevationOf(tags: Map<String, String>): Int? =
-        tags["ele"]?.trim()?.toDoubleOrNull()?.takeIf { it.isFinite() }?.roundToInt()?.takeIf { it in ELEVATIONS }
+    /** The `ele` tag in whole metres, or null when it isn't a plain number in range ([siteElevationOf]). */
+    fun elevationOf(tags: Map<String, String>): Int? = siteElevationOf(tags["ele"])
 }
+
+/**
+ * An elevation given as plain metres ([text], from OSM's `ele` or GNIS's `elev_in_m`) rounded to whole metres, or null when it isn't a
+ * plain finite number or falls outside [SiteRecord.ELEVATIONS].
+ */
+internal fun siteElevationOf(text: String?): Int? =
+    text?.trim()?.toDoubleOrNull()?.takeIf { it.isFinite() }?.roundToInt()?.takeIf { it in SiteRecord.ELEVATIONS }
 
 /** The summit and pass pass: every named node [PeakTags] accepts, sorted by id. */
 internal fun OsmData.peaks(): List<OsmPeak> {

@@ -47,6 +47,13 @@ val GoalRecord.known: Boolean
 val GoalRecord.clubGoal: AtUri?
     get() = club?.goal?.uri?.takeIf { kind == GoalKind.CLUB && it.collection == Nsid.CLUB_GOAL && it.rkey != null }
 
+/**
+ * The widest visibility a goal of this kind may be stored at, or null for any (goals/club-goals): a club-kind goal names the club goal it
+ * follows, which may be a members-only club's, so it never goes to the repo, where every record is read by anyone.
+ */
+val GoalRecord.widestVisibility: String?
+    get() = Visibility.FOLLOWERS.takeIf { kind == GoalKind.CLUB }
+
 /** Whether a mark's subject is one this version counts, with what it needs: a segment, or one of the standard distances. */
 val GoalMark.known: Boolean
     get() =
@@ -278,14 +285,7 @@ class GoalProgress(
             val end = goalDate(goal.end) ?: return null
             if (start.daysUntil(end) < WEEK_DAYS) return null
             val last = minOf(end, today, goal.endedOn ?: end)
-            var total = 0L
-            return generateSequence(start) { it.plus(DatePeriod(days = 1)) }
-                .takeWhile { it <= last }
-                .map { day ->
-                    total += counted(day)?.value ?: 0
-                    GoalDayValue(day = day.toString(), value = total.clampToInt())
-                }
-                .toList()
+            return goalRunningTotals(start, last) { day -> counted(day)?.value ?: 0 }
         }
 
     /** The value [day] counts: none on a paused day. */
@@ -349,7 +349,7 @@ class GoalProgress(
             target = target,
             value = value,
             outcome = outcome,
-            elapsed = if (isCurrent) ((start.daysUntil(today) + 1) * PER_MILLE / (start.daysUntil(end) + 1)) else null,
+            elapsed = if (isCurrent) goalElapsed(start.daysUntil(today) + 1L, start.daysUntil(end) + 1L) else null,
             countedDays = countedDays.filter { (days[it]?.activities ?: 0) > 0 }.map { it.toString() },
         )
     }
@@ -428,7 +428,6 @@ class GoalProgress(
     }
 
     companion object {
-        private const val PER_MILLE = 1000
         private const val WEEK_DAYS = 6
 
         /** Kinds dated by one day or a deadline, which never chart a running total by day. */
@@ -453,7 +452,43 @@ class GoalProgress(
     }
 }
 
-private fun Long.clampToInt(): Int = coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+/** Lexicons have only 32-bit integers: a total is served within them, at least 0 and at most the most they hold. */
+fun Long.clampToInt(): Int = coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+
+private const val PER_MILLE = 1000
+
+/**
+ * How far into a period its first [daysIn] days of [spanDays] are, in thousandths: a current period's `elapsed`, for an athlete's goal and
+ * a club goal alike.
+ */
+fun goalElapsed(daysIn: Long, spanDays: Long): Int = (daysIn * PER_MILLE / spanDays).toInt()
+
+/**
+ * The running total by day from [first] to [last], each day adding what [valueOf] counts on it: the `days` series of an athlete's goal and
+ * a club goal alike. Empty when [last] is before [first].
+ */
+fun goalRunningTotals(first: LocalDate, last: LocalDate, valueOf: (LocalDate) -> Long): List<GoalDayValue> {
+    var total = 0L
+    return generateSequence(first) { it.plus(DatePeriod(days = 1)) }
+        .takeWhile { it <= last }
+        .map { day ->
+            total += valueOf(day)
+            GoalDayValue(day = day.toString(), value = total.clampToInt())
+        }
+        .toList()
+}
+
+/**
+ * A club goal's [status] ([ClubGoalStatus]) as its period's outcome: met, upcoming and in progress as they are, anything else (missed,
+ * ended early, unknown) missed.
+ */
+fun GoalOutcome.ofClubGoal(status: String): String =
+    when (status) {
+        ClubGoalStatus.MET -> MET
+        ClubGoalStatus.UPCOMING -> UPCOMING
+        ClubGoalStatus.IN_PROGRESS -> IN_PROGRESS
+        else -> MISSED
+    }
 
 private fun Double.roundToIntSafe(): Int = kotlin.math.round(this).toLong().clampToInt()
 

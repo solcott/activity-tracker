@@ -1,6 +1,8 @@
 package io.github.solcott.activitytracker.segmentimporter
 
+import io.github.solcott.activitytracker.lexicon.app.SegmentSource
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
+import io.github.solcott.activitytracker.lexicon.app.boundsOf
 import io.github.solcott.activitytracker.location.toE7
 import java.io.File
 import java.io.Writer
@@ -83,8 +85,8 @@ internal fun entryOf(peak: OsmPeak): SiteEntry =
         peak.name,
         peak.at.lat.toE7(),
         peak.at.lng.toE7(),
-        PeakTags.RADIUS_M,
-        SOURCE_OSM,
+        SiteKind.boundsOf(peak.kind).default,
+        SegmentSource.OSM,
         LICENSE_OSM,
         kind = peak.kind,
         elevation = peak.elevation,
@@ -97,15 +99,13 @@ internal fun entryOf(site: OsmDiveSite): SiteEntry =
         site.at.lat.toE7(),
         site.at.lng.toE7(),
         site.radius,
-        SOURCE_OSM,
+        SegmentSource.OSM,
         LICENSE_OSM,
         kind = SiteKind.DIVE,
     )
 
 /** A site's id: `osm-node-<id>`, `osm-way-<id>` or `osm-relation-<id>`, which are valid record keys. */
 internal fun siteIdOf(type: OsmMember.Type, id: Long): String = "osm-${type.name.lowercase()}-$id"
-
-private const val SOURCE_OSM = "osm"
 
 /** A sites file: its [region] and its sites, in file order. */
 internal data class SitesFile(val region: String, val sites: List<SiteEntry>)

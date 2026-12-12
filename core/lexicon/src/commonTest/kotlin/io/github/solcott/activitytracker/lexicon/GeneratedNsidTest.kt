@@ -55,6 +55,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetClubFeed
 import io.github.solcott.activitytracker.lexicon.app.GetClubGoal
 import io.github.solcott.activitytracker.lexicon.app.GetClubGoals
 import io.github.solcott.activitytracker.lexicon.app.GetClubLeaderboard
+import io.github.solcott.activitytracker.lexicon.app.GetClubSpanTotals
 import io.github.solcott.activitytracker.lexicon.app.GetClubStats
 import io.github.solcott.activitytracker.lexicon.app.GetClubViews
 import io.github.solcott.activitytracker.lexicon.app.GetClubs
@@ -387,6 +388,7 @@ class GeneratedNsidTest {
                 Nsid.CLUB_GET_CLUB_LEADERBOARD to GetClubLeaderboard.method.nsid,
                 Nsid.CLUB_GET_CLUB_GOALS to GetClubGoals.method.nsid,
                 Nsid.CLUB_GET_CLUB_GOAL to GetClubGoal.method.nsid,
+                Nsid.CLUB_GET_CLUB_SPAN_TOTALS to GetClubSpanTotals.method.nsid,
                 Nsid.CLUB_NOTIFY_CLUB to NotifyClub.method.nsid,
                 Nsid.CLUB_GET_THREADS to GetThreads.method.nsid,
                 Nsid.CLUB_GET_THREAD to GetThread.method.nsid,

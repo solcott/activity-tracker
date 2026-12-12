@@ -160,6 +160,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.GetClubGoal
       - io.github.solcott.activitytracker.lexicon.app.GetClubGoals
       - io.github.solcott.activitytracker.lexicon.app.GetClubLeaderboard
+      - io.github.solcott.activitytracker.lexicon.app.GetClubSpanTotals
       - io.github.solcott.activitytracker.lexicon.app.GetClubStats
       - io.github.solcott.activitytracker.lexicon.app.GetClubTrails
       - io.github.solcott.activitytracker.lexicon.app.GetClubViews

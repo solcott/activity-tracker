@@ -91,7 +91,6 @@ import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.andWhere
 import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
-import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
@@ -526,7 +525,7 @@ class SegmentMatcher(
                     }
         val activity = Activities.selectAll().where { Activities.uri eq track.activity }.first()
         val visibility = effortVisibility(activityTiers(activity))
-        val startedOn = startedOn(activity)
+        val day = startedOn(activity)
         // Passes starting in the same second on one segment are one effort, and that second is part of its id.
         val efforts =
             segments
@@ -658,17 +657,15 @@ class SegmentMatcher(
         if (visited.isEmpty()) return
         val activity = Activities.selectAll().where { Activities.uri eq track.activity }.first()
         val tiers = activityTiers(activity)
-        for ((site, reached) in visited) {
-            val tiered = visitTiers(tiers, site[Sites.kind])
-            SiteVisits.insert {
-                it[activityUri] = track.activity
-                it[siteUri] = site[Sites.uri]
-                it[SiteVisits.trackUri] = trackUri
-                it[authorDid] = track.author.value
-                it[startedOn] = startedOn(activity)
-                it[reachedS] = reached
-                tiered(it)
-            }
+        val day = startedOn(activity)
+        SiteVisits.batchInsert(visited, shouldReturnGeneratedValues = false) { (site, reached) ->
+            this[SiteVisits.activityUri] = track.activity
+            this[SiteVisits.siteUri] = site[Sites.uri]
+            this[SiteVisits.trackUri] = trackUri
+            this[SiteVisits.authorDid] = track.author.value
+            this[SiteVisits.startedOn] = day
+            this[SiteVisits.reachedS] = reached
+            visitTiers(tiers, site[Sites.kind])(this)
         }
         promoteSites(visited.map { it.first[Sites.uri] })
     }
@@ -678,13 +675,7 @@ class SegmentMatcher(
         val kinds = track.siteKinds.filter { it in ENTRY_KINDS }
         val entry = pieces.firstOrNull { it.isNotEmpty() }?.first()?.point
         if (kinds.isEmpty() || entry == null) return null
-        return Sites.join(SiteCells, JoinType.INNER, Sites.uri, SiteCells.siteUri)
-            .select(Sites.uri, Sites.kind, Sites.latE7, Sites.lngE7, Sites.radiusM, Sites.firstIndexedAt)
-            .where {
-                (SiteCells.cell eq SegmentCells.cellOf(entry.lat, entry.lng)) and
-                    (Sites.status inList LIVE_STATUSES) and
-                    (Sites.kind inList kinds)
-            }
+        return liveSitesIn(listOf(SegmentCells.cellOf(entry.lat, entry.lng)), kinds)
             .map { it to SegmentGeometry.distanceMeters(it.siteCentre(), entry) }
             .filter { (row, distance) -> distance <= row[Sites.radiusM] }
             .minWithOrNull(compareBy({ it.second }, { it.first[Sites.firstIndexedAt] }, { it.first[Sites.uri] }))
@@ -699,10 +690,7 @@ class SegmentMatcher(
         val kinds = track.siteKinds.filter { it in APPROACH_KINDS }
         val start = pieces.firstOrNull { it.isNotEmpty() }?.first()?.t
         if (kinds.isEmpty() || cells.isEmpty() || start == null) return emptyList()
-        return Sites.join(SiteCells, JoinType.INNER, Sites.uri, SiteCells.siteUri)
-            .select(Sites.uri, Sites.kind, Sites.latE7, Sites.lngE7, Sites.radiusM, Sites.firstIndexedAt)
-            .where { (SiteCells.cell inList cells) and (Sites.status inList LIVE_STATUSES) and (Sites.kind inList kinds) }
-            .withDistinct()
+        return liveSitesIn(cells, kinds)
             .mapNotNull { row ->
                 SegmentGeometry.firstApproach(pieces, row.siteCentre(), row[Sites.radiusM].toDouble())?.let { t ->
                     row to (t - start).roundToLong().coerceAtLeast(0)
@@ -710,6 +698,14 @@ class SegmentMatcher(
             }
             .sortedWith(compareBy({ it.second }, { it.first[Sites.uri] }))
     }
+
+    /** The live sites of [kinds] with a cell among [cells], each once: their URI, kind, centre, radius and when first indexed. */
+    private fun liveSitesIn(cells: Collection<Long>, kinds: List<String>): List<ResultRow> =
+        Sites.join(SiteCells, JoinType.INNER, Sites.uri, SiteCells.siteUri)
+            .select(Sites.uri, Sites.kind, Sites.latE7, Sites.lngE7, Sites.radiusM, Sites.firstIndexedAt)
+            .where { (SiteCells.cell inList cells) and (Sites.status inList LIVE_STATUSES) and (Sites.kind inList kinds) }
+            .withDistinct()
+            .toList()
 
     /**
      * Sets a site visit's tiered columns from [activity], as written and as re-tiered: its tier (the narrowest of the activity's and its

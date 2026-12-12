@@ -15,7 +15,9 @@ import io.github.solcott.activitytracker.lexicon.app.ClubStatSport
 import io.github.solcott.activitytracker.lexicon.app.maxSpeedMmPerS
 import io.github.solcott.activitytracker.lexicon.app.of
 import java.time.LocalDate
+import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.Op
+import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greaterEq
@@ -104,28 +106,16 @@ internal fun JdbcTransaction.recomputeStatTotals(author: String, days: Set<Long>
     if (days != null && days.isEmpty()) return
     Actors.select(Actors.did).where { Actors.did eq author }.forUpdate().toList()
     val dayRows =
-        Activities.select(
-                Activities.statSport,
-                Activities.startedOn,
-                Activities.distance,
-                Activities.movingTime,
-                Activities.elapsedTime,
-                Activities.elevationGain,
-            )
+        Activities.select(listOf(Activities.statSport, Activities.startedOn) + Totals.ACTIVITY_COLUMNS)
             .where { (Activities.authorDid eq author) and countsInStats() }
             .apply { if (days != null) andWhere { Activities.startedOn inList days } }
             .groupBy({
                 checkNotNull(it[Activities.statSport]) { STAT_SPORT_REQUIRED } to
                     checkNotNull(it[Activities.startedOn]) { STARTED_ON_REQUIRED }
             }) {
-                Totals(
-                    distance = it[Activities.distance] ?: 0,
-                    movingTime = it[Activities.movingTime] ?: it[Activities.elapsedTime] ?: 0,
-                    elevationGain = it[Activities.elevationGain] ?: 0,
-                    count = 1,
-                )
+                Totals.ofActivity(it)
             }
-            .mapValues { (_, totals) -> totals.reduce(Totals::plus) }
+            .mapValues { (_, totals) -> totals.sum() }
     AthleteDayTotals.deleteWhere { (did eq author) and (if (days != null) day inList days else Op.TRUE) }
     AthleteDayTotals.batchInsert(dayRows.entries) { (key, totals) ->
         this[AthleteDayTotals.did] = author
@@ -147,15 +137,8 @@ private fun JdbcTransaction.recomputeMonths(author: String, months: Set<Long>?) 
     val monthRows =
         AthleteDayTotals.selectAll()
             .where { (AthleteDayTotals.did eq author) and inMonths }
-            .groupBy({ it[AthleteDayTotals.sport] to monthOf(it[AthleteDayTotals.day]) }) {
-                Totals(
-                    it[AthleteDayTotals.distance],
-                    it[AthleteDayTotals.movingTime],
-                    it[AthleteDayTotals.elevationGain],
-                    it[AthleteDayTotals.count],
-                )
-            }
-            .mapValues { (_, totals) -> totals.reduce(Totals::plus) }
+            .groupBy({ it[AthleteDayTotals.sport] to monthOf(it[AthleteDayTotals.day]) }) { Totals.ofDayRow(it) }
+            .mapValues { (_, totals) -> totals.sum() }
     AthleteMonthTotals.deleteWhere { (did eq author) and (if (months != null) month inList months else Op.TRUE) }
     AthleteMonthTotals.batchInsert(monthRows.entries) { (key, totals) ->
         this[AthleteMonthTotals.did] = author
@@ -181,8 +164,45 @@ internal data class Totals(val distance: Long, val movingTime: Long, val elevati
 
     companion object {
         val ZERO = Totals(0, 0, 0, 0)
+
+        /** The [Activities] columns [ofActivity] reads. */
+        val ACTIVITY_COLUMNS: List<Column<*>> =
+            listOf(Activities.distance, Activities.movingTime, Activities.elapsedTime, Activities.elevationGain)
+
+        /**
+         * One activity's totals from its [Activities] row (read with [ACTIVITY_COLUMNS]): its time is its moving time, or else its elapsed
+         * time, the one fallback both indexing and the take-down subtraction use.
+         */
+        fun ofActivity(row: ResultRow): Totals =
+            Totals(
+                distance = row[Activities.distance] ?: 0,
+                movingTime = row[Activities.movingTime] ?: row[Activities.elapsedTime] ?: 0,
+                elevationGain = row[Activities.elevationGain] ?: 0,
+                count = 1,
+            )
+
+        /** An [AthleteDayTotals] row's totals. */
+        fun ofDayRow(row: ResultRow): Totals =
+            Totals(
+                row[AthleteDayTotals.distance],
+                row[AthleteDayTotals.movingTime],
+                row[AthleteDayTotals.elevationGain],
+                row[AthleteDayTotals.count],
+            )
+
+        /** An [AthleteMonthTotals] row's totals. */
+        fun ofMonthRow(row: ResultRow): Totals =
+            Totals(
+                row[AthleteMonthTotals.distance],
+                row[AthleteMonthTotals.movingTime],
+                row[AthleteMonthTotals.elevationGain],
+                row[AthleteMonthTotals.count],
+            )
     }
 }
+
+/** These totals added up ([Totals.ZERO] when there are none). */
+internal fun Iterable<Totals>.sum(): Totals = fold(Totals.ZERO, Totals::plus)
 
 /**
  * Builds stats totals once for activities indexed before club stats (V87): gives every row its club sport, then each athlete not yet built

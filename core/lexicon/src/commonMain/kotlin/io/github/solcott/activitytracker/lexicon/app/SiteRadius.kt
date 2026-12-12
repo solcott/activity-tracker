@@ -41,6 +41,13 @@ fun SiteKind.sportOf(kind: String?): String? =
         else -> null
     }
 
+/** The lowest elevation a site may carry, in whole metres: [SiteRecord.elevation]'s minimum, which no generated constant states. */
+const val SITE_MIN_ELEVATION: Int = -500
+
+/** Every elevation a site may carry, in whole metres (sites/summits): what the importer keeps, the AppView indexes and the apps show. */
+val SiteRecord.Companion.ELEVATIONS: IntRange
+    get() = SITE_MIN_ELEVATION..SiteRecord.MAX_ELEVATION
+
 /** Whether a site of [kind] carries an elevation the apps show (sites/summits): a summit or pass. */
 fun SiteKind.showsElevation(kind: String?): Boolean = kind == SiteKind.SUMMIT || kind == SiteKind.PASS
 

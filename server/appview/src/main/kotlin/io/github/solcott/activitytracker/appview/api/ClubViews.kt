@@ -368,7 +368,7 @@ class ClubViews(
      */
     private fun JdbcTransaction.stewardshipShown(club: String, roles: List<String>): ClubStewardshipView? {
         val view = stewards?.run { stewardshipViewOf(club) } ?: return null
-        return if (roles.any { it == ClubRole.OWNER || it == ClubRole.ADMIN }) {
+        return if (ownsOrAdmins(roles)) {
             view
         } else {
             view
@@ -725,17 +725,24 @@ internal data class EventReader(val club: ResultRow, val audience: EventAudience
 internal fun isPublicClub(row: ResultRow): Boolean = row[Clubs.metaPublic] && !row[Clubs.unlisted]
 
 /**
- * [club] as [viewer] may see its events: not found as the club's own queries say it, else `NotAllowed` when [eventAudience] refuses them,
- * or when [membersOnly] and they're no confirmed member.
+ * [club] as [viewer] may see its events, and what reads as they do (its goals): [notFound] when it's hidden from them (by default not found
+ * as the club's own queries say it), else `NotAllowed` with [refusal] when [eventAudience] refuses them, or when [membersOnly] and they're
+ * no confirmed member.
  */
-internal fun JdbcTransaction.requireEventReader(club: String, viewer: Did?, membersOnly: Boolean = false): EventReader {
-    val row = shownClubRow(club, viewer) ?: throw clubNotFound(club)
+internal fun JdbcTransaction.requireEventReader(
+    club: String,
+    viewer: Did?,
+    membersOnly: Boolean = false,
+    refusal: String = "This club's events aren't shown to you",
+    notFound: () -> Nothing = { throw clubNotFound(club) },
+): EventReader {
+    val row = shownClubRow(club, viewer) ?: notFound()
     val audience = eventAudience(row, viewer)?.takeIf { !membersOnly || it == EventAudience.MEMBERS }
-    return EventReader(
-        row,
-        audience ?: notAllowed("This club's events aren't shown to you"),
-    )
+    return EventReader(row, audience ?: notAllowed(refusal))
 }
+
+/** Whether [roles] own or administer a club: the roles that write its profile, stewardship application and goals. */
+internal fun ownsOrAdmins(roles: Collection<String>): Boolean = ClubRole.runs(roles)
 
 /** [viewer]'s roles in [club] while they're a confirmed member; empty otherwise. */
 internal fun JdbcTransaction.confirmedRolesOf(club: String, viewer: Did): List<String> =

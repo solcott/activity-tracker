@@ -1,8 +1,10 @@
 package io.github.solcott.activitytracker.lexicon.app
 
+import io.github.solcott.activitytracker.lexicon.textFits
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
+import kotlinx.datetime.daysUntil
 
 /*
  * Clubs (`app.activitytracker.club.*`), built on Atmosphere Groups (`lexicon.atgrp`): a club's name, description, avatar, website and
@@ -43,6 +45,12 @@ object ClubRole {
      */
     const val STEWARD = "steward"
 
+    /** The roles that run a club: write its profile, stewardship application and goals, and its spaces' policies. */
+    val RUNNERS: Set<String> = setOf(OWNER, ADMIN)
+
+    /** Whether [roles] hold a role that runs the club ([RUNNERS]). */
+    fun runs(roles: Collection<String>): Boolean = roles.any(RUNNERS::contains)
+
     /** The roles that may post a steward club's trail updates. */
     val TRAIL_POSTERS: Set<String> = setOf(OWNER, ADMIN, STEWARD)
 
@@ -70,7 +78,7 @@ val ClubViewBasic.canPostTrailUpdates: Boolean
 
 /** Whether the viewer owns or administers this club, the roles that write its profile and stewardship application. */
 val ClubViewBasic.viewerOwnsOrAdmins: Boolean
-    get() = viewer?.roles.orEmpty().any { it == ClubRole.OWNER || it == ClubRole.ADMIN }
+    get() = ClubRole.runs(viewer?.roles.orEmpty())
 
 /** The fewest sports a club names. */
 val ClubProfileRecord.Companion.MIN_SPORTS: Int
@@ -129,3 +137,34 @@ const val CLUB_GOAL_MAX_DAYS: Int = 366
 /** Whether [measure] can count [sport]: "other" has no distance or climbing, so only time and activities count for it. */
 fun clubGoalMeasureFits(measure: String, sport: String?): Boolean =
     sport != ClubStatSport.OTHER || measure == ClubGoalMeasure.MOVING_TIME || measure == ClubGoalMeasure.COUNT
+
+/**
+ * Whether [this] is a club goal readers take (goals/club-goals): a name that isn't blank and fits, a known measure that fits its sport, a
+ * club sport or none, a positive target, and dates that parse, run forward and span fewer than [CLUB_GOAL_MAX_DAYS]. The AppView drops one
+ * that isn't, and the form refuses it.
+ */
+val ClubGoalRecord.isWithinLimits: Boolean
+    get() {
+        val first = goalDate(start) ?: return false
+        val last = goalDate(end) ?: return false
+        return name.isNotBlank() &&
+            textFits(name, ClubGoalRecord.MAX_NAME_LENGTH, ClubGoalRecord.MAX_NAME_GRAPHEMES) &&
+            measure in ClubGoalMeasure.all &&
+            (sport == null || sport in ClubStatSport.all) &&
+            target > 0 &&
+            last >= first &&
+            first.daysUntil(last) < CLUB_GOAL_MAX_DAYS &&
+            clubGoalMeasureFits(measure, sport)
+    }
+
+/** Whether a club goal of [status] is still open: upcoming or in progress, so members may join it and its runners change or end it. */
+fun ClubGoalStatus.isOpen(status: String?): Boolean = status == IN_PROGRESS || status == UPCOMING
+
+/** [this] entry's figure for a club goal measure or club rank (their values are the same): distance unless it's another known one. */
+fun ClubLeaderEntry.figureOf(measure: String): Long =
+    when (measure) {
+        ClubGoalMeasure.MOVING_TIME -> movingTime
+        ClubGoalMeasure.ELEVATION_GAIN -> elevationGain
+        ClubGoalMeasure.COUNT -> count.toLong()
+        else -> distance
+    }

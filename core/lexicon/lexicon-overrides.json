@@ -478,6 +478,14 @@
         }
       }
     },
+    "app.activitytracker.club.getClubSpanTotals": {
+      "fields": {
+        "params.sport": {
+          "constants": "ClubStatSport",
+          "reason": "The club sports, shared with its stats, board and goals."
+        }
+      }
+    },
     "app.activitytracker.club.getClubStats": {
       "fields": {
         "params.period": {

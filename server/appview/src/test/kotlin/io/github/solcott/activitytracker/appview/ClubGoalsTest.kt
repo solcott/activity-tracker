@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.appview
 
+import io.github.solcott.activitytracker.appview.api.LabelValues
 import io.github.solcott.activitytracker.appview.index.deleteClubGoal
 import io.github.solcott.activitytracker.appview.index.upsertClubGoal
 import io.github.solcott.activitytracker.lexicon.Did
@@ -9,6 +10,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubGoalState
 import io.github.solcott.activitytracker.lexicon.app.ClubGoalStatus
 import io.github.solcott.activitytracker.lexicon.app.GetClubGoal
 import io.github.solcott.activitytracker.lexicon.app.GetClubGoals
+import io.github.solcott.activitytracker.lexicon.app.GetClubSpanTotals
 import io.github.solcott.activitytracker.lexicon.app.GetGoal
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.ktor.client.HttpClient
@@ -169,6 +171,24 @@ class ClubGoalsTest : ClubFixture() {
     }
 
     @Test
+    fun aPassedSpanKeepsItsDaysAndTargetThroughARewrite() = testApplication {
+        startGoals()
+        listOf(alice, bob).forEach(::profile)
+        ridersClub()
+        clubGoal(rkey = "3kgsep1", start = "2026-09-01", end = "2026-09-30", target = 100_000)
+        run(alice, "3ka1", day = 20, km = 40, month = 9)
+        run(alice, "3ka2", day = 10, km = 70)
+        // Missed in September; moving its end into October and lowering its target doesn't make it met.
+        clubGoal(rkey = "3kgsep1", start = "2026-09-01", end = "2026-10-31", target = 50_000)
+
+        val goal = client.goals(alice).goals.single { it.uri.rkey == "3kgsep1" }
+        assertEquals(ClubGoalStatus.MISSED, goal.status)
+        assertEquals("2026-09-30", goal.period.end)
+        assertEquals(100_000, goal.period.target)
+        assertEquals(40_000, goal.period.value)
+    }
+
+    @Test
     fun aNonMemberOfAPublicClubIsServedTheGoalAndTotalOnly() = testApplication {
         startGoals()
         listOf(alice, bob, carol).forEach(::profile)
@@ -234,6 +254,30 @@ class ClubGoalsTest : ClubFixture() {
         assertEquals("at://$alice/${Nsid.GOAL_GOAL}/3kjoin", view.viewer!!.joinedGoal?.value)
         assertEquals(true, view.viewer!!.canManage)
         assertEquals(false, client.goal(bob).goal.viewer!!.canManage)
+
+        // A joined goal taken down counts for no one.
+        label("at://$bob/${Nsid.GOAL_GOAL}/3kjoin", LabelValues.TAKEDOWN)
+        assertEquals(1, client.goal(alice).goal.joined)
+    }
+
+    @Test
+    fun theRidersPageHoldsFiftyByDefaultAsTheLexiconSays() = testApplication {
+        startGoals()
+        val riders = (1..31).map { "did:plc:rider$it" }
+        (listOf(alice) + riders).forEach(::profile)
+        club(
+            CLUB,
+            "Lone Peak Riders",
+            sports = listOf("run"),
+            memberships = mapOf(alice to listOf("owner", "member")) + riders.associateWith { listOf("member") },
+        )
+        clubGoal()
+        riders.forEachIndexed { i, rider -> run(rider, "3kr$i", day = 13, km = 1) }
+
+        // More than Paging's general default of 30, all on the first page.
+        val page = client.goal(alice)
+        assertEquals(31, page.riders.size)
+        assertNull(page.cursor)
     }
 
     @Test
@@ -282,17 +326,104 @@ class ClubGoalsTest : ClubFixture() {
     @Test
     fun aJoinedGoalOutsideTheClubIsNotMemberOrHidden() = testApplication {
         startGoals()
-        listOf(alice, bob, carol).forEach(::profile)
+        listOf(alice, bob, carol, dave).forEach(::profile)
         ridersClub(metaPublic = false)
         clubGoal()
         // Carol joined it once but isn't a member (she left).
         join(carol, tier = Visibility.PUBLIC)
-        assertEquals(ClubGoalState.NOT_MEMBER, client.ownGoal(carol, "at://$carol/${Nsid.GOAL_GOAL}/3kjoin").goal.clubGoalState)
+        val carols = "at://$carol/${Nsid.GOAL_GOAL}/3kjoin"
+        assertEquals(ClubGoalState.NOT_MEMBER, client.ownGoal(carol, carols).goal.clubGoalState)
+        // Only she is told she left: a member sees it hidden, and so does dave, as he would a member's, learning nothing of who's in.
+        assertEquals(ClubGoalState.HIDDEN, client.ownGoal(bob, carols).goal.clubGoalState)
+        assertEquals(ClubGoalState.HIDDEN, client.ownGoal(dave, carols).goal.clubGoalState)
         // Alice's public joined goal, seen by carol, who may not read a members-only club's goals.
         join(alice, tier = Visibility.PUBLIC)
         val seen = client.ownGoal(carol, "at://$alice/${Nsid.GOAL_GOAL}/3kjoin").goal
         assertEquals(ClubGoalState.HIDDEN, seen.clubGoalState)
         assertNull(seen.clubGoal)
+    }
+
+    private suspend fun HttpClient.spans(viewer: String, start: String, end: String, sport: String? = "run"): GetClubSpanTotals.Output =
+        decode(
+            query(Nsid.CLUB_GET_CLUB_SPAN_TOTALS, spansQuery(start, end, sport), viewer).bodyAsText(),
+            GetClubSpanTotals.Output.serializer(),
+        )
+
+    private fun spansQuery(start: String, end: String, sport: String? = "run") =
+        "club=$CLUB&start=$start&end=$end&today=2026-10-14" + sport?.let { "&sport=$it" }.orEmpty()
+
+    @Test
+    fun theTwoSpansBeforeAGoalCountAsTheStatsDo() = testApplication {
+        startGoals()
+        listOf(alice, bob, carol).forEach(::profile)
+        ridersClub()
+        // October's 31 days: the recent span is Aug 31 to Sep 30, the earlier one Jul 31 to Aug 30.
+        run(alice, "3ka1", day = 20, km = 10, month = 9)
+        run(bob, "3kb1", day = 1, km = 5, month = 9, tier = AthleteSpace.FOLLOWERS)
+        // Only me never counts.
+        run(alice, "3ka2", day = 25, km = 50, month = 9, tier = AthleteSpace.SELF)
+        run(alice, "3ka3", day = 15, km = 7, month = 8)
+        // Before both spans, and inside the goal's own span.
+        run(bob, "3kb2", day = 30, km = 3, month = 7)
+        run(bob, "3kb3", day = 2, km = 9)
+
+        val spans = client.spans(alice, "2026-10-01", "2026-10-31")
+        assertEquals(31, spans.days)
+        assertEquals(15_000, spans.recent.distance)
+        assertEquals(2, spans.recent.members)
+        assertEquals(2, spans.recent.count)
+        assertEquals(7_000, spans.earlier.distance)
+        assertEquals(1, spans.earlier.members)
+
+        // A viewer who blocked bob is served the totals less his.
+        block(alice, bob)
+        assertEquals(10_000, client.spans(alice, "2026-10-01", "2026-10-31").recent.distance)
+    }
+
+    @Test
+    fun anUpcomingGoalsSpansEndYesterday() = testApplication {
+        startGoals()
+        listOf(alice, bob).forEach(::profile)
+        ridersClub(sports = listOf("run", "ride"))
+        // November's 30 days from October 14: the recent span is Sep 14 to Oct 13, never today or later.
+        run(alice, "3ka1", day = 13, km = 4)
+        run(alice, "3ka2", day = 14, km = 40)
+        run(bob, "3kb1", day = 14, km = 6, month = 9, sport = "ride")
+        run(bob, "3kb2", day = 13, km = 2, month = 9)
+        val runs = client.spans(alice, "2026-11-01", "2026-11-30")
+        assertEquals(4_000, runs.recent.distance)
+        assertEquals(2_000, runs.earlier.distance)
+        // Every club sport counts ride too.
+        val every = client.spans(alice, "2026-11-01", "2026-11-30", sport = null)
+        assertEquals(10_000, every.recent.distance)
+    }
+
+    @Test
+    fun theSpansAreServedToMembersOnlyAndBounded() = testApplication {
+        startGoals()
+        listOf(alice, bob, carol).forEach(::profile)
+        ridersClub()
+        // A Public club's goals reach carol, but not its stats.
+        val october = spansQuery("2026-10-01", "2026-10-31")
+        assertEquals(HttpStatusCode.Forbidden, client.query(Nsid.CLUB_GET_CLUB_SPAN_TOTALS, october, carol).status)
+        assertEquals(HttpStatusCode.OK, client.query(Nsid.CLUB_GET_CLUB_SPAN_TOTALS, october, bob).status)
+        listOf(
+                spansQuery("2026-10-31", "2026-10-01"),
+                spansQuery("2026-01-01", "2027-01-02"),
+                spansQuery("2026-10-01", "October"),
+                spansQuery("2026-10-01", "2026-10-31", sport = "yoga"),
+            )
+            .forEach { assertEquals(HttpStatusCode.BadRequest, client.query(Nsid.CLUB_GET_CLUB_SPAN_TOTALS, it, alice).status, it) }
+        assertEquals(366, client.spans(alice, "2026-01-01", "2027-01-01").days)
+    }
+
+    @Test
+    fun aClubReadOnlyInPartServesNoSpans() = testApplication {
+        startGoals()
+        listOf(alice, bob).forEach(::profile)
+        ridersClub(membersSynced = false)
+        val october = spansQuery("2026-10-01", "2026-10-31")
+        assertEquals(HttpStatusCode.Forbidden, client.query(Nsid.CLUB_GET_CLUB_SPAN_TOTALS, october, bob).status)
     }
 
     private companion object {

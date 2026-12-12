@@ -9,7 +9,8 @@ object SegmentSport {
     /** An activity type's [group], and whether it's an e-bike ride (marked on its efforts). */
     data class Grouped(val group: String, val eBike: Boolean = false)
 
-    private val INDOOR = setOf(SubSport.INDOOR, SubSport.VIRTUAL, SubSport.TREADMILL, SubSport.INDOOR_TRACK)
+    /** Sub-sports that go nowhere: no segment, site or summit is matched from them. */
+    val INDOOR: Set<String> = setOf(SubSport.INDOOR, SubSport.VIRTUAL, SubSport.TREADMILL, SubSport.INDOOR_TRACK)
     private val E_BIKE = setOf(SubSport.E_BIKE, SubSport.E_MOUNTAIN)
 
     private val GROUPS =
