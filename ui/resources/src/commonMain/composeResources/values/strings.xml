@@ -4847,23 +4847,6 @@
     <string name="your_week_spoken_range">%1$s to %2$s</string>
     <string name="your_week_spoken_active">Active %1$s.</string>
     <string name="your_week_spoken_and">%1$s and %2$s</string>
-    <string name="your_week_spoken_hours_minutes">%1$s %2$s</string>
-    <plurals name="your_week_spoken_hours">
-        <item quantity="one">%1$d hour</item>
-        <item quantity="other">%1$d hours</item>
-    </plurals>
-    <plurals name="your_week_spoken_minutes">
-        <item quantity="one">%1$d minute</item>
-        <item quantity="other">%1$d minutes</item>
-    </plurals>
-    <plurals name="your_week_spoken_miles">
-        <item quantity="one">%1$s mile</item>
-        <item quantity="other">%1$s miles</item>
-    </plurals>
-    <plurals name="your_week_spoken_kilometers">
-        <item quantity="one">%1$s kilometer</item>
-        <item quantity="other">%1$s kilometers</item>
-    </plurals>
     <plurals name="your_week_spoken_activities">
         <item quantity="one">%1$d activity</item>
         <item quantity="other">%1$d activities</item>
@@ -4871,4 +4854,31 @@
     <!-- The shell's Add (ui/app-shell): its close button while its choices are open, and desktop's split button's arrow. -->
     <string name="shell_add_close">Close</string>
     <string name="shell_add_more">More ways to add</string>
+    <!-- A length of time and a distance as a screen reader says them (StatText.spokenDuration, spokenDistance): "24 minutes 31 seconds". -->
+    <string name="stat_spoken_pair">%1$s %2$s</string>
+    <plurals name="stat_spoken_hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+    <plurals name="stat_spoken_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <plurals name="stat_spoken_seconds">
+        <item quantity="one">%1$d second</item>
+        <item quantity="other">%1$d seconds</item>
+    </plurals>
+    <plurals name="stat_spoken_miles">
+        <item quantity="one">%1$s mile</item>
+        <item quantity="other">%1$s miles</item>
+    </plurals>
+    <plurals name="stat_spoken_kilometers">
+        <item quantity="one">%1$s kilometer</item>
+        <item quantity="other">%1$s kilometers</item>
+    </plurals>
+    <!-- The recording as the iOS tab bar's accessory (ui/app-shell): what a screen reader reads for it, the sport (or "activity" with none), the time and the distance. -->
+    <string name="recording_pill_spoken">Recording %1$s, %2$s, %3$s</string>
+    <string name="recording_pill_spoken_paused">Recording %1$s, paused, %2$s, %3$s</string>
+    <string name="recording_pill_activity">activity</string>
+    <string name="recording_pill_open">Opens Record</string>
 </resources>

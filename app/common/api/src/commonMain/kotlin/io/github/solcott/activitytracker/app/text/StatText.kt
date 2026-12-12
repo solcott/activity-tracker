@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.data.units.formatClock
 import io.github.solcott.activitytracker.data.units.formatDecimal
 import io.github.solcott.activitytracker.data.units.formatWhole
 import kotlin.math.roundToLong
+import kotlinx.collections.immutable.persistentListOf
 
 /** Below this, pace is noise from GPS jitter. */
 private const val MIN_PACE_DISTANCE_M = 10
@@ -30,6 +31,8 @@ object StatText {
     private const val WEIGHT_DECIMALS = 1
     private const val DEPTH_DECIMALS = 1
     private const val TEMPERATURE_DECIMALS = 1
+    private const val SECONDS_PER_HOUR = 3600L
+    private const val SECONDS_PER_MINUTE = 60L
 
     /** What a stat with no value shows. */
     val missing: AppText = AppText.named("value_missing")
@@ -45,6 +48,34 @@ object StatText {
 
     /** A length of time as `m:ss`, or `h:mm:ss` from an hour up. Never grouped: a duration is not a quantity (ui/number-format). */
     fun duration(seconds: Long): String = formatClock(seconds)
+
+    /**
+     * A length of time as a screen reader says it, leaving out parts that are zero: "1 hour 10 minutes", "24 minutes 31 seconds", "0
+     * minutes" for none.
+     */
+    fun spokenDuration(seconds: Long): AppText {
+        val whole = seconds.coerceAtLeast(0)
+        val parts =
+            listOfNotNull(
+                AppText.countOrNull("stat_spoken_hours", (whole / SECONDS_PER_HOUR).toInt()),
+                AppText.countOrNull("stat_spoken_minutes", (whole % SECONDS_PER_HOUR / SECONDS_PER_MINUTE).toInt()),
+                AppText.countOrNull("stat_spoken_seconds", (whole % SECONDS_PER_MINUTE).toInt()),
+            )
+        return parts.reduceOrNull { spoken, next -> AppText.named("stat_spoken_pair", spoken, next) }
+            ?: AppText.count("stat_spoken_minutes", 0)
+    }
+
+    /** A distance to [decimals] places as a screen reader says it, in the athlete's units: "3.2 miles", "1 kilometer". */
+    fun spokenDistance(meters: Double, units: UnitSystem, decimals: Int): AppText {
+        val value = UnitConversions.toDistanceUnit(meters, units)
+        val text = formatDecimal(value, decimals, trimZeros = true)
+        val name =
+            when (units) {
+                UnitSystem.Metric -> "stat_spoken_kilometers"
+                UnitSystem.Imperial -> "stat_spoken_miles"
+            }
+        return AppText.Plural(name, if (text == "1") 1 else 2, persistentListOf(AppText.written(text)))
+    }
 
     /** Minutes per kilometer, or per mile. */
     fun pace(meters: Double?, seconds: Long?, units: UnitSystem): AppText = PaceUnit.distance(units).averageText(meters, seconds)
