@@ -355,6 +355,14 @@ class GoalRepositoryTest {
     }
 
     @Test
+    fun aJoinedGoalIsNeverStoredPublic() = runTest {
+        serve()
+        // It names the club's goal, which may be a members-only club's, and every repo record is read by anyone.
+        assertFailsWith<IllegalArgumentException> { goals().join(clubGoal(), visibility = Visibility.PUBLIC) }
+        goals().join(clubGoal(), visibility = Visibility.FOLLOWERS)
+    }
+
+    @Test
     fun aSecondJoinIsRefusedWhileTheFirstIsQueuedOrSaved() = runTest {
         serve()
         val repository = goals()

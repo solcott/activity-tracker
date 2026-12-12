@@ -87,6 +87,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetActorGear
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivitiesByStart
 import io.github.solcott.activitytracker.lexicon.app.GetClubGoal
 import io.github.solcott.activitytracker.lexicon.app.GetClubGoals
+import io.github.solcott.activitytracker.lexicon.app.GetClubSpanTotals
 import io.github.solcott.activitytracker.lexicon.app.GetGear
 import io.github.solcott.activitytracker.lexicon.app.GetGearActivities
 import io.github.solcott.activitytracker.lexicon.app.GetGoal
@@ -310,6 +311,12 @@ class SessionTestFixture {
 
     /** The club goals the AppView serves (`club.getClubGoals` by club, `club.getClubGoal` by URI; goals/club-goals). */
     val servedClubGoals = mutableListOf<ClubGoalView>()
+
+    /** What `club.getClubSpanTotals` serves (goals/club-goals); null answers `NotAllowed`, as for a non-member. */
+    var clubSpanTotals: GetClubSpanTotals.Output? = null
+
+    /** The `club.getClubSpanTotals` requests the AppView answered, as `sport start end` (sport `-` when absent). */
+    val clubSpanRequests = mutableListOf<String>()
 
     /** Whether the AppView lists Alice in a club (`club.getClubs`), which offers Show in club feeds. */
     var inAClub = false
@@ -767,6 +774,14 @@ class SessionTestFixture {
                                 AtJson.encodeToString(GetClubGoal.Output.serializer(), GetClubGoal.Output(goal, riders = emptyList())),
                                 headers = json,
                             )
+                    }
+
+                    "/xrpc/${Nsid.CLUB_GET_CLUB_SPAN_TOTALS}" -> {
+                        val params = request.url.parameters
+                        clubSpanRequests += "${params["sport"] ?: "-"} ${params["start"]} ${params["end"]}"
+                        val output = clubSpanTotals
+                        if (output == null) respond("""{"error":"NotAllowed"}""", HttpStatusCode.Forbidden, json)
+                        else respond(AtJson.encodeToString(GetClubSpanTotals.Output.serializer(), output), headers = json)
                     }
 
                     "/xrpc/${Nsid.CLUB_GET_CALENDAR_FEED}" ->

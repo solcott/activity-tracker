@@ -18,20 +18,18 @@ import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.Tid
-import io.github.solcott.activitytracker.lexicon.app.CLUB_GOAL_MAX_DAYS
-import io.github.solcott.activitytracker.lexicon.app.ClubGoalMeasure
 import io.github.solcott.activitytracker.lexicon.app.ClubGoalRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubGoalStatus
 import io.github.solcott.activitytracker.lexicon.app.ClubGoalView
 import io.github.solcott.activitytracker.lexicon.app.ClubGoalViewerState
-import io.github.solcott.activitytracker.lexicon.app.ClubStatSport
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.activitytracker.lexicon.app.GetClubGoal
 import io.github.solcott.activitytracker.lexicon.app.GetClubGoals
+import io.github.solcott.activitytracker.lexicon.app.GetClubSpanTotals
 import io.github.solcott.activitytracker.lexicon.app.GoalOutcome
 import io.github.solcott.activitytracker.lexicon.app.GoalPeriodView
-import io.github.solcott.activitytracker.lexicon.app.clubGoalMeasureFits
-import io.github.solcott.activitytracker.lexicon.graphemeCount
+import io.github.solcott.activitytracker.lexicon.app.isWithinLimits
+import io.github.solcott.activitytracker.lexicon.app.ofClubGoal
 import io.github.solcott.dataresult.Outcome
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
@@ -46,7 +44,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.daysUntil
 import kotlinx.datetime.todayIn
 import kotlinx.serialization.Serializable
 
@@ -61,17 +58,19 @@ data class ClubGoalDraft(
 ) {
     /** Whether the draft is within the rules the AppView holds a club goal to: what the form's Save asks. */
     val isValid: Boolean
-        get() {
-            val title = name.trim()
-            return title.isNotEmpty() &&
-                graphemeCount(title) <= ClubGoalRecord.MAX_NAME_GRAPHEMES &&
-                measure in ClubGoalMeasure.all &&
-                (sport == null || sport in ClubStatSport.all) &&
-                target > 0 &&
-                end >= start &&
-                start.daysUntil(end) < CLUB_GOAL_MAX_DAYS &&
-                clubGoalMeasureFits(measure, sport)
-        }
+        get() = recordAt(Instant.fromEpochMilliseconds(0)).isWithinLimits
+
+    /** The record the draft writes, its name trimmed. */
+    fun recordAt(createdAt: Instant): ClubGoalRecord =
+        ClubGoalRecord(
+            name = name.trim(),
+            measure = measure,
+            target = target,
+            start = start.toString(),
+            end = end.toString(),
+            createdAt = createdAt,
+            sport = sport,
+        )
 }
 
 /**
@@ -180,6 +179,16 @@ class ClubGoalRepository(
     fun goalOutcome(uri: AtUri): Flow<Outcome<GetClubGoal.Output>> = outcomeFlow { goal(uri) }
 
     /**
+     * [club]'s totals over the two most recent spans as long as [start] to [end], both past (they end the day before the earlier of [start]
+     * and today), in [sport] or, null, every club sport: what the new club goal form says the club did. Served to members only.
+     */
+    suspend fun recentSpans(club: Did, sport: String?, start: LocalDate, end: LocalDate): GetClubSpanTotals.Output =
+        clients.appView.query(
+            GetClubSpanTotals.method,
+            GetClubSpanTotals.Params(club, start = start.toString(), end = end.toString(), sport = sport, today = today().toString()),
+        )
+
+    /**
      * Keeps [form] while the browser signs the athlete in as its club, so the form opens as it was when the app comes back, which on the
      * web is a new page (goals/club-goals). One per account; [takeHeldForm] hands it back once.
      */
@@ -237,7 +246,7 @@ class ClubGoalRepository(
                     end = record.end,
                     target = record.target,
                     value = 0,
-                    outcome = if (status == ClubGoalStatus.UPCOMING) GoalOutcome.UPCOMING else GoalOutcome.IN_PROGRESS,
+                    outcome = GoalOutcome.ofClubGoal(status),
                 ),
             joined = 0,
             viewer = ClubGoalViewerState(listed = false, canManage = true),
@@ -268,16 +277,7 @@ class ClubGoalRepository(
         changes.update { it + 1 }
     }
 
-    private fun recordOf(draft: ClubGoalDraft) =
-        ClubGoalRecord(
-            name = draft.name.trim(),
-            measure = draft.measure,
-            target = draft.target,
-            start = draft.start.toString(),
-            end = draft.end.toString(),
-            createdAt = clock.now(),
-            sport = draft.sport,
-        )
+    private fun recordOf(draft: ClubGoalDraft) = draft.recordAt(clock.now())
 
     private fun rkeyOf(goal: ClubGoalView): String = requireNotNull(goal.uri.rkey) { "A club goal's URI names its rkey" }
 

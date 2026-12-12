@@ -142,6 +142,8 @@ class ClubGoalRepositoryTest : ClubRepositoryFixture() {
     fun aDraftIsHeldToTheRulesTheAppViewKeeps() {
         assertTrue(december.isValid)
         assertFalse(december.copy(name = "  ").isValid)
+        // Within the graphemes but past the characters the AppView takes: a family emoji is one grapheme of 11 characters.
+        assertFalse(december.copy(name = "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67\u200D\uD83D\uDC66".repeat(100)).isValid)
         assertFalse(december.copy(target = 0).isValid)
         assertFalse(december.copy(end = LocalDate(2026, 11, 30)).isValid)
         // 366 days, start and end counted, is the most.
