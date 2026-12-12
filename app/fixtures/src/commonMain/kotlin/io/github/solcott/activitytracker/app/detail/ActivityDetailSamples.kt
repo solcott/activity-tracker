@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.app.fixtures.contentSamples
 import io.github.solcott.activitytracker.app.fixtures.fakeActivity
 import io.github.solcott.activitytracker.app.fixtures.fakeActivityRecord
 import io.github.solcott.activitytracker.app.fixtures.fakeComment
+import io.github.solcott.activitytracker.app.fixtures.fakeCrag
 import io.github.solcott.activitytracker.app.fixtures.fakeEffort
 import io.github.solcott.activitytracker.app.fixtures.fakeGroupPartner
 import io.github.solcott.activitytracker.app.fixtures.fakeProfileBasic
@@ -37,6 +38,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteReach
+import io.github.solcott.activitytracker.lexicon.app.SiteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import kotlin.time.Duration.Companion.minutes
@@ -655,6 +657,10 @@ object ActivityDetailSamples {
                 "segments" to state(page.copy(segments = nestedSegments, lifts = liftRides)),
                 // A ridge traverse (sites/summits): a summit, a pass with no elevation known, and a second summit, in the order reached.
                 "summits" to state(page.copy(activity = activity.copy(sitesReached = summitsReached), segments = persistentListOf())),
+                // A day at Left Flank (sites/crags): the Crag card with its row.
+                "crag" to state(page.copy(activity = climb.copy(site = cragVisited), segments = persistentListOf())),
+                // The same climb with its Map narrower than the viewer may see: no crag visit, so no Crag card.
+                "cragHidden" to state(page.copy(activity = climb, segments = persistentListOf())),
                 "moreCharts" to state(page.copy(page = moreChartsPage, partners = persistentListOf())),
                 "dive" to state(page.copy(page = divePage, partners = persistentListOf())),
                 "structures" to state(page.copy(page = structuresPage, partners = persistentListOf())),
@@ -671,6 +677,17 @@ object ActivityDetailSamples {
                     ),
             )
         }
+
+    /** A day of sport climbing, with no route the viewer sees. */
+    val climb: ActivityView
+        get() = fakeActivity("3kclimb", record = fakeActivityRecord(Sport.CLIMB, "Red River weekend", distance = null, polyline = null))
+
+    /** Left Flank as a climb's crag visit names it (`activityView.site`, sites/crags). */
+    val cragVisited: SiteViewBasic
+        get() =
+            fakeCrag().let {
+                SiteViewBasic(it.uri, kind = it.kind, name = it.record.name, status = it.status, climbing = it.record.climbing)
+            }
 
     /** The summits and passes a ridge traverse reached, in the order it reached them. */
     val summitsReached: List<SiteReach>
