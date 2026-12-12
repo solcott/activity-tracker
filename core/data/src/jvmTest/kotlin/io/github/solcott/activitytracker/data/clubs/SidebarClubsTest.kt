@@ -55,6 +55,7 @@ class SidebarClubsTest : ClubRepositoryFixture() {
             """{"clubs":[${basic(divers, "Salt Lake Divers")},${basic(runners, "Wasatch Trail Runners")}]}"""
     }
 
+    @Suppress("InjectDispatcher") // Waits in real time: the counts load on the AppView fake's own threads.
     private suspend fun SidebarClubs.awaitCounts(expected: Map<String, Int?>) =
         withContext(Dispatchers.Default) {
             withTimeout(10.seconds) { clubs.first { list -> list.associate { it.did to it.unread } == expected } }
