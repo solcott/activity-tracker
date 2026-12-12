@@ -23,9 +23,9 @@ internal object OsmReader {
     }
 
     /**
-     * Reads [pbf] for the dive-site pass ([diveSites]): relations [DiveSiteTags] accepts, then those ways and the relations' member ways,
-     * then the tagged nodes it accepts and the coordinates of the kept ways' nodes and the relations' member nodes. It keeps nothing of the
-     * trail network.
+     * Reads [pbf] for the site passes ([diveSites], [peaks]): relations [DiveSiteTags] accepts, then those ways and the relations' member
+     * ways, then the tagged nodes either accepts and the coordinates of the kept ways' nodes and the relations' member nodes, then, when
+     * any named saddle was kept, the `highway` ways for which of them they cross. It keeps nothing of the trail network.
      */
     fun readDiveSites(pbf: File): OsmData {
         val relations = RelationPass(DiveSiteTags::isDiveSite).also { pbf.process(it) }
@@ -34,7 +34,9 @@ internal object OsmReader {
         val ways = SiteWayPass(memberWays).also { pbf.process(it) }
         members.forEach { if (it.type == OsmMember.Type.NODE) ways.nodes.add(it.ref) }
         val nodes = SiteNodePass(NodeCoords(ways.nodes.build())).also { pbf.process(it) }
-        return OsmData(ways.kept, relations.kept, nodes.coords, relations.timestamp, nodes = nodes.kept)
+        val saddles = LongSetBuilder().apply { nodes.kept.forEach { if (PeakTags.needsHighway(it.tags)) add(it.id) } }.build()
+        val onHighway = if (saddles.isEmpty()) emptySet() else HighwayNodePass(saddles).also { pbf.process(it) }.found
+        return OsmData(ways.kept, relations.kept, nodes.coords, relations.timestamp, nodes = nodes.kept, onHighway = onHighway)
     }
 
     private val WAY = OsmMember.Type.WAY
@@ -188,7 +190,19 @@ internal object OsmReader {
 
         private fun visit(id: Long, lat: Double, lng: Double, tags: Map<String, String>) {
             if (id in coords) coords.set(id, lat, lng)
-            if (tags.isNotEmpty() && DiveSiteTags.isDiveSite(tags)) kept += OsmNode(id, tags, lat, lng)
+            if (tags.isNotEmpty() && (DiveSiteTags.isDiveSite(tags) || PeakTags.mayBePeak(tags))) kept += OsmNode(id, tags, lat, lng)
+        }
+    }
+
+    /** Finds which of the [saddles] lie on a `highway` way, which makes a named saddle a pass ([PeakTags]). */
+    private class HighwayNodePass(private val saddles: LongArray) : Pass() {
+        val found = mutableSetOf<Long>()
+
+        override fun parseWays(ways: List<Osmformat.Way>) {
+            for (way in ways) {
+                if (way.keysList.none { getStringById(it) == "highway" }) continue
+                for (ref in refs(way)) if (saddles.binarySearch(ref) >= 0) found += ref
+            }
         }
     }
 }

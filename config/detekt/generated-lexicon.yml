@@ -346,11 +346,14 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.SharedCoreDelete
       - io.github.solcott.activitytracker.lexicon.app.SharedFrom
       - io.github.solcott.activitytracker.lexicon.app.SiteKind
+      - io.github.solcott.activitytracker.lexicon.app.SiteReach
       - io.github.solcott.activitytracker.lexicon.app.SiteRecord
       - io.github.solcott.activitytracker.lexicon.app.SiteRegularEntry
       - io.github.solcott.activitytracker.lexicon.app.SiteView
       - io.github.solcott.activitytracker.lexicon.app.SiteViewBasic
       - io.github.solcott.activitytracker.lexicon.app.SiteViewerState
+      - io.github.solcott.activitytracker.lexicon.app.SiteViewerVisits
+      - io.github.solcott.activitytracker.lexicon.app.SiteVisitCounts
       - io.github.solcott.activitytracker.lexicon.app.SkiRun
       - io.github.solcott.activitytracker.lexicon.app.SourceFormat
       - io.github.solcott.activitytracker.lexicon.app.Sport

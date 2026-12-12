@@ -2,7 +2,8 @@ import SwiftUI
 
 /// A place page's sign (ui/card-pages, DESIGN.md "Place sign"), heading its map sheet edge to edge, as the shared `PlaceSignView`: a trail
 /// sign in park brown with a routed groove and the rating shapes on a cream tile, a paved sign in asphalt with white edge lines and a dashed
-/// yellow centre line between the name and the figures, or a dive sign in navy with the diver-down flag. Then the kicker, the name (the
+/// yellow centre line between the name and the figures, a dive sign in navy with the diver-down flag, or a summit or pass sign in granite
+/// with faint engraved contour rings and a tile holding the peak or saddle glyph over the elevation (sites/summits). Then the kicker, the name (the
 /// page's heading) and the status badge, "originally" its old name when renamed, and the figures as Stat Blocks, each with its detail
 /// under it. `lines` are the page's own lines under the name (the trails a segment lies on), in the sign's ink. What it says and which look is Kotlin's
 /// (`PlaceSign`).
@@ -17,6 +18,7 @@ struct PlaceSignView<Lines: View>: View {
             HStack(alignment: .center, spacing: 12) {
                 if sign.showsRatings { RatingTile(ratings: sign.shownRatings, label: sign.ratingsLabel) }
                 if sign.showsFlag { DiveFlag() }
+                if sign.showsTile { ElevationTile(sign: sign, style: style) }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(sign.kicker).font(.footnote).foregroundStyle(style.muted)
                     Text(verbatim: sign.name)
@@ -60,9 +62,11 @@ struct PlaceSignView<Lines: View>: View {
                         Spacer()
                         Rectangle().fill(style.detail).frame(height: 2).padding(.bottom, 4)
                     }
+                case .Summit, .Pass: ContourRings(colour: style.detail)
                 default: EmptyView()
                 }
             }
+            .clipped()
         }
         .overlay(alignment: .bottom) {
             if colorScheme == .dark, let edge = style.edge { Rectangle().fill(edge).frame(height: 1) }
@@ -183,5 +187,80 @@ private struct DiveFlag: View {
         .background(.white, in: RoundedRectangle(cornerRadius: 3))
         .frame(width: 64, height: 46)
         .accessibilityHidden(true)
+    }
+}
+
+/// A summit's or pass's tile, like a summit benchmark: the sign's ink holding the peak (or a pass's saddle) glyph over the elevation and
+/// its unit in the granite, read as "Elevation 3,582 m"; the glyph alone, unread (the kicker names the kind), without an elevation.
+private struct ElevationTile: View {
+    let sign: PlaceSign
+    let style: PlaceSignStyle
+
+    var body: some View {
+        let elevation = sign.elevation
+        VStack(spacing: 0) {
+            SummitGlyph(pass: sign.showsSaddle)
+                .fill(style.panel)
+                .frame(width: elevation == nil ? 31.5 : 17.5, height: elevation == nil ? 18 : 10)
+            if let elevation {
+                Text(elevation.value).font(.subheadline.weight(.bold)).monospacedDigit().lineLimit(1).padding(.top, 2)
+                Text(elevation.unit).font(.caption2).lineLimit(1)
+            }
+        }
+        .foregroundStyle(style.panel)
+        .padding(4)
+        // At least the tile's size, growing with large text rather than clipping the figure.
+        .frame(minWidth: 56, minHeight: 56)
+        .background(style.ink, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(elevation.map { Text($0.spoken) } ?? Text(verbatim: ""))
+        .accessibilityHidden(elevation == nil)
+    }
+}
+
+/// The summit sign's engraved contour rings: concentric ellipses around a point beyond its bottom right corner, as a topographic map's
+/// contours ring a summit, faint enough to read as texture in the granite.
+private struct ContourRings: View {
+    let colour: Color
+
+    var body: some View {
+        Canvas { context, size in
+            let centre = CGPoint(x: size.width * 0.85, y: size.height * 1.2)
+            let farthest = (max(centre.x, size.width - centre.x) + centre.y) * 1.5
+            var radius: CGFloat = 15
+            while radius < farthest {
+                let ry = radius * 0.7
+                context.stroke(
+                    Path(ellipseIn: CGRect(x: centre.x - radius, y: centre.y - ry, width: radius * 2, height: ry * 2)),
+                    with: .color(colour), lineWidth: 1)
+                radius += 15
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// The peak glyph (a main summit with a lower shoulder to its right) or, for a pass, the saddle (two rises with the dip between them), on a
+/// flat base, as the shared sign draws them.
+nonisolated struct SummitGlyph: Shape {
+    let pass: Bool
+
+    func path(in rect: CGRect) -> Path {
+        let w = rect.width
+        let h = rect.height
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX, y: rect.maxY))
+        if pass {
+            path.addLine(to: CGPoint(x: rect.minX + w * 0.22, y: rect.minY))
+            path.addQuadCurve(
+                to: CGPoint(x: rect.minX + w * 0.78, y: rect.minY), control: CGPoint(x: rect.midX, y: rect.minY + h * 1.1))
+        } else {
+            path.addLine(to: CGPoint(x: rect.minX + w * 6 / 14, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.minX + w * 9 / 14, y: rect.minY + h * 0.5))
+            path.addLine(to: CGPoint(x: rect.minX + w * 10.5 / 14, y: rect.minY + h * 2.5 / 8))
+        }
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        path.closeSubpath()
+        return path
     }
 }

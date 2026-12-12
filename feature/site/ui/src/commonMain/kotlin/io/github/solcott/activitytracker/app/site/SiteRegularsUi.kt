@@ -70,7 +70,7 @@ private fun RegularRow(state: SiteRegularsState, entry: SiteRegularEntry, onClic
         accented = state.accents(entry),
         entry.athlete,
         detail = SiteRegularsTexts.reached(entry).string(),
-        value = SiteRegularsTexts.visits(entry).string(),
+        value = state.visits(entry).string(),
         onClick = onClick,
         own = state.isOwn(entry),
     )

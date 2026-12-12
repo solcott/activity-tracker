@@ -430,4 +430,21 @@ class SegmentGeometryTest {
         val open = assertNotNull(openOver(loop, piece))
         assertNear(350.0, open.alongMeters, 15.0)
     }
+
+    @Test
+    fun firstApproachMeasuresToTheLineBetweenSamplesAndTakesTheFirstTime() {
+        fun timed(east: Double, north: Double, t: Double) = at(east, north).let { TimedPoint(it.lat, it.lng, t) }
+        val summit = at(12.0, 0.0)
+        // Samples 45 m either side, on a line 12 m from the summit: reached halfway, at 50 s.
+        val sparse = listOf(listOf(timed(0.0, -45.0, 0.0), timed(0.0, 45.0, 100.0)))
+        assertEquals(50.0, SegmentGeometry.firstApproach(sparse, summit, 30.0)!!, 0.5)
+        assertNull(SegmentGeometry.firstApproach(sparse, summit, 10.0), "12 m away is outside 10 m")
+        // Up, back down past it: the first time counts.
+        val outAndBack = listOf(listOf(timed(0.0, -100.0, 0.0), timed(0.0, 0.0, 100.0), timed(0.0, -100.0, 200.0)))
+        assertEquals(100.0, SegmentGeometry.firstApproach(outAndBack, summit, 30.0)!!, 0.5)
+        // A later piece, and a piece of one fix.
+        val laterPiece = listOf(listOf(timed(500.0, 0.0, 0.0)), listOf(timed(10.0, 0.0, 400.0)))
+        assertEquals(400.0, SegmentGeometry.firstApproach(laterPiece, summit, 30.0))
+        assertNull(SegmentGeometry.firstApproach(listOf(listOf(timed(0.0, 60.0, 0.0), timed(0.0, 200.0, 10.0))), summit, 30.0))
+    }
 }

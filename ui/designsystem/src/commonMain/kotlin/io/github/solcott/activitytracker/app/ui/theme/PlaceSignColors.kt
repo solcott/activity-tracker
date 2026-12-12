@@ -42,6 +42,19 @@ class PlaceSignColors private constructor(val panel: Color, val ink: Color, val 
                 edge = Color(0x33FFFFFF),
             )
 
+        /**
+         * Granite with near-white lettering and faint engraved contour rings: a summit or pass (sites/summits). Its tile is [ink] holding
+         * the glyph and elevation in [panel].
+         */
+        val Summit: PlaceSignColors =
+            PlaceSignColors(
+                panel = Color(0xFF3D4148),
+                ink = Color(0xFFF4F4F2),
+                muted = Color(0xFFC4C8CE),
+                detail = Color(0x14FFFFFF),
+                edge = Color(0x33FFFFFF),
+            )
+
         /** The paved sign's centre line. */
         val CentreLine: Color = Color(0xFFF2C200)
 

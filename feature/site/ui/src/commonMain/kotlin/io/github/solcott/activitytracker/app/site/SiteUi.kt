@@ -76,13 +76,16 @@ import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteConditions
 import io.github.solcott.activitytracker.lexicon.app.SiteView
+import io.github.solcott.activitytracker.lexicon.app.SiteViewerVisits
 import io.github.solcott.activitytracker.lexicon.app.currentName
 import kotlinx.collections.immutable.toImmutableList
 
 /**
  * A dive site (DESIGN.md "Place page", ui/card-pages): its area on a map with a sheet over it, headed by the dive sign ("Dive site", its
  * name and status, Deepest, Dives and Water), then a Conditions card, photos from its dives, for an active site Top regular and Your dives
- * side by side, one card of strips (Names, About) that open in place one at a time, and the dives at it the viewer may see. On a phone the
+ * side by side, one card of strips (Names, About) that open in place one at a time, and the dives at it the viewer may see. A summit or
+ * pass (sites/summits) is headed by the granite sign with its elevation tile and its Visits, This year and Athletes, and leads with Your
+ * summits (the viewer's own times, first and latest) in place of Conditions, its board cards and visits worded for the kind. On a phone the
  * sheet drags between three heights; on a wide window it is a pane beside the map. The bar holds back alone: the sign names it.
  */
 @CircuitInject(SiteScreen::class, SessionScope::class)
@@ -153,7 +156,11 @@ private fun SheetList(
     ) {
         item { RefreshStatus(state.content, UiError.Kind.LoadDiveSite, onRetry) }
         // The middle sheet shows the sign and this card (ui/card-pages).
-        item { ConditionsCard(state, Modifier.mapSheetLead()) }
+        if (state.isSummitOrPass) {
+            state.yourVisits?.let { visits -> item { YourVisitsCard(state, visits, Modifier.mapSheetLead()) } }
+        } else {
+            item { ConditionsCard(state, Modifier.mapSheetLead()) }
+        }
         if (state.photos.isNotEmpty()) item { Photos(state) }
         state.regulars?.let { regulars ->
             item {
@@ -187,6 +194,25 @@ private fun ConditionsCard(state: SiteState, modifier: Modifier = Modifier) {
                     figures.forEach { AppStat(it.value.string(), it.label.string(), Modifier.weight(1f)) }
                 }
                 ConditionsDetail(conditions)
+            }
+        }
+    }
+}
+
+/**
+ * The viewer's own log at a summit or pass (sites/summits): how many times, the first and the latest as Stat Blocks in thirds, and their
+ * first this year under them when they have been this year.
+ */
+@Composable
+private fun YourVisitsCard(state: SiteState, visits: SiteViewerVisits, modifier: Modifier = Modifier) {
+    AppCard(modifier.fillMaxWidth().testTag(SiteTags.YOUR_VISITS)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(SitePageTexts.yourVisitsTitle(state.kind).string(), style = MaterialTheme.typography.titleSmall)
+            Row(Modifier.fillMaxWidth()) {
+                state.yourVisitFigures.forEach { AppStat(it.value.string(), it.label.string(), Modifier.weight(1f)) }
+            }
+            SitePageTexts.firstThisYear(visits)?.let {
+                Text(it.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -228,8 +254,8 @@ private fun TopRegularCard(regulars: RegularsSummary, state: SiteState, modifier
     LeaderCard(
         title = SitePageTexts.topRegular.string(),
         leader = regulars.leader?.athlete,
-        leaderValue = regulars.leader?.let { SiteRegularsTexts.visits(it).string() }.orEmpty(),
-        noneText = SiteTexts.regularsNone.string(),
+        leaderValue = regulars.leader?.let { SiteRegularsTexts.visits(it.visits, state.kind).string() }.orEmpty(),
+        noneText = SiteTexts.regularsNone(state.kind).string(),
         viewerText = null,
         onClick = { state.eventSink(SiteEvent.OpenRegulars) },
         modifier = modifier,
@@ -242,9 +268,9 @@ private fun TopRegularCard(regulars: RegularsSummary, state: SiteState, modifier
 private fun YourDivesCard(regulars: RegularsSummary, state: SiteState, modifier: Modifier = Modifier) {
     val viewer = regulars.viewer
     LeaderCard(
-        title = SitePageTexts.yourDives.string(),
+        title = SitePageTexts.yourBoardTitle(state.kind).string(),
         leader = viewer?.athlete,
-        leaderValue = SitePageTexts.yourDivesValue(viewer)?.string().orEmpty(),
+        leaderValue = viewer?.let { SiteRegularsTexts.visits(it.visits, state.kind).string() }.orEmpty(),
         noneText = SitePageTexts.yourDivesNone.string(),
         viewerText = SitePageTexts.yourRank(viewer)?.string(),
         onClick = { state.eventSink(SiteEvent.OpenRegulars) },
@@ -343,7 +369,7 @@ private fun About(state: SiteState, site: SiteView) {
 
 /** The dives at the site, newest first, each opening its page, then the next page's spinner or failure, or that there are none. */
 private fun LazyListScope.dives(state: SiteState) {
-    item { AppSectionHeader(SiteTexts.dives.string(), Modifier.padding(top = 8.dp), inset = 0.dp) }
+    item { AppSectionHeader(SiteTexts.visitsHeading(state.kind).string(), Modifier.padding(top = 8.dp), inset = 0.dp) }
     pagedRefreshStatus(state.dives, UiError.Kind.LoadDiveSiteDives) { state.eventSink(SiteEvent.RetryDives) }
     items(state.dives.items, key = { it.uri.value }) { dive ->
         val open = { state.eventSink(SiteEvent.OpenDive(dive.uri)) }
@@ -357,13 +383,14 @@ private fun LazyListScope.dives(state: SiteState) {
         )
     }
     pagedFooter(state.dives, UiError.Kind.LoadDiveSiteDives, onRetry = { state.eventSink(SiteEvent.RetryDives) }) {
-        EmptyListText(SiteTexts.noDives.string(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        EmptyListText(SiteTexts.noVisits(state.kind).string(), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 /** Where tests find the dive site page's parts. */
 internal object SiteTags {
     const val CONDITIONS = "dive-site-conditions"
+    const val YOUR_VISITS = "site-your-visits"
     const val NAMES = "dive-site-names"
     const val ABOUT = "dive-site-about"
 }

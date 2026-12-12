@@ -15,6 +15,7 @@ struct PlaceSignStyle {
         switch look {
         case .Trail: trail
         case .Paved: paved
+        case .Summit, .Pass: summit
         default: dive
         }
     }
@@ -31,6 +32,12 @@ struct PlaceSignStyle {
     static let dive = PlaceSignStyle(
         panel: Color(.placeSignDivePanel), ink: .white, muted: Color(.placeSignDiveMuted), detail: Color(.placeSignDiveMuted),
         edge: .white.opacity(0.2))
+
+    /// Granite with near-white lettering and faint engraved contour rings: a summit or pass. Its tile is `ink` holding the glyph and the
+    /// elevation in `panel`.
+    static let summit = PlaceSignStyle(
+        panel: Color(.placeSignSummitPanel), ink: Color(.placeSignSummitInk), muted: Color(.placeSignSummitMuted),
+        detail: .white.opacity(0.08), edge: .white.opacity(0.2))
 
     /// The paved sign's dashed centre line.
     static let centreLine = Color(.placeSignCentreLine)

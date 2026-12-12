@@ -17,6 +17,9 @@ import io.github.solcott.activitytracker.app.fixtures.fakeSegment
 import io.github.solcott.activitytracker.app.fixtures.fakeSegmentBasic
 import io.github.solcott.activitytracker.app.fixtures.fakeSegmentRecord
 import io.github.solcott.activitytracker.app.fixtures.fakeSharedActivity
+import io.github.solcott.activitytracker.app.fixtures.fakeSiteReach
+import io.github.solcott.activitytracker.app.fixtures.fakeSummit
+import io.github.solcott.activitytracker.app.fixtures.fakeSummitRecord
 import io.github.solcott.activitytracker.app.interactions.CommentThread
 import io.github.solcott.activitytracker.app.interactions.CommentsPreview
 import io.github.solcott.activitytracker.app.interactions.LikesList
@@ -32,6 +35,8 @@ import io.github.solcott.activitytracker.lexicon.app.LabelView
 import io.github.solcott.activitytracker.lexicon.app.MemberView
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
+import io.github.solcott.activitytracker.lexicon.app.SiteKind
+import io.github.solcott.activitytracker.lexicon.app.SiteReach
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import kotlin.time.Duration.Companion.minutes
@@ -648,6 +653,8 @@ object ActivityDetailSamples {
                     ),
                 "hidden" to state(page.copy(activity = activity.copy(labels = listOf(LabelView(Did("did:plc:labeler"), value = "!hide"))))),
                 "segments" to state(page.copy(segments = nestedSegments, lifts = liftRides)),
+                // A ridge traverse (sites/summits): a summit, a pass with no elevation known, and a second summit, in the order reached.
+                "summits" to state(page.copy(activity = activity.copy(sitesReached = summitsReached), segments = persistentListOf())),
                 "moreCharts" to state(page.copy(page = moreChartsPage, partners = persistentListOf())),
                 "dive" to state(page.copy(page = divePage, partners = persistentListOf())),
                 "structures" to state(page.copy(page = structuresPage, partners = persistentListOf())),
@@ -664,6 +671,18 @@ object ActivityDetailSamples {
                     ),
             )
         }
+
+    /** The summits and passes a ridge traverse reached, in the order it reached them. */
+    val summitsReached: List<SiteReach>
+        get() =
+            listOf(
+                fakeSiteReach(fakeSummit("3ksummit1", fakeSummitRecord("Gilbert Peak", elevation = 4_098)), reachedAfter = 3_420),
+                fakeSiteReach(
+                    fakeSummit("3kpass1", fakeSummitRecord("Anderson Pass", kind = SiteKind.PASS, elevation = null)),
+                    reachedAfter = 5_100,
+                ),
+                fakeSiteReach(fakeSummit(), reachedAfter = 6_720),
+            )
 
     /** The owner's own page. */
     val own: ActivityDetailState

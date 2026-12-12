@@ -57,7 +57,7 @@ New features whose screens went through a decision round:
 | `goal-met-marks` | A details-free "goal met" line on the activity page's story and feed cards | not started |
 | `goal-marks` | Segment time, FTP and pace goals; the Goals page's Marks card | not started |
 | `club-goals` | Goals a club sets; the Goals page's Club card and the club page's This week | not started |
-| `peaks-and-passes` | Summit and pass pages and the activity page's summits row | not started |
+| `peaks-and-passes` | Summit and pass pages and the activity page's Summits and passes card | done: Granite with an elevation tile (C): the granite sign with contour rings and the ink elevation tile, Your summits (Your crossings at a pass) leading the page, and the activity's Summits and passes card of place rows with the granite swatch (`surfaces/olcott-activitytracker-app-site-siteui-kt-d7aca435.md`); finish review: ship with fixes, fixed |
 | `water-spots` | Surf and swim spot pages and their kind-specific conditions | not started |
 | `cave-dive-sites` | The overhead warning on cave and cavern sites; a cave dive's penetration | not started |
 | `climbing-crags` | The crag page and the Crag picker in Edit activity | not started |

@@ -34,7 +34,7 @@ struct SiteRegularsView: View {
         RankRow(
             rank: RankBoardTexts.shared.rank(rank: entry.rank), accented: state.accents(entry: entry), athlete: entry.athlete,
             detail: SiteRegularsTexts.shared.reached(entry: entry),
-            value: AppStrings.string(SiteRegularsTexts.shared.visits(entry: entry)), own: state.isOwn(entry: entry),
+            value: AppStrings.string(state.visits(entry: entry)), own: state.isOwn(entry: entry),
             opens: { send(SiteRegularsEvent.OpenAthlete(did: entry.athlete.did)) })
     }
 

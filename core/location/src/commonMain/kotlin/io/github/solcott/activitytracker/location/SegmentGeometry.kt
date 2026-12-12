@@ -448,6 +448,26 @@ object SegmentGeometry {
         return x * across.first + y * across.second
     }
 
+    /**
+     * When [pieces] first come within [radius] meters of [centre] (sites/summits): the track time, in seconds, at the closest point of the
+     * first stretch between consecutive positions of a piece, taken in order, that passes within [radius] of it, so a summit between two
+     * sparse samples still counts; a piece of one position counts by that position. Null when the track never comes that close.
+     */
+    fun firstApproach(pieces: List<List<TimedPoint>>, centre: GeoPoint, radius: Double): Double? = pieces.firstNotNullOfOrNull { piece ->
+        approachIn(piece, centre, radius)
+    }
+
+    /** When one piece of a track first comes within [radius] of [centre], as [firstApproach] reads it, or null. */
+    private fun approachIn(piece: List<TimedPoint>, centre: GeoPoint, radius: Double): Double? =
+        if (piece.size == 1) {
+            piece[0].t.takeIf { distanceMeters(piece[0].point, centre) <= radius }
+        } else {
+            piece
+                .zipWithNext()
+                .firstOrNull { (a, b) -> toSegmentMeters(centre, a.point, b.point) <= radius }
+                ?.let { (a, b) -> a.t + (b.t - a.t) * projection(centre, a.point, b.point) }
+        }
+
     /** How far along a→b, from 0 to 1, [p] projects. */
     private fun projection(p: GeoPoint, a: GeoPoint, b: GeoPoint): Double {
         val (ax, ay) = local(a, p)

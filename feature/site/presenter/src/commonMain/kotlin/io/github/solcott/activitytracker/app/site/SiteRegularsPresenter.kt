@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.data.sites.SiteRepository
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardScope
 import io.github.solcott.activitytracker.lexicon.app.RegularsPeriod
+import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteRegularEntry
 import io.github.solcott.activitytracker.lexicon.app.currentName
 
@@ -36,7 +37,7 @@ fun SiteRegularsPresenter(screen: SiteRegularsScreen, navigator: Navigator, site
         }
 
     val name = rememberShownName(screen.name, uri) { sites.site(uri).currentName }
-    return SiteRegularsState(name, period, scope, board.entries, board.viewerEntry) { event ->
+    return SiteRegularsState(name, screen.kind ?: SiteKind.DIVE, period, scope, board.entries, board.viewerEntry) { event ->
         when (event) {
             SiteRegularsEvent.Back -> navigator.pop()
             is SiteRegularsEvent.PeriodChanged -> if (event.period in RegularsPeriod.all) period = event.period

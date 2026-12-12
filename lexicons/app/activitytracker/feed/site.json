@@ -24,6 +24,7 @@
             "ref": "app.activitytracker.feed.defs#segmentSource",
             "description": "Where the site came from: an athlete's activity, OpenStreetMap or a public agency's dataset. A site whose source the AppView doesn't know isn't indexed."
           },
+          "elevation": { "type": "integer", "minimum": -500, "maximum": 9000, "description": "Whole metres above sea level, for a summit or pass (sites/summits); the AppView ignores it on other kinds." },
           "license": { "type": "string", "maxLength": 64, "description": "The licence of the site's data, as an SPDX identifier such as CC0-1.0 or ODbL-1.0." },
           "attribution": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "Who to credit for the site's data. The AppView drops a blank or over-long one." },
           "derivedFrom": { "type": "ref", "ref": "com.atproto.repo.strongRef", "description": "The activity the site was placed from, named only when that activity and its Map category are public." },

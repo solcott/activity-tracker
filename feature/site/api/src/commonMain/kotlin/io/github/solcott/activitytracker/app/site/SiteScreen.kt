@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.app.moderation.Revealed
 import io.github.solcott.activitytracker.app.names.PlaceNameFields
 import io.github.solcott.activitytracker.app.names.PlaceNameTexts
 import io.github.solcott.activitytracker.app.segment.PlaceSign
+import io.github.solcott.activitytracker.app.segment.SignElevation
 import io.github.solcott.activitytracker.app.segment.SignFigure
 import io.github.solcott.activitytracker.app.segment.SiteKindTexts
 import io.github.solcott.activitytracker.app.text.AppText
@@ -23,9 +24,12 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteConditions
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameAdoption
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameProposalView
+import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteRegularEntry
 import io.github.solcott.activitytracker.lexicon.app.SiteView
+import io.github.solcott.activitytracker.lexicon.app.SiteViewerVisits
 import io.github.solcott.activitytracker.lexicon.app.currentName
+import io.github.solcott.activitytracker.lexicon.app.showsElevation
 import io.github.solcott.uistate.ContentState
 import io.github.solcott.uistate.PagedState
 import io.github.solcott.uistate.pagedStateOf
@@ -71,6 +75,18 @@ data class SiteState(
     val originalName: String?
         get() = site?.let { it.record.name.takeIf { original -> original != it.currentName } }
 
+    /** The site's kind (sites/site-kinds); a dive site's before it loads. */
+    val kind: String
+        get() = site?.kind ?: SiteKind.DIVE
+
+    /** Whether the site is a summit or pass (sites/summits): its sign carries the elevation tile and its page the viewer's log. */
+    val isSummitOrPass: Boolean
+        get() = SiteKind.showsElevation(site?.kind)
+
+    /** The viewer's own visits to a summit or pass, for the Your summits card; null for a dive site or without a visit. */
+    val yourVisits: SiteViewerVisits?
+        get() = site?.viewer?.visits?.takeIf { isSummitOrPass }
+
     /** Propose a name is offered: the AppView says the viewer may propose now. */
     val canPropose: Boolean
         get() = site?.viewer?.canProposeName == true
@@ -88,19 +104,32 @@ data class SiteState(
         get() = site?.nameProposals.orEmpty().toImmutableList()
 
     /**
-     * The site's sign in [units] (sites/site-records, ui/card-pages): its kind ("Dive site"), its name and status, and its Deepest, Dives
-     * and Water; null before it loads.
+     * The site's sign in [units] (sites/site-records, ui/card-pages): its kind ("Dive site"), its name and status, and a dive site's
+     * Deepest, Dives and Water, or a summit's or pass's elevation on its tile and its Visits, This year and Athletes (sites/summits); null
+     * before it loads.
      */
     fun sign(units: UnitSystem): PlaceSign? = site?.let {
+        val summit = isSummitOrPass
         PlaceSign(
             look = SiteKindTexts.look(it.kind),
             kicker = SiteKindTexts.kind(it.kind),
             name = it.currentName,
             status = PlaceSign.statusMark(it.status),
-            figures = SitePageTexts.signFigures(conditions, units).toImmutableList(),
+            figures =
+                (if (summit) SitePageTexts.summitFigures(it.visitCounts) else SitePageTexts.signFigures(conditions, units))
+                    .toImmutableList(),
             original = originalName?.let(PlaceNameTexts::originally),
+            elevation = it.record.elevation?.takeIf { m -> summit && m in SITE_ELEVATIONS }?.let { m -> SignElevation.of(m, units) },
         )
     }
+
+    /** The Your summits card's figures (sites/summits): times, first and latest; empty without [yourVisits]. */
+    val yourVisitFigures: ImmutableList<SignFigure>
+        get() = yourVisits?.let(SitePageTexts::yourVisitFigures).orEmpty().toImmutableList()
+
+    /** [yourVisitFigures] as a plain list, a copy, for Swift. */
+    val shownYourVisitFigures: List<SignFigure>
+        get() = yourVisitFigures.toList()
 
     /** The Conditions card's figures in [units]: water, visibility and typical depth; empty without conditions. */
     fun conditionFigures(units: UnitSystem): List<SignFigure> = SitePageTexts.conditionFigures(conditions, units)
@@ -142,6 +171,9 @@ data class SiteState(
  * A photo in the site's strip: the [dive] it came from, its [index] among that dive's media (where its gallery opens), its [url] and [alt].
  */
 @Immutable data class SitePhoto(val dive: AtUri, val index: Int, val url: String, val alt: String?)
+
+/** The elevations a site may carry, in whole metres: the lexicon's bounds for `feed.site#elevation`. */
+private val SITE_ELEVATIONS = -500..9000
 
 /** The most photos the site's strip shows. */
 const val MAX_PHOTOS = 8

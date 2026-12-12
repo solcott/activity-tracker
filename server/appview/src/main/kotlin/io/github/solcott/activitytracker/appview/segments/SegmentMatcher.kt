@@ -444,7 +444,7 @@ class SegmentMatcher(
                     replaceEfforts(trackUri, track, group, pieces, cells)
                     replaceCandidateRiders(trackUri, track, group, pieces, cells)
                 }
-                replaceVisit(trackUri, track, pieces)
+                replaceVisit(trackUri, track, pieces, cells)
             } else {
                 dropSegmentUseOfActivity(track.activity)
             }
@@ -645,39 +645,70 @@ class SegmentMatcher(
     }
 
     /**
-     * Replaces [track]'s activity's visit (sites/site-visits) with one to the live site, of a kind it may visit, whose centre is nearest
-     * its entry (the first position of its first piece; every kind's visit rule is [VisitRule.ENTRY]), among those whose radius contains
-     * it; none when no site does, or its activity may visit no kind. The visit keeps the activity's local date, its tier (the narrowest of
-     * the activity's and its Map category's) and, for a dive site, the dive's conditions with its Dive category's tier. Promotes the site
-     * it now visits.
+     * Replaces [track]'s activity's visits (sites/site-visits) with those its sites' kinds' visit rules give, and promotes the sites it now
+     * visits: by [VisitRule.ENTRY], one to the live site whose centre is nearest its entry (the first position of its first piece) among
+     * those whose radius contains it; by [VisitRule.APPROACH] (sites/summits), one to each live site in [cells] whose centre the track
+     * comes within its radius of, at the first time it did, kept in whole seconds from the track's start. None when its activity may visit
+     * no kind. Each visit keeps the activity's local date and its tiers ([visitTiers]).
      */
-    private fun JdbcTransaction.replaceVisit(trackUri: String, track: TrackToMatch, pieces: List<List<TimedPoint>>) {
+    private fun JdbcTransaction.replaceVisit(trackUri: String, track: TrackToMatch, pieces: List<List<TimedPoint>>, cells: Set<Long>) {
         SiteVisits.deleteWhere { activityUri eq track.activity }
-        val entry = pieces.firstOrNull { it.isNotEmpty() }?.first()?.point
-        if (track.siteKinds.isEmpty() || entry == null) return
-        val site =
-            Sites.join(SiteCells, JoinType.INNER, Sites.uri, SiteCells.siteUri)
-                .select(Sites.uri, Sites.kind, Sites.latE7, Sites.lngE7, Sites.radiusM, Sites.firstIndexedAt)
-                .where {
-                    (SiteCells.cell eq SegmentCells.cellOf(entry.lat, entry.lng)) and
-                        (Sites.status inList LIVE_STATUSES) and
-                        (Sites.kind inList track.siteKinds)
-                }
-                .map { it to SegmentGeometry.distanceMeters(it.siteCentre(), entry) }
-                .filter { (row, distance) -> distance <= row[Sites.radiusM] }
-                .minWithOrNull(compareBy({ it.second }, { it.first[Sites.firstIndexedAt] }, { it.first[Sites.uri] }))
-                ?.first ?: return
+        if (track.siteKinds.isEmpty()) return
+        val visited = listOfNotNull(entryVisit(track, pieces)?.let { it to null }) + approachVisits(track, pieces, cells)
+        if (visited.isEmpty()) return
         val activity = Activities.selectAll().where { Activities.uri eq track.activity }.first()
-        val tiers = visitTiers(activityTiers(activity), site[Sites.kind])
-        SiteVisits.insert {
-            it[activityUri] = track.activity
-            it[siteUri] = site[Sites.uri]
-            it[SiteVisits.trackUri] = trackUri
-            it[authorDid] = track.author.value
-            it[startedOn] = startedOn(activity)
-            tiers(it)
+        val tiers = activityTiers(activity)
+        for ((site, reached) in visited) {
+            val tiered = visitTiers(tiers, site[Sites.kind])
+            SiteVisits.insert {
+                it[activityUri] = track.activity
+                it[siteUri] = site[Sites.uri]
+                it[SiteVisits.trackUri] = trackUri
+                it[authorDid] = track.author.value
+                it[startedOn] = startedOn(activity)
+                it[reachedS] = reached
+                tiered(it)
+            }
         }
-        promoteSites(listOf(site[Sites.uri]))
+        promoteSites(visited.map { it.first[Sites.uri] })
+    }
+
+    /** The live site of an entry-rule kind [track] may visit whose centre is nearest its entry, among those whose radius holds it. */
+    private fun entryVisit(track: TrackToMatch, pieces: List<List<TimedPoint>>): ResultRow? {
+        val kinds = track.siteKinds.filter { it in ENTRY_KINDS }
+        val entry = pieces.firstOrNull { it.isNotEmpty() }?.first()?.point
+        if (kinds.isEmpty() || entry == null) return null
+        return Sites.join(SiteCells, JoinType.INNER, Sites.uri, SiteCells.siteUri)
+            .select(Sites.uri, Sites.kind, Sites.latE7, Sites.lngE7, Sites.radiusM, Sites.firstIndexedAt)
+            .where {
+                (SiteCells.cell eq SegmentCells.cellOf(entry.lat, entry.lng)) and
+                    (Sites.status inList LIVE_STATUSES) and
+                    (Sites.kind inList kinds)
+            }
+            .map { it to SegmentGeometry.distanceMeters(it.siteCentre(), entry) }
+            .filter { (row, distance) -> distance <= row[Sites.radiusM] }
+            .minWithOrNull(compareBy({ it.second }, { it.first[Sites.firstIndexedAt] }, { it.first[Sites.uri] }))
+            ?.first
+    }
+
+    /**
+     * Each live site of an approach-rule kind [track] may visit, in [cells], that its [pieces] come within the site's radius of, with the
+     * whole seconds from the track's start to the first time they did, in the order reached.
+     */
+    private fun approachVisits(track: TrackToMatch, pieces: List<List<TimedPoint>>, cells: Set<Long>): List<Pair<ResultRow, Long>> {
+        val kinds = track.siteKinds.filter { it in APPROACH_KINDS }
+        val start = pieces.firstOrNull { it.isNotEmpty() }?.first()?.t
+        if (kinds.isEmpty() || cells.isEmpty() || start == null) return emptyList()
+        return Sites.join(SiteCells, JoinType.INNER, Sites.uri, SiteCells.siteUri)
+            .select(Sites.uri, Sites.kind, Sites.latE7, Sites.lngE7, Sites.radiusM, Sites.firstIndexedAt)
+            .where { (SiteCells.cell inList cells) and (Sites.status inList LIVE_STATUSES) and (Sites.kind inList kinds) }
+            .withDistinct()
+            .mapNotNull { row ->
+                SegmentGeometry.firstApproach(pieces, row.siteCentre(), row[Sites.radiusM].toDouble())?.let { t ->
+                    row to (t - start).roundToLong().coerceAtLeast(0)
+                }
+            }
+            .sortedWith(compareBy({ it.second }, { it.first[Sites.uri] }))
     }
 
     /**
@@ -802,16 +833,15 @@ class SegmentMatcher(
         val visibility = effortVisibility(tiers)
         SegmentEfforts.update({ SegmentEfforts.activityUri eq activity }) { it[SegmentEfforts.visibility] = visibility }
         refreshBoardEfforts(BoardScope.Activity(activity))
-        val visited =
-            SiteVisits.join(Sites, JoinType.INNER, SiteVisits.siteUri, Sites.uri)
-                .select(Sites.kind)
-                .where { SiteVisits.activityUri eq activity }
-                .firstOrNull()
-                ?.get(Sites.kind)
-        if (visited != null) {
-            val visits = visitTiers(tiers, visited)
-            SiteVisits.update({ SiteVisits.activityUri eq activity }) { visits(it) }
-        }
+        // A visit's tiers depend on its site's kind (a dive's conditions), and an activity may have visits to sites of several kinds.
+        SiteVisits.join(Sites, JoinType.INNER, SiteVisits.siteUri, Sites.uri)
+            .select(SiteVisits.siteUri, Sites.kind)
+            .where { SiteVisits.activityUri eq activity }
+            .groupBy({ it[Sites.kind] }, { it[SiteVisits.siteUri] })
+            .forEach { (kind, sites) ->
+                val visits = visitTiers(tiers, kind)
+                SiteVisits.update({ (SiteVisits.activityUri eq activity) and (SiteVisits.siteUri inList sites) }) { visits(it) }
+            }
         retierPairs(tiers)
     }
 
@@ -839,6 +869,10 @@ class SegmentMatcher(
         private const val SECONDS_PER_MINUTE = 60
         private const val MILLIS_PER_SECOND = 1000L
         private val POLL_INTERVAL = 2.seconds
+
+        /** The site kinds visited by entry position, and by closest approach (sites/summits). */
+        private val ENTRY_KINDS = SiteKinds.ruledBy(VisitRule.ENTRY).toSet()
+        private val APPROACH_KINDS = SiteKinds.ruledBy(VisitRule.APPROACH).toSet()
     }
 }
 

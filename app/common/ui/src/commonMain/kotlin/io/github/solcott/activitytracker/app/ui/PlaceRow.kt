@@ -103,12 +103,13 @@ fun PlaceRow(
 private val BrowseMark.draws: Boolean
     get() = this !is BrowseMark.Line || rating != null
 
-/** A place's mark: a trail's rating swatch (nothing when unrated), or a dive site's violet ring. */
+/** A place's mark: a trail's rating swatch (nothing when unrated), a dive site's violet ring, or a summit's or pass's granite swatch. */
 @Composable
 fun PlaceMark(mark: BrowseMark, modifier: Modifier = Modifier) {
     when (mark) {
         is BrowseMark.Line -> RatingSwatch(mark.rating, modifier)
         BrowseMark.Site -> Box(modifier.size(SITE_RING).border(2.dp, MaterialTheme.colorScheme.primary, CircleShape))
+        is BrowseMark.Summit -> SummitSwatch(pass = mark.pass, modifier)
     }
 }
 

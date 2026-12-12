@@ -226,6 +226,7 @@ fun ActivityDetailPresenter(
             ActivityDetailEvent.CreateDiveSite,
             ActivityDetailEvent.Trim,
             ActivityDetailEvent.OpenDiveSite,
+            is ActivityDetailEvent.OpenSite,
             ActivityDetailEvent.OpenClubEvent,
             ActivityDetailEvent.OpenClubOfEvent,
             ActivityDetailEvent.AddPeople,
@@ -513,6 +514,7 @@ private fun Navigator.open(event: ActivityDetailEvent, uri: String, current: Act
         ActivityDetailEvent.CreateDiveSite -> goTo(CreateSiteScreen(uri))
         ActivityDetailEvent.Trim -> goTo(TrimScreen(uri = uri))
         ActivityDetailEvent.OpenDiveSite -> current?.site?.let { goTo(SiteScreen(it.uri.value)) }
+        is ActivityDetailEvent.OpenSite -> goTo(SiteScreen(event.uri.value))
         ActivityDetailEvent.OpenClubEvent ->
             current?.clubEvent?.let { linked -> linked.uri.rkey?.let { goTo(ClubEventScreen(linked.club.value, it)) } }
         ActivityDetailEvent.OpenClubOfEvent -> current?.clubEvent?.let { goTo(ClubScreen(it.club.value)) }

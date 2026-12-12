@@ -9,11 +9,14 @@ import io.github.solcott.activitytracker.lexicon.app.DiveSiteMonth
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SegmentSource
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
+import io.github.solcott.activitytracker.lexicon.app.SiteReach
 import io.github.solcott.activitytracker.lexicon.app.SiteRecord
 import io.github.solcott.activitytracker.lexicon.app.SiteRegularEntry
 import io.github.solcott.activitytracker.lexicon.app.SiteView
 import io.github.solcott.activitytracker.lexicon.app.SiteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SiteViewerState
+import io.github.solcott.activitytracker.lexicon.app.SiteViewerVisits
+import io.github.solcott.activitytracker.lexicon.app.SiteVisitCounts
 import io.github.solcott.activitytracker.lexicon.app.boundsOf
 import io.github.solcott.activitytracker.lexicon.app.currentName
 
@@ -80,3 +83,60 @@ fun fakeDiveSiteConditions(): DiveSiteConditions =
             ),
         latestOn = "2026-08-28",
     )
+
+/** A summit's record (sites/summits): Kings Peak, imported from GNIS by the agency, at [elevation] metres. */
+fun fakeSummitRecord(
+    name: String = "Kings Peak",
+    kind: String = SiteKind.SUMMIT,
+    elevation: Int? = 4_123,
+    lat: Int = 407_763_000,
+    lng: Int = KINGS_PEAK_LNG,
+): SiteRecord =
+    SiteRecord(
+        kind = kind,
+        name = name,
+        lat = lat,
+        lng = lng,
+        radius = SiteKind.boundsOf(kind).default,
+        source = SegmentSource.AGENCY,
+        license = "CC0-1.0",
+        elevation = elevation,
+        createdAt = Fixed.CREATED_AT,
+    )
+
+/**
+ * A summit the viewer has reached [visits] times, the first in June 2025 and their first this year in June 2026, with its counts under the
+ * Regulars rule; [kind] makes it a pass.
+ */
+fun fakeSummit(
+    rkey: String = "3ksummit1",
+    record: SiteRecord = fakeSummitRecord(),
+    visits: Int = 3,
+    counts: SiteVisitCounts? = SiteVisitCounts(visits = 1_284, thisYear = 212, athletes = 486),
+): SiteView =
+    fakeDiveSite(
+            rkey = rkey,
+            record = record,
+            viewer =
+                SiteViewerState(
+                    visits =
+                        visits
+                            .takeIf { it > 0 }
+                            ?.let {
+                                SiteViewerVisits(
+                                    count = it,
+                                    firstOn = "2025-06-14",
+                                    latestOn = "2026-08-02",
+                                    firstThisYearOn = "2026-06-22",
+                                )
+                            },
+                ),
+        )
+        .copy(visitCounts = counts)
+
+/** [site] reached [reachedAfter] seconds into an activity, at its record's elevation. */
+fun fakeSiteReach(site: SiteView = fakeSummit(), reachedAfter: Int = 6_720): SiteReach =
+    SiteReach(site = fakeDiveSiteBasic(site), reachedAfter = reachedAfter, elevation = site.record.elevation)
+
+/** Kings Peak's longitude, in degrees times 10^7. */
+private const val KINGS_PEAK_LNG = -1_103_729_000

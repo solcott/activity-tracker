@@ -41,7 +41,11 @@ struct SitePage: View {
         ) {
             RefreshStatusView(state: state.content, errorKind: .LoadDiveSite, retry: retry).listStatusRow()
             // The middle detent shows the sign and this card (ui/card-pages).
-            SiteConditionsSection(state: state).mapSheetLead()
+            if state.isSummitOrPass {
+                if let visits = state.yourVisits { SiteYourVisitsSection(state: state, visits: visits).mapSheetLead() }
+            } else {
+                SiteConditionsSection(state: state).mapSheetLead()
+            }
             let photos = state.shownPhotos
             if !photos.isEmpty {
                 Section {
@@ -54,7 +58,7 @@ struct SitePage: View {
             }
             if let regulars = state.regulars {
                 Section {
-                    SiteLeaders(regulars: regulars) { send(SiteEvent.OpenRegulars.shared) }
+                    SiteLeaders(regulars: regulars, kind: state.kind) { send(SiteEvent.OpenRegulars.shared) }
                 }
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
@@ -63,12 +67,12 @@ struct SitePage: View {
             // The dives' heading, over their cards.
             Section {
             } header: {
-                SectionHeader(Text(SiteTexts.shared.dives))
+                SectionHeader(Text(SiteTexts.shared.visitsHeading(kind: state.kind)))
             }
         } row: { dive in
             card(dive)
         } empty: {
-            EmptyMessage(SiteTexts.shared.noDives)
+            EmptyMessage(SiteTexts.shared.noVisits(kind: state.kind))
         }
     }
 
@@ -122,6 +126,25 @@ private struct SiteConditionsSection: View {
     }
 }
 
+/// The viewer's own log at a summit or pass (sites/summits), as the shared `YourVisitsCard`: how many times, the first and the latest as
+/// Stat Blocks in thirds, and their first this year under them when they have been this year.
+private struct SiteYourVisitsSection: View {
+    let state: SiteState
+    let visits: SiteViewerVisits
+
+    var body: some View {
+        let texts = SitePageTexts.shared
+        Section {
+            FigureRow(state.shownYourVisitFigures, spacing: 0, font: .headline).padding(.vertical, 4)
+            if let first = texts.firstThisYear(visits: visits) {
+                Text(first).font(.footnote).foregroundStyle(.secondary)
+            }
+        } header: {
+            SectionHeader(Text(texts.yourVisitsTitle(kind: state.kind)))
+        }
+    }
+}
+
 /// Photos from the dives loaded here, newest first, in a row that scrolls sideways; the last says how many more. A tap opens one full
 /// screen in its dive's photos.
 private struct SitePhotos: View {
@@ -157,6 +180,7 @@ private struct SitePhotos: View {
 /// For an active site, Top regular and Your dives as two cards side by side, one under the other when too narrow.
 private struct SiteLeaders: View {
     let regulars: RegularsSummary
+    let kind: String
     let open: () -> Void
 
     var body: some View {
@@ -164,12 +188,14 @@ private struct SiteLeaders: View {
         LeaderCardsRow {
             LeaderCardView(
                 title: texts.topRegular, leader: regulars.leader?.athlete,
-                value: regulars.leader.map { SiteRegularsTexts.shared.visits(entry: $0) }, none: SiteTexts.shared.regularsNone,
+                value: regulars.leader.map { SiteRegularsTexts.shared.visits(count: $0.visits, kind: kind) },
+                none: SiteTexts.shared.regularsNone(kind: kind),
                 own: nil, stacked: true, open: open
             )
             .leaderCardFrame(card: true)
             LeaderCardView(
-                title: texts.yourDives, leader: regulars.viewer?.athlete, value: texts.yourDivesValue(viewer: regulars.viewer),
+                title: texts.yourBoardTitle(kind: kind), leader: regulars.viewer?.athlete,
+                value: regulars.viewer.map { SiteRegularsTexts.shared.visits(count: $0.visits, kind: kind) },
                 none: texts.yourDivesNone, own: texts.yourRank(viewer: regulars.viewer), stacked: true, open: open
             )
             .leaderCardFrame(card: true)

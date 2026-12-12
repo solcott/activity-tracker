@@ -430,6 +430,9 @@ sealed interface ActivityDetailEvent {
     /** Opens the dive site the dive visits (`activityView.site`). */
     data object OpenDiveSite : ActivityDetailEvent
 
+    /** Opens the summit or pass at [uri] the activity reached (`activityView.sitesReached`, sites/summits). */
+    data class OpenSite(val uri: AtUri) : ActivityDetailEvent
+
     /** Opens the club event the activity is linked to (clubs/club-events). */
     data object OpenClubEvent : ActivityDetailEvent
 

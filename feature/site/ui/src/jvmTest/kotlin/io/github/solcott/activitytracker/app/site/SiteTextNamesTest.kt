@@ -11,7 +11,9 @@ import io.github.solcott.activitytracker.app.names.PlaceNameFields
 import io.github.solcott.activitytracker.app.names.PlaceNameTexts
 import io.github.solcott.activitytracker.app.segment.CreatePlaceTexts
 import io.github.solcott.activitytracker.app.segment.CreditLine
+import io.github.solcott.activitytracker.app.segment.PlaceSignLook
 import io.github.solcott.activitytracker.app.segment.PlaceTexts
+import io.github.solcott.activitytracker.app.segment.SiteKindTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.allPluralStringResources
@@ -21,6 +23,7 @@ import io.github.solcott.activitytracker.data.units.formatWhole
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteConditions
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameVoteDirection
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
+import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -116,6 +119,53 @@ class SiteTextNamesTest {
                 pageFigureTexts(conditions)
         val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources || it in Res.allPluralStringResources }
         assertTrue(missing.isEmpty(), "No string for $missing")
+    }
+
+    @Test
+    fun everyNameASummitOrPassChoosesHasItsString() {
+        val summit = SiteSamples.summit
+        val visits = checkNotNull(summit.yourVisits)
+        val kinds = listOf(SiteKind.SUMMIT, SiteKind.PASS)
+        val texts =
+            UnitSystem.entries.flatMap { units ->
+                listOf(SiteSamples.summit, SiteSamples.pass)
+                    .mapNotNull { it.sign(units) }
+                    .flatMap { sign ->
+                        listOfNotNull(sign.kicker, sign.elevation?.value, sign.elevation?.unit, sign.elevation?.spoken) +
+                            sign.figures.flatMap { listOf(it.value, it.label) }
+                    }
+            } +
+                kinds.flatMap { kind ->
+                    listOf(
+                        SitePageTexts.yourVisitsTitle(kind),
+                        SitePageTexts.yourBoardTitle(kind),
+                        SiteTexts.visitsHeading(kind),
+                        SiteTexts.noVisits(kind),
+                        SiteTexts.regularsNone(kind),
+                        SiteRegularsTexts.visits(4, kind),
+                        SiteKindTexts.proposalPlace(kind, "Kings Peak"),
+                    )
+                } +
+                SitePageTexts.yourVisitFigures(visits).flatMap { listOf(it.value, it.label) } +
+                listOfNotNull(SitePageTexts.firstThisYear(visits))
+        val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources || it in Res.allPluralStringResources }
+        assertTrue(missing.isEmpty(), "No string for $missing")
+    }
+
+    @Test
+    fun aSummitsSignCarriesItsElevationAndCountsAndAPassWithoutThemItsGlyphAlone() {
+        val summit = checkNotNull(SiteSamples.summit.sign(UnitSystem.Metric))
+        assertEquals(PlaceSignLook.Summit, summit.look)
+        assertEquals(AppText.written(formatWhole(4123)), summit.elevation?.value)
+        assertEquals(AppText.named("place_sign_elevation_m"), summit.elevation?.unit)
+        assertEquals(3, summit.figures.size, "Visits, This year and Athletes")
+        assertEquals(AppText.named("place_sign_elevation_ft"), SiteSamples.summit.sign(UnitSystem.Imperial)?.elevation?.unit)
+        val pass = checkNotNull(SiteSamples.pass.sign(UnitSystem.Metric))
+        assertEquals(PlaceSignLook.Pass, pass.look)
+        assertTrue(pass.showsSaddle)
+        assertNull(pass.elevation, "no elevation known: the glyph alone")
+        assertNull(SiteSamples.pass.yourVisits, "never crossed: no Your summits card")
+        assertTrue(SiteSamples.loaded.sign(UnitSystem.Metric)?.elevation == null, "a dive site has no tile")
     }
 
     /** The page's figures, summaries and month rows from [conditions], in each unit system. */

@@ -259,6 +259,7 @@ private fun ColumnPage(
                 afterPanel(state, editMembers)
                 if (rows.isNotEmpty()) item(key = CARDS_KEY) { CardGrid(state, rows, inPane = false, tops) }
                 segments(state)
+                sitesReached(state)
                 lifts(state)
                 if (offersData) item(key = PageJump.ALL_DATA) { AllDataRow(state, inPane = false) }
             }
@@ -368,6 +369,7 @@ private fun PanedPage(
                 // above it, so the segments would otherwise stay at the top and push the cards above the fold.
                 item(key = CARDS_KEY) { CardGrid(state, rows, inPane = true, tops) }
                 segments(state)
+                sitesReached(state)
                 lifts(state)
             }
             AppVerticalScrollbar(cardsState, Modifier.align(Alignment.CenterEnd).padding(contentPadding).fillMaxHeight())

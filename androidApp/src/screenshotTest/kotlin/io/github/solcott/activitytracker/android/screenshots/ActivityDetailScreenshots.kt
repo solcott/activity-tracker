@@ -73,3 +73,11 @@ private fun ActivityDetailOwnShared() {
 private fun ActivityDetailMetGoal() {
     ScreenPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("metGoal")) }
 }
+
+/** A hike that reached two summits and crossed a pass: the Summits and passes card's rows (sites/summits). */
+@PreviewTest
+@Preview(name = "tallPhone", widthDp = 400, heightDp = 1_400, device = SCREENSHOT_DEVICE)
+@Composable
+private fun ActivityDetailSummits() {
+    ScreenPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("summits")) }
+}
