@@ -422,7 +422,7 @@ class ClubViews(
         val organization = stewards?.run { clubOrganizationOf(did) }
         // Reserved names and outside verifications (identity/reserved-names, identity/outside-verifications): a withheld name shows as the
         // handle, and a paused verification goes only to the club's managers.
-        val identity = shownIdentity(clubIdentityOf(row))
+        val identity = shownIdentity(clubIdentityOf(row, seen))
         val manages = state != null && !banned && state.member && state.roles.any { it in ClubRole.MANAGERS }
         return ClubViewBasic(
             did = Did(did),

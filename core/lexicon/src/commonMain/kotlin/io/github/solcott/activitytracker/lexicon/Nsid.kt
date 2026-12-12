@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.lexicon.app.AthleteSpaceType
 import io.github.solcott.activitytracker.lexicon.app.BlockRecord
 import io.github.solcott.activitytracker.lexicon.app.CheckDiveSite
 import io.github.solcott.activitytracker.lexicon.app.CheckDiveSites
+import io.github.solcott.activitytracker.lexicon.app.CheckName
 import io.github.solcott.activitytracker.lexicon.app.CheckSegment
 import io.github.solcott.activitytracker.lexicon.app.CheckSegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.CheckSite
@@ -130,7 +131,6 @@ import io.github.solcott.activitytracker.lexicon.app.RepostRecord
 import io.github.solcott.activitytracker.lexicon.app.ResetCalendarFeed
 import io.github.solcott.activitytracker.lexicon.app.RouteTrimRecord
 import io.github.solcott.activitytracker.lexicon.app.SearchActors
-import io.github.solcott.activitytracker.lexicon.app.CheckName
 import io.github.solcott.activitytracker.lexicon.app.SearchClubs
 import io.github.solcott.activitytracker.lexicon.app.SearchDiveSiteNames
 import io.github.solcott.activitytracker.lexicon.app.SearchDiveSites

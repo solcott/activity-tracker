@@ -136,7 +136,7 @@ class TrailStewardViews(
         val actsFor = orgsActedForBy(rows.map { it[Clubs.did] })
         val linked = actsFor.filter { (club, org) -> club != org }
         val orgs = organizationViewsOf(linked.values + rows.map { it[Clubs.did] }, domains, avatars, images)
-        val shown = shownIdentities(rows.map(::clubIdentityOf))
+        val shown = shownIdentities(rows.map { clubIdentityOf(it, seen = it[Clubs.metaPublic]) })
         return rows.associate { row ->
             val did = row[Clubs.did]
             // A reserved name it doesn't own shows as its handle (identity/reserved-names): displayName is required here.

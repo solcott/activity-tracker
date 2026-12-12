@@ -20,7 +20,7 @@ import org.slf4j.LoggerFactory
  * `app.bsky.graph.verification` records (identity/outside-verifications). Jetstream sends every verification on the network, so one is kept
  * only while its author is a trusted outside verifier ([TrustedVerifiers]), whatever its subject, and never makes its author an actor here.
  * Deletes go through [Indexer] by URI ([Indexer.HELD_ROWS]), a no-op for one dropped here. Untrusting a verifier deletes its rows
- * ([dropVerifier]); trusting one reindexes the collection from its repo.
+ * (`IdentityOperations.untrustVerifier`); trusting one reindexes the collection from its repo.
  */
 class OutsideVerificationIndex(private val db: Database, private val clock: Clock = Clock.System) {
     private val log = LoggerFactory.getLogger(OutsideVerificationIndex::class.java)

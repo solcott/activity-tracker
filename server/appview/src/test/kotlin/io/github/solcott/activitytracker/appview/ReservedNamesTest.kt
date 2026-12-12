@@ -193,6 +193,19 @@ class ReservedNamesTest : IdentityFixture() {
     }
 
     @Test
+    fun aPrivateClubsHiddenNameSignalsNothingToANonMember() = testApplication {
+        start()
+        reserve("Specialized", "specialized.com")
+        club(spesh, "Specialized", metaPublic = false, memberships = mapOf(alice to listOf(ClubRole.OWNER)))
+        setClubHandle(spesh, "spesh-riders.bsky.social")
+        // Bob can't see the name, so nothing tells him it matched a reservation; alice, a member, sees it withheld.
+        val stranger = client.clubOf(spesh, viewer = bob).club.basic
+        assertEquals("spesh-riders.bsky.social", stranger.displayName)
+        assertNull(stranger.nameReserved)
+        assertEquals("name", client.clubOf(spesh, viewer = alice).club.basic.nameReserved)
+    }
+
+    @Test
     fun anOrganizationAccountsNameIsWithheldInItsOrganizationView() = testApplication {
         start()
         reserve("Specialized", "specialized.com")

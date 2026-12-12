@@ -61,7 +61,7 @@ internal fun JdbcTransaction.organizationViewsOf(
                     .map {
                         it[Clubs.did] to
                             Named(
-                                clubIdentityOf(it),
+                                clubIdentityOf(it, seen = it[Clubs.metaPublic]),
                                 shownName = clubNameShown(it, seen = it[Clubs.metaPublic]),
                                 avatar = clubImages.clubImageOf(it, it[Clubs.avatarCid]),
                             )

@@ -168,9 +168,12 @@ private fun JdbcTransaction.verificationsOf(dids: Collection<String>): Map<Strin
         }
         .groupBy({ it.first }, { it.second })
 
-/** A club row as [IdentityOf] names it: its name as written, whatever the viewer may see. */
-internal fun clubIdentityOf(row: org.jetbrains.exposed.v1.core.ResultRow) =
-    IdentityOf(row[Clubs.did], row[Clubs.handle], row[Clubs.displayName], club = true)
+/**
+ * A club row as [IdentityOf] names it: its name as written, or none when the reader may not see it ([seen] false), so neither a
+ * verification nor a reservation tells them anything of a name hidden from them.
+ */
+internal fun clubIdentityOf(row: org.jetbrains.exposed.v1.core.ResultRow, seen: Boolean = true) =
+    IdentityOf(row[Clubs.did], row[Clubs.handle], row[Clubs.displayName]?.takeIf { seen }, club = true)
 
 /** Each of [clubs]' name as shown to a reader who may see it: its name, or its handle when it has none or its name is withheld. */
 internal fun JdbcTransaction.clubNamesShown(clubs: Collection<IdentityOf>): Map<String, String> {
