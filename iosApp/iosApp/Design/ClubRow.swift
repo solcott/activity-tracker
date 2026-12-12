@@ -175,20 +175,25 @@ struct ClubIdentityRow<Trailing: View>: View {
     }
 }
 
-/// A club's badges, in the one order every club header shows them: its `visibility`, an approved steward's "Steward of 14 trails" and its
-/// verified `domain`. Wrapping, so a badge moves under the others rather than being squeezed beside them; nothing when there are none.
+/// A club's badges, in the one order every club header shows them: its `visibility`, an approved steward's "Steward of 14 trails", its
+/// verified `domain` and the identity `marks`. Wrapping, so a badge moves under the others rather than being squeezed beside them; nothing when there are none.
 struct ClubBadges: View {
     let visibility: (any AppText)?
     let steward: (any AppText)?
     let domain: String?
     var organizationClass: String?
+    /// The club page's verified, paused and Name reserved chips (identity/outside-verifications, identity/reserved-names), whose
+    /// verified sheet names `name`.
+    var marks: IdentityMarks?
+    var name = ""
 
     var body: some View {
-        if visibility != nil || steward != nil || domain != nil {
+        if visibility != nil || steward != nil || domain != nil || marks?.showsAny == true {
             FlowRow(spacing: 6, lineSpacing: 4) {
                 if let visibility { MarkBadge(text: visibility) }
                 if let steward { MarkBadge(text: steward) }
                 if let domain { DomainBadge(domain: domain, organizationClass: organizationClass) }
+                if let marks { IdentityMarkBadges(marks: marks, name: name, club: true) }
             }
         }
     }

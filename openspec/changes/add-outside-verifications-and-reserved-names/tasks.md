@@ -40,7 +40,7 @@
 ## 7. UI
 
 - [x] 7.1 Compose: the chips and their sheets in the profile, organization and club headers, the field warning in the warning tone, the Organization settings `AppBanner`; samples in `:app-fixtures`. Verify: UI tests and updated screenshot references (`:androidApp:testDebugScreenshotTestDefaultTestSuite`).
-- [ ] 7.2 SwiftUI: the same in `ProfilePage`, `OrganizationHeader`, `ClubPage`, `CreateClubView`, `EditProfileView` and `OrganizationSettingsView`. Verify: the Swift tests and snapshots in `ios.md`.
+- [x] 7.2 SwiftUI: the same in `ProfilePage`, `OrganizationHeader`, `ClubPage`, `CreateClubView`, `EditProfileView` and `OrganizationSettingsView`. Verify: the Swift tests and snapshots in `ios.md`.
 
 ## 8. Integration and finish
 

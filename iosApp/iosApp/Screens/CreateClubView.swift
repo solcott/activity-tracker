@@ -73,7 +73,10 @@ struct CreateClubView: View {
                 state.fullHandle.map { String(localized: .createClubHandleHelp($0)) }
             }
         return Section {
-            AppTextField(label: .createClubName, model: name, state: state.name, layout: .row)
+            // A reserved name only warns (identity/reserved-names): Create and Save stay enabled.
+            AppTextField(
+                label: .createClubName, model: name, state: state.name, layout: .row,
+                warning: state.nameWarning.map { AppStrings.string($0) })
             // A club's handle is its account's, which Edit profile doesn't change.
             if !state.editing {
                 AppTextField(

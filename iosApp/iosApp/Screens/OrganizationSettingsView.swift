@@ -46,7 +46,15 @@ struct OrganizationSettingsView: View {
             RefreshStatusView(state: state.content, errorKind: .LoadOrganization) { send(OrganizationSettingsEvent.Retry.shared) }
                 .listStatusRow()
             Section {
-                Text(texts.intro).font(.subheadline).foregroundStyle(.secondary)
+                // "Your name is reserved" (identity/reserved-names) takes the intro's place (DESIGN.md "Notices"): the account's name
+                // will show as its handle, with Edit profile.
+                if let load = state.content.data as? OrganizationSettingsLoad, let title = load.noticeTitle, let body = load.noticeBody {
+                    NoticeCard(title: title, line: body, framed: false) {
+                        AppSecondaryButton(load.noticeAction) { send(OrganizationSettingsEvent.EditProfile.shared) }
+                    }
+                } else {
+                    Text(texts.intro).font(.subheadline).foregroundStyle(.secondary)
+                }
                 if !state.declared {
                     AppButton(texts.declare) { send(OrganizationSettingsEvent.Declare.shared) }
                 }
