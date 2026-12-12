@@ -13,24 +13,34 @@ struct TrailConditionsSection: View {
     let card: ConditionsCard
     /// Opens the steward's work day (segments/trail-updates).
     var openWorkday: (String) -> Void = { _ in }
+    /// Whether this card leads a place page's map sheet (a crag's, sites/crags): its leading rows are marked (`mapSheetLead()`), never
+    /// the `Section`, which the mark would fold.
+    var lead = false
 
     var body: some View {
         Section {
             // What the trail's steward says leads the card (segments/trail-updates).
             if let steward = card.steward {
-                StewardCardRows(card: steward, openWorkday: openWorkday)
+                StewardCardRows(card: steward, openWorkday: openWorkday, lead: lead)
             }
             if let band = card.official {
                 OfficialBandView(band: band)
                     .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                     // One card with the riders' word under it, not two rows.
                     .listRowSeparator(.hidden)
+                    .leadUnless(!lead)
             }
-            AppListRow(opens: { send(TrailReportEvent.OpenReports.shared) }) {
-                summary
+            // A crag's card has no reports list, so its summary opens nothing (sites/crags).
+            if card.opensReports {
+                AppListRow(opens: { send(TrailReportEvent.OpenReports.shared) }) {
+                    summary
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .leadUnless(!lead)
+            } else {
+                summary.accessibilityElement(children: .combine).leadUnless(!lead)
             }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isButton)
             let photos = card.shownPhotos
             if !photos.isEmpty {
                 TrailPhotoStrip(photos: photos, more: card.morePhotos) { send(TrailReportEvent.OpenPhoto(index: Int32($0))) }
@@ -56,13 +66,27 @@ struct TrailConditionsSection: View {
                         Image(.report)
                     }
                 }
+                if card.offersAddPhotos {
+                    Button {
+                        send(TrailReportEvent.OpenAddPhotos.shared)
+                    } label: {
+                        Label {
+                            Text(.trailAddPhotos)
+                        } icon: {
+                            Image(AppIcon.addPhoto)
+                        }
+                    }
+                }
+            }
+            // The steward's or land manager's status change, for a viewer who may post for them (sites/crags).
+            if card.offersStatus {
                 Button {
-                    send(TrailReportEvent.OpenAddPhotos.shared)
+                    send(TrailReportEvent.OpenStatus.shared)
                 } label: {
                     Label {
-                        Text(.trailAddPhotos)
+                        Text(.stewardChangeStatus)
                     } icon: {
-                        Image(AppIcon.addPhoto)
+                        Image(AppIcon.closed)
                     }
                 }
             }
@@ -313,8 +337,10 @@ struct TrailReportSheetView: View {
                 Section {
                     Text(sheet.subtitle).font(.subheadline).foregroundStyle(.secondary)
                 }
-                tagSection(.trailReportSurface, tags: sheet.shownSurface)
-                tagSection(.trailReportOnTrail, tags: sheet.shownOnTrail)
+                tagSection(sheet.surfaceTitle, tags: sheet.shownSurface)
+                if !sheet.shownOnTrail.isEmpty {
+                    tagSection(sheet.onTrailTitle, tags: sheet.shownOnTrail)
+                }
                 Section {
                     AppTextField(
                         label: .trailReportNote, model: note, state: sheet.note, layout: .multiline,
@@ -325,7 +351,7 @@ struct TrailReportSheetView: View {
                 FormErrorSection(fields.error)
             }
             .disabled(sheet.posting)
-            .navigationTitle(Text(.trailReportSheetTitle))
+            .navigationTitle(Text(sheet.title))
             .navigationBarTitleDisplayMode(.inline)
             .appToolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -357,9 +383,19 @@ struct TrailReportSheetView: View {
         .photosPicked($picked, preparing: $preparing) { send(TrailReportEvent.AddPicked(photos: $0)) }
     }
 
-    /// One group of tags as chips (`ConditionTagChips`), filled while chosen.
-    private func tagSection(_ title: LocalizedStringResource, tags: [TagToggle]) -> some View {
-        ConditionTagSection(title: title, tags: tags) { send(TrailReportEvent.Toggle(value: $0)) }
+    /// One group of tags as chips (`ConditionTagChips`), filled while chosen, under its heading when it has one.
+    @ViewBuilder private func tagSection(_ title: (any AppText)?, tags: [TagToggle]) -> some View {
+        if let title {
+            Section {
+                ConditionTagChips(tags: tags) { send(TrailReportEvent.Toggle(value: $0)) }
+            } header: {
+                SectionHeader(Text(title))
+            }
+        } else {
+            Section {
+                ConditionTagChips(tags: tags) { send(TrailReportEvent.Toggle(value: $0)) }
+            }
+        }
     }
 
     /// The photos picked so far, each with Remove; then, while the report can hold more, the library's picker and the viewer's rides.
@@ -368,13 +404,16 @@ struct TrailReportSheetView: View {
             photos: sheet.shownPhotos, room: Int(sheet.room), canAdd: sheet.canAddPhotos, picked: $picked, preparing: preparing,
             addLabel: .trailPhotosChoose, remove: { send(TrailReportEvent.RemovePhoto(key: $0)) }
         ) {
-            AppListRow(opens: { send(TrailReportEvent.OpenAddPhotos.shared) }) {
-                Label {
-                    Text(.trailPhotosFromRides)
-                } icon: {
-                    Image(.ride)
+            // A crag's report adds new photos alone, so it offers no rides (sites/crags).
+            if sheet.offersRides {
+                AppListRow(opens: { send(TrailReportEvent.OpenAddPhotos.shared) }) {
+                    Label {
+                        Text(.trailPhotosFromRides)
+                    } icon: {
+                        Image(.ride)
+                    }
+                    .foregroundStyle(.tint)
                 }
-                .foregroundStyle(.tint)
             }
         } footer: {
             VStack(alignment: .leading, spacing: 8) {
