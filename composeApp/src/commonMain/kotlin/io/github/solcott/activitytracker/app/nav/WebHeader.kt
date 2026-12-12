@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -20,12 +21,14 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
@@ -52,7 +55,10 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
@@ -76,6 +82,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
 import io.github.solcott.activitytracker.app.ui.adaptive.webChromeColors
 import io.github.solcott.activitytracker.app.ui.adaptive.webChromeMargin
+import io.github.solcott.activitytracker.app.ui.handleLabel
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.app_name
@@ -86,7 +93,11 @@ import io.github.solcott.activitytracker.composeApp.resources.feed_import
 import io.github.solcott.activitytracker.composeApp.resources.nav_menu
 import io.github.solcott.activitytracker.composeApp.resources.profile_title
 import io.github.solcott.activitytracker.composeApp.resources.settings_title
+import io.github.solcott.activitytracker.composeApp.resources.web_footer_about
 import io.github.solcott.activitytracker.composeApp.resources.web_footer_explore
+import io.github.solcott.activitytracker.composeApp.resources.web_footer_privacy
+import io.github.solcott.activitytracker.composeApp.resources.web_footer_signed_in_as
+import io.github.solcott.activitytracker.composeApp.resources.web_footer_source
 import io.github.solcott.activitytracker.composeApp.resources.web_footer_tagline
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -320,12 +331,24 @@ private fun DestinationMenu(current: TopLevelDestination?, select: (TopLevelDest
 }
 
 /**
- * What the site's footer says ([WebChromeFooter]): the wordmark and what the app is, then Explore (Feed, Search, Clubs) and You (Profile,
- * Settings, Export your data, which Account holds). The columns stack in a [compact] window.
+ * What the site's footer says ([WebChromeFooter]): the wordmark and what the app is, then Explore (Feed, Search, Clubs), You (Profile,
+ * Settings, Export your data, which Account holds) and About: Privacy (the AppView's page, in a new tab, when [privacyUrl] is set), Source
+ * code (the repository, in a new tab, when [sourceUrl] is set: debug builds) and who is signed in ([handle], opening the profile). In a
+ * compact window Explore and You sit under the wordmark, and About folds into one muted line under them (ui/web-shell).
  */
 @Composable
-internal fun WebFooter(select: (TopLevelDestination) -> Unit, openSettings: () -> Unit, openExport: () -> Unit) {
+@Suppress("LongParameterList") // The shell's links and what About says.
+internal fun WebFooter(
+    select: (TopLevelDestination) -> Unit,
+    openSettings: () -> Unit,
+    openExport: () -> Unit,
+    handle: String?,
+    privacyUrl: String?,
+    sourceUrl: String?,
+) {
     val colors = webChromeColors()
+    val uriHandler = LocalUriHandler.current
+    val openProfile = { select(TopLevelDestination.You) }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val compact = maxWidth < WindowWidth.MEDIUM_MIN
         val about: @Composable (Modifier) -> Unit = { modifier ->
@@ -353,10 +376,13 @@ internal fun WebFooter(select: (TopLevelDestination) -> Unit, openSettings: () -
         val you: @Composable (Modifier) -> Unit = { modifier ->
             FooterColumn(TopLevelDestination.You.title.string(), modifier) {
                 FooterLink(stringResource(Res.string.profile_title)) { select(TopLevelDestination.You) }
-                FooterLink(stringResource(Res.string.settings_title), openSettings)
-                FooterLink(stringResource(Res.string.export_data), openExport)
+                FooterLink(stringResource(Res.string.settings_title), onClick = openSettings)
+                FooterLink(stringResource(Res.string.export_data), onClick = openExport)
             }
         }
+        val privacy = stringResource(Res.string.web_footer_privacy)
+        val source = stringResource(Res.string.web_footer_source)
+        val shownHandle = handle?.let { handleLabel(it) }
         if (compact) {
             Column(verticalArrangement = Arrangement.spacedBy(28.dp)) {
                 about(Modifier)
@@ -364,12 +390,45 @@ internal fun WebFooter(select: (TopLevelDestination) -> Unit, openSettings: () -
                     explore(Modifier.weight(1f))
                     you(Modifier.weight(1f))
                 }
+                // About, folded into one muted line: "Privacy · Source code · @alice.test", each part a link.
+                FlowRow(Modifier.testTag(WebFooterTags.ABOUT_LINE), verticalArrangement = Arrangement.Center) {
+                    val parts =
+                        listOfNotNull(
+                            privacyUrl?.let { url -> privacy to { uriHandler.openUri(url) } },
+                            sourceUrl?.let { url -> source to { uriHandler.openUri(url) } },
+                            shownHandle?.let { it to openProfile },
+                        )
+                    parts.forEachIndexed { i, (text, open) ->
+                        if (i > 0) {
+                            Text(
+                                " · ",
+                                Modifier.align(Alignment.CenterVertically).clearAndSetSemantics {},
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.onDuskMuted,
+                            )
+                        }
+                        FooterLink(text, small = true, onClick = open)
+                    }
+                }
             }
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
                 about(Modifier.weight(2f))
                 explore(Modifier.weight(1f))
                 you(Modifier.weight(1f))
+                FooterColumn(stringResource(Res.string.web_footer_about), Modifier.weight(1f).testTag(WebFooterTags.ABOUT_COLUMN)) {
+                    privacyUrl?.let { url -> FooterLink(privacy) { uriHandler.openUri(url) } }
+                    sourceUrl?.let { url -> FooterLink(source) { uriHandler.openUri(url) } }
+                    shownHandle?.let {
+                        Text(
+                            stringResource(Res.string.web_footer_signed_in_as),
+                            Modifier.padding(top = 8.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onDuskMuted,
+                        )
+                        FooterLink(it, onClick = openProfile)
+                    }
+                }
             }
         }
     }
@@ -389,9 +448,18 @@ private fun FooterColumn(title: String, modifier: Modifier = Modifier, links: @C
     }
 }
 
-/** A footer link: muted, white and underlined while hovered or focused. */
+/** The footer's About, as tests find it: a column on a wide window, one line on a compact one. */
+internal object WebFooterTags {
+    const val ABOUT_COLUMN = "web-footer-about"
+    const val ABOUT_LINE = "web-footer-about-line"
+}
+
+/**
+ * A footer link: muted, white and underlined while hovered or focused. A [small] one (compact About's line) keeps a full touch target
+ * around its smaller text.
+ */
 @Composable
-private fun FooterLink(text: String, onClick: () -> Unit) {
+private fun FooterLink(text: String, small: Boolean = false, onClick: () -> Unit) {
     val colors = webChromeColors()
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
@@ -399,12 +467,16 @@ private fun FooterLink(text: String, onClick: () -> Unit) {
     val lit = hovered || focused
     Text(
         text,
-        style = MaterialTheme.typography.bodyMedium.copy(textDecoration = if (lit) TextDecoration.Underline else null),
+        style =
+            (if (small) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium).copy(
+                textDecoration = if (lit) TextDecoration.Underline else null,
+            ),
         color = if (lit) colors.onDusk else colors.onDuskMuted,
         modifier =
             Modifier.hoverable(interactions)
                 .clickable(interactions, indication = null, role = Role.Button, onClick = onClick)
                 .handCursor()
+                .then(if (small) Modifier.heightIn(min = 48.dp).wrapContentHeight() else Modifier)
                 .padding(vertical = 4.dp),
     )
 }

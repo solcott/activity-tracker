@@ -48511,6 +48511,17 @@
         }
       }
     },
+    "web_footer_about" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About"
+          }
+        }
+      }
+    },
     "web_footer_explore" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -48518,6 +48529,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Explore"
+          }
+        }
+      }
+    },
+    "web_footer_privacy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy"
+          }
+        }
+      }
+    },
+    "web_footer_signed_in_as" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signed in as"
+          }
+        }
+      }
+    },
+    "web_footer_source" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Source code"
           }
         }
       }
