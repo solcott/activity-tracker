@@ -28,4 +28,4 @@ Needs `app-shell-foundation` and `athlete-week-summary` merged first.
 - [x] 5.1 Run the Swift snapshot suites on the iOS 26.0 simulator and commit the new references after looking at them. Verify: the suites pass.
 - [x] 5.2 Run the Impeccable finish review on an iPhone and an iPad simulator with iOS 26.1 (the pill, the recording pill, the sidebar), fix what it finds, and record the verdict in the brief. Verify: the verdict line in `app-shells-dusk-dock.md`.
 - [x] 5.3 Update DESIGN.md's iOS shell notes and `adaptive-ui.md`'s iOS paragraph (accessory, search tab, sidebar). Verify: every heading DESIGN.md cites exists.
-- [ ] 5.4 Run `./gradlew check` through gradle-runner, and the iOS build. Verify: both pass.
+- [x] 5.4 Run `./gradlew check` through gradle-runner, and the iOS build. Verify: both pass.
