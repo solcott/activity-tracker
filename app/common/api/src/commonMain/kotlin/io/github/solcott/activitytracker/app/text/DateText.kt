@@ -17,6 +17,7 @@ import kotlinx.datetime.toLocalDateTime
  * shows reads (a board's entries, a segment's efforts, threshold history, gear's dates, the upload queue, a birth date); no UI writes one
  * as `YYYY-MM-DD`. A day beside today ("Today", "Yesterday") is [DayText]'s.
  */
+@Suppress("TooManyFunctions") // One per way a date is written, so both UIs write each the same.
 object DateText {
     /** A month's short name, [month] from 1 for January: "Dec". */
     fun monthShort(month: Int): AppText = AppText.named("month_short_$month")

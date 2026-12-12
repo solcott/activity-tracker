@@ -542,7 +542,7 @@ class SegmentMatcher(
                 }
                 .distinctBy { it.segment to it.offset }
         rewriteEfforts({ activityUri eq track.activity }) {
-            insertEfforts(efforts, trackUri, track, grouped, visibility, startedOn, activity[Activities.startedAt])
+            insertEfforts(efforts, trackUri, track, grouped, visibility, day, activity[Activities.startedAt])
         }
         refreshBoardEfforts(BoardScope.Activity(track.activity))
         promoteSegments(efforts.map { it.segment }.toSet(), activeAthletes)
