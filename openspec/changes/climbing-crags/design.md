@@ -65,7 +65,7 @@ A third element pass over nodes, ways and relations:
 - **Routes** (`climbing=route` or `route_bottom`) are never sites.
 - **Details:**
   - styles from `climbing:sport|trad|toprope|boulder` (`yes` or a number above 0); a boulder field is always `boulder`;
-  - `routes` from `climbing:routes`, else a count of its route or boulder children;
+  - `routes` from `climbing:routes`, else the sum of the style keys' counts (`climbing:sport=64` is 64 routes), else a count of its route or boulder children;
   - grades from the first system that has a min or max, in the order yds, vScale, font, french, uiaa, british, ewbank, saxon, nordic. The keys (checked against the wiki's Climbing/Grading page on 2026-12-12) are `climbing:grade:<system>:min|max` with the system written `yds_class`, `hueco`, `font`, `french`, `uiaa`, `british_adjectival`, `ewbank`, `saxon` and `norwegian` (the wiki's Nordic system);
   - `rock` from `climbing:rock`.
 - **Placement:** a node with the 75 m default; a way or relation at its centroid, with the farthest known point plus 30 m, clamped to 30–1000 m.
