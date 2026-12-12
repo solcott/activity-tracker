@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.app.ui.StatusKind
 import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -84,9 +85,10 @@ class SitePageTextsTest {
     @Test
     fun yourDivesReadsTheCountAndPlaceOrNoneYet() {
         val viewer = fakeRegularEntry(rank = 4, visits = 6)
-        assertEquals(SiteRegularsTexts.visits(6), SitePageTexts.yourDivesValue(viewer))
+        assertEquals(SiteRegularsTexts.visits(6), SitePageTexts.regularValue(viewer, SiteKind.DIVE))
+        assertEquals(SiteRegularsTexts.visits(6, SiteKind.SUMMIT), SitePageTexts.regularValue(viewer, SiteKind.SUMMIT))
         assertEquals(AppText.named("dive_site_your_rank", AppText.whole(4)), SitePageTexts.yourRank(viewer))
-        assertNull(SitePageTexts.yourDivesValue(null))
+        assertNull(SitePageTexts.regularValue(null, SiteKind.DIVE))
         assertNull(SitePageTexts.yourRank(null))
     }
 

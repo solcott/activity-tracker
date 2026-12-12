@@ -43,7 +43,7 @@ class SitesReachedTextsTest {
     fun elevationFollowsTheAthletesUnits() {
         val feet = SitesReachedTexts.rows(activity, UnitSystem.Imperial).first().elevation
         assertEquals(AppText.written(formatWhole(13_445)), feet?.value)
-        assertEquals(AppText.named("place_sign_elevation_ft"), feet?.unit)
+        assertEquals(AppText.named("unit_symbol_ft"), feet?.unit)
     }
 
     @Test

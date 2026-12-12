@@ -17,8 +17,6 @@ import io.github.solcott.activitytracker.lexicon.app.SiteRegularEntry
 import io.github.solcott.activitytracker.lexicon.app.SiteView
 import io.github.solcott.activitytracker.lexicon.app.SiteViewerVisits
 import io.github.solcott.activitytracker.lexicon.app.SiteVisitCounts
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.number
 
 /**
  * What a dive site's page says in the trail page's anatomy (sites/site-records, sites/site-conditions, dev/shared-display-text): the status
@@ -131,7 +129,7 @@ object SitePageTexts {
     val yourDives: AppText = AppText.named("dive_site_your_dives")
 
     /** The board card beside the top Regular for a site of [kind]: Your dives at a dive site, Your place at a summit or pass. */
-    fun yourBoardTitle(kind: String): AppText = if (kind == SiteKind.DIVE) yourDives else AppText.named("summit_your_place")
+    fun yourBoardTitle(kind: String): AppText = if (kind == SiteKind.DIVE) yourDives else AppText.named("leaderboard_your_place")
 
     /**
      * A summit's or pass's sign figures (sites/summits): its Visits, This year and Athletes, each left out when zero, and none without
@@ -158,25 +156,21 @@ object SitePageTexts {
     fun yourVisitFigures(visits: SiteViewerVisits): List<SignFigure> =
         listOf(
             SignFigure(AppText.whole(visits.count), AppText.named("summit_your_times")),
-            SignFigure(monthYear(visits.firstOn), AppText.named("summit_your_first")),
+            SignFigure(DateText.isoMonthYear(visits.firstOn), AppText.named("summit_your_first")),
             SignFigure(
-                if (visits.firstThisYearOn != null) monthDay(visits.latestOn) else DateText.isoDate(visits.latestOn),
+                if (visits.firstThisYearOn != null) DateText.isoMonthDay(visits.latestOn) else DateText.isoDate(visits.latestOn),
                 AppText.named("summit_your_latest"),
             ),
         )
 
     /** "Your first this year: Jun 22" under the log; null when the viewer hasn't been this year. */
     fun firstThisYear(visits: SiteViewerVisits): AppText? =
-        visits.firstThisYearOn?.let { AppText.named("summit_first_this_year", monthDay(it)) }
+        visits.firstThisYearOn?.let { AppText.named("summit_first_this_year", DateText.isoMonthDay(it)) }
 
-    private fun monthDay(text: String): AppText =
-        LocalDate.Formats.ISO.parseOrNull(text)?.let { DateText.monthDay(it.month.number, it.day) } ?: AppText.written(text)
-
-    private fun monthYear(text: String): AppText =
-        LocalDate.Formats.ISO.parseOrNull(text)?.let { DateText.monthYear(it.year, it.month.number) } ?: AppText.written(text)
-
-    /** The Your dives card's count ("6 dives"); null when the viewer isn't on the board. */
-    fun yourDivesValue(viewer: SiteRegularEntry?): AppText? = viewer?.let(SiteRegularsTexts::visits)
+    /**
+     * A Regulars card's count at a site of [kind], the Top regular's or the viewer's own ("6 dives", "31 visits"); null with no [entry].
+     */
+    fun regularValue(entry: SiteRegularEntry?, kind: String): AppText? = entry?.let { SiteRegularsTexts.visits(it.visits, kind) }
 
     /** The Your dives card's place on the board ("#4 on the board"); null when the viewer isn't on it. */
     fun yourRank(viewer: SiteRegularEntry?): AppText? = viewer?.let { AppText.named("dive_site_your_rank", AppText.whole(it.rank)) }

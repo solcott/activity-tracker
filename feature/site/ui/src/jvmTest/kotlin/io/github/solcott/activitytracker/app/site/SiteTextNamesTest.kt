@@ -112,7 +112,7 @@ class SiteTextNamesTest {
                     SitePageTexts.monthColumns.water,
                     SitePageTexts.monthColumns.visibility,
                     SitePageTexts.monthColumns.dives,
-                    SitePageTexts.yourDivesValue(fakeRegularEntry(rank = 4, visits = 6)),
+                    SitePageTexts.regularValue(fakeRegularEntry(rank = 4, visits = 6), SiteKind.DIVE),
                     SitePageTexts.yourRank(fakeRegularEntry(rank = 4, visits = 6)),
                 ) +
                 (statuses + site).flatMap { listOf(SitePageTexts.eyebrow(it), SitePageTexts.aboutSummary(it)) } +
@@ -143,6 +143,7 @@ class SiteTextNamesTest {
                         SiteTexts.noVisits(kind),
                         SiteTexts.regularsNone(kind),
                         SiteRegularsTexts.visits(4, kind),
+                        SiteRegularsTexts.empty(kind),
                         SiteKindTexts.proposalPlace(kind, "Kings Peak"),
                     )
                 } +
@@ -157,9 +158,9 @@ class SiteTextNamesTest {
         val summit = checkNotNull(SiteSamples.summit.sign(UnitSystem.Metric))
         assertEquals(PlaceSignLook.Summit, summit.look)
         assertEquals(AppText.written(formatWhole(4123)), summit.elevation?.value)
-        assertEquals(AppText.named("place_sign_elevation_m"), summit.elevation?.unit)
+        assertEquals(AppText.named("unit_symbol_m"), summit.elevation?.unit)
         assertEquals(3, summit.figures.size, "Visits, This year and Athletes")
-        assertEquals(AppText.named("place_sign_elevation_ft"), SiteSamples.summit.sign(UnitSystem.Imperial)?.elevation?.unit)
+        assertEquals(AppText.named("unit_symbol_ft"), SiteSamples.summit.sign(UnitSystem.Imperial)?.elevation?.unit)
         val pass = checkNotNull(SiteSamples.pass.sign(UnitSystem.Metric))
         assertEquals(PlaceSignLook.Pass, pass.look)
         assertTrue(pass.showsSaddle)

@@ -52,6 +52,10 @@ data class SiteRegularsState(
     /** [entry]'s count, worded for the site's [kind]: "31 dives", or "31 visits" at a summit or pass. */
     fun visits(entry: SiteRegularEntry): AppText = SiteRegularsTexts.visits(entry.visits, kind)
 
+    /** What the board says with no one on it, worded for the site's [kind]. */
+    val empty: AppText
+        get() = SiteRegularsTexts.empty(kind)
+
     /** Whether [entry]'s rank is drawn in the accent colour: the top regular alone. */
     fun accents(entry: SiteRegularEntry): Boolean = entry.rank == 1
 
